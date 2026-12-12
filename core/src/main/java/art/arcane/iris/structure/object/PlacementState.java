@@ -6,6 +6,7 @@ import art.arcane.iris.structure.object.PlacementContext.WorldBounds;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.math.Position2;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -40,6 +41,8 @@ public final class PlacementState {
     int vacuumLowest = Integer.MAX_VALUE;
     int vacuumHighest = Integer.MIN_VALUE;
     KMap<Position2, Integer> snowHeights;
+    // Columns the ground filter footprint already checked, so the warped pass skips them.
+    LongOpenHashSet groundColumns;
 
     @Setter(AccessLevel.NONE)
     private String rejection;

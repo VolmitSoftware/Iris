@@ -67,10 +67,6 @@ public class CommandPregen implements DirectorExecutor {
         }
 
         try {
-            if (sender().isPlayer() && access() == null) {
-                sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_PREGEN_ENGINE_ACCESS_THIS_WORLD_IS_NULL));
-                sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_PREGEN_PLEASE_MAKE_SURE_WORLD_IS_LOADED_ENGINE_IS_INITIALIZED_GENERATE));
-            }
             PregenTask task = PregenTask
                     .builder()
                     .center(new Position2(center.getBlockX(), center.getBlockZ()))

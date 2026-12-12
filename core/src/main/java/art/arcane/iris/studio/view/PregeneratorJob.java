@@ -493,8 +493,6 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
 
     @Override
     public void onRegionGenerated(int x, int z) {
-        // No forced System.gc() here: a wall-clock full STW collection mid-generation stalled
-        // everything; MantleHeapPressure's 96% panic reclaim already owns heap pressure.
         broadcastRegionDelta(x, z, IrisMessage.PregenRegionDelta.STATE_DONE);
     }
 

@@ -281,6 +281,7 @@
 
 [iris.director.commanddebug]
 description = "Iris診斷工具"
+"director.info" = "輸出建置與系統資訊"
 
 [iris.director.commandiris]
 "director.debugdump" = "建立診斷報告並選擇是否上傳"
@@ -736,8 +737,6 @@ cant_find_file_registrant_does_not_exist_3 = "§c找不到檔案，或註冊項�
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c預先生成半徑必須大於零個方塊。"
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§c嚴格序列預先生成需要 Paper 或與 Paper 相容的伺服器。"
-engine_access_this_world_is_null = "§c此世界的引擎存取為空！"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§c請確認世界已載入 & 引擎已初始化。例如，生成一個新的區塊。"
 failed_start_pregeneration_see_console_details = "§c無法啟動預先生成。詳細資訊請查看主控台。"
 no_active_pregeneration_tasks_stop = "§e沒有可停止的進行中預先生成任務"
 paused_unpaused_pregeneration_task_now = "§a已暫停/繼續預先生成任務，目前狀態：{value}。"
@@ -1145,8 +1144,6 @@ replace_installed_types = "已安裝的包：{value}"
 "param.open_gui_while_benchmarking" = "執行基準測試時開啟 GUI"
 "director.upgrade_another_minecraft_version" = "升級到另一個 Minecraft 版本"
 "param.version_upgrade" = "要升級到的版本"
-"director.test_3" = "測試"
-"param.world_folder_scan_mca_region_files" = "掃描 .mca 區域檔案的世界資料夾"
 "director.delete_nearby_chunk_blocks_regen_testing" = "刪除附近區塊中的方塊以進行重新生成測試"
 "param.radius_chunks_around_your_current_chunk" = "以你目前所在區塊為中心的半徑（區塊）"
 "director.test_4" = "測試"
@@ -1544,6 +1541,7 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.looking_package" = "正在尋找包：{type}"
 "studiosvc.failed_open_studio_world" = "無法開啟 Studio 世界：{error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "無法開啟 Studio「{dimm}」：包存在阻斷錯誤："
+"studiosvc.waiting_for_block_plugins" = "正在等待方塊插件載入完成，然後為 {dimm} 開啟 Studio"
 "studiosvc.message" = " - {reason}"
 "studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "修復包，然後執行 /iris pack validate {dimm} 重新驗證。"
 "studiosvc.failed_close_existing_studio_project" = "無法關閉現有的 Studio 專案：{error}"

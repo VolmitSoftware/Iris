@@ -19,13 +19,13 @@ public class IrisFloatingChildBiomeModifierStackTest {
         IrisFloatingChildBiomes repeated = new IrisFloatingChildBiomes().setBiome("magnetics/glass-shard");
         IrisFloatingChildBiomes other = new IrisFloatingChildBiomes().setBiome("other/floating");
         RNG world = new RNG(7191L ^ 0x7EB0A73F1DCE514DL);
-        long expected = IrisFloatingChildBiomeModifier.paletteRng(world, first).getSeed();
+        long expected = FloatingIslandColumnPainter.paletteRng(world, first).getSeed();
         for (int column = -256; column < 256; column++) {
             world.nextLong();
-            assertEquals(expected, IrisFloatingChildBiomeModifier.paletteRng(world, repeated).getSeed());
+            assertEquals(expected, FloatingIslandColumnPainter.paletteRng(world, repeated).getSeed());
         }
-        assertNotEquals(expected, IrisFloatingChildBiomeModifier.paletteRng(world, other).getSeed());
-        assertNotEquals(expected, IrisFloatingChildBiomeModifier.paletteRng(new RNG(8191L), first).getSeed());
+        assertNotEquals(expected, FloatingIslandColumnPainter.paletteRng(world, other).getSeed());
+        assertNotEquals(expected, FloatingIslandColumnPainter.paletteRng(new RNG(8191L), first).getSeed());
     }
 
     @Test

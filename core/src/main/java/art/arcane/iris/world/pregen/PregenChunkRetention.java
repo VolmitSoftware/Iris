@@ -34,17 +34,17 @@ import java.util.Set;
  *
  * <p>A request needs every chunk within the dependency radius, so a retained chunk is needed by exactly
  * the in-area regions its own radius square overlaps. It is released once all of them have drained: a
- * drained region keeps only the border strips its undrained neighbours still reach. Retained positions
- * are capped; over the cap the strips of the drained regions farthest from the active region are released
- * first (they are needed last), and a released strip is simply reloaded by the request that reaches it, as
- * the pregen did before retention.
+ * drained region keeps only the border strips its undrained neighbours still reach, so the pregen order bounds
+ * what stays retained. A capacity set by {@link #limit(int)} bounds it further: past it no new position is retained,
+ * and lowering it releases drained strips farthest from the active region first (they are needed last), then the
+ * undrained regions the same way; a released position is simply reloaded by the request that reaches it, as the
+ * pregen did before retention.
  */
 final class PregenChunkRetention {
     private static final int REGION_WORDS = 16;
 
     private final Tickets tickets;
     private final int radius;
-    private final int capacity;
     private final Map<Long, long[]> held = new HashMap<>();
     private final Set<Long> drained = new HashSet<>();
     private final int minRegionX;
@@ -52,15 +52,17 @@ final class PregenChunkRetention {
     private final int maxRegionX;
     private final int maxRegionZ;
     private int size;
+    private int peak;
+    private int capacity = Integer.MAX_VALUE;
+    private int activeRegionX;
+    private int activeRegionZ;
 
-    PregenChunkRetention(Tickets tickets, int radius, int capacity,
-                         int minRegionX, int minRegionZ, int maxRegionX, int maxRegionZ) {
+    PregenChunkRetention(Tickets tickets, int radius, int minRegionX, int minRegionZ, int maxRegionX, int maxRegionZ) {
         if (radius < 0 || radius > 31) {
             throw new IllegalArgumentException("Retention radius must fit inside one region: " + radius);
         }
         this.tickets = tickets;
         this.radius = radius;
-        this.capacity = Math.max(1, capacity);
         this.minRegionX = minRegionX;
         this.minRegionZ = minRegionZ;
         this.maxRegionX = maxRegionX;
@@ -76,6 +78,8 @@ final class PregenChunkRetention {
      * anyway, so retaining loads nothing.
      */
     synchronized void retainAround(int chunkX, int chunkZ) {
+        activeRegionX = chunkX >> 5;
+        activeRegionZ = chunkZ >> 5;
         for (int x = chunkX - radius; x <= chunkX + radius; x++) {
             long[] bits = null;
             long bitsKey = 0L;
@@ -87,17 +91,14 @@ final class PregenChunkRetention {
                 }
                 int index = ((z & 31) << 5) | (x & 31);
                 long mask = 1L << (index & 63);
-                if ((bits[index >> 6] & mask) != 0L) {
+                if ((bits[index >> 6] & mask) != 0L || size >= capacity) {
                     continue;
                 }
                 bits[index >> 6] |= mask;
                 size++;
                 tickets.retain(x, z);
+                peak = Math.max(peak, size);
             }
-        }
-
-        if (size > capacity) {
-            releaseFarthestDrained(chunkX >> 5, chunkZ >> 5);
         }
     }
 
@@ -128,21 +129,30 @@ final class PregenChunkRetention {
         return size;
     }
 
-    private void releaseFarthestDrained(int regionX, int regionZ) {
-        List<Long> candidates = new ArrayList<>();
-        for (Long key : held.keySet()) {
-            if (drained.contains(key)) {
-                candidates.add(key);
-            }
+    synchronized int peak() {
+        return peak;
+    }
+
+    /**
+     * Holds at most {@code chunks} positions, releasing drained regions farthest from the active one first, then
+     * undrained regions the same way.
+     */
+    synchronized void limit(int chunks) {
+        capacity = Math.max(0, chunks);
+        if (size <= capacity) {
+            return;
         }
-        candidates.sort(Comparator.comparingLong((Long key) -> {
-            long dx = (int) (key >> 32) - regionX;
-            long dz = key.intValue() - regionZ;
-            return dx * dx + dz * dz;
-        }).reversed());
-        int target = capacity - capacity / 8;
+        List<Long> candidates = new ArrayList<>(held.keySet());
+        int regionX = activeRegionX;
+        int regionZ = activeRegionZ;
+        candidates.sort(Comparator.comparing((Long key) -> !drained.contains(key))
+                .thenComparing(Comparator.comparingLong((Long key) -> {
+                    long dx = (int) (key >> 32) - regionX;
+                    long dz = key.intValue() - regionZ;
+                    return dx * dx + dz * dz;
+                }).reversed()));
         for (Long key : candidates) {
-            if (size <= target) {
+            if (size <= capacity) {
                 return;
             }
             release(key, held.remove(key), false);

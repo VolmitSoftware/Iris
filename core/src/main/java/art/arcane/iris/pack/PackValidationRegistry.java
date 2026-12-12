@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -34,6 +35,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class PackValidationRegistry {
     private static final Map<String, PackValidationResult> RESULTS = new ConcurrentHashMap<>();
     private static final Map<Path, RootState> ROOT_STATES = new ConcurrentHashMap<>();
+    private static final Map<String, CompletableFuture<PackValidationResult>> NEXT_RESULTS = new ConcurrentHashMap<>();
 
     private PackValidationRegistry() {
     }
@@ -43,6 +45,15 @@ public final class PackValidationRegistry {
             return;
         }
         RESULTS.put(result.getPackName(), result);
+        CompletableFuture<PackValidationResult> awaited = NEXT_RESULTS.remove(result.getPackName());
+        if (awaited != null) {
+            awaited.complete(result);
+        }
+    }
+
+    /** Completes with the next result published for the pack; callers share it, so a timeout belongs on a copy. */
+    public static CompletableFuture<PackValidationResult> nextResult(String packName) {
+        return NEXT_RESULTS.computeIfAbsent(packName, name -> new CompletableFuture<>());
     }
 
     public static void publish(Path packRoot, PackValidationResult result) {

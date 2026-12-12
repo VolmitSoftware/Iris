@@ -32,13 +32,15 @@ import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.RegistryListBlockFilter;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.generation.decoration.ProceduralVariants;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import lombok.AllArgsConstructor;
@@ -53,7 +55,7 @@ import lombok.experimental.Accessors;
 @Description("A single procedurally generated fungus (giant mushroom or shelf fungus). Iris bakes a pool of deterministic variants from these settings and scatters them at world-gen time, exactly like an object placement but generated from scratch instead of loaded from an iob file. The fungus is built as a stem column with a cap dome grown on top, mirroring the trunk-and-canopy model used by procedural trees.")
 @Data
 public class IrisFungus implements IrisProceduralPlacement {
-    private final transient AtomicCache<KList<IrisObject>> variantCache = new AtomicCache<>();
+    private final transient ProceduralVariants variantCache = new ProceduralVariants();
 
     @Description("A human readable name used in logs and as the variant load key.")
     private String name = "fungus";
@@ -66,6 +68,19 @@ public class IrisFungus implements IrisProceduralPlacement {
     @MinNumber(1)
     @Description("If the chance check passes, attempt this many placements in the chunk.")
     private int density = 1;
+
+    @ArrayType(min = 0, type = String.class)
+    @RegistryListBlockFilter
+    @Description("Ground whitelist: this only places when the terrain block under its origin is listed here. Entries are block IDs, block states such as minecraft:farmland[moisture=7], or block tags such as #minecraft:dirt. Empty allows any block.")
+    private KList<String> groundWhitelist = new KList<>();
+
+    @ArrayType(min = 0, type = String.class)
+    @RegistryListBlockFilter
+    @Description("Ground blacklist: this never places when the terrain block under its origin is listed here. Takes the same entries as groundWhitelist and wins when a block is on both lists.")
+    private KList<String> groundBlacklist = new KList<>();
+
+    @Description("Check groundWhitelist and groundBlacklist under every column this covers instead of only under its origin.")
+    private boolean groundFilterFootprint = false;
 
     @MinNumber(1)
     @MaxNumber(64)
@@ -203,7 +218,7 @@ public class IrisFungus implements IrisProceduralPlacement {
     private int shelfRadius = 3;
 
     public KList<IrisObject> getVariantObjects(IrisData data) {
-        return variantCache.aquire(() -> {
+        return variantCache.get(() -> {
             KList<IrisObject> baked = new KList<>();
             int count = Math.max(1, variants);
             int lo = Math.min(stemHeightMin, stemHeightMax);
@@ -254,6 +269,10 @@ public class IrisFungus implements IrisProceduralPlacement {
         placement.setVacuumSettings(vacuumSettings);
         placement.setChance(chance);
         placement.setDensity(density);
+        placement.setGroundWhitelist(groundWhitelist);
+        placement.setGroundBlacklist(groundBlacklist);
+        placement.setGroundFilterFootprint(groundFilterFootprint);
+        placement.setGroundFilterSource("fungus=" + name);
         return placement;
     }
 

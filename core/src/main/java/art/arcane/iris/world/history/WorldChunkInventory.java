@@ -1,9 +1,10 @@
 package art.arcane.iris.world.history;
 
-import art.arcane.iris.world.storage.region.MCAFile;
-import art.arcane.iris.world.storage.region.MCAUtil;
+import art.arcane.volmlib.util.nbt.mca.MCAFileSupport;
+import art.arcane.volmlib.util.nbt.mca.MCAUtilSupport;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
@@ -14,7 +15,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -53,7 +53,7 @@ public final class WorldChunkInventory {
             int chunkZ = ChunkGenerationOwnership.chunkZ(packed);
             long regionKey = ChunkGenerationOwnership.packChunk(chunkX >> 5, chunkZ >> 5);
             masks.computeIfAbsent(regionKey, ignored -> new BitSet(REGION_SIDE * REGION_SIDE))
-                    .set(MCAFile.getChunkIndex(chunkX & 31, chunkZ & 31));
+                    .set(MCAFileSupport.getChunkIndex(chunkX & 31, chunkZ & 31));
         }
         return new WorldChunkInventory(masks);
     }
@@ -66,8 +66,8 @@ public final class WorldChunkInventory {
         Objects.requireNonNull(predicate, "chunk predicate");
         Long2ObjectOpenHashMap<BitSet> selected = new Long2ObjectOpenHashMap<>(regionMasks.size());
         for (long regionKey : regionKeys) {
-            int baseX = MCAUtil.regionToChunk(ChunkGenerationOwnership.chunkX(regionKey));
-            int baseZ = MCAUtil.regionToChunk(ChunkGenerationOwnership.chunkZ(regionKey));
+            int baseX = MCAUtilSupport.regionToChunk(ChunkGenerationOwnership.chunkX(regionKey));
+            int baseZ = MCAUtilSupport.regionToChunk(ChunkGenerationOwnership.chunkZ(regionKey));
             BitSet source = regionMasks.get(regionKey);
             BitSet accepted = new BitSet(REGION_SIDE * REGION_SIDE);
             for (int index = source.nextSetBit(0); index >= 0; index = source.nextSetBit(index + 1)) {
@@ -124,7 +124,7 @@ public final class WorldChunkInventory {
         }
         int regionX = Math.floorDiv(chunkX, REGION_SIDE);
         int regionZ = Math.floorDiv(chunkZ, REGION_SIDE);
-        Path regionFile = regionDirectory.resolve(MCAUtil.createNameFromRegionLocation(regionX, regionZ));
+        Path regionFile = regionDirectory.resolve(MCAUtilSupport.createNameFromRegionLocation(regionX, regionZ));
         if (!Files.exists(regionFile, LinkOption.NOFOLLOW_LINKS)) {
             return false;
         }
@@ -132,7 +132,7 @@ public final class WorldChunkInventory {
             throw new IOException("World region entry is not a regular file: " + regionFile);
         }
         BitSet mask = scanAllocationTable(regionFile);
-        return mask.get(MCAFile.getChunkIndex(chunkX & 31, chunkZ & 31));
+        return mask.get(MCAFileSupport.getChunkIndex(chunkX & 31, chunkZ & 31));
     }
 
     public static WorldChunkInventory scanRegionDirectory(Path regionDirectory) throws IOException {
@@ -148,13 +148,7 @@ public final class WorldChunkInventory {
         Long2ObjectOpenHashMap<BitSet> masks = new Long2ObjectOpenHashMap<>(regionFiles.size());
         for (Path regionFile : regionFiles) {
             RegionPosition position = parseRegionPosition(regionFile);
-            long regionKey = ChunkGenerationOwnership.packChunk(position.x(), position.z());
-            if (masks.containsKey(regionKey)) {
-                throw new IOException(
-                        "Duplicate world region file for " + position.x() + "," + position.z()
-                );
-            }
-            masks.put(regionKey, scanAllocationTable(regionFile));
+            masks.put(ChunkGenerationOwnership.packChunk(position.x(), position.z()), scanAllocationTable(regionFile));
         }
         return new WorldChunkInventory(masks);
     }
@@ -169,14 +163,14 @@ public final class WorldChunkInventory {
 
     public boolean contains(int chunkX, int chunkZ) {
         BitSet mask = regionMasks.get(ChunkGenerationOwnership.packChunk(chunkX >> 5, chunkZ >> 5));
-        return mask != null && mask.get(MCAFile.getChunkIndex(chunkX & 31, chunkZ & 31));
+        return mask != null && mask.get(MCAFileSupport.getChunkIndex(chunkX & 31, chunkZ & 31));
     }
 
     public void forEach(ChunkConsumer consumer) throws IOException {
         Objects.requireNonNull(consumer, "consumer");
         for (long regionKey : regionKeys) {
-            int baseX = MCAUtil.regionToChunk(ChunkGenerationOwnership.chunkX(regionKey));
-            int baseZ = MCAUtil.regionToChunk(ChunkGenerationOwnership.chunkZ(regionKey));
+            int baseX = MCAUtilSupport.regionToChunk(ChunkGenerationOwnership.chunkX(regionKey));
+            int baseZ = MCAUtilSupport.regionToChunk(ChunkGenerationOwnership.chunkZ(regionKey));
             BitSet mask = regionMasks.get(regionKey);
             for (int index = mask.nextSetBit(0); index >= 0; index = mask.nextSetBit(index + 1)) {
                 consumer.accept(baseX + (index & 31), baseZ + (index >> 5));
@@ -198,7 +192,6 @@ public final class WorldChunkInventory {
                 files.add(file);
             }
         }
-        files.sort(Comparator.comparing(path -> path.getFileName().toString()));
         return files;
     }
 
@@ -211,7 +204,7 @@ public final class WorldChunkInventory {
         try {
             int regionX = Integer.parseInt(matcher.group(1));
             int regionZ = Integer.parseInt(matcher.group(2));
-            if (!MCAUtil.createNameFromRegionLocation(regionX, regionZ).equals(name)) {
+            if (!MCAUtilSupport.createNameFromRegionLocation(regionX, regionZ).equals(name)) {
                 throw new IOException("Noncanonical world region filename: " + file);
             }
             validateRegionCoordinate(file, regionX);
@@ -224,27 +217,26 @@ public final class WorldChunkInventory {
 
     private static BitSet scanAllocationTable(Path file) throws IOException {
         try (RandomAccessFile input = new RandomAccessFile(file.toFile(), "r")) {
-            long length = input.length();
-            if (length == 0L) {
+            if (input.length() == 0L) {
                 return new BitSet(REGION_SIDE * REGION_SIDE);
             }
-            if (length < HEADER_BYTES) {
-                throw new IOException("Truncated world region file: " + file);
-            }
             byte[] header = new byte[SECTOR_BYTES];
-            input.readFully(header);
+            try {
+                input.readFully(header);
+            } catch (EOFException shortHeader) {
+                throw new IOException("Truncated world region file: " + file, shortHeader);
+            }
             ByteBuffer locations = ByteBuffer.wrap(header);
-            length = input.length();
+            long length = input.length();
             if (length < HEADER_BYTES) {
                 throw new IOException("Truncated world region file: " + file);
             }
             long sectorCapacity = length / SECTOR_BYTES + (length % SECTOR_BYTES == 0L ? 0L : 1L);
             BitSet claimedSectors = new BitSet(Math.toIntExact(sectorCapacity));
-            claimedSectors.set(0, HEADER_SECTORS);
             BitSet mask = new BitSet(REGION_SIDE * REGION_SIDE);
             for (int localZ = 0; localZ < REGION_SIDE; localZ++) {
                 for (int localX = 0; localX < REGION_SIDE; localX++) {
-                    int index = MCAFile.getChunkIndex(localX, localZ);
+                    int index = MCAFileSupport.getChunkIndex(localX, localZ);
                     int location = locations.getInt(index * Integer.BYTES);
                     if (location == 0) {
                         continue;
@@ -272,16 +264,21 @@ public final class WorldChunkInventory {
             long fileLength
     ) throws IOException {
         long chunkStart = (long) sectorOffset * SECTOR_BYTES;
-        if (chunkStart + Integer.BYTES >= fileLength) {
-            throw new IOException("Truncated chunk payload in world region file: " + file);
-        }
         input.seek(chunkStart);
-        int payloadLength = input.readInt();
-        long storedLength = Integer.BYTES + (long) payloadLength;
-        if (payloadLength < 1 || storedLength > (long) sectorCount * SECTOR_BYTES
-                || chunkStart + storedLength > fileLength) {
-            throw new IOException("Truncated chunk payload in world region file: " + file);
+        int payloadLength;
+        try {
+            payloadLength = input.readInt();
+        } catch (EOFException shortPrefix) {
+            throw truncatedPayload(file, shortPrefix);
         }
+        // The chunk ends past its last allocated sector here, so staying inside the file also keeps it inside its sectors.
+        if (payloadLength < 1 || chunkStart + Integer.BYTES + payloadLength > fileLength) {
+            throw truncatedPayload(file, null);
+        }
+    }
+
+    private static IOException truncatedPayload(Path file, EOFException cause) {
+        return new IOException("Truncated chunk payload in world region file: " + file, cause);
     }
 
     private static void validateAllocation(
@@ -296,7 +293,7 @@ public final class WorldChunkInventory {
             throw new IOException("Invalid chunk allocation in world region file: " + file);
         }
         int overlap = claimedSectors.nextSetBit(sectorOffset);
-        if (overlap >= 0 && overlap < allocationEnd) {
+        if (overlap != -1 && overlap < allocationEnd) {
             throw new IOException("Overlapping chunk allocations in world region file: " + file);
         }
         claimedSectors.set(sectorOffset, Math.toIntExact(allocationEnd));

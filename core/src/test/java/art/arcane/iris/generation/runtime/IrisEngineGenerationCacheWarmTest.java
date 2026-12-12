@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
@@ -56,6 +57,37 @@ public class IrisEngineGenerationCacheWarmTest {
                 warmer.verify(() -> GenerationCacheWarmer.warm(fixture.engine()));
                 fixture.tasks().drainBackgroundTasks("test").requireComplete("test");
             }
+        }
+    }
+
+    @Test
+    public void aWaiterRunsAQueuedWarmItselfAndThePoolCopyThenDoesNothing() throws Exception {
+        Fixture fixture = fixture();
+        AtomicReference<Callable<Void>> queued = new AtomicReference<>();
+        try (MockedStatic<J> scheduling = scheduler(queued);
+             MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
+            fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
+
+            fixture.engine().awaitGenerationCacheWarm();
+            assertTrue(fixture.ready().isDone());
+            queued.get().call();
+
+            warmer.verify(() -> GenerationCacheWarmer.warm(fixture.engine()), times(1));
+            fixture.tasks().drainBackgroundTasks("test").requireComplete("test");
+        }
+    }
+
+    @Test
+    public void aCancelledWarmFailsItsWaitersInsteadOfRunningOnATornDownEngine() throws Exception {
+        Fixture fixture = fixture();
+        AtomicReference<Callable<Void>> queued = new AtomicReference<>();
+        try (MockedStatic<J> scheduling = scheduler(queued);
+             MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
+            fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.WORLD_CREATION, System.nanoTime());
+            fixture.tasks().cancelBackgroundTasks("test");
+
+            assertThrows(IllegalStateException.class, () -> fixture.engine().awaitGenerationCacheWarm());
+            warmer.verifyNoInteractions();
         }
     }
 

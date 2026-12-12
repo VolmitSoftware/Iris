@@ -1,5 +1,6 @@
 package art.arcane.iris.world;
 
+import art.arcane.iris.world.lifecycle.WorldGeneratorStore;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import org.bukkit.NamespacedKey;
@@ -45,7 +46,7 @@ public class BukkitWorldReconcilerTest {
         World exactWorld = world(backend.worldKey);
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator);
 
-        CompletableFuture<BukkitWorldReconciler.LoadResult> load = reconciler.loadWorld(configuration, backend.worldKey.toString());
+        CompletableFuture<BukkitWorldReconciler.LoadResult> load = reconciler.loadWorld(store(configuration), backend.worldKey.toString());
 
         assertFalse(load.isDone());
         assertEquals(LifecycleOperationCoordinator.OperationKind.WORLD_LOAD,
@@ -74,7 +75,7 @@ public class BukkitWorldReconcilerTest {
     @Test
     public void startupBatchReusesValidatedLoadedRuntime() throws Exception {
         File configuration = temporaryFolder.newFile("loaded.yml");
-        BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L);
+        BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L);
         FakeBackend backend = new FakeBackend();
         backend.loaded = Optional.of(world(backend.worldKey));
         backend.runtimeStatus = BukkitWorldReconciler.LoadedRuntimeStatus.READY;
@@ -83,7 +84,7 @@ public class BukkitWorldReconcilerTest {
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator);
 
         BukkitWorldReconciler.LoadResult result = reconciler.loadConfiguredWorld(
-                configuration, "probe", backend.worldKey, "overworld", 1337L).join();
+                store(configuration), "probe", backend.worldKey, "overworld", 1337L).join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.ALREADY_LOADED, result.status());
         assertEquals(BukkitWorldConfiguration.Registration.UNCHANGED, result.registration());
@@ -102,7 +103,7 @@ public class BukkitWorldReconcilerTest {
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator);
 
         BukkitWorldReconciler.LoadResult result = reconciler.loadConfiguredWorld(
-                configuration, "probe", backend.worldKey, "overworld", null).join();
+                store(configuration), "probe", backend.worldKey, "overworld", null).join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.ALREADY_LOADED, result.status());
         assertEquals(1, backend.runtimeValidationCount);
@@ -120,7 +121,7 @@ public class BukkitWorldReconcilerTest {
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator);
 
         BukkitWorldReconciler.LoadResult result = reconciler.loadConfiguredWorld(
-                configuration, "probe", backend.worldKey, "overworld", null).join();
+                store(configuration), "probe", backend.worldKey, "overworld", null).join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.DIMENSION_UNRESOLVED, result.status());
         assertEquals(0, backend.validationCount);
@@ -132,7 +133,7 @@ public class BukkitWorldReconcilerTest {
     @Test
     public void startupBatchKeepsConfigurationConflictChecks() throws Exception {
         File configuration = temporaryFolder.newFile("changed-config.yml");
-        BukkitWorldConfiguration.register(configuration, "probe", "other", 7L);
+        BukkitWorldConfiguration.register(store(configuration), "probe", "other", 7L);
         FakeBackend backend = new FakeBackend();
         backend.loaded = Optional.of(world(backend.worldKey));
         backend.runtimeStatus = BukkitWorldReconciler.LoadedRuntimeStatus.READY;
@@ -140,7 +141,7 @@ public class BukkitWorldReconcilerTest {
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator);
 
         BukkitWorldReconciler.LoadResult result = reconciler.loadConfiguredWorld(
-                configuration, "probe", backend.worldKey, "overworld", 1337L).join();
+                store(configuration), "probe", backend.worldKey, "overworld", 1337L).join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.CONFIGURATION_FAILED, result.status());
         assertEquals("Iris:other", YamlConfiguration.loadConfiguration(configuration).getString("worlds.probe.generator"));
@@ -156,7 +157,7 @@ public class BukkitWorldReconcilerTest {
         backend.validationFailure = new IllegalStateException("pack changed");
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
 
-        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(configuration, backend.worldKey.toString()).join();
+        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(store(configuration), backend.worldKey.toString()).join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.DIMENSION_UNRESOLVED, result.status());
         assertEquals(0, backend.runtimeValidationCount);
@@ -170,7 +171,7 @@ public class BukkitWorldReconcilerTest {
         backend.creation = CompletableFuture.failedFuture(new IllegalStateException("create failed"));
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
 
-        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(configuration, backend.worldKey.toString()).join();
+        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(store(configuration), backend.worldKey.toString()).join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.CREATE_FAILED, result.status());
         assertEquals(BukkitWorldConfiguration.Registration.CREATED, result.registration());
@@ -182,13 +183,13 @@ public class BukkitWorldReconcilerTest {
     @Test
     public void failedCreationPreservesPreexistingMatchingRegistration() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
-        BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L);
+        BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L);
         FakeBackend backend = new FakeBackend();
         backend.configuredSeed = 1337L;
         backend.creation = CompletableFuture.failedFuture(new IllegalStateException("create failed"));
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
 
-        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(configuration, backend.worldKey.toString()).join();
+        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(store(configuration), backend.worldKey.toString()).join();
 
         assertEquals(BukkitWorldConfiguration.Registration.UNCHANGED, result.registration());
         assertFalse(result.rollbackAttempted());
@@ -206,7 +207,7 @@ public class BukkitWorldReconcilerTest {
         backend.creation = creation;
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
         CompletableFuture<BukkitWorldReconciler.LoadResult> load = reconciler
-                .loadWorld(configuration, backend.worldKey.toString());
+                .loadWorld(store(configuration), backend.worldKey.toString());
         YamlConfiguration changed = YamlConfiguration.loadConfiguration(configuration);
         changed.set("worlds.probe.generator", "Other:generator");
         changed.save(configuration);
@@ -227,7 +228,7 @@ public class BukkitWorldReconcilerTest {
         backend.creation = CompletableFuture.completedFuture(world(new NamespacedKey("iris", "other")));
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
 
-        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(configuration, backend.worldKey.toString()).join();
+        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(store(configuration), backend.worldKey.toString()).join();
 
         assertFalse(result.succeeded());
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.IDENTITY_MISMATCH, result.status());
@@ -245,7 +246,7 @@ public class BukkitWorldReconcilerTest {
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
 
         BukkitWorldReconciler.LoadResult result = reconciler
-                .loadWorld(configuration, backend.worldKey.toString())
+                .loadWorld(store(configuration), backend.worldKey.toString())
                 .join();
 
         assertFalse(result.succeeded());
@@ -261,7 +262,7 @@ public class BukkitWorldReconcilerTest {
         backend.irisWorld = false;
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
 
-        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(configuration, backend.worldKey.toString()).join();
+        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(store(configuration), backend.worldKey.toString()).join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.IDENTITY_CONFLICT, result.status());
         assertEquals(0, backend.createCount.get());
@@ -277,7 +278,7 @@ public class BukkitWorldReconcilerTest {
         BukkitWorldReconciler unresolved = new BukkitWorldReconciler(unresolvedBackend, coordinator());
 
         BukkitWorldReconciler.LoadResult unresolvedResult = unresolved
-                .loadWorld(unresolvedConfiguration, unresolvedBackend.worldKey.toString())
+                .loadWorld(store(unresolvedConfiguration), unresolvedBackend.worldKey.toString())
                 .join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.DIMENSION_UNRESOLVED, unresolvedResult.status());
@@ -292,7 +293,7 @@ public class BukkitWorldReconcilerTest {
         FakeBackend busyBackend = new FakeBackend();
         BukkitWorldReconciler busy = new BukkitWorldReconciler(busyBackend, coordinator);
         try {
-            BukkitWorldReconciler.LoadResult busyResult = busy.loadWorld(busyConfiguration, busyBackend.worldKey.toString()).join();
+            BukkitWorldReconciler.LoadResult busyResult = busy.loadWorld(store(busyConfiguration), busyBackend.worldKey.toString()).join();
             assertEquals(BukkitWorldReconciler.ReconciliationStatus.BUSY, busyResult.status());
             assertEquals(0, busyBackend.createCount.get());
             assertEquals(0L, busyConfiguration.length());
@@ -310,7 +311,7 @@ public class BukkitWorldReconcilerTest {
         FakeBackend backend = new FakeBackend();
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator);
 
-        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(configuration, backend.worldKey.toString()).join();
+        BukkitWorldReconciler.LoadResult result = reconciler.loadWorld(store(configuration), backend.worldKey.toString()).join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.BUSY, result.status());
         assertEquals(LifecycleOperationCoordinator.OperationKind.SERVER_RESTART,
@@ -327,7 +328,7 @@ public class BukkitWorldReconcilerTest {
         IrisStartupValidation.begin();
 
         BukkitWorldReconciler.LoadResult result = reconciler
-                .loadWorld(configuration, backend.worldKey.toString())
+                .loadWorld(store(configuration), backend.worldKey.toString())
                 .join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.DIMENSION_UNRESOLVED, result.status());
@@ -343,7 +344,7 @@ public class BukkitWorldReconcilerTest {
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
 
         BukkitWorldReconciler.LoadResult result = reconciler
-                .loadWorld(configuration, backend.worldKey.toString())
+                .loadWorld(store(configuration), backend.worldKey.toString())
                 .join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.DIMENSION_UNRESOLVED, result.status());
@@ -378,7 +379,7 @@ public class BukkitWorldReconcilerTest {
         BukkitWorldReconciler reconciler = new BukkitWorldReconciler(backend, coordinator());
 
         BukkitWorldReconciler.LoadResult result = reconciler
-                .loadWorld(configuration, backend.worldKey.toString())
+                .loadWorld(store(configuration), backend.worldKey.toString())
                 .join();
 
         assertEquals(BukkitWorldReconciler.ReconciliationStatus.RESTART_REQUIRED, result.status());
@@ -522,5 +523,9 @@ public class BukkitWorldReconcilerTest {
                 throw validationFailure;
             }
         }
+    }
+
+    private static WorldGeneratorStore store(File configuration) {
+        return WorldGeneratorStore.bukkitYml(configuration.toPath());
     }
 }

@@ -1,5 +1,6 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
@@ -74,6 +75,73 @@ public final class ObjectContinuationProbeTest {
     @Test(timeout = 120_000)
     public void removedStructureCompletesItsCarveAndFoundationAfterRestart() throws Exception {
         verifyCompletion(false, STRUCTURE);
+    }
+
+    @Test(timeout = 120_000)
+    public void groundWhitelistKeepsTreesOnGrassInEitherChunkOrder() throws Exception {
+        verifyGroundFilter("whitelist", "\"groundWhitelist\": [\"minecraft:grass_block\"]");
+    }
+
+    @Test(timeout = 120_000)
+    public void groundBlacklistKeepsTreesOffStoneInEitherChunkOrder() throws Exception {
+        verifyGroundFilter("blacklist", "\"groundBlacklist\": [\"minecraft:stone\"]");
+    }
+
+    private void verifyGroundFilter(String name, String filter) throws Exception {
+        Path pack = temporary.newFolder("object-ground-" + name).toPath();
+        copyPack(fixture(TREE.pack()), pack);
+        Path biome = pack.resolve("biomes/terrain.json");
+        Files.writeString(biome, Files.readString(biome)
+                .replace("{\n      \"palette\":", "{\n      \"zoom\": 1,\n      \"palette\":")
+                .replace("{\n          \"block\": \"minecraft:stone\"\n        }",
+                        "{\"block\": \"minecraft:stone\"}, {\"block\": \"minecraft:grass_block\"}")
+                .replace("\"density\": 2", "\"density\": 24")
+                .replace("\"forcePlace\": true", filter));
+        Path dimension = pack.resolve("dimensions/transition.json");
+        Files.writeString(dimension, Files.readString(dimension).replace("\"fluidHeight\": 40", "\"fluidHeight\": 1"));
+
+        Map<Integer, Map<Position, ObjectVoxel>> forward = groundFilteredTrees(pack, 0, 1);
+        assertEquals(forward, groundFilteredTrees(pack, 1, 0));
+    }
+
+    private Map<Integer, Map<Position, ObjectVoxel>> groundFilteredTrees(Path pack, int... chunkOrder) throws Exception {
+        Map<Integer, Map<Position, ObjectVoxel>> placed = new HashMap<>();
+        try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(
+                pack.toFile(), "transition", "[object-ground-filter]");
+             RealPackProbeSupport.EngineSession session = workspace.openEngine(SEED, true, "ground-filter")) {
+            Engine engine = session.engine();
+            for (int chunkX : chunkOrder) {
+                RealPackProbeSupport.GeneratedChunk chunk = RealPackProbeSupport.generateChunk(engine, chunkX, 0);
+                Map<Position, ObjectVoxel> objects = objectMetadata(engine, chunkX, TREE);
+                int trunkBaseY = objects.entrySet().stream()
+                        .filter(entry -> entry.getValue().block().startsWith("minecraft:oak_log"))
+                        .mapToInt(entry -> entry.getKey().y()).min().orElseThrow();
+                int trunks = 0;
+                boolean stone = false;
+                for (int x = chunkX << 4; x < (chunkX + 1) << 4; x++) {
+                    for (int z = 0; z < 16; z++) {
+                        int y = engine.getMantle().getHighest(x, z, true);
+                        NativeBlockState ground = chunk.blocks().getRaw(x & 15, y, z);
+                        stone |= ground != null && "minecraft:stone".equals(IrisProceduralBlocks.materialKey(ground));
+                    }
+                }
+                for (Map.Entry<Position, ObjectVoxel> entry : objects.entrySet()) {
+                    if (entry.getKey().y() == trunkBaseY && entry.getValue().block().startsWith("minecraft:oak_log")) {
+                        Position trunk = entry.getKey();
+                        int y = engine.getMantle().getHighest(trunk.x(), trunk.z(), true);
+                        NativeBlockState ground = chunk.blocks().getRaw(trunk.x() & 15, y, trunk.z());
+                        assertTrue("Tree trunk on " + (ground == null ? null : ground.key()) + " at " + trunk,
+                                ground != null && "minecraft:grass_block".equals(IrisProceduralBlocks.materialKey(ground)));
+                        trunks++;
+                    }
+                }
+                assertTrue("Fixture chunk contains stone", stone);
+                assertTrue("Fixture chunk contains at least one placed tree trunk", trunks > 0);
+                placed.put(chunkX, objects);
+            }
+            assertTrue("Generation must not report swallowed errors", RealPackProbeSupport.settleAndDrain(engine).isEmpty());
+        }
+        return placed;
     }
 
     private void verifyCompletion(boolean secondUpdate, Fixture fixture) throws Exception {

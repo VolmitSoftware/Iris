@@ -35,7 +35,7 @@ public class IrisCaveCarver3DLatticeTest {
     @Test
     public void batchedLatticePointsMatchScalarPlaneDensityBitForBit() throws Exception {
         Engine engine = createEngine();
-        CaveDensityGrid grid = new CaveDensityGrid(256);
+        CaveDensityGrid grid = new CaveDensityGrid(WORLD_HEIGHT);
         IrisCaveProfile[] profiles = {
                 profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D, NoiseStyle.PERLIN_IRIS, 0.72D,
                         module(NoiseStyle.FRACTAL_FBM_SIMPLEX, 0.24D, 10D, 140D, false),
@@ -89,7 +89,7 @@ public class IrisCaveCarver3DLatticeTest {
     @Test
     public void identicalFieldsShareGridOwnersAcrossProfiles() throws Exception {
         Engine engine = createEngine();
-        CaveDensityGrid grid = new CaveDensityGrid(256);
+        CaveDensityGrid grid = new CaveDensityGrid(WORLD_HEIGHT);
         Field densityOwnerField = IrisCaveCarver3D.class.getDeclaredField("densityOwner");
         densityOwnerField.setAccessible(true);
         Field warpOwnerField = IrisCaveCarver3D.class.getDeclaredField("warpOwner");

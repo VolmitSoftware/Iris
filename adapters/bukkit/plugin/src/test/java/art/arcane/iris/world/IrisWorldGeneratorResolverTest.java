@@ -57,6 +57,7 @@ public class IrisWorldGeneratorResolverTest {
     @Test
     public void snapshotDeferralRequiresAnUnresolvedBlockWithAPendingProvider() {
         ExternalDataSVC external = mock(ExternalDataSVC.class);
+        when(external.awaitsBlocksFor(any())).thenCallRealMethod();
         when(external.hasPendingBlockProvider("itemsadder:example/stone")).thenReturn(true);
         PackValidationResult unavailable = new PackValidationResult("pack", List.of("unavailable"), List.of(), 1L,
                 List.of(new CompatFinding(CompatRegistry.BLOCK, "itemsadder:example/stone",
@@ -430,7 +431,7 @@ public class IrisWorldGeneratorResolverTest {
              MockedStatic<Iris> iris = mockStatic(Iris.class);
              MockedStatic<IrisWorlds> worlds = mockStatic(IrisWorlds.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
-            worlds.when(() -> IrisWorlds.readBukkitWorldSeed("moon")).thenReturn(1337L);
+            worlds.when(() -> IrisWorlds.readConfiguredWorldSeed("moon")).thenReturn(1337L);
 
             String refusal = assertFailsClosed(() -> new IrisWorldGeneratorResolver(null)
                     .resolveDefaultWorldGenerator("moon", "overworld"));
@@ -452,7 +453,7 @@ public class IrisWorldGeneratorResolverTest {
              MockedStatic<Iris> iris = mockStatic(Iris.class);
              MockedStatic<IrisWorlds> worlds = mockStatic(IrisWorlds.class)) {
             mockServer(bukkit, worldContainer, levelRoot, List.of());
-            worlds.when(() -> IrisWorlds.readBukkitWorldSeed("moon")).thenReturn(1337L);
+            worlds.when(() -> IrisWorlds.readConfiguredWorldSeed("moon")).thenReturn(1337L);
 
             IllegalStateException failure = assertThrows(
                     IllegalStateException.class,

@@ -2,7 +2,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.stream.GenerationStreams;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.terrain.ContinentGenerator;
@@ -163,7 +162,6 @@ public final class DimensionTerrainContext implements DataProvider {
         long seedOffset = dimension.getLoadKey().hashCode();
         RNG rng = new RNG(engine.getSeedManager().getComplex() ^ seedOffset);
         double fluidHeight = dimension.getFluidHeight();
-        int cacheSize = IrisSettings.get().getPerformance().getNoiseCacheSize();
         DataProvider dataProvider = () -> dimensionData;
         IrisBiome configuredFocusBiome = loadFocusBiome(dimension, dimensionData);
         IrisBiome focusBiome = configuredFocusBiome == null
@@ -236,7 +234,7 @@ public final class DimensionTerrainContext implements DataProvider {
                 );
         ProceduralStream<IrisRegion> regionStream = focusRegion == null
                 ? GenerationStreams.cache2D(proceduralRegionStream
-                        .convertAware2D((region, x, z) -> mappedRegion(imageMapRuntime, region, x, z)), cachePrefix + "ImageMappedRegionStream", engine, cacheSize)
+                        .convertAware2D((region, x, z) -> mappedRegion(imageMapRuntime, region, x, z)), cachePrefix + "ImageMappedRegionStream", engine)
                 : proceduralRegionStream;
         Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> preparedBiomeStreams =
                 compileInferredBiomeStreams(dimension, dimensionRuntime, rng, preparedRegions);
@@ -289,7 +287,7 @@ public final class DimensionTerrainContext implements DataProvider {
                 );
         ProceduralStream<IrisBiome> baseBiomeStream = focusBiome == null
                 ? GenerationStreams.cache2D(proceduralBaseBiomeStream
-                        .convertAware2D((biome, x, z) -> mappedBiome(imageMapRuntime, biome, x, z)), cachePrefix + "ImageMappedBaseBiomeStream", engine, cacheSize)
+                        .convertAware2D((biome, x, z) -> mappedBiome(imageMapRuntime, biome, x, z)), cachePrefix + "ImageMappedBaseBiomeStream", engine)
                 : proceduralBaseBiomeStream;
 
         KList<IrisShapedGeneratorStyle> overlayNoise = dimension.getOverlayNoise();
@@ -359,7 +357,7 @@ public final class DimensionTerrainContext implements DataProvider {
                     0D
             );
             return mappedTerrainHeight(imageMapRuntime, proceduralHeight, x, z);
-        }, Interpolated.DOUBLE), cachePrefix + "ImageMappedHeightStream", engine, cacheSize);
+        }, Interpolated.DOUBLE), cachePrefix + "ImageMappedHeightStream", engine);
         // heightStream is cached and never resolves the surface biome, so the shore band can read its slope.
         ProceduralStream<Double> shoreSlopeStream = heightStream.slope(3);
         ProceduralStream<IrisBiome> finalBiomeStream = focusBiome == null
@@ -384,11 +382,11 @@ public final class DimensionTerrainContext implements DataProvider {
                     return resolvedBiome == baseBiome
                             ? baseBiome
                             : implode(resolvedBiome, x, z, rng, dimensionRuntime, dataProvider, childSelectionPlans, 3);
-                }), cachePrefix + "ImageMappedFinalBiomeStream", engine, cacheSize)
+                }), cachePrefix + "ImageMappedFinalBiomeStream", engine)
                 : GenerationStreams.cache2D(ProceduralStream.of(
                         (x, z) -> focusBiome,
                         Interpolated.of(value -> 0D, value -> focusBiome)
-                ), cachePrefix + "FinalBiomeStreamFocus", engine, cacheSize);
+                ), cachePrefix + "FinalBiomeStreamFocus", engine);
 
         boolean terrain3DEnabled = false;
         for (IrisBiome biome : allBiomes) {
@@ -400,11 +398,11 @@ public final class DimensionTerrainContext implements DataProvider {
         Terrain3DRuntime terrain3D = !terrain3DEnabled ? null : new Terrain3DRuntime(
                 new Terrain3DRuntime.Sources(heightStream::getDouble, finalBiomeStream::get),
                 new Terrain3DRuntime.Options(engine.getSeedManager().getTerrain() ^ seedOffset,
-                        localHeight, fluidHeight, dimensionRuntime, true, Math.max(4096, cacheSize))
+                        localHeight, fluidHeight, dimensionRuntime, true)
         );
         ProceduralStream<Double> shapedHeightStream = terrain3D == null ? heightStream
-                : GenerationStreams.cache2DDouble(ProceduralStream.ofDouble((x, z) -> shapedHeight(terrain3D, x, z)), cachePrefix + "Terrain3DHeightStream", engine, cacheSize);
-        ProceduralStream<Double> slopeStream = GenerationStreams.cache2DDouble(shapedHeightStream.slope(3), cachePrefix + "SlopeStream", engine, cacheSize);
+                : GenerationStreams.cache2DDouble(ProceduralStream.ofDouble((x, z) -> shapedHeight(terrain3D, x, z)), cachePrefix + "Terrain3DHeightStream", engine);
+        ProceduralStream<Double> slopeStream = GenerationStreams.cache2DDouble(shapedHeightStream.slope(3), cachePrefix + "SlopeStream", engine);
 
         ProceduralStream<NativeBlockState> rockStream = dimension.getRockPalette()
                 .getLayerGenerator(rng.nextParallelRNG(45), dimensionRuntime).stream()

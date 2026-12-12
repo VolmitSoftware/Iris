@@ -21,9 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -571,49 +569,9 @@ public interface MatterGenerator {
         if (future.isDone() && !future.isCompletedExceptionally()) {
             return;
         }
-        if (DISPATCHER.ownsCurrentThread()) {
-            // A pool thread parked on another generation's task must not starve the pool that has
-            // to run that task: managed blocking lets the pool compensate with another worker.
-            try {
-                ForkJoinPool.managedBlock(new ComponentTaskBlocker(task));
-            } catch (InterruptedException interruption) {
-                try {
-                    task.await(COMPONENT_TASK_TIMEOUT_MS);
-                } finally {
-                    Thread.currentThread().interrupt();
-                }
-            } catch (RejectedExecutionException exhaustedPool) {
-                task.await(COMPONENT_TASK_TIMEOUT_MS);
-            }
-            return;
-        }
+        // The barrier already ran every queued task this thread may run. What is left is either running on another
+        // thread or queued by an external caller that runs it at its own barrier, so no pool worker has to be freed.
         task.await(COMPONENT_TASK_TIMEOUT_MS);
-    }
-
-    /**
-     * Blocks a pool thread on a component task while letting its pool spawn a replacement worker.
-     */
-    final class ComponentTaskBlocker implements ForkJoinPool.ManagedBlocker {
-        private final MatterComponentTask task;
-
-        private ComponentTaskBlocker(MatterComponentTask task) {
-            this.task = task;
-        }
-
-        @Override
-        public boolean block() {
-            task.await(COMPONENT_TASK_TIMEOUT_MS);
-            return true;
-        }
-
-        @Override
-        public boolean isReleasable() {
-            if (!task.future.isDone()) {
-                return false;
-            }
-            task.future.join();
-            return true;
-        }
     }
 
     private void completeComponentTask(

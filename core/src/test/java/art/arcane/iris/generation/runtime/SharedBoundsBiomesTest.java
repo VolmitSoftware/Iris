@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -21,7 +20,7 @@ public class SharedBoundsBiomesTest {
 
     @Test
     public void storedColumnsComeBackAndUnknownColumnsMiss() {
-        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE, 1 << 10);
+        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE);
         IrisBiome biome = new IrisBiome();
 
         assertNull(cache.get(12, -40));
@@ -34,7 +33,7 @@ public class SharedBoundsBiomesTest {
 
     @Test
     public void originMissesUntilItIsStored() {
-        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE, 2);
+        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE);
         IrisBiome biome = new IrisBiome();
 
         assertNull(cache.get(0, 0));
@@ -44,7 +43,7 @@ public class SharedBoundsBiomesTest {
 
     @Test
     public void nullBiomesAreNeverStored() {
-        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE, 2);
+        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE);
         IrisBiome biome = new IrisBiome();
         cache.put(3, 4, biome);
         cache.put(3, 4, null);
@@ -59,7 +58,7 @@ public class SharedBoundsBiomesTest {
         IrisBiome biome = new IrisBiome();
         for (int x : coordinates) {
             for (int z : coordinates) {
-                SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE, 2);
+                SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE);
                 cache.put(x, z, biome);
                 for (int otherX : coordinates) {
                     for (int otherZ : coordinates) {
@@ -76,46 +75,51 @@ public class SharedBoundsBiomesTest {
 
     @Test
     public void aCollidingColumnReplacesTheOldOne() {
-        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE, 2);
-        int colliding = 0;
-        for (int x = 1; x < 100_000; x++) {
-            if (cache.slot(x, 0) == cache.slot(0, 0)) {
-                colliding = x;
-                break;
-            }
-        }
-        assertNotEquals(0, colliding);
+        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE);
+        assertEquals(1, cache.capacity());
         IrisBiome first = new IrisBiome();
         IrisBiome second = new IrisBiome();
 
         cache.put(0, 0, first);
-        cache.put(colliding, 0, second);
+        cache.put(1, 0, second);
 
         assertNull(cache.get(0, 0));
-        assertSame(second, cache.get(colliding, 0));
+        assertSame(second, cache.get(1, 0));
     }
 
     @Test
-    public void capacityFollowsTheHeapWithinItsBounds() {
-        long megabyte = 1024L * 1024L;
-        assertEquals(SharedBoundsBiomes.MINIMUM_CAPACITY, SharedBoundsBiomes.capacityFor(0L));
-        assertEquals(SharedBoundsBiomes.MINIMUM_CAPACITY, SharedBoundsBiomes.capacityFor(256L * megabyte));
-        assertEquals(1 << 20, SharedBoundsBiomes.capacityFor(6L * 1024L * megabyte));
-        assertEquals(SharedBoundsBiomes.MAXIMUM_CAPACITY, SharedBoundsBiomes.capacityFor(64L * 1024L * megabyte));
-        long previous = 0L;
-        for (long heap = 64L * megabyte; heap <= 128L * 1024L * megabyte; heap *= 2L) {
-            int capacity = SharedBoundsBiomes.capacityFor(heap);
-            assertEquals(1, Integer.bitCount(capacity));
-            assertTrue(capacity >= previous);
-            assertTrue((long) capacity * SharedBoundsBiomes.BYTES_PER_ENTRY <= Math.max(heap / SharedBoundsBiomes.HEAP_SHARE,
-                    (long) SharedBoundsBiomes.MINIMUM_CAPACITY * SharedBoundsBiomes.BYTES_PER_ENTRY));
-            previous = capacity;
+    public void displacedColumnsGrowTheTableAndALowerLimitShrinksIt() {
+        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE);
+        cache.limit(1L << 22);
+        IrisBiome biome = new IrisBiome();
+        for (int x = 0; x < 1_000; x++) {
+            cache.put(x, 0, biome);
         }
+        long grown = cache.weightBytes();
+
+        assertTrue(cache.capacity() >= 1_024);
+        assertTrue(grown <= 1L << 22);
+
+        cache.limit(grown / 4L);
+
+        assertTrue(cache.weightBytes() > 0L);
+        assertTrue(cache.weightBytes() <= grown / 4L);
+    }
+
+    @Test
+    public void ownedRegionPicksAddToTheWeight() {
+        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE);
+        cache.put(0, 0, new IrisBiome());
+        long shared = cache.weightBytes();
+
+        cache.put(0, 0, new RegionBounds.Pick(null, null, null));
+
+        assertTrue(cache.weightBytes() > shared);
     }
 
     @Test
     public void concurrentReadersNeverSeeAnotherColumnsBiome() throws InterruptedException {
-        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE, 8);
+        SharedBoundsBiomes cache = new SharedBoundsBiomes(SOURCE);
         int[] coordinates = {0, 1 << 21, -(1 << 21), 30_000_000, -30_000_000,
                 Integer.MIN_VALUE, Integer.MAX_VALUE};
         IrisBiome[][] biomes = new IrisBiome[coordinates.length][coordinates.length];

@@ -96,11 +96,6 @@ public class HybridPregenMethod implements PregeneratorMethod {
     }
 
     @Override
-    public void reclaimMemory() {
-        inWorld.reclaimMemory();
-    }
-
-    @Override
     public int inFlightChunks() {
         return inWorld.inFlightChunks();
     }

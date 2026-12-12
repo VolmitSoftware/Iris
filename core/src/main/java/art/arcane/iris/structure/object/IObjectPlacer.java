@@ -35,6 +35,15 @@ public interface IObjectPlacer {
 
     NativeBlockState get(int x, int y, int z);
 
+    /**
+     * The terrain block at this position, ignoring anything objects have written. Live-world placers read the
+     * world; generation placers answer from the terrain model because terrain is written after objects.
+     * Null means this placer cannot tell.
+     */
+    default @Nullable NativeBlockState getTerrain(int x, int y, int z) {
+        return get(x, y, z);
+    }
+
     boolean isPreventingDecay();
 
     boolean isCarved(int x, int y, int z);

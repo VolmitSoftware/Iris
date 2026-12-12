@@ -34,6 +34,7 @@ import art.arcane.volmlib.util.data.UnresolvedKeyLog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 public final class ModdedRegistries implements PlatformRegistries {
@@ -95,6 +96,11 @@ public final class ModdedRegistries implements PlatformRegistries {
     @Override
     public NativeEntityType entity(String key) {
         return nativeAccess.entity(key);
+    }
+
+    @Override
+    public Set<String> blockTagMembers(String tag) {
+        return nativeAccess.blockTagMembers(tag);
     }
 
     @Override

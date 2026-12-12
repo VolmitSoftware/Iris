@@ -56,9 +56,9 @@ final class PlannedScene {
     }
 
     static PlannedScene plan(SyntheticTerrain terrain, HydrologySettings settings, int windowsX, int windowsZ) {
-        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, 1 << 18),
-                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, 1 << 20), new PondPlanner(settings), new ReachShaper(settings));
-        WindowPlanner windowPlanner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 21),
+        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true),
+                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false), new PondPlanner(settings), new ReachShaper(settings));
+        WindowPlanner windowPlanner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false),
                 new PondPlanner(settings), new ReachShaper(settings));
         Map<RegionKey, RegionPlan> regionPlans = new HashMap<>();
         Function<RegionKey, RegionPlan> regions = key -> regionPlans.computeIfAbsent(key, regionPlanner::plan);

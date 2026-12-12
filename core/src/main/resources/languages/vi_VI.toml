@@ -1583,6 +1583,7 @@ failed_fragment = "  lỗi {failed}"
 "commandpack.update_world_unchanged" = "§aThế giới '{world}' đã dùng {pack} v{version} với cùng thiết lập tạo địa hình. Không cần khởi động lại."
 
 [iris.runtime.studio]
+app_server_guis_off = "Cửa sổ do máy chủ mở đang tắt: đặt gui.useServerLaunchedGuis thành true trong iris.json."
 app_download_off = "Tải ứng dụng Studio đang tắt: đặt studio.downloadApp thành true trong iris.json."
 app_no_display = "Máy chủ này không có màn hình để mở ứng dụng Studio."
 app_downloading = "Ứng dụng Studio vẫn đang tải; hãy thử lại sau giây lát."

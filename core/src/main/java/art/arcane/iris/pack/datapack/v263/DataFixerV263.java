@@ -7,7 +7,7 @@ import art.arcane.volmlib.util.json.JSONObject;
 
 import java.util.Locale;
 
-public final class DataFixerV263 extends DataFixerV1217 {
+public class DataFixerV263 extends DataFixerV1217 {
     @Override
     public JSONObject fixCustomBiome(IrisBiomeCustom biome, JSONObject json) {
         JSONObject fixed = super.fixCustomBiome(biome, json);
@@ -47,6 +47,16 @@ public final class DataFixerV263 extends DataFixerV1217 {
         fixed.remove("spawners");
         fixed.remove("spawn_costs");
         return fixed;
+    }
+
+    /** 26.3 renamed the bed rule's explodes flag to destroy_on_use; the old key is ignored there. */
+    @Override
+    public void fixDimension(Dimension dimension, JSONObject json) {
+        super.fixDimension(dimension, json);
+        JSONObject bedRule = json.getJSONObject("attributes").optJSONObject("minecraft:gameplay/bed_rule");
+        if (bedRule != null && bedRule.has("explodes")) {
+            bedRule.put("destroy_on_use", bedRule.remove("explodes"));
+        }
     }
 
     private static void color(JSONObject object, String key) {

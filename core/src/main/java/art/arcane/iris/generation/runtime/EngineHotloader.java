@@ -87,7 +87,7 @@ final class EngineHotloader {
                 engine.threadState.setAssembly(assembly);
                 EngineRuntime next;
                 try (IrisContext.Scope ignored = IrisContext.open(engine, engine.getGenerationSessions().currentSessionId(), null)) {
-                    assembly.complex = assembly.runtimeKernel.createComplex(engine, assembly.transitionPlan, false);
+                    assembly.complex = assembly.runtimeKernel.createComplex(engine, assembly.transitionPlan);
                     assembly.dimensionStackContext = assembly.runtimeKernel.createDimensionStackContext(engine);
                     assembly.upperContext = assembly.runtimeKernel.createUpperContext(engine);
                     BiomeMaxes biomeMaxes = engine.runtimeBuilder.computeBiomeMaxes();

@@ -9,6 +9,7 @@ import lombok.Getter;
 
 import java.util.function.Supplier;
 import art.arcane.iris.pack.datapack.v263.DataFixerV263;
+import art.arcane.iris.pack.datapack.v264.DataFixerV264;
 
 //https://minecraft.wiki/w/Pack_format
 @Getter
@@ -17,7 +18,8 @@ public enum DataVersion {
     V1_21_1("1.21.1", 48, 0, 3955, DataFixerV1206::new),
     V26_1_2("26.1.2", 101, 1, 4790, DataFixerV1217::new),
     V26_2("26.2", 107, 1, 4903, DataFixerV1217::new),
-    V26_3("26.3", 121, 0, 5023, DataFixerV263::new);
+    V26_3("26.3", 121, 0, 5023, DataFixerV263::new),
+    V26_4("26.4", 129, 0, 5136, DataFixerV264::new);
     private static final KMap<DataVersion, IDataFixer> cache = new KMap<>();
     @Getter(AccessLevel.NONE)
     private final Supplier<IDataFixer> constructor;
@@ -51,6 +53,7 @@ public enum DataVersion {
             case "26.1.2" -> V26_1_2;
             case "26.2", "26.2.0" -> V26_2;
             case "26.3", "26.3.0" -> V26_3;
+            case "26.4", "26.4.0" -> V26_4;
             default -> UNSUPPORTED;
         };
     }

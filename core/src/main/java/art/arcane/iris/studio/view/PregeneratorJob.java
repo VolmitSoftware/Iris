@@ -420,8 +420,8 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
         try {
             StudioBridge bridge = StudioBridges.open(engine.getWorld().name(), () -> engine, null);
             studioWatching = true;
-            if (!StudioWindow.show(bridge).opened()) {
-                IrisLogging.info("Iris Studio link for the pregeneration of %s: %s", engine.getWorld().name(), bridge.link());
+            if (!StudioWindow.show(bridge, null).opened()) {
+                StudioBridges.logWhereToConnect(bridge);
             }
         } catch (IOException error) {
             IrisLogging.warn("Could not open the studio for the pregeneration: %s", error.getMessage());
@@ -490,8 +490,6 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
 
     @Override
     public void onRegionGenerated(int x, int z) {
-        // No forced System.gc() here: a wall-clock full STW collection mid-generation stalled
-        // everything; MantleHeapPressure's 96% panic reclaim already owns heap pressure.
         broadcastRegionDelta(x, z, IrisMessage.PregenRegionDelta.STATE_DONE);
     }
 

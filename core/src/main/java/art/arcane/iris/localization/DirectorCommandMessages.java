@@ -853,6 +853,14 @@ public final class DirectorCommandMessages {
             "iris.director.commandstudio.director.render_world_map_external_gui",
             "Render a world map (External GUI)"
     );
+    public static final TextKey COMMAND_STUDIO_DIRECTOR_PAIR_STUDIO_APP = TextKey.of(
+            "iris.director.commandstudio.director.pair_studio_app",
+            "Pair a studio app on another machine with this server"
+    );
+    public static final TextKey COMMAND_STUDIO_DIRECTOR_UNPAIR_STUDIO_APPS = TextKey.of(
+            "iris.director.commandstudio.director.unpair_studio_apps",
+            "Unpair every studio app paired with this server"
+    );
     public static final TextKey COMMAND_STUDIO_PARAM_WORLD_OPEN_GENERATOR = TextKey.of(
             "iris.director.commandstudio.param.world_open_generator",
             "The world to open the generator for"
@@ -1153,6 +1161,8 @@ public final class DirectorCommandMessages {
             COMMAND_STUDIO_DIRECTOR_CALCULATE_CHANCE_EACH_REGION_GENERATE,
             COMMAND_STUDIO_PARAM_RADIUS_CHUNKS,
             COMMAND_STUDIO_DIRECTOR_RENDER_WORLD_MAP_EXTERNAL_GUI,
+            COMMAND_STUDIO_DIRECTOR_PAIR_STUDIO_APP,
+            COMMAND_STUDIO_DIRECTOR_UNPAIR_STUDIO_APPS,
             COMMAND_STUDIO_PARAM_WORLD_OPEN_GENERATOR,
             COMMAND_STUDIO_DIRECTOR_PACKAGE_DIMENSION_INTO_COMPRESSED_FORMAT,
             COMMAND_STUDIO_PARAM_DIMENSION_PACK_COMPRESS,

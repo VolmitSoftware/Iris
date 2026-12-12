@@ -23,6 +23,7 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.cache.Cache;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.UpperDimensionContext;
@@ -93,9 +94,13 @@ public class MantleObjectComponent extends IrisMantleComponent {
     private volatile int inputReach;
 
     public MantleObjectComponent(EngineMantle engineMantle) {
+        this(engineMantle, MemoryBudget.get());
+    }
+
+    MantleObjectComponent(EngineMantle engineMantle, MemoryBudget budget) {
         super(engineMantle, ReservedFlag.OBJECT, 2);
         this.collisionRuleLock = new Object();
-        this.sourcePlans = new ObjectSourcePlanCache();
+        this.sourcePlans = new ObjectSourcePlanCache(budget);
         this.collisionRuleState = -1;
     }
 
@@ -205,7 +210,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 + " retired=" + stats.retired()
                 + " retained=" + stats.retained()
                 + " retainedMiB=" + (stats.retainedBytes() >> 20)
-                + " budgetMiB=" + (stats.budgetBytes() >> 20));
+                + " limitMiB=" + (stats.limitBytes() >> 20));
     }
 
     private ObjectSourcePlan buildSourcePlan(
@@ -479,7 +484,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             if (chance) {
                 biomeSurfaceTriggered++;
                 try {
-                    ObjectPlacementResult result = placeObject(writer, rng, x << 4, z << 4, i, complex, traceRegen, x, z, "biome-surface");
+                    ObjectPlacementResult result = placeObject(writer, rng, x << 4, z << 4, i, complex, traceRegen, x, z, "biome-surface", true);
                     attempts += result.attempts();
                     placed += result.placed();
                     rejected += result.rejected();
@@ -536,7 +541,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             if (chance) {
                 regionSurfaceTriggered++;
                 try {
-                    ObjectPlacementResult result = placeObject(writer, rng, x << 4, z << 4, i, complex, traceRegen, x, z, "region-surface");
+                    ObjectPlacementResult result = placeObject(writer, rng, x << 4, z << 4, i, complex, traceRegen, x, z, "region-surface", false);
                     attempts += result.attempts();
                     placed += result.placed();
                     rejected += result.rejected();
@@ -732,7 +737,8 @@ public class MantleObjectComponent extends IrisMantleComponent {
             boolean traceRegen,
             int chunkX,
             int chunkZ,
-            String scope
+            String scope,
+            boolean biomeSurface
     ) {
         int attempts = 0;
         int placed = 0;
@@ -759,7 +765,8 @@ public class MantleObjectComponent extends IrisMantleComponent {
             int xx = rng.i(x, x + 16);
             int zz = rng.i(z, z + 16);
             IrisObjectPlacement effectivePlacement = resolveEffectivePlacement(objectPlacement, v);
-            if (!allowsObjectPlacement(complex, v, effectivePlacement, xx, zz)) {
+            if (!allowsObjectPlacement(complex, v, effectivePlacement, xx, zz)
+                    || biomeSurface && complex != null && complex.belowSurfaceFloor(xx, zz)) {
                 rejected++;
                 continue;
             }
@@ -1145,7 +1152,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             int continuation = writer.beginObjectPlacement(placement.waterRule());
             int result;
             try {
-                result = v.place(xx, anchorY, zz, writer, placement, rng, (b, data) -> {
+                result = v.placeOverhead(xx, anchorY, zz, writer, placement, rng, (b, data) -> {
                     if (marker != null) {
                         writer.setData(b.getX(), b.getY(), b.getZ(), marker);
                     }
@@ -1155,7 +1162,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                     if (placement.isDolphinTarget() && placement.isUnderwater() && B.isStorageChest(data)) {
                         writer.setData(b.getX(), b.getY(), b.getZ(), MatterStructurePOI.BURIED_TREASURE);
                     }
-                }, null, getData());
+                }, getData());
                 if (result >= 0) {
                     writer.recordObjectPlacement(continuation);
                 }

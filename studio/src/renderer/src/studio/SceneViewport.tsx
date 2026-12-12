@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { Box3, ColorManagement, LinearSRGBColorSpace, MOUSE, PerspectiveCamera, Ray, Raycaster, Scene, Sphere, Vector2, Vector3, WebGLRenderer, type Object3D } from 'three'
+import { Box3, ColorManagement, LinearSRGBColorSpace, MOUSE, PerspectiveCamera, Ray, Raycaster, Scene, Sphere, Vector2, Vector3, type Object3D } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { WebGPURenderer } from 'three/webgpu'
 import type { SightView } from '../scene/cameraSight'
+import { studioGpu } from '../scene/studioGpu'
 import { surfaceAlong } from '../scene/surfacePick'
 
 // Colours are worked out as Minecraft does, on the values a screen shows: a texture times its tint times the light
@@ -15,6 +17,9 @@ const FIELD_OF_VIEW_DEGREES = 45
 const VIEW_DIRECTION = new Vector3(1, 0.8, 1.2).normalize()
 const FRAMING_MARGIN = 1.15
 const NEAREST_CLIP = 0.05
+// Sizing the drawing buffer anew costs more than a frame, and so can drawing a whole world again, so while a pane is
+// resized the last frame is stretched to fit and the view is only drawn anew once the size has held this long.
+const BUFFER_FIT_DELAY_MILLIS = 150
 // The near plane follows the orbit distance: a fixed tiny one leaves too little depth precision far away, so surfaces a block apart flicker.
 const NEAR_CLIP_PER_ORBIT_DISTANCE = 0.01
 // The far plane keeps up with zooming out, so ground reaching to the horizon stays in view.
@@ -30,6 +35,7 @@ const MOVES_ON_DRAG = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.ROTATE, RIGHT: MOUSE.ROTA
 
 const LEFT_BUTTON = 0
 const RIGHT_BUTTON = 2
+const NO_WEBGPU_TEXT = '3D needs WebGPU, which this machine does not offer'
 
 function picks(event: PointerEvent): boolean {
   return event.button === LEFT_BUTTON && !event.shiftKey && !event.ctrlKey && !event.metaKey
@@ -101,18 +107,56 @@ export function SceneViewport({ content, framing, onPick, spotActions }: SceneVi
   const [menuSpot, setMenuSpot] = useState<Vector3 | null>(null)
   const latestSpotActions = useRef(spotActions)
   latestSpotActions.current = spotActions
+  // A hidden tab lets go of its renderer and its view builds what it shows again; the camera comes back where it was
+  // for as long as what is shown takes up the same box, until the camera is moved.
+  const lastPose = useRef<CameraPose | null>(null)
 
   useEffect(() => {
     const created = new Stage(host.current!)
     stage.current = created
     return () => {
+      lastPose.current = created.pose()
       created.dispose()
       stage.current = null
     }
   }, [])
 
-  useEffect(() => stage.current?.show(content), [content])
-  useEffect(() => stage.current?.frameShown(), [framing])
+  useEffect(() => {
+    const current = stage.current
+    if (current === null) {
+      return
+    }
+    current.show(content)
+    const pose = lastPose.current
+    if (pose !== null && current.shows(pose.bounds)) {
+      current.restorePose(pose)
+    }
+  }, [content])
+  useEffect(() => {
+    const current = stage.current
+    const pose = lastPose.current
+    if (current === null) {
+      return
+    }
+    if (pose !== null && current.shows(pose.bounds)) {
+      current.restorePose(pose)
+      return
+    }
+    lastPose.current = null
+    current.frameShown()
+  }, [framing])
+  useEffect(() => {
+    const forgetPose = (): void => {
+      lastPose.current = null
+    }
+    const element = host.current!
+    element.addEventListener('pointerdown', forgetPose)
+    element.addEventListener('wheel', forgetPose)
+    return () => {
+      element.removeEventListener('pointerdown', forgetPose)
+      element.removeEventListener('wheel', forgetPose)
+    }
+  }, [])
   useEffect(() => stage.current?.onPick(onPick ?? null), [onPick])
 
   const offersSpotActions = spotActions !== undefined
@@ -159,9 +203,21 @@ function openMenuAt(host: HTMLElement, clientX: number, clientY: number): void {
   host.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }))
 }
 
-/** The renderer, camera and controls of one viewport. What it shows belongs to whoever built it, who frees it. */
+interface CameraPose {
+  position: Vector3
+  target: Vector3
+  framedFar: number
+  /** The box of what was shown, null when nothing was. */
+  bounds: Box3 | null
+}
+
+/**
+ * The renderer, camera and controls of one viewport. What it shows belongs to whoever built it, who frees it. The
+ * renderer comes once the GPU device does; until then the controls already follow the mouse and nothing is drawn.
+ */
 class Stage {
-  private readonly renderer = new WebGLRenderer({ antialias: true, alpha: true })
+  private renderer: WebGPURenderer | null = null
+  private disposed = false
   private readonly camera = new PerspectiveCamera(FIELD_OF_VIEW_DEGREES, 1, NEAREST_CLIP, 10_000)
   private readonly scene = new Scene()
   private readonly controls: OrbitControls
@@ -172,25 +228,25 @@ class Stage {
   private framed = false
   private framedFar = this.camera.far
   private frameRequested = false
+  private bufferFitted = false
+  private bufferFitTimer: number | undefined
   private pickListener: ((picked: PickedSurface) => void) | null = null
   private pressedAt: { x: number; y: number } | null = null
   private spotListener: ((asked: AskedSpot) => void) | null = null
   private spotPressedAt: { x: number; y: number } | null = null
 
   constructor(private readonly host: HTMLDivElement) {
-    this.renderer.outputColorSpace = LinearSRGBColorSpace
-    this.renderer.setPixelRatio(window.devicePixelRatio)
-    this.renderer.setClearAlpha(0)
-    host.appendChild(this.renderer.domElement)
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement)
+    // Nothing moves the scene itself; left to update, it would recompute every object's place each frame.
+    this.scene.matrixAutoUpdate = false
+    this.controls = new OrbitControls(this.camera, host)
     this.controls.zoomToCursor = true
     this.navigateAs(false)
-    this.renderer.domElement.addEventListener('pointerdown', (event) => {
+    host.addEventListener('pointerdown', (event) => {
       this.pressedAt = picks(event) ? { x: event.clientX, y: event.clientY } : null
       this.spotPressedAt = asksAboutSpot(event) ? { x: event.clientX, y: event.clientY } : null
       this.pivotOnSurfaceInMiddle()
     })
-    this.renderer.domElement.addEventListener('pointerup', (event) => {
+    host.addEventListener('pointerup', (event) => {
       this.pickIfClicked(event)
       this.askAboutSpotIfClicked(event)
     })
@@ -199,9 +255,39 @@ class Stage {
       this.notifyMoved()
       this.requestFrame()
     })
-    this.resizes = new ResizeObserver(() => this.fitToHost())
+    this.resizes = new ResizeObserver(() => this.stretchToHost())
     this.resizes.observe(host)
-    this.fitToHost()
+    void this.startRenderer()
+  }
+
+  private async startRenderer(): Promise<void> {
+    let device: GPUDevice
+    try {
+      device = await studioGpu()
+    } catch {
+      this.showWithoutWebGpu()
+      return
+    }
+    const renderer = new WebGPURenderer({ device, antialias: true, alpha: true })
+    await renderer.init()
+    if (this.disposed) {
+      renderer.dispose()
+      return
+    }
+    renderer.outputColorSpace = LinearSRGBColorSpace
+    renderer.setPixelRatio(window.devicePixelRatio)
+    renderer.setClearAlpha(0)
+    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%'
+    this.host.appendChild(renderer.domElement)
+    this.renderer = renderer
+    this.fitBufferToHost()
+  }
+
+  private showWithoutWebGpu(): void {
+    const note = document.createElement('div')
+    note.className = 'flex h-full items-center justify-center text-sm text-muted-foreground'
+    note.textContent = NO_WEBGPU_TEXT
+    this.host.appendChild(note)
   }
 
   show(content: ViewportContent | null): void {
@@ -273,6 +359,26 @@ class Stage {
     this.requestFrame()
   }
 
+  pose(): CameraPose {
+    return { position: this.camera.position.clone(), target: this.controls.target.clone(), framedFar: this.framedFar, bounds: this.shown?.bounds.clone() ?? null }
+  }
+
+  /** Whether what is shown takes up {@code bounds}, or nothing is shown yet to say otherwise. */
+  shows(bounds: Box3 | null): boolean {
+    return this.shown === null || (bounds !== null && this.shown.bounds.equals(bounds))
+  }
+
+  restorePose(pose: CameraPose): void {
+    this.framed = true
+    this.framedFar = pose.framedFar
+    this.camera.position.copy(pose.position)
+    this.controls.target.copy(pose.target)
+    this.controls.update()
+    this.fitClipToOrbit()
+    this.notifyMoved()
+    this.requestFrame()
+  }
+
   onPick(listener: ((picked: PickedSurface) => void) | null): void {
     this.pickListener = listener
   }
@@ -315,7 +421,7 @@ class Stage {
     if (this.shown === null) {
       return null
     }
-    const bounds = this.renderer.domElement.getBoundingClientRect()
+    const bounds = this.host.getBoundingClientRect()
     const pointer = new Vector2(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1)
     const caster = new Raycaster()
     this.camera.updateMatrixWorld()
@@ -351,19 +457,40 @@ class Stage {
   dispose(): void {
     this.removeShown()
     this.resizes.disconnect()
+    window.clearTimeout(this.bufferFitTimer)
     this.controls.dispose()
-    this.renderer.dispose()
-    this.renderer.domElement.remove()
+    this.disposed = true
+    this.renderer?.dispose()
+    this.renderer?.domElement.remove()
+    this.renderer = null
   }
 
-  private fitToHost(): void {
-    const width = Math.max(1, this.host.clientWidth)
-    const height = Math.max(1, this.host.clientHeight)
-    this.renderer.setSize(width, height)
+  private stretchToHost(): void {
+    if (!this.bufferFitted) {
+      this.fitBufferToHost()
+      return
+    }
+    window.clearTimeout(this.bufferFitTimer)
+    this.bufferFitTimer = window.setTimeout(() => this.fitBufferToHost(), BUFFER_FIT_DELAY_MILLIS)
+  }
+
+  private fitBufferToHost(): void {
+    const width = this.host.clientWidth
+    const height = this.host.clientHeight
+    if (width === 0 || height === 0 || this.renderer === null) {
+      return
+    }
+    this.renderer.setSize(width, height, false)
+    this.bufferFitted = true
+    this.fitCameraTo(width, height)
+    this.notifyMoved()
+    // Sizing the canvas wipes it, so waiting for the next frame would show it blank.
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  private fitCameraTo(width: number, height: number): void {
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
-    this.notifyMoved()
-    this.requestFrame()
   }
 
   private requestFrame(): void {
@@ -373,7 +500,7 @@ class Stage {
     this.frameRequested = true
     requestAnimationFrame(() => {
       this.frameRequested = false
-      this.renderer.render(this.scene, this.camera)
+      this.renderer?.render(this.scene, this.camera)
     })
   }
 }

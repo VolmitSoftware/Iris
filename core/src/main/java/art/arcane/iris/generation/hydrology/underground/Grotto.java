@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.hydrology.underground;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+
 import java.util.Arrays;
 
 public record Grotto(long id, int seaLevel, float roughness, int coast, float[] xs, float[] zs, float[] halfWidth, float[] roof, float[] floor,
@@ -34,6 +36,13 @@ public record Grotto(long id, int seaLevel, float roughness, int coast, float[] 
     @Override
     public int hashCode() {
         return 31 * Long.hashCode(id) + Arrays.hashCode(xs);
+    }
+
+    public long retainedBytes() {
+        return HeapBytes.object(HeapBytes.references(11L) + Long.BYTES + 3L * Integer.BYTES + Float.BYTES)
+                + HeapBytes.of(xs) + HeapBytes.of(zs) + HeapBytes.of(halfWidth) + HeapBytes.of(roof) + HeapBytes.of(floor)
+                + HeapBytes.of(lift) + HeapBytes.of(holeX) + HeapBytes.of(holeZ) + HeapBytes.of(holeRadius)
+                + HeapBytes.of(holeTop) + HeapBytes.of(plugs);
     }
 
     public static long plug(int x, int y, int z) {

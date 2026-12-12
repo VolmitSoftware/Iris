@@ -143,11 +143,12 @@ abstract class BiomePalettePlacement {
             return Math.max(0, thicknessNoise.fit(layer.getMinHeight(), layer.getMaxHeight(), blockX / zoom, blockZ / zoom));
         }
 
+        // The generator steps each depth one block along X and back along Z, in steps of the layer's sample size.
         @Override
         double noise(int blockX, int blockZ, int depth) {
-            double zoom = layer.getZoom();
-            return layer.getLayerGenerator(random, index + depth, runtime)
-                    .noise((blockX + depth) / zoom / zoom, depth / zoom, (blockZ - depth) / zoom / zoom);
+            double blocksPerSample = layer.blocksPerSample();
+            return layer.blockNoise(layer.getLayerGenerator(random, index + depth, runtime),
+                    (blockX + depth) / blocksPerSample, depth, (blockZ - depth) / blocksPerSample);
         }
     }
 
@@ -171,8 +172,7 @@ abstract class BiomePalettePlacement {
 
         @Override
         double noise(int blockX, int blockZ, int depth) {
-            double zoom = layer.getZoom();
-            return layer.getLayerGenerator(random, runtime).noise(blockX / zoom, sampleHeight / zoom, blockZ / zoom);
+            return layer.blockNoise(layer.getLayerGenerator(random, runtime), blockX, sampleHeight, blockZ);
         }
     }
 

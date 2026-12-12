@@ -2,13 +2,15 @@ package art.arcane.iris.modded.command;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.pregen.MantleHeapPressure;
+import art.arcane.iris.world.pregen.PregenConcurrencyController;
 import art.arcane.iris.world.pregen.PregenListener;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime.ChunkLoad;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -16,7 +18,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
@@ -30,14 +31,7 @@ import static org.mockito.Mockito.when;
 
 public class ModdedPregenMethodMemoryTest {
     @Test
-    public void configuredLimitIsBoundedByMemoryWithoutRaisingSmallerRequests() {
-        assertEquals(4, ModdedPregenMethod.memoryLimitedConcurrency(512, 1L << 30));
-        assertEquals(2, ModdedPregenMethod.memoryLimitedConcurrency(2, 1L << 30));
-        assertEquals(1, ModdedPregenMethod.memoryLimitedConcurrency(512, 128L << 20));
-    }
-
-    @Test
-    public void smallMemoryBudgetAndRisingPressureBlockRequestsUntilHeadroomReturns() throws Exception {
+    public void requestsPastTheControllerLimitWaitUntilAChunkCompletes() throws Exception {
         IrisSettings configured = new IrisSettings();
         configured.getPregen().setModdedPregenInFlight(512);
         NativePregenRuntime runtime = mock(NativePregenRuntime.class);
@@ -48,39 +42,29 @@ public class ModdedPregenMethodMemoryTest {
         when(runtime.isRunning()).thenReturn(true);
         when(runtime.loadChunk(0, 0)).thenReturn(first);
         when(runtime.loadChunk(1, 0)).thenReturn(second);
-        when(engine.getHeight()).thenReturn(384);
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class);
-             MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
+        try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
             settings.when(IrisSettings::get).thenReturn(configured);
-            pressure.when(MantleHeapPressure::memoryBudgetBytes).thenReturn(256L << 20);
             ModdedPregenMethod method = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false));
+            PregenConcurrencyController controller = new PregenConcurrencyController(512, 1, 1024, 1D, System::currentTimeMillis,
+                    () -> invokeWake(method));
+            Field field = ModdedPregenMethod.class.getDeclaredField("concurrency");
+            field.setAccessible(true);
+            field.set(method, controller);
+
+            assertEquals(1, controller.limit());
+
             method.generateChunk(0, 0, listener);
             CountDownLatch started = new CountDownLatch(1);
-            CountDownLatch pressureObserved = new CountDownLatch(1);
-            AtomicBoolean pressured = new AtomicBoolean();
             Future<?> pending = executor.submit(() -> {
-                try (MockedStatic<MantleHeapPressure> workerPressure = mockStatic(MantleHeapPressure.class)) {
-                    workerPressure.when(MantleHeapPressure::overHighWater).thenAnswer(call -> {
-                        if (pressured.get()) {
-                            pressureObserved.countDown();
-                            return true;
-                        }
-                        return false;
-                    });
-                    started.countDown();
-                    method.generateChunk(1, 0, listener);
-                }
+                started.countDown();
+                method.generateChunk(1, 0, listener);
             });
             assertTrue(started.await(5L, TimeUnit.SECONDS));
             assertThrows(TimeoutException.class, () -> pending.get(100L, TimeUnit.MILLISECONDS));
             verify(runtime, never()).loadChunk(1, 0);
-            pressured.set(true);
+
             first.complete(new ChunkLoad(true, null));
-            assertTrue(pressureObserved.await(5L, TimeUnit.SECONDS));
-            assertThrows(TimeoutException.class, () -> pending.get(100L, TimeUnit.MILLISECONDS));
-            verify(runtime, never()).loadChunk(1, 0);
-            pressured.set(false);
             pending.get(5L, TimeUnit.SECONDS);
             verify(runtime).loadChunk(1, 0);
             second.complete(new ChunkLoad(true, null));
@@ -91,6 +75,16 @@ public class ModdedPregenMethodMemoryTest {
             second.complete(new ChunkLoad(true, null));
             executor.shutdownNow();
             assertTrue(executor.awaitTermination(5L, TimeUnit.SECONDS));
+        }
+    }
+
+    private static void invokeWake(ModdedPregenMethod method) {
+        try {
+            Method wake = ModdedPregenMethod.class.getDeclaredMethod("wakeAdmission");
+            wake.setAccessible(true);
+            wake.invoke(method);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException(failure);
         }
     }
 }

@@ -19,12 +19,15 @@
 package art.arcane.iris.studio.bridge;
 
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.studio.map.blocks.BlockTiles;
 import art.arcane.iris.studio.map.components.MapTileRenderer;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.studio.view.GuiOverlay;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -33,22 +36,28 @@ import java.util.function.Supplier;
  */
 final class StudioWorld {
     private final String name;
-    private final Supplier<Engine> engines;
-    private final UUID openerId;
+    private Supplier<Engine> engines;
     private Session session;
 
-    /**
-     * @param engines  the world's engine now; null while it has none
-     * @param openerId the player the studio teleports, or null when the console opened it
-     */
-    StudioWorld(String name, Supplier<Engine> engines, UUID openerId) {
+    /** @param engines the world's engine now; null while it has none */
+    StudioWorld(String name, Supplier<Engine> engines) {
         this.name = Objects.requireNonNull(name, "name");
         this.engines = Objects.requireNonNull(engines, "engines");
-        this.openerId = openerId;
     }
 
     String name() {
         return name;
+    }
+
+    /**
+     * Asks {@code newer} for the engine from now on when the one asked so far has no running engine, as one handed
+     * a single engine has none once a hotload replaced it.
+     */
+    synchronized void useEnginesWhenStale(Supplier<Engine> newer) {
+        if (!isRunning(engines.get())) {
+            engines = Objects.requireNonNull(newer, "engines");
+            session = null;
+        }
     }
 
     /** The world's engine and what the bridge draws it with; null while the world has no running engine. */
@@ -57,9 +66,7 @@ final class StudioWorld {
             return session;
         }
         Engine engine = engines.get();
-        session = isRunning(engine)
-                ? new Session(engine, new StudioTiles(engine, new MapTileRenderer(engine)), GuiHost.get().overlayFor(engine, openerId))
-                : null;
+        session = isRunning(engine) ? new Session(engine, new StudioTiles(engine, new MapTileRenderer(engine)), new BlockTiles(engine)) : null;
         return session;
     }
 
@@ -67,7 +74,45 @@ final class StudioWorld {
         return engine != null && !engine.isClosed() && !engine.isClosing() && engine.getComplex() != null;
     }
 
-    /** @param overlay the server's players and teleports; null on a platform without one */
-    record Session(Engine engine, StudioTiles tiles, GuiOverlay overlay) {
+    /** One engine of the world, with the overlay each opener moves and watches through, made when first asked for. */
+    static final class Session {
+        private static final UUID CONSOLE = new UUID(0L, 0L);
+
+        private final Engine engine;
+        private final StudioTiles tiles;
+        private final BlockTiles blocks;
+        private final Map<UUID, OverlayHolder> overlays = new ConcurrentHashMap<>();
+
+        /** @param blocks the blocks of the map's tiles, from chunks generated for the studio */
+        Session(Engine engine, StudioTiles tiles, BlockTiles blocks) {
+            this.engine = engine;
+            this.tiles = tiles;
+            this.blocks = blocks;
+        }
+
+        Engine engine() {
+            return engine;
+        }
+
+        StudioTiles tiles() {
+            return tiles;
+        }
+
+        BlockTiles blocks() {
+            return blocks;
+        }
+
+        /**
+         * The server's players and teleports as {@code openerId} sees them; null on a platform without them.
+         *
+         * @param openerId the player the overlay's teleports move, or null for the console
+         */
+        GuiOverlay overlay(UUID openerId) {
+            UUID key = openerId == null ? CONSOLE : openerId;
+            return overlays.computeIfAbsent(key, ignored -> new OverlayHolder(GuiHost.get().overlayFor(engine, openerId))).overlay();
+        }
+
+        private record OverlayHolder(GuiOverlay overlay) {
+        }
     }
 }

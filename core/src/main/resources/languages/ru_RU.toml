@@ -1585,6 +1585,7 @@ failed_fragment = "  ошибок {failed}"
 "commandpack.update_world_unchanged" = "§aМир '{world}' уже использует {pack} v{version} с теми же настройками генерации. Перезапуск не требуется."
 
 [iris.runtime.studio]
+app_server_guis_off = "Окна, открываемые сервером, отключены: установите gui.useServerLaunchedGuis в true в iris.json."
 app_download_off = "Загрузка приложения Studio отключена: установите studio.downloadApp в true в iris.json."
 app_no_display = "У этого сервера нет дисплея, на котором можно открыть приложение Studio."
 app_downloading = "Приложение Studio ещё загружается; попробуйте снова через минуту."

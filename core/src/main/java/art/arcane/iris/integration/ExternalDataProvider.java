@@ -24,6 +24,7 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -146,6 +147,19 @@ public abstract class ExternalDataProvider {
      */
     public boolean hasBlockTag(@NotNull BlockData data, @NotNull NamespacedKey tag) {
         return false;
+    }
+
+    /**
+     * @param data a block in the world, possibly an {@link IrisCustomData} this provider returned from {@link #getBlockData}
+     * @return the block state players' clients are sent in its place, when the provider shows its block as another one
+     */
+    public Optional<String> clientBlockState(@NotNull BlockData data) {
+        return Optional.empty();
+    }
+
+    /** The resource pack the provider builds for players, which gives its blocks their look. */
+    public Optional<Path> clientResourcePack() {
+        return Optional.empty();
     }
 
     /**

@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.terrain;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import it.unimi.dsi.fastutil.HashCommon;
 
 import java.util.Arrays;
@@ -13,10 +15,7 @@ final class Terrain3DFragmentFilter {
     private static final int KEEP = 1;
     private static final int REMOVE = 2;
 
-    // Static on purpose: a per-instance ThreadLocal whose value was an inner class kept every
-    // retired filter (and the runtime and stream caches behind it) reachable from each worker
-    // thread that had ever classified for it. The scratch holds primitives only between calls.
-    private static final ThreadLocal<Traversal> TRAVERSALS = ThreadLocal.withInitial(Traversal::new);
+    private static final ScratchPool<Traversal> TRAVERSALS = new ScratchPool<>(Traversal::new);
     private final ColumnSource source;
 
     Terrain3DFragmentFilter(ColumnSource source) {
@@ -35,7 +34,7 @@ final class Terrain3DFragmentFilter {
         }
         for (int span = raw.spanCount() - 1; span > 0; span--) {
             if (density.state(span) == UNKNOWN) {
-                TRAVERSALS.get().classify(this, x, z, density, span);
+                classify(x, z, density, span);
             }
             if (density.state(span) == KEEP) {
                 return raw.floor(span);
@@ -54,7 +53,7 @@ final class Terrain3DFragmentFilter {
         int removed = 0;
         for (int span = 1; span < raw.spanCount(); span++) {
             if (density.state(span) == UNKNOWN) {
-                TRAVERSALS.get().classify(this, x, z, density, span);
+                classify(x, z, density, span);
             }
             if (density.state(span) == REMOVE) {
                 removed++;
@@ -65,8 +64,13 @@ final class Terrain3DFragmentFilter {
         return resolved;
     }
 
-    void clear() {
-        TRAVERSALS.remove();
+    private void classify(int x, int z, DensityColumn density, int span) {
+        Traversal traversal = TRAVERSALS.borrow();
+        try {
+            traversal.classify(this, x, z, density, span);
+        } finally {
+            TRAVERSALS.release(traversal);
+        }
     }
 
     private Terrain3DColumn retainSpans(DensityColumn density, int removed) {
@@ -96,6 +100,15 @@ final class Terrain3DFragmentFilter {
             this.raw = Objects.requireNonNull(raw, "Raw density column");
             states = raw.spanCount() == 1 ? null : new AtomicIntegerArray(raw.spanCount() - 1);
             resolved = states == null ? raw : null;
+        }
+
+        long retainedBytes() {
+            Terrain3DColumn current = resolved;
+            long bytes = HeapBytes.object(HeapBytes.references(3L)) + raw.retainedBytes();
+            if (states != null) {
+                bytes += HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.array(states.length(), Integer.BYTES);
+            }
+            return current == null || current == raw ? bytes : bytes + current.retainedBytes();
         }
 
         private int state(int span) {

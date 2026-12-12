@@ -20,6 +20,7 @@ package art.arcane.iris.studio.bridge;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.view.GuiMarker;
+import art.arcane.iris.studio.view.GuiOverlay;
 import com.google.gson.Gson;
 
 import java.io.IOException;
@@ -27,26 +28,30 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Server-sent events to every connected studio: {@code players} when a player moves, {@code world} when the world's
  * engine changes (a hotload), {@code usage} with the server's CPU and heap every second, and a comment now and then so
- * a dead connection is noticed. A studio that stops
- * reading is dropped.
+ * a dead connection is noticed. Each studio is written to from a thread of its own, so a studio that stops reading
+ * holds up no other; once its backlog fills it is dropped.
  */
 final class StudioEvents {
     private static final byte[] KEEP_ALIVE = ": alive\n\n".getBytes(StandardCharsets.UTF_8);
     static final long POLL_INTERVAL_MILLIS = 250L;
     private static final long KEEP_ALIVE_INTERVAL_MILLIS = 10_000L;
     private static final long USAGE_INTERVAL_MILLIS = 1_000L;
+    /** About a minute of events at the most a poll sends; a studio further behind than that has stopped reading. */
+    static final int LARGEST_BACKLOG = 256;
 
     private final StudioWorld world;
     private final Gson gson;
-    private final List<OutputStream> listeners = new CopyOnWriteArrayList<>();
+    private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     /** Listeners not yet told the world's state. */
-    private final List<OutputStream> joining = new CopyOnWriteArrayList<>();
+    private final List<Listener> joining = new CopyOnWriteArrayList<>();
     private final AtomicBoolean listenerJoined = new AtomicBoolean();
     private final AtomicBoolean usageWanted = new AtomicBoolean();
     private final AtomicBoolean hotloaded = new AtomicBoolean();
@@ -61,10 +66,12 @@ final class StudioEvents {
     }
 
     void listen(OutputStream stream) {
-        listeners.add(stream);
-        joining.add(stream);
+        Listener listener = new Listener(stream);
+        listeners.add(listener);
+        joining.add(listener);
         listenerJoined.set(true);
         usageWanted.set(true);
+        listener.start();
     }
 
     /** The pack was hotloaded; the engine may be the same, its streams are not. */
@@ -79,15 +86,16 @@ final class StudioEvents {
         }
         StudioWorld.Session session = world.session();
         Engine engine = session == null ? null : session.engine();
-        List<OutputStream> joined = List.copyOf(joining);
+        List<Listener> joined = List.copyOf(joining);
+        joining.removeAll(joined);
         if (engine != lastEngine || hotloaded.getAndSet(false)) {
             lastEngine = engine;
             send("world", new WorldChange(engine != null));
         } else {
             greet(joined, engine != null);
         }
-        joining.removeAll(joined);
-        List<GuiMarker> players = session == null || session.overlay() == null ? List.of() : session.overlay().players();
+        GuiOverlay overlay = session == null ? null : session.overlay(null);
+        List<GuiMarker> players = overlay == null ? List.of() : overlay.players();
         if (listenerJoined.getAndSet(false) || !Objects.equals(players, lastPlayers)) {
             lastPlayers = players;
             send("players", players);
@@ -103,8 +111,8 @@ final class StudioEvents {
     }
 
     void closeAll() {
-        for (OutputStream listener : listeners) {
-            closeQuietly(listener);
+        for (Listener listener : listeners) {
+            listener.close();
         }
         listeners.clear();
         joining.clear();
@@ -114,13 +122,13 @@ final class StudioEvents {
      * Tells studios that just connected what state the world is in, them alone. A studio takes its first world event as
      * the state it connected to, so without one of its own it would take the next hotload for it and not redraw.
      */
-    private void greet(List<OutputStream> joined, boolean running) {
+    private void greet(List<Listener> joined, boolean running) {
         if (joined.isEmpty()) {
             return;
         }
         byte[] message = eventOf("world", new WorldChange(running));
-        for (OutputStream listener : joined) {
-            sendTo(listener, message);
+        for (Listener listener : joined) {
+            queue(listener, message);
         }
     }
 
@@ -134,26 +142,71 @@ final class StudioEvents {
 
     private void sendToAll(byte[] message) {
         lastSentMillis = System.currentTimeMillis();
-        for (OutputStream listener : listeners) {
-            sendTo(listener, message);
+        for (Listener listener : listeners) {
+            queue(listener, message);
         }
     }
 
-    private void sendTo(OutputStream listener, byte[] message) {
-        try {
-            listener.write(message);
-            listener.flush();
-        } catch (IOException gone) {
-            listeners.remove(listener);
-            joining.remove(listener);
-            closeQuietly(listener);
+    private void queue(Listener listener, byte[] message) {
+        if (!listener.offer(message)) {
+            drop(listener);
         }
     }
 
-    private static void closeQuietly(OutputStream stream) {
-        try {
-            stream.close();
-        } catch (IOException ignored) {
+    private void drop(Listener listener) {
+        listeners.remove(listener);
+        joining.remove(listener);
+        listener.close();
+    }
+
+    /** One studio's stream and the events waiting for it, written by a thread of its own. */
+    private final class Listener {
+        private final OutputStream stream;
+        private final BlockingQueue<byte[]> backlog = new ArrayBlockingQueue<>(LARGEST_BACKLOG);
+        private final AtomicBoolean closed = new AtomicBoolean();
+        private Thread writer;
+
+        private Listener(OutputStream stream) {
+            this.stream = stream;
+        }
+
+        void start() {
+            writer = Thread.ofVirtual().name("Iris Studio Events writer").start(this::writeUntilClosed);
+        }
+
+        /** @return false when the backlog is full or the stream closed, as the studio stopped reading */
+        boolean offer(byte[] message) {
+            return !closed.get() && backlog.offer(message);
+        }
+
+        void close() {
+            if (!closed.compareAndSet(false, true)) {
+                return;
+            }
+            if (writer != null) {
+                writer.interrupt();
+            }
+            // Closing ends the response with a last chunk, which blocks as a write would on a studio that stopped reading.
+            Thread.ofVirtual().name("Iris Studio Events closer").start(this::closeStream);
+        }
+
+        private void closeStream() {
+            try {
+                stream.close();
+            } catch (IOException ignored) {
+            }
+        }
+
+        private void writeUntilClosed() {
+            try {
+                while (!closed.get()) {
+                    byte[] message = backlog.take();
+                    stream.write(message);
+                    stream.flush();
+                }
+            } catch (IOException | InterruptedException gone) {
+                drop(this);
+            }
         }
     }
 

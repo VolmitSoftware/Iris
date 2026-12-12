@@ -138,6 +138,9 @@ dependencies {
     implementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
         transitive = false
     }
+    implementation('com.github.VolmitSoftware.VolmLib:volmlib-editor-link:master-SNAPSHOT') {
+        transitive = false
+    }
     implementation('com.moandjiezana.toml:toml4j:0.7.2') {
         transitive = false
     }

@@ -26,6 +26,8 @@ import art.arcane.iris.studio.bridge.StudioBridge;
 import art.arcane.iris.studio.bridge.StudioBridges;
 import art.arcane.iris.studio.bridge.StudioLaunch;
 import art.arcane.iris.studio.bridge.StudioWindow;
+import art.arcane.iris.studio.view.BukkitStudioWorlds;
+import art.arcane.iris.studio.remote.RemoteStudio;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
@@ -96,6 +98,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -431,27 +434,64 @@ public class CommandStudio implements DirectorExecutor {
             return;
         }
         UUID openerId = sender().isPlayer() ? player().getUniqueId() : null;
-        PlatformChunkGenerator generator = IrisToolbelt.access(world);
         StudioBridge bridge;
         try {
-            bridge = StudioBridges.open(world.getName(), generator::getEngine, openerId);
+            bridge = StudioBridges.open(world.getName(), BukkitStudioWorlds.engines(world.getName()), openerId);
         } catch (IOException error) {
             IrisLogging.warn("Could not open the studio bridge: %s", error.getMessage());
             return;
         }
-        StudioLaunch launch = StudioWindow.show(bridge);
+        StudioLaunch launch = StudioWindow.show(bridge, openerId);
         if (launch.opened()) {
             sender().sendMessage(IrisLanguage.text(openedMessage));
             return;
         }
-        IrisLogging.info("Iris Studio link for %s: %s", world.getName(), bridge.link());
-        sendStudioLink(launch, bridge.link());
+        StudioBridges.logWhereToConnect(bridge);
+        sendStudioLink(launch, bridge.link(openerId));
     }
 
     private void sendStudioLink(StudioLaunch launch, String link) {
         sender().sendMessage(C.RED + IrisLanguage.text(launch.failureMessage()));
         sender().sendCopyButton(IrisLanguage.text(RuntimeUiMessages.STUDIO_LINK_COPY_BUTTON),
                 IrisLanguage.text(RuntimeUiMessages.STUDIO_LINK_COPY_HOVER), link);
+    }
+
+    @Director(description = "Pair a studio app on another machine with this server", descriptionKey = "iris.director.commandstudio.director.pair_studio_app")
+    public void pair() {
+        if (!RemoteStudio.isRunning()) {
+            sender().sendMessage(C.RED + IrisLanguage.text(RuntimeUiMessages.STUDIO_REMOTE_OFF));
+            return;
+        }
+        RemoteStudio.PendingPairing pairing;
+        try {
+            pairing = RemoteStudio.pair(sender().getName(), sender().isPlayer() ? Optional.of(player().getUniqueId()) : Optional.empty());
+        } catch (RuntimeException failure) {
+            IrisLogging.warn("Could not start a studio pairing: %s", failure.getMessage());
+            sender().sendMessage(C.RED + IrisLanguage.text(RuntimeUiMessages.STUDIO_REMOTE_PAIR_FAILED));
+            return;
+        }
+        sender().sendMessage(IrisLanguage.text(RuntimeUiMessages.STUDIO_REMOTE_PAIR_READY));
+        if (!sender().isPlayer()) {
+            sender().sendMessage(pairing.code());
+            return;
+        }
+        sender().sendCopyButton(IrisLanguage.text(RuntimeUiMessages.STUDIO_REMOTE_PAIR_COPY_BUTTON),
+                IrisLanguage.text(RuntimeUiMessages.STUDIO_REMOTE_PAIR_COPY_HOVER), pairing.code());
+    }
+
+    @Director(description = "Unpair every studio app paired with this server", descriptionKey = "iris.director.commandstudio.director.unpair_studio_apps")
+    public void unpair() {
+        if (!RemoteStudio.isRunning()) {
+            sender().sendMessage(C.RED + IrisLanguage.text(RuntimeUiMessages.STUDIO_REMOTE_OFF));
+            return;
+        }
+        try {
+            int revoked = RemoteStudio.unpairAll();
+            sender().sendMessage(IrisLanguage.text(RuntimeUiMessages.STUDIO_REMOTE_UNPAIRED, MessageArgument.untrusted("count", revoked)));
+        } catch (IOException failure) {
+            IrisLogging.warn("Could not save the unpaired studio tokens: %s", failure.getMessage());
+            sender().sendMessage(C.RED + IrisLanguage.text(RuntimeUiMessages.STUDIO_REMOTE_PAIR_FAILED));
+        }
     }
 
     @Director(description = "Profiles the performance of a dimension", descriptionKey = "iris.director.commandstudio.director.profiles_performance_dimension", origin = DirectorOrigin.PLAYER)

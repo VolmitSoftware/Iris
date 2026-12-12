@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterSlice;
@@ -25,6 +26,8 @@ import art.arcane.volmlib.util.matter.MatterSlice;
 import java.util.Arrays;
 
 final class CaveCarveScratch {
+    private static final ScratchPool<CaveCarveScratch> POOL = new ScratchPool<>(CaveCarveScratch::new);
+
     final int[] columnMaxY = new int[256];
     final int[] fluidMaxY = new int[256];
     final int[] surfaceBreakFloorY = new int[256];
@@ -96,7 +99,29 @@ final class CaveCarveScratch {
     MatterSlice<?>[] sectionSlices = new MatterSlice<?>[0];
     int adaptiveGeometryStep = -1;
     int adaptiveGeometryAxisCells = -1;
-    boolean fullWeightsInitialized;
+
+    CaveCarveScratch() {
+        Arrays.fill(fullWeights, 1D);
+    }
+
+    /**
+     * A scratch no other carve holds. Carvers share the pool, so the memos keyed only by coordinates (warp samples,
+     * vertical density planes, active modules per y) are cleared here: the previous borrower may have filled them
+     * from another carver's fields.
+     */
+    static CaveCarveScratch borrow() {
+        CaveCarveScratch scratch = POOL.borrow();
+        Arrays.fill(scratch.warpCacheSet, false);
+        scratch.verticalDensityLowerY = Integer.MIN_VALUE;
+        scratch.verticalDensityUpperY = Integer.MIN_VALUE;
+        scratch.activeModulesY = Integer.MIN_VALUE;
+        return scratch;
+    }
+
+    void release() {
+        releaseReferences();
+        POOL.release(this);
+    }
 
     void releaseReferences() {
         Arrays.fill(sectionMatter, null);

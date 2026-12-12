@@ -35,9 +35,11 @@ import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.platform.reflect.KeyedType;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
+import org.bukkit.Tag;
 import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.enchantments.Enchantment;
@@ -47,9 +49,11 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Bukkit adapter resolving namespaced keys against the live Bukkit registries.
@@ -174,6 +178,20 @@ public final class BukkitRegistries implements PlatformRegistries {
             }
         }
         return keys;
+    }
+
+    @Override
+    public Set<String> blockTagMembers(String tag) {
+        NamespacedKey key = NamespacedKey.fromString(tag);
+        Tag<Material> blocks = key == null ? null : Bukkit.getTag(Tag.REGISTRY_BLOCKS, key, Material.class);
+        if (blocks == null) {
+            return null;
+        }
+        Set<String> members = new HashSet<>();
+        for (Material material : blocks.getValues()) {
+            members.add(material.getKey().toString());
+        }
+        return members;
     }
 
     @Override

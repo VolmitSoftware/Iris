@@ -14,11 +14,13 @@ import java.util.Set;
 
 public final class BukkitStartupPaths {
     private static final String DEFAULT_BUKKIT_CONFIGURATION = "bukkit.yml";
+    private static final String DEFAULT_PAPER_CONFIGURATION_DIRECTORY = "config";
+    private static final String PAPER_GLOBAL_CONFIGURATION = "paper-global.yml";
     private static final String DEFAULT_LEVEL_NAME = "world";
     private static final String DEFAULT_SERVER_PROPERTIES = "server.properties";
     private static final String DEFAULT_WORLD_CONTAINER = ".";
 
-    private final Path bukkitConfiguration;
+    private final WorldGeneratorStore worldGenerators;
     private final Path levelRoot;
     private final String levelName;
     private final Path serverProperties;
@@ -28,14 +30,14 @@ public final class BukkitStartupPaths {
     private BukkitStartupPaths(
             Path serverRoot,
             Path serverProperties,
-            Path bukkitConfiguration,
+            WorldGeneratorStore worldGenerators,
             Path worldContainer,
             String levelName,
             Path levelRoot
     ) {
         this.serverRoot = Objects.requireNonNull(serverRoot, "serverRoot");
         this.serverProperties = Objects.requireNonNull(serverProperties, "serverProperties");
-        this.bukkitConfiguration = Objects.requireNonNull(bukkitConfiguration, "bukkitConfiguration");
+        this.worldGenerators = Objects.requireNonNull(worldGenerators, "worldGenerators");
         this.worldContainer = Objects.requireNonNull(worldContainer, "worldContainer");
         this.levelName = Objects.requireNonNull(levelName, "levelName");
         this.levelRoot = Objects.requireNonNull(levelRoot, "levelRoot");
@@ -51,6 +53,14 @@ public final class BukkitStartupPaths {
 
     public static BukkitStartupPaths resolve(Path serverWorkingDirectory, String[] processArguments)
             throws IOException {
+        return resolve(serverWorkingDirectory, processArguments, WorldGeneratorStore.Format.detect());
+    }
+
+    public static BukkitStartupPaths resolve(
+            Path serverWorkingDirectory,
+            String[] processArguments,
+            WorldGeneratorStore.Format format
+    ) throws IOException {
         Path serverRoot = canonicalDirectory(
                 Objects.requireNonNull(serverWorkingDirectory, "serverWorkingDirectory").toAbsolutePath().normalize(),
                 "Server working directory"
@@ -68,12 +78,23 @@ public final class BukkitStartupPaths {
                 DEFAULT_BUKKIT_CONFIGURATION,
                 "Bukkit configuration"
         );
+        WorldGeneratorStore worldGenerators = switch (Objects.requireNonNull(format, "format")) {
+            case BUKKIT_YML -> WorldGeneratorStore.bukkitYml(bukkitConfiguration);
+            case PAPER_GLOBAL -> WorldGeneratorStore.paperGlobal(
+                    resolveAgainstServerRoot(
+                            serverRoot,
+                            arguments.paperConfigurationDirectory(),
+                            DEFAULT_PAPER_CONFIGURATION_DIRECTORY,
+                            "Paper configuration directory"
+                    ).resolve(PAPER_GLOBAL_CONFIGURATION),
+                    bukkitConfiguration);
+        };
         String levelName = effectiveLevelName(serverProperties, arguments.levelName());
         Path worldContainer = canonicalPotentialDirectory(
                 resolveAgainstServerRoot(
                         serverRoot,
                         arguments.worldContainer() == null
-                                ? BukkitWorldConfiguration.readWorldContainer(bukkitConfiguration.toFile())
+                                ? worldGenerators.readWorldContainer()
                                 : arguments.worldContainer(),
                         DEFAULT_WORLD_CONTAINER,
                         "world container"
@@ -90,15 +111,15 @@ public final class BukkitStartupPaths {
         return new BukkitStartupPaths(
                 serverRoot,
                 serverProperties,
-                bukkitConfiguration,
+                worldGenerators,
                 worldContainer,
                 levelName,
                 levelRoot
         );
     }
 
-    public Path bukkitConfiguration() {
-        return bukkitConfiguration;
+    public WorldGeneratorStore worldGenerators() {
+        return worldGenerators;
     }
 
     public Path levelRoot() {
@@ -171,6 +192,7 @@ public final class BukkitStartupPaths {
         String bukkitConfiguration = null;
         String levelName = null;
         String worldContainer = null;
+        String paperConfigurationDirectory = null;
         for (int index = 0; index < arguments.length; index++) {
             String argument = Objects.requireNonNull(arguments[index], "process argument");
             if (argument.equals("--")) {
@@ -188,12 +210,19 @@ public final class BukkitStartupPaths {
                 case BUKKIT_CONFIGURATION -> bukkitConfiguration = parsed.value();
                 case LEVEL_NAME -> levelName = parsed.value();
                 case WORLD_CONTAINER -> worldContainer = parsed.value();
+                case PAPER_CONFIGURATION_DIRECTORY -> paperConfigurationDirectory = parsed.value();
             }
             if (parsed.consumedFollowing()) {
                 index++;
             }
         }
-        return new StartupArguments(serverProperties, bukkitConfiguration, levelName, worldContainer);
+        return new StartupArguments(
+                serverProperties,
+                bukkitConfiguration,
+                levelName,
+                worldContainer,
+                paperConfigurationDirectory
+        );
     }
 
     private static ParsedArgument parseArgument(String argument, String following) throws IOException {
@@ -225,6 +254,16 @@ public final class BukkitStartupPaths {
                 "--world-dir",
                 "--universe",
                 "--world-container"
+        );
+        if (parsed != null) {
+            return parsed;
+        }
+        parsed = parseArgument(
+                argument,
+                following,
+                ArgumentKind.PAPER_CONFIGURATION_DIRECTORY,
+                "--paper-dir",
+                "--paper-settings-directory"
         );
         if (parsed != null) {
             return parsed;
@@ -354,7 +393,8 @@ public final class BukkitStartupPaths {
         SERVER_PROPERTIES,
         BUKKIT_CONFIGURATION,
         LEVEL_NAME,
-        WORLD_CONTAINER
+        WORLD_CONTAINER,
+        PAPER_CONFIGURATION_DIRECTORY
     }
 
     private record ParsedArgument(ArgumentKind kind, String value, boolean consumedFollowing) {
@@ -364,7 +404,8 @@ public final class BukkitStartupPaths {
             String serverProperties,
             String bukkitConfiguration,
             String levelName,
-            String worldContainer
+            String worldContainer,
+            String paperConfigurationDirectory
     ) {
     }
 }

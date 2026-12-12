@@ -18,6 +18,9 @@
 
 package art.arcane.iris.generation.stream;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.runtime.Engine;
@@ -26,18 +29,55 @@ import art.arcane.volmlib.util.cache.ChunkCache2D;
 import art.arcane.volmlib.util.cache.WorldCache2D;
 import art.arcane.volmlib.util.stream.BasicStream;
 import art.arcane.volmlib.util.stream.ProceduralStream;
-public class CachedStream2D<T> extends BasicStream<T> implements ProceduralStream<T>, MeteredCache, ChunkFillableStream2D {
+/**
+ * Cached values are the stream's shared biome and region instances, so a resident chunk weighs only its slot arrays.
+ */
+public class CachedStream2D<T> extends BasicStream<T> implements ProceduralStream<T>, MeteredCache,
+        MemoryBudget.Participant, ChunkFillableStream2D {
+    static final long CHUNK_BYTES = HeapBytes.object(HeapBytes.references(2) + 2L)
+            + HeapBytes.array(256, HeapBytes.REFERENCE) + HeapBytes.bytes(256)
+            + ChunkCacheMeter.MAP_ENTRY_BYTES;
+
+    private final String name;
     private final ProceduralStream<T> stream;
     private final WorldCache2D<T> cache;
     private final Engine engine;
+    private final ChunkCacheMeter meter = new ChunkCacheMeter();
 
-    public CachedStream2D(String name, Engine engine, ProceduralStream<T> stream, int size) {
+    public CachedStream2D(String name, Engine engine, ProceduralStream<T> stream) {
         super();
+        this.name = name;
         this.stream = stream;
         this.engine = engine;
-        cache = WorldCache2D.<T>ofInts((x, z) -> ProvisionalSampling.memoizable(stream, x, z), size,
-                () -> new ChunkCache2D<>("iris"));
+        cache = WorldCache2D.<T>ofInts((x, z) -> {
+            long start = System.nanoTime();
+            try {
+                return ProvisionalSampling.memoizable(stream, x, z);
+            } finally {
+                meter.miss(System.nanoTime() - start);
+            }
+        }, ChunkCacheMeter.STARTING_CHUNKS, () -> new ChunkCache2D<>("iris"));
         IrisServices.get(PreservationRegistry.class).registerCache(this);
+    }
+
+    @Override
+    public String name() {
+        return name;
+    }
+
+    @Override
+    public long weightBytes() {
+        return cache.getSize() / 256L * CHUNK_BYTES;
+    }
+
+    @Override
+    public CacheMeter meter() {
+        return meter.settle();
+    }
+
+    @Override
+    public void limit(long bytes) {
+        cache.setMaximumChunks(ChunkCacheMeter.chunksFor(bytes, CHUNK_BYTES));
     }
 
     @Override
@@ -52,6 +92,7 @@ public class CachedStream2D<T> extends BasicStream<T> implements ProceduralStrea
 
     @Override
     public T get(double x, double z) {
+        meter.lookup();
         try {
             return cache.get((int) x, (int) z);
         } catch (ProvisionalSampling.Unmemoizable provisional) {
@@ -74,10 +115,6 @@ public class CachedStream2D<T> extends BasicStream<T> implements ProceduralStrea
         return cache.getMaxSize();
     }
 
-    public void setMaximumChunks(int maximumChunks) {
-        cache.setMaximumChunks(maximumChunks);
-    }
-
     @Override
     public boolean isClosed() {
         return engine.isClosed();
@@ -86,6 +123,7 @@ public class CachedStream2D<T> extends BasicStream<T> implements ProceduralStrea
     public void fillChunkRaw(int worldX, int worldZ, Object[] target) {
         int chunkX = worldX >> 4;
         int chunkZ = worldZ >> 4;
+        meter.lookups(256);
         try {
             cache.fillChunk(chunkX, chunkZ, target);
         } catch (ProvisionalSampling.Unmemoizable provisional) {

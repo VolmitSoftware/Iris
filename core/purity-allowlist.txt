@@ -186,6 +186,7 @@ art/arcane/iris/world/lifecycle/CapabilitySnapshot.java
 art/arcane/iris/world/lifecycle/IrisWorldRemovalService.java
 art/arcane/iris/world/lifecycle/PaperLibBootstrap.java
 art/arcane/iris/world/lifecycle/PaperLikeRuntimeBackend.java
+art/arcane/iris/world/lifecycle/WorldGeneratorStore.java
 art/arcane/iris/world/lifecycle/WorldLifecycleBackend.java
 art/arcane/iris/world/lifecycle/WorldLifecycleRequest.java
 art/arcane/iris/world/lifecycle/WorldLifecycleService.java

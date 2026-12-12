@@ -208,7 +208,7 @@ public class PondPlannerTest {
         PondPlanner planner = new PondPlanner(settings);
         Sampled sampled = sample(source, 8, 0, 0, 64, 64);
         CupSet cups = planner.subtractCups(sampled.grid(), ORIGIN, sampled.samples(), new BitSet());
-        HeightLattice fine = new HeightLattice(source, 4, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(source, 4, false);
         Pond pond = single(flood(settings, planner, sampled, fine, List.of(), cups).ponds());
         Pond lowered = new Pond(pond.id(), pond.kind(), pond.level() - 3, pond.floor(), pond.spillX(), pond.spillZ(), pond.spillHeight(),
                 pond.mask(), 7L, pond.damRaise(), pond.fluid(), pond.floorX(), pond.floorZ());
@@ -237,7 +237,7 @@ public class PondPlannerTest {
             int z = origin[1];
             DoubleBinaryOperator height = (px, pz) -> 100D + 2D * Math.max(Math.abs(px - x - 4), Math.abs(pz - z - 4));
             Terrain terrain = new Terrain(height, 1f, ALLOW_ALL, null, MIN_Y, MAX_Y);
-            HeightLattice fine = new HeightLattice(terrain, 4, false, 4096);
+            HeightLattice fine = new HeightLattice(terrain, 4, false);
             BitSet wet = new BitSet(81);
             wet.set(0, 81);
             PondMask mask = new PondMask(x, z, 1, 9, 9, wet.toLongArray());
@@ -274,7 +274,7 @@ public class PondPlannerTest {
             Pond pond = new Pond(1L, PondKind.NATURAL, SEA_LEVEL + 1 + rise, SEA_LEVEL - 10 + rise, 36, 16, SEA_LEVEL - 3f + rise, mask,
                     7L, 0, "water", 16, 16);
 
-            Pond reflooded = new PondPlanner(settings).reflood(new DemGrid(-8, -8, 8, 7, 7), new HeightLattice(terrain, 4, false, 4096),
+            Pond reflooded = new PondPlanner(settings).reflood(new DemGrid(-8, -8, 8, 7, 7), new HeightLattice(terrain, 4, false),
                     CupSet.EMPTY, pond);
 
             if (rise == 0) {
@@ -298,7 +298,7 @@ public class PondPlannerTest {
                 0L, 0, "water", 4, 4);
 
         Pond reflooded = new PondPlanner(settings).reflood(new DemGrid(0, 0, 8, 2, 2),
-                new HeightLattice(terrain, 4, false, 4096), CupSet.EMPTY, pond);
+                new HeightLattice(terrain, 4, false), CupSet.EMPTY, pond);
 
         assertNull(reflooded);
     }
@@ -396,7 +396,7 @@ public class PondPlannerTest {
                 new Basin(1, westFloor, grid.index(16, 21), 100f, 6f, westCells, false),
                 new Basin(2, eastFloor, grid.index(48, 21), 100f, 6f, eastCells, false));
         CupSet cups = new CupSet(List.of(chainedCup(grid, upper), chainedCup(grid, westFloor), chainedCup(grid, eastFloor)));
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D, 1f, ALLOW_ALL, null, MIN_Y, MAX_Y), 4, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D, 1f, ALLOW_ALL, null, MIN_Y, MAX_Y), 4, false);
         Map<Integer, Integer> levels = new HashMap<>();
         for (Pond pond : new PondPlanner(settings).ponds(grid, filled, basins, List.of(), fine, cups)) {
             levels.put(pond.floorX(), pond.level());
@@ -471,7 +471,7 @@ public class PondPlannerTest {
         PondPlanner planner = new PondPlanner(settings);
         Sampled sampled = sample(source, 8, 0, 0, 64, 64);
         CupSet cups = planner.subtractCups(sampled.grid(), ORIGIN, sampled.samples(), new BitSet());
-        HeightLattice fine = new HeightLattice(source, 4, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(source, 4, false);
         Pond dammed = single(flood(settings, planner, sampled, fine, List.of(), cups).ponds());
         int aboveNaturalSpill = (int) Math.floor(undammed.spillHeight()) + 1;
         assertTrue("dammed " + dammed.level() + " natural spill " + undammed.spillHeight(), aboveNaturalSpill < dammed.level());
@@ -603,7 +603,7 @@ public class PondPlannerTest {
         CupSet cups = planner.subtractCups(sampled.grid(), ORIGIN, sampled.samples(), channel);
         assertEquals(0, cups.size());
         assertArrayEquals(sampled.samples().height(), sampled.grid().values(), 0f);
-        assertTrue(flood(settings, planner, sampled, new HeightLattice(blocked, 4, false, 1 << 20), List.of(), cups).ponds().isEmpty());
+        assertTrue(flood(settings, planner, sampled, new HeightLattice(blocked, 4, false), List.of(), cups).ponds().isEmpty());
     }
 
     @Test
@@ -626,7 +626,7 @@ public class PondPlannerTest {
         CountingTerrain counting = new CountingTerrain(source);
         PondPlanner planner = new PondPlanner(settings);
         Sampled region = sample(source, 64, -1280, -1280, 48, 48);
-        Pond lake = single(lakes(settings, planner, region, new HeightLattice(counting, 4, false, 1 << 20)));
+        Pond lake = single(lakes(settings, planner, region, new HeightLattice(counting, 4, false)));
         assertEquals(16, lake.mask().step());
         int offLattice = 0;
         int minX = Integer.MAX_VALUE;
@@ -655,7 +655,7 @@ public class PondPlannerTest {
         HydrologySettings settings = settings(PondPlannerTest::naturalOnly, MIN_Y, MAX_Y);
         CountingTerrain counting = new CountingTerrain(new Terrain(bowl(64, 64, 400, 100, 30, 0.05), 1f, ALLOW_ALL, null, MIN_Y, MAX_Y));
         LakeCandidate wide = new LakeCandidate(64, 64, 100f, 448, 64, 130f, 3072, 64, new long[]{LakeCandidate.pack(1, 1)});
-        new PondPlanner(settings).lakes(List.of(wide), new HeightLattice(counting, 4, false, 1 << 20));
+        new PondPlanner(settings).lakes(List.of(wide), new HeightLattice(counting, 4, false));
         int bound = LakeCandidate.BOUND_CELLS * 64 + 32;
         int refine = 32 * 4;
         assertTrue(counting.points().contains(((long) (64 - bound) << 32) | ((64 - bound) & 0xFFFFFFFFL)));
@@ -754,11 +754,11 @@ public class PondPlannerTest {
         PondPlanner planner = new PondPlanner(settings);
         Sampled sampled = sample(terrain, 8, originX, originZ, width, depth);
         CupSet cups = planner.subtractCups(sampled.grid(), ORIGIN, sampled.samples(), channels == null ? new BitSet() : channels);
-        return flood(settings, planner, sampled, new HeightLattice(terrain, 4, false, 1 << 20), regionLakes, cups);
+        return flood(settings, planner, sampled, new HeightLattice(terrain, 4, false), regionLakes, cups);
     }
 
     private static Sampled sample(HydrologyTerrainSource terrain, int cell, int originX, int originZ, int width, int depth) {
-        HeightLattice lattice = new HeightLattice(terrain, cell, false, 1 << 20);
+        HeightLattice lattice = new HeightLattice(terrain, cell, false);
         HydrologySampleBuffer samples = new HydrologySampleBuffer(width * depth);
         lattice.fill(Math.floorDiv(originX, cell), Math.floorDiv(originZ, cell), width, depth, samples);
         DemGrid grid = new DemGrid(originX, originZ, cell, width, depth);

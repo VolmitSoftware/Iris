@@ -1,4 +1,5 @@
-import { Texture, Vector3, type BufferGeometry, type Mesh, type MeshBasicMaterial } from 'three'
+import { Texture, Vector3, type BufferGeometry, type Material, type Mesh, type MeshBasicMaterial } from 'three'
+import type { MeshBasicNodeMaterial, Node, TextureNode } from 'three/webgpu'
 import { describe, expect, it } from 'vitest'
 import type { BlockLook, FaceLook } from './blockLooks'
 import type { CoverLook } from './coverLooks'
@@ -81,13 +82,29 @@ function peakSides(ground: Mesh): Placed[] {
     .sort((first, second) => second.middle.y - first.middle.y)
 }
 
+function colourReads(material: Material, picture: Texture): boolean {
+  return reads((material as MeshBasicNodeMaterial).colorNode, picture)
+}
+
+function opacityReads(material: Material, picture: Texture): boolean {
+  return reads((material as MeshBasicNodeMaterial).opacityNode, picture)
+}
+
+function reads(node: Node | null, picture: Texture): boolean {
+  let found = false
+  node?.traverse((child) => {
+    found ||= (child as TextureNode).isTextureNode === true && (child as TextureNode).value === picture
+  })
+  return found
+}
+
 describe('textured terrain', () => {
   it('draws a top for every column, as tall as it is wide, with the texture of its block', () => {
     const ground = groundOf(surfaceOf(() => grass))
     const tops = placed(ground.geometry).filter((face) => face.normal.y === 1)
 
     expect(tops).toHaveLength(9)
-    expect((ground.material as MeshBasicMaterial).map).toBe(pictures.texture)
+    expect(colourReads(ground.material as Material, pictures.texture)).toBe(true)
     const top = tops.find((candidate) => candidate.middle.x === ORIGIN_X + 0.5 && candidate.middle.z === ORIGIN_Z + 0.5)!
     expect(uvOf(ground.geometry, top.quad, 0)).toEqual([grass.top.cell.u, grass.top.cell.v])
     expect(uvOf(ground.geometry, top.quad, 2)).toEqual([grass.top.cell.u + cellWidth, grass.top.cell.v])
@@ -163,7 +180,7 @@ describe('textured terrain', () => {
     const terrain = { ...surfaceOf(() => grass), coverAt: (column: number, row: number) => (column === PEAK_COLUMN && row === PEAK_COLUMN ? blade : null) }
     const [, cover, water] = buildTerrainMesh(terrain, FLOOR).object.children as Mesh[]
     const positions = cover.geometry.getAttribute('position')
-    const material = cover.material as MeshBasicMaterial
+    const material = cover.material as MeshBasicNodeMaterial
 
     expect(water).toBeDefined()
     expect(positions.count).toBe(4)
@@ -171,7 +188,7 @@ describe('textured terrain', () => {
     expect([positions.getX(3), positions.getY(3), positions.getZ(3)]).toEqual([ORIGIN_X + PEAK_COLUMN + 1, PEAK_GROUND + 2, ORIGIN_Z + PEAK_COLUMN + 1])
     expect(uvOf(cover.geometry, 0, 2)).toEqual([blade.faces[0].cell.u + cellWidth, blade.faces[0].cell.v + cellWidth])
     expect(cover.geometry.getAttribute('color').getY(0)).toBeCloseTo(0.75)
-    expect(material.alphaMap).toBe(pictures.cutouts)
+    expect(opacityReads(material, pictures.cutouts)).toBe(true)
     expect(material.alphaTest).toBeGreaterThan(0)
   })
 
@@ -190,7 +207,7 @@ describe('textured terrain', () => {
     const logBesideLeaf = placed(ground.geometry).filter((face) => face.normal.x === -1 && face.middle.x === ORIGIN_X + PEAK_COLUMN + 1 && face.middle.y === PEAK_GROUND + 1.5)
 
     expect(water).toBeDefined()
-    expect((seeThrough.material as MeshBasicMaterial).alphaMap).toBe(pictures.cutouts)
+    expect(opacityReads(seeThrough.material as Material, pictures.cutouts)).toBe(true)
     // The lower leaf shows all but its bottom on the ground and its side on the log; the upper one shows every face.
     expect(leafFaces).toHaveLength(4 + 6)
     expect(leafFaces.filter((face) => face.middle.y === PEAK_GROUND + 2)).toHaveLength(2)

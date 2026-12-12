@@ -45,6 +45,7 @@ public class PackRuntimeStateGateTest {
             "Lart/arcane/iris/generation/runtime/IrisEngine;",
             "Lart/arcane/iris/generation/runtime/IrisComplex;");
     private static final String THREAD_LOCAL = "Ljava/lang/ThreadLocal;";
+    private static final String SCRATCH_POOL = "Lart/arcane/iris/generation/runtime/ScratchPool;";
     private static final List<String> ENGINE_LIFETIME_TYPES = List.of(
             "Lart/arcane/iris/generation/runtime/Engine;",
             "Lart/arcane/iris/generation/runtime/IrisEngine;",
@@ -93,6 +94,7 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.generation.biome.IrisBiome", "maxWithObjectHeight", "sums the biome's own generator link and object heights"),
             config("art.arcane.iris.generation.biome.IrisBiome", "realCarveBiome", "biome references resolved through the pack's IrisData"),
             config("art.arcane.iris.generation.biome.IrisBiome", "realChildren", "biome references resolved through the pack's IrisData"),
+            config("art.arcane.iris.generation.biome.IrisBiome", "surfaceFloorCache", "sums the biome's own generator link minimums"),
             config("art.arcane.iris.generation.biome.IrisBiome", "surfaceObjectsCache", "filters the biome's own object placements"),
             config("art.arcane.iris.generation.biome.IrisBiome", "surfaceOreBandsCache", "filters and bands the biome's own ore list"),
             config("art.arcane.iris.generation.biome.IrisBiome", "surfaceOreCache", "filters and bands the biome's own ore list"),
@@ -163,12 +165,15 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.structure.object.IrisObject", "smartBoreVariant", "shape variant derived from the object's own blocks"),
             config("art.arcane.iris.structure.object.IrisObject", "smartBored", "shape variant derived from the object's own blocks"),
             config("art.arcane.iris.structure.object.IrisObject", "surfaceSupportOffsets", "geometry derived from the object's own blocks"),
+            config("art.arcane.iris.structure.object.IrisObject", "footprintOffsets", "geometry derived from the object's own blocks"),
             config("art.arcane.iris.structure.object.IrisObject", "writeLock", "guards the object's own block data"),
             config("art.arcane.iris.structure.object.IrisObjectLoot", "filterCache", "block states parsed from its own filter list"),
             config("art.arcane.iris.structure.object.IrisObjectMarker", "findData", "block states parsed from its own marker list"),
             config("art.arcane.iris.structure.object.IrisObjectPlacement", "cache", "loot tables resolved through the pack's IrisData"),
             config("art.arcane.iris.structure.object.IrisObjectPlacement", "compatCache", "compatibility of the placement's own object keys"),
             config("art.arcane.iris.structure.object.IrisObjectPlacement", "compatPlaceCache", "compatibility of the placement's own object keys"),
+            config("art.arcane.iris.structure.object.IrisObjectPlacement", "groundFilterCache", "matcher parsed from the placement's own ground lists"),
+            config("art.arcane.iris.structure.object.IrisObjectPlacement", "groundFilterSource", "warning label copied from the procedural decoration's own type and name"),
             config("art.arcane.iris.structure.object.IrisObjectReplace", "findData", "block states parsed from its own lists"),
             config("art.arcane.iris.structure.object.IrisObjectReplace", "replaceData", "block states parsed from its own lists"),
             config("art.arcane.iris.structure.object.IrisObjectRotation", "stateRotations", "rotated block states keyed by state and rotation step"),
@@ -211,7 +216,7 @@ public class PackRuntimeStateGateTest {
         List<String> unlisted = new ArrayList<>();
         for (Map.Entry<String, ClassFileFacts> type : types.all().entrySet()) {
             for (ClassFileFacts.DeclaredField field : type.getValue().fields()) {
-                if (!isThreadLocal(field) && !(field.isStatic() && holdsEngineLifetimeState(field))) {
+                if (!isScratchHolder(field) && !(field.isStatic() && holdsEngineLifetimeState(field))) {
                     continue;
                 }
                 String key = type.getKey() + "#" + field.name();
@@ -276,8 +281,8 @@ public class PackRuntimeStateGateTest {
         assertTrue("expected more than 100 pack types, found " + types.packTypes().size(), types.packTypes().size() > 100);
     }
 
-    private static boolean isThreadLocal(ClassFileFacts.DeclaredField field) {
-        return field.descriptor().equals(THREAD_LOCAL);
+    private static boolean isScratchHolder(ClassFileFacts.DeclaredField field) {
+        return field.descriptor().equals(THREAD_LOCAL) || field.descriptor().equals(SCRATCH_POOL);
     }
 
     private static boolean holdsEngineLifetimeState(ClassFileFacts.DeclaredField field) {
@@ -322,7 +327,8 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.generation.decoration.DecoratorCore", "SCRATCH_OPTS", Kind.SCRATCH, "placement flags; the mantle reference is cleared when each placement returns"),
             holder("art.arcane.iris.generation.decoration.IrisDepositGenerator", "FOOTPRINT_CELLS", Kind.SCRATCH, "primitive footprint cell buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.mantle.CarveOrphanSweep", "SCRATCH", Kind.SCRATCH, "primitive sweep buffers, no engine or pack reference"),
-            holder("art.arcane.iris.generation.mantle.CaveLatticeBatch", "CURRENT", Kind.SCRATCH, "primitive noise and lattice buffers, no engine or pack reference"),
+            holder("art.arcane.iris.generation.mantle.CaveCarveScratch", "POOL", Kind.SCRATCH, "carve buffers lent per carve; section, slice and density column references cleared on release"),
+            holder("art.arcane.iris.generation.mantle.CaveLatticeBatch", "POOL", Kind.SCRATCH, "primitive noise and lattice buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.mantle.MantleCarvingComponent", "BLEND_SCRATCH", Kind.SCRATCH, "profile, biome and region slots cleared by release when each chunk returns"),
             holder("art.arcane.iris.generation.noise.IrisNoiseGenerator", "FRACTURE_SAMPLES", Kind.SCRATCH, "fracture node and generator slots cleared when each sample returns"),
             holder("art.arcane.iris.generation.runtime.IrisComplex", "BATCH_SCRATCH", Kind.SCRATCH, "primitive noise batch buffers, no engine or pack reference"),

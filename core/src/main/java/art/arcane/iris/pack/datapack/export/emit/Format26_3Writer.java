@@ -14,7 +14,7 @@ import com.google.gson.JsonObject;
 import java.util.Map;
 import java.util.Set;
 
-public final class Format26_3Writer extends BaseWorldgenJsonWriter {
+public class Format26_3Writer extends BaseWorldgenJsonWriter {
     private static final Set<String> BIOME_KEYS = Set.of("has_precipitation", "temperature", "temperature_modifier", "downfall", "effects",
             "attributes", "carvers", "features");
     private static final Set<String> BLOCK_STATE_SLOTS = Set.of("result_state", "ore_block", "raw_ore_block", "filler_block");
@@ -25,7 +25,11 @@ public final class Format26_3Writer extends BaseWorldgenJsonWriter {
     private static final double CLIMATE_LIMIT = 2.0;
 
     public Format26_3Writer() {
-        super(DataVersion.V26_3, BIOME_KEYS);
+        this(DataVersion.V26_3);
+    }
+
+    Format26_3Writer(DataVersion target) {
+        super(target, BIOME_KEYS);
     }
 
     @Override
@@ -89,7 +93,7 @@ public final class Format26_3Writer extends BaseWorldgenJsonWriter {
     @Override
     protected JsonElement materialRule(ExportIr ir) {
         JsonElement rule = ir.material().rule();
-        requireBlockStates(rule, "Material rule for '" + ir.dimension().name() + "'");
+        requireBlockStates(rule, "Material rule for '" + ir.dimension().name() + "'", target().getVersion());
         return rule;
     }
 
@@ -103,16 +107,16 @@ public final class Format26_3Writer extends BaseWorldgenJsonWriter {
         return new Field.Clamp(new Field.Binary(Field.BinaryOp.MUL, aboveSea, new Field.Const(1.0 / SPAWN_ELEVATION_SCALE)), -CLIMATE_LIMIT, CLIMATE_LIMIT);
     }
 
-    private static JsonObject blockState(String block) {
+    static JsonObject blockState(String block) {
         JsonObject state = new JsonObject();
         state.addProperty("id", block);
         return state;
     }
 
-    private static void requireBlockStates(JsonElement element, String resource) {
+    private static void requireBlockStates(JsonElement element, String resource, String version) {
         if (element.isJsonArray()) {
             for (JsonElement item : element.getAsJsonArray()) {
-                requireBlockStates(item, resource);
+                requireBlockStates(item, resource, version);
             }
             return;
         }
@@ -121,20 +125,20 @@ public final class Format26_3Writer extends BaseWorldgenJsonWriter {
         }
         for (Map.Entry<String, JsonElement> member : element.getAsJsonObject().entrySet()) {
             if (BLOCK_STATE_SLOTS.contains(member.getKey())) {
-                requireBlockState(member.getValue(), resource);
+                requireBlockState(member.getValue(), resource, version);
             } else {
-                requireBlockStates(member.getValue(), resource);
+                requireBlockStates(member.getValue(), resource, version);
             }
         }
     }
 
-    private static void requireBlockState(JsonElement state, String resource) {
+    private static void requireBlockState(JsonElement state, String resource, String version) {
         if (state.isJsonPrimitive() && state.getAsJsonPrimitive().isString()) {
             return;
         }
         if (state.isJsonObject() && state.getAsJsonObject().has("id") && BLOCK_STATE_KEYS.containsAll(state.getAsJsonObject().keySet())) {
             return;
         }
-        throw new IllegalArgumentException(resource + " uses block state " + state + "; 26.3 block states are an id string or {\"id\",\"properties\"}");
+        throw new IllegalArgumentException(resource + " uses block state " + state + "; " + version + " block states are an id string or {\"id\",\"properties\"}");
     }
 }

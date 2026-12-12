@@ -1585,6 +1585,7 @@ failed_fragment = "  נכשל {failed}"
 "commandpack.update_world_unchanged" = "§aהעולם '{world}' כבר משתמש בחבילה {pack} v{version} עם אותן הגדרות יצירה. אין צורך בהפעלה מחדש."
 
 [iris.runtime.studio]
+app_server_guis_off = "חלונות שהשרת פותח כבויים: הגדר את gui.useServerLaunchedGuis ל-true בקובץ iris.json."
 app_download_off = "הורדת אפליקציית Studio כבויה: הגדר את studio.downloadApp ל-true בקובץ iris.json."
 app_no_display = "לשרת הזה אין מסך שבו אפשר לפתוח את אפליקציית Studio."
 app_downloading = "אפליקציית Studio עדיין יורדת; נסה שוב בעוד רגע."

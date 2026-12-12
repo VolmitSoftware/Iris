@@ -33,7 +33,6 @@ import art.arcane.iris.modded.ModdedEngineBootstrap;
 import art.arcane.iris.modded.ModdedModConfig;
 import art.arcane.iris.modded.ModdedPrimaryWorldRouter;
 import art.arcane.iris.modded.ModdedStartup;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
@@ -98,16 +97,16 @@ public final class ModdedWorldCommands {
     private static LiteralArgumentBuilder<NativeCommandSource> enableTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier())
-                        .then(NativeCommandRegistration.argument("pack", StringArgumentType.string()).suggests(IrisModdedCommands.PACK_NAMES)
+                        .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.string()).suggests(IrisModdedCommands.PACK_NAMES)
                                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> enable(context.getSource(),
                                         dimensionArgument(context),
-                                        StringArgumentType.getString(context, "pack"),
+                                        NativeCommandRegistration.getString(context, "pack"),
                                         null)))
-                                .then(NativeCommandRegistration.argument("seed", StringArgumentType.word())
+                                .then(NativeCommandRegistration.argument("seed", NativeCommandRegistration.word())
                                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> enable(context.getSource(),
                                                 dimensionArgument(context),
-                                                StringArgumentType.getString(context, "pack"),
-                                                StringArgumentType.getString(context, "seed")))))));
+                                                NativeCommandRegistration.getString(context, "pack"),
+                                                NativeCommandRegistration.getString(context, "seed")))))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> disableTree() {
@@ -119,13 +118,13 @@ public final class ModdedWorldCommands {
     private static LiteralArgumentBuilder<NativeCommandSource> updateTree() {
         return NativeCommandRegistration.literal("update")
                 .then(NativeCommandRegistration.argument("dimension", NativeCommandArguments.identifier()).suggests(LOADED_DIMENSIONS)
-                        .then(NativeCommandRegistration.argument("pack", StringArgumentType.string())
+                        .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.string())
                                 .suggests(IrisModdedCommands.PACK_NAMES)
                                 .executes(ModdedCommandTree.localized(
                                         (CommandContext<NativeCommandSource> context) -> update(
                                                 context.getSource(),
                                                 dimensionArgument(context),
-                                                StringArgumentType.getString(context, "pack")
+                                                NativeCommandRegistration.getString(context, "pack")
                                         )
                                 ))));
     }
@@ -138,28 +137,28 @@ public final class ModdedWorldCommands {
 
     private static LiteralArgumentBuilder<NativeCommandSource> replaceOverworldTree() {
         return NativeCommandRegistration.literal("replace-overworld")
-                .then(NativeCommandRegistration.argument("pack", StringArgumentType.string()).suggests(IrisModdedCommands.PACK_NAMES)
+                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.string()).suggests(IrisModdedCommands.PACK_NAMES)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> replaceOverworld(context.getSource(),
-                                StringArgumentType.getString(context, "pack"),
+                                NativeCommandRegistration.getString(context, "pack"),
                                 null)))
-                        .then(NativeCommandRegistration.argument("seed", StringArgumentType.word())
+                        .then(NativeCommandRegistration.argument("seed", NativeCommandRegistration.word())
                                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> replaceOverworld(context.getSource(),
-                                        StringArgumentType.getString(context, "pack"),
-                                        StringArgumentType.getString(context, "seed"))))));
+                                        NativeCommandRegistration.getString(context, "pack"),
+                                        NativeCommandRegistration.getString(context, "seed"))))));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> mainWorldTree() {
         return NativeCommandRegistration.literal("mainworld")
                 .then(NativeCommandRegistration.literal("off")
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> clearMainWorld(context.getSource()))))
-                .then(NativeCommandRegistration.argument("pack", StringArgumentType.string()).suggests(IrisModdedCommands.PACK_NAMES)
+                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.string()).suggests(IrisModdedCommands.PACK_NAMES)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> mainWorld(context.getSource(),
-                                StringArgumentType.getString(context, "pack"),
+                                NativeCommandRegistration.getString(context, "pack"),
                                 null)))
-                        .then(NativeCommandRegistration.argument("seed", StringArgumentType.word())
+                        .then(NativeCommandRegistration.argument("seed", NativeCommandRegistration.word())
                                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> mainWorld(context.getSource(),
-                                        StringArgumentType.getString(context, "pack"),
-                                        StringArgumentType.getString(context, "seed"))))));
+                                        NativeCommandRegistration.getString(context, "pack"),
+                                        NativeCommandRegistration.getString(context, "seed"))))));
     }
 
     public static int createWorld(NativeCommandSource source, String name, String pack, long seed) {

@@ -154,7 +154,7 @@ public final class StructureTemplateEncoder {
 
     private static MCABlockStateCodecSupport.Format paletteFormat(DataVersion target) {
         return switch (target) {
-            case V26_3 -> MCABlockStateCodecSupport.Format.LOWERCASE;
+            case V26_3, V26_4 -> MCABlockStateCodecSupport.Format.LOWERCASE;
             case V1_21_1, V26_1_2, V26_2 -> MCABlockStateCodecSupport.Format.CAPITALIZED;
             case UNSUPPORTED -> throw new IllegalArgumentException("Structure templates need a supported target version");
         };

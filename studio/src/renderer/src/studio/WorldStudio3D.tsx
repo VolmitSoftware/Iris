@@ -3,7 +3,7 @@ import type { Box3 } from 'three'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { BridgeClient, MapLayerQuery, WorldRect } from '../bridge/BridgeClient'
-import type { MapTile, WorldInfo } from '../bridge/types'
+import { serves, type MapTile, type WorldInfo } from '../bridge/types'
 import { heightBandShares } from '../map/census'
 import { mapTileSource, type TileLayer } from '../map/mapTileSource'
 import type { GroundInView } from '../scene/groundInView'
@@ -14,11 +14,12 @@ import { TerrainMeshWorkers } from '../scene/terrainMeshWorkers'
 import { focusAround, type TerrainStyle } from '../scene/terrainStream'
 import { TILE_COLUMNS } from '../scene/terrainTiles'
 import { Legend } from './Legend'
-import { PickInspector } from './PickInspector'
+import { PickInspector, hasPickSections } from './PickInspector'
 import { SceneViewport } from './SceneViewport'
 import { usePickInspection } from './usePickInspection'
+import { useDisposable } from './useDisposable'
 import { useSpotActions } from './useSpotActions'
-import { HEADER_CHOICE, Panel, ViewIsland } from './Sidebar'
+import { DetailPanel, HEADER_CHOICE, ViewIsland } from './Sidebar'
 import { useGroundInView, useLongPending, useTerrainStream } from './useTerrainStream'
 import { useWorldCaves } from './useWorldCaves'
 
@@ -55,20 +56,20 @@ interface WorldStudio3DProps {
 export function WorldStudio3D({ title, client, world, mapArea, packRevision, onSummary, tell }: WorldStudio3DProps): React.JSX.Element {
   const [coloring, setColoring] = useState<MapTerrainColoring>('biomes')
   const centre = useMemo(() => centreOf(mapArea), [mapArea])
-  const art = useMemo(() => blockArt(client, true), [client])
-  useEffect(() => () => art.dispose(), [art])
+  const art = useDisposable(() => blockArt(client, true), (made) => made.dispose(), [client])
   const source = useMemo(() => mapTileSource(client, TILE_COLUMNS, art, MOST_BLOCKS_PER_COLUMN), [client, art])
   const focus = useMemo(
     () => focusAround(centre.x, centre.z, world.fluidHeight - BLOCKS_BELOW_FLUID_IN_FOCUS, world.fluidHeight + BLOCKS_ABOVE_FLUID_IN_FOCUS),
     [centre, world.fluidHeight]
   )
-  const showsBlocks = coloring === 'blocks'
+  const servesBlockTiles = serves(world, 'blockTiles')
+  const servesCaves = serves(world, 'caves')
+  const showsBlocks = servesBlockTiles && coloring === 'blocks'
   const layer = useMemo<TileLayer>(
     () => ({ view: 'biomes', preview: null, heights: true, pickNoise: false, blocks: showsBlocks ? 'generated' : null, shape: showsBlocks, revision: packRevision }),
     [packRevision, showsBlocks]
   )
-  const meshWorkers = useMemo(() => new TerrainMeshWorkers(), [])
-  useEffect(() => () => meshWorkers.dispose(), [meshWorkers])
+  const meshWorkers = useDisposable(() => new TerrainMeshWorkers(), (workers) => workers.dispose(), [])
   const style = useMemo<TerrainStyle<MapTile>>(
     () => ({
       surfaceOf: (tile, place) => new MapTerrain(tile, place, coloring, world.fluidHeight, art.atlas ?? undefined),
@@ -115,30 +116,34 @@ export function WorldStudio3D({ title, client, world, mapArea, packRevision, onS
         tools={
           <>
             {!showsCaves && (
-            <ToggleGroup type="single" size="sm" className="gap-0.5" value={coloring} onValueChange={(value) => value !== '' && setColoring(value as MapTerrainColoring)}>
-              <ToggleGroupItem value="biomes" className={HEADER_CHOICE}>
-                Biomes
-              </ToggleGroupItem>
-              <ToggleGroupItem value="regions" className={HEADER_CHOICE}>
-                Regions
-              </ToggleGroupItem>
-              <ToggleGroupItem value="height" className={HEADER_CHOICE}>
-                Height
-              </ToggleGroupItem>
-              <ToggleGroupItem value="blocks" className={HEADER_CHOICE} title="The blocks the world generates">
-                Blocks
-              </ToggleGroupItem>
-            </ToggleGroup>
+              <ToggleGroup type="single" size="sm" className="gap-0.5" value={coloring} onValueChange={(value) => value !== '' && setColoring(value as MapTerrainColoring)}>
+                <ToggleGroupItem value="biomes" className={HEADER_CHOICE}>
+                  Biomes
+                </ToggleGroupItem>
+                <ToggleGroupItem value="regions" className={HEADER_CHOICE}>
+                  Regions
+                </ToggleGroupItem>
+                <ToggleGroupItem value="height" className={HEADER_CHOICE}>
+                  Height
+                </ToggleGroupItem>
+                {servesBlockTiles && (
+                  <ToggleGroupItem value="blocks" className={HEADER_CHOICE} title="The blocks the world generates">
+                    Blocks
+                  </ToggleGroupItem>
+                )}
+              </ToggleGroup>
             )}
-            <Toggle
-              size="sm"
-              className={HEADER_CHOICE}
-              pressed={showsCaves}
-              title="The caves the world carves where the camera looks, coloured by height"
-              onPressedChange={(pressed) => (pressed ? showCaves() : setShowsCaves(false))}
-            >
-              Caves
-            </Toggle>
+            {servesCaves && (
+              <Toggle
+                size="sm"
+                className={HEADER_CHOICE}
+                pressed={showsCaves}
+                title="The caves the world carves where the camera looks, coloured by height"
+                onPressedChange={(pressed) => (pressed ? showCaves() : setShowsCaves(false))}
+              >
+                Caves
+              </Toggle>
+            )}
           </>
         }
       >
@@ -153,15 +158,15 @@ export function WorldStudio3D({ title, client, world, mapArea, packRevision, onS
           </div>
         )}
       </ViewIsland>
-      <Panel className="w-[250px]">
+      <DetailPanel>
         {showsCaves ? (
           <Legend title="Caves by height" shares={caves.shares} emptyText={caves.status === null ? 'No caves here' : 'Carving the caves…'} className="flex-1" />
-        ) : inspectsPicks ? (
+        ) : inspectsPicks && hasPickSections(inspection) ? (
           <PickInspector title={coloring === 'regions' ? 'Regions' : 'Biomes'} inspection={inspection} />
         ) : (
           <Legend title="Heights in view" shares={heightShares} emptyText="Looking at the ground…" className="flex-1" />
         )}
-      </Panel>
+      </DetailPanel>
     </>
   )
 }

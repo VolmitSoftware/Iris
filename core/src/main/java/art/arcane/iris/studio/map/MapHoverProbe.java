@@ -91,11 +91,8 @@ final class MapHoverProbe {
     private static PickStep regionStep(Engine engine, IrisRegion region, double x, double z) {
         IrisComplex complex = engine.getComplex();
         double noise = complex.getRegionStyleStream().get(x, z);
-        List<Option> regions = complex.noisePickedRegions().stream()
-                .map(candidate -> PickMeasuring.regionOption(engine, candidate))
-                .toList();
         return new PickStep(StepKind.REGION_NOISE, PickMeasuring.regionOption(engine, region), null, noiseText(noise),
-                NoisePickSpread.splitNoise(regions), noise);
+                NoisePickSpread.splitNoise(PickMeasuring.regionOptions(engine)), noise);
     }
 
     private static PickStep previewedRegionStep(Engine engine, IrisRegion region) {
@@ -106,12 +103,9 @@ final class MapHoverProbe {
     private static PickStep noiseStep(Engine engine, IrisRegion region, InferredType type, double x, double z) {
         IrisComplex complex = engine.getComplex();
         double noise = complex.biomePickNoise(region, type, x, z);
-        List<Option> biomes = complex.noisePickedBiomes(region, type).stream()
-                .map(biome -> PickMeasuring.biomeOption(engine, biome))
-                .toList();
         IrisBiome picked = complex.biomePickedByNoise(region, type, x, z);
         return new PickStep(StepKind.BIOME_NOISE, PickMeasuring.biomeOption(engine, picked), typeName(type), noiseText(noise),
-                NoisePickSpread.splitNoise(biomes), noise);
+                NoisePickSpread.splitNoise(PickMeasuring.biomeOptions(engine, region, type)), noise);
     }
 
     private static String typeName(InferredType type) {

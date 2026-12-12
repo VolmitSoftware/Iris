@@ -5,6 +5,7 @@ import type { FieldShape } from './columnField'
 import { MapTerrain, type MapTerrainColoring } from './mapTerrain'
 import type { TerrainPictures, UvCell } from './terrainAtlas'
 import { buildTerrainGeometry, type GeometryKind } from './terrainMesh'
+import { packTerrainQuads, type PackedTerrainPart } from './terrainQuads'
 import type { ColumnArea, TerrainTile } from './terrainTiles'
 
 /** One map tile to build the faces of, as the studio's 3D world draws it. */
@@ -30,6 +31,8 @@ export interface MeshResult {
   id: number
   field: FieldShape
   parts: GeometryArrays[]
+  /** The coloured parts packed as quads, which a quad layer draws in place of meshes. */
+  packed: PackedTerrainPart[]
 }
 
 // The faces are built from the atlas's cell layout alone; the textures themselves stay where they are drawn.
@@ -41,16 +44,26 @@ self.onmessage = (event: MessageEvent<MeshRequest>) => {
   const { id, tile, place, coloring, fluidHeight, plain, base, holes } = event.data
   const surface = new MapTerrain(tile, place, coloring, fluidHeight, picturesOf(plain))
   const { field, parts } = buildTerrainGeometry(surface, base, holes)
-  const packed: GeometryArrays[] = parts.map(({ kind, geometry }) => ({ kind, arrays: compacted(geometry, field.blocksPerColumn) }))
+  const meshParts: GeometryArrays[] = []
+  const packed: PackedTerrainPart[] = []
+  for (const { kind, geometry } of parts) {
+    const arrays = compacted(geometry, field.blocksPerColumn)
+    const quads = kind === 'coloured' ? packTerrainQuads(arrays) : null
+    if (quads === null) {
+      meshParts.push({ kind, arrays })
+    } else {
+      packed.push({ quads, placement: arrays.placement, extent: arrays.extent })
+    }
+  }
   const shape = field.shape()
-  const buffers = new Set<ArrayBuffer>([shape.groundTop.buffer as ArrayBuffer, shape.waterTop.buffer as ArrayBuffer])
-  for (const { arrays } of packed) {
+  const buffers = new Set<ArrayBuffer>([shape.groundTop.buffer as ArrayBuffer, shape.waterTop.buffer as ArrayBuffer, ...packed.map((part) => part.quads.buffer as ArrayBuffer)])
+  for (const { arrays } of meshParts) {
     for (const array of [arrays.position, arrays.color, arrays.uv, arrays.index]) {
       if (array !== null) {
         buffers.add(array.buffer as ArrayBuffer)
       }
     }
   }
-  const result: MeshResult = { id, field: shape, parts: packed }
+  const result: MeshResult = { id, field: shape, parts: meshParts, packed }
   self.postMessage(result, [...buffers])
 }

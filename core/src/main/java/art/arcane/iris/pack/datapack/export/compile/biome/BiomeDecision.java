@@ -17,6 +17,8 @@ public final class BiomeDecision {
     private static final int LEVEL_WEIGHT = 2;
     private static final int ZONE_WEIGHT = 4;
     private static final int DEPTH_WEIGHT = 2;
+    private static final int KEPT_WEIGHT = 16;
+    private static final double ROUNDING_HALF = 0.5;
     private static final Field UNUSED_CODE = new Field.Const(0.0);
 
     private final BiomeCodes base;
@@ -41,7 +43,7 @@ public final class BiomeDecision {
         double fluidTop = Math.nextUp((float) fluid);
         IndexedField levels = IndexedField.partition(height, List.of(fluid - 1.0, fluid, fluidTop), List.of(0, LEVEL_WEIGHT, 2 * LEVEL_WEIGHT, 3 * LEVEL_WEIGHT));
         IndexedField above = IndexedField.partition(new Field.Binary(Field.BinaryOp.SUB, height, parts.shoreHeight()), List.of(fluidTop), List.of(0, 1));
-        IndexedField key = IndexedField.sum(List.of(parts.bridge().remap(bridge -> bridge * BRIDGE_WEIGHT), levels, above));
+        IndexedField key = IndexedField.sum(List.of(parts.bridge().remap(bridge -> bridge * BRIDGE_WEIGHT), levels, above, keptWetland(height)));
         IndexedField list = key.remap(BiomeDecision::listFor);
         List<Field> codes = new ArrayList<>(parts.chains().size());
         for (IndexedField chain : parts.chains()) {
@@ -55,6 +57,17 @@ public final class BiomeDecision {
             cases.add(list.values().contains(value) ? codes.get(value) : UNUSED_CODE);
         }
         return new Field.Mux(list.field(), cases);
+    }
+
+    // Runtime keeps a wetland base while Math.round(height) >= fluid + floor, which for a whole-block bound is height >= ceil(fluid + floor) - 0.5.
+    private IndexedField keptWetland(Field height) {
+        List<IndexedField> cases = new ArrayList<>(parts.wetlandFloors().size() + 1);
+        cases.add(IndexedField.constant(0));
+        for (int floor : parts.wetlandFloors()) {
+            double bound = Math.ceil(parts.fluid() + floor) - ROUNDING_HALF;
+            cases.add(IndexedField.partition(height, List.of(bound), List.of(0, KEPT_WEIGHT)));
+        }
+        return IndexedField.select(parts.wetland(), cases);
     }
 
     private Field class3d(Field height) {
@@ -78,6 +91,9 @@ public final class BiomeDecision {
     }
 
     static int listFor(int key) {
+        if (key >= KEPT_WEIGHT) {
+            return (key - KEPT_WEIGHT) / BRIDGE_WEIGHT;
+        }
         boolean landBase = key / BRIDGE_WEIGHT == LAND;
         int level = (key % BRIDGE_WEIGHT) / LEVEL_WEIGHT;
         boolean aboveShoreBand = key % LEVEL_WEIGHT == 1;
@@ -113,9 +129,12 @@ public final class BiomeDecision {
         return zone == CarvingZones.CAVE_ZONE ? 1 : zone;
     }
 
+    // wetland is 0 where the base biome is no wetland, else v where its surface floor is wetlandFloors.get(v - 1).
     record Parts(
             double fluid,
             IndexedField bridge,
+            IndexedField wetland,
+            List<Integer> wetlandFloors,
             Field shoreHeight,
             List<IndexedField> chains,
             double[] surfaceCodes,
@@ -127,6 +146,8 @@ public final class BiomeDecision {
             double[] undergroundCodes) {
         Parts {
             Objects.requireNonNull(bridge);
+            Objects.requireNonNull(wetland);
+            wetlandFloors = List.copyOf(wetlandFloors);
             Objects.requireNonNull(shoreHeight);
             chains = List.copyOf(chains);
             Objects.requireNonNull(surfaceCodes);

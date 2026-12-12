@@ -1,5 +1,6 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPlanners;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
@@ -37,7 +38,7 @@ final class SyntheticHydrology implements AutoCloseable {
         this.workers = Executors.newFixedThreadPool(4);
         HydrologyPlanners planners = HydrologyPlanners.create(settings, terrain);
         this.runtime = new HydrologyRuntime(settings, HydrologyPlanCache.create(settings, planners.regions(), planners.windows(), planningPool,
-                () -> false), terrain::naturalHeight, () -> false, System::nanoTime);
+                () -> false), terrain::naturalHeight, () -> false, System::nanoTime, MemoryBudget.get());
     }
 
     HydrologyProbe.Inputs inputs() {

@@ -1,5 +1,6 @@
 package art.arcane.iris.probe.fidelity;
 
+import art.arcane.iris.world.history.SavedChunkNbt;
 import art.arcane.volmlib.util.nbt.io.NBTDeserializer;
 import art.arcane.volmlib.util.nbt.io.NamedTag;
 import art.arcane.volmlib.util.nbt.mca.CompressionType;
@@ -7,6 +8,8 @@ import art.arcane.volmlib.util.nbt.mca.MCAFileSupport;
 import art.arcane.volmlib.util.nbt.mca.MCAUtilSupport;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
 import art.arcane.volmlib.util.nbt.tag.ListTag;
+import art.arcane.volmlib.util.nbt.tag.StringTag;
+import art.arcane.volmlib.util.nbt.tag.Tag;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
@@ -57,8 +60,8 @@ public final class RegionFileFidelitySource implements FidelitySource {
     @Override
     public FidelityChunk sample(int chunkX, int chunkZ) throws IOException {
         CompoundTag root = readChunk(chunkX, chunkZ);
-        String status = root.getString("Status");
-        if (!FULL_STATUS.contains(status)) {
+        String status = SavedChunkNbt.status(root);
+        if (status == null || !FULL_STATUS.contains(status)) {
             throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " in " + regionDirectory
                     + " has status '" + status + "', not full");
         }
@@ -134,8 +137,8 @@ public final class RegionFileFidelitySource implements FidelitySource {
         }
         String[] palette = new String[paletteTag.size()];
         int entry = 0;
-        for (CompoundTag state : paletteTag.asCompoundTagList()) {
-            palette[entry++] = state.getString("Name");
+        for (Tag<?> state : paletteTag) {
+            palette[entry++] = blockName(state);
         }
         long[] data = states.getLongArray("data");
         int bits = Math.max(4, 32 - Integer.numberOfLeadingZeros(palette.length - 1));
@@ -157,6 +160,23 @@ public final class RegionFileFidelitySource implements FidelitySource {
             }
             blocks[offset(index & 15, y, (index >> 4) & 15)] = palette[paletteIndex];
         }
+    }
+
+    private static String blockName(Tag<?> state) {
+        Tag<?> value = state instanceof CompoundTag wrapped && wrapped.size() == 1 && wrapped.containsKey("")
+                ? wrapped.get("") : state;
+        if (value instanceof StringTag name) {
+            return name.getValue();
+        }
+        if (value instanceof CompoundTag compound) {
+            if (compound.get("Name") instanceof StringTag name) {
+                return name.getValue();
+            }
+            if (compound.get("id") instanceof StringTag name) {
+                return name.getValue();
+            }
+        }
+        throw new IllegalStateException("Block palette entry has no block name");
     }
 
     private int offset(int localX, int y, int localZ) {

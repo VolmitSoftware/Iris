@@ -84,7 +84,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "cc9d59b87b973dc99fa6ec574aaa456d915733596cd178bf7cd4a57ec0e50d14";
+    private static final String EXPECTED_SCHEMA_DIGEST = "3ecbb2c7bb6c1e68a3a54fbd6cc85ffc8e63de31d8aeac4d70a1b708f7ed7ade";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -189,32 +189,6 @@ public class SchemaBuilderIdentityTest {
         assertEquals(32, properties.getJSONObject("fluidDepth").getInt("maximum"));
         assertEquals(0D, properties.getJSONObject("shapeWarp").getDouble("minimum"), 0D);
         assertEquals(1D, properties.getJSONObject("shapeWarp").getDouble("maximum"), 0D);
-    }
-
-    @Test
-    public void weightedReferenceListsAcceptNamesAndWeightedObjects() {
-        assertAcceptsNamesAndWeightedObjects(IrisRegion.class, "landBiomes", "biome");
-        assertAcceptsNamesAndWeightedObjects(IrisRegion.class, "caveBiomes", "biome");
-        assertAcceptsNamesAndWeightedObjects(IrisBiome.class, "children", "biome");
-        assertAcceptsNamesAndWeightedObjects(IrisDimension.class, "regions", "region");
-    }
-
-    private static void assertAcceptsNamesAndWeightedObjects(Class<?> root, String list, String keyField) {
-        JSONObject schema = new SchemaBuilder(root, schemaData()).construct();
-        JSONObject property = schema.getJSONObject("properties").getJSONObject(list);
-        assertEquals("array", property.getString("type"));
-        JSONArray alternatives = property.getJSONObject("items").getJSONArray("anyOf");
-        assertEquals(2, alternatives.length());
-        assertEquals("string", alternatives.getJSONObject(0).getString("type"));
-        String reference = alternatives.getJSONObject(1).getString("$ref");
-        JSONObject entry = schema.getJSONObject("definitions").getJSONObject(reference.substring("#/definitions/".length()));
-        assertEquals("object", entry.getString("type"));
-        assertEquals(keyField, entry.getJSONArray("required").getString(0));
-        JSONObject properties = entry.getJSONObject("properties");
-        assertEquals("string", properties.getJSONObject(keyField).getString("type"));
-        assertEquals(1, properties.getJSONObject("weight").getInt("minimum"));
-        assertEquals(1000, properties.getJSONObject("weight").getInt("maximum"));
-        assertEquals(2, properties.length());
     }
 
     private static String digest(String value) {

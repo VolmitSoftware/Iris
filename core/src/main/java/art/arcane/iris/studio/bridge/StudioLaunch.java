@@ -24,6 +24,7 @@ import art.arcane.volmlib.util.localization.TextKey;
 /** How a request to show the studio window ended; every outcome but {@link #OPENED} leaves the bridge link as the only way in. */
 public enum StudioLaunch {
     OPENED(null),
+    SERVER_GUIS_OFF(RuntimeUiMessages.STUDIO_APP_SERVER_GUIS_OFF),
     DOWNLOAD_OFF(RuntimeUiMessages.STUDIO_APP_DOWNLOAD_OFF),
     NO_DISPLAY(RuntimeUiMessages.STUDIO_APP_NO_DISPLAY),
     DOWNLOADING(RuntimeUiMessages.STUDIO_APP_DOWNLOADING),

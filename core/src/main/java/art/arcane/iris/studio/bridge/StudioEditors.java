@@ -46,6 +46,11 @@ final class StudioEditors {
     // Only a studio world reloads its pack when a file changes; elsewhere an edit would show nothing until a restart.
     private static final String LOCKED_OUTSIDE_STUDIO = "Open the pack in a studio world to edit it";
     private static final String NOT_AN_OBJECT = "The file does not hold a JSON object";
+    /**
+     * Held from reading a file's revision to writing it, by every request: each makes its own editors on a pool of
+     * threads, and two edits checked against the same revision must not both be written.
+     */
+    private static final Object FILE_CHANGES = new Object();
 
     private final StudioScenes scenes;
     private final Engine engine;
@@ -83,10 +88,12 @@ final class StudioEditors {
     EditorState edit(String viewId, String key, String revision, GraphEdit edit) throws IOException {
         requireStudioWorld();
         Path file = fileOf(viewId, key);
-        JsonSplicer splicer = new JsonSplicer(JsonText.parse(currentText(file, revision)));
-        String edited = splicer.apply(edit.splices(splicer));
-        JsonText.parse(edited);
-        return save(viewId, key, file, edited);
+        synchronized (FILE_CHANGES) {
+            JsonSplicer splicer = new JsonSplicer(JsonText.parse(currentText(file, revision)));
+            String edited = splicer.apply(edit.splices(splicer));
+            JsonText.parse(edited);
+            return save(viewId, key, file, edited);
+        }
     }
 
     /**
@@ -99,9 +106,11 @@ final class StudioEditors {
     EditorState write(String viewId, String key, String revision, String text) throws IOException {
         requireStudioWorld();
         Path file = fileOf(viewId, key);
-        currentText(file, revision);
         JsonText.parse(text);
-        return save(viewId, key, file, text);
+        synchronized (FILE_CHANGES) {
+            currentText(file, revision);
+            return save(viewId, key, file, text);
+        }
     }
 
     /**
@@ -113,7 +122,9 @@ final class StudioEditors {
      */
     void create(String viewId, String key) throws IOException {
         requireStudioWorld();
-        files(viewId).create(key);
+        synchronized (FILE_CHANGES) {
+            files(viewId).create(key);
+        }
     }
 
     /**
@@ -133,7 +144,9 @@ final class StudioEditors {
      */
     String delete(String viewId, String key) throws IOException {
         requireStudioWorld();
-        return files(viewId).moveToTrash(key);
+        synchronized (FILE_CHANGES) {
+            return files(viewId).moveToTrash(key);
+        }
     }
 
     private SceneFiles files(String viewId) {

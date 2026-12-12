@@ -53,7 +53,7 @@ import java.util.concurrent.CompletionException;
  * {@code iris/pack}, the frozen pack snapshot the world is generated from, and {@code iris/engine-data}.
  * Multiverse deletes a world by recursively deleting its Bukkit world folder, and its {@code --keep-files}
  * only matches file basenames, so a pack directory can never survive. The delete leaves the world, the
- * pack and the Multiverse entry gone while bukkit.yml and Iris' worlds.json still point at them, and a
+ * pack and the Multiverse entry gone while the world generator configuration and Iris' worlds.json still point at them, and a
  * half-deleted tree reads back as an owned-but-broken world.
  * <p>
  * This listener is only registered while Multiverse is enabled. Every handler here names a Multiverse
@@ -100,7 +100,7 @@ public final class MultiverseGuardListener implements Listener {
 
     /**
      * Multiverse auto-imports every world it finds that is not already in worlds.yml, using its own
-     * defaults, so an Iris world reconciled out of bukkit.yml arrives with {@code auto-load} and
+     * defaults, so an Iris world reconciled out of the world generator configuration arrives with {@code auto-load} and
      * {@code adjust-spawn} on. Iris drives its own loading and owns the spawn, so both are turned back off.
      */
     @EventHandler(priority = EventPriority.MONITOR)

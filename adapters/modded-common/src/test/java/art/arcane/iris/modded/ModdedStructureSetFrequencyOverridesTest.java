@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
@@ -215,7 +215,7 @@ public class ModdedStructureSetFrequencyOverridesTest {
 
     private static final class EmptyBiomeSource extends BiomeSource {
         @Override
-        public BiomeResolver createResolver(Climate.Sampler sampler) {
+        public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
             return (x, y, z) -> null;
         }
 

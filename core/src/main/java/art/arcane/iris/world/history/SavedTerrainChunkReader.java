@@ -63,7 +63,7 @@ final class SavedTerrainChunkReader {
 
     private static SavedTerrainChunk readRoot(CompoundTag root, int chunkX, int chunkZ, int minimumY, int height)
             throws IOException {
-        String status = string(root, "Status");
+        String status = status(root);
         if (!SavedTerrainChunk.hasTerrain(status)) {
             throw new IOException("Saved chunk " + chunkX + "," + chunkZ + " has no terrain at native status " + status);
         }
@@ -90,8 +90,7 @@ final class SavedTerrainChunkReader {
             if (sectionY * 16 < minimumY || sectionY * 16 >= (long) minimumY + height) {
                 continue;
             }
-            if (sections.put(sectionY, decodeSection(section, root.getInt("DataVersion") >= 5023
-                    ? MCABlockStateCodecSupport.Format.LOWERCASE : MCABlockStateCodecSupport.Format.CAPITALIZED)) != null) {
+            if (sections.put(sectionY, decodeSection(root, section)) != null) {
                 throw new IOException("Saved chunk contains duplicate section " + sectionY);
             }
         }
@@ -105,7 +104,7 @@ final class SavedTerrainChunkReader {
             @Override
             public String biome(int x, int y, int z) throws IOException {
                 Section section = requireSection(sections, y);
-                return section.biomes().get(((Math.floorMod(y, 16) >> 2) << 4) | ((z >> 2) << 2) | (x >> 2));
+                return section.biomes().get(section.biomeContainer().index(x, Math.floorMod(y, 16), z));
             }
         });
     }
@@ -113,7 +112,7 @@ final class SavedTerrainChunkReader {
     static void verifyCheckpoint(Path dimensionRoot, int chunkX, int chunkZ, String status, byte[] expectedReceipt, long expectedStructureActivation)
             throws IOException {
         CompoundTag root = readRoot(dimensionRoot, chunkX, chunkZ);
-        if (SavedTerrainChunk.statusRank(string(root, "Status")) < SavedTerrainChunk.statusRank(status)) {
+        if (SavedTerrainChunk.statusRank(status(root)) < SavedTerrainChunk.statusRank(status)) {
             throw new IOException("Native terrain checkpoint did not persist stage " + status + " for " + chunkX + "," + chunkZ);
         }
         if (expectedStructureActivation > 0 && structureActivation(root) != expectedStructureActivation) {
@@ -170,9 +169,14 @@ final class SavedTerrainChunkReader {
         return section;
     }
 
-    private static Section decodeSection(CompoundTag section, MCABlockStateCodecSupport.Format format) throws IOException {
+    private static Section decodeSection(CompoundTag root, CompoundTag section) throws IOException {
+        MCABlockStateCodecSupport.Format format = SavedChunkNbt.blockStateFormat(root);
         CompoundTag blocks = compound(section, "block_states");
-        CompoundTag biomes = compound(section, "biomes");
+        SavedChunkNbt.BiomeContainer biomeContainer = SavedChunkNbt.biomes(root, section);
+        if (biomeContainer == null) {
+            throw new IOException("Saved chunk section has no biomes");
+        }
+        CompoundTag biomes = biomeContainer.container();
         ListTag<?> blockPalette = list(blocks, "palette");
         List<BoundaryColumnGeometry.Voxel> decodedBlocks = new ArrayList<>(blockPalette.size());
         for (Tag<?> entry : blockPalette) {
@@ -203,7 +207,7 @@ final class SavedTerrainChunkReader {
             decodedBiomes.add(biome.getValue());
         }
         return new Section(new Palette<>(decodedBlocks, packedData(blocks), 4, 4096),
-                new Palette<>(decodedBiomes, packedData(biomes), 1, 64));
+                new Palette<>(decodedBiomes, packedData(biomes), 1, biomeContainer.entries()), biomeContainer);
     }
 
     private static BoundaryColumnGeometry.Voxel decodeBlock(CompoundTag state, MCABlockStateCodecSupport.Format format) throws IOException {
@@ -286,6 +290,14 @@ final class SavedTerrainChunkReader {
             throw new IOException("Saved chunk field " + key + " is not a nonempty string");
         }
         return value.getValue();
+    }
+
+    private static String status(CompoundTag root) throws IOException {
+        String status = SavedChunkNbt.status(root);
+        if (status == null) {
+            throw new IOException("Saved chunk field status is not a nonempty string");
+        }
+        return status;
     }
 
     private static int number(CompoundTag tag, String key) throws IOException {
@@ -557,7 +569,8 @@ final class SavedTerrainChunkReader {
     private record Payload(byte[] bytes, int offset, int length) {
     }
 
-    private record Section(Palette<BoundaryColumnGeometry.Voxel> blocks, Palette<String> biomes) {
+    private record Section(Palette<BoundaryColumnGeometry.Voxel> blocks, Palette<String> biomes,
+                           SavedChunkNbt.BiomeContainer biomeContainer) {
     }
 
     private static final class Palette<T> {

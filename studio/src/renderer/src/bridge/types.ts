@@ -301,10 +301,22 @@ export interface SavedTile {
   noWater: number
 }
 
+/** A pack the server can open the studio on. */
+export interface StudioPack {
+  /** The pack's folder, which names its dimension too. */
+  key: string
+  name: string
+  version: number
+}
+
 export interface WorldInfo {
+  /** The bridge protocol the server speaks; absent from a server from before protocols were numbered. */
+  protocol?: number
   world: string
   dimension: string
   dimensionName: string
+  /** The dimension's `version`; absent from a server that does not send it. */
+  packVersion?: number
   seed: string
   minY: number
   height: number
@@ -314,6 +326,15 @@ export interface WorldInfo {
   /** Whether the dimension plans water; without it the river view has nothing to show. */
   hydrology: boolean
   views: ViewInfo[]
+  /** What the server serves beyond the views; absent or empty from one that serves only the views. */
+  features?: WorldFeature[]
+}
+
+/** Parts of the studio a server serves only when it names them in {@link WorldInfo.features}. */
+export type WorldFeature = 'caves' | 'blockTiles' | 'openInEditor'
+
+export function serves(world: WorldInfo, feature: WorldFeature): boolean {
+  return world.features?.includes(feature) ?? false
 }
 
 export interface MapHover {

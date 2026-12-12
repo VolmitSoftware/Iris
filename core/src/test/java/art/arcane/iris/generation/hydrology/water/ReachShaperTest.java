@@ -975,7 +975,7 @@ public class ReachShaperTest {
         outletRow(flat, receivers, accumulation, channels);
         Pond pond = new Pond(31L, PondKind.NATURAL, 99, 94, 104, 64, 100f, disk(96, 64, 5), 0L, 0, "water", 96, 64);
         HeightLattice fine = new HeightLattice(new Terrain((x, z) -> Math.hypot(x - 96D, z - 64D) <= 5D ? 94D
-                : x <= 104D ? 100D : 100D - 0.5D * (x - 104D)), FINE, false, 1 << 16);
+                : x <= 104D ? 100D : 100D - 0.5D * (x - 104D)), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(pond), fine, SEED);
         Pond shapedPond = shaped.ponds().get(0);
@@ -1005,7 +1005,7 @@ public class ReachShaperTest {
                 return 95D;
             }
             return x <= 104D ? 100D : 100D - 0.5D * (x - 104D);
-        }), FINE, false, 1 << 16);
+        }), FINE, false);
         PondPlanner planner = new PondPlanner(settings);
         ReachShaper shaper = new ReachShaper(settings);
         List<Pond> water = List.of(new Pond(41L, PondKind.NATURAL, 99, 93, 104, 64, 100f, disk(96, 64, 5), 0L, 0, "water", 96, 64));
@@ -1055,7 +1055,7 @@ public class ReachShaperTest {
         PondMask mask = disk(32, 43, 2);
         assertFalse("no DEM node inside the pond", mask.contains(32, 40) || mask.contains(32, 48));
         Pond pond = new Pond(51L, PondKind.NATURAL, 99, 94, 32, 34, 100f, mask, 0L, 0, "water", 32, 43);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(pond), fine, SEED);
         Pond shapedPond = shaped.ponds().get(0);
@@ -1085,7 +1085,7 @@ public class ReachShaperTest {
         }
         PondMask shore = rectangle(72, 52, 18, 3);
         Pond pond = new Pond(81L, PondKind.NATURAL, 99, 94, 72, 64, 100f, shore, 0L, 0, "water", 104, 56);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> shore.contains((int) x, (int) z) ? 94D : 100D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> shore.contains((int) x, (int) z) ? 94D : 100D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(pond), fine, SEED);
         Reach outlet = byId(shaped.reaches()).get(shaped.ponds().get(0).outletReachId());
@@ -1117,7 +1117,7 @@ public class ReachShaperTest {
         Pond fed = new Pond(61L, PondKind.NATURAL, 99, 94, 104, 64, 100f, disk(96, 64, 5), 0L, 0, "water", 96, 64);
         Pond side = new Pond(62L, PondKind.NATURAL, 99, 94, 104, 60, 100f, disk(104, 56, 3), 0L, 0, "water", 104, 56);
         HeightLattice fine = new HeightLattice(new Terrain((x, z) -> fed.mask().contains((int) x, (int) z)
-                || side.mask().contains((int) x, (int) z) ? 94D : 100D), FINE, false, 1 << 16);
+                || side.mask().contains((int) x, (int) z) ? 94D : 100D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(fed, side), fine, SEED);
         assertEquals("both ponds drain through the same exit", shaped.ponds().get(0).outletReachId(), shaped.ponds().get(1).outletReachId());
@@ -1146,7 +1146,7 @@ public class ReachShaperTest {
         }
         surface.set(19, 1, 30f);
         Pond pond = new Pond(71L, PondKind.NATURAL, 59, 54, 136, 8, 60f, disk(128, 8, 7), 0L, 0, "water", 128, 8);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> x < 138D ? 60D : 35D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> x < 138D ? 60D : 35D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels,
                 SeaCells.atOrBelow(surface, SEA_LEVEL), List.of(pond), fine, SEED);
         Pond shapedPond = shaped.ponds().get(0);
@@ -1179,7 +1179,7 @@ public class ReachShaperTest {
             flow(surface, receivers, accumulation, channels, i, 1, i + 1, 1, 1600f + 10f * i);
         }
         Pond pond = new Pond(73L, PondKind.NATURAL, 59, 54, 136, 8, 60f, disk(128, 8, 7), 0L, 0, "water", 128, 8);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> x >= SLIVER_X && x < SLIVER_X + 8D ? 35D : 60D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> x >= SLIVER_X && x < SLIVER_X + 8D ? 35D : 60D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels,
                 SeaCells.atOrBelow(surface, SEA_LEVEL), List.of(pond), fine,
                 SEED);
@@ -1451,7 +1451,7 @@ public class ReachShaperTest {
         receivers[flat.index(12, 10)] = flat.index(12, 11);
         accumulation[flat.index(12, 10)] = 300f;
         Pond pond = new Pond(21L, PondKind.NATURAL, 101, 98, 0, 0, 102f, rectangle(80, 48, 9, 9), 0L, 0, "water", 96, 64);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(pond), fine, SEED);
         Reach outlet = byId(shaped.reaches()).get(shaped.ponds().get(0).outletReachId());
@@ -1481,7 +1481,7 @@ public class ReachShaperTest {
             }
         }
         surface.set(width - 1, 1, 30f);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 45D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 45D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels,
                 SeaCells.atOrBelow(surface, SEA_LEVEL), List.of(), fine, SEED);
         int mouths = 0;
@@ -1519,7 +1519,7 @@ public class ReachShaperTest {
         surface.set(width - 1, 1, 30f);
         Pond sunken = new Pond(77L, PondKind.NATURAL, SEA_LEVEL - 1, SEA_LEVEL - 6, CELL, CELL, SEA_LEVEL + 0.5f,
                 new PondMask(0, CELL, CELL, 2, 1, new long[]{0b11L}), 0L, 0, "water", 0, CELL);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 45D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 45D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels,
                 SeaCells.atOrBelow(surface, SEA_LEVEL), List.of(sunken), fine, SEED);
         int mouths = 0;
@@ -1732,7 +1732,7 @@ public class ReachShaperTest {
         }
         surface.set(width - 1, 1, 30f);
         double mouthX = (width - 1) * CELL;
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> profile.applyAsDouble(mouthX, x)), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> profile.applyAsDouble(mouthX, x)), FINE, false);
         return new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels,
                 SeaCells.atOrBelow(surface, SEA_LEVEL), List.of(), fine, SEED).reaches().get(0);
     }
@@ -1968,7 +1968,7 @@ public class ReachShaperTest {
         Pond looped = new Pond(31L, PondKind.NATURAL, 101, 98, 72, 48, 102f, rectangle(32, 32, 9, 9), 0L, 0, "water", 48, 48);
         Pond fed = new Pond(32L, PondKind.NATURAL, 100 + maxFill + 4, 98, 192, 128, 100 + maxFill + 5f, rectangle(160, 112, 9, 9), 0L, 0,
                 "water", 176, 128);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(looped, fed), fine, SEED);
         int inflows = 0;
@@ -2041,7 +2041,7 @@ public class ReachShaperTest {
             accumulation[cell] = (j + 1) * 1000f;
             channels.set(cell);
         }
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(), fine, SEED);
         Map<Long, Reach> byId = byId(shaped.reaches());
@@ -2155,7 +2155,7 @@ public class ReachShaperTest {
         for (int i = 12; i < flat.width(); i++) {
             flow(flat, receivers, accumulation, channels, i, 8, i + 1 < flat.width() ? i + 1 : -1, 8, 6400f);
         }
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> 100D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(), fine, SEED);
         Map<Long, List<Reach>> feeders = feeders(shaped.reaches());
@@ -2207,7 +2207,7 @@ public class ReachShaperTest {
         }
         Pond pond = new Pond(71L, PondKind.NATURAL, 99, 94, 104, 64, 100f, disk(96, 64, 5), 0L, 0, "water", 96, 64);
         HeightLattice fine = new HeightLattice(new Terrain((x, z) -> Math.hypot(x - 96D, z - 64D) <= 5D ? 94D
-                : x <= 104D ? 100D : 100D - 0.5D * (x - 104D)), FINE, false, 1 << 16);
+                : x <= 104D ? 100D : 100D - 0.5D * (x - 104D)), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, flat, receivers, accumulation, channels,
                 SeaCells.atOrBelow(flat, SEA_LEVEL), List.of(pond), fine, SEED);
         Reach outlet = byId(shaped.reaches()).get(shaped.ponds().get(0).outletReachId());
@@ -2808,7 +2808,7 @@ public class ReachShaperTest {
         surface.set(21, 1, 30f);
         Pond pond = new Pond(73L, kind, OUTLET_POND_LEVEL, OUTLET_POND_LEVEL - 4, 136, 8, OUTLET_POND_LEVEL + 0.5f, disk(128, 8, 7), 0L, 0,
                 "water", 128, 8);
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> x < 160D ? SEA_LEVEL + 4D : SEA_LEVEL - 5D), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> x < 160D ? SEA_LEVEL + 4D : SEA_LEVEL - 5D), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels,
                 SeaCells.atOrBelow(surface, SEA_LEVEL), List.of(pond), fine, SEED);
         Pond shapedPond = shaped.ponds().get(0);
@@ -2854,7 +2854,7 @@ public class ReachShaperTest {
         }
         surface.set(width - 1, 1, 30f);
         double mouthX = originX + (width - 1) * CELL;
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> profile.applyAsDouble(mouthX, x)), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> profile.applyAsDouble(mouthX, x)), FINE, false);
         List<Reach> shaped = new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels,
                 SeaCells.atOrBelow(surface, SEA_LEVEL), List.of(), fine, SEED).reaches();
         return SeaApproach.apply(shaped, List.of(), (x, z) -> profile.applyAsDouble(mouthX, x), SEA_LEVEL);
@@ -2884,7 +2884,7 @@ public class ReachShaperTest {
             surface.set(width - 1, 1, 30f);
         }
         float mouthX = (width - 1) * CELL;
-        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> SEA_LEVEL + 1D + rise * Math.max(0D, mouthX - x)), FINE, false, 1 << 16);
+        HeightLattice fine = new HeightLattice(new Terrain((x, z) -> SEA_LEVEL + 1D + rise * Math.max(0D, mouthX - x)), FINE, false);
         ShapedNetwork shaped = new ReachShaper(settings).shape(WINDOW, surface, receivers, accumulation, channels,
                 SeaCells.atOrBelow(surface, SEA_LEVEL), List.of(), fine, SEED);
         assertEquals(1, shaped.reaches().size());
@@ -3139,7 +3139,7 @@ public class ReachShaperTest {
         Terrain terrain = new Terrain(height);
         int count = width * depth;
         HydrologySampleBuffer samples = new HydrologySampleBuffer(count);
-        new HeightLattice(terrain, cell, false, 1 << 20).fill(Math.floorDiv(originX, cell), Math.floorDiv(originZ, cell), width, depth, samples);
+        new HeightLattice(terrain, cell, false).fill(Math.floorDiv(originX, cell), Math.floorDiv(originZ, cell), width, depth, samples);
         DemGrid raw = new DemGrid(originX, originZ, cell, width, depth);
         System.arraycopy(samples.height(), 0, raw.values(), 0, count);
         BitSet seeds = new BitSet(count);
@@ -3152,7 +3152,7 @@ public class ReachShaperTest {
             }
         }
         float[] filled = PriorityFlood.fill(raw, seeds, settings.drainage().fillEpsilon());
-        HeightLattice fine = new HeightLattice(terrain, FINE, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(terrain, FINE, false);
         List<Pond> ponds = List.of();
         if (withPonds) {
             List<Basin> basins = BasinExtractor.basins(raw, filled, 0.5f, SEA_LEVEL);

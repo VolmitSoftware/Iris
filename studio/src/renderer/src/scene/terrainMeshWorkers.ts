@@ -69,6 +69,7 @@ export class TerrainMeshWorkers {
 function geometryOf(result: MeshResult): TerrainGeometry {
   return {
     field: ColumnField.ofShape(result.field),
-    parts: result.parts.map(({ kind, arrays }) => ({ kind, geometry: geometryOfCompact(arrays), placement: arrays.placement }))
+    parts: result.parts.map(({ kind, arrays }) => ({ kind, geometry: geometryOfCompact(arrays), placement: arrays.placement })),
+    packed: result.packed
   }
 }

@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.cave.field.CngNoiseFactory;
@@ -65,7 +66,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
     private static final long[][] NEIGHBOUR_COLUMNS = new long[NEIGHBOURS][4];
     private static final int[] FIELD_NEIGHBOUR = new int[FIELD_SIZE * FIELD_SIZE];
     private static final int[] FIELD_COLUMN = new int[FIELD_SIZE * FIELD_SIZE];
-    private static final ThreadLocal<ChunkScratch> CHUNK_SCRATCH = ThreadLocal.withInitial(ChunkScratch::new);
+    private static final ScratchPool<ChunkScratch> CHUNK_SCRATCH = new ScratchPool<>(ChunkScratch::new);
     private static final ListedCaveCarving.Problems CAVE_PROBLEMS = new ListedCaveCarving.Problems() {
         @Override
         public void missingCave(String caveKey) {
@@ -125,26 +126,19 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         if (!complex.allowsMantleChunkWrite(x, z)) {
             return;
         }
-        ChunkScratch previous = CHUNK_SCRATCH.get();
-        ChunkScratch scratch = previous.inUse ? new ChunkScratch() : previous;
-        if (scratch != previous) {
-            CHUNK_SCRATCH.set(scratch);
-        }
-        scratch.inUse = true;
+        ChunkScratch scratch = CHUNK_SCRATCH.borrow();
         try {
             generateLayer(writer, x, z, context, scratch);
         } finally {
             scratch.release();
-            if (scratch != previous) {
-                CHUNK_SCRATCH.set(previous);
-            }
+            CHUNK_SCRATCH.release(scratch);
         }
     }
 
     private void generateLayer(MantleWriter writer, int x, int z, ChunkContext context, ChunkScratch scratch) {
         IrisComplex complex = context.getComplex();
         Engine engine = getEngineMantle().getEngine();
-        int[] chunkSurfaceHeights = prepareChunkSurfaceHeights(x, z, complex, scratch.chunkSurfaceHeights);
+        int[] chunkSurfaceHeights = prepareChunkSurfaceHeights(x, z, complex, scratch.chunkSurfaceHeights, scratch.chunkSurfaceHeightSamples);
         int[] caveCeilings = CaveCeilingMask.fill(x, z, complex.getHydrologyRuntime()::raster,
                 scratch.caveCeilingField, scratch.caveCeilings) ? scratch.caveCeilings : null;
         ListedCaveCarving carving = caveCarving();
@@ -172,7 +166,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         if (listing.isEmpty()) {
             return;
         }
-        int[] surfaceHeights = prepareChunkSurfaceHeights(chunkX, chunkZ, complex, scratch.chunkSurfaceHeights);
+        int[] surfaceHeights = prepareChunkSurfaceHeights(chunkX, chunkZ, complex, scratch.chunkSurfaceHeights, scratch.chunkSurfaceHeightSamples);
         int[] caveCeilings = CaveCeilingMask.fill(chunkX, chunkZ, complex.getHydrologyRuntime()::raster,
                 scratch.caveCeilingField, scratch.caveCeilings) ? scratch.caveCeilings : null;
         long[] surfaceFluidBoundaries = fillSurfaceFluidBoundaries(complex, chunkX, chunkZ, surfaceHeights, scratch);
@@ -389,14 +383,15 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         return 0;
     }
 
-    static int[] prepareChunkSurfaceHeights(int chunkX, int chunkZ, IrisComplex complex, int[] scratch) {
+    static int[] prepareChunkSurfaceHeights(int chunkX, int chunkZ, IrisComplex complex, int[] scratch,
+                                            double[] heightSamples) {
         int[] surfaceHeights = scratch;
         int baseX = PowerOfTwoCoordinates.chunkToBlock(chunkX);
         int baseZ = PowerOfTwoCoordinates.chunkToBlock(chunkZ);
         ProceduralStream<Double> naturalHeight = complex.getNaturalHeightStream();
         double[] cachedChunkHeights = null;
         if (naturalHeight instanceof ChunkFillableDoubleStream2D cachedHeightStream) {
-            cachedChunkHeights = CHUNK_SCRATCH.get().chunkSurfaceHeightSamples;
+            cachedChunkHeights = heightSamples;
             cachedHeightStream.fillChunkDoubles(baseX, baseZ, cachedChunkHeights);
         }
         for (int localX = 0; localX < CHUNK_SIZE; localX++) {
@@ -426,13 +421,11 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         private final double[][] neighbourHeights = new double[NEIGHBOURS][CHUNK_AREA];
         private final Object[][] neighbourObjects = new Object[NEIGHBOURS][CHUNK_AREA];
         private final long[][] neighbourSubmerged = new long[NEIGHBOURS][4];
-        private boolean inUse;
 
         private void release() {
             for (Object[] objects : neighbourObjects) {
                 Arrays.fill(objects, null);
             }
-            inUse = false;
         }
     }
 }

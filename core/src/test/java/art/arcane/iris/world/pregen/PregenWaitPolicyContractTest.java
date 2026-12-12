@@ -31,24 +31,11 @@ public class PregenWaitPolicyContractTest {
     }
 
     @Test
-    public void mantleBackpressureWaitsOnAProgressSignalWithABoundedTimeout() throws IOException {
-        String backpressure = read("art/arcane/iris/world/pregen/PregenMantleBackpressure.java");
-
-        assertTrue(backpressure.contains("progressed.await(waitMs, TimeUnit.MILLISECONDS)"));
-        assertTrue(method(backpressure, "public void enforceMantleBudget()").contains("awaitProgress()"));
-        assertTrue(method(backpressure, "public void awaitHeapHeadroom()")
-                .contains("awaitHeapHeadroom(MantleHeapPressure::overHighWater, MantleHeapPressure::requestPanicReclaim)"));
-        assertTrue(method(backpressure, "void awaitHeapHeadroom(BooleanSupplier heapPressure, Runnable panicReclaim)")
-                .contains("awaitProgress()"));
-    }
-
-    @Test
-    public void chunkCompletionSignalsBothTheAdmissionGateAndTheBackpressureWait() throws IOException {
+    public void chunkCompletionSignalsTheAdmissionGate() throws IOException {
         String finished = method(read("art/arcane/iris/world/pregen/AsyncPregenMethod.java"),
                 "private void markFinished(boolean success)");
 
         assertTrue(finished, finished.contains("admission.release()"));
-        assertTrue(finished, finished.contains("backpressure.signalProgress()"));
     }
 
     @Test

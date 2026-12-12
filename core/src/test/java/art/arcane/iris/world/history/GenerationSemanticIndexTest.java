@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 import art.arcane.iris.testsupport.DurabilityMode;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -727,24 +728,33 @@ public final class GenerationSemanticIndexTest {
     }
 
     @Test
-    public void boundedCacheEvictsAndReloadsUncompactedClaimsWithoutLosingTruth() throws Exception {
+    public void budgetLimitEvictsAndReloadsUncompactedClaimsWithoutLosingTruth() throws Exception {
         Path dimensionRoot = temporaryFolder.newFolder("journal-cache-eviction").toPath();
         GenerationSemanticIndex index = GenerationSemanticIndex.initialize(dimensionRoot);
-        for (int regionX = 0; regionX < 270; regionX++) {
+        for (int regionX = 0; regionX < 40; regionX++) {
             index.claimAndPersist(sealedRegion(regionX << 5, 0, 1L, "iris:temperate"));
-            if (regionX < 10) {
+        }
+        MemoryBudget.Participant cache = index.cacheParticipant();
+        long full = cache.weightBytes();
+        int cachedRegions = index.cachedRegionCount();
+        assertTrue(full > 0L);
+
+        long limit = full / 4L;
+        cache.limit(limit);
+        assertTrue(cache.weightBytes() <= limit);
+        assertTrue(index.cachedRegionCount() < cachedRegions);
+        for (int regionX = 40; regionX < 270; regionX++) {
+            index.claimAndPersist(sealedRegion(regionX << 5, 0, 1L, "iris:temperate"));
+            if (regionX < 50) {
                 index.claimAndPersist(sealedRegion((regionX << 5) + 1, 0, 1L, "iris:temperate"));
             }
-            assertTrue(index.cachedRegionCount() <= 64);
-            assertTrue(index.cachedSummaryCount() <= 256);
+            assertTrue(cache.weightBytes() <= limit);
         }
 
         assertEquals(Optional.of(sealedRegion(0, 0, 1L, "iris:temperate")), index.get(0, 0));
-        assertTrue(index.cachedSummaryCount() <= 256);
-        assertTrue(index.cachedRegionCount() <= 64);
+        assertTrue(cache.weightBytes() <= limit);
         GenerationSemanticIndex loaded = GenerationSemanticIndex.loadRequired(dimensionRoot);
         assertEquals(280, loaded.recordCount());
-        assertTrue(loaded.cachedSummaryCount() <= 256);
         assertEquals(280, sealedClaims(loaded, 1L).size());
         assertEquals(Optional.of(sealedRegion(0, 0, 1L, "iris:temperate")), loaded.get(0, 0));
     }

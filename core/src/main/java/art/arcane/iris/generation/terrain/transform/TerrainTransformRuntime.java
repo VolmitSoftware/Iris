@@ -1,9 +1,13 @@
 package art.arcane.iris.generation.terrain.transform;
 
 import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.mantle.CaveTerrainSnapshot;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.CaffeineParticipant;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
@@ -17,10 +21,9 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.function.LongFunction;
 
 public final class TerrainTransformRuntime implements AutoCloseable {
-    private static final long CACHE_BYTES = 64L * 1024 * 1024;
-
     private final Engine engine;
     private final IrisComplex complex;
     private final TerrainTransformer transformer;
@@ -32,6 +35,12 @@ public final class TerrainTransformRuntime implements AutoCloseable {
     private final Cache<Long, Snapshot> originals;
     private final Cache<Long, Snapshot> transformed;
     private final Cache<Long, ColumnSnapshot> transformedColumns;
+    private final CacheMeter originalMeter = new CacheMeter();
+    private final CacheMeter transformedMeter = new CacheMeter();
+    private final CacheMeter columnMeter = new CacheMeter();
+    private final CaffeineParticipant originalParticipant;
+    private final CaffeineParticipant transformedParticipant;
+    private final CaffeineParticipant columnParticipant;
     private volatile boolean closed;
 
     public TerrainTransformRuntime(Options options, TerrainTransformer transformer) {
@@ -51,8 +60,18 @@ public final class TerrainTransformRuntime implements AutoCloseable {
         air = Objects.requireNonNull(B.getState("AIR"), "air block state");
         originals = newCache();
         transformed = newCache();
-        transformedColumns = columnTransformer == null ? null : Caffeine.newBuilder().maximumWeight(CACHE_BYTES)
+        transformedColumns = columnTransformer == null ? null : Caffeine.newBuilder().maximumWeight(Long.MAX_VALUE)
                 .weigher((Long key, ColumnSnapshot snapshot) -> snapshot.weight()).build();
+        originalParticipant = new CaffeineParticipant("Terrain transform originals", () -> originals, originalMeter);
+        transformedParticipant = new CaffeineParticipant("Terrain transform chunks", () -> transformed, transformedMeter);
+        columnParticipant = transformedColumns == null ? null
+                : new CaffeineParticipant("Terrain transform columns", () -> transformedColumns, columnMeter);
+        MemoryBudget budget = MemoryBudget.get();
+        budget.register(originalParticipant);
+        budget.register(transformedParticipant);
+        if (columnParticipant != null) {
+            budget.register(columnParticipant);
+        }
     }
 
     public void generate(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes,
@@ -166,15 +185,35 @@ public final class TerrainTransformRuntime implements AutoCloseable {
             transformedColumns.invalidateAll();
             transformedColumns.cleanUp();
         }
+        MemoryBudget budget = MemoryBudget.get();
+        budget.unregister(originalParticipant);
+        budget.unregister(transformedParticipant);
+        if (columnParticipant != null) {
+            budget.unregister(columnParticipant);
+        }
     }
 
-    private Cache<Long, Snapshot> newCache() {
-        return Caffeine.newBuilder().maximumWeight(CACHE_BYTES)
+    private static Cache<Long, Snapshot> newCache() {
+        return Caffeine.newBuilder().maximumWeight(Long.MAX_VALUE)
                 .weigher((Long key, Snapshot snapshot) -> snapshot.weight()).build();
     }
 
+    private static <V> V load(Cache<Long, V> cache, CacheMeter meter, long key, LongFunction<V> loader) {
+        V cached = cache.getIfPresent(key);
+        if (cached != null) {
+            meter.hit();
+            return cached;
+        }
+        return cache.get(key, (Long missing) -> {
+            long started = System.nanoTime();
+            V loaded = loader.apply(missing);
+            meter.miss(System.nanoTime() - started);
+            return loaded;
+        });
+    }
+
     private Snapshot transformed(int chunkX, int chunkZ) {
-        Snapshot snapshot = transformed.get(key(chunkX, chunkZ), ignored -> transform(chunkX, chunkZ));
+        Snapshot snapshot = load(transformed, transformedMeter, key(chunkX, chunkZ), (long ignored) -> transform(chunkX, chunkZ));
         if (closed) {
             transformed.invalidateAll();
             requireOpen();
@@ -183,7 +222,7 @@ public final class TerrainTransformRuntime implements AutoCloseable {
     }
 
     private Snapshot original(int chunkX, int chunkZ) {
-        Snapshot snapshot = originals.get(key(chunkX, chunkZ), ignored -> materialize(chunkX, chunkZ));
+        Snapshot snapshot = load(originals, originalMeter, key(chunkX, chunkZ), (long ignored) -> materialize(chunkX, chunkZ));
         if (closed) {
             originals.invalidateAll();
             requireOpen();
@@ -201,7 +240,7 @@ public final class TerrainTransformRuntime implements AutoCloseable {
     }
 
     private ColumnSnapshot transformedColumn(int x, int z) {
-        ColumnSnapshot snapshot = transformedColumns.get(key(x, z), ignored -> transformColumn(x, z));
+        ColumnSnapshot snapshot = load(transformedColumns, columnMeter, key(x, z), (long ignored) -> transformColumn(x, z));
         if (closed) {
             transformedColumns.invalidateAll();
             requireOpen();
@@ -427,7 +466,7 @@ public final class TerrainTransformRuntime implements AutoCloseable {
         }
 
         private int weight() {
-            return 192 + terrain.spanCount() * 8;
+            return (int) (HeapBytes.object(HeapBytes.REFERENCE + 3L * Integer.BYTES) + terrain.retainedBytes());
         }
     }
 
@@ -497,10 +536,17 @@ public final class TerrainTransformRuntime implements AutoCloseable {
         }
 
         private int weight() {
-            long blockReferences = (long) blocks.length * 20L;
-            long caveReferences = caves == null ? 0L : caves.estimatedRetainedBytes();
-            long floatingReferences = floating == null ? 0L : (long) blocks.length * 4L;
-            return (int) Math.min(Integer.MAX_VALUE, 16384L + blockReferences + caveReferences + floatingReferences);
+            long bytes = HeapBytes.object(HeapBytes.references(8L)) + HeapBytes.of(blocks) + HeapBytes.of(biomes)
+                    + HeapBytes.of(solidHeights) + HeapBytes.of(topHeights) + HeapBytes.of(fluidHeights) + HeapBytes.of(columns);
+            if (caves != null) {
+                bytes += caves.estimatedRetainedBytes();
+            }
+            if (floating != null) {
+                long quartHeight = Math.ceilDiv(blocks.length / 256L, 4L);
+                bytes += HeapBytes.object(2L * Integer.BYTES + HeapBytes.references(2L)) + HeapBytes.array(16L * quartHeight, HeapBytes.REFERENCE)
+                        + HeapBytes.array(256L, HeapBytes.REFERENCE) + 256L * HeapBytes.object(Integer.BYTES + HeapBytes.REFERENCE);
+            }
+            return (int) Math.min(Integer.MAX_VALUE, bytes);
         }
     }
 }

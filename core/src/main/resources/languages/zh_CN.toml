@@ -1583,6 +1583,7 @@ failed_fragment = "  失败 {failed}"
 "commandpack.update_world_unchanged" = "§a世界 '{world}' 已使用 {pack} v{version}，且生成设置相同。无需重启。"
 
 [iris.runtime.studio]
+app_server_guis_off = "服务器打开窗口已关闭：请在 iris.json 中将 gui.useServerLaunchedGuis 设为 true。"
 app_download_off = "Studio 应用下载已关闭：请在 iris.json 中将 studio.downloadApp 设为 true。"
 app_no_display = "此服务器没有可打开 Studio 应用的显示器。"
 app_downloading = "Studio 应用仍在下载；请稍后再试。"

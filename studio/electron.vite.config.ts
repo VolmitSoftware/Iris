@@ -4,7 +4,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  main: {},
+  main: {
+    build: {
+      // Packaged apps carry no node_modules, so the updater is bundled into the main script.
+      externalizeDeps: { exclude: ['electron-updater'] }
+    }
+  },
   preload: {
     build: {
       rollupOptions: {

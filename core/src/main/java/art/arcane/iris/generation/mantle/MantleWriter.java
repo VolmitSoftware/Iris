@@ -98,6 +98,11 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private TerrainAccess terrainAccess;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private volatile ObjectTerrainSampler terrainSampler;
 
     public MantleWriter(EngineMantle engineMantle, Mantle<Matter> mantle, int x, int z, int radius, boolean multicore) {
         this(engineMantle, mantle, x, z, radius, radius * 2, multicore);
@@ -820,6 +825,25 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         // a 16^3 section + slice on a miss the way getData's getOrCreate path does.
         NativeBlockState block = getDataIfPresent(x, y, z, NativeBlockState.class);
         return block == null ? subterrainFallback(x, y, z) : block;
+    }
+
+    @Override
+    public NativeBlockState getTerrain(int x, int y, int z) {
+        if (isCarved(x, y, z)) {
+            return AIR.get();
+        }
+        ObjectTerrainSampler sampler = terrainSampler;
+        if (sampler == null) {
+            synchronized (this) {
+                sampler = terrainSampler;
+                if (sampler == null) {
+                    sampler = new ObjectTerrainSampler(getEngine());
+                    terrainSampler = sampler;
+                }
+            }
+        }
+        NativeBlockState block = sampler.block(x, y, z, isCarved(x, y + 1, z), isCarved(x, y - 1, z));
+        return block == null ? AIR.get() : block;
     }
 
     private NativeBlockState subterrainFallback(int x, int y, int z) {

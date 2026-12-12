@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.bake;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 
 import java.lang.invoke.MethodHandles;
@@ -9,6 +11,14 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 
 public final class ChunkPlanes {
     private static final VarHandle READY = MethodHandles.arrayElementVarHandle(long[].class);
+    private static final long SHELL_BYTES = HeapBytes.object(HeapBytes.references(1) + 2L * Integer.BYTES)
+            + HeapBytes.object(HeapBytes.references(1))
+            + HeapBytes.array(BakePlane.PLANES.length, HeapBytes.REFERENCE);
+    private static final long PLANE_SHELL_BYTES = HeapBytes.object(HeapBytes.references(4) + 1L)
+            + HeapBytes.longs(4)
+            + HeapBytes.object(HeapBytes.references(1));
+    private static final long DOUBLE_PLANE_BYTES = PLANE_SHELL_BYTES + HeapBytes.doubles(256);
+    private static final long OBJECT_PLANE_BYTES = PLANE_SHELL_BYTES + HeapBytes.array(256, HeapBytes.REFERENCE);
 
     private final int chunkX;
     private final int chunkZ;
@@ -27,6 +37,33 @@ public final class ChunkPlanes {
         return chunkZ;
     }
 
+    /**
+     * Retained bytes of this entry and its planes. Object planes hold shared biome and block instances, so only
+     * their slot arrays count.
+     */
+    long weightBytes() {
+        long bytes = SHELL_BYTES;
+        for (int slot = 0; slot < planes.length(); slot++) {
+            Plane plane = planes.getAcquire(slot);
+            if (plane != null) {
+                bytes += planeBytes(plane.kind);
+            }
+        }
+        return bytes;
+    }
+
+    static long allPlanesBytes() {
+        long bytes = SHELL_BYTES;
+        for (BakePlane kind : BakePlane.PLANES) {
+            bytes += planeBytes(kind);
+        }
+        return bytes;
+    }
+
+    private static long planeBytes(BakePlane kind) {
+        return kind.doubles() ? DOUBLE_PLANE_BYTES : OBJECT_PLANE_BYTES;
+    }
+
     public Plane planeIfPresent(BakePlane kind) {
         return planes.getAcquire(kind.ordinal());
     }
@@ -42,16 +79,17 @@ public final class ChunkPlanes {
         return witness == null ? created : witness;
     }
 
-    Object complete(BakePlane kind, PlaneSource source) {
+    Object complete(BakePlane kind, PlaneSource source, CacheMeter meter) {
         Plane plane = plane(kind);
         while (true) {
             if (plane.complete) {
+                meter.hits(256);
                 return plane.values;
             }
             Pending running = plane.filling.get();
             if (running != null) {
                 if (running.owner == Thread.currentThread()) {
-                    return plane.unpublishedFill(source, chunkX, chunkZ);
+                    return plane.unpublishedFill(source, chunkX, chunkZ, meter);
                 }
                 running.await();
                 continue;
@@ -61,7 +99,7 @@ public final class ChunkPlanes {
                 continue;
             }
             try {
-                return plane.fill(source, chunkX, chunkZ);
+                return plane.fill(source, chunkX, chunkZ, meter);
             } finally {
                 plane.filling.set(null);
                 pending.complete();
@@ -121,11 +159,11 @@ public final class ChunkPlanes {
             return missing;
         }
 
-        private Object fill(PlaneSource source, int chunkX, int chunkZ) {
+        private Object fill(PlaneSource source, int chunkX, int chunkZ, CacheMeter meter) {
             long[] missing = missing();
             Object computed = kind.doubles() ? new double[256] : new Object[256];
             long revision = ProvisionalSampling.revision();
-            source.fill(kind, chunkX, chunkZ, missing, computed);
+            sample(source, chunkX, chunkZ, missing, computed, 256, meter);
             if (revision != ProvisionalSampling.revision()) {
                 return merge(missing, computed);
             }
@@ -145,7 +183,7 @@ public final class ChunkPlanes {
             return values;
         }
 
-        void fillColumns(PlaneSource source, int chunkX, int chunkZ, long[] columns, Object target) {
+        void fillColumns(PlaneSource source, int chunkX, int chunkZ, long[] columns, Object target, CacheMeter meter) {
             long[] missing = new long[4];
             boolean any = false;
             if (!complete) {
@@ -155,11 +193,12 @@ public final class ChunkPlanes {
                 }
             }
             if (!any) {
+                meter.hits(count(columns));
                 copyColumns(columns, values, target);
                 return;
             }
             long revision = ProvisionalSampling.revision();
-            source.fill(kind, chunkX, chunkZ, missing, target);
+            sample(source, chunkX, chunkZ, missing, target, count(columns), meter);
             long[] known = new long[4];
             for (int word = 0; word < 4; word++) {
                 known[word] = columns[word] & ~missing[word];
@@ -194,11 +233,28 @@ public final class ChunkPlanes {
             }
         }
 
-        private Object unpublishedFill(PlaneSource source, int chunkX, int chunkZ) {
+        private Object unpublishedFill(PlaneSource source, int chunkX, int chunkZ, CacheMeter meter) {
             long[] missing = missing();
             Object computed = kind.doubles() ? new double[256] : new Object[256];
-            source.fill(kind, chunkX, chunkZ, missing, computed);
+            sample(source, chunkX, chunkZ, missing, computed, 256, meter);
             return merge(missing, computed);
+        }
+
+        private void sample(PlaneSource source, int chunkX, int chunkZ, long[] missing, Object target, int requested,
+                            CacheMeter meter) {
+            int computed = count(missing);
+            long start = System.nanoTime();
+            source.fill(kind, chunkX, chunkZ, missing, target);
+            meter.misses(computed, System.nanoTime() - start);
+            meter.hits(requested - computed);
+        }
+
+        private static int count(long[] columns) {
+            int count = 0;
+            for (long word : columns) {
+                count += Long.bitCount(word);
+            }
+            return count;
         }
 
         private Object merge(long[] missing, Object computed) {

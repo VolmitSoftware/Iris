@@ -1,4 +1,3 @@
-import { RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -15,9 +14,12 @@ import { SavedTerrain, type ReadSavedTile, type SavedTerrainColoring } from '../
 import { savedTileSource, type SavedLayer } from '../scene/savedTileSource'
 import { TerrainAtlas } from '../scene/terrainAtlas'
 import { focusAround, type TerrainStyle } from '../scene/terrainStream'
+import { Glyph } from './Glyph'
 import { SceneViewport } from './SceneViewport'
 import { Separator } from '@/components/ui/separator'
 import { HEADER_CHOICE, SidebarPanel, ViewIsland } from './Sidebar'
+import { useSettledEntry, useTab } from './tabContext'
+import { useDisposable } from './useDisposable'
 import { useSpotActions } from './useSpotActions'
 import { useTerrainStream } from './useTerrainStream'
 
@@ -40,18 +42,22 @@ interface SavedWorldStudioProps {
 /** A world as its region files hold it, in 3D, around the region nearest its origin. */
 export function SavedWorldStudio({ title, client, world, onSummary, onProgress, tell }: SavedWorldStudioProps): React.JSX.Element {
   const worlds = useSavedWorlds(client, tell)
-  const [chosenId, setChosenId] = useState<string | null>(null)
-  const chosen = worlds.find((candidate) => candidate.id === chosenId) ?? ownWorldAmong(worlds, world) ?? worlds[0] ?? null
+  const tab = useTab()
+  const chosen = worlds.find((candidate) => candidate.id === tab.entry) ?? ownWorldAmong(worlds, world) ?? worlds[0] ?? null
+  useSettledEntry(tab, chosen?.id ?? null, chosen?.name ?? null)
   const [coloring, setColoring] = useState<SavedTerrainColoring>('biomes')
   const [readings, setReadings] = useState(0)
   const { start, looking } = useSavedStart(client, chosen?.id ?? null, readings, tell)
-  const { tileSource, atlas } = useMemo(() => {
-    const images = new BridgeAssets(client, () => {})
-    const models = new BlockModels(images)
-    const pictures = new TerrainAtlas(images)
-    return { tileSource: savedTileSource(client, new BlockColors(models, images), new BlockLooks(models, pictures)), atlas: pictures }
-  }, [client])
-  useEffect(() => () => atlas.dispose(), [atlas])
+  const { tileSource, atlas } = useDisposable(
+    () => {
+      const images = new BridgeAssets(client, () => {})
+      const models = new BlockModels(images)
+      const pictures = new TerrainAtlas(images)
+      return { tileSource: savedTileSource(client, new BlockColors(models, images), new BlockLooks(models, pictures)), atlas: pictures }
+    },
+    (made) => made.atlas.dispose(),
+    [client]
+  )
   const centerX = start?.centerX ?? 0
   const centerZ = start?.centerZ ?? 0
   const lowestGround = start?.lowestGround ?? 0
@@ -91,7 +97,8 @@ export function SavedWorldStudio({ title, client, world, onSummary, onProgress, 
   return (
     <>
       <ViewIsland
-        title={chosen === null ? title : `${title} · ${chosen.name}`}
+        title={title}
+        subtitle={chosen?.name}
         tools={
           <>
             <ToggleGroup type="single" size="sm" className="gap-0.5" value={coloring} onValueChange={(value) => value !== '' && setColoring(value as SavedTerrainColoring)}>
@@ -106,15 +113,15 @@ export function SavedWorldStudio({ title, client, world, onSummary, onProgress, 
               </ToggleGroupItem>
             </ToggleGroup>
             <Separator orientation="vertical" className="mx-1 h-4!" />
-            <Button variant="ghost" size="icon-sm" className="size-7" title="Read again" disabled={reading} onClick={() => setReadings((count) => count + 1)}>
-              <RefreshCw />
+            <Button variant="ghost" size="icon-sm" className="size-6" title="Read again" disabled={reading} onClick={() => setReadings((count) => count + 1)}>
+              <Glyph glyph="refresh" />
             </Button>
           </>
         }
       >
         <SceneViewport content={content} framing={content} spotActions={spotActions} />
-        {reading && chosen !== null && <div className={PILL}>Reading {chosen.name}</div>}
-        {!reading && chosen !== null && start === null && <div className={PILL}>Nothing finished is saved in {chosen.name}</div>}
+        {reading && chosen !== null && <div className={cn(PILL, 'notice-motion')}>Reading {chosen.name}</div>}
+        {!reading && chosen !== null && start === null && <div className={cn(PILL, 'notice-motion')}>Nothing finished is saved in {chosen.name}</div>}
       </ViewIsland>
       <SidebarPanel className="flex-1">
         <header className="px-4 pt-2.5 pb-2.5">
@@ -122,14 +129,14 @@ export function SavedWorldStudio({ title, client, world, onSummary, onProgress, 
           <p className="text-[11.5px] text-secondary-text">{NUMBER.format(worlds.length)} on the server</p>
         </header>
         <ScrollArea className="min-h-0 flex-1 border-t">
-          <WorldList worlds={worlds} current={chosen?.id ?? null} onSelect={setChosenId} />
+          <WorldList worlds={worlds} current={chosen?.id ?? null} onSelect={(id) => tab.choose(id)} onKeep={(id) => tab.choose(id, true)} />
         </ScrollArea>
       </SidebarPanel>
     </>
   )
 }
 
-function WorldList({ worlds, current, onSelect }: { worlds: SavedWorldInfo[]; current: string | null; onSelect(id: string): void }): React.JSX.Element {
+function WorldList({ worlds, current, onSelect, onKeep }: { worlds: SavedWorldInfo[]; current: string | null; onSelect(id: string): void; onKeep(id: string): void }): React.JSX.Element {
   const namespaces = [...new Set(worlds.map((world) => world.namespace))]
   return (
     <div className="px-2 py-1.5">
@@ -143,6 +150,7 @@ function WorldList({ worlds, current, onSelect }: { worlds: SavedWorldInfo[]; cu
                 key={world.id}
                 title={world.id}
                 onClick={() => onSelect(world.id)}
+                onDoubleClick={() => onKeep(world.id)}
                 className={cn('flex h-[26px] w-full items-center rounded-md px-2 text-left', world.id === current ? 'bg-selection' : 'hover:bg-accent')}
               >
                 <span className="truncate">{world.name}</span>

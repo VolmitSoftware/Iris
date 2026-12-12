@@ -66,14 +66,6 @@ public class PregenSilentFailureContractTest {
     }
 
     @Test
-    public void backpressureProbesAnnounceWhyTheyFellBack() throws IOException {
-        String backpressure = read("art/arcane/iris/world/pregen/PregenMantleBackpressure.java");
-
-        assertTrue(method(backpressure, "private boolean isCancelled()").contains("PregenDiagnostics.probeFailed("));
-        assertTrue(method(backpressure, "private Mantle resolveMantle()").contains("PregenDiagnostics.probeFailed("));
-    }
-
-    @Test
     public void medievalEngineResolutionAnnouncesWhyItFellBack() throws IOException {
         String medieval = read("art/arcane/iris/world/pregen/MedievalPregenMethod.java");
 

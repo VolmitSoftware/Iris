@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { BridgeClient } from '../bridge/BridgeClient'
 import type { PregenSnapshot } from '../bridge/types'
-import { Panel, ViewIsland } from './Sidebar'
+import { DetailPanel, ViewIsland } from './Sidebar'
 
 const POLL_MILLIS = 1000
 const MILLIS_PER_SECOND = 1000
@@ -43,7 +43,7 @@ export function PregenStudio({ title, client, onSummary, tell }: PregenStudioPro
           {snapshot === null && <p className="text-[12px] text-secondary-text">No pregeneration is running. Start one with /iris pregen start.</p>}
         </div>
       </ViewIsland>
-      <Panel className="w-[250px]">{snapshot !== null && <Progress snapshot={snapshot} onPause={() => void client.pregenPause().catch((failure: Error) => tell(failure.message))} />}</Panel>
+      <DetailPanel>{snapshot !== null && <Progress snapshot={snapshot} onPause={() => void client.pregenPause().catch((failure: Error) => tell(failure.message))} />}</DetailPanel>
     </>
   )
 }
@@ -55,7 +55,7 @@ function Progress({ snapshot, onPause }: { snapshot: PregenSnapshot; onPause(): 
     <section className="flex flex-col gap-2 px-4 py-3 text-[12px]">
       <h2 className="text-[11px] font-semibold text-muted-foreground">{PHASE_LABELS[snapshot.phase]}</h2>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-primary" style={{ width: `${Math.min(PERCENT, progress.percent)}%` }} />
+        <div className="h-full bg-primary meter-motion" style={{ width: `${Math.min(PERCENT, progress.percent)}%` }} />
       </div>
       <Row label="Done" value={`${RATE.format(progress.percent)}%`} />
       <Row label="Chunks" value={`${NUMBER.format(progress.generated)} of ${NUMBER.format(progress.totalChunks)}`} />

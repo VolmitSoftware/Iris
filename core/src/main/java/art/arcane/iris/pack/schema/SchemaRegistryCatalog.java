@@ -32,6 +32,7 @@ import java.util.function.Supplier;
 
 final class SchemaRegistryCatalog {
     /** Namespaced key or family/namespace prefix: "minecraft:village_plains", "minecraft:village", "nova_structures:". */
+    static final String BLOCK_FILTER_PATTERN = "^(#[a-z0-9_.-]+(:[a-z0-9_./-]+)?|[a-z0-9_.-]+(:[a-z0-9_./-]+)?\\[[a-z0-9_=,]+\\])$";
     static final String VANILLA_STRUCTURE_PREFIX_PATTERN = "^[a-z0-9_.-]+:[a-z0-9_./-]*$";
     private static final String MINECRAFT_NAMESPACE = "minecraft:";
     private static final String[] LOGICAL_FONT_FAMILIES = {"Dialog", "DialogInput", "Monospaced", "SansSerif", "Serif"};

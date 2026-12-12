@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
@@ -57,6 +58,7 @@ import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
+import art.arcane.iris.studio.remote.RemoteStudio;
 import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
@@ -157,11 +159,13 @@ public class StudioSVC implements IrisService {
             }
             return null;
         });
+        RemoteStudio.start();
     }
 
     @Override
     public void onDisable() {
         quiesceDownloadsForShutdown();
+        RemoteStudio.stop();
         StudioBridges.closeAll();
         IrisLogging.debug("Studio Mode Active: Closing Projects");
         boolean stopping = IrisToolbelt.isServerStopping();
@@ -202,9 +206,10 @@ public class StudioSVC implements IrisService {
         activeProject = null;
 
         try {
-            art.arcane.iris.world.IrisCreator.removeTransientStudioWorldsFromBukkitYml();
+            art.arcane.iris.world.IrisCreator.unregisterTransientStudioWorlds();
         } catch (Throwable e) {
-            IrisLogging.reportError("Failed to unregister transient studio worlds from bukkit.yml during shutdown.", e);
+            IrisLogging.reportError("Failed to unregister transient studio worlds from "
+                    + ServerProperties.WORLD_GENERATORS.fileName() + " during shutdown.", e);
         }
 
         queueStudioWorldDeletionOnStartup(worldNamesToDelete);

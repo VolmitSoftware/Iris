@@ -30,16 +30,17 @@ public final class BakedDoubleStream extends BasicStream<Double> implements Chun
         int blockX = (int) x;
         int blockZ = (int) z;
         int index = ((blockZ & 15) << 4) | (blockX & 15);
-        ChunkPlanes.Plane values = cache.planeIfPresent(plane, blockX >> 4, blockZ >> 4);
-        if (values != null && values.ready(index)) {
+        ChunkPlanes.Plane values = cache.readyPlane(plane, blockX >> 4, blockZ >> 4, index);
+        if (values != null) {
             return values.doubleAt(index);
         }
         if (!cache.memoAllowed()) {
             return scalar.getDouble(blockX, blockZ);
         }
         long revision = ProvisionalSampling.revision();
+        long start = System.nanoTime();
         double value = scalar.getDouble(blockX, blockZ);
-        cache.storeDouble(plane, blockX, blockZ, value, revision);
+        cache.storeDouble(plane, blockX, blockZ, value, revision, System.nanoTime() - start);
         return value;
     }
 

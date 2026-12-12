@@ -107,6 +107,7 @@ public class IrisEngine implements Engine {
     private final ChronoLatch perSecondBudLatch;
     private final EngineMetrics metrics;
     private final CompletableFuture<Void> generationCacheWarm;
+    private volatile EngineBackgroundTasks.ClaimableTask generationCacheWarmTask;
     private final boolean studio;
     @Setter(AccessLevel.NONE)
     private volatile Path studioGenerationSource;
@@ -342,6 +343,11 @@ public class IrisEngine implements Engine {
         if (generationCacheWarm.isDone() && !generationCacheWarm.isCompletedExceptionally()) {
             return;
         }
+        // A queued warm runs here: the generation pool does not grow, so every worker could be waiting on it.
+        EngineBackgroundTasks.ClaimableTask queuedWarm = generationCacheWarmTask;
+        if (queuedWarm != null) {
+            queuedWarm.runIfQueued();
+        }
         try {
             generationCacheWarm.join();
         } catch (CompletionException failure) {
@@ -397,9 +403,16 @@ public class IrisEngine implements Engine {
     }
 
     private void startGenerationCacheWarm(long phaseStartedAtNanos) {
-        if (!backgroundTasks.scheduleTrackedTask(() -> warmGenerationCaches(phaseStartedAtNanos))) {
+        EngineBackgroundTasks.ClaimableTask warm = backgroundTasks.scheduleClaimableTask(() -> warmGenerationCaches(phaseStartedAtNanos));
+        if (warm == null) {
             throw new IllegalStateException("Iris background task admission closed before generation cache warming.");
         }
+        warm.completion().whenComplete((Void ignored, Throwable failure) -> {
+            if (failure != null) {
+                generationCacheWarm.completeExceptionally(failure);
+            }
+        });
+        generationCacheWarmTask = warm;
     }
 
     private void warmGenerationCaches(long phaseStartedAtNanos) {

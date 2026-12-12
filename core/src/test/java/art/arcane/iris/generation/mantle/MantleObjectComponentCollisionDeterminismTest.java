@@ -89,7 +89,7 @@ public class MantleObjectComponentCollisionDeterminismTest {
     }
 
     private static Map<Position, String> generateAnchoredWorld(List<Integer> destinations, Scenario scenario) {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(256L);
+        ObjectSourcePlanCache cache = ObjectSourcePlanCacheTest.limited(256L);
         Map<Position, String> blocks = new HashMap<>();
         for (Integer destination : destinations) {
             blocks.putAll(generateAnchoredDestination(destination, scenario, cache));
@@ -98,7 +98,7 @@ public class MantleObjectComponentCollisionDeterminismTest {
     }
 
     private static Map<Position, String> generateAnchoredWorldParallel(Scenario scenario) throws Exception {
-        ObjectSourcePlanCache cache = new ObjectSourcePlanCache(256L);
+        ObjectSourcePlanCache cache = ObjectSourcePlanCacheTest.limited(256L);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(2);

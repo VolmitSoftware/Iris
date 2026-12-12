@@ -4,7 +4,12 @@ import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.storage.DeferredDurability;
 import art.arcane.iris.world.storage.Durability;
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.MemoryBudget;
+import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
@@ -69,8 +74,13 @@ public final class GenerationSemanticIndex {
     private static final long MAX_JOURNAL_BYTES = 512L * 1_024L * 1_024L;
     private static final long JOURNAL_COMPACTION_BYTES = 4L * 1_024L * 1_024L;
     private static final int JOURNAL_COMPACTION_ENTRIES = 256;
-    private static final int MAXIMUM_CACHED_REGIONS = 64;
-    private static final int MAXIMUM_CACHED_SUMMARIES = 256;
+    private static final long MAP_ENTRY_BYTES = HeapBytes.object(5L * HeapBytes.REFERENCE + Integer.BYTES + 1L)
+            + HeapBytes.object(Long.BYTES) + HeapBytes.object(3L * HeapBytes.REFERENCE) + Long.BYTES + HeapBytes.REFERENCE;
+    private static final long TREE_ENTRY_BYTES = HeapBytes.object(5L * HeapBytes.REFERENCE + 1L);
+    private static final long SORTED_SET_BYTES = HeapBytes.object(HeapBytes.REFERENCE)
+            + HeapBytes.object(HeapBytes.REFERENCE)
+            + HeapBytes.object(7L * HeapBytes.REFERENCE + 2L * Integer.BYTES);
+    private static final long POSITION_BYTES = HeapBytes.object(3L * Integer.BYTES);
     private static final int MAX_CATALOG_BYTES = 64 * 1_024 * 1_024;
     private static final int MAX_PALETTE_KEYS = 65_535;
     private static final int CHUNKS_PER_REGION_SIDE = 32;
@@ -87,6 +97,11 @@ public final class GenerationSemanticIndex {
     private final Path directory;
     private final LinkedHashMap<Long, RegionShard> regions;
     private final LinkedHashMap<Long, RegionSummary> summaries;
+    private final Long2LongOpenHashMap regionBytes;
+    private final Long2LongOpenHashMap summaryBytes;
+    private final CacheParticipant cacheParticipant;
+    private long cachedBytes;
+    private long cacheLimitBytes = Long.MAX_VALUE;
     private final Long2ObjectOpenHashMap<String> shardHashes;
     private final Long2IntOpenHashMap journalEntries;
     private final Long2IntOpenHashMap regionRecordCounts;
@@ -113,8 +128,10 @@ public final class GenerationSemanticIndex {
     ) {
         this.dimensionRoot = dimensionRoot.toAbsolutePath().normalize();
         directory = this.dimensionRoot.resolve("iris").resolve("generation").resolve("semantics");
-        regions = new LinkedHashMap<>(MAXIMUM_CACHED_REGIONS, 0.75F, true);
-        summaries = new LinkedHashMap<>(MAXIMUM_CACHED_SUMMARIES, 0.75F, true);
+        regions = new LinkedHashMap<>(16, 0.75F, true);
+        summaries = new LinkedHashMap<>(16, 0.75F, true);
+        regionBytes = new Long2LongOpenHashMap();
+        summaryBytes = new Long2LongOpenHashMap();
         shardHashes = new Long2ObjectOpenHashMap<>();
         journalEntries = new Long2IntOpenHashMap();
         regionRecordCounts = new Long2IntOpenHashMap();
@@ -126,6 +143,8 @@ public final class GenerationSemanticIndex {
         this.unpublished = unpublished;
         this.durability = new DeferredDurability(
                 DeferredDurability.DEFAULT_FLUSH_DELAY_MILLIS, failure -> journalFailure = failure);
+        this.cacheParticipant = new CacheParticipant();
+        MemoryBudget.get().register(cacheParticipant);
     }
 
     public static GenerationSemanticIndex load(Path dimensionRoot) throws IOException {
@@ -554,6 +573,10 @@ public final class GenerationSemanticIndex {
             publicationLock.unlock();
             lock.readLock().unlock();
         }
+    }
+
+    MemoryBudget.Participant cacheParticipant() {
+        return cacheParticipant;
     }
 
     long regionDecodeCount() {
@@ -1029,8 +1052,10 @@ public final class GenerationSemanticIndex {
         }
         RegionShard cached = regions.get(regionKey);
         if (cached != null) {
+            cacheParticipant.meter.hit();
             return cached;
         }
+        long started = System.nanoTime();
         RegionShard region = readBaseRegion(regionKey, regionX, regionZ);
         if (journalEntries.containsKey(regionKey)) {
             Path journal = directory.resolve(journalFileName(regionX, regionZ));
@@ -1038,6 +1063,7 @@ public final class GenerationSemanticIndex {
             region = replayClaims(journal, region, replay.claims());
         }
         regionDecodeCount++;
+        cacheParticipant.meter.miss(System.nanoTime() - started);
         cacheRegion(regionKey, region);
         return region;
     }
@@ -1046,6 +1072,7 @@ public final class GenerationSemanticIndex {
         requireJournalUsable();
         RegionSummary cached = summaries.get(regionKey);
         if (cached != null) {
+            cacheParticipant.meter.hit();
             return cached;
         }
         RegionShard cachedRegion = regions.get(regionKey);
@@ -1065,10 +1092,12 @@ public final class GenerationSemanticIndex {
         int regionX = regionX(regionKey);
         int regionZ = regionZ(regionKey);
         Path file = directory.resolve(fileName(regionX, regionZ, shardHash));
+        long started = System.nanoTime();
         RegionShard.Summary stored = RegionShard.readSummary(file, shardHash);
         if (stored.regionX() != regionX || stored.regionZ() != regionZ) {
             throw new IOException("Generation semantic shard name does not match its coordinates: " + file);
         }
+        cacheParticipant.meter.miss(System.nanoTime() - started);
         cacheSummary(regionKey, stored.semantics());
         return stored.semantics();
     }
@@ -1088,25 +1117,115 @@ public final class GenerationSemanticIndex {
 
     private void cacheRegion(long regionKey, RegionShard region) {
         regions.put(regionKey, region);
+        long bytes = MAP_ENTRY_BYTES + region.retainedBytes();
+        cachedBytes += bytes - regionBytes.put(regionKey, bytes);
         if (region.summary == null) {
-            summaries.remove(regionKey);
+            forgetSummary(regionKey);
         } else {
             cacheSummary(regionKey, region.summary);
         }
-        while (regions.size() > MAXIMUM_CACHED_REGIONS) {
-            Iterator<Map.Entry<Long, RegionShard>> entries = regions.entrySet().iterator();
-            entries.next();
-            entries.remove();
-        }
+        fitCacheLocked();
     }
 
     private void cacheSummary(long regionKey, RegionSummary summary) {
         summaries.put(regionKey, summary);
-        while (summaries.size() > MAXIMUM_CACHED_SUMMARIES) {
-            Iterator<Map.Entry<Long, RegionSummary>> entries = summaries.entrySet().iterator();
-            entries.next();
-            entries.remove();
+        long bytes = MAP_ENTRY_BYTES + summary.retainedBytes();
+        cachedBytes += bytes - summaryBytes.put(regionKey, bytes);
+        fitCacheLocked();
+    }
+
+    private void forgetSummary(long regionKey) {
+        summaries.remove(regionKey);
+        cachedBytes -= summaryBytes.remove(regionKey);
+    }
+
+    /**
+     * Regions and summaries are decoded copies of the shard files and journals, so any of them can be dropped and read
+     * back. Full regions go first, since a cached summary answers nearest-match queries at a fraction of the size.
+     */
+    private void fitCacheLocked() {
+        Iterator<Map.Entry<Long, RegionShard>> regionEntries = regions.entrySet().iterator();
+        while (cachedBytes > cacheLimitBytes && regionEntries.hasNext()) {
+            long regionKey = regionEntries.next().getKey();
+            regionEntries.remove();
+            cachedBytes -= regionBytes.remove(regionKey);
         }
+        Iterator<Map.Entry<Long, RegionSummary>> summaryEntries = summaries.entrySet().iterator();
+        while (cachedBytes > cacheLimitBytes && summaryEntries.hasNext()) {
+            long regionKey = summaryEntries.next().getKey();
+            summaryEntries.remove();
+            cachedBytes -= summaryBytes.remove(regionKey);
+        }
+    }
+
+    private final class CacheParticipant implements MemoryBudget.Participant {
+        private final CacheMeter meter = new CacheMeter();
+
+        @Override
+        public String name() {
+            return "Generation semantic regions";
+        }
+
+        @Override
+        public CacheMeter meter() {
+            return meter;
+        }
+
+        @Override
+        public long weightBytes() {
+            publicationLock.lock();
+            try {
+                return cachedBytes;
+            } finally {
+                publicationLock.unlock();
+            }
+        }
+
+        @Override
+        public void limit(long bytes) {
+            publicationLock.lock();
+            try {
+                cacheLimitBytes = Math.max(0L, bytes);
+                fitCacheLocked();
+            } finally {
+                publicationLock.unlock();
+            }
+        }
+    }
+
+    private static long sortedSetBytes(int elements) {
+        return SORTED_SET_BYTES + (long) elements * TREE_ENTRY_BYTES;
+    }
+
+    private static long stringBytes(String value) {
+        return HeapBytes.object(HeapBytes.REFERENCE + Integer.BYTES + 2L)
+                + HeapBytes.array(value.length(), Byte.BYTES);
+    }
+
+    private static long recordBytes(ChunkGenerationSemantics semantics) {
+        long bytes = HeapBytes.object(8L * HeapBytes.REFERENCE + 2L * Integer.BYTES + Long.BYTES + 1L)
+                + sortedSetBytes(semantics.surfaceBiomeKeys().size())
+                + sortedSetBytes(semantics.caveBiomeKeys().size())
+                + sortedSetBytes(semantics.regionKeys().size())
+                + sortedSetBytes(semantics.riverProfileKeys().size())
+                + sortedSetBytes(semantics.objectKeys().size());
+        int structures = semantics.structures().size();
+        int points = semantics.pointsOfInterest().size();
+        int rivers = semantics.riverFeatures().size();
+        bytes += sortedSetBytes(structures) + (long) structures * (HeapBytes.object(2L * HeapBytes.REFERENCE) + POSITION_BYTES);
+        bytes += sortedSetBytes(points) + (long) points * (HeapBytes.object(2L * HeapBytes.REFERENCE) + POSITION_BYTES);
+        bytes += sortedSetBytes(rivers)
+                + (long) rivers * (HeapBytes.object(3L * HeapBytes.REFERENCE + Long.BYTES) + POSITION_BYTES);
+        return bytes;
+    }
+
+    private static long longSetBytes(int elements) {
+        long needed = (long) Math.ceil(elements / (double) Hash.DEFAULT_LOAD_FACTOR);
+        long slots = Math.max(2L, Long.highestOneBit(Math.max(1L, needed)));
+        if (slots < needed) {
+            slots <<= 1;
+        }
+        return HeapBytes.object(3L * HeapBytes.REFERENCE + 4L * Integer.BYTES + 1L) + HeapBytes.array(slots + 1L, Long.BYTES);
     }
 
     private void requireJournalUsable() throws IOException {
@@ -1694,6 +1813,21 @@ public final class GenerationSemanticIndex {
             this.riverTypes = riverTypes;
             this.activations = activations;
             this.sealedActivations = sealedActivations;
+        }
+
+        private long retainedBytes() {
+            long bytes = HeapBytes.object(4L * HeapBytes.REFERENCE)
+                    + HeapBytes.object(3L * HeapBytes.REFERENCE + Integer.BYTES)
+                    + HeapBytes.array(SemanticKind.values().length, HeapBytes.REFERENCE)
+                    + HeapBytes.object(2L * HeapBytes.REFERENCE + Long.BYTES)
+                    + longSetBytes(activations.size()) + longSetBytes(sealedActivations.size());
+            for (TreeSet<String> values : keys.values()) {
+                bytes += sortedSetBytes(values.size());
+                for (String value : values) {
+                    bytes += stringBytes(value);
+                }
+            }
+            return bytes;
         }
 
         private static RegionSummary empty() {
@@ -2567,6 +2701,16 @@ public final class GenerationSemanticIndex {
 
         private int recordCount() {
             return recordCount;
+        }
+
+        private long retainedBytes() {
+            long bytes = HeapBytes.object(2L * HeapBytes.REFERENCE + 3L * Integer.BYTES) + HeapBytes.array(records.length, HeapBytes.REFERENCE);
+            for (ChunkGenerationSemantics semantics : records) {
+                if (semantics != null) {
+                    bytes += recordBytes(semantics);
+                }
+            }
+            return bytes;
         }
 
         private RegionSummary summary() {

@@ -146,7 +146,7 @@ public class ReachFitterTest {
         }
         float[] catchment = new float[CHAIN];
         Arrays.fill(catchment, catchmentSize);
-        HeightLattice fine = new HeightLattice(new Terrain(height), FINE, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(new Terrain(height), FINE, false);
         return new ReachFitter(fine, new PondLookup(List.of())).fit(grid, cells, catchment, tier, shapeSeed, false);
     }
 
@@ -180,7 +180,7 @@ public class ReachFitterTest {
         }
         float[] catchment = new float[CHAIN];
         Arrays.fill(catchment, CATCHMENT);
-        HeightLattice fine = new HeightLattice(new Terrain(height), FINE, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(new Terrain(height), FINE, false);
         return new ReachFitter(fine, new PondLookup(ponds)).fit(grid, cells, catchment, tier, shapeSeed, false);
     }
 

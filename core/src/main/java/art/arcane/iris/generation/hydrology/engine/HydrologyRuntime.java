@@ -3,6 +3,7 @@ package art.arcane.iris.generation.hydrology.engine;
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.runtime.HydrologyPlanException;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
@@ -27,6 +28,8 @@ import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -45,6 +48,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +67,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class HydrologyRuntime {
-    private static final int RASTER_CAPACITY = 8192;
     private static final int KEEP_SCOPES = 2;
     private static final int CHUNKS_PER_WINDOW = WindowKey.SIZE >> 4;
     public static final int MAX_PREGENERATION_REGIONS = 4096;
@@ -78,7 +81,8 @@ public final class HydrologyRuntime {
     private final ChannelFluids channelFluids;
     private final NaturalHeights naturalHeight;
     private final BooleanSupplier mainThread;
-    private final RasterLru rasters;
+    private final RasterMemory rasters;
+    private final MemoryBudget budget;
     private final ThreadSlots<LastRaster> last;
     private final Set<Long> queued;
     private final ConcurrentHashMap<Long, CompletableFuture<ChunkWaterRaster>> building;
@@ -104,6 +108,7 @@ public final class HydrologyRuntime {
         this.naturalHeight = null;
         this.mainThread = null;
         this.rasters = null;
+        this.budget = null;
         this.last = null;
         this.queued = null;
         this.building = null;
@@ -119,20 +124,23 @@ public final class HydrologyRuntime {
     }
 
     public HydrologyRuntime(HydrologySettings settings, HydrologyPlanCache cache, NaturalHeights naturalHeight,
-                            BooleanSupplier mainThread, LongSupplier ticker) {
-        this(settings, cache, naturalHeight, ChannelFluids.TIER, mainThread, ticker, HydrologyBinding.UNBOUND, identity -> null, false);
+                            BooleanSupplier mainThread, LongSupplier ticker, MemoryBudget budget) {
+        this(settings, cache, naturalHeight, ChannelFluids.TIER, mainThread, ticker, HydrologyBinding.UNBOUND, identity -> null, false, budget);
     }
 
     private HydrologyRuntime(HydrologySettings settings, HydrologyPlanCache cache, NaturalHeights naturalHeight,
                              ChannelFluids channelFluids, BooleanSupplier mainThread, LongSupplier ticker, HydrologyBinding binding,
-                             Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores, boolean caveFluidPolicies) {
+                             Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores, boolean caveFluidPolicies,
+                             MemoryBudget budget) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.cache = Objects.requireNonNull(cache, "cache");
         this.channelFluids = Objects.requireNonNull(channelFluids, "channelFluids");
         this.rasterizer = new ChunkRasterizer(settings, channelFluids);
         this.naturalHeight = Objects.requireNonNull(naturalHeight, "naturalHeight");
         this.mainThread = Objects.requireNonNull(mainThread, "mainThread");
-        this.rasters = new RasterLru();
+        this.rasters = new RasterMemory();
+        this.budget = Objects.requireNonNull(budget, "budget");
+        budget.register(rasters);
         this.last = new ThreadSlots<>(LastRaster::new);
         this.queued = ConcurrentHashMap.newKeySet();
         this.building = new ConcurrentHashMap<>();
@@ -172,7 +180,7 @@ public final class HydrologyRuntime {
         String dimensionKey = dimension.getLoadKey();
         IrisWorld world = engine.getWorld();
         return new HydrologyRuntime(settings, cache, source::naturalSurface, source, mainThread, System::nanoTime, binding,
-                identity -> store(world, dimensionKey, settings, identity), caveFluidPolicies);
+                identity -> store(world, dimensionKey, settings, identity), caveFluidPolicies, MemoryBudget.get());
     }
 
     private static void requireBiomeFluids(Collection<IrisBiome> biomes, HydrologySettings settings) {
@@ -517,9 +525,8 @@ public final class HydrologyRuntime {
         }
         closed = true;
         cache.close();
-        synchronized (rasters) {
-            rasters.clear();
-        }
+        rasters.clear();
+        budget.unregister(rasters);
         synchronized (prefetches) {
             prefetches.clear();
         }
@@ -584,7 +591,7 @@ public final class HydrologyRuntime {
         }
         try {
             ChunkWaterRaster known = remembered(key, slot);
-            ChunkWaterRaster raster = known != null ? known : remember(key, planned(chunkX, chunkZ, key));
+            ChunkWaterRaster raster = known != null ? known : remember(key, timed(() -> planned(chunkX, chunkZ, key)));
             claim.complete(raster);
             return raster;
         } catch (RuntimeException | Error failure) {
@@ -752,7 +759,7 @@ public final class HydrologyRuntime {
         try {
             if (!closed) {
                 try (HydrologyBinding.Scope ignored = binding.open()) {
-                    remember(key, rasterizer.rasterize(chunkX, chunkZ, naturalHeight, plans.windows(), plans.lakes()));
+                    remember(key, timed(() -> rasterizer.rasterize(chunkX, chunkZ, naturalHeight, plans.windows(), plans.lakes())));
                 }
             }
         } catch (RuntimeException failure) {
@@ -816,21 +823,23 @@ public final class HydrologyRuntime {
         if (slot.raster != null && slot.key == key) {
             return slot.raster;
         }
-        ChunkWaterRaster raster;
-        synchronized (rasters) {
-            raster = rasters.get(key);
-        }
+        ChunkWaterRaster raster = rasters.get(key);
         if (raster != null) {
             slot.remember(key, raster);
         }
         return raster;
     }
 
+    private ChunkWaterRaster timed(Supplier<ChunkWaterRaster> build) {
+        long started = System.nanoTime();
+        ChunkWaterRaster raster = build.get();
+        rasters.meter.miss(System.nanoTime() - started);
+        return raster;
+    }
+
     private ChunkWaterRaster remember(long key, ChunkWaterRaster raster) {
-        synchronized (rasters) {
-            if (rasters.put(key, raster) == null) {
-                rasterRevision.incrementAndGet();
-            }
+        if (rasters.put(key, raster)) {
+            rasterRevision.incrementAndGet();
         }
         last.get().remember(key, raster);
         return raster;
@@ -925,14 +934,66 @@ public final class HydrologyRuntime {
         }
     }
 
-    private static final class RasterLru extends LinkedHashMap<Long, ChunkWaterRaster> {
-        private RasterLru() {
-            super(RASTER_CAPACITY * 2, 0.75f, true);
+    static final class RasterMemory implements MemoryBudget.Participant {
+        private static final long ENTRY_BYTES = HeapBytes.object(Integer.BYTES + HeapBytes.references(5L)) + HeapBytes.BOXED_LONG
+                + HeapBytes.REFERENCE;
+
+        private final LinkedHashMap<Long, ChunkWaterRaster> rasters = new LinkedHashMap<>(16, 0.75f, true);
+        private final CacheMeter meter = new CacheMeter();
+        private long bytes;
+        private long limitBytes = Long.MAX_VALUE;
+
+        @Override
+        public String name() {
+            return "Hydrology water rasters";
         }
 
         @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, ChunkWaterRaster> eldest) {
-            return size() > RASTER_CAPACITY;
+        public CacheMeter meter() {
+            return meter;
+        }
+
+        @Override
+        public synchronized long weightBytes() {
+            return bytes;
+        }
+
+        @Override
+        public synchronized void limit(long limit) {
+            limitBytes = Math.max(0L, limit);
+            trim();
+        }
+
+        synchronized ChunkWaterRaster get(long key) {
+            ChunkWaterRaster raster = rasters.get(key);
+            if (raster != null) {
+                meter.hit();
+            }
+            return raster;
+        }
+
+        synchronized boolean put(long key, ChunkWaterRaster raster) {
+            ChunkWaterRaster previous = rasters.put(key, raster);
+            bytes += weigh(raster) - (previous == null ? 0L : weigh(previous));
+            trim();
+            return previous == null;
+        }
+
+        synchronized void clear() {
+            rasters.clear();
+            bytes = 0L;
+        }
+
+        private void trim() {
+            Iterator<ChunkWaterRaster> eldest = rasters.values().iterator();
+            while (bytes > limitBytes && eldest.hasNext()) {
+                bytes -= weigh(eldest.next());
+                eldest.remove();
+            }
+        }
+
+        private static long weigh(ChunkWaterRaster raster) {
+            return ENTRY_BYTES + raster.retainedBytes();
         }
     }
 }

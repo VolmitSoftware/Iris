@@ -73,6 +73,52 @@ public class PlacementCompilerTest {
     }
 
     @Test
+    public void filtersGroundBelowTheSurfaceAndSkipsWideFilteredObjects() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+        placement.setGroundWhitelist(new KList<>("grass_block", "#dirt", "othermod:loam"));
+        placement.setGroundBlacklist(new KList<>("minecraft:podzol[snowy=true]"));
+        List<ExportDiagnostic> diagnostics = new ArrayList<>();
+
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(5, 33), List.of()), diagnostics);
+
+        JsonObject whitelist = filters(placed(compiled)).get(0).getAsJsonObject("predicate");
+        assertEquals("minecraft:matching_block_tag", whitelist.get("type").getAsString());
+        assertEquals(List.of("minecraft:grass_block", "#minecraft:dirt"), groundTagIds(compiled, whitelist));
+        assertEquals(-1, whitelist.getAsJsonArray("offset").get(1).getAsInt());
+        JsonObject blacklist = filters(placed(compiled)).get(1).getAsJsonObject("predicate");
+        assertEquals("minecraft:not", blacklist.get("type").getAsString());
+        assertEquals(List.of("minecraft:podzol"), groundTagIds(compiled, blacklist.getAsJsonObject("predicate")));
+        assertTrue(compiled.structures().isEmpty());
+        List<String> messages = diagnostics.stream()
+                .filter(diagnostic -> diagnostic.limit() == ExportLimit.OBJECT_GROUND_FILTER)
+                .map(ExportDiagnostic::message).toList();
+        assertTrue(messages.toString(), messages.stream().anyMatch(message -> message.contains("groundWhitelist")));
+        assertTrue(messages.toString(), messages.stream().anyMatch(message -> message.contains("properties in groundBlacklist")));
+        assertTrue(messages.toString(), messages.stream().anyMatch(message -> message.contains("wide objects")));
+    }
+
+    @Test
+    public void skipsASurfacePlacementWhoseWhitelistCannotBeExported() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+        placement.setGroundWhitelist(new KList<>("othermod:loam"));
+        List<ExportDiagnostic> diagnostics = new ArrayList<>();
+
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(5), List.of()), diagnostics);
+
+        assertTrue(compiled.resources().isEmpty());
+        assertTrue(diagnostics.stream().anyMatch(diagnostic -> diagnostic.limit() == ExportLimit.OBJECT_GROUND_FILTER));
+    }
+
+    private static List<String> groundTagIds(CompiledPlacement compiled, JsonObject predicate) {
+        String tagPath = predicate.get("tag").getAsString().replace(":", "/tags/block/");
+        JsonArray values = compiled.resources().stream()
+                .filter(resource -> resource.path().equals("data/" + tagPath + ".json"))
+                .findFirst().orElseThrow().json().getAsJsonObject().getAsJsonArray("values");
+        assertTrue(values.asList().stream().noneMatch(value -> value.getAsJsonObject().get("required").getAsBoolean()));
+        return values.asList().stream().map(value -> value.getAsJsonObject().get("id").getAsString()).toList();
+    }
+
+    @Test
     public void surfaceObjectsStandOnTerrainInsteadOfCanopiesOrWater() {
         IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
 
@@ -232,6 +278,28 @@ public class PlacementCompilerTest {
     }
 
     @Test
+    public void fluidPredicatesNameOnlyFluidsTheTargetRegisters() {
+        for (DataVersion target : List.of(DataVersion.V26_3, DataVersion.V26_4)) {
+            Set<String> expected = target == DataVersion.V26_4
+                    ? Set.of("minecraft:water", "minecraft:lava")
+                    : Set.of("minecraft:water", "minecraft:flowing_water", "minecraft:lava", "minecraft:flowing_lava");
+            JsonObject surface = placed(compiler(target).compile(input(placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1), objects(5), List.of()), new ArrayList<>()));
+            for (JsonObject fluids : StageTestPacks.ofType(surface, "minecraft:matching_fluids")) {
+                Set<String> named = new HashSet<>();
+                fluids.getAsJsonArray("fluids").forEach(fluid -> named.add(fluid.getAsString()));
+                assertEquals(target.getVersion(), expected, named);
+            }
+            IrisObjectPlacement underwater = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+            underwater.setUnderwater(true);
+            JsonObject submerged = placed(compiler(target).compile(input(underwater, columns(7), List.of()), new ArrayList<>()));
+            JsonObject water = StageTestPacks.ofType(filters(submerged).getFirst(), "minecraft:matching_fluids").getFirst();
+            Set<String> named = new HashSet<>();
+            water.getAsJsonArray("fluids").forEach(fluid -> named.add(fluid.getAsString()));
+            assertEquals(target.getVersion(), target == DataVersion.V26_4 ? Set.of("minecraft:water") : Set.of("minecraft:water", "minecraft:flowing_water"), named);
+        }
+    }
+
+    @Test
     public void underwaterObjectsNeedWaterAndStayBelowTheSurface() {
         IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
         placement.setUnderwater(true);
@@ -284,6 +352,35 @@ public class PlacementCompilerTest {
         JsonObject water = StageTestPacks.ofType(filters.getFirst(), "minecraft:matching_fluids").getFirst();
         assertEquals("[0,-1,0]", water.get("offset").toString());
         assertTrue(StageTestPacks.ofType(placed, "minecraft:not").isEmpty());
+    }
+
+    @Test
+    public void onwaterGroundFiltersCheckTheWaterSurface() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+        placement.setOnwater(true);
+        placement.setGroundWhitelist(new KList<>("minecraft:water"));
+
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(5), List.of()), new ArrayList<>());
+        JsonObject placed = placed(compiled);
+
+        assertEquals(List.of("WORLD_SURFACE_WG"), StageTestPacks.ofType(placed, "minecraft:heightmap").stream()
+                .map(heightmap -> heightmap.get("heightmap").getAsString()).toList());
+        JsonObject whitelist = filters(placed).getFirst().getAsJsonObject("predicate");
+        assertEquals(List.of("minecraft:water"), groundTagIds(compiled, whitelist));
+        assertEquals(-1, whitelist.getAsJsonArray("offset").get(1).getAsInt());
+    }
+
+    @Test
+    public void underwaterGroundFiltersCheckTheSeaFloor() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 1);
+        placement.setUnderwater(true);
+        placement.setOnwater(true);
+        placement.setGroundWhitelist(new KList<>("minecraft:sand"));
+
+        JsonObject placed = placed(compiler(DataVersion.V26_3).compile(input(placement, objects(5), List.of()), new ArrayList<>()));
+
+        assertEquals(List.of("OCEAN_FLOOR_WG"), StageTestPacks.ofType(placed, "minecraft:heightmap").stream()
+                .map(heightmap -> heightmap.get("heightmap").getAsString()).toList());
     }
 
     @Test

@@ -84,7 +84,7 @@ public class ProvisionalSamplingTest {
                 }
                 return x + z;
             });
-            CachedDoubleStream2D cached = new CachedDoubleStream2D("provisional", mock(Engine.class), source, 4);
+            CachedDoubleStream2D cached = new CachedDoubleStream2D("provisional", mock(Engine.class), source);
 
             assertEquals(-1D, cached.getDouble(3, 4), 0D);
             assertEquals(-1D, cached.get(3D, 4D), 0D);
@@ -110,9 +110,9 @@ public class ProvisionalSamplingTest {
                 }
                 return 1D;
             });
-            CachedDoubleStream2D base = new CachedDoubleStream2D("base", mock(Engine.class), source, 4);
+            CachedDoubleStream2D base = new CachedDoubleStream2D("base", mock(Engine.class), source);
             CachedStream2D<String> derived = new CachedStream2D<>("derived", mock(Engine.class),
-                    base.convert((Double value) -> value < 0D ? "natural" : "planned"), 4);
+                    base.convert((Double value) -> value < 0D ? "natural" : "planned"));
 
             Object[] row = new Object[256];
             derived.fillChunkRaw(0, 0, row);

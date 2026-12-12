@@ -58,6 +58,7 @@ import art.arcane.iris.platform.agent.AttachSignal;
 import art.arcane.iris.platform.bootstrap.Bindings;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bootstrap.SlimJar;
+import art.arcane.iris.platform.bukkit.BlockRulesSVC;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
@@ -681,6 +682,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new GlobalCacheSVC(),
                 new LogFilterSVC(),
                 new ExternalDataSVC(),
+                new BlockRulesSVC(),
                 new EditSVC(),
                 new ObjectSVC(),
                 new ObjectStudioSaveService(),
@@ -899,10 +901,10 @@ public final class IrisRuntime implements IrisPluginRuntime {
     /**
      * The load every integration goes through. {@code /iris load} and the Multiverse guard both land here,
      * so a world loaded from outside Iris still gets the keyed creator, the pack's environment and the
-     * bukkit.yml reconciliation that make it an Iris world rather than a vanilla one under the same name.
+     * world generator reconciliation that make it an Iris world rather than a vanilla one under the same name.
      */
     private CompletableFuture<ManagedWorldLoader.ManagedWorldLoad> loadManagedWorld(String configuredWorldName) {
-        return worldReconciler.loadWorld(ServerProperties.BUKKIT_YML, configuredWorldName)
+        return worldReconciler.loadWorld(ServerProperties.WORLD_GENERATORS, configuredWorldName)
                 .thenApply(this::managedWorldLoadResult);
     }
 

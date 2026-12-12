@@ -31,7 +31,7 @@ public class InlandHollowsTest {
     @Test
     public void hollowCutByTheGridEdgeIsClassifiedLikeAWholeOne() {
         SyntheticTerrain terrain = SyntheticTerrain.valleySlope().withPit(PIT_X, PIT_Z, PIT_RADIUS, PIT_DEPTH).withLand((x, z) -> true);
-        HeightLattice fine = new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(terrain, WindowPlanner.FINE_CELL, false);
         Window whole = new Window(fine, 0, 0);
         Window cut = new Window(fine, (int) PIT_X / CELL, 0);
         InlandHollows.Hollows wholeView = whole.classify();
@@ -58,7 +58,7 @@ public class InlandHollowsTest {
     public void lowlandOpenToTheSeaIsNotInland() {
         SyntheticTerrain terrain = SyntheticTerrain.valleySlope().withPit(PIT_X, PIT_Z, PIT_RADIUS, PIT_DEPTH)
                 .withLand((x, z) -> Math.hypot(x - PIT_X, z - PIT_Z) > PIT_RADIUS * 0.3D);
-        HeightLattice fine = new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(terrain, WindowPlanner.FINE_CELL, false);
         InlandHollows.Hollows hollows = new Window(fine, 0, 0).classify();
         assertEquals("below-sea land around a patch of sea is the sea's shore, not an inland hollow", 0, hollows.inland().cardinality());
         assertEquals(0, hollows.basins().cardinality());
@@ -67,7 +67,7 @@ public class InlandHollowsTest {
     @Test
     public void hollowHeldByARegionLakeIsLeftToTheLake() {
         SyntheticTerrain terrain = SyntheticTerrain.valleySlope().withPit(PIT_X, PIT_Z, PIT_RADIUS, PIT_DEPTH).withLand((x, z) -> true);
-        HeightLattice fine = new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(terrain, WindowPlanner.FINE_CELL, false);
         Window window = new Window(fine, 0, 0);
         assertTrue("the hollow is inland without a lake", window.classify().inland().cardinality() > 20);
         int nodes = (int) (2D * PIT_RADIUS) / LAKE_STEP + 1;
@@ -86,7 +86,7 @@ public class InlandHollowsTest {
     @Test
     public void hollowTooLongForItsBasinBoxIsOpenFromEveryWindow() {
         SyntheticTerrain terrain = SyntheticTerrain.diagonalTrench(TRENCH_FROM, TRENCH_TO, TRENCH_HALF_WIDTH, SEA_LEVEL - 20D);
-        HeightLattice fine = new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 20);
+        HeightLattice fine = new HeightLattice(terrain, WindowPlanner.FINE_CELL, false);
         for (int cell : new int[]{0, TRENCH_WINDOW_CELL}) {
             Window window = new Window(fine, cell, cell);
             int below = 0;

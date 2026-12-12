@@ -18,7 +18,6 @@
 
 package art.arcane.iris.configuration;
 
-import art.arcane.iris.world.pregen.MantleHeapPressure;
 import art.arcane.iris.world.IrisPaperLikeBackendMode;
 import art.arcane.iris.world.IrisRuntimeSchedulerMode;
 
@@ -244,18 +243,11 @@ public class IrisSettings {
 
     @Data
     public static class IrisSettingsPregen {
-        private static final int REFERENCE_WORLD_HEIGHT = 384;
-        private static final int MIN_RESIDENT_TECTONIC_PLATES = 16;
-        private static final double MANTLE_HEAP_FRACTION = 0.25D;
-        private static final int REFERENCE_PLATE_MEGABYTES = 48;
         public IrisRuntimeSchedulerMode runtimeSchedulerMode = IrisRuntimeSchedulerMode.AUTO;
         public IrisPaperLikeBackendMode paperLikeBackendMode = IrisPaperLikeBackendMode.AUTO;
         public int chunkLoadTimeoutSeconds = 15;
         public int timeoutWarnIntervalMs = 500;
         public int saveIntervalMs = 30_000;
-        public int maxResidentTectonicPlates = 96;
-        public int mantleBackpressureWaitMs = 25;
-        public int mantleBackpressureTimeoutMs = 60_000;
         public int moddedPregenInFlight = 0;
 
         public int getChunkLoadTimeoutSeconds() {
@@ -269,33 +261,6 @@ public class IrisSettings {
 
             int cpu = Math.max(1, Runtime.getRuntime().availableProcessors());
             return Math.max(16, Math.min(48, cpu * 2));
-        }
-
-        public int getMaxResidentTectonicPlates() {
-            return Math.max(16, maxResidentTectonicPlates);
-        }
-
-        public int getEffectiveResidentTectonicPlates(int worldHeight) {
-            return effectiveResidentTectonicPlates(worldHeight, MantleHeapPressure.memoryBudgetBytes());
-        }
-
-        int effectiveResidentTectonicPlates(int worldHeight, long maximumHeapBytes) {
-            int baseCap = getMaxResidentTectonicPlates();
-            int normalizedHeight = Math.max(1, worldHeight);
-            int heightScaledCap = (int) Math.round((double) baseCap * REFERENCE_WORLD_HEIGHT / (double) normalizedHeight);
-            long maxHeapMegabytes = maximumHeapBytes / (1024L * 1024L);
-            double plateMegabytes = (double) REFERENCE_PLATE_MEGABYTES * (double) normalizedHeight / (double) REFERENCE_WORLD_HEIGHT;
-            int byteBudgetCap = (int) Math.floor(MANTLE_HEAP_FRACTION * (double) maxHeapMegabytes / plateMegabytes);
-            int effective = Math.min(heightScaledCap, byteBudgetCap);
-            return Math.max(MIN_RESIDENT_TECTONIC_PLATES, Math.min(baseCap, effective));
-        }
-
-        public int getMantleBackpressureWaitMs() {
-            return Math.max(5, Math.min(mantleBackpressureWaitMs, 1_000));
-        }
-
-        public int getMantleBackpressureTimeoutMs() {
-            return Math.max(5_000, Math.min(mantleBackpressureTimeoutMs, 600_000));
         }
 
         public int getTimeoutWarnIntervalMs() {
@@ -325,6 +290,12 @@ public class IrisSettings {
         public int objectLoaderCacheSize = 4_096;
         public int mantleCleanupDelay = 200;
         public boolean simdKernels = true;
+        /** Percent of the heap the live set may fill after a collection. 0 follows the JVM's collector settings. */
+        public int heapOccupancyTargetPercent = 0;
+
+        public int getHeapOccupancyTargetPercent() {
+            return heapOccupancyTargetPercent > 0 && heapOccupancyTargetPercent <= 100 ? heapOccupancyTargetPercent : 0;
+        }
     }
 
     @Data

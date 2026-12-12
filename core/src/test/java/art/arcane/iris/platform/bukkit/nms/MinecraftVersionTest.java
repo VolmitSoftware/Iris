@@ -82,6 +82,30 @@ public class MinecraftVersionTest {
     }
 
     @Test
+    public void detects26_4FromPaperDecoratedVersion() {
+        PaperLikeServer server = mock(PaperLikeServer.class);
+        doReturn("26.4").when(server).getMinecraftVersion();
+        doReturn("26.4-12-abcdef0 (MC: 26.4)").when(server).getVersion();
+        doReturn("26.4.build.12-alpha").when(server).getBukkitVersion();
+
+        MinecraftVersion version = MinecraftVersion.detect(server);
+        assertEquals("26.4", version.value());
+        assertEquals(26, version.major());
+        assertEquals(4, version.minor());
+        assertEquals(0, version.patch());
+        assertTrue(version.isAtLeast(26, 3, 0));
+        assertTrue(version.isSameRelease(26, 4, 0));
+    }
+
+    @Test
+    public void parses26_4BukkitSnapshotVersion() {
+        MinecraftVersion version = MinecraftVersion.fromBukkitVersion("26.4-R0.1-SNAPSHOT");
+        assertEquals("26.4", version.value());
+        assertEquals(4, version.minor());
+        assertFalse(version.isAtLeast(26, 5, 0));
+    }
+
+    @Test
     public void comparesMajorBeforeMinor() {
         MinecraftVersion version = MinecraftVersion.fromBukkitVersion("26.2-R0.1-SNAPSHOT");
         assertFalse(version.isAtLeast(26, 2, 1));

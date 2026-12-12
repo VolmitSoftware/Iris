@@ -84,7 +84,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 
-import static art.arcane.iris.platform.bootstrap.ServerProperties.BUKKIT_YML;
+import static art.arcane.iris.platform.bootstrap.ServerProperties.WORLD_GENERATORS;
 
 /**
  * Makes it a lot easier to setup an engine, world, studio or whatever
@@ -132,16 +132,16 @@ public class IrisCreator {
     private BiConsumer<String, Long> studioTimingConsumer;
     private DatapackPreparation datapackPreparation = DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY;
 
-    public static boolean removeFromBukkitYml(NamespacedKey worldKey) throws IOException {
+    public static boolean unregisterGenerator(NamespacedKey worldKey) throws IOException {
         return BukkitWorldConfiguration.remove(
-                BUKKIT_YML,
+                WORLD_GENERATORS,
                 IrisWorldStorage.configuredWorldName(worldKey, IrisWorldStorage.levelRoot().getName())
         );
     }
 
-    public static int removeTransientStudioWorldsFromBukkitYml() throws IOException {
+    public static int unregisterTransientStudioWorlds() throws IOException {
         return BukkitWorldConfiguration.removeMatching(
-                BUKKIT_YML,
+                WORLD_GENERATORS,
                 TransientWorldCleanupSupport::isTransientStudioWorldName);
     }
     public static boolean worldLoaded(){
@@ -361,14 +361,14 @@ public class IrisCreator {
             reportCreationProgress(creationReporter, 0.84D, "register_world");
 
             if (!studio && !benchmark) {
-                // bukkit.yml and Multiverse must agree on the startup name, or Multiverse re-imports the
+                // The world generator entry and Multiverse must agree on the startup name, or Multiverse re-imports the
                 // world on the next boot and collides with its own config key.
                 String registrationName = IrisWorldStorage.configuredWorldName(
                         worldKey,
                         IrisWorldStorage.levelRoot().getName()
                 );
                 bukkitRegistered = BukkitWorldConfiguration.register(
-                        BUKKIT_YML,
+                        WORLD_GENERATORS,
                         registrationName,
                         dimension,
                         seed
@@ -865,7 +865,7 @@ public class IrisCreator {
             }
             try {
                 BukkitWorldConfiguration.remove(
-                        BUKKIT_YML,
+                        WORLD_GENERATORS,
                         IrisWorldStorage.configuredWorldName(worldKey, IrisWorldStorage.levelRoot().getName())
                 );
             } catch (Throwable rollbackFailure) {

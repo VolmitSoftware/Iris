@@ -94,9 +94,6 @@ public interface PregeneratorMethod {
     default void onRegionSubmitted(int regionX, int regionZ) {
     }
 
-    default void reclaimMemory() {
-    }
-
     default int inFlightChunks() {
         return 0;
     }

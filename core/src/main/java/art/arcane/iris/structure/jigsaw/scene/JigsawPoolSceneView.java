@@ -32,6 +32,7 @@ import art.arcane.iris.studio.scene.GraphNode.NodeSettings;
 import art.arcane.iris.studio.scene.JsonPath;
 import art.arcane.iris.studio.scene.SceneBlocks;
 import art.arcane.iris.studio.scene.SceneEntry;
+import art.arcane.iris.studio.scene.ScenePart;
 import art.arcane.iris.studio.scene.SceneRequest;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -48,6 +49,7 @@ import java.util.Set;
 public final class JigsawPoolSceneView implements EditableSceneView {
     /** Blocks of air left between two pieces of a pool. */
     static final int GAP_BLOCKS = 3;
+    static final String ID = "jigsawPools";
     private static final String PIECES = "pieces";
     private static final String PIECE = "piece";
     private static final String EMPTY = "empty";
@@ -62,7 +64,7 @@ public final class JigsawPoolSceneView implements EditableSceneView {
 
     @Override
     public String id() {
-        return "jigsawPools";
+        return ID;
     }
 
     @Override
@@ -92,7 +94,7 @@ public final class JigsawPoolSceneView implements EditableSceneView {
             IrisJigsawPiece piece = pieceOf(data, entries.get(index));
             IrisObject object = piece == null ? null : data.getObjectLoader().load(piece.getObject());
             if (object != null) {
-                shown.add(new Shown(index, piece, object));
+                shown.add(new Shown(index, entries.get(index).getPiece().trim(), piece, object));
             }
         }
         SceneCanvas canvas = new SceneCanvas();
@@ -143,6 +145,9 @@ public final class JigsawPoolSceneView implements EditableSceneView {
         int dz = z + object.getCenter().getBlockZ();
         JigsawDrawing.drawObject(canvas, object, dx, dy, dz, entry.part());
         JigsawDrawing.drawConnectors(canvas, object, entry.piece().getConnectors(), dx, dy, dz, connector -> entry.part());
+        JigsawMarks.markObject(canvas, object, dx, dy, dz, entry.part());
+        JigsawMarks.markConnectors(canvas, object, entry.piece().getConnectors(), dx, dy, dz, connector -> entry.part());
+        canvas.describe(entry.part(), ScenePart.opening(JigsawEntries.nameOf(entry.pieceKey()), JigsawPieceSceneView.ID, entry.pieceKey()));
     }
 
     private static IrisJigsawPiece pieceOf(IrisData data, IrisJigsawPieceEntry entry) {
@@ -174,6 +179,6 @@ public final class JigsawPoolSceneView implements EditableSceneView {
     }
 
     /** An entry that has a piece to draw, as the part numbered by its place in the pool. */
-    private record Shown(int part, IrisJigsawPiece piece, IrisObject object) {
+    private record Shown(int part, String pieceKey, IrisJigsawPiece piece, IrisObject object) {
     }
 }

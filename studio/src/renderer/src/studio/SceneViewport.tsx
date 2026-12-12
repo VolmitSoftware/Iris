@@ -27,6 +27,8 @@ const FAR_CLIP_PER_ORBIT_DISTANCE = 20
 
 // A press that moves further than this between pressing and releasing is a drag, not a click.
 const CLICK_SLOP_PIXELS = 4
+// What is under the pointer is looked up once it rests this long, so sweeping across the view casts no rays.
+const HOVER_REST_MILLIS = 90
 
 // Ground is looked at from above: the camera stops a little over the horizon instead of going under it.
 const LOWEST_OVER_GROUND_RADIANS = Math.PI / 2 - 0.05
@@ -71,26 +73,38 @@ export interface ViewportContent {
 /** Where a click met the content, and the way it was looking; null when the click met nothing. */
 export type PickedSurface = { point: Vector3; direction: Vector3 } | null
 
+/** Where the resting pointer meets the content, and where the pointer is in the viewport, in pixels from its top left. */
+export interface HoveredSurface {
+  point: Vector3
+  direction: Vector3
+  x: number
+  y: number
+}
+
 interface SceneViewportProps {
   content: ViewportContent | null
   /** Changes when the camera should frame the content again; the same content keeps the camera where it is. */
   framing?: unknown
   /** Called when the content is clicked, not dragged. */
   onPick?(picked: PickedSurface): void
+  /** Called with what the pointer rests on, and with null once it rests on nothing, leaves, or drags. */
+  onHover?(hovered: HoveredSurface | null): void
   /** What a spot on the content offers, as the map does for a spot on it. */
   spotActions?: SpotActions
 }
 
+/** What a spot offers; each is told the spot and the way the view looked at it. */
 export interface SpotActions {
   /** Called when a spot is clicked while holding Ctrl. */
-  onCtrlClick(spot: Vector3): void
-  /** The items of the menu a right click on a spot opens. */
-  menuItems(spot: Vector3): React.ReactNode
+  onCtrlClick(spot: Vector3, direction: Vector3): void
+  /** The items of the menu a right click on a spot opens, or null when the spot offers none and no menu opens. */
+  menuItems(spot: Vector3, direction: Vector3): React.ReactNode | null
 }
 
 /** A spot the user asked about, and where on the screen they did. */
 interface AskedSpot {
   spot: Vector3
+  direction: Vector3
   gesture: 'ctrlClick' | 'rightClick'
   clientX: number
   clientY: number
@@ -101,10 +115,10 @@ interface AskedSpot {
  * turns on a right drag. Either turns around what is in the middle, and scrolling comes closer to the cursor. The
  * camera stops with the mouse, and the view is drawn only when it changes.
  */
-export function SceneViewport({ content, framing, onPick, spotActions }: SceneViewportProps): React.JSX.Element {
+export function SceneViewport({ content, framing, onPick, onHover, spotActions }: SceneViewportProps): React.JSX.Element {
   const host = useRef<HTMLDivElement>(null)
   const stage = useRef<Stage | null>(null)
-  const [menuSpot, setMenuSpot] = useState<Vector3 | null>(null)
+  const [menuSpot, setMenuSpot] = useState<{ spot: Vector3; direction: Vector3 } | null>(null)
   const latestSpotActions = useRef(spotActions)
   latestSpotActions.current = spotActions
   // A hidden tab lets go of its renderer and its view builds what it shows again; the camera comes back where it was
@@ -158,6 +172,7 @@ export function SceneViewport({ content, framing, onPick, spotActions }: SceneVi
     }
   }, [])
   useEffect(() => stage.current?.onPick(onPick ?? null), [onPick])
+  useEffect(() => stage.current?.onHover(onHover ?? null), [onHover])
 
   const offersSpotActions = spotActions !== undefined
   useEffect(() => {
@@ -166,11 +181,14 @@ export function SceneViewport({ content, framing, onPick, spotActions }: SceneVi
     }
     stage.current?.onSpotAsked((asked) => {
       if (asked.gesture === 'ctrlClick') {
-        latestSpotActions.current?.onCtrlClick(asked.spot)
+        latestSpotActions.current?.onCtrlClick(asked.spot, asked.direction)
         return
       }
-      setMenuSpot(asked.spot)
-      openMenuAt(host.current!, asked.clientX, asked.clientY)
+      if (latestSpotActions.current?.menuItems(asked.spot, asked.direction) == null) {
+        return
+      }
+      setMenuSpot({ spot: asked.spot, direction: asked.direction })
+      stage.current?.openMenuAt(asked.clientX, asked.clientY)
     })
     return () => stage.current?.onSpotAsked(null)
   }, [offersSpotActions])
@@ -181,7 +199,7 @@ export function SceneViewport({ content, framing, onPick, spotActions }: SceneVi
       <ContextMenuTrigger asChild>
         <div ref={host} className="absolute inset-0 bg-map-background" />
       </ContextMenuTrigger>
-      <ContextMenuContent className="min-w-56">{menuSpot !== null && spotActions?.menuItems(menuSpot)}</ContextMenuContent>
+      <ContextMenuContent className="min-w-56">{menuSpot !== null && spotActions?.menuItems(menuSpot.spot, menuSpot.direction)}</ContextMenuContent>
     </ContextMenu>
   )
 }
@@ -199,9 +217,6 @@ function keepPressFromOpeningMenu(host: HTMLElement): () => void {
   return () => host.removeEventListener('contextmenu', swallow, { capture: true })
 }
 
-function openMenuAt(host: HTMLElement, clientX: number, clientY: number): void {
-  host.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }))
-}
 
 interface CameraPose {
   position: Vector3
@@ -234,6 +249,9 @@ class Stage {
   private pressedAt: { x: number; y: number } | null = null
   private spotListener: ((asked: AskedSpot) => void) | null = null
   private spotPressedAt: { x: number; y: number } | null = null
+  private hoverListener: ((hovered: HoveredSurface | null) => void) | null = null
+  private hoverTimer: number | undefined
+  private hovering = false
 
   constructor(private readonly host: HTMLDivElement) {
     // Nothing moves the scene itself; left to update, it would recompute every object's place each frame.
@@ -250,6 +268,8 @@ class Stage {
       this.pickIfClicked(event)
       this.askAboutSpotIfClicked(event)
     })
+    host.addEventListener('pointermove', (event) => this.hoverOnceResting(event))
+    host.addEventListener('pointerleave', () => this.endHover())
     this.controls.addEventListener('change', () => {
       this.fitClipToOrbit()
       this.notifyMoved()
@@ -291,6 +311,7 @@ class Stage {
   }
 
   show(content: ViewportContent | null): void {
+    this.endHover()
     this.removeShown()
     this.shown = content
     if (content !== null) {
@@ -414,15 +435,63 @@ class Stage {
       return
     }
     const gesture = event.button === RIGHT_BUTTON ? 'rightClick' : 'ctrlClick'
-    this.spotListener({ spot: surface.point, gesture, clientX: event.clientX, clientY: event.clientY })
+    this.spotListener({ spot: surface.point, direction: surface.direction, gesture, clientX: event.clientX, clientY: event.clientY })
+  }
+
+  // The controls cancel every request for a menu on the viewport, and the menu opens only for one not cancelled, so they
+  // are off while the viewport asks for its own.
+  openMenuAt(clientX: number, clientY: number): void {
+    this.controls.enabled = false
+    try {
+      this.host.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }))
+    } finally {
+      this.controls.enabled = true
+    }
+  }
+
+  onHover(listener: ((hovered: HoveredSurface | null) => void) | null): void {
+    if (listener === null) {
+      this.endHover()
+    }
+    this.hoverListener = listener
+  }
+
+  private hoverOnceResting(event: PointerEvent): void {
+    window.clearTimeout(this.hoverTimer)
+    if (this.hoverListener === null) {
+      return
+    }
+    if (event.buttons !== 0) {
+      this.endHover()
+      return
+    }
+    const { clientX, clientY } = event
+    this.hoverTimer = window.setTimeout(() => {
+      const surface = this.surfaceAt(clientX, clientY)
+      const bounds = this.host.getBoundingClientRect()
+      this.hovering = surface !== null
+      this.hoverListener?.(surface === null ? null : { ...surface, x: clientX - bounds.left, y: clientY - bounds.top })
+    }, HOVER_REST_MILLIS)
+  }
+
+  private endHover(): void {
+    window.clearTimeout(this.hoverTimer)
+    if (this.hovering) {
+      this.hovering = false
+      this.hoverListener?.(null)
+    }
   }
 
   private surfaceUnder(event: PointerEvent): PickedSurface {
+    return this.surfaceAt(event.clientX, event.clientY)
+  }
+
+  private surfaceAt(clientX: number, clientY: number): PickedSurface {
     if (this.shown === null) {
       return null
     }
     const bounds = this.host.getBoundingClientRect()
-    const pointer = new Vector2(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1)
+    const pointer = new Vector2(((clientX - bounds.left) / bounds.width) * 2 - 1, -((clientY - bounds.top) / bounds.height) * 2 + 1)
     const caster = new Raycaster()
     this.camera.updateMatrixWorld()
     caster.setFromCamera(pointer, this.camera)
@@ -455,6 +524,7 @@ class Stage {
   }
 
   dispose(): void {
+    window.clearTimeout(this.hoverTimer)
     this.removeShown()
     this.resizes.disconnect()
     window.clearTimeout(this.bufferFitTimer)

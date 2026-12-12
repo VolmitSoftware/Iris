@@ -26,7 +26,9 @@ import art.arcane.iris.structure.graph.StructureGraphCompilation;
 import art.arcane.iris.structure.graph.StructureGraphDiagnostic;
 import art.arcane.iris.structure.jigsaw.IrisJigsawThemeSet;
 import art.arcane.iris.structure.jigsaw.IrisJigsawWorkcell;
+import art.arcane.iris.structure.placement.ConnectorSpot;
 import art.arcane.iris.structure.placement.IrisStructure;
+import art.arcane.iris.structure.placement.PlacedConnector;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.structure.placement.StructureAssembler;
 import art.arcane.iris.studio.scene.EditableSceneView;
@@ -39,6 +41,7 @@ import art.arcane.iris.studio.scene.JsonPath;
 import art.arcane.iris.studio.scene.SceneBlocks;
 import art.arcane.iris.studio.scene.SceneEntry;
 import art.arcane.iris.studio.scene.SceneForm;
+import art.arcane.iris.studio.scene.ScenePart;
 import art.arcane.iris.studio.scene.SceneRequest;
 import art.arcane.volmlib.util.math.RNG;
 import com.google.gson.JsonArray;
@@ -51,6 +54,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Each jigsaw structure as the assembler builds it, one variant per preview seed and one part per placed piece, with
@@ -62,7 +66,9 @@ public final class JigsawStructureSceneView implements EditableSceneView {
     static final int PREVIEW_SEEDS = 8;
     /** Diagnostics of one severity listed before the rest are only counted. */
     static final int SHOWN_DIAGNOSTICS = 5;
+    static final String ID = "jigsawStructures";
     private static final IrisPosition ORIGIN = new IrisPosition(0, 0, 0);
+    private static final int BLOCKS_PER_CHUNK = 16;
     private static final String THEMES = "themeSets";
     private static final String WORKCELLS = "planarWorkcells";
     private static final String PLAIN = "";
@@ -74,7 +80,7 @@ public final class JigsawStructureSceneView implements EditableSceneView {
 
     @Override
     public String id() {
-        return "jigsawStructures";
+        return ID;
     }
 
     @Override
@@ -92,16 +98,41 @@ public final class JigsawStructureSceneView implements EditableSceneView {
         return structures.list(engine.getData(), PREVIEW_SEEDS);
     }
 
-    // A seed that fails draws the pieces placed before it failed, or nothing when it never started; the form says why.
+    // A seed that fails draws the pieces placed before it failed and marks where it gave up, or draws nothing when it
+    // never started; the form says why.
     @Override
     public SceneBlocks scene(Engine engine, SceneRequest request) {
-        Assembly assembly = assemble(engine.getData(), request.key(), seedOf(request.variant()));
+        IrisData data = engine.getData();
+        IrisStructure structure = structures.load(data, request.key());
+        Assembly assembly = assemble(data, structure, seedOf(request.variant()));
         SceneCanvas canvas = new SceneCanvas();
-        List<PlacedStructurePiece> pieces = assembly.result() == null ? List.of() : assembly.result().pieces();
-        for (int index = 0; index < pieces.size(); index++) {
-            JigsawDrawing.drawPlaced(canvas, pieces.get(index), index);
+        if (assembly.result() == null) {
+            return canvas.toScene();
         }
+        List<PlacedStructurePiece> pieces = assembly.result().pieces();
+        List<List<PlacedConnector>> connectors = pieces.stream().map(assembly.assembler()::connectorsOf).toList();
+        Set<ConnectorSpot> everySpot = connectors.stream().flatMap(List::stream).map(PlacedConnector::spot).collect(Collectors.toSet());
+        for (int index = 0; index < pieces.size(); index++) {
+            PlacedStructurePiece piece = pieces.get(index);
+            JigsawDrawing.drawPlaced(canvas, piece, connectors.get(index), index);
+            JigsawMarks.markPlaced(canvas, piece, index);
+            JigsawMarks.markPlacedConnectors(canvas, connectors.get(index), everySpot, index);
+            String pieceKey = piece.getPiece().getLoadKey();
+            canvas.describe(index, ScenePart.opening(JigsawEntries.nameOf(pieceKey), JigsawPieceSceneView.ID, pieceKey));
+        }
+        assembly.result().failure().ifPresent(spot -> JigsawMarks.markFailure(canvas, spot));
+        markLimit(canvas, structure, pieces);
         return canvas.toScene();
+    }
+
+    // The assembler keeps every piece within maxSizeChunks of the origin across, at any height.
+    private static void markLimit(SceneCanvas canvas, IrisStructure structure, List<PlacedStructurePiece> pieces) {
+        if (pieces.isEmpty()) {
+            return;
+        }
+        int minY = pieces.stream().mapToInt(PlacedStructurePiece::getMinY).min().orElseThrow();
+        int maxY = pieces.stream().mapToInt(PlacedStructurePiece::getMaxY).max().orElseThrow();
+        JigsawMarks.markLimit(canvas, structure.getMaxSizeChunks() * BLOCKS_PER_CHUNK, minY, maxY);
     }
 
     @Override
@@ -124,7 +155,7 @@ public final class JigsawStructureSceneView implements EditableSceneView {
             notes.add("Nothing assembles until the errors are fixed.");
         } else {
             for (int variant = 0; variant < PREVIEW_SEEDS; variant++) {
-                notes.add(outcomeOf(assemble(data, key, seedOf(variant))));
+                notes.add(outcomeOf(assemble(data, structure, seedOf(variant))));
             }
         }
         notes.addAll(diagnosticsOf(compilation, StructureGraphDiagnostic.Severity.ERROR, "Error: "));
@@ -178,13 +209,12 @@ public final class JigsawStructureSceneView implements EditableSceneView {
         return starter.toString();
     }
 
-    private Assembly assemble(IrisData data, String key, long seed) {
-        IrisStructure structure = structures.load(data, key);
+    private static Assembly assemble(IrisData data, IrisStructure structure, long seed) {
         try {
-            StructureAssemblyResult result = StructureAssembler.forData(data, structure, ORIGIN).assemble(new RNG(seed));
-            return new Assembly(seed, result, null);
+            StructureAssembler assembler = StructureAssembler.forData(data, structure, ORIGIN);
+            return new Assembly(seed, assembler, assembler.assemble(new RNG(seed)), null);
         } catch (IllegalStateException | IllegalArgumentException failed) {
-            return new Assembly(seed, null, failed.getMessage());
+            return new Assembly(seed, null, null, failed.getMessage());
         }
     }
 
@@ -220,7 +250,7 @@ public final class JigsawStructureSceneView implements EditableSceneView {
         return links;
     }
 
-    /** One assembly of a structure: what it placed, or why it threw. */
-    private record Assembly(long seed, StructureAssemblyResult result, String failure) {
+    /** One assembly of a structure: the assembler and what it placed, or why it threw. */
+    private record Assembly(long seed, StructureAssembler assembler, StructureAssemblyResult result, String failure) {
     }
 }

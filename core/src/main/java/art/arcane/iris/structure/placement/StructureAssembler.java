@@ -237,7 +237,8 @@ public final class StructureAssembler {
                             StructureAssemblyStatus.FAILED_UNCAPPED,
                             placed,
                             selectedTheme,
-                            attachment.detail());
+                            attachment.detail(),
+                            attachment.failedAt());
                 }
             }
         }
@@ -341,7 +342,8 @@ public final class StructureAssembler {
                 return AttachmentResult.failed(
                         "Connector pool '" + connector.pool
                                 + "' could not place a piece and has no direct fallback at "
-                                + connectorLocation(connector));
+                                + connectorLocation(connector),
+                        connector);
             }
             return AttachmentResult.success(AttachmentState.TERMINATED);
         }
@@ -355,7 +357,7 @@ public final class StructureAssembler {
         if (fallback.getPieces().isEmpty()) {
             return fallbackRequired
                     ? AttachmentResult.failed(
-                    "Required fallback pool '" + fallbackKey + "' has no physical terminal piece")
+                    "Required fallback pool '" + fallbackKey + "' has no physical terminal piece", connector)
                     : AttachmentResult.success(AttachmentState.TERMINATED);
         }
         AttachmentState fallbackState = attachFromPool(
@@ -378,7 +380,8 @@ public final class StructureAssembler {
             return AttachmentResult.failed(
                     "Direct fallback pool '" + fallbackKey + "' could not place"
                             + (fallbackRequired ? " a required terminal piece" : " a compatible piece")
-                            + " at " + connectorLocation(connector));
+                            + " at " + connectorLocation(connector),
+                    connector);
         }
         return AttachmentResult.success(AttachmentState.TERMINATED);
     }
@@ -817,6 +820,24 @@ public final class StructureAssembler {
             }
         }
         return null;
+    }
+
+    /** Where each connector of a placed piece sits and which way it faces, as this assembler attaches them. */
+    public List<PlacedConnector> connectorsOf(PlacedStructurePiece piece) {
+        List<IrisJigsawConnector> connectors = piece.getPiece().getConnectors();
+        if (connectors == null) {
+            return List.of();
+        }
+        List<PlacedConnector> placedConnectors = new ArrayList<>();
+        for (IrisJigsawConnector connector : connectors) {
+            if (connector == null || connector.getPosition() == null || connector.getDirection() == null) {
+                continue;
+            }
+            IrisPosition position = connectorPosition(piece, connector);
+            IrisDirection facing = piece.getRotation().rotate(connector.getDirection());
+            placedConnectors.add(new PlacedConnector(connector, new ConnectorSpot(position.getX(), position.getY(), position.getZ(), facing)));
+        }
+        return placedConnectors;
     }
 
     private IrisPosition connectorPosition(PlacedStructurePiece piece, IrisJigsawConnector connector) {
@@ -1380,7 +1401,7 @@ public final class StructureAssembler {
         FAILED
     }
 
-    private record AttachmentResult(AttachmentState state, String detail) {
+    private record AttachmentResult(AttachmentState state, String detail, ConnectorSpot failedAt) {
         private AttachmentResult {
             Objects.requireNonNull(state);
             detail = detail == null ? "" : detail;
@@ -1390,11 +1411,12 @@ public final class StructureAssembler {
             if (state == AttachmentState.NO_MATCH || state == AttachmentState.FAILED) {
                 throw new IllegalArgumentException("A successful attachment requires a resolved state");
             }
-            return new AttachmentResult(state, "");
+            return new AttachmentResult(state, "", null);
         }
 
-        private static AttachmentResult failed(String detail) {
-            return new AttachmentResult(AttachmentState.FAILED, detail);
+        private static AttachmentResult failed(String detail, OpenConnector connector) {
+            return new AttachmentResult(AttachmentState.FAILED, detail,
+                    new ConnectorSpot(connector.wx(), connector.wy(), connector.wz(), connector.facing()));
         }
     }
 

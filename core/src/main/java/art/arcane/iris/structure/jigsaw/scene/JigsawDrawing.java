@@ -24,6 +24,8 @@ import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.jigsaw.IrisJigsawConnector;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectRotation;
+import art.arcane.iris.structure.placement.ConnectorSpot;
+import art.arcane.iris.structure.placement.PlacedConnector;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.Vector3i;
@@ -71,8 +73,11 @@ final class JigsawDrawing {
         }
     }
 
-    /** A piece where an assembly placed it, as the world would get it: rotated, with its connectors' final blocks. */
-    static void drawPlaced(SceneCanvas canvas, PlacedStructurePiece placed, int part) {
+    /**
+     * A piece where an assembly placed it, as the world would get it: rotated, with each of {@code connectors}, where the
+     * assembler put them, turned into its final block.
+     */
+    static void drawPlaced(SceneCanvas canvas, PlacedStructurePiece placed, List<PlacedConnector> connectors, int part) {
         IrisObject object = placed.getObject();
         IrisObjectRotation rotation = placed.getRotation();
         object.getBlocks().forEach((position, state) -> {
@@ -80,12 +85,8 @@ final class JigsawDrawing {
             canvas.draw(placed.getX() + rotated.getBlockX(), placed.getY() + rotated.getBlockY(), placed.getZ() + rotated.getBlockZ(),
                     rotation.rotate(state, 0, 0, 0).key(), part);
         });
-        List<IrisJigsawConnector> connectors = placed.getPiece().getConnectors();
-        if (connectors == null) {
-            return;
-        }
-        for (IrisJigsawConnector connector : connectors) {
-            drawFinalState(canvas, placed, connector, part);
+        for (PlacedConnector connector : connectors) {
+            drawFinalState(canvas, placed.getRotation(), connector, part);
         }
     }
 
@@ -109,19 +110,12 @@ final class JigsawDrawing {
         return constant.substring(0, constant.indexOf('_')).toLowerCase(Locale.ROOT);
     }
 
-    private static void drawFinalState(SceneCanvas canvas, PlacedStructurePiece placed, IrisJigsawConnector connector, int part) {
-        if (connector == null || connector.getPosition() == null) {
-            return;
-        }
-        Vector3i center = placed.getObject().getCenter();
-        IrisPosition at = connector.getPosition();
-        IrisBlockVector rotated = placed.getRotation().rotate(new IrisBlockVector(
-                at.getX() - center.getBlockX(), at.getY() - center.getBlockY(), at.getZ() - center.getBlockZ()));
-        NativeBlockState finalState = B.getStateOrNull(connector.getFinalState(), false);
+    private static void drawFinalState(SceneCanvas canvas, IrisObjectRotation rotation, PlacedConnector placed, int part) {
+        NativeBlockState finalState = B.getStateOrNull(placed.connector().getFinalState(), false);
         if (finalState == null) {
             return;
         }
-        canvas.draw(placed.getX() + rotated.getBlockX(), placed.getY() + rotated.getBlockY(), placed.getZ() + rotated.getBlockZ(),
-                placed.getRotation().rotate(finalState, 0, 0, 0).key(), part);
+        ConnectorSpot spot = placed.spot();
+        canvas.draw(spot.x(), spot.y(), spot.z(), rotation.rotate(finalState, 0, 0, 0).key(), part);
     }
 }

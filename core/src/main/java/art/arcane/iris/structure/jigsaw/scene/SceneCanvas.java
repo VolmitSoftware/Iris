@@ -18,21 +18,37 @@
 package art.arcane.iris.structure.jigsaw.scene;
 
 import art.arcane.iris.studio.scene.SceneBlocks;
+import art.arcane.iris.studio.scene.SceneMark;
+import art.arcane.iris.studio.scene.ScenePart;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Blocks drawn one over another, as placing them into a world would: the last block drawn at a position is the one kept. */
 final class SceneCanvas {
     private final Map<Position, Block> blocks = new LinkedHashMap<>();
+    private final List<SceneMark> marks = new ArrayList<>();
+    private final Map<Integer, ScenePart> parts = new LinkedHashMap<>();
 
     void draw(int x, int y, int z, String state, int part) {
         blocks.put(new Position(x, y, z), new Block(state, part));
     }
 
+    void mark(SceneMark mark) {
+        marks.add(mark);
+    }
+
+    void describe(int part, ScenePart about) {
+        parts.put(part, about);
+    }
+
     SceneBlocks toScene() {
         SceneBlocks scene = new SceneBlocks();
         blocks.forEach((position, block) -> scene.add(position.x(), position.y(), position.z(), block.state(), block.part()));
+        marks.forEach(scene::mark);
+        parts.forEach(scene::describe);
         return scene;
     }
 

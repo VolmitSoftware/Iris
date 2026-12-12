@@ -23,6 +23,8 @@ const FILES: Record<string, unknown> = {
   'minecraft/blockstates/fence.json': {
     multipart: [{ apply: { model: 'block/stone' } }, { when: { north: 'true' }, apply: { model: 'block/stone' } }, { when: { OR: [{ east: 'true' }, { west: 'true|x' }] }, apply: { model: 'block/stone' } }]
   },
+  'minecraft/blockstates/glass.json': { variants: { '': { model: 'block/glass' } } },
+  'minecraft/models/block/glass.json': { parent: 'block/cube_all', textures: { all: { force_translucent: true, sprite: 'minecraft:block/glass' } } },
   'minecraft/blockstates/chest.json': { variants: { '': { model: 'block/chest' } } },
   'minecraft/models/block/chest.json': { textures: { particle: 'block/oak_planks' } }
 }
@@ -42,6 +44,12 @@ describe('block models', () => {
     expect(stone.particle).toBe('minecraft:block/stone')
     expect(stone.quads.map((quad) => quad.texture)).toEqual(Array(6).fill('minecraft:block/stone'))
     expect(stone.quads.find((quad) => quad.facing === 'up')!.corners.every(([, y]) => y === 1)).toBe(true)
+  })
+
+  it('takes the sprite of a texture written as an object, as glass is', async () => {
+    const glass = (await new BlockModels(assets).model('minecraft:glass'))!
+
+    expect(glass.quads.map((quad) => quad.texture)).toEqual(Array(6).fill('minecraft:block/glass'))
   })
 
   it('turns a variant: x first, then y, so a log lying along x shows its top to the east', async () => {

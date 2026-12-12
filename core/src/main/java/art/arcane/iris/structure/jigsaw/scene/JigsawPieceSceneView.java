@@ -32,6 +32,7 @@ import art.arcane.iris.studio.scene.GraphNode.NodeSettings;
 import art.arcane.iris.studio.scene.JsonPath;
 import art.arcane.iris.studio.scene.SceneBlocks;
 import art.arcane.iris.studio.scene.SceneEntry;
+import art.arcane.iris.studio.scene.ScenePart;
 import art.arcane.iris.studio.scene.SceneRequest;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -45,6 +46,7 @@ import java.util.Set;
 
 /** Each jigsaw piece as its object with its connectors, which are the piece's parts, edited as nodes. */
 public final class JigsawPieceSceneView implements EditableSceneView {
+    static final String ID = "jigsawPieces";
     private static final String CONNECTORS = "connectors";
     private static final String RULES = "rules";
     private static final String POSITION = "position";
@@ -63,7 +65,7 @@ public final class JigsawPieceSceneView implements EditableSceneView {
 
     @Override
     public String id() {
-        return "jigsawPieces";
+        return ID;
     }
 
     @Override
@@ -88,7 +90,26 @@ public final class JigsawPieceSceneView implements EditableSceneView {
         SceneCanvas canvas = new SceneCanvas();
         JigsawDrawing.drawObject(canvas, object, 0, 0, 0, SceneBlocks.NO_PART);
         JigsawDrawing.drawConnectors(canvas, object, piece.getConnectors(), 0, 0, 0, connector -> connector);
+        JigsawMarks.markObject(canvas, object, 0, 0, 0, SceneBlocks.NO_PART);
+        JigsawMarks.markConnectors(canvas, object, piece.getConnectors(), 0, 0, 0, connector -> connector);
+        describeConnectors(canvas, piece.getConnectors());
         return canvas.toScene();
+    }
+
+    // Pointing at a connector names it, and it opens the pool it draws from.
+    private static void describeConnectors(SceneCanvas canvas, List<IrisJigsawConnector> connectors) {
+        if (connectors == null) {
+            return;
+        }
+        for (int index = 0; index < connectors.size(); index++) {
+            IrisJigsawConnector connector = connectors.get(index);
+            if (connector == null) {
+                continue;
+            }
+            String title = titleOf(connector.getName(), connector.getTargetName());
+            String pool = connector.getPool() == null ? "" : connector.getPool().trim();
+            canvas.describe(index, pool.isEmpty() ? ScenePart.named(title) : ScenePart.opening(title, JigsawPoolSceneView.ID, pool));
+        }
     }
 
     @Override
@@ -143,8 +164,12 @@ public final class JigsawPieceSceneView implements EditableSceneView {
     }
 
     private static String connectorTitle(JsonObject connector) {
-        String name = JsonMembers.textAt(connector, NAME).orElse("");
-        String target = JsonMembers.textAt(connector, TARGET).orElse("");
+        return titleOf(JsonMembers.textAt(connector, NAME).orElse(""), JsonMembers.textAt(connector, TARGET).orElse(""));
+    }
+
+    private static String titleOf(String writtenName, String writtenTarget) {
+        String name = writtenName == null ? "" : writtenName;
+        String target = writtenTarget == null ? "" : writtenTarget;
         if (name.isBlank() && target.isBlank()) {
             return "Connector";
         }

@@ -8,7 +8,9 @@ const SCENE: BlockScene = {
   palette: ['minecraft:stone'],
   blocks: new Int32Array([-1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0]),
   min: [-1, 0, 0],
-  max: [2, 2, 1]
+  max: [2, 2, 1],
+  marks: [],
+  parts: {}
 }
 
 describe('BlockIndex', () => {

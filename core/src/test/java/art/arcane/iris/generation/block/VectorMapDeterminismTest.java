@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.block;
 
 import art.arcane.iris.generation.geometry.IrisBlockVector;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -87,6 +88,31 @@ public class VectorMapDeterminismTest {
         assertSame(first, cursor.key());
         assertEquals(1, cursor.key().getBlockX());
         assertEquals(List.of("0:0:0:first", "1:0:0:second"), walk(map));
+    }
+
+    @Test
+    public void orderedSnapshotsAreBudgetedAndRebuiltAfterRelease() {
+        VectorMap<String> map = new VectorMap<>();
+        for (int x = 0; x < 64; x++) {
+            map.put(new IrisBlockVector(63 - x, x & 3, -x), "v" + x);
+        }
+        List<String> expected = walk(map);
+        MemoryBudget.Participant participant = null;
+        for (MemoryBudget.Participant candidate : MemoryBudget.get().participants()) {
+            if (candidate.name().equals("Object traversal order")) {
+                participant = candidate;
+            }
+        }
+        assertTrue(participant != null);
+        assertTrue(participant.weightBytes() >= 64L * Integer.BYTES * 3L);
+
+        participant.limit(0L);
+
+        assertEquals(0L, participant.weightBytes());
+        assertEquals(expected, walk(map));
+        participant.limit(Long.MAX_VALUE);
+        assertEquals(expected, walk(map));
+        assertTrue(participant.weightBytes() > 0L);
     }
 
     private static <T> List<String> walk(VectorMap<T> map) {

@@ -40,6 +40,26 @@ final class IrisBiomeGenLinks {
         return link == null ? 0 : link.getMin();
     }
 
+    static int surfaceFloorOffset(IrisBiome biome) {
+        AtomicCache<Integer> cache = biome.getSurfaceFloorCache();
+        Integer cached = cache.getIfPresent();
+
+        if (cached != null) {
+            return cached;
+        }
+
+        return cache.aquire(() ->
+        {
+            int floor = 0;
+
+            for (IrisBiomeGeneratorLink link : linkIndex(biome).values()) {
+                floor += link.getMin();
+            }
+
+            return floor;
+        });
+    }
+
     static IrisBiomeGeneratorLink getGenLink(IrisBiome biome, String loadKey) {
         if (loadKey == null || loadKey.isBlank()) {
             return null;

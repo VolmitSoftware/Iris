@@ -61,8 +61,8 @@ public class IrisWorldsTest {
         configuredWorlds.put("world_iris_not_a_directory", "overworld");
         configuredWorlds.put("world_iris_missing", "overworld");
 
-        Map<String, String> selected = IrisWorlds.filterBukkitWorldsByStorage(selectedRoot, configuredWorlds);
-        Map<String, String> other = IrisWorlds.filterBukkitWorldsByStorage(otherRoot, configuredWorlds);
+        Map<String, String> selected = IrisWorlds.filterConfiguredWorldsByStorage(selectedRoot, configuredWorlds);
+        Map<String, String> other = IrisWorlds.filterConfiguredWorldsByStorage(otherRoot, configuredWorlds);
 
         assertEquals(Set.of("world", "world_iris_moon"), selected.keySet());
         assertEquals(Set.of("archive_iris_foreign"), other.keySet());
@@ -93,7 +93,7 @@ public class IrisWorldsTest {
 
         assertEquals(
                 Set.of("world_iris_present"),
-                IrisWorlds.filterBukkitWorldsByStorage(levelRoot, configuredWorlds).keySet());
+                IrisWorlds.filterConfiguredWorldsByStorage(levelRoot, configuredWorlds).keySet());
         assertTrue(MissingWorldStorageLog.hasWarned("world_iris_gone"));
         assertFalse("a vanilla slot that was never created is not an orphan",
                 MissingWorldStorageLog.hasWarned("world_nether"));
@@ -114,7 +114,7 @@ public class IrisWorldsTest {
                 worldContainer.resolve("world_iris_moon/dimensions/iris/moon")
         );
 
-        Map<String, String> selected = IrisWorlds.filterBukkitWorldsByStorage(
+        Map<String, String> selected = IrisWorlds.filterConfiguredWorldsByStorage(
                 levelRoot,
                 Map.of("world_iris_moon", "overworld")
         );

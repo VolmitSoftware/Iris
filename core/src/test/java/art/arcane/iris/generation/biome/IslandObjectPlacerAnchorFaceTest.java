@@ -20,7 +20,7 @@ public class IslandObjectPlacerAnchorFaceTest {
         MantleWriter writer = mock(MantleWriter.class);
         when(writer.isSurfaceSolid(0, 109, 0)).thenReturn(false);
         when(writer.isCarved(0, 109, 0)).thenReturn(true);
-        IslandObjectPlacer placer = IslandObjectPlacer.top(writer, (x, z) -> sample, null, 109);
+        IslandObjectPlacer placer = IslandObjectPlacer.top(writer, (x, z) -> sample, null, null, 109);
 
         assertTrue(placer.isSurfaceSolid(0, 109, 0));
         assertFalse(placer.isCarved(0, 109, 0));
@@ -41,7 +41,7 @@ public class IslandObjectPlacerAnchorFaceTest {
         FloatingIslandSample[] samples = new FloatingIslandSample[256];
         samples[0] = sampleWithBottomAt(100, 0);
 
-        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, 100);
+        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, null, 100);
 
         int result = placer.getHighest(0, 0, null);
         assertEquals(100, result);
@@ -52,7 +52,7 @@ public class IslandObjectPlacerAnchorFaceTest {
         FloatingIslandSample[] samples = new FloatingIslandSample[256];
         samples[0] = sampleWithBottomAt(100, 0);
 
-        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, 100);
+        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, null, 100);
 
         int result = placer.getHighest(15, 15, null);
         assertEquals(100, result);
@@ -63,7 +63,7 @@ public class IslandObjectPlacerAnchorFaceTest {
         FloatingIslandSample[] samples = new FloatingIslandSample[256];
         samples[0] = sampleWithBottomAt(100, 0);
 
-        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, 100);
+        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, null, 100);
 
         assertEquals(false, placer.canWriteObjectBlock(0, 101, 0));
         placer.set(0, 101, 0, null);
@@ -74,7 +74,7 @@ public class IslandObjectPlacerAnchorFaceTest {
         FloatingIslandSample[] samples = new FloatingIslandSample[256];
         samples[0] = sampleWithBottomAt(100, 0);
 
-        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, 100);
+        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, null, 100);
 
         assertEquals(true, placer.canWriteObjectBlock(0, 99, 0));
     }
@@ -84,7 +84,7 @@ public class IslandObjectPlacerAnchorFaceTest {
         FloatingIslandSample[] samples = new FloatingIslandSample[256];
         samples[0] = sampleWithBottomAt(100, 0);
 
-        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, 100);
+        IslandObjectPlacer placer = IslandObjectPlacer.bottom(null, sampleProvider(samples), null, null, 100);
 
         assertEquals(false, placer.canWriteObjectBlock(0, 100, 0));
         assertEquals(false, placer.canWriteObjectBlock(0, 101, 0));
@@ -95,7 +95,7 @@ public class IslandObjectPlacerAnchorFaceTest {
         FloatingIslandSample[] samples = new FloatingIslandSample[256];
         samples[0] = sampleWithBottomAt(100, 0);
 
-        IslandObjectPlacer placer = IslandObjectPlacer.top(null, sampleProvider(samples), null, 105);
+        IslandObjectPlacer placer = IslandObjectPlacer.top(null, sampleProvider(samples), null, null, 105);
 
         assertEquals(false, placer.canWriteObjectBlock(1, 104, 0));
         placer.set(1, 104, 0, null);
@@ -105,7 +105,7 @@ public class IslandObjectPlacerAnchorFaceTest {
     public void topFace_allowsSupportedNeighborChunkWrite() {
         FloatingIslandSample sample = sampleWithBottomAt(100, 0);
         IslandObjectPlacer placer = IslandObjectPlacer.top(null,
-                (x, z) -> z == 0 && (x == 15 || x == 16) ? sample : null, null, 109);
+                (x, z) -> z == 0 && (x == 15 || x == 16) ? sample : null, null, null, 109);
 
         assertEquals(true, placer.canWriteObjectBlock(16, 110, 0));
     }
@@ -114,7 +114,7 @@ public class IslandObjectPlacerAnchorFaceTest {
     public void topFace_rejectsUnsupportedWorldColumnBeyondOverhang() {
         FloatingIslandSample sample = sampleWithBottomAt(100, 0);
         IslandObjectPlacer placer = IslandObjectPlacer.top(null,
-                (x, z) -> x == 15 && z == 0 ? sample : null, null, 109);
+                (x, z) -> x == 15 && z == 0 ? sample : null, null, null, 109);
 
         assertEquals(false, placer.canWriteObjectBlock(18, 110, 0));
     }

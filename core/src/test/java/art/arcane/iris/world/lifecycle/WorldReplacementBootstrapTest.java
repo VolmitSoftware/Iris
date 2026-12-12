@@ -198,9 +198,9 @@ public class WorldReplacementBootstrapTest {
         Transaction transaction = stagedTransaction(Phase.PUBLISHED, true, "original");
         configureReplacement(transaction);
         WorldReplacementFilesystem.publish(paths(transaction), true, transaction.packFingerprint());
-        WorldGeneratorSnapshot replacement = WorldReplacementBootstrap.replacementSnapshot(transaction);
+        WorldGeneratorSnapshot replacement = WorldReplacementBootstrap.replacementSnapshot(worldGenerators(), transaction);
         BukkitWorldConfiguration.replaceIfMatching(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 transaction.worldName(),
                 replacement,
                 "other",
@@ -253,7 +253,7 @@ public class WorldReplacementBootstrapTest {
         WorldReplacementBootstrap.ReconcileResult result = WorldReplacementBootstrap.reconcile(
                 dataDirectory,
                 otherLevelRoot,
-                bukkitConfiguration,
+                worldGenerators(),
                 ignored -> {
                 }
         );
@@ -299,7 +299,7 @@ public class WorldReplacementBootstrapTest {
         WorldSlotKey endKey = WorldSlotKey.minecraft("the_end");
         ExactWorldSlotPathPolicy.Target endTarget = ExactWorldSlotPathPolicy.resolve(levelRoot, endKey);
         WorldGeneratorSnapshot endOriginal = BukkitWorldConfiguration.snapshot(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 "world_the_end"
         );
         UUID endId = UUID.randomUUID();
@@ -345,7 +345,7 @@ public class WorldReplacementBootstrapTest {
         WorldSlotKey overworldKey = WorldSlotKey.minecraft("overworld");
         ExactWorldSlotPathPolicy.Target overworldTarget = ExactWorldSlotPathPolicy.resolve(levelRoot, overworldKey);
         WorldGeneratorSnapshot overworldOriginal = BukkitWorldConfiguration.snapshot(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 "world"
         );
         UUID overworldId = UUID.randomUUID();
@@ -400,11 +400,11 @@ public class WorldReplacementBootstrapTest {
         assertEquals("nether-original", Files.readString(backup(nether).resolve("original.txt")));
 
         WorldGeneratorSnapshot overworldConfiguration = BukkitWorldConfiguration.snapshot(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 "world"
         );
         WorldGeneratorSnapshot netherConfiguration = BukkitWorldConfiguration.snapshot(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 "world_nether"
         );
         assertEquals("Iris:overworld", overworldConfiguration.generator());
@@ -465,7 +465,7 @@ public class WorldReplacementBootstrapTest {
         WorldReplacementBootstrap.ReconcileResult result = WorldReplacementBootstrap.reconcile(
                 dataDirectory,
                 otherLevelRoot,
-                bukkitConfiguration,
+                worldGenerators(),
                 ignored -> {
                 }
         );
@@ -483,7 +483,7 @@ public class WorldReplacementBootstrapTest {
         return WorldReplacementBootstrap.reconcile(
                 dataDirectory,
                 levelRoot,
-                bukkitConfiguration,
+                worldGenerators(),
                 ignored -> {
                 }
         );
@@ -492,7 +492,7 @@ public class WorldReplacementBootstrapTest {
     private Transaction stagedTransaction(Phase phase, boolean originalPresent, String originalContent)
             throws Exception {
         WorldGeneratorSnapshot original = BukkitWorldConfiguration.snapshot(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 "world_nether"
         );
         return transaction(UUID.randomUUID(), original, phase, originalPresent, originalContent);
@@ -529,7 +529,7 @@ public class WorldReplacementBootstrapTest {
 
     private void configureReplacement(Transaction transaction) throws Exception {
         BukkitWorldConfiguration.GeneratorReplacement result = BukkitWorldConfiguration.replaceIfMatching(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 transaction.worldName(),
                 transaction.originalConfiguration(),
                 transaction.dimension(),
@@ -540,7 +540,7 @@ public class WorldReplacementBootstrapTest {
 
     private void configureExistingReplacement() throws Exception {
         BukkitWorldConfiguration.register(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 "world_nether",
                 "underworld",
                 SEED
@@ -549,9 +549,9 @@ public class WorldReplacementBootstrapTest {
 
     private void restoreOriginalConfiguration(Transaction transaction) throws Exception {
         assertTrue(BukkitWorldConfiguration.restoreIfMatching(
-                bukkitConfiguration.toFile(),
+                worldGenerators(),
                 transaction.worldName(),
-                WorldReplacementBootstrap.replacementSnapshot(transaction),
+                WorldReplacementBootstrap.replacementSnapshot(worldGenerators(), transaction),
                 transaction.originalConfiguration()
         ));
     }
@@ -644,5 +644,9 @@ public class WorldReplacementBootstrapTest {
                 GenerationEpochContractFactory.CURRENT_DIMENSION_TYPE_FINGERPRINT_SCHEMA,
                 "c".repeat(64)
         );
+    }
+
+    private WorldGeneratorStore worldGenerators() {
+        return WorldGeneratorStore.bukkitYml(bukkitConfiguration);
     }
 }

@@ -10,13 +10,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
 
 public class MultiBurst extends MultiBurstSupport {
     private static final long TIMEOUT = Long.getLong("iris.burst.timeout", 15000);
-    public static final MultiBurst burst = new MultiBurst();
+    public static final MultiBurst burst = new GenerationBurst("Iris", MultiBurstSupport::performanceProcessors);
     public static final MultiBurst ioBurst = new MultiBurst("Iris IO", () -> IrisSettings.get().getConcurrency().getIoParallelism());
     /**
      * Long-running hydrology tile planning. Kept off {@link #burst} so a handful of twenty-second
@@ -24,10 +26,6 @@ public class MultiBurst extends MultiBurstSupport {
      */
     public static final MultiBurst hydrology = new HydrologyBurst();
     private final AtomicInteger parallelismBaseline = new AtomicInteger();
-
-    public MultiBurst() {
-        this("Iris", Thread.MIN_PRIORITY, MultiBurstSupport::performanceProcessors);
-    }
 
     public MultiBurst(String name) {
         this(name, Thread.MIN_PRIORITY, () -> IrisSettings.get().getConcurrency().getParallelism());
@@ -117,6 +115,52 @@ public class MultiBurst extends MultiBurstSupport {
         return completion;
     }
 
+    /**
+     * Queues {@code work} on this pool. {@link Claim#join()} runs it on the waiting thread when no worker has started
+     * it yet, so a waiter never needs a free worker, which a pool that cannot grow past its parallelism may not have.
+     */
+    public Claim claim(Runnable work) {
+        Claim claim = new Claim(work);
+        try {
+            service().execute(claim::run);
+        } catch (RejectedExecutionException rejected) {
+            claim.run();
+        }
+        return claim;
+    }
+
+    public static final class Claim {
+        private final Runnable work;
+        private final AtomicBoolean claimed = new AtomicBoolean();
+        private final CompletableFuture<Void> done = new CompletableFuture<>();
+
+        private Claim(Runnable work) {
+            this.work = work;
+        }
+
+        private void run() {
+            if (!claimed.compareAndSet(false, true)) {
+                return;
+            }
+            try {
+                work.run();
+                done.complete(null);
+            } catch (Throwable failure) {
+                done.completeExceptionally(failure);
+            }
+        }
+
+        /**
+         * Runs the work here unless a worker already started it, then waits for it.
+         *
+         * @throws java.util.concurrent.CompletionException wrapping the work's failure
+         */
+        public void join() {
+            run();
+            done.join();
+        }
+    }
+
     @Override
     public BurstExecutor burst(int estimate) {
         return new BurstExecutor(this::service, estimate);
@@ -136,6 +180,28 @@ public class MultiBurst extends MultiBurstSupport {
 
     public static void close(ExecutorService service) {
         MultiBurstSupport.close(service, M::ms, IrisLogging::info, IrisLogging::warn, IrisLogging::reportError, TIMEOUT);
+    }
+
+    /**
+     * The chunk generation pool. It never grows past its parallelism: a worker that blocks waits in place instead of
+     * the pool spawning a compensating worker. Compensation workers only retire once the whole pool goes idle, so
+     * during a pregeneration they piled up and each one kept its own generation scratch alive. Raising or restoring
+     * the parallelism moves the ceiling with it, since the pool allows no spares above whatever parallelism it has.
+     */
+    static final class GenerationBurst extends MultiBurst {
+        GenerationBurst(String name, IntSupplier parallelism) {
+            super(name, Thread.MIN_PRIORITY, parallelism);
+        }
+
+        @Override
+        protected ForkJoinPool createPool(
+                int parallelism,
+                ForkJoinPool.ForkJoinWorkerThreadFactory factory,
+                Thread.UncaughtExceptionHandler handler
+        ) {
+            return new ForkJoinPool(parallelism, factory, handler, true,
+                    0, parallelism, 1, pool -> true, 60L, TimeUnit.SECONDS);
+        }
     }
 
     static final class HydrologyBurst extends MultiBurst {

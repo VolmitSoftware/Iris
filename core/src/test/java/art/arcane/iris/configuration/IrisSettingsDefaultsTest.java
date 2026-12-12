@@ -23,13 +23,15 @@ public class IrisSettingsDefaultsTest {
     }
 
     @Test
-    public void regionBudgetLeavesHeapForHydrologyAndServerChunks() {
-        IrisSettings.IrisSettingsPregen settings = new IrisSettings.IrisSettingsPregen();
-        assertEquals(21, settings.effectiveResidentTectonicPlates(384, 4L << 30));
-        assertEquals(42, settings.effectiveResidentTectonicPlates(384, 8L << 30));
-        assertEquals(16, settings.effectiveResidentTectonicPlates(768, 4L << 30));
-        settings.setMaxResidentTectonicPlates(16);
-        assertEquals(16, settings.effectiveResidentTectonicPlates(384, 16L << 30));
+    public void heapOccupancyTargetDefaultsToTheJvmAndIgnoresOutOfRangeValues() {
+        IrisSettings.IrisSettingsPerformance settings = new IrisSettings.IrisSettingsPerformance();
+        assertEquals(0, settings.getHeapOccupancyTargetPercent());
+        settings.heapOccupancyTargetPercent = 60;
+        assertEquals(60, settings.getHeapOccupancyTargetPercent());
+        settings.heapOccupancyTargetPercent = 101;
+        assertEquals(0, settings.getHeapOccupancyTargetPercent());
+        settings.heapOccupancyTargetPercent = -5;
+        assertEquals(0, settings.getHeapOccupancyTargetPercent());
     }
 
     @Test
@@ -72,16 +74,23 @@ public class IrisSettingsDefaultsTest {
     }
 
     @Test
-    public void studioBlendingDefaultsOnAndAcceptsDisabledHotload() {
+    public void studioPackVersionsAreOptInAndAcceptEnabledHotload() {
         IrisSettings defaults = new IrisSettings();
-        assertTrue(defaults.getStudio().isBlendChanges());
-        assertTrue(new Gson().fromJson("{\"studio\":{}}", IrisSettings.class).getStudio().isBlendChanges());
-        assertTrue(new Gson().toJson(defaults).contains("\"blendChanges\":true"));
+        assertFalse(defaults.getStudio().isKeepPackVersions());
+        assertFalse(new Gson().fromJson("{\"studio\":{}}", IrisSettings.class).getStudio().isKeepPackVersions());
+        assertTrue(new Gson().toJson(defaults).contains("\"keepPackVersions\":false"));
 
-        IrisSettings changed = IrisSettings.parseHotloadSnapshot("{\"studio\":{\"blendChanges\":false}}");
+        IrisSettings changed = IrisSettings.parseHotloadSnapshot("{\"studio\":{\"keepPackVersions\":true}}");
 
-        assertFalse(changed.getStudio().isBlendChanges());
+        assertTrue(changed.getStudio().isKeepPackVersions());
         assertEquals(256, changed.getGenerator().getGenerationTransitionWidthBlocks());
+    }
+
+    @Test
+    public void settingsSavedBeforePackVersionsBecameOptInStaySinglePack() {
+        IrisSettings saved = IrisSettings.parseHotloadSnapshot("{\"studio\":{\"blendChanges\":true}}");
+
+        assertFalse(saved.getStudio().isKeepPackVersions());
     }
 
     @Test

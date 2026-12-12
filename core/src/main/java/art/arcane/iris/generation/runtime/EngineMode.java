@@ -27,7 +27,6 @@ import art.arcane.iris.generation.mantle.ObjectContinuationPersistence;
 import art.arcane.iris.generation.stage.IrisDimensionStackActuator;
 import art.arcane.iris.generation.stage.IrisTransitionGeometryActuator;
 import art.arcane.iris.world.history.FloatingBiomeOverlay;
-import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -54,6 +53,11 @@ public interface EngineMode extends Staged {
         }
         getTransitionStage().generate(x, z, blocks, biomes, multicore, context);
     }
+
+    /**
+     * Paints one natural terrain column into a 1 x height x 1 hunk, from its top down to {@code floorY}.
+     */
+    void paintTerrainColumn(int x, int z, int floorY, Hunk<NativeBlockState> column);
 
     void close();
 
@@ -118,7 +122,7 @@ public interface EngineMode extends Staged {
 
     /**
      * Runs {@code parallel} on the burst pool while {@code inline} runs on the calling thread, then
-     * waits for all of them. Matter generation is the inline stage: on the calling thread its
+     * waits for all of them, running the parallel stages here if no worker has picked them up. Matter generation is the inline stage: on the calling thread its
      * mantle window fans out across the pool, and biome and terrain overlap with it instead of
      * following it. Without multicore every stage simply runs here, parallel stages first.
      */
@@ -130,17 +134,23 @@ public interface EngineMode extends Staged {
                 inline.generate(x, z, blocks, biomes, false, ctx);
                 return;
             }
+            if (burst().ownsCurrentThread()) {
+                // A pool worker that queued the parallel stages and then waited on them could wait on work no free
+                // worker is left to run, since the pool does not grow past its parallelism.
+                fanOut.generate(x, z, blocks, biomes, true, ctx);
+                inline.generate(x, z, blocks, biomes, true, ctx);
+                return;
+            }
             IrisEngine generationEngine = getEngine() instanceof IrisEngine irisEngine ? irisEngine : null;
             IrisEngine.GenerationRuntimeBinding generationRuntime = generationEngine == null
                     ? null
                     : generationEngine.captureGenerationRuntimeBinding();
-            java.util.concurrent.CompletableFuture<Void> background = burst().completeValueAsync(() -> {
+            MultiBurst.Claim background = burst().claim(() -> {
                 try (IrisEngine.GenerationRuntimeScope runtimeScope = generationEngine == null
                         ? null
                         : generationEngine.openGenerationRuntimeScope(generationRuntime)) {
                     fanOut.generate(x, z, blocks, biomes, true, ctx);
                 }
-                return null;
             });
             Throwable inlineFailure = null;
             try {
@@ -235,17 +245,9 @@ public interface EngineMode extends Staged {
         if (!(getEngine() instanceof IrisEngine irisEngine)) {
             return List.of();
         }
-        GenerationHistoryRuntimeRouter router = irisEngine.getGenerationHistoryRuntimeRouter().orElse(null);
-        if (router == null) {
-            return List.of();
-        }
-        List<GenerationHistoryRuntimeRouter.ObjectContinuation> fragments = router.objectContinuations(
-                getComplex().getTransitionGenerationPlan(), x >> 4, z >> 4);
-        if (fragments.isEmpty()) {
-            return List.of();
-        }
         try {
-            List<Matter> continuations = router.decodeObjectContinuations(fragments);
+            List<Matter> continuations = irisEngine.getGenerationSource().transitions().objectContinuations(
+                    getComplex().getTransitionGenerationPlan(), x >> 4, z >> 4);
             for (Matter continuation : continuations) {
                 if (continuation.getHeight() != getEngine().getHeight()) {
                     throw new IOException("Object continuation height does not match the world");
@@ -264,8 +266,8 @@ public interface EngineMode extends Staged {
         if (!(getEngine() instanceof IrisEngine irisEngine)) {
             return;
         }
-        GenerationHistoryRuntimeRouter router = irisEngine.getGenerationHistoryRuntimeRouter().orElse(null);
-        if (router == null) {
+        GenerationSource source = irisEngine.getGenerationSource();
+        if (!source.keepsPackVersions()) {
             return;
         }
         FloatingBiomeOverlay floating = context.getFloatingBiomes();
@@ -283,8 +285,7 @@ public interface EngineMode extends Staged {
         try {
             SavedTerrainChunk terrain = IrisTransitionGeometryActuator.capture(
                     x, z, blocks, biomes, getEngine().getMinHeight(), context, true);
-            router.recordNaturalTerrain(terrain);
-            router.recordFloatingBiomes(x >> 4, z >> 4, floating);
+            source.transitions().recordNaturalTerrain(terrain, floating);
         } catch (IOException failure) {
             throw new IllegalStateException("Unable to capture natural terrain at " + (x >> 4) + "," + (z >> 4), failure);
         }

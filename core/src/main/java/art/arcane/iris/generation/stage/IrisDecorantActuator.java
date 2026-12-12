@@ -208,7 +208,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                                 output, biome, height, getEngine().getHeight());
                     }
 
-                    if (surfaceInChunk) {
+                    if (surfaceInChunk && !getComplex().belowSurfaceFloor(realX, realZ)) {
                         getSurfaceDecorator().decorate(i, j, realX, realZ, output, biome, height, getEngine().getHeight() - height);
                     }
 

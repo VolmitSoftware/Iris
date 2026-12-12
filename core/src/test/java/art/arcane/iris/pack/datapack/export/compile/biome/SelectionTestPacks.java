@@ -97,6 +97,26 @@ final class SelectionTestPacks {
         return pack;
     }
 
+    static File wetlands(File pack, double landChance) throws IOException {
+        dimension(pack, """
+                "regions": ["marsh"],
+                "continentZoom": 0.05,
+                "landChance": %s
+                """.formatted(landChance));
+        CompatTestPlatform.write(pack, "regions/marsh.json", """
+                {"landBiomeZoom": 0.05, "landBiomes": ["swamp", "plains", "bog"], "seaBiomes": ["ocean"], "shoreBiomes": ["beach"],
+                 "shoreHeightMin": 3, "shoreHeightMax": 3}
+                """);
+        biomes(pack, Map.of(
+                "swamp", "\"derivative\": \"minecraft:swamp\", \"generators\": [{\"generator\": \"base\", \"min\": -3, \"max\": 2}]",
+                "plains", "\"derivative\": \"minecraft:plains\", \"generators\": [{\"generator\": \"base\", \"min\": 0, \"max\": 12}]",
+                "bog", "\"derivative\": \"minecraft:mangrove_swamp\", \"generators\": [{\"generator\": \"base\", \"min\": -2, \"max\": 4},"
+                        + " {\"generator\": \"detail\", \"min\": 1, \"max\": 2}]",
+                "ocean", "\"derivative\": \"minecraft:ocean\"",
+                "beach", "\"derivative\": \"minecraft:beach\""));
+        return pack;
+    }
+
     private static void dimension(File pack, String body) throws IOException {
         CompatTestPlatform.write(pack, "dimensions/" + ExportTestPacks.DIMENSION + ".json", "{" + STYLES + "," + body + "}");
     }

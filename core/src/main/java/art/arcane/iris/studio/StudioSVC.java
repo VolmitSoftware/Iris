@@ -19,6 +19,7 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.platform.bootstrap.ServerProperties;
+import art.arcane.iris.pack.PackCommandSyntax;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.studio.jigsaw.JigsawStudioService;
@@ -815,7 +816,7 @@ public class StudioSVC implements IrisService {
             sender.sendReport(ChatReport.of(ChatReport.Tone.ERROR, title).item(startupDenial.get()).build());
             return failure;
         }
-        String validateCommand = "/iris pack validate " + packName;
+        String validateCommand = PackCommandSyntax.KEYED.validate(packName);
         sender.sendReport(ChatReport.of(ChatReport.Tone.ERROR, title)
                 .items(failure.getReasons())
                 .hint(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_FIX_PACK_RUN_IRIS_PACK_VALIDATE_REVALIDATE,

@@ -16,25 +16,26 @@ public final class PackBootReporter {
     private PackBootReporter() {
     }
 
-    public static void logBroken(PackValidationResult result, String minecraftVersion) {
+    public static void logBroken(PackValidationResult result, String minecraftVersion, PackCommandSyntax commands) {
         String pack = result.getPackName();
         logReport(ChatReport.Tone.ERROR,
                 "Pack '" + pack + "' failed validation. Worlds and Studio won't load it.",
-                result, minecraftVersion, result.getBlockingErrors());
+                result, minecraftVersion, result.getBlockingErrors(), commands);
     }
 
-    public static void logValidated(PackValidationResult result, String minecraftVersion, boolean announceClean) {
+    public static void logValidated(PackValidationResult result, String minecraftVersion, boolean announceClean,
+                                    PackCommandSyntax commands) {
         String pack = result.getPackName();
         int warnings = result.getWarnings().size();
         if (warnings > 0) {
             logReport(ChatReport.Tone.WARNING,
                     "Pack '" + pack + "' has " + warnings + (warnings == 1 ? " warning" : " warnings"),
-                    result, minecraftVersion, result.getWarnings());
+                    result, minecraftVersion, result.getWarnings(), commands);
             return;
         }
         if (!result.getCompatFindings().isEmpty()) {
             logReport(ChatReport.Tone.WARNING, "Pack '" + pack + "' uses content this version doesn't have",
-                    result, minecraftVersion, List.of());
+                    result, minecraftVersion, List.of(), commands);
             return;
         }
         if (announceClean) {
@@ -43,7 +44,7 @@ public final class PackBootReporter {
     }
 
     private static void logReport(ChatReport.Tone tone, String title, PackValidationResult result,
-                                  String minecraftVersion, List<String> reasons) {
+                                  String minecraftVersion, List<String> reasons, PackCommandSyntax commands) {
         String pack = result.getPackName();
         List<String> items = new ArrayList<>(reasons.size() + 1);
         reasons.forEach(reason -> items.add(firstSentence(reason)));
@@ -54,10 +55,10 @@ public final class PackBootReporter {
         }
         ChatReport.Builder report = ChatReport.of(tone, title).items(items).limit(BOOT_ITEM_LIMIT);
         if (!reasons.isEmpty()) {
-            report.nextStep("See every issue", "/iris pack validate " + pack);
+            report.nextStep("See every issue", commands.validate(pack));
         }
         if (hasCompatFindings) {
-            report.nextStep("See the missing content", "/iris pack compat " + pack);
+            report.nextStep("See the missing content", commands.compat(pack));
         }
         report.build().log();
     }

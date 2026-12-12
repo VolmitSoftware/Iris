@@ -22,6 +22,7 @@ import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackBootReporter;
+import art.arcane.iris.pack.PackCommandSyntax;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.PackValidationRegistry;
@@ -143,9 +144,9 @@ public final class ModdedStartup {
                 PackValidationResult result = validatePack(packDir);
                 String minecraftVersion = IrisPlatforms.isBound() ? IrisPlatforms.get().minecraftVersion() : null;
                 if (result.isLoadable()) {
-                    PackBootReporter.logValidated(result, minecraftVersion, true);
+                    PackBootReporter.logValidated(result, minecraftVersion, true, PackCommandSyntax.POSITIONAL);
                 } else {
-                    PackBootReporter.logBroken(result, minecraftVersion);
+                    PackBootReporter.logBroken(result, minecraftVersion, PackCommandSyntax.POSITIONAL);
                 }
             } catch (Throwable e) {
                 ModdedIrisLog.error("Iris pack validation failed for '{}'", packDir.getName(), e);

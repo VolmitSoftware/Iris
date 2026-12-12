@@ -19,6 +19,7 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.command.specialhandlers.PackFolderHandler;
+import art.arcane.iris.pack.PackCommandSyntax;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.Iris;
@@ -468,7 +469,7 @@ public class CommandPack implements DirectorExecutor {
     static ChatReport validationReport(PackValidationResult result) {
         String packName = String.valueOf(result.getPackName());
         if (!result.isLoadable()) {
-            String revalidate = "/iris pack validate " + packName;
+            String revalidate = PackCommandSyntax.KEYED.validate(packName);
             return ChatReport.of(ChatReport.Tone.ERROR, IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_PACK_IS_BROKEN,
                             MessageArgument.untrusted("packName", packName)))
                     .items(result.getBlockingErrors())

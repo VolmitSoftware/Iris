@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.hydrology.water;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+
 import java.util.Arrays;
 import java.util.Objects;
 
@@ -37,6 +39,12 @@ public record Reach(
                 throw new IllegalArgumentException("Reach " + id + " has invalid straight falls " + Arrays.toString(straightFalls));
             }
         }
+    }
+
+    public long retainedBytes() {
+        return HeapBytes.object(HeapBytes.references(8L) + 2L * Long.BYTES + Float.BYTES)
+                + HeapBytes.of(xs) + HeapBytes.of(zs) + HeapBytes.of(grade) + HeapBytes.of(halfWidth)
+                + HeapBytes.of(depth) + HeapBytes.of(style) + HeapBytes.of(straightFalls);
     }
 
     public Reach withStraightFalls(int[] falls) {

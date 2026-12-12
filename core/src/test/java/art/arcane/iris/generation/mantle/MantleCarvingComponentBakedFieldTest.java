@@ -127,7 +127,8 @@ public class MantleCarvingComponentBakedFieldTest {
         ProceduralStream<IrisBiome> caves = objects(this::cave);
         ProceduralStream<NativeBlockState> fluids = objects(this::fluidAt);
         if (baked) {
-            ChunkBakeCache cache = new ChunkBakeCache(new FunctionSource(), 256);
+            ChunkBakeCache cache = new ChunkBakeCache(new FunctionSource());
+            cache.participant().limit(1L << 24);
             when(complex.getNaturalHeightStream()).thenReturn(new BakedDoubleStream(cache, BakePlane.NATURAL_HEIGHT, heights));
             when(complex.getRegionStream()).thenReturn(new BakedStream<>(cache, BakePlane.REGION, regions));
             when(complex.getNaturalTrueBiomeStream()).thenReturn(new BakedStream<>(cache, BakePlane.NATURAL_TRUE_BIOME, surfaces));

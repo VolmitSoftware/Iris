@@ -228,6 +228,11 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
     }
 
     @Override
+    public NativeBlockState getTerrain(int x, int y, int z) {
+        return writer.getTerrain(x, y, z);
+    }
+
+    @Override
     public NativeBlockState get(int x, int y, int z) {
         OverlayCell cell = overlayCell(x, y, z);
         Object value = cell == null ? null : cell.block;

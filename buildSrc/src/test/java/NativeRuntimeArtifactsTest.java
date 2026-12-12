@@ -4,13 +4,11 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
-import org.tukaani.xz.LZMA2Options;
-import org.tukaani.xz.XZOutputStream;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -22,6 +20,7 @@ import java.util.TreeMap;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
@@ -89,15 +88,35 @@ public class NativeRuntimeArtifactsTest {
     public void verifiesTheEmbeddedProviderBytesInsideThePackedRuntime() throws Exception {
         Map<String, File> natives = natives();
         Map<String, byte[]> runtime = runtime(natives, natives);
-        NativeRuntimeArtifacts.verifyPacked(packed(runtime), MODULES, natives);
-        NativeRuntimeArtifacts.verifyPacked(jar("ordinary.jar", runtime), MODULES, natives);
+        byte[] manifest = runtime.get(NativeRuntimeArtifacts.MANIFEST);
+        NativeRuntimeArtifacts.verifyPacked(runtime, manifest, MODULES, natives);
+        NativeRuntimeArtifacts.verifyPacked(runtime, null, MODULES, natives);
         Map<String, File> rebuilt = new TreeMap<>(natives);
         rebuilt.put("native-v26_2_R1", provider("rebuilt.jar", "art/arcane/volmlib/util/collection/KMap"));
-        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(packed(runtime(natives, rebuilt)),
-                MODULES, natives));
+        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(runtime(natives, rebuilt),
+                manifest, MODULES, natives));
         Map<String, byte[]> missing = new TreeMap<>(runtime);
         missing.remove(NativeRuntimeArtifacts.RESOURCES + "native-v26_2_R1.jar");
-        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(packed(missing), MODULES, natives));
+        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(missing, manifest, MODULES, natives));
+    }
+
+    @Test
+    public void rejectsAnOuterManifestThatDiffersFromTheRuntimeOne() throws Exception {
+        Map<String, File> natives = natives();
+        Map<String, byte[]> runtime = runtime(natives, natives);
+        byte[] outer = (new String(runtime.get(NativeRuntimeArtifacts.MANIFEST), StandardCharsets.UTF_8) + "extra=1\n")
+                .getBytes(StandardCharsets.UTF_8);
+        assertThrows(GradleException.class, () -> NativeRuntimeArtifacts.verifyPacked(runtime, outer, MODULES, natives));
+    }
+
+    @Test
+    public void readsEveryFileEntryOfAnOrdinaryJar() throws Exception {
+        Map<String, byte[]> runtime = runtime(natives(), natives());
+        Map<String, byte[]> read = NativeRuntimeArtifacts.entries(jar("ordinary.jar", runtime));
+        assertEquals(runtime.keySet(), read.keySet());
+        for (Map.Entry<String, byte[]> entry : runtime.entrySet()) {
+            assertArrayEquals(entry.getValue(), read.get(entry.getKey()));
+        }
     }
 
     private Map<String, File> natives() throws IOException {
@@ -135,17 +154,6 @@ public class NativeRuntimeArtifactsTest {
                     Files.readAllBytes(provider.getValue().toPath()));
         }
         return contents;
-    }
-
-    private File packed(Map<String, byte[]> runtime) throws IOException {
-        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
-        try (XZOutputStream xz = new XZOutputStream(compressed, new LZMA2Options(1))) {
-            xz.write(Files.readAllBytes(jar("payload.jar", runtime).toPath()));
-        }
-        Map<String, byte[]> outer = new TreeMap<>();
-        outer.put(NativeRuntimeArtifacts.MANIFEST, runtime.get(NativeRuntimeArtifacts.MANIFEST));
-        outer.put("META-INF/volmit/runtime.jar.xz", compressed.toByteArray());
-        return jar("packed.jar", outer);
     }
 
     private File jar(String name, Map<String, byte[]> contents) throws IOException {

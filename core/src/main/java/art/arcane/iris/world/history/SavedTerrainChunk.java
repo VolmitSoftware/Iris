@@ -172,21 +172,22 @@ public final class SavedTerrainChunk {
             case "empty" -> 0;
             case "structure_starts" -> 1;
             case "structure_references" -> 2;
-            case "biomes" -> 3;
-            case "noise" -> 4;
-            case "surface" -> 5;
-            case "carvers", "terrain" -> 6;
-            case "features" -> 7;
-            case "initialize_light" -> 8;
-            case "light" -> 9;
-            case "spawn" -> 10;
-            case "full" -> 11;
+            case "noise_biomes" -> 3;
+            case "biomes" -> 4;
+            case "noise" -> 5;
+            case "surface" -> 6;
+            case "carvers", "terrain" -> 7;
+            case "features" -> 8;
+            case "initialize_light" -> 9;
+            case "light" -> 10;
+            case "spawn" -> 11;
+            case "full" -> 12;
             default -> -1;
         };
     }
 
     public static boolean hasTerrain(String status) {
-        return statusRank(status) >= 4;
+        return statusRank(status) >= 5;
     }
 
     public static boolean isComplete(String status) {

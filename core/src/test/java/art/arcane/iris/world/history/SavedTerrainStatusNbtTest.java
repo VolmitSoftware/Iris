@@ -3,7 +3,6 @@ package art.arcane.iris.world.history;
 import art.arcane.volmlib.util.nbt.io.NBTUtil;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
 import art.arcane.volmlib.util.nbt.tag.NumberTag;
-import art.arcane.volmlib.util.nbt.tag.StringTag;
 import art.arcane.volmlib.util.nbt.tag.Tag;
 import org.junit.Test;
 
@@ -12,7 +11,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public final class SavedTerrainStatusNbtTest {
@@ -32,6 +33,81 @@ public final class SavedTerrainStatusNbtTest {
                 payload(child, tagType);
             })), 7, -9);
         }
+    }
+
+    @Test
+    public void reads264StatusKeyAndRetrogenTarget() throws Exception {
+        byte[] lowercase = root(out -> field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes")));
+        assertEquals("minecraft:noise_biomes", SavedTerrainStatusNbt.read(lowercase, 0, lowercase.length, 7, -9));
+        byte[] upgraded = root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            retrogen(out, "minecraft:full", List.of("minecraft:biomes"), -1);
+        });
+        assertEquals("minecraft:full", SavedTerrainStatusNbt.read(upgraded, 0, upgraded.length, 7, -9));
+        check("lowercase-status-wins", lowercase, 7, -9);
+        check("lowercase-status-before-legacy", lowercaseFirst(), 7, -9);
+        check("lowercase-status-wrong-type", root(out -> field(out, 3, "status", child -> child.writeInt(1))), 7, -9);
+        check("lowercase-status-blank", root(out -> field(out, 8, "status", child -> child.writeUTF(""))), 7, -9);
+        check("retrogen-upgrade", upgraded, 7, -9);
+        check("retrogen-before-status", root(out -> {
+            retrogen(out, "minecraft:full", List.of("minecraft:biomes"), 0);
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+        }), 7, -9);
+        check("retrogen-below-zero", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            retrogen(out, "minecraft:full", List.of("minecraft:biomes"), 1);
+        }), 7, -9);
+        check("retrogen-reruns-terrain", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            retrogen(out, "minecraft:full", List.of("minecraft:biomes", "minecraft:terrain"), -1);
+        }), 7, -9);
+        check("retrogen-empty-reruns", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            retrogen(out, "minecraft:spawn", List.of(), -1);
+        }), 7, -9);
+        check("retrogen-target-behind", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            retrogen(out, "minecraft:structure_starts", List.of(), -1);
+        }), 7, -9);
+        check("retrogen-missing-reruns", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            field(out, 10, "retrogen", child -> {
+                field(child, 8, "target_status", value -> value.writeUTF("minecraft:full"));
+                child.writeByte(0);
+            });
+        }), 7, -9);
+        check("retrogen-numeric-reruns", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            field(out, 10, "retrogen", child -> {
+                field(child, 8, "target_status", value -> value.writeUTF("minecraft:full"));
+                field(child, 9, "statuses_to_rerun", value -> {
+                    value.writeByte(3);
+                    value.writeInt(1);
+                    value.writeInt(4);
+                });
+                child.writeByte(0);
+            });
+        }), 7, -9);
+        check("retrogen-numeric-target", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            field(out, 10, "retrogen", child -> {
+                field(child, 3, "target_status", value -> value.writeInt(1));
+                field(child, 9, "statuses_to_rerun", value -> {
+                    value.writeByte(0);
+                    value.writeInt(0);
+                });
+                child.writeByte(0);
+            });
+        }), 7, -9);
+        check("retrogen-not-compound", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            field(out, 8, "retrogen", child -> child.writeUTF("minecraft:full"));
+        }), 7, -9);
+        check("retrogen-later-overrides", root(out -> {
+            field(out, 8, "status", child -> child.writeUTF("minecraft:noise_biomes"));
+            retrogen(out, "minecraft:full", List.of("minecraft:biomes"), -1);
+            retrogen(out, "minecraft:full", List.of("minecraft:features"), -1);
+        }), 7, -9);
     }
 
     @Test
@@ -150,6 +226,40 @@ public final class SavedTerrainStatusNbtTest {
 
     }
 
+    private static byte[] lowercaseFirst() throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        out.writeByte(10);
+        out.writeUTF("");
+        field(out, 8, "status", child -> child.writeUTF("minecraft:terrain"));
+        field(out, 3, "xPos", child -> child.writeInt(7));
+        field(out, 3, "zPos", child -> child.writeInt(-9));
+        field(out, 8, "Status", child -> child.writeUTF("minecraft:full"));
+        out.writeByte(0);
+        return bytes.toByteArray();
+    }
+
+    private static void retrogen(DataOutputStream out, String target, List<String> rerun, int belowZero) throws IOException {
+        field(out, 10, "retrogen", child -> {
+            field(child, 8, "target_status", value -> value.writeUTF(target));
+            field(child, 9, "statuses_to_rerun", value -> {
+                value.writeByte(rerun.isEmpty() ? 0 : 8);
+                value.writeInt(rerun.size());
+                for (String status : rerun) {
+                    value.writeUTF(status);
+                }
+            });
+            if (belowZero >= 0) {
+                field(child, 1, "has_below_zero_retrogen", value -> value.writeByte(belowZero));
+            }
+            field(child, 12, "missing_bedrock", value -> {
+                value.writeInt(1);
+                value.writeLong(3);
+            });
+            child.writeByte(0);
+        });
+    }
+
     private static byte[] namedStatus(int width) throws IOException {
         return root(out -> {
             out.writeByte(8);
@@ -180,10 +290,10 @@ public final class SavedTerrainStatusNbtTest {
             if (!(parsed instanceof CompoundTag root)
                     || !(root.get("xPos") instanceof NumberTag<?> savedX) || savedX.asInt() != x
                     || !(root.get("zPos") instanceof NumberTag<?> savedZ) || savedZ.asInt() != z
-                    || !(root.get("Status") instanceof StringTag status) || status.getValue().isBlank()) {
+                    || SavedChunkNbt.status(root) == null) {
                 throw new IOException("Invalid chunk fields");
             }
-            return new Outcome(true, status.getValue(), "");
+            return new Outcome(true, SavedChunkNbt.status(root), "");
         } catch (IOException | RuntimeException failure) {
             return new Outcome(false, null, failure.getClass().getSimpleName());
         }

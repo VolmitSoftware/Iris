@@ -41,7 +41,6 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -75,11 +74,11 @@ final class ModdedReplaceCommands {
 
     static LiteralArgumentBuilder<NativeCommandSource> tree(String name) {
         return NativeCommandRegistration.literal(name).requires(GATE)
-                .then(NativeCommandRegistration.argument(ARGUMENTS, StringArgumentType.greedyString())
+                .then(NativeCommandRegistration.argument(ARGUMENTS, NativeCommandRegistration.greedyString())
                         .suggests(ModdedReplaceCommands::suggest)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> replace(
                                 context.getSource(),
-                                StringArgumentType.getString(context, ARGUMENTS)))));
+                                NativeCommandRegistration.getString(context, ARGUMENTS)))));
     }
 
     private static int replace(NativeCommandSource source, String raw) {

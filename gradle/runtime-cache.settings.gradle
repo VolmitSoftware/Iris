@@ -2,7 +2,7 @@ import groovy.json.JsonSlurper
 
 boolean adapter = rootProject.name.startsWith('iris-')
 File irisDirectory = adapter ? new File(settingsDir, '../..').canonicalFile : settingsDir
-String minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.3')
+String minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.4')
 Map<String, Map<String, Object>> modTargets = (Map<String, Map<String, Object>>) new JsonSlurper()
     .parse(new File(irisDirectory, 'gradle/mod-targets.json'))
 Map<String, Object> modTarget = modTargets.get(minecraftVersion)

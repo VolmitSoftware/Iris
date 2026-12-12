@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.raster;
 
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.PondMask;
@@ -90,6 +91,33 @@ public final class ReachIndex {
                 outPonds.add(ponds.get(index));
             }
         }
+    }
+
+    /**
+     * Bytes this index adds on top of the reaches and ponds it shares with its window plan.
+     */
+    public long retainedBytes() {
+        long bytes = HeapBytes.object(HeapBytes.references(9L) + 4L * Integer.BYTES) + HeapBytes.of(corridors) + HeapBytes.of(footprints);
+        for (float[] corridor : corridors) {
+            bytes += HeapBytes.of(corridor);
+        }
+        for (int[] footprint : footprints) {
+            bytes += HeapBytes.of(footprint);
+        }
+        bytes += reachBuckets.retainedBytes() + pondBuckets.retainedBytes();
+        bytes += mapBytes(feeders.size()) + mapBytes(byId.size()) + mapBytes(outlets.size());
+        for (List<Reach> fed : feeders.values()) {
+            bytes += HeapBytes.list(fed.size());
+        }
+        for (List<Pond> drained : outlets.values()) {
+            bytes += HeapBytes.list(drained.size());
+        }
+        return bytes;
+    }
+
+    private static long mapBytes(int entries) {
+        return HeapBytes.object(HeapBytes.REFERENCE + Integer.BYTES) + HeapBytes.array(4L * entries, HeapBytes.REFERENCE)
+                + entries * HeapBytes.BOXED_LONG;
     }
 
     public List<Reach> feeders(long downstreamId) {
@@ -286,5 +314,9 @@ public final class ReachIndex {
     }
 
     private record Buckets(int[] offsets, int[] entries) {
+        private long retainedBytes() {
+            return HeapBytes.object(HeapBytes.references(2L)) + HeapBytes.of(offsets) + HeapBytes.of(entries);
+        }
+
     }
 }

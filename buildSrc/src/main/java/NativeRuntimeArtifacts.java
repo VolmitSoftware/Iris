@@ -1,5 +1,4 @@
 import org.gradle.api.GradleException;
-import org.tukaani.xz.XZInputStream;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -28,7 +27,6 @@ import java.util.zip.ZipInputStream;
 public final class NativeRuntimeArtifacts {
     public static final String MANIFEST = "META-INF/iris/native-runtime.properties";
     public static final String RESOURCES = "META-INF/iris/native/";
-    private static final String PAYLOAD = "META-INF/volmit/runtime.jar.xz";
     private static final String GROUP = "com.github.VolmitSoftware.VolmLib";
     private static final String NATIVE = "art/arcane/volmlib/nativelib/";
 
@@ -99,35 +97,20 @@ public final class NativeRuntimeArtifacts {
         }
     }
 
-    public static void verifyPacked(File artifact, List<String> modules, Map<String, File> natives) throws IOException {
+    /** Checks the native providers inside {@code runtime}, the entries the plugin runs from, against the resolved build. */
+    public static void verifyPacked(Map<String, byte[]> runtime, byte[] outerManifest, List<String> modules,
+            Map<String, File> natives) throws IOException {
         requireModules(natives, modules);
-        Map<String, byte[]> contents;
-        try (JarFile jar = new JarFile(artifact)) {
-            JarEntry payload = jar.getJarEntry(PAYLOAD);
-            if (payload == null) {
-                contents = read(Files.newInputStream(artifact.toPath()));
-            } else {
-                try (InputStream input = new XZInputStream(jar.getInputStream(payload))) {
-                    contents = read(new ByteArrayInputStream(input.readAllBytes()));
-                }
-                JarEntry outer = jar.getJarEntry(MANIFEST);
-                byte[] embedded = contents.get(MANIFEST);
-                if (outer != null && embedded != null) {
-                    try (InputStream input = jar.getInputStream(outer)) {
-                        if (!Arrays.equals(input.readAllBytes(), embedded)) {
-                            throw new GradleException("Packed native runtime manifests differ");
-                        }
-                    }
-                }
-            }
-        }
-        byte[] manifest = contents.get(MANIFEST);
+        byte[] manifest = runtime.get(MANIFEST);
         if (manifest == null) {
             throw new GradleException("Missing native runtime dependency manifest");
         }
+        if (outerManifest != null && !Arrays.equals(outerManifest, manifest)) {
+            throw new GradleException("Packed native runtime manifests differ");
+        }
         verifyManifest(manifest, natives);
         for (String module : natives.keySet()) {
-            byte[] provider = contents.get(RESOURCES + module + ".jar");
+            byte[] provider = runtime.get(RESOURCES + module + ".jar");
             if (provider == null) {
                 throw new GradleException("Missing embedded native provider: " + module);
             }
@@ -135,6 +118,18 @@ public final class NativeRuntimeArtifacts {
                 throw new GradleException("Embedded native provider differs from the resolved build: " + module);
             }
         }
+    }
+
+    public static Map<String, byte[]> entries(File artifact) throws IOException {
+        Map<String, byte[]> contents = new TreeMap<>();
+        try (ZipInputStream archive = new ZipInputStream(Files.newInputStream(artifact.toPath()))) {
+            for (ZipEntry entry = archive.getNextEntry(); entry != null; entry = archive.getNextEntry()) {
+                if (!entry.isDirectory()) {
+                    contents.put(entry.getName(), archive.readAllBytes());
+                }
+            }
+        }
+        return contents;
     }
 
     private static void verifyManifest(byte[] bytes, Map<String, File> natives) throws IOException {
@@ -161,18 +156,6 @@ public final class NativeRuntimeArtifacts {
         if (!natives.keySet().equals(new TreeSet<>(modules))) {
             throw new GradleException("Embedded native providers differ: " + natives.keySet() + "; expected " + modules);
         }
-    }
-
-    private static Map<String, byte[]> read(InputStream source) throws IOException {
-        Map<String, byte[]> contents = new TreeMap<>();
-        try (ZipInputStream archive = new ZipInputStream(source)) {
-            for (ZipEntry entry = archive.getNextEntry(); entry != null; entry = archive.getNextEntry()) {
-                if (!entry.isDirectory()) {
-                    contents.put(entry.getName(), archive.readAllBytes());
-                }
-            }
-        }
-        return contents;
     }
 
     private static boolean implementation(String name) {

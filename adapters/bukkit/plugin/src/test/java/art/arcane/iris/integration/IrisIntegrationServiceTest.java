@@ -171,7 +171,6 @@ public class IrisIntegrationServiceTest {
                 resource,
                 resource,
                 IrisTelemetrySnapshot.CacheBucket.EMPTY,
-                IrisTelemetrySnapshot.CacheBucket.EMPTY,
                 IrisTelemetrySnapshot.CacheBucket.EMPTY
         );
         return new IrisTelemetrySnapshot(

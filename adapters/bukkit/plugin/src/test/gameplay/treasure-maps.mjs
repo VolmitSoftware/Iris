@@ -66,7 +66,7 @@ export default {
     await context.step('create and enter the Iris treasure map world', async () => {
       const response = await command('treasure-map-create', 'TREASURE_MAP_READY world=iris:treasure_map_probe', 180000)
       const version = response.match(/version=(\S+)/)?.[1]
-      context.expect(/^26\.[23](?:[.-]|$)/.test(version ?? ''), 'Fixture requires its matching 26.2 or 26.3 data pack', { version })
+      context.expect(/^26\.[234](?:[.-]|$)/.test(version ?? ''), 'Fixture requires its matching 26.2, 26.3 or 26.4 data pack', { version })
       missItem = version.startsWith('26.2') ? 'map' : 'filled_map'
       context.report.treasurePlatform = { version, folia: response.includes('folia=true'), missItem }
       await context.waitUntil(() => context.bot.entity.position.distanceTo(

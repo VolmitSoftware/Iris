@@ -78,6 +78,67 @@ public final class SavedTerrainChunkTest {
     }
 
     @Test
+    public void reads264StatusAndBlockResolutionBiomes() throws Exception {
+        Path world = temporaryFolder.newFolder("terrain-264").toPath();
+        CompoundTag saved = root264("minecraft:full");
+        CompoundTag section = (CompoundTag) saved.getListTag("sections").get(0);
+        CompoundTag biomes = new CompoundTag();
+        ListTag<StringTag> palette = new ListTag<>(StringTag.class);
+        palette.add(new StringTag("example:lower"));
+        palette.add(new StringTag("example:upper"));
+        biomes.put("palette", palette);
+        long[] data = new long[64];
+        data[(4 << 8) / 64] = 1L;
+        biomes.putLongArray("data", data);
+        section.put("biomes", biomes);
+        writeChunk(world, saved, 2, false);
+
+        assertEquals("minecraft:full", SavedTerrainChunk.readStatus(world, -1, -2));
+        SavedTerrainChunk chunk = SavedTerrainChunk.read(world, -1, -2, -16, 16);
+        assertEquals("minecraft:full", chunk.nativeStatus());
+        assertEquals("minecraft:water[level=0]", chunk.column(-16, -32).geometry().voxelAt(-15).stateKey());
+        assertEquals("example:lower", chunk.column(-16, -32).biomeAtSample(0));
+        assertEquals("example:upper", chunk.column(-16, -32).biomeAtSample(1));
+        assertEquals("example:lower", chunk.column(-15, -32).biomeAtSample(1));
+    }
+
+    @Test
+    public void readsChunkUpgradedTo264WhileItsBiomesAwaitRetrogen() throws Exception {
+        Path world = temporaryFolder.newFolder("terrain-264-upgraded").toPath();
+        CompoundTag saved = root264("minecraft:noise_biomes");
+        CompoundTag retrogen = new CompoundTag();
+        retrogen.putString("target_status", "minecraft:full");
+        ListTag<StringTag> rerun = new ListTag<>(StringTag.class);
+        rerun.add(new StringTag("minecraft:biomes"));
+        retrogen.put("statuses_to_rerun", rerun);
+        saved.put("retrogen", retrogen);
+        CompoundTag section = (CompoundTag) saved.getListTag("sections").get(0);
+        section.put("noise_biomes", section.remove("biomes"));
+        writeChunk(world, saved, 2, false);
+
+        assertEquals("minecraft:full", SavedTerrainChunk.readStatus(world, -1, -2));
+        SavedTerrainChunk chunk = SavedTerrainChunk.read(world, -1, -2, -16, 16);
+        assertEquals("minecraft:full", chunk.nativeStatus());
+        assertEquals("example:saved_biome", chunk.column(-16, -32).biomeAtSample(0));
+        SavedTerrainChunk.verifyCheckpoint(world, -1, -2, "minecraft:full", null, 0);
+
+        retrogen.putByte("has_below_zero_retrogen", (byte) 1);
+        writeChunk(world, saved, 2, false);
+        assertEquals("minecraft:noise_biomes", SavedTerrainChunk.readStatus(world, -1, -2));
+        assertThrows(IOException.class, () -> SavedTerrainChunk.read(world, -1, -2, -16, 16));
+    }
+
+    @Test
+    public void ranksTheNoiseBiomeStageBeforeBiomesAndTerrain() {
+        assertTrue(SavedTerrainChunk.statusRank("minecraft:structure_references")
+                < SavedTerrainChunk.statusRank("minecraft:noise_biomes"));
+        assertTrue(SavedTerrainChunk.statusRank("minecraft:noise_biomes")
+                < SavedTerrainChunk.statusRank("minecraft:biomes"));
+        assertFalse(SavedTerrainChunk.hasTerrain("minecraft:noise_biomes"));
+        assertTrue(SavedTerrainChunk.hasTerrain("minecraft:terrain"));
+    }
+
+    @Test
     public void reads263StringAndWrappedPaletteEntries() throws Exception {
         for (String name : new String[]{"minecraft:stone", "minecraft:water", "minecraft:sea_pickle"}) {
             for (boolean wrapped : new boolean[]{false, true}) {
@@ -234,6 +295,23 @@ public final class SavedTerrainChunkTest {
         data[0] = 15;
         writeChunk(world, root, 2, false);
         assertThrows(IOException.class, () -> SavedTerrainChunk.read(world, -1, -2, -16, 16));
+    }
+
+    private static CompoundTag root264(String status) {
+        CompoundTag root = root(status);
+        root.remove("Status");
+        root.putString("status", status);
+        root.putInt("DataVersion", 5136);
+        CompoundTag section = (CompoundTag) root.getListTag("sections").get(0);
+        ListTag<?> palette = section.getCompoundTag("block_states").getListTag("palette");
+        for (int index = 0; index < palette.size(); index++) {
+            CompoundTag state = (CompoundTag) palette.get(index);
+            state.put("id", state.remove("Name"));
+            if (state.containsKey("Properties")) {
+                state.put("properties", state.remove("Properties"));
+            }
+        }
+        return root;
     }
 
     private static CompoundTag root(String status) {

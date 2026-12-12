@@ -26,6 +26,8 @@ import java.util.Objects;
 import art.arcane.iris.world.IrisPaperLikeBackendMode;
 import art.arcane.iris.world.IrisRuntimeSchedulerMode;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.generation.memory.HeapHeadroomMonitor;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
@@ -63,15 +65,12 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     // land minutes after its replacement started) from shrinking the pool under the live job.
     private static final AtomicInteger THREAD_COUNT = new AtomicInteger();
     private static final AtomicInteger BOOST_HOLDERS = new AtomicInteger();
-    private static final int ADAPTIVE_SLOW_REQUEST_STEP = 3;
-    private static final int ADAPTIVE_RECOVERY_INTERVAL = 8;
     private static final long CLOSE_DRAIN_WARNING_SECONDS = 20L;
     private static final long CLOSE_DRAIN_TIMEOUT_SECONDS = 60L;
     private static final long FLUSH_TIMEOUT_SECONDS = 120L;
     private static final long MANTLE_CLEANUP_DRAIN_SECONDS = 60L;
     private static final long CHUNK_FLUSH_DRAIN_SECONDS = 30L;
     private static final long ADMISSION_WAIT_BOUND_MS = 500L;
-    private static final long RETAINED_CHUNK_BYTES = 1024L * 1024L;
     private final World world;
     private final IrisRuntimeSchedulerMode runtimeSchedulerMode;
     private final IrisPaperLikeBackendMode paperLikeBackendMode;
@@ -79,9 +78,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private final String backendMode;
     private final int workerPoolThreads;
     private final int runtimeCpuThreads;
-    private final int effectiveWorkerThreads;
     private final int pregenWorkerThreads;
-    private final int recommendedRuntimeConcurrencyCap;
     private final Method directChunkAtAsyncUrgentMethod;
     private final Method directChunkAtAsyncMethod;
     private final String chunkAccessMode;
@@ -91,20 +88,16 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private final PregenSerialWorker chunkFlush;
     private final PregenSerialWorker mantleCleanup;
     private final PregenAdmissionGate admission;
-    private final int threads;
     private final int slowRequestWarningSeconds;
     private final int slowRequestWarnIntervalMs;
     private final boolean urgent;
     private final ConcurrentHashMap<Long, AtomicInteger> regionPending;
     private final ConcurrentHashMap<Long, Queue<Chunk>> regionChunks;
     private final Queue<CompletableFuture<Void>> pendingEvictions;
-    private final AtomicInteger adaptiveInFlightLimit;
-    private final int adaptiveMinInFlightLimit;
-    private final AtomicInteger slowRequestStreak = new AtomicInteger();
+    private final PregenConcurrencyController concurrency;
     private final AtomicLong lastSlowRequestLogAt = new AtomicLong(0L);
     private final AtomicLong lastFailedReleaseLogAt = new AtomicLong(0L);
     private final AtomicInteger suppressedSlowRequestLogs = new AtomicInteger();
-    private final AtomicLong lastAdaptiveLogAt = new AtomicLong(0L);
     private final AtomicInteger inFlight = new AtomicInteger();
     private final AtomicLong submitted = new AtomicLong();
     private final AtomicLong completed = new AtomicLong();
@@ -115,10 +108,11 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private final PregenInFlightRequests inFlightRequests = new PregenInFlightRequests();
     private final AtomicReference<GenerationFailure> generationFailure = new AtomicReference<>();
     private final AtomicBoolean holdsWorkerBoost = new AtomicBoolean();
+    private final AtomicInteger retentionCuts = new AtomicInteger();
+    private final RetainedChunkBytes retainedChunkBytes = new RetainedChunkBytes();
+    private final HeapHeadroomMonitor.Listener retentionLimit = this::limitRetention;
     private volatile Engine metricsEngine;
-    private volatile Mantle cachedMantle;
     private volatile PregenChunkRetention retention;
-    private final PregenMantleBackpressure backpressure;
 
     public AsyncPregenMethod(World world, int unusedThreads) {
         this(world, false);
@@ -139,11 +133,8 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         this.chunkAccessMode = chunkAsyncMethodSelection.mode();
         int detectedWorkerPoolThreads = resolveWorkerPoolThreads();
         int detectedCpuThreads = Math.max(1, Runtime.getRuntime().availableProcessors());
-        this.pregenWorkerThreads = pregenWorkerThreadTarget(detectedCpuThreads, MantleHeapPressure.memoryBudgetBytes(),
+        this.pregenWorkerThreads = pregenWorkerThreadTarget(detectedCpuThreads, HeapHeadroomMonitor.get().maxBytes(),
                 !foliaRuntime && !strictSerial && detectedWorkerPoolThreads > 0);
-        int workerThreadsForCap = foliaRuntime
-                ? resolveFoliaConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads)
-                : resolvePaperLikeConcurrencyWorkerThreads(detectedWorkerPoolThreads, detectedCpuThreads, pregenWorkerThreads);
         if (foliaRuntime) {
             this.paperLikeBackendMode = IrisPaperLikeBackendMode.AUTO;
             this.backendMode = "folia-region";
@@ -158,16 +149,11 @@ public class AsyncPregenMethod implements PregeneratorMethod {
                 this.backendMode = "paper-ticket";
             }
         }
-        int configuredThreads = foliaRuntime
-                ? computeFoliaRecommendedCap(workerThreadsForCap)
-                : computePaperLikeRecommendedCap(workerThreadsForCap);
-        configuredThreads = heapLimitedConcurrency(configuredThreads, MantleHeapPressure.memoryBudgetBytes());
-        this.threads = selectConcurrencyCap(configuredThreads, strictSerial);
+        // No fixed in-flight cap: the controller climbs to the limit the measured completion rate supports.
+        int ceiling = strictSerial ? 1 : Integer.MAX_VALUE;
         this.workerPoolThreads = detectedWorkerPoolThreads;
         this.runtimeCpuThreads = detectedCpuThreads;
-        this.effectiveWorkerThreads = workerThreadsForCap;
-        this.recommendedRuntimeConcurrencyCap = configuredThreads;
-        this.admission = new PregenAdmissionGate(this.threads, ADMISSION_WAIT_BOUND_MS, M::ms);
+        this.admission = new PregenAdmissionGate(ceiling, ADMISSION_WAIT_BOUND_MS, M::ms);
         this.slowRequestWarningSeconds = pregen.getChunkLoadTimeoutSeconds();
         this.slowRequestExecutor = CompletableFuture.delayedExecutor(this.slowRequestWarningSeconds, TimeUnit.SECONDS);
         // Never the shared Iris IO pool: the mantle loads tectonic plates on that pool, and a
@@ -181,19 +167,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         this.regionPending = new ConcurrentHashMap<>();
         this.regionChunks = new ConcurrentHashMap<>();
         this.pendingEvictions = new ConcurrentLinkedQueue<>();
-        this.adaptiveInFlightLimit = new AtomicInteger(computeInitialInFlightLimit(
-                this.threads,
-                this.effectiveWorkerThreads));
-        this.adaptiveMinInFlightLimit = Math.max(4, Math.min(16, Math.max(1, this.threads / 4)));
-        int pregenWorldHeight = world.getMaxHeight() - world.getMinHeight();
-        this.backpressure = new PregenMantleBackpressure(
-                this::resolveMantle,
-                pregen.getEffectiveResidentTectonicPlates(pregenWorldHeight),
-                pregen.getMantleBackpressureWaitMs(),
-                pregen.getMantleBackpressureTimeoutMs(),
-                this::lowerAdaptiveInFlightLimit,
-                this::metricsSnapshot,
-                this::isCancelled);
+        this.concurrency = PregenConcurrencyController.forHeap(ceiling, admission::wake);
     }
 
     public static AsyncPregenMethod strictSerial(World world) {
@@ -238,9 +212,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
             AtomicInteger pending = regionPending.get(rk);
             if (pending != null && pending.decrementAndGet() == 0) {
                 onRegionDrained(rk);
-            } else if (MantleHeapPressure.overHighWater()) {
-                releaseRetention();
-                evictRegion(rk);
             }
         } catch (Throwable e) {
             IrisLogging.reportError(e);
@@ -292,16 +263,41 @@ public class AsyncPregenMethod implements PregeneratorMethod {
                     binding.releaseChunk(world, chunkX, chunkZ);
                 }
             };
-            return new PregenChunkRetention(tickets, radius, retentionCapacity(MantleHeapPressure.memoryBudgetBytes()),
-                    minRegionX, minRegionZ, maxRegionX, maxRegionZ);
+            return new PregenChunkRetention(tickets, radius, minRegionX, minRegionZ, maxRegionX, maxRegionZ);
         } catch (Throwable e) {
             PregenDiagnostics.probeFailed("pregen chunk retention for world " + world.getName(), e);
             return null;
         }
     }
 
-    static int retentionCapacity(long maximumHeapBytes) {
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(0L, maximumHeapBytes) / RETAINED_CHUNK_BYTES);
+    /**
+     * Bounds retention by bytes: the chunks it holds now plus the headroom between the setpoint and the live set
+     * without the marking cycle's garbage, at the heap cost of one retained chunk. That cost is measured only until the
+     * first cut, while the retained count still follows the pregen rather than the heap.
+     */
+    private void limitRetention(HeapHeadroomMonitor.Collection collection) {
+        PregenChunkRetention active = retention;
+        if (active == null) {
+            return;
+        }
+        try {
+            int held = active.size();
+            if (retentionCuts.get() == 0) {
+                retainedChunkBytes.sample(held, collection.liveBytes() - MemoryBudget.get().retainedBytes());
+            }
+            double perChunk = retainedChunkBytes.perChunk();
+            if (Double.isNaN(perChunk)) {
+                return;
+            }
+            double available = held * perChunk + (double) (collection.setpointBytes() - collection.cycleLiveBytes());
+            int capacity = (int) Math.max(0D, Math.min(Integer.MAX_VALUE, available / perChunk));
+            active.limit(capacity);
+            if (capacity < held) {
+                retentionCuts.incrementAndGet();
+            }
+        } catch (Throwable e) {
+            IrisLogging.reportError(e);
+        }
     }
 
     private void retainAround(int x, int z) {
@@ -326,6 +322,10 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private void releaseRetention() {
         PregenChunkRetention active = retention;
         if (active != null) {
+            double perChunk = retainedChunkBytes.perChunk();
+            IrisLogging.info("Pregen chunk retention: peak " + active.peak() + " chunks, " + retentionCuts.get()
+                    + " cuts to the heap budget, " + (Double.isNaN(perChunk) ? "unmeasured" : (Math.round(perChunk / 1024D) + " KiB"))
+                    + " per retained chunk.");
             active.releaseAll();
         }
     }
@@ -535,11 +535,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
             return;
         }
 
-        int streak = slowRequestStreak.incrementAndGet();
-        if (streak % ADAPTIVE_SLOW_REQUEST_STEP == 0) {
-            lowerAdaptiveInFlightLimit();
-        }
-
         long now = M.ms();
         long last = lastSlowRequestLogAt.get();
         if (now - last < slowRequestWarnIntervalMs || !lastSlowRequestLogAt.compareAndSet(last, now)) {
@@ -549,105 +544,10 @@ public class AsyncPregenMethod implements PregeneratorMethod {
 
         int suppressed = suppressedSlowRequestLogs.getAndSet(0);
         String suppressedText = suppressed <= 0 ? "" : " suppressed=" + suppressed;
-        // Slow chunk loads are what the adaptive in flight limit exists to absorb, and this line is already
-        // interval throttled with a suppression count. It reports the throttle working, not a fault.
         IrisLogging.debug("Async pregen chunk load at " + x + "," + z
                 + " is still pending after " + slowRequestWarningSeconds + "s."
-                + " adaptiveLimit=" + adaptiveInFlightLimit.get()
+                + " limit=" + concurrency.limit()
                 + suppressedText + " " + metricsSnapshot());
-    }
-
-    private void onSuccess() {
-        int streak = slowRequestStreak.get();
-        if (streak > 0) {
-            int newStreak = Math.max(0, streak - 2);
-            slowRequestStreak.compareAndSet(streak, newStreak);
-            if (newStreak > 0) {
-                return;
-            }
-        }
-
-        if ((completed.get() & (ADAPTIVE_RECOVERY_INTERVAL - 1)) == 0L) {
-            raiseAdaptiveInFlightLimit();
-        }
-    }
-
-    private void lowerAdaptiveInFlightLimit() {
-        while (true) {
-            int current = adaptiveInFlightLimit.get();
-            if (current <= adaptiveMinInFlightLimit) {
-                return;
-            }
-
-            int next = Math.max(adaptiveMinInFlightLimit, current - 1);
-            if (adaptiveInFlightLimit.compareAndSet(current, next)) {
-                logAdaptiveLimit("decrease", next);
-                admission.wake();
-                return;
-            }
-        }
-    }
-
-    private void raiseAdaptiveInFlightLimit() {
-        while (true) {
-            int current = adaptiveInFlightLimit.get();
-            if (current >= threads) {
-                return;
-            }
-
-            int next = nextAdaptiveInFlightLimit(current, threads);
-            if (adaptiveInFlightLimit.compareAndSet(current, next)) {
-                logAdaptiveLimit("increase", next);
-                admission.wake();
-                return;
-            }
-        }
-    }
-
-    private void logAdaptiveLimit(String mode, int value) {
-        long now = M.ms();
-        long last = lastAdaptiveLogAt.get();
-        if (now - last < 5000L) {
-            return;
-        }
-
-        if (lastAdaptiveLogAt.compareAndSet(last, now)) {
-            IrisLogging.debug("Async pregen adaptive limit " + mode + " -> " + value + " " + metricsSnapshot());
-        }
-    }
-
-    static int computePaperLikeRecommendedCap(int workerThreads) {
-        int normalizedWorkers = Math.max(1, workerThreads);
-        int recommendedCap = normalizedWorkers * 8;
-        if (recommendedCap < 16) {
-            return 16;
-        }
-
-        // A request spends most of its life queued behind Paper's status pipeline, so a large
-        // worker pool needs well over a hundred requests in flight before its workers stay busy.
-        if (recommendedCap > 256) {
-            return 256;
-        }
-
-        return recommendedCap;
-    }
-
-    static int selectConcurrencyCap(int recommendedCap, boolean strictSerial) {
-        return strictSerial ? 1 : Math.max(1, recommendedCap);
-    }
-
-    static int heapLimitedConcurrency(int recommendedCap, long maximumHeapBytes) {
-        long heapCap = Math.max(1L, maximumHeapBytes / (256L * 1024L * 1024L));
-        return (int) Math.min(Math.max(1, recommendedCap), heapCap);
-    }
-
-    static int computeInitialInFlightLimit(int concurrencyCap, int workerThreads) {
-        long initial = Math.max(1L, workerThreads) * 8L;
-        return (int) Math.min(Math.max(1, concurrencyCap), initial);
-    }
-
-    static int nextAdaptiveInFlightLimit(int current, int concurrencyCap) {
-        return Math.min(Math.max(1, concurrencyCap), Math.max(1, current) + 1);
     }
 
     static int pregenWorkerThreadTarget(int availableProcessors, long maximumHeapBytes, boolean expanded) {
@@ -656,15 +556,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
             return baseline;
         }
         return Math.max(baseline, (int) Math.min(32L, (long) baseline * 2L));
-    }
-
-    static int resolvePaperLikeConcurrencyWorkerThreads(int detectedWorkerPoolThreads, int detectedCpuThreads, int configuredWorldGenThreads) {
-        int provisionedWorkerThreads = Math.max(1, configuredWorldGenThreads);
-        if (detectedWorkerPoolThreads > 0) {
-            return Math.max(detectedWorkerPoolThreads, provisionedWorkerThreads);
-        }
-
-        return Math.max(provisionedWorkerThreads, detectedCpuThreads);
     }
 
     static <T> CompletableFuture<T> observeSlowRequest(CompletableFuture<T> future, Executor executor, Runnable onSlowRequest) {
@@ -676,29 +567,10 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         return future;
     }
 
-    static int computeFoliaRecommendedCap(int workerThreads) {
-        int normalizedWorkers = Math.max(1, workerThreads);
-        int recommendedCap = normalizedWorkers * 8;
-        if (recommendedCap < 64) {
-            return 64;
-        }
-
-        if (recommendedCap > 192) {
-            return 192;
-        }
-
-        return recommendedCap;
-    }
-
-    static int resolveFoliaConcurrencyWorkerThreads(int detectedWorkerPoolThreads, int detectedCpuThreads, int configuredWorldGenThreads) {
-        return Math.max(detectedCpuThreads, Math.max(configuredWorldGenThreads, Math.max(1, detectedWorkerPoolThreads)));
-    }
-
     private String metricsSnapshot() {
         long stalledFor = Math.max(0L, M.ms() - lastProgressAt.get());
         return "world=" + world.getName()
-                + " permits=" + admission.availablePermits() + "/" + threads
-                + " adaptiveLimit=" + adaptiveInFlightLimit.get()
+                + " limit=" + concurrency.limit()
                 + " inFlight=" + inFlight.get()
                 + " submitted=" + submitted.get()
                 + " completed=" + completed.get()
@@ -732,7 +604,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
                     null, failure, false);
         }
         admission.wake();
-        backpressure.signalProgress();
     }
 
     private void throwIfGenerationFailed() {
@@ -761,7 +632,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private void markFinished(boolean success) {
         if (success) {
             completed.incrementAndGet();
-            onSuccess();
+            concurrency.chunkCompleted();
         } else {
             failed.incrementAndGet();
         }
@@ -772,7 +643,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
             inFlight.compareAndSet(after, 0);
         }
         admission.release();
-        backpressure.signalProgress();
     }
 
     private void recordAdaptiveWait(long waitedMs) {
@@ -823,31 +693,16 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         }
     }
 
-    private Mantle resolveMantle() {
-        Mantle cached = cachedMantle;
-        if (cached != null) {
-            return cached;
-        }
-
-        Mantle resolved = getMantle();
-        if (resolved != null) {
-            cachedMantle = resolved;
-        }
-        return resolved;
-    }
-
     @Override
     public void init() {
         IrisLogging.info("Async pregen init: world=" + world.getName()
                 + ", mode=" + runtimeSchedulerMode.name().toLowerCase(Locale.ROOT)
                 + ", backend=" + backendMode
                 + ", chunkAccess=" + chunkAccessMode
-                + ", threads=" + threads
-                + ", adaptiveLimit=" + adaptiveInFlightLimit.get()
+                + ", limit=" + concurrency.limit()
                 + ", workerPoolThreads=" + workerPoolThreads
                 + ", cpuThreads=" + runtimeCpuThreads
-                + ", effectiveWorkerThreads=" + effectiveWorkerThreads
-                + ", recommendedCap=" + recommendedRuntimeConcurrencyCap
+                + ", pregenWorkerThreads=" + pregenWorkerThreads
                 + ", urgent=" + urgent
                 + ", slowWarning=" + slowRequestWarningSeconds + "s");
         synchronized (this) {
@@ -855,6 +710,8 @@ public class AsyncPregenMethod implements PregeneratorMethod {
                 acquireWorkerThreadBoost(pregenWorkerThreads);
             }
         }
+        concurrency.start();
+        HeapHeadroomMonitor.get().addListener(retentionLimit);
     }
 
     @Override
@@ -870,6 +727,8 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     @Override
     public void close() {
         closing.set(true);
+        concurrency.stop();
+        HeapHeadroomMonitor.get().removeListener(retentionLimit);
         hydrology.close();
         admission.wake();
 
@@ -931,15 +790,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     @Override
-    public void reclaimMemory() {
-        releaseRetention();
-        if (regionChunks.isEmpty() && pendingEvictions.isEmpty()) {
-            return;
-        }
-        flushAllRemainingChunks();
-    }
-
-    @Override
     public boolean supportsRegions(int x, int z, PregenListener listener) {
         return false;
     }
@@ -953,25 +803,13 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     public void generateChunk(int x, int z, PregenListener listener) {
         throwIfGenerationFailed();
         listener.onChunkGenerating(x, z);
-        if (MantleHeapPressure.overHighWater()) {
-            reclaimMemory();
-        }
-        backpressure.enforceMantleBudget();
-        backpressure.awaitHeapHeadroom(MantleHeapPressure::overHighWater, this::reclaimHeapPressure);
         if (isCancelled()) {
             return;
         }
 
         PregenAdmissionGate.Wait waited;
         try {
-            while (true) {
-                waited = admission.admit(() -> inFlight.get() >= adaptiveInFlightLimit.get(), this::isCancelled);
-                if (waited == null || !MantleHeapPressure.overHighWater()) {
-                    break;
-                }
-                admission.release();
-                backpressure.awaitHeapHeadroom(MantleHeapPressure::overHighWater, this::reclaimHeapPressure);
-            }
+            waited = admission.admit(() -> !concurrency.admits(inFlight.get()), this::isCancelled);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return;
@@ -998,13 +836,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         if (failure != null) {
             failOutstandingRequests(failure.cause());
         }
-    }
-
-    private void reclaimHeapPressure() {
-        if (!regionChunks.isEmpty() || !pendingEvictions.isEmpty()) {
-            reclaimMemory();
-        }
-        MantleHeapPressure.requestPanicReclaim();
     }
 
     private CompletableFuture<Chunk> requestChunkAsync(int x, int z) {

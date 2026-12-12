@@ -9,7 +9,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
-import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.LinkedHashMap;
@@ -242,10 +241,9 @@ public final class PlacementModuleStilt implements PlacementModule {
         boolean organic = mode == Mode.ORGANIC || ceilingHang;
         boolean eroding = mode == Mode.ERODE;
         boolean hasEdits = !config.getEdit().isEmpty();
-        boolean warped = !config.getWarp().isFlat();
+        PlacementWarp warp = PlacementWarp.of(context, state);
+        boolean warped = warp != null;
         boolean waterlogCandidate = config.isWaterloggable() || config.isUnderwater();
-        CNG surfaceWarp = warped ? config.getSurfaceWarp(rng, context.runtime.scopeFor(self.getLoader())) : null;
-        double warpHalf = warped ? config.getWarp().getMultiplier() / 2D : 0D;
         double[] exact = warped || hasEdits || eroding ? bake.exact(self, state.spin) : null;
         int count = bake.count();
         int x = context.x;
@@ -340,8 +338,8 @@ public final class PlacementModuleStilt implements PlacementModule {
                 double exactX = exact[index * 3];
                 double exactY = exact[index * 3 + 1];
                 double exactZ = exact[index * 3 + 2];
-                xx += surfaceWarp.fitDouble(-warpHalf, warpHalf, exactX + x, exactY + y, exactZ + z);
-                zz += surfaceWarp.fitDouble(-warpHalf, warpHalf, exactZ + z, exactY + y, exactX + x);
+                xx = warp.x(xx, exactX, exactY, exactZ, x, y, z);
+                zz = warp.z(zz, exactX, exactY, exactZ, x, y, z);
             }
 
             if (cave) {

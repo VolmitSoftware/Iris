@@ -4,7 +4,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.world.lifecycle.WorldUnloadBoundaryRegistry;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.world.pregen.MantleHeapPressure;
+import art.arcane.iris.generation.memory.HeapHeadroomMonitor;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.spi.IrisLogging;
@@ -15,7 +15,6 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.generation.stream.CachedDoubleStream2D;
 import art.arcane.iris.generation.stream.CachedStream2D;
-import art.arcane.iris.generation.stream.CachedStream3D;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.format.Form;
 import org.bukkit.Bukkit;
@@ -146,7 +145,7 @@ public final class IrisEngineSVC implements IrisService {
                 MAINTENANCE_PERIOD_MILLIS,
                 serviceRunning ? activeService.getCorePoolSize() : 0,
                 TimeUnit.SECONDS.toMillis(IrisSettings.get().getPerformance().getMantleKeepAlive()),
-                MantleHeapPressure.usedFraction(),
+                HeapHeadroomMonitor.get().occupancy(),
                 metrics.get()));
     }
 
@@ -499,7 +498,7 @@ public final class IrisEngineSVC implements IrisService {
             closingCount = closingGenerators.size();
             pendingCount = pendingRegistrations.size();
         }
-        double heapUsage = MantleHeapPressure.usedFraction();
+        HeapHeadroomMonitor heap = HeapHeadroomMonitor.get();
         telemetry.set(new IrisTelemetrySnapshot(
                 now,
                 worldSnapshots,
@@ -508,8 +507,8 @@ public final class IrisEngineSVC implements IrisService {
                 workers,
                 closingCount,
                 pendingCount,
-                heapUsage,
-                MantleHeapPressure.reclaimUrgency(heapUsage),
+                heap.occupancy(),
+                heap.pressure(),
                 summarizeCaches(),
                 pregeneratorSnapshot()));
     }
@@ -517,7 +516,6 @@ public final class IrisEngineSVC implements IrisService {
     private IrisTelemetrySnapshot.CacheSnapshot summarizeCaches() {
         IrisTelemetrySnapshot.CacheBucket resource = IrisTelemetrySnapshot.CacheBucket.EMPTY;
         IrisTelemetrySnapshot.CacheBucket stream2d = IrisTelemetrySnapshot.CacheBucket.EMPTY;
-        IrisTelemetrySnapshot.CacheBucket stream3d = IrisTelemetrySnapshot.CacheBucket.EMPTY;
         IrisTelemetrySnapshot.CacheBucket other = IrisTelemetrySnapshot.CacheBucket.EMPTY;
         PreservationSVC preservation = IrisServices.get(PreservationSVC.class);
         List<MeteredCache> caches = preservation == null ? List.of() : preservation.getCaches();
@@ -531,15 +529,13 @@ public final class IrisEngineSVC implements IrisService {
                 resource = resource.plus(sample);
             } else if (cache instanceof CachedStream2D<?> || cache instanceof CachedDoubleStream2D) {
                 stream2d = stream2d.plus(sample);
-            } else if (cache instanceof CachedStream3D<?>) {
-                stream3d = stream3d.plus(sample);
             } else {
                 other = other.plus(sample);
             }
         }
 
-        IrisTelemetrySnapshot.CacheBucket total = resource.plus(stream2d).plus(stream3d).plus(other);
-        return new IrisTelemetrySnapshot.CacheSnapshot(total, resource, stream2d, stream3d, other);
+        IrisTelemetrySnapshot.CacheBucket total = resource.plus(stream2d).plus(other);
+        return new IrisTelemetrySnapshot.CacheSnapshot(total, resource, stream2d, other);
     }
 
     private IrisTelemetrySnapshot.PregenSnapshot pregeneratorSnapshot() {

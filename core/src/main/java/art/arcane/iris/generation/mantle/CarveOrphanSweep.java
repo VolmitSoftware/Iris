@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
 import art.arcane.volmlib.util.matter.Matter;
@@ -32,7 +33,7 @@ public final class CarveOrphanSweep {
     private static final int BAND_FLOOR_MARGIN = 4;
     private static final int MAX_ORPHAN_CELLS = 16;
     private static final MatterCavern ORPHAN_CAVERN = new MatterCavern(true, "", (byte) 0);
-    private static final ThreadLocal<SweepScratch> SCRATCH = ThreadLocal.withInitial(SweepScratch::new);
+    private static final ScratchPool<SweepScratch> SCRATCH = new ScratchPool<>(SweepScratch::new);
 
     public interface CarveAccess {
         boolean isCarved(int localX, int y, int localZ);
@@ -101,9 +102,18 @@ public final class CarveOrphanSweep {
             return 0;
         }
 
+        SweepScratch scratch = SCRATCH.borrow();
+        try {
+            return sweepBand(scratch, surfaceHeights, worldFloorY, bandFloor, bandTop, access);
+        } finally {
+            SCRATCH.release(scratch);
+        }
+    }
+
+    private static int sweepBand(SweepScratch scratch, int[] surfaceHeights, int worldFloorY, int bandFloor, int bandTop,
+                                 CarveAccess access) {
         int bandHeight = bandTop - bandFloor + 1;
         int cellCount = bandHeight * CHUNK_AREA;
-        SweepScratch scratch = SCRATCH.get();
         scratch.prepare(cellCount);
         long[] solid = scratch.solid;
         long[] visited = scratch.visited;

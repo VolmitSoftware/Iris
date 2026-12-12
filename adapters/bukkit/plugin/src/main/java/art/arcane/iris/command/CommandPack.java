@@ -282,7 +282,8 @@ public class CommandPack implements DirectorExecutor {
                 s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_NO_VALIDATION_RESULTS_RECORDED_RUN_IRIS_PACK_VALIDATE_FIRST));
                 return;
             }
-            ChatReport.Builder report = ChatReport.of(ChatReport.Tone.INFO, "Pack validation status").unlimited();
+            ChatReport.Builder report = ChatReport.of(ChatReport.Tone.INFO,
+                    IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_VALIDATION_STATUS)).unlimited();
             PackValidationRegistry.snapshot().entrySet().stream()
                     .sorted(Comparator.comparing((Map.Entry<String, PackValidationResult> entry) -> statusTone(entry.getValue()).ordinal())
                             .reversed()
@@ -473,7 +474,8 @@ public class CommandPack implements DirectorExecutor {
             return ChatReport.of(ChatReport.Tone.ERROR, IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_PACK_IS_BROKEN,
                             MessageArgument.untrusted("packName", packName)))
                     .items(result.getBlockingErrors())
-                    .hint("Fix the pack, then run " + revalidate, revalidate)
+                    .hint(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_FIX_PACK_RUN_IRIS_PACK_VALIDATE_REVALIDATE,
+                            MessageArgument.untrusted("dimm", packName)), revalidate)
                     .build();
         }
         ChatReport.Tone tone = result.getWarnings().isEmpty() ? ChatReport.Tone.SUCCESS : ChatReport.Tone.WARNING;

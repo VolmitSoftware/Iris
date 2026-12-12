@@ -125,6 +125,10 @@ public final class BukkitRuntimeMessages {
             "iris.bukkit.runtime.commandpack.path.file",
             "file"
     );
+    public static final TextKey COMMAND_PACK_VALIDATION_STATUS = TextKey.of(
+            "iris.bukkit.runtime.commandpack.validation_status",
+            "Pack validation status"
+    );
     public static final TextKey COMMAND_PACK_NO_VALIDATION_RESULT_RUN_IRIS_PACK_VALIDATE = TextKey.of(
             "iris.bukkit.runtime.commandpack.no_validation_result_run_iris_pack_validate",
             C.YELLOW + "No validation result for '" + "{pack}" + "'. Run /iris pack validate pack=" + "{pack2}" + "."
@@ -615,6 +619,7 @@ public final class BukkitRuntimeMessages {
             COMMAND_PACK_PATH_CONFLICT,
             COMMAND_PACK_PATH_RESTORED,
             COMMAND_PACK_PATH_FILE,
+            COMMAND_PACK_VALIDATION_STATUS,
             COMMAND_PACK_NO_VALIDATION_RESULT_RUN_IRIS_PACK_VALIDATE,
             COMMAND_PACK_PACK_IS_LOADABLE_WARNINGS,
             COMMAND_PACK_PACK_IS_BROKEN,

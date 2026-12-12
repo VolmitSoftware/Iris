@@ -34,7 +34,6 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
@@ -291,7 +290,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         try (SchedulingContext ignored = new SchedulingContext(fixture)) {
             Future<?> flushed = executor.submit(() -> {
                 try (SchedulingContext context = new SchedulingContext(fixture)) {
-                    fixture.method.reclaimMemory();
+                    invoke(fixture.method, "flushAllRemainingChunks");
                 }
                 return null;
             });
@@ -312,23 +311,11 @@ public class AsyncPregenServerSaveOwnershipTest {
     }
 
     @Test
-    public void emptyPublicReclaimDoesNotScheduleWorldIo() throws Exception {
-        Fixture fixture = new Fixture();
-        fixture.chunks.clear();
-        fixture.set("pendingEvictions", new ConcurrentLinkedQueue<CompletableFuture<Void>>());
-        try (SchedulingContext context = new SchedulingContext(fixture)) {
-            fixture.method.reclaimMemory();
-            context.scheduling.verifyNoInteractions();
-            verifyNoInteractions(fixture.binding);
-        }
-    }
-
-    @Test
-    public void publicReclaimFlushesCompletedChunksWithoutPriorEvictions() throws Exception {
+    public void flushingRemainingChunksUnloadsCompletedChunksWithoutPriorEvictions() throws Exception {
         Fixture fixture = new Fixture();
         fixture.set("pendingEvictions", new ConcurrentLinkedQueue<CompletableFuture<Void>>());
         try (SchedulingContext context = new SchedulingContext(fixture)) {
-            fixture.method.reclaimMemory();
+            invoke(fixture.method, "flushAllRemainingChunks");
             assertTrue(fixture.chunks.isEmpty());
             verify(fixture.binding).saveAndUnloadChunk(fixture.world, 2, 3);
             verify(fixture.binding, times(2)).flushChunkIO(fixture.world);
@@ -336,7 +323,7 @@ public class AsyncPregenServerSaveOwnershipTest {
     }
 
     @Test
-    public void publicReclaimWaitsForEvictionsWithoutNewChunks() throws Exception {
+    public void flushingRemainingChunksWaitsForEvictionsWithoutNewChunks() throws Exception {
         Fixture fixture = new Fixture();
         fixture.chunks.clear();
         CountDownLatch started = new CountDownLatch(1);
@@ -345,8 +332,9 @@ public class AsyncPregenServerSaveOwnershipTest {
             Future<?> reclaimed = executor.submit(() -> {
                 try (SchedulingContext context = new SchedulingContext(fixture)) {
                     started.countDown();
-                    fixture.method.reclaimMemory();
+                    invoke(fixture.method, "flushAllRemainingChunks");
                 }
+                return null;
             });
             assertTrue(started.await(5L, TimeUnit.SECONDS));
             assertThrows(TimeoutException.class, () -> reclaimed.get(30L, TimeUnit.MILLISECONDS));
@@ -397,11 +385,9 @@ public class AsyncPregenServerSaveOwnershipTest {
             public void release(int chunkX, int chunkZ) {
                 assertTrue(retained.remove(PregenChunkRetention.regionKey(chunkX, chunkZ)));
             }
-        }, 10, 1_000_000, 0, 0, 127, 0);
+        }, 10, 0, 0, 127, 0);
         fixture.set("retention", retention);
-        try (SchedulingContext context = new SchedulingContext(fixture);
-             MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            pressure.when(MantleHeapPressure::overHighWater).thenReturn(false);
+        try (SchedulingContext context = new SchedulingContext(fixture)) {
             for (int region = 0; region < 128; region++) {
                 long key = (long) region << 32;
                 retention.retainAround(region << 5, 0);
@@ -426,9 +412,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         Fixture fixture = new Fixture();
         AtomicInteger pendingChunks = new AtomicInteger(2);
         fixture.pendingRegions.put(0L, pendingChunks);
-        try (SchedulingContext context = new SchedulingContext(fixture);
-             MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            pressure.when(MantleHeapPressure::overHighWater).thenReturn(false);
+        try (SchedulingContext context = new SchedulingContext(fixture)) {
             CompletableFuture<?> eviction = (CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L);
             eviction.get(5L, TimeUnit.SECONDS);
             assertSame(pendingChunks, fixture.pendingRegions.get(0L));
@@ -442,92 +426,6 @@ public class AsyncPregenServerSaveOwnershipTest {
             assertTrue(fixture.pendingRegions.isEmpty());
             assertTrue(fixture.chunks.isEmpty());
             verify(fixture.binding, times(2)).saveAndUnloadChunk(fixture.world, 2, 3);
-        }
-    }
-
-    @Test
-    public void completionDuringHeapWaitEvictsWithoutWaitingForRegionSubmission() throws Exception {
-        Fixture fixture = new Fixture();
-        fixture.chunks.clear();
-        AtomicInteger pendingChunks = new AtomicInteger(2);
-        fixture.pendingRegions.put(0L, pendingChunks);
-        try (SchedulingContext context = new SchedulingContext(fixture);
-             MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            pressure.when(MantleHeapPressure::overHighWater).thenReturn(true);
-            invoke(fixture.method, "onChunkCompleted", 2, 3, fixture.chunk);
-            assertEquals(1, pendingChunks.get());
-            assertSame(pendingChunks, fixture.pendingRegions.get(0L));
-            assertTrue(fixture.chunks.isEmpty());
-            verify(fixture.binding).saveAndUnloadChunk(fixture.world, 2, 3);
-            fixture.method.onRegionSubmitted(0, 0);
-            assertTrue(fixture.pendingRegions.isEmpty());
-        }
-    }
-
-    @Test
-    public void heapPressureReleasesEveryRetainedChunkBeforeEvicting() throws Exception {
-        Fixture fixture = new Fixture();
-        fixture.chunks.clear();
-        Set<Long> retained = new HashSet<>();
-        PregenChunkRetention retention = new PregenChunkRetention(new PregenChunkRetention.Tickets() {
-            @Override
-            public void retain(int chunkX, int chunkZ) {
-                retained.add(PregenChunkRetention.regionKey(chunkX, chunkZ));
-            }
-
-            @Override
-            public void release(int chunkX, int chunkZ) {
-                retained.remove(PregenChunkRetention.regionKey(chunkX, chunkZ));
-            }
-        }, 10, 1_000_000, 0, 0, 0, 0);
-        retention.retainAround(2, 3);
-        fixture.set("retention", retention);
-        fixture.pendingRegions.put(0L, new AtomicInteger(2));
-        try (SchedulingContext context = new SchedulingContext(fixture);
-             MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            pressure.when(MantleHeapPressure::overHighWater).thenReturn(true);
-            invoke(fixture.method, "onChunkCompleted", 2, 3, fixture.chunk);
-            assertTrue(retained.isEmpty());
-            assertEquals(0, retention.size());
-            verify(fixture.binding).saveAndUnloadChunk(fixture.world, 2, 3);
-        }
-    }
-
-    @Test
-    public void heapPressureStartingAfterInitialCheckStillReclaimsCompletedChunks() throws Exception {
-        Fixture fixture = new Fixture();
-        fixture.pending.complete(null);
-        fixture.set("closing", new AtomicBoolean(true));
-        PregenMantleBackpressure backpressure = mock(PregenMantleBackpressure.class);
-        fixture.set("backpressure", backpressure);
-        doAnswer(invocation -> {
-            BooleanSupplier pressure = invocation.getArgument(0);
-            Runnable reclaim = invocation.getArgument(1);
-            assertTrue(pressure.getAsBoolean());
-            reclaim.run();
-            return null;
-        }).when(backpressure).awaitHeapHeadroom(any(BooleanSupplier.class), any(Runnable.class));
-        try (SchedulingContext context = new SchedulingContext(fixture);
-             MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            pressure.when(MantleHeapPressure::overHighWater).thenReturn(false, true);
-            fixture.method.generateChunk(2, 3, mock(PregenListener.class));
-            assertTrue(fixture.chunks.isEmpty());
-            verify(fixture.binding).saveAndUnloadChunk(fixture.world, 2, 3);
-            pressure.verify(MantleHeapPressure::requestPanicReclaim);
-        }
-    }
-
-    @Test
-    public void emptyPressurePollDoesNotScheduleWorldIo() throws Exception {
-        Fixture fixture = new Fixture();
-        fixture.chunks.clear();
-        fixture.set("pendingEvictions", new ConcurrentLinkedQueue<CompletableFuture<Void>>());
-        try (SchedulingContext context = new SchedulingContext(fixture);
-             MockedStatic<MantleHeapPressure> pressure = mockStatic(MantleHeapPressure.class)) {
-            invoke(fixture.method, "reclaimHeapPressure");
-            verifyNoInteractions(fixture.binding);
-            context.scheduling.verifyNoInteractions();
-            pressure.verify(MantleHeapPressure::requestPanicReclaim);
         }
     }
 

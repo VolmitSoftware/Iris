@@ -83,9 +83,18 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
         int depth = h.getDepth();
         for (int zf = 0; zf < depth; zf++) {
             for (int xf = 0; xf < width; xf++) {
-                painter.paint(xf, zf);
+                painter.paint(xf, zf, 0);
             }
         }
+    }
+
+    /**
+     * Paints one column into a 1 x height x 1 hunk, from its top down to {@code floorY}. The context
+     * must be an uncached one anchored on the column, so every palette resolves for that column alone.
+     */
+    @BlockCoordinates
+    public void paintColumn(int x, int z, int floorY, Hunk<NativeBlockState> column, ChunkContext context) {
+        new ColumnPainter(x, z, column, context).paint(0, 0, Math.max(0, floorY));
     }
 
     private static IrisMaterialPalette rolePalette(WaterRole role, IrisHydrologyMaterials materials) {
@@ -201,7 +210,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
             bedrock = BEDROCK.get();
         }
 
-        private void paint(int xf, int zf) {
+        private void paint(int xf, int zf, int floorY) {
             int realX = xf + x;
             int realZ = zf + z;
             IrisBiome biome = biomeCache.get(xf, zf);
@@ -251,7 +260,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
             KList<NativeBlockState> ceilingBlocks = null;
             KList<NativeBlockState> fblocks = null;
 
-            for (int i = topY; i >= 0; i--) {
+            for (int i = topY; i >= floorY; i--) {
                 if (i == 0 && bedrockEnabled) {
                     put(i, bedrock);
                     continue;
@@ -302,7 +311,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
                                 layerSurfaceY + 1 - bedrockFloor, layerSurfaceY, runtime, complex);
                     }
 
-                    int deepFloor = Math.max(bedrockFloor, layerCeilingY > 0 ? layerCeilingY + 2 : 0);
+                    int deepFloor = Math.max(Math.max(bedrockFloor, floorY), layerCeilingY > 0 ? layerCeilingY + 2 : 0);
                     if (i >= deepFloor && depth >= Math.max(blocks.size(), paintDepth)) {
                         paintDeep(realX, realZ, i, deepFloor, rock);
                         i = deepFloor;

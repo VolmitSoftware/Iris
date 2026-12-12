@@ -85,15 +85,15 @@ public class HydrologyPlanCodecTest {
 
         SyntheticTerrain terrain = SyntheticTerrain.openFractal(SEED);
         List<RegionPlan> regions = new ArrayList<>();
-        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, 1 << 18),
-                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, 1 << 20), new PondPlanner(settings), new ReachShaper(settings));
+        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true),
+                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false), new PondPlanner(settings), new ReachShaper(settings));
         for (RegionKey key : WindowPlanner.lakeRegions(LAND)) {
             RegionPlan planned = regionPlanner.plan(key);
             assertEquals(planned, HydrologyPlanCodec.decodeRegion(settings, HydrologyPlanCodec.encode(settings, planned)).orElseThrow());
             regions.add(planned);
         }
         WindowPlan planned = new WindowPlanner(settings,
-                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, 1 << 21), new PondPlanner(settings), new ReachShaper(settings))
+                new HeightLattice(terrain, WindowPlanner.FINE_CELL, false), new PondPlanner(settings), new ReachShaper(settings))
                 .plan(LAND, regions);
         assertFalse(planned.reaches().isEmpty());
         assertFalse(planned.ponds().isEmpty());

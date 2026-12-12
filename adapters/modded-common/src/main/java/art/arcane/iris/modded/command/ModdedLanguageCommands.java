@@ -9,7 +9,6 @@ import art.arcane.volmlib.util.localization.LanguageUpstreamSync;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.PluginLanguageService;
 import art.arcane.volmlib.util.localization.TextKey;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
@@ -34,9 +33,9 @@ final class ModdedLanguageCommands {
 
     private static LiteralArgumentBuilder<NativeCommandSource> scope(String name, boolean server) {
         return NativeCommandRegistration.literal(name)
-                .then(NativeCommandRegistration.argument("locale", StringArgumentType.word())
+                .then(NativeCommandRegistration.argument("locale", NativeCommandRegistration.word())
                         .suggests((context, builder) -> NativeCommandRegistration.suggest(IrisLanguage.availableLocales(), builder))
-                        .executes(ModdedCommandTree.localized(context -> select(context.getSource(), server, StringArgumentType.getString(context, "locale")))));
+                        .executes(ModdedCommandTree.localized(context -> select(context.getSource(), server, NativeCommandRegistration.getString(context, "locale")))));
     }
 
     private static int open(NativeCommandSource source) {

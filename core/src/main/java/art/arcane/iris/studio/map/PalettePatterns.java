@@ -97,13 +97,13 @@ public final class PalettePatterns {
     }
 
     // A block model is chosen by every property, so the state carries the defaults the palette leaves out; a plugin's
-    // block is drawn as the vanilla block it is placed as.
+    // block is drawn as players see it.
     private static String drawnAs(IrisBlockData block, IrisData data) {
         NativeBlockState state = block.getBlockData(data);
         if (state == null) {
             return block.stateKey();
         }
-        return (state.isCustom() ? state.placementBaseState() : state).key();
+        return ClientLooks.blockState((state.isCustom() ? state.placementBaseState() : state).key());
     }
 
     private static short pickAt(BiomePalettePlacement placement, int[] entryBySlot, int depth, int blockX, int blockZ) {

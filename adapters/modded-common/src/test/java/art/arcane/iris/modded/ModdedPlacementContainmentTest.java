@@ -35,7 +35,6 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -176,7 +175,7 @@ public class ModdedPlacementContainmentTest {
         when(level.getMinSectionY()).thenReturn(-4);
         when(level.getHeight()).thenReturn(384);
         when(level.getBiome(any())).thenReturn(biomeHolder);
-        when(level.getBiomeManager()).thenReturn(new BiomeManager((x, y, z) -> biomeHolder, 7L));
+        when(level.getUncachedBiome(anyInt(), anyInt(), anyInt())).thenReturn(biomeHolder);
         when(level.getChunk(anyInt(), anyInt())).thenReturn(chunk);
         when(chunk.getPos()).thenReturn(new ChunkPos(0, 0));
         when(chunk.getSections()).thenReturn(new LevelChunkSection[]{section});
@@ -248,7 +247,7 @@ public class ModdedPlacementContainmentTest {
         when(world.getMinY()).thenReturn(-64);
         when(world.getHeight()).thenReturn(384);
         when(world.getBiome(any())).thenReturn(biome);
-        when(world.getBiomeManager()).thenReturn(new BiomeManager((x, y, z) -> biome, 7L));
+        when(world.getUncachedBiome(anyInt(), anyInt(), anyInt())).thenReturn(biome);
         NativeModdedStructureStage<Object, StructureStartPlan, Ownership> stage = new NativeModdedStructureStage<>(
                 new NativeModdedStructureStage.Options<>(mock(ChunkGenerator.class), () -> null, policy));
         AtomicInteger placed = new AtomicInteger();

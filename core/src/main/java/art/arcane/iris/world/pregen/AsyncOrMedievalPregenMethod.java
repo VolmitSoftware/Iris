@@ -103,11 +103,6 @@ public class AsyncOrMedievalPregenMethod implements PregeneratorMethod {
     }
 
     @Override
-    public void reclaimMemory() {
-        method.reclaimMemory();
-    }
-
-    @Override
     public int inFlightChunks() {
         return method.inFlightChunks();
     }

@@ -547,18 +547,19 @@ public final class StudioBridge implements AutoCloseable {
         }
     }
 
-    // Asset paths name one file of one Minecraft version, so a studio may keep what it fetched for as long as it runs.
+    // The client's own asset paths name one file of one Minecraft version, so a studio may keep what it fetched for as
+    // long as it runs; a plugin's resource pack can change with any reload, so its files are asked for again.
     private static void sendAsset(HttpExchange exchange, String endpoint) throws IOException {
         requireMethod(exchange, "GET");
-        byte[] asset;
+        StudioAssets.Asset asset;
         try {
             asset = StudioAssets.read(endpoint).orElseThrow(() -> new RequestError(STATUS_NOT_FOUND, "No asset " + endpoint));
         } catch (StudioAssets.NotReadyException notReady) {
             exchange.getResponseHeaders().set("Retry-After", ASSET_RETRY_SECONDS);
             throw new RequestError(STATUS_UNAVAILABLE, notReady.getMessage());
         }
-        exchange.getResponseHeaders().set("Cache-Control", "max-age=" + ASSET_CACHE_SECONDS + ", immutable");
-        sendBytes(exchange, endpoint.endsWith(".png") ? "image/png" : "application/json", asset);
+        exchange.getResponseHeaders().set("Cache-Control", asset.fixed() ? "max-age=" + ASSET_CACHE_SECONDS + ", immutable" : "no-cache");
+        sendBytes(exchange, endpoint.endsWith(".png") ? "image/png" : "application/json", asset.content());
     }
 
     private List<SceneEntry> sceneEntries(Engine engine, Query query) {

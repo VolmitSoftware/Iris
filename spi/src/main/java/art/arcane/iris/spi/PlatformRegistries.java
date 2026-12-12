@@ -30,6 +30,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Resolves namespaced string keys against the platform's live registries into interned neutral handles.
@@ -124,6 +125,14 @@ public interface PlatformRegistries {
      * Every registered entity type key. Never null.
      */
     List<String> entityKeys();
+
+    /**
+     * The block keys in a block tag such as {@code minecraft:dirt}, without state properties. Null when the tag
+     * does not exist or this platform cannot read block tags.
+     */
+    default Set<String> blockTagMembers(String tag) {
+        return null;
+    }
 
     /**
      * Every registered block key without state properties - the material-level view of

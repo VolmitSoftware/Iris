@@ -57,7 +57,7 @@ public class NBTWorld {
                     }
                     return key.getNamespace() + ":" + key.getKey();
                 },
-                INMS.get().getDataVersion() == DataVersion.V26_3
+                INMS.get().getDataVersion().ordinal() >= DataVersion.V26_3.ordinal()
                         ? MCABlockStateCodecSupport.Format.LOWERCASE
                         : MCABlockStateCodecSupport.Format.CAPITALIZED
         ));

@@ -104,7 +104,7 @@ final class HydrologyFixture implements AutoCloseable {
         try (MockedConstruction<TransitionDisplacementField> displacements = mockConstruction(TransitionDisplacementField.class,
                 withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(displacement)))) {
             IrisComplex built = construct(runtime, () -> mock(IrisComplex.class,
-                    withSettings().useConstructor(engine, plan, false).defaultAnswer(CALLS_REAL_METHODS)));
+                    withSettings().useConstructor(engine, plan).defaultAnswer(CALLS_REAL_METHODS)));
             if (displacements.constructed().size() != 1) {
                 throw new IllegalStateException("The transition complex built " + displacements.constructed().size() + " displacement fields");
             }
@@ -126,7 +126,7 @@ final class HydrologyFixture implements AutoCloseable {
     }
 
     IrisComplex detachedComplex() {
-        IrisComplex detached = new IrisComplex(engine, null, true);
+        IrisComplex detached = new IrisComplex(engine, null);
         extras.add(detached);
         return detached;
     }

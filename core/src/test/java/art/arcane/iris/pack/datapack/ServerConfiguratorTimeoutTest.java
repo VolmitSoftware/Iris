@@ -18,6 +18,9 @@ import java.nio.file.Path;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -112,6 +115,49 @@ public class ServerConfiguratorTimeoutTest {
     }
 
     @Test
+    public void paperWatchdogTimeoutTakesOverTheRemovedSpigotTimeout() throws Exception {
+        Path file = temporaryFolder.newFolder("paper-264").toPath().resolve("paper-global.yml");
+        Files.writeString(file, "watchdog:\n  early-warning-delay: 10000\n  timeout-seconds: 60\n"
+                + "misc:\n  sample-setting: retained\n");
+
+        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+            ServerConfigurator.increasePaperWatchdogTimeout(file, timeouts());
+
+            YamlConfiguration persisted = load(file);
+            assertEquals(300L, persisted.getLong("watchdog.timeout-seconds"));
+            assertEquals(10000L, persisted.getLong("watchdog.early-warning-delay"));
+            assertEquals("retained", persisted.getString("misc.sample-setting"));
+            logging.verify(() -> IrisLogging.warn("Updated " + file + " watchdog.timeout-seconds: 60 -> 300"
+                    + " seconds. Takes effect after a server restart."));
+        }
+    }
+
+    @Test
+    public void liveSpigotConfigurationIsOnlyReadWhereTheServerStillHasIt() throws Exception {
+        YamlConfiguration live = new YamlConfiguration();
+
+        assertSame(live, ServerConfigurator.liveSpigotConfiguration(SpigotWithConfig.class, new SpigotWithConfig(live)));
+        assertNull(ServerConfigurator.liveSpigotConfiguration(SpigotWithoutConfig.class, new SpigotWithoutConfig()));
+    }
+
+    @Test
+    public void restoringATimeoutWhoseFileWasMigratedAwayForgetsIt() throws Exception {
+        Path file = temporaryFolder.newFile("migrated-spigot.yml").toPath();
+        Files.writeString(file, "settings:\n  timeout-time: 60\n");
+        ServerTimeoutConfiguration timeouts = timeouts();
+
+        try (MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
+            ServerConfigurator.increaseKeepAliveSpigot(file, load(file), timeouts);
+            Files.delete(file);
+
+            timeouts.restore("settings.timeout-time", null, null);
+            timeouts.restore("settings.timeout-time", null, null);
+        }
+        assertFalse(Files.readString(temporaryFolder.getRoot().toPath().resolve("server-timeouts.json"))
+                .contains("timeout-time"));
+    }
+
+    @Test
     public void higherPaperWatchdogDelayIsLeftUntouched() throws Exception {
         Path file = temporaryFolder.newFile("larger-paper-global.yml").toPath();
         String original = "# Keep this configuration\nwatchdog:\n  early-warning-delay: 240000\n";
@@ -184,6 +230,21 @@ public class ServerConfiguratorTimeoutTest {
         YamlConfiguration configuration = new YamlConfiguration();
         configuration.load(file.toFile());
         return configuration;
+    }
+
+    public static final class SpigotWithConfig {
+        private final YamlConfiguration configuration;
+
+        public SpigotWithConfig(YamlConfiguration configuration) {
+            this.configuration = configuration;
+        }
+
+        public YamlConfiguration getConfig() {
+            return configuration;
+        }
+    }
+
+    public static final class SpigotWithoutConfig {
     }
 
     public interface ConsoleAccess {

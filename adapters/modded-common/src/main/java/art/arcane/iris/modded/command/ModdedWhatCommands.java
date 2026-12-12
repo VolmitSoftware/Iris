@@ -42,7 +42,6 @@ import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.localization.TextKey;
 import art.arcane.volmlib.util.matter.MatterMarker;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -94,12 +93,12 @@ public final class ModdedWhatCommands {
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
                                 inspectHand(context.getSource()))))
                 .then(NativeCommandRegistration.literal("markers")
-                        .then(NativeCommandRegistration.argument("marker", StringArgumentType.greedyString())
+                        .then(NativeCommandRegistration.argument("marker", NativeCommandRegistration.greedyString())
                                 .suggests(MARKER_TYPES)
                                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
                                         inspectMarkers(
                                                 context.getSource(),
-                                                StringArgumentType.getString(context, "marker"))))));
+                                                NativeCommandRegistration.getString(context, "marker"))))));
     }
 
     static void clear() {

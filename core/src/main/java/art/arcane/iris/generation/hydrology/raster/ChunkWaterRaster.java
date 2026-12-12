@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.raster;
 
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 
 import java.util.Arrays;
@@ -100,6 +101,12 @@ public final class ChunkWaterRaster {
     public int shoreDistance(int lx, int lz) {
         int index = index(lx, lz);
         return shoreDistance == null ? MAX_SHORE_DISTANCE : shoreDistance[index];
+    }
+
+    public long retainedBytes() {
+        return HeapBytes.object(HeapBytes.references(10L) + 2L) + HeapBytes.of(terrain) + HeapBytes.of(head) + HeapBytes.of(role)
+                + HeapBytes.of(tier) + HeapBytes.of(tiers) + HeapBytes.of(feature) + HeapBytes.of(features) + HeapBytes.of(fluid)
+                + HeapBytes.of(fluids) + HeapBytes.of(shoreDistance);
     }
 
     public boolean provisional() {

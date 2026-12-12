@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.grid;
 
+import art.arcane.iris.generation.memory.MemoryBudget;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -65,7 +66,7 @@ public class HeightLatticeTest {
     @Test
     public void samplesEachCellOnceAcrossNineOverlappingWindows() {
         CountingSource source = new CountingSource();
-        HeightLattice lattice = new HeightLattice(source, 8, false, 1 << 16);
+        HeightLattice lattice = new HeightLattice(source, 8, false);
         for (int wz = -1; wz <= 1; wz++) {
             for (int wx = -1; wx <= 1; wx++) {
                 fillWindow(lattice, wx, wz, 8, false);
@@ -79,7 +80,7 @@ public class HeightLatticeTest {
     @Test
     public void concurrentFillsSampleEachCellOnce() throws Exception {
         CountingSource source = new CountingSource();
-        HeightLattice lattice = new HeightLattice(source, 8, false, 1 << 16);
+        HeightLattice lattice = new HeightLattice(source, 8, false);
         int threads = 8;
         CyclicBarrier start = new CyclicBarrier(threads);
         ExecutorService pool = Executors.newFixedThreadPool(threads);
@@ -102,7 +103,7 @@ public class HeightLatticeTest {
 
     @Test
     public void evictionToleratesConcurrentTileUse() throws Exception {
-        HeightLattice lattice = new HeightLattice(new CountingSource(), 1, false, 96 * 1024);
+        HeightLattice lattice = bounded(new CountingSource(), 1, false, 96);
         int threads = 12;
         CyclicBarrier start = new CyclicBarrier(threads);
         ExecutorService pool = Executors.newFixedThreadPool(threads);
@@ -133,9 +134,9 @@ public class HeightLatticeTest {
 
     @Test
     public void returnsBitIdenticalValues() {
-        HeightLattice full = new HeightLattice(new CountingSource(), 8, false, 1 << 16);
-        HeightLattice base = new HeightLattice(new CountingSource(), 64, true, 1 << 16);
-        HeightLattice fine = new HeightLattice(new CountingSource(), 4, false, 1 << 16);
+        HeightLattice full = new HeightLattice(new CountingSource(), 8, false);
+        HeightLattice base = new HeightLattice(new CountingSource(), 64, true);
+        HeightLattice fine = new HeightLattice(new CountingSource(), 4, false);
         for (int wz = -1; wz <= 1; wz++) {
             for (int wx = -1; wx <= 1; wx++) {
                 fillWindow(full, wx, wz, 8, false);
@@ -152,7 +153,7 @@ public class HeightLatticeTest {
     public void evictionKeepsValuesIdenticalAndBoundsTheCache() {
         CountingSource source = new CountingSource();
         int capacity = 64;
-        HeightLattice lattice = new HeightLattice(source, 4, true, capacity);
+        HeightLattice lattice = bounded(source, 4, true, 1);
         for (int window = 0; window < 20; window++) {
             assertFill(lattice, 4, true, window * WINDOW, 0, WINDOW, WINDOW);
         }
@@ -174,7 +175,7 @@ public class HeightLatticeTest {
     @Test
     public void evictionNeverDropsPendingCells() throws Exception {
         GatedSource source = new GatedSource(null);
-        HeightLattice lattice = new HeightLattice(source, 8, false, 16);
+        HeightLattice lattice = bounded(source, 8, false, 1);
         AtomicReference<Throwable> ownerFailure = new AtomicReference<>();
         AtomicReference<Throwable> readerFailure = new AtomicReference<>();
         Thread owner = new Thread(() -> ownerFailure.set(failureOf(() -> assertFill(lattice, 8, false, 0, 0, WINDOW, WINDOW))));
@@ -197,7 +198,7 @@ public class HeightLatticeTest {
     @Test
     public void interruptedWaiterCancelsWithoutPoisoningCells() throws Exception {
         GatedSource source = new GatedSource(null);
-        HeightLattice lattice = new HeightLattice(source, 8, false, 1 << 16);
+        HeightLattice lattice = new HeightLattice(source, 8, false);
         AtomicReference<Throwable> ownerFailure = new AtomicReference<>();
         AtomicReference<Throwable> waiterFailure = new AtomicReference<>();
         AtomicBoolean waiterInterrupted = new AtomicBoolean();
@@ -225,13 +226,13 @@ public class HeightLatticeTest {
 
     @Test
     public void rejectsUndersizedBuffer() {
-        HeightLattice lattice = new HeightLattice(new CountingSource(), 8, false, 1 << 16);
+        HeightLattice lattice = new HeightLattice(new CountingSource(), 8, false);
         assertThrows(IllegalArgumentException.class, () -> lattice.fill(0, 0, 4, 4, new HydrologySampleBuffer(15)));
     }
 
     private static void assertWaiterRetriesAfterOwnerFailure(RuntimeException ownerSampleFailure) throws Exception {
         GatedSource source = new GatedSource(ownerSampleFailure);
-        HeightLattice lattice = new HeightLattice(source, 8, false, 1 << 16);
+        HeightLattice lattice = new HeightLattice(source, 8, false);
         AtomicReference<Throwable> ownerFailure = new AtomicReference<>();
         AtomicReference<Throwable> waiterFailure = new AtomicReference<>();
         AtomicBoolean waiterInterrupted = new AtomicBoolean();
@@ -279,7 +280,7 @@ public class HeightLatticeTest {
     @Test
     public void stridedFillReadsTheDenseLatticeNodes() {
         CountingSource source = new CountingSource();
-        HeightLattice lattice = new HeightLattice(source, 4, false, 1 << 16);
+        HeightLattice lattice = new HeightLattice(source, 4, false);
         HydrologySampleBuffer strided = new HydrologySampleBuffer(5 * 6);
         lattice.fill(-8, 4, 5, 6, 4, strided);
         assertEquals(30, source.samples());
@@ -299,7 +300,7 @@ public class HeightLatticeTest {
     @Test
     public void scatteredFillReadsEachNodeOnce() {
         CountingSource source = new CountingSource();
-        HeightLattice lattice = new HeightLattice(source, 4, false, 1 << 16);
+        HeightLattice lattice = new HeightLattice(source, 4, false);
         int[] cellXs = {3, -7, 3, 12, -7, 0};
         int[] cellZs = {5, 2, 5, -1, 2, 0};
         HydrologySampleBuffer scattered = new HydrologySampleBuffer(cellXs.length);
@@ -321,7 +322,7 @@ public class HeightLatticeTest {
     @Test
     public void sampledColumnsAreReadOnceAndMatchTheSource() {
         CountingSource source = new CountingSource();
-        HeightLattice lattice = new HeightLattice(source, 4, false, 1 << 16);
+        HeightLattice lattice = new HeightLattice(source, 4, false);
         int[] xs = {5, -13, 5, 1027, -13, 6};
         int[] zs = {-2, 77, -2, 3, 77, -2};
         HydrologySampleBuffer first = new HydrologySampleBuffer(xs.length);
@@ -496,5 +497,31 @@ public class HeightLatticeTest {
         public int maxY() {
             return delegate.maxY();
         }
+    }
+
+    @Test
+    public void participantWeighsRetainedTilesAndShrinksUnderALowerLimit() {
+        CountingSource source = new CountingSource();
+        HeightLattice lattice = new HeightLattice(source, 4, false, new MemoryBudget(() -> Long.MAX_VALUE >> 1));
+        for (int window = 0; window < 8; window++) {
+            assertFill(lattice, 4, false, window * 2 * WINDOW, 0, WINDOW, WINDOW);
+        }
+        MemoryBudget.Participant participant = lattice.participant();
+        assertEquals(8L * lattice.tileBytes(), participant.weightBytes());
+        assertTrue(participant.meter().misses() > 0L);
+
+        participant.limit(3L * lattice.tileBytes());
+
+        assertEquals(3L * lattice.tileBytes(), participant.weightBytes());
+        int before = source.samples();
+        assertFill(lattice, 4, false, 7 * 2 * WINDOW, 0, WINDOW, WINDOW);
+        assertEquals(before, source.samples());
+        assertTrue(participant.meter().hits() > 0L);
+    }
+
+    private static HeightLattice bounded(HydrologyTerrainSource source, int cell, boolean baseOnly, int tiles) {
+        HeightLattice lattice = new HeightLattice(source, cell, baseOnly, new MemoryBudget(() -> 0L));
+        lattice.participant().limit(tiles * lattice.tileBytes());
+        return lattice;
     }
 }

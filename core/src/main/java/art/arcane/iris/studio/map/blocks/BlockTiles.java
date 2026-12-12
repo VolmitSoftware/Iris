@@ -18,6 +18,7 @@
 package art.arcane.iris.studio.map.blocks;
 
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.studio.map.ClientLooks;
 import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
@@ -169,8 +170,9 @@ public final class BlockTiles {
             return (short) (names.size() - 1);
         }
 
+        // The studio draws each block as players see it, so a plugin's block is named by the state clients get.
         List<String> names() {
-            return List.copyOf(names);
+            return names.stream().map(ClientLooks::blockState).toList();
         }
     }
 

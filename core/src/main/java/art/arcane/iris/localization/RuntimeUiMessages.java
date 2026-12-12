@@ -79,12 +79,14 @@ public final class RuntimeUiMessages {
     public static final TextKey DUST_COPY_BUTTON = TextKey.of("iris.runtime.dust.copy_button", "[Click to copy these stats]");
     public static final TextKey DUST_COPY_HOVER = TextKey.of("iris.runtime.dust.copy_hover", "Copy block stats to clipboard");
     public static final TextKey STUDIO_APP_SERVER_GUIS_OFF = TextKey.of("iris.runtime.studio.app_server_guis_off", "Server launched windows are off: set gui.useServerLaunchedGuis to true in iris.json.");
-    public static final TextKey STUDIO_APP_DOWNLOAD_OFF = TextKey.of("iris.runtime.studio.app_download_off", "Studio app download is off: set studio.downloadApp to true in iris.json.");
     public static final TextKey STUDIO_APP_NO_DISPLAY = TextKey.of("iris.runtime.studio.app_no_display", "This server has no display to open the studio app on.");
-    public static final TextKey STUDIO_APP_DOWNLOADING = TextKey.of("iris.runtime.studio.app_downloading", "Studio app is still downloading; try again in a moment.");
-    public static final TextKey STUDIO_APP_UNAVAILABLE = TextKey.of("iris.runtime.studio.app_unavailable", "Studio app unavailable; see the console.");
     public static final TextKey STUDIO_APP_NOT_BUILT = TextKey.of("iris.runtime.studio.app_not_built", "Studio app not built: run npm run build in its folder.");
+    public static final TextKey STUDIO_APP_ELECTRON_MISSING = TextKey.of("iris.runtime.studio.app_electron_missing", "Electron not found: run npm install in the studio folder, or set studio.electron in the Iris settings.");
     public static final TextKey STUDIO_APP_FAILED_TO_START = TextKey.of("iris.runtime.studio.app_failed_to_start", "Studio app failed to start; see the console.");
+    public static final TextKey STUDIO_APP_GET_BUTTON = TextKey.of("iris.runtime.studio.app_get_button", "[Get Iris Studio]");
+    public static final TextKey STUDIO_APP_GET_HOVER = TextKey.of("iris.runtime.studio.app_get_hover", "Open the download page");
+    public static final TextKey STUDIO_APP_GET_COPY_HOVER = TextKey.of("iris.runtime.studio.app_get_copy_hover", "Copy the download page link");
+    public static final TextKey STUDIO_LINK_READY = TextKey.of("iris.runtime.studio.link_ready", "Connect Iris Studio to this world:");
     public static final TextKey STUDIO_LINK_COPY_BUTTON = TextKey.of("iris.runtime.studio.link_copy_button", "[Copy studio link]");
     public static final TextKey STUDIO_LINK_COPY_HOVER = TextKey.of("iris.runtime.studio.link_copy_hover", "Paste it into the studio app's connect screen");
     public static final TextKey STUDIO_REMOTE_OFF = TextKey.of("iris.runtime.studio.remote_off", "Remote studio is off: set studio.remoteEnabled to true in iris.json and restart.");
@@ -212,12 +214,14 @@ public final class RuntimeUiMessages {
             DUST_COPY_BUTTON,
             DUST_COPY_HOVER,
             STUDIO_APP_SERVER_GUIS_OFF,
-            STUDIO_APP_DOWNLOAD_OFF,
             STUDIO_APP_NO_DISPLAY,
-            STUDIO_APP_DOWNLOADING,
-            STUDIO_APP_UNAVAILABLE,
             STUDIO_APP_NOT_BUILT,
+            STUDIO_APP_ELECTRON_MISSING,
             STUDIO_APP_FAILED_TO_START,
+            STUDIO_APP_GET_BUTTON,
+            STUDIO_APP_GET_HOVER,
+            STUDIO_APP_GET_COPY_HOVER,
+            STUDIO_LINK_READY,
             STUDIO_LINK_COPY_BUTTON,
             STUDIO_LINK_COPY_HOVER,
             STUDIO_REMOTE_OFF,

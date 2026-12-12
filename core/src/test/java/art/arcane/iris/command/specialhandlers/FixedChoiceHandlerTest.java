@@ -36,7 +36,7 @@ public class FixedChoiceHandlerTest {
     @Test
     public void exportVersionKeepsBlankAsLatestAndRejectsOlderTargets() throws Exception {
         ExportVersionHandler handler = new ExportVersionHandler();
-        assertEquals(List.of("26.3"), handler.getPossibilities());
+        assertEquals(List.of("26.3", "26.4"), handler.getPossibilities());
         assertEquals("", handler.parse("", false));
         assertEquals("26.3", handler.parse("26.3.0", false));
         assertThrows(DirectorParsingException.class, () -> handler.parse("26.2", false));

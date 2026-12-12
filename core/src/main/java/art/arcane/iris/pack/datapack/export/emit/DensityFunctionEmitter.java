@@ -12,6 +12,7 @@ public interface DensityFunctionEmitter {
     static DensityFunctionEmitter forTarget(ExportCapabilities capabilities, String namespace, VanillaBounds bounds) {
         return switch (capabilities.target()) {
             case V26_3 -> new DensityFunctionEmitter26_3(namespace, bounds);
+            case V26_4 -> new DensityFunctionEmitter26_4(namespace, bounds);
             default -> throw WorldgenExportTargets.unsupported(capabilities.target().getVersion());
         };
     }

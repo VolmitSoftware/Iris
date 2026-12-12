@@ -117,6 +117,8 @@ public class AsyncPregenWorkerBoostTest {
                     .thenThrow(failure);
             set(method, "closing", new AtomicBoolean());
             set(method, "holdsWorkerBoost", new AtomicBoolean(true));
+            set(method, "concurrency", new PregenConcurrencyController(1, 1, 1, 1D, System::currentTimeMillis, () -> {
+            }));
             set(method, "admission", admission);
             set(method, "hydrology", new PregenHydrology(() -> null));
             Thread.currentThread().interrupt();

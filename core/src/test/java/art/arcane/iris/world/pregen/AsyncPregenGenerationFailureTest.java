@@ -106,7 +106,6 @@ public class AsyncPregenGenerationFailureTest {
             }
             set(method, "world", world);
             set(method, "admission", admission);
-            set(method, "backpressure", mock(PregenMantleBackpressure.class));
             set(method, "mantleCleanup", mock(PregenSerialWorker.class));
             set(method, "inFlightRequests", requests);
             set(method, "generationFailure", new AtomicReference<>());
@@ -118,8 +117,8 @@ public class AsyncPregenGenerationFailureTest {
             set(method, "completed", completed);
             set(method, "failed", failed);
             set(method, "lastProgressAt", new AtomicLong());
-            set(method, "adaptiveInFlightLimit", new AtomicInteger(outstanding));
-            set(method, "threads", outstanding);
+            set(method, "concurrency", new PregenConcurrencyController(outstanding, outstanding, 1, 1D, System::currentTimeMillis, () -> {
+            }));
             set(method, "closing", new AtomicBoolean());
             return new Harness(method, admission, requests, listener, inFlight, failed, completed);
         }

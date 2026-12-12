@@ -1,5 +1,9 @@
 package art.arcane.iris.generation.hydrology.grid;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.MemoryBudget;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -18,7 +22,6 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 public final class HeightLattice {
     private static final int TILE_SHIFT = 5;
     private static final int COLUMN_TILE_SHIFT = 3;
-    private static final int COLUMN_CELLS = 1 << 20;
     private static final CompletableFuture<Void> READY = CompletableFuture.completedFuture(null);
     private static final int[] NO_NODES = new int[0];
     private static final Tile[] NO_TILES = new Tile[0];
@@ -29,19 +32,26 @@ public final class HeightLattice {
     private final int tileShift;
     private final int tileMask;
     private final int tileCells;
-    private final int capacityTiles;
+    private final long tileBytes;
     private final ConcurrentHashMap<Long, Tile> tiles;
     private final AtomicLong clock;
     private final AtomicBoolean evicting;
     private final HeightLattice columns;
+    private final CacheMeter meter;
+    private final Participant participant;
+    private volatile long limitBytes = Long.MAX_VALUE;
 
-    public HeightLattice(HydrologyTerrainSource source, int cell, boolean baseOnly, int capacityCells) {
-        this(source, cell, baseOnly, capacityCells, TILE_SHIFT, new HeightLattice(source, 1, baseOnly, COLUMN_CELLS, COLUMN_TILE_SHIFT, null));
+    public HeightLattice(HydrologyTerrainSource source, int cell, boolean baseOnly) {
+        this(source, cell, baseOnly, MemoryBudget.get());
     }
 
-    private HeightLattice(HydrologyTerrainSource source, int cell, boolean baseOnly, int capacityCells, int tileShift, HeightLattice columns) {
-        if (cell <= 0 || capacityCells <= 0) {
-            throw new IllegalArgumentException("Invalid lattice cell=" + cell + " capacityCells=" + capacityCells);
+    public HeightLattice(HydrologyTerrainSource source, int cell, boolean baseOnly, MemoryBudget budget) {
+        this(source, cell, baseOnly, TILE_SHIFT, budget, new HeightLattice(source, 1, baseOnly, COLUMN_TILE_SHIFT, budget, null));
+    }
+
+    private HeightLattice(HydrologyTerrainSource source, int cell, boolean baseOnly, int tileShift, MemoryBudget budget, HeightLattice columns) {
+        if (cell <= 0) {
+            throw new IllegalArgumentException("Invalid lattice cell=" + cell);
         }
         this.source = Objects.requireNonNull(source, "source");
         this.cell = cell;
@@ -49,11 +59,14 @@ public final class HeightLattice {
         this.tileShift = tileShift;
         this.tileMask = (1 << tileShift) - 1;
         this.tileCells = 1 << (2 * tileShift);
-        this.capacityTiles = Math.ceilDiv(capacityCells, tileCells);
+        this.tileBytes = Tile.retainedBytes(tileCells);
         this.tiles = new ConcurrentHashMap<>();
         this.clock = new AtomicLong();
         this.evicting = new AtomicBoolean();
         this.columns = columns;
+        this.meter = new CacheMeter();
+        this.participant = new Participant((columns == null ? "Hydrology column lattice " : "Hydrology lattice ") + cell);
+        budget.register(participant);
     }
 
     public int cell() {
@@ -133,8 +146,20 @@ public final class HeightLattice {
         return tiles.computeIfAbsent(key, ignored -> new Tile(tileCells));
     }
 
+    MemoryBudget.Participant participant() {
+        return participant;
+    }
+
+    long tileBytes() {
+        return tileBytes;
+    }
+
+    private long weightBytes() {
+        return tiles.size() * tileBytes;
+    }
+
     private void evictOverflow() {
-        if (tiles.size() <= capacityTiles || !evicting.compareAndSet(false, true)) {
+        if (weightBytes() <= limitBytes || !evicting.compareAndSet(false, true)) {
             return;
         }
         try {
@@ -146,8 +171,7 @@ public final class HeightLattice {
                 }
             }
             idle.sort(Comparator.comparingLong(IdleTile::used));
-            int target = capacityTiles - (capacityTiles >> 3);
-            for (int index = 0; index < idle.size() && tiles.size() > target; index++) {
+            for (int index = 0; index < idle.size() && weightBytes() > limitBytes; index++) {
                 IdleTile candidate = idle.get(index);
                 if (candidate.tile().pending.get() == 0) {
                     tiles.remove(candidate.key(), candidate.tile());
@@ -234,6 +258,7 @@ public final class HeightLattice {
                 CompletableFuture<Void> mark = tile.marks.get(local);
                 if (mark == READY) {
                     tile.copy(local, out, index);
+                    meter.hit();
                     return;
                 }
                 if (mark != null) {
@@ -267,7 +292,9 @@ public final class HeightLattice {
                     zs[position] = nodes.cellZ(claimedIndex[position]) * cell;
                 }
                 HydrologySampleBuffer samples = new HydrologySampleBuffer(claimed);
+                long started = System.nanoTime();
                 source.sample(xs, zs, samples, baseOnly);
+                meter.misses(claimed, System.nanoTime() - started);
                 for (int position = 0; position < claimed; position++) {
                     Tile tile = claimedTile[position];
                     int local = claimedLocal[position];
@@ -355,6 +382,18 @@ public final class HeightLattice {
         private final AtomicInteger pending = new AtomicInteger();
         private volatile long used;
 
+        private static long retainedBytes(int cells) {
+            long tile = HeapBytes.object(HeapBytes.references(10) + Long.BYTES)
+                    + 4L * HeapBytes.array(cells, Float.BYTES)
+                    + 2L * HeapBytes.array(cells, 1L)
+                    + HeapBytes.array(cells, Byte.BYTES)
+                    + 2L * HeapBytes.array(cells, HeapBytes.REFERENCE)
+                    + HeapBytes.object(HeapBytes.REFERENCE)
+                    + HeapBytes.object(Integer.BYTES);
+            long mapEntry = HeapBytes.object(Integer.BYTES + HeapBytes.references(3)) + HeapBytes.BOXED_LONG + HeapBytes.REFERENCE;
+            return tile + mapEntry;
+        }
+
         private Tile(int cells) {
             this.height = new float[cells];
             this.ocean = new boolean[cells];
@@ -387,6 +426,35 @@ public final class HeightLattice {
             out.climateZoned()[index] = climateZoned[local];
             out.permission()[index] = permission[local];
             out.fluidProfile()[index] = fluidProfile[local];
+        }
+    }
+
+    private final class Participant implements MemoryBudget.Participant {
+        private final String name;
+
+        private Participant(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String name() {
+            return name;
+        }
+
+        @Override
+        public long weightBytes() {
+            return HeightLattice.this.weightBytes();
+        }
+
+        @Override
+        public CacheMeter meter() {
+            return meter;
+        }
+
+        @Override
+        public void limit(long bytes) {
+            limitBytes = Math.max(0L, bytes);
+            evictOverflow();
         }
     }
 

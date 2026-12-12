@@ -283,6 +283,7 @@
 
 [iris.director.commanddebug]
 description = "Iris tanılama araçları"
+"director.info" = "Derleme ve sistem bilgilerini yazdır"
 
 [iris.director.commandiris]
 "director.debugdump" = "Tanılama raporu oluştur ve isteğe bağlı olarak yükle"
@@ -738,8 +739,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cDosya bulunamadı. Ya da kayıt
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cPregen yarıçapı sıfır bloktan büyük olmalıdır."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cKesin sıralı ön oluşturma Paper veya Paper uyumlu bir sunucu gerektirir."
-engine_access_this_world_is_null = "§cBu dünya için motor erişimi null!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cLütfen dünyanın yüklendiğinden ve motorun başlatıldığından emin olun. Örneğin yeni bir chunk oluşturun."
 failed_start_pregeneration_see_console_details = "§cÖn oluşturma başlatılamadı. Ayrıntılar için konsola bakın."
 no_active_pregeneration_tasks_stop = "§eDurdurulacak etkin ön oluşturma görevi yok"
 paused_unpaused_pregeneration_task_now = "§aÖn oluşturma görevinin duraklatma durumu değiştirildi. Şimdiki durum: {value}."
@@ -1147,8 +1146,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.open_gui_while_benchmarking" = "Kıyaslama sırasında GUI'yi aç"
 "director.upgrade_another_minecraft_version" = "Başka bir Minecraft sürümüne yükselt"
 "param.version_upgrade" = "Yükseltilecek sürüm"
-"director.test_3" = "test"
-"param.world_folder_scan_mca_region_files" = "Taranacak .mca bölge dosyalarını içeren dünya klasörü"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Regen testi için yakındaki chunk bloklarını sil"
 "param.radius_chunks_around_your_current_chunk" = "Mevcut chunk'ınızın etrafındaki chunk cinsinden yarıçap"
 "director.test_4" = "Test"
@@ -1546,6 +1543,7 @@ failed_fragment = "  başarısız {failed}"
 "studiosvc.looking_package" = "Paket aranıyor: {type}"
 "studiosvc.failed_open_studio_world" = "Studio dünyası açılamadı: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Studio '{dimm}' açılamıyor - pakette engelleyici hatalar var:"
+"studiosvc.waiting_for_block_plugins" = "{dimm} için Studio açılmadan önce blok eklentilerinin yüklenmesi bekleniyor"
 "studiosvc.message" = " - {reason}"
 "studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Paketi düzeltin ve yeniden doğrulamak için /iris pack validate {dimm} komutunu çalıştırın."
 "studiosvc.failed_close_existing_studio_project" = "Mevcut Studio projesi kapatılamadı: {error}"

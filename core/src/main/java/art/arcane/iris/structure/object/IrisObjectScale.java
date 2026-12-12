@@ -18,6 +18,9 @@
 
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
@@ -35,6 +38,9 @@ import java.lang.ref.WeakReference;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 @Snippet("object-scale")
 @Accessors(chain = true)
@@ -45,13 +51,11 @@ import java.util.Map;
 public class IrisObjectScale {
     public static final double MINIMUM_FACTOR = 0.01D;
     public static final double MAXIMUM_FACTOR = 50D;
-    private static final long CACHE_MIN_ESTIMATED_BYTES = 16L * 1024L * 1024L;
-    private static final long CACHE_MAX_ESTIMATED_BYTES = 64L * 1024L * 1024L;
-    private static final long CACHE_ENTRY_ESTIMATED_BYTES = 512L;
-    private static final long CACHE_VARIANT_ESTIMATED_BYTES = 256L;
-    private static final long CACHE_ESTIMATED_BYTES_PER_VOXEL = 128L;
     private static final int CACHE_LOAD_LOCK_COUNT = 256;
-    private static final ScaleCache CACHE = new ScaleCache(resolveCacheMaximumEstimatedBytes());
+    private static final long CACHE_ENTRY_BYTES = HeapBytes.object(6L * HeapBytes.REFERENCE + Integer.BYTES * 4L)
+            + HeapBytes.object(HeapBytes.REFERENCE + Long.BYTES)
+            + HeapBytes.object(5L * HeapBytes.REFERENCE + Integer.BYTES) + HeapBytes.REFERENCE;
+    private static final ScaleCache CACHE = new ScaleCache(MemoryBudget::get);
 
     public static void invalidate(IrisData owner) {
         CACHE.invalidate(owner);
@@ -161,9 +165,10 @@ public class IrisObjectScale {
                 return afterWait.variant();
             }
 
+            long started = System.nanoTime();
             IrisObject variant = origin.scaled(request.scaleAt(variantIndex), request.interpolation());
-            long estimatedBytes = estimateVariant(variant);
-            return CACHE.putIfCurrent(key, variant, estimatedBytes, lookup.generation());
+            CACHE.meter().miss(System.nanoTime() - started);
+            return CACHE.putIfCurrent(key, variant, CACHE_ENTRY_BYTES + variant.retainedBytes(), lookup.generation());
         }
     }
 
@@ -191,39 +196,6 @@ public class IrisObjectScale {
                 ? IrisObjectPlacementScaleInterpolator.NONE
                 : interpolation;
         return new ScaleRequest(size, minimumScale, maximumScale, variations, configuredInterpolation);
-    }
-
-    private static long estimateVariant(IrisObject variant) {
-        long width = Math.max(1L, variant.getW());
-        long height = Math.max(1L, variant.getH());
-        long depth = Math.max(1L, variant.getD());
-        long volume = saturatedMultiply(saturatedMultiply(width, height), depth);
-        long populatedVoxels = saturatedAdd(variant.getBlocks().size(), variant.getStates().size());
-        long voxelBytes = saturatedMultiply(Math.max(volume, populatedVoxels), CACHE_ESTIMATED_BYTES_PER_VOXEL);
-        return saturatedAdd(CACHE_ENTRY_ESTIMATED_BYTES,
-                saturatedAdd(CACHE_VARIANT_ESTIMATED_BYTES, voxelBytes));
-    }
-
-    private static long saturatedAdd(long first, long second) {
-        if (first >= Long.MAX_VALUE - second) {
-            return Long.MAX_VALUE;
-        }
-        return first + second;
-    }
-
-    private static long saturatedMultiply(long first, long second) {
-        if (first == 0L || second == 0L) {
-            return 0L;
-        }
-        if (first > Long.MAX_VALUE / second) {
-            return Long.MAX_VALUE;
-        }
-        return first * second;
-    }
-
-    private static long resolveCacheMaximumEstimatedBytes() {
-        long heapShare = Runtime.getRuntime().maxMemory() / 32L;
-        return Math.max(CACHE_MIN_ESTIMATED_BYTES, Math.min(CACHE_MAX_ESTIMATED_BYTES, heapShare));
     }
 
     record ScaleRequest(double size, double minimumScale, double maximumScale, int variations,
@@ -345,19 +317,19 @@ public class IrisObjectScale {
     record CacheLookup(IrisObject variant, long generation) {
     }
 
-    static final class ScaleCache {
-        private final long maximumEstimatedBytes;
+    static final class ScaleCache implements MemoryBudget.Participant {
+        private final Supplier<MemoryBudget> budget;
+        private final AtomicBoolean registered = new AtomicBoolean();
+        private final CacheMeter meter = new CacheMeter();
         private final LinkedHashMap<CacheKey, CacheValue> entries;
         private final Object[] loadLocks;
         private final ReferenceQueue<IrisObject> collectedOrigins;
+        private long limitBytes = Long.MAX_VALUE;
         private long estimatedBytes;
         private long generation;
 
-        ScaleCache(long maximumEstimatedBytes) {
-            if (maximumEstimatedBytes <= 0L) {
-                throw new IllegalArgumentException("maximumEstimatedBytes must be positive");
-            }
-            this.maximumEstimatedBytes = maximumEstimatedBytes;
+        ScaleCache(Supplier<MemoryBudget> budget) {
+            this.budget = Objects.requireNonNull(budget, "Memory budget");
             this.entries = new LinkedHashMap<>(256, 0.75F, true);
             this.loadLocks = new Object[CACHE_LOAD_LOCK_COUNT];
             this.collectedOrigins = new ReferenceQueue<>();
@@ -374,20 +346,52 @@ public class IrisObjectScale {
             return loadLocks[key.loadHashCode() & (loadLocks.length - 1)];
         }
 
+        @Override
+        public String name() {
+            return "Object scale variants";
+        }
+
+        @Override
+        public CacheMeter meter() {
+            return meter;
+        }
+
+        @Override
+        public long weightBytes() {
+            return estimatedBytes();
+        }
+
+        @Override
+        public synchronized void limit(long bytes) {
+            drainCollectedOrigins();
+            limitBytes = Math.max(0L, bytes);
+            evictToBudget();
+        }
+
         synchronized CacheLookup lookup(CacheKey key) {
             drainCollectedOrigins();
             CacheValue value = entries.get(key);
+            if (value != null) {
+                meter.hit();
+            }
             return new CacheLookup(value == null ? null : value.variant(), generation);
         }
 
-        synchronized IrisObject putIfCurrent(CacheKey key, IrisObject variant,
-                                             long entryEstimatedBytes, long expectedGeneration) {
+        IrisObject putIfCurrent(CacheKey key, IrisObject variant, long entryEstimatedBytes, long expectedGeneration) {
+            if (registered.compareAndSet(false, true)) {
+                budget.get().register(this);
+            }
+            return store(key, variant, entryEstimatedBytes, expectedGeneration);
+        }
+
+        private synchronized IrisObject store(CacheKey key, IrisObject variant,
+                                              long entryEstimatedBytes, long expectedGeneration) {
             drainCollectedOrigins();
             CacheValue present = entries.get(key);
             if (present != null) {
                 return present.variant();
             }
-            if (generation != expectedGeneration || entryEstimatedBytes > maximumEstimatedBytes) {
+            if (generation != expectedGeneration || entryEstimatedBytes > limitBytes) {
                 return variant;
             }
 
@@ -420,10 +424,6 @@ public class IrisObjectScale {
             return estimatedBytes;
         }
 
-        long maximumEstimatedBytes() {
-            return maximumEstimatedBytes;
-        }
-
         synchronized boolean containsOrigin(IrisObject origin) {
             drainCollectedOrigins();
             for (CacheKey key : entries.keySet()) {
@@ -436,7 +436,7 @@ public class IrisObjectScale {
 
         private void evictToBudget() {
             Iterator<Map.Entry<CacheKey, CacheValue>> iterator = entries.entrySet().iterator();
-            while (estimatedBytes > maximumEstimatedBytes && iterator.hasNext()) {
+            while (estimatedBytes > limitBytes && iterator.hasNext()) {
                 Map.Entry<CacheKey, CacheValue> entry = iterator.next();
                 estimatedBytes -= entry.getValue().estimatedBytes();
                 iterator.remove();

@@ -281,6 +281,7 @@
 
 [iris.director.commanddebug]
 description = "Iris诊断工具"
+"director.info" = "输出构建和系统信息"
 
 [iris.director.commandiris]
 "director.debugdump" = "创建诊断报告并选择是否上传"
@@ -736,8 +737,6 @@ cant_find_file_registrant_does_not_exist_3 = "§c找不到文件，或注册项�
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c预生成半径必须大于零个方块。"
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§c严格串行预生成需要 Paper 或兼容 Paper 的服务器。"
-engine_access_this_world_is_null = "§c此世界的引擎访问为空！"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§c请确保世界已加载且引擎已初始化。例如，生成一个新的区块。"
 failed_start_pregeneration_see_console_details = "§c启动预生成失败。详情请查看控制台。"
 no_active_pregeneration_tasks_stop = "§e没有可停止的预生成任务"
 paused_unpaused_pregeneration_task_now = "§a已暂停/恢复预生成任务，当前状态：{value}。"
@@ -1145,8 +1144,6 @@ replace_installed_types = "已安装的包：{value}"
 "param.open_gui_while_benchmarking" = "基准测试时打开 GUI"
 "director.upgrade_another_minecraft_version" = "升级到另一个 Minecraft 版本"
 "param.version_upgrade" = "要升级到的版本"
-"director.test_3" = "测试"
-"param.world_folder_scan_mca_region_files" = "扫描 .mca 区域文件的世界文件夹"
 "director.delete_nearby_chunk_blocks_regen_testing" = "删除附近区块中的方块，用于重新生成测试"
 "param.radius_chunks_around_your_current_chunk" = "以你当前区块为中心的半径（区块）"
 "director.test_4" = "测试"
@@ -1544,6 +1541,7 @@ failed_fragment = "  失败 {failed}"
 "studiosvc.looking_package" = "正在查找包：{type}"
 "studiosvc.failed_open_studio_world" = "无法打开 Studio 世界：{error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "无法打开 Studio '{dimm}'：包存在阻断错误："
+"studiosvc.waiting_for_block_plugins" = "正在等待方块插件加载完成，然后为 {dimm} 打开 Studio"
 "studiosvc.message" = " - {reason}"
 "studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "修复包，然后运行 /iris pack validate {dimm} 重新验证。"
 "studiosvc.failed_close_existing_studio_project" = "无法关闭现有 Studio 项目：{error}"

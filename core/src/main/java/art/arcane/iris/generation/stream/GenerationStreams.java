@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.stream;
 
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.function.Function3;
@@ -9,16 +10,24 @@ public final class GenerationStreams {
     private GenerationStreams() {
     }
 
-    public static <T> CachedStream2D<T> cache2D(ProceduralStream<T> stream, String name, Engine engine, int size) {
-        return new CachedStream2D<T>(name, engine, stream, size);
+    /**
+     * A column cache under the memory budget. The budget holds it weakly, so it stays registered while the caller
+     * keeps the returned stream.
+     */
+    public static <T> CachedStream2D<T> cache2D(ProceduralStream<T> stream, String name, Engine engine) {
+        CachedStream2D<T> cached = new CachedStream2D<>(name, engine, stream);
+        MemoryBudget.get().register(cached);
+        return cached;
     }
 
-    public static ProceduralStream<Double> cache2DDouble(ProceduralStream<Double> stream, String name, Engine engine, int size) {
-        return new CachedDoubleStream2D(name, engine, stream, size);
-    }
-
-    public static <T> ProceduralStream<T> cache3D(ProceduralStream<T> stream, String name, Engine engine, int maxSize) {
-        return new CachedStream3D<T>(name, engine, stream, maxSize);
+    /**
+     * A column cache under the memory budget. The budget holds it weakly, so it stays registered while the caller
+     * keeps the returned stream.
+     */
+    public static CachedDoubleStream2D cache2DDouble(ProceduralStream<Double> stream, String name, Engine engine) {
+        CachedDoubleStream2D cached = new CachedDoubleStream2D(name, engine, stream);
+        MemoryBudget.get().register(cached);
+        return cached;
     }
 
     public static <T> ProceduralStream<T> contextInjecting(ProceduralStream<T> stream, Engine engine, Function3<ChunkContext, Integer, Integer, T> contextAccessor) {

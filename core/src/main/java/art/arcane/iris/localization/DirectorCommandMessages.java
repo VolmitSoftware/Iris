@@ -9,6 +9,7 @@ public final class DirectorCommandMessages {
     public static final TextKey DEBUG_DESCRIPTION = TextKey.of("iris.director.commanddebug.description", "Iris diagnostic tools");
     public static final TextKey DEBUG_DUMP_DESCRIPTION = TextKey.of("iris.director.commandiris.director.debugdump", "Create and optionally upload a diagnostic report");
     public static final TextKey DEBUG_DUMP_UPLOAD = TextKey.of("iris.director.commandiris.param.debugdump_upload", "Upload the report to mclo.gs");
+    public static final TextKey DEBUG_INFO_DESCRIPTION = TextKey.of("iris.director.commanddebug.director.info", "Print build and system facts");
     public static final TextKey COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_MANAGE_EXTERNAL_DATAPACK_IMPORTS_MODRINTH = TextKey.of(
             "iris.director.commanddatapack.director.download_manage_external_datapack_imports_modrinth",
             "Download & manage external datapack imports"
@@ -180,14 +181,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_DEVELOPER_PARAM_VERSION_UPGRADE = TextKey.of(
             "iris.director.commanddeveloper.param.version_upgrade",
             "The version to upgrade to"
-    );
-    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_TEST_3 = TextKey.of(
-            "iris.director.commanddeveloper.director.test_3",
-            "test"
-    );
-    public static final TextKey COMMAND_DEVELOPER_PARAM_WORLD_FOLDER_SCAN_MCA_REGION_FILES = TextKey.of(
-            "iris.director.commanddeveloper.param.world_folder_scan_mca_region_files",
-            "The world folder to scan for .mca region files"
     );
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_DELETE_NEARBY_CHUNK_BLOCKS_REGEN_TESTING = TextKey.of(
             "iris.director.commanddeveloper.director.delete_nearby_chunk_blocks_regen_testing",
@@ -950,6 +943,7 @@ public final class DirectorCommandMessages {
         DEBUG_DESCRIPTION,
         DEBUG_DUMP_DESCRIPTION,
         DEBUG_DUMP_UPLOAD,
+        DEBUG_INFO_DESCRIPTION,
             COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_MANAGE_EXTERNAL_DATAPACK_IMPORTS_MODRINTH,
             COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_UPDATE_EVERY_DATAPACK_LISTED_PACK_DIMENSION_S_DATAPACKIMPORTS_INSTALL_IT_INTO,
             COMMAND_DATAPACK_PARAM_RESTART_SERVER_WHEN_NEW_DATAPACKS_ARE_INSTALLED_REQUIRED_NEW_STRUCTURES_REGISTER_GENERATE,
@@ -993,8 +987,6 @@ public final class DirectorCommandMessages {
             COMMAND_DEVELOPER_PARAM_OPEN_GUI_WHILE_BENCHMARKING,
             COMMAND_DEVELOPER_DIRECTOR_UPGRADE_ANOTHER_MINECRAFT_VERSION,
             COMMAND_DEVELOPER_PARAM_VERSION_UPGRADE,
-            COMMAND_DEVELOPER_DIRECTOR_TEST_3,
-            COMMAND_DEVELOPER_PARAM_WORLD_FOLDER_SCAN_MCA_REGION_FILES,
             COMMAND_DEVELOPER_DIRECTOR_DELETE_NEARBY_CHUNK_BLOCKS_REGEN_TESTING,
             COMMAND_DEVELOPER_PARAM_RADIUS_CHUNKS_AROUND_YOUR_CURRENT_CHUNK,
             COMMAND_DEVELOPER_DIRECTOR_TEST_4,

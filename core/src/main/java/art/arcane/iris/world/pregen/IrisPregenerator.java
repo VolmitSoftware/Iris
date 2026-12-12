@@ -76,7 +76,6 @@ public class IrisPregenerator {
     private final KSet<Position2> net;
     private final ChronoLatch cl;
     private final ChronoLatch saveLatch;
-    private final ChronoLatch heapReclaimLatch;
     private final AtomicLong failed;
     private final IrisPackBenchmarking benchmarking;
     private volatile PregenRates rates;
@@ -88,7 +87,6 @@ public class IrisPregenerator {
         this.listener = listenify(listener);
         cl = new ChronoLatch(30000, false);
         saveLatch = new ChronoLatch(IrisSettings.get().getPregen().getSaveIntervalMs());
-        heapReclaimLatch = new ChronoLatch(1000);
         failed = new AtomicLong(0);
         generatedRegions = new KSet<>();
         this.shutdown = new AtomicBoolean(false);
@@ -444,10 +442,7 @@ public class IrisPregenerator {
             hit = true;
             listener.onRegionGenerating(x, z);
             task.iterateChunks(x, z, (xx, zz) -> {
-                while ((paused.get() || MantleHeapPressure.overHighWater()) && !shutdown.get()) {
-                    if (!paused.get()) {
-                        reclaimHeapPressure();
-                    }
+                while (paused.get() && !shutdown.get()) {
                     awaitStateChange(GATE_WAIT_MS);
                 }
 
@@ -482,29 +477,6 @@ public class IrisPregenerator {
 
             generatedRegions.add(pos);
         }
-    }
-
-    private void reclaimHeapPressure() {
-        if (!heapReclaimLatch.flip()) {
-            return;
-        }
-
-        try {
-            generator.reclaimMemory();
-        } catch (Throwable e) {
-            IrisLogging.reportError("Pregen could not reclaim completed server chunks under memory pressure.", e);
-        }
-
-        try {
-            Mantle mantle = getMantle();
-            if (mantle != null) {
-                mantle.saveOldestIdleTectonicPlate();
-            }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-        }
-
-        MantleHeapPressure.requestPanicReclaim();
     }
 
     public long getFailedChunks() {

@@ -44,7 +44,7 @@ public class BukkitWorldConfigurationTest {
         yaml.save(configuration);
 
         List<BukkitWorldConfiguration.IrisGeneratorBinding> bindings =
-                BukkitWorldConfiguration.readIrisGeneratorBindings(configuration, "world", levelRoot);
+                BukkitWorldConfiguration.readIrisGeneratorBindings(store(configuration), "world", levelRoot);
 
         assertEquals(List.of(new BukkitWorldConfiguration.IrisGeneratorBinding(
                 "world_iris_moon",
@@ -81,16 +81,16 @@ public class BukkitWorldConfigurationTest {
         yaml.set("worlds.world_iris_gone.generator", "Iris:overworld");
         yaml.save(leftovers);
 
-        assertTrue(BukkitWorldConfiguration.configuresLoadingIrisWorld(overworld, levelRoot));
-        assertTrue(BukkitWorldConfiguration.configuresLoadingIrisWorld(bare, levelRoot));
-        assertFalse(BukkitWorldConfiguration.configuresLoadingIrisWorld(other, levelRoot));
+        assertTrue(BukkitWorldConfiguration.configuresLoadingIrisWorld(store(overworld), levelRoot));
+        assertTrue(BukkitWorldConfiguration.configuresLoadingIrisWorld(store(bare), levelRoot));
+        assertFalse(BukkitWorldConfiguration.configuresLoadingIrisWorld(store(other), levelRoot));
         assertFalse(BukkitWorldConfiguration.configuresLoadingIrisWorld(
-                new File(temporaryFolder.getRoot(), "absent.yml"), levelRoot));
+                store(new File(temporaryFolder.getRoot(), "absent.yml")), levelRoot));
         assertFalse("no world folder, so the server never loads it",
-                BukkitWorldConfiguration.configuresLoadingIrisWorld(leftovers, levelRoot));
+                BukkitWorldConfiguration.configuresLoadingIrisWorld(store(leftovers), levelRoot));
 
         Files.createDirectories(levelRoot.resolve("dimensions/iris/gone"));
-        assertTrue(BukkitWorldConfiguration.configuresLoadingIrisWorld(leftovers, levelRoot));
+        assertTrue(BukkitWorldConfiguration.configuresLoadingIrisWorld(store(leftovers), levelRoot));
     }
 
     @Test
@@ -104,7 +104,7 @@ public class BukkitWorldConfigurationTest {
 
         IOException failure = assertThrows(
                 IOException.class,
-                () -> BukkitWorldConfiguration.readIrisGeneratorBindings(configuration, "world", levelRoot)
+                () -> BukkitWorldConfiguration.readIrisGeneratorBindings(store(configuration), "world", levelRoot)
         );
 
         assertTrue(failure.getMessage().contains("must select a dimension"));
@@ -124,7 +124,7 @@ public class BukkitWorldConfigurationTest {
                 "world_iris_moon",
                 new WorldSlotKey("iris", "moon"),
                 "moon_pack"
-        )), BukkitWorldConfiguration.readIrisGeneratorBindings(configuration, "world", levelRoot));
+        )), BukkitWorldConfiguration.readIrisGeneratorBindings(store(configuration), "world", levelRoot));
     }
 
     @Test
@@ -144,7 +144,7 @@ public class BukkitWorldConfigurationTest {
         yaml.save(configuration);
 
         List<BukkitWorldConfiguration.IrisGeneratorBinding> bindings =
-                BukkitWorldConfiguration.readIrisGeneratorBindings(configuration, "world", selectedRoot);
+                BukkitWorldConfiguration.readIrisGeneratorBindings(store(configuration), "world", selectedRoot);
 
         assertEquals(List.of(new BukkitWorldConfiguration.IrisGeneratorBinding(
                 "world_iris_moon",
@@ -167,7 +167,7 @@ public class BukkitWorldConfigurationTest {
                 "world_iris_moon",
                 new WorldSlotKey("iris", "moon"),
                 "overworld"
-        )), BukkitWorldConfiguration.readIrisGeneratorBindings(configuration, "world", levelRoot));
+        )), BukkitWorldConfiguration.readIrisGeneratorBindings(store(configuration), "world", levelRoot));
     }
 
     @Test
@@ -186,7 +186,7 @@ public class BukkitWorldConfigurationTest {
         yaml.save(configuration);
 
         assertTrue(BukkitWorldConfiguration.readIrisGeneratorBindings(
-                configuration,
+                store(configuration),
                 "world",
                 levelRoot
         ).isEmpty());
@@ -206,7 +206,7 @@ public class BukkitWorldConfigurationTest {
         yaml.save(configuration);
 
         List<BukkitWorldConfiguration.IrisWorldStorageEntry> audited =
-                BukkitWorldConfiguration.auditIrisWorldStorage(configuration, "world", levelRoot);
+                BukkitWorldConfiguration.auditIrisWorldStorage(store(configuration), "world", levelRoot);
 
         assertEquals(3, audited.size());
         assertEquals(BukkitWorldConfiguration.IrisWorldStorageState.UNUSABLE, stateOf(audited, "world_iris_broken"));
@@ -236,7 +236,7 @@ public class BukkitWorldConfigurationTest {
         yaml.save(configuration);
 
         List<BukkitWorldConfiguration.IrisWorldStorageEntry> audited =
-                BukkitWorldConfiguration.auditIrisWorldStorage(configuration, "world", levelRoot);
+                BukkitWorldConfiguration.auditIrisWorldStorage(store(configuration), "world", levelRoot);
 
         assertEquals(BukkitWorldConfiguration.IrisWorldStorageState.UNUSABLE, stateOf(audited, "world"));
         assertEquals(BukkitWorldConfiguration.IrisWorldStorageState.UNBOUND, stateOf(audited, "world_nether"));
@@ -259,7 +259,7 @@ public class BukkitWorldConfigurationTest {
 
         assertEquals(
                 BukkitWorldConfiguration.IrisWorldStorageState.MISSING,
-                stateOf(BukkitWorldConfiguration.auditIrisWorldStorage(configuration, "world", levelRoot),
+                stateOf(BukkitWorldConfiguration.auditIrisWorldStorage(store(configuration), "world", levelRoot),
                         "world_iris_file"));
     }
 
@@ -281,7 +281,7 @@ public class BukkitWorldConfigurationTest {
         yaml.save(configuration);
 
         List<BukkitWorldConfiguration.IrisWorldStorageEntry> audited =
-                BukkitWorldConfiguration.auditIrisWorldStorage(configuration, "world", levelRoot);
+                BukkitWorldConfiguration.auditIrisWorldStorage(store(configuration), "world", levelRoot);
 
         assertEquals(BukkitWorldConfiguration.IrisWorldStorageState.EMPTY, stateOf(audited, "world_iris_husk"));
         assertEquals(
@@ -303,7 +303,7 @@ public class BukkitWorldConfigurationTest {
 
         assertEquals(
                 BukkitWorldConfiguration.IrisWorldStorageState.UNUSABLE,
-                stateOf(BukkitWorldConfiguration.auditIrisWorldStorage(configuration, "world", levelRoot),
+                stateOf(BukkitWorldConfiguration.auditIrisWorldStorage(store(configuration), "world", levelRoot),
                         "world_iris_mantled"));
     }
 
@@ -321,7 +321,7 @@ public class BukkitWorldConfigurationTest {
 
         assertEquals(
                 BukkitWorldConfiguration.IrisWorldStorageState.UNUSABLE,
-                stateOf(BukkitWorldConfiguration.auditIrisWorldStorage(configuration, "world", levelRoot),
+                stateOf(BukkitWorldConfiguration.auditIrisWorldStorage(store(configuration), "world", levelRoot),
                         "world_iris_marked"));
     }
 
@@ -347,7 +347,7 @@ public class BukkitWorldConfigurationTest {
         yaml.save(configuration);
 
         List<BukkitWorldConfiguration.IrisWorldStorageEntry> audited =
-                BukkitWorldConfiguration.auditIrisWorldStorage(configuration, "world", levelRoot);
+                BukkitWorldConfiguration.auditIrisWorldStorage(store(configuration), "world", levelRoot);
 
         assertEquals(BukkitWorldConfiguration.IrisWorldStorageState.UNUSABLE, stateOf(audited, "world_iris_linked"));
         assertTrue(entryOf(audited, "world_iris_linked").detail(),
@@ -365,7 +365,7 @@ public class BukkitWorldConfigurationTest {
 
         assertEquals(
                 BukkitWorldConfiguration.IrisWorldStorageState.MISSING,
-                stateOf(BukkitWorldConfiguration.auditIrisWorldStorage(configuration, "world", levelRoot),
+                stateOf(BukkitWorldConfiguration.auditIrisWorldStorage(store(configuration), "world", levelRoot),
                         "world_iris_absent"));
     }
 
@@ -380,7 +380,7 @@ public class BukkitWorldConfigurationTest {
         yaml.save(configuration);
 
         assertFalse(MissingWorldStorageLog.hasWarned("world_iris_gone"));
-        BukkitWorldConfiguration.readIrisGeneratorBindings(configuration, "world", levelRoot);
+        BukkitWorldConfiguration.readIrisGeneratorBindings(store(configuration), "world", levelRoot);
 
         assertTrue(MissingWorldStorageLog.hasWarned("world_iris_gone"));
         MissingWorldStorageLog.reset();
@@ -408,25 +408,25 @@ public class BukkitWorldConfigurationTest {
         File configuration = temporaryFolder.newFile("bukkit.yml");
 
         assertEquals(BukkitWorldConfiguration.Registration.CREATED,
-                BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L));
+                BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L));
         assertEquals(BukkitWorldConfiguration.Registration.UNCHANGED,
-                BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L));
+                BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L));
 
         YamlConfiguration loaded = YamlConfiguration.loadConfiguration(configuration);
         assertEquals("Iris:overworld", loaded.getString("worlds.probe.generator"));
         assertEquals(1337L, loaded.getLong("worlds.probe.seed"));
-        assertTrue(BukkitWorldConfiguration.remove(configuration, "probe"));
-        assertFalse(BukkitWorldConfiguration.remove(configuration, "probe"));
+        assertTrue(BukkitWorldConfiguration.remove(store(configuration), "probe"));
+        assertFalse(BukkitWorldConfiguration.remove(store(configuration), "probe"));
         assertNull(YamlConfiguration.loadConfiguration(configuration).getConfigurationSection("worlds"));
     }
 
     @Test
     public void conflictingRegistrationLeavesOriginalUntouched() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
-        BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L);
+        BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L);
 
         IOException failure = assertThrows(IOException.class,
-                () -> BukkitWorldConfiguration.register(configuration, "probe", "theend", 42L));
+                () -> BukkitWorldConfiguration.register(store(configuration), "probe", "theend", 42L));
 
         assertTrue(failure.getMessage().contains("different definition"));
         YamlConfiguration loaded = YamlConfiguration.loadConfiguration(configuration);
@@ -441,7 +441,7 @@ public class BukkitWorldConfigurationTest {
         Files.writeString(configuration.toPath(), malformed);
 
         IOException failure = assertThrows(IOException.class,
-                () -> BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L));
+                () -> BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L));
 
         assertTrue(failure.getMessage().contains("invalid"));
         assertEquals(malformed, Files.readString(configuration.toPath()));
@@ -452,19 +452,19 @@ public class BukkitWorldConfigurationTest {
         File configuration = temporaryFolder.newFile("bukkit.yml");
 
         assertThrows(IllegalArgumentException.class,
-                () -> BukkitWorldConfiguration.register(configuration, "nested.world", "overworld", 1337L));
+                () -> BukkitWorldConfiguration.register(store(configuration), "nested.world", "overworld", 1337L));
         assertEquals(0L, configuration.length());
     }
 
     @Test
     public void matchingRemovalIsCommittedOnce() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
-        BukkitWorldConfiguration.register(configuration, "iris-one", "overworld", null);
-        BukkitWorldConfiguration.register(configuration, "iris-two", "overworld", null);
-        BukkitWorldConfiguration.register(configuration, "persistent", "overworld", null);
+        BukkitWorldConfiguration.register(store(configuration), "iris-one", "overworld", null);
+        BukkitWorldConfiguration.register(store(configuration), "iris-two", "overworld", null);
+        BukkitWorldConfiguration.register(store(configuration), "persistent", "overworld", null);
 
         assertEquals(2, BukkitWorldConfiguration.removeMatching(
-                configuration,
+                store(configuration),
                 worldName -> worldName.startsWith("iris-")));
 
         YamlConfiguration loaded = YamlConfiguration.loadConfiguration(configuration);
@@ -476,15 +476,15 @@ public class BukkitWorldConfigurationTest {
     @Test
     public void conditionalRemovalPreservesChangedRegistration() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
-        BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L);
+        BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L);
 
         assertFalse(BukkitWorldConfiguration.removeIfMatching(
-                configuration,
+                store(configuration),
                 "probe",
                 "overworld",
                 42L));
         assertFalse(BukkitWorldConfiguration.removeIfMatching(
-                configuration,
+                store(configuration),
                 "probe",
                 "theend",
                 1337L));
@@ -493,7 +493,7 @@ public class BukkitWorldConfigurationTest {
         assertEquals("Iris:overworld", preserved.getString("worlds.probe.generator"));
         assertEquals(1337L, preserved.getLong("worlds.probe.seed"));
         assertTrue(BukkitWorldConfiguration.removeIfMatching(
-                configuration,
+                store(configuration),
                 "probe",
                 "overworld",
                 1337L));
@@ -512,10 +512,10 @@ public class BukkitWorldConfigurationTest {
         initial.save(configuration);
 
         BukkitWorldConfiguration.WorldGeneratorSnapshot original =
-                BukkitWorldConfiguration.snapshot(configuration, "world_nether");
+                BukkitWorldConfiguration.snapshot(store(configuration), "world_nether");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
-                        configuration,
+                        store(configuration),
                         "world_nether",
                         original,
                         "underworld",
@@ -539,12 +539,12 @@ public class BukkitWorldConfigurationTest {
     @Test
     public void staleReplacementSnapshotDoesNotWrite() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
-        BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L);
+        BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L);
         BukkitWorldConfiguration.WorldGeneratorSnapshot original =
-                BukkitWorldConfiguration.snapshot(configuration, "probe");
+                BukkitWorldConfiguration.snapshot(store(configuration), "probe");
         BukkitWorldConfiguration.GeneratorReplacement first =
                 BukkitWorldConfiguration.replaceIfMatching(
-                        configuration,
+                        store(configuration),
                         "probe",
                         original,
                         "underworld",
@@ -555,7 +555,7 @@ public class BukkitWorldConfigurationTest {
 
         BukkitWorldConfiguration.GeneratorReplacement stale =
                 BukkitWorldConfiguration.replaceIfMatching(
-                        configuration,
+                        store(configuration),
                         "probe",
                         original,
                         "theend",
@@ -576,10 +576,10 @@ public class BukkitWorldConfigurationTest {
         initial.set("worlds.world_nether.environment", "NETHER");
         initial.save(configuration);
         BukkitWorldConfiguration.WorldGeneratorSnapshot original =
-                BukkitWorldConfiguration.snapshot(configuration, "world_nether");
+                BukkitWorldConfiguration.snapshot(store(configuration), "world_nether");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
-                        configuration,
+                        store(configuration),
                         "world_nether",
                         original,
                         "underworld",
@@ -592,7 +592,7 @@ public class BukkitWorldConfigurationTest {
         concurrent.save(configuration);
 
         assertTrue(BukkitWorldConfiguration.restoreIfMatching(
-                configuration,
+                store(configuration),
                 "world_nether",
                 replacement.replacement(),
                 original
@@ -607,12 +607,12 @@ public class BukkitWorldConfigurationTest {
     @Test
     public void staleRestorationDoesNotOverwriteChangedGenerator() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
-        BukkitWorldConfiguration.register(configuration, "probe", "overworld", 1337L);
+        BukkitWorldConfiguration.register(store(configuration), "probe", "overworld", 1337L);
         BukkitWorldConfiguration.WorldGeneratorSnapshot original =
-                BukkitWorldConfiguration.snapshot(configuration, "probe");
+                BukkitWorldConfiguration.snapshot(store(configuration), "probe");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
-                        configuration,
+                        store(configuration),
                         "probe",
                         original,
                         "underworld",
@@ -624,7 +624,7 @@ public class BukkitWorldConfigurationTest {
         String beforeRestore = Files.readString(configuration.toPath());
 
         assertFalse(BukkitWorldConfiguration.restoreIfMatching(
-                configuration,
+                store(configuration),
                 "probe",
                 replacement.replacement(),
                 original
@@ -639,10 +639,10 @@ public class BukkitWorldConfigurationTest {
         initial.set("settings.allow-end", true);
         initial.save(configuration);
         BukkitWorldConfiguration.WorldGeneratorSnapshot original =
-                BukkitWorldConfiguration.snapshot(configuration, "world_nether");
+                BukkitWorldConfiguration.snapshot(store(configuration), "world_nether");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
-                        configuration,
+                        store(configuration),
                         "world_nether",
                         original,
                         "underworld",
@@ -650,7 +650,7 @@ public class BukkitWorldConfigurationTest {
                 );
 
         assertTrue(BukkitWorldConfiguration.restoreIfMatching(
-                configuration,
+                store(configuration),
                 "world_nether",
                 replacement.replacement(),
                 original
@@ -664,10 +664,10 @@ public class BukkitWorldConfigurationTest {
     public void restorationRetainsConcurrentFieldsInNewWorldSection() throws Exception {
         File configuration = temporaryFolder.newFile("bukkit.yml");
         BukkitWorldConfiguration.WorldGeneratorSnapshot original =
-                BukkitWorldConfiguration.snapshot(configuration, "world_nether");
+                BukkitWorldConfiguration.snapshot(store(configuration), "world_nether");
         BukkitWorldConfiguration.GeneratorReplacement replacement =
                 BukkitWorldConfiguration.replaceIfMatching(
-                        configuration,
+                        store(configuration),
                         "world_nether",
                         original,
                         "underworld",
@@ -678,7 +678,7 @@ public class BukkitWorldConfigurationTest {
         concurrent.save(configuration);
 
         assertTrue(BukkitWorldConfiguration.restoreIfMatching(
-                configuration,
+                store(configuration),
                 "world_nether",
                 replacement.replacement(),
                 original
@@ -696,7 +696,7 @@ public class BukkitWorldConfigurationTest {
         Files.writeString(configuration.toPath(), malformed);
 
         IOException failure = assertThrows(IOException.class,
-                () -> BukkitWorldConfiguration.snapshot(configuration, "probe"));
+                () -> BukkitWorldConfiguration.snapshot(store(configuration), "probe"));
 
         assertTrue(failure.getMessage().contains("generator"));
         assertEquals(malformed, Files.readString(configuration.toPath()));
@@ -717,7 +717,7 @@ public class BukkitWorldConfigurationTest {
                 new BukkitWorldConfiguration.WorldGeneratorSnapshot(false, false, false, null, false, null);
 
         assertThrows(IOException.class, () -> BukkitWorldConfiguration.replaceIfMatching(
-                link.toFile(),
+                store(link.toFile()),
                 "world_nether",
                 expected,
                 "underworld",
@@ -740,9 +740,13 @@ public class BukkitWorldConfigurationTest {
             }
 
             assertThrows(IOException.class, () -> BukkitWorldConfiguration.snapshot(
-                    socket.toFile(),
+                    store(socket.toFile()),
                     "world_nether"
             ));
         }
+    }
+
+    private static WorldGeneratorStore store(File configuration) {
+        return WorldGeneratorStore.bukkitYml(configuration.toPath());
     }
 }

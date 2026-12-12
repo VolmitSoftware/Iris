@@ -34,7 +34,6 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistrati
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -72,9 +71,9 @@ final class ModdedCatalogCommands {
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> list(context.getSource())))
                 .then(NativeCommandRegistration.literal("refresh")
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> refresh(context.getSource()))))
-                .then(NativeCommandRegistration.argument("namespace", StringArgumentType.word()).suggests(NAMESPACES)
+                .then(NativeCommandRegistration.argument("namespace", NativeCommandRegistration.word()).suggests(NAMESPACES)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                                detail(context.getSource(), StringArgumentType.getString(context, "namespace")))));
+                                detail(context.getSource(), NativeCommandRegistration.getString(context, "namespace")))));
     }
 
     static LiteralArgumentBuilder<NativeCommandSource> ingestTree() {
@@ -82,9 +81,9 @@ final class ModdedCatalogCommands {
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "ingest")))
                 .then(NativeCommandRegistration.literal("mods")
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ingest(context.getSource(), "")))
-                        .then(NativeCommandRegistration.argument("arguments", StringArgumentType.greedyString()).suggests(INGEST_ARGUMENTS)
+                        .then(NativeCommandRegistration.argument("arguments", NativeCommandRegistration.greedyString()).suggests(INGEST_ARGUMENTS)
                                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                                        ingest(context.getSource(), StringArgumentType.getString(context, "arguments"))))));
+                                        ingest(context.getSource(), NativeCommandRegistration.getString(context, "arguments"))))));
     }
 
     private static int list(NativeCommandSource source) {

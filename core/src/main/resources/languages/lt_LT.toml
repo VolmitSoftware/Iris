@@ -283,6 +283,7 @@
 
 [iris.director.commanddebug]
 description = "Iris diagnostikos įrankiai"
+"director.info" = "Išvesti versijos ir sistemos informaciją"
 
 [iris.director.commandiris]
 "director.debugdump" = "Sukurti diagnostikos ataskaitą ir pasirinktinai ją įkelti"
@@ -738,8 +739,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cNepavyko rasti failo. Arba regi
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cIšankstinio generavimo spindulys turi būti didesnis nei nulis blokų."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cGriežtai nuosekliam išankstiniam generavimui reikia Paper arba su Paper suderinamo serverio."
-engine_access_this_world_is_null = "§cVariklio pasiekiamumas šiam pasauliui nulinis!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cĮsitikinkite, kad pasaulis įkeltas & variklis inicijuotas. Pavyzdžiui, sugeneruokite naują chunką."
 failed_start_pregeneration_see_console_details = "§cNepavyko paleisti išankstinio generavimo. Išsamesnė informacija pateikiama konsolėje."
 no_active_pregeneration_tasks_stop = "§eNėra aktyvių išankstinio generavimo užduočių, kurias būtų galima sustabdyti"
 paused_unpaused_pregeneration_task_now = "§aPakeista išankstinio generavimo užduoties pristabdymo būsena. Dabar: {value}."
@@ -1147,8 +1146,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.open_gui_while_benchmarking" = "Atidaryti GUI vykdant našumo bandymą"
 "director.upgrade_another_minecraft_version" = "Atnaujinti į kitą Minecraft versiją"
 "param.version_upgrade" = "Versija, į kurią atnaujinti"
-"director.test_3" = "bandymas"
-"param.world_folder_scan_mca_region_files" = "Pasaulio aplankas, kuriame ieškoti .mca regionų failų"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Ištrinti netoliese esančių chunkų blokus regeneravimo bandymams"
 "param.radius_chunks_around_your_current_chunk" = "Spindulys chunkais aplink jūsų dabartinį chunką"
 "director.test_4" = "Bandymas"
@@ -1546,6 +1543,7 @@ failed_fragment = "  nepavyko {failed}"
 "studiosvc.looking_package" = "Ieškoma paketo: {type}"
 "studiosvc.failed_open_studio_world" = "Nepavyko atidaryti Studio pasaulio: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Nepavyko atidaryti Studio '{dimm}' - paketas turi blokuojančių klaidų:"
+"studiosvc.waiting_for_block_plugins" = "Laukiama, kol blokų įskiepiai baigs krautis, prieš atidarant Studio paketui {dimm}"
 "studiosvc.message" = " - {reason}"
 "studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Pataisykite paketą ir paleiskite /iris pack validate {dimm}, kad patikrintumėte iš naujo."
 "studiosvc.failed_close_existing_studio_project" = "Nepavyko uždaryti esamo Studio projekto: {error}"

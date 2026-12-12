@@ -50,7 +50,7 @@ public class CommandDebugTest {
             assertTrue(engine.execute(new DirectorInvocation(invocationSender, "iris", List.of("debug", "dump", "upload=false"))).isSuccess());
             verify(dump).request(sender, true);
             verify(dump).request(sender, false);
-            assertEquals(List.of("dump", "toggle", "version"),
+            assertEquals(List.of("dump", "info", "toggle", "version"),
                     DirectorMiniMenu.resolveHelp(engine, List.of("debug")).orElseThrow().entries().stream()
                             .map(entry -> entry.getDescriptor().getName()).sorted().toList());
         }

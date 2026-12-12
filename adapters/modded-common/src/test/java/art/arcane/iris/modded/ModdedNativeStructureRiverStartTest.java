@@ -44,7 +44,7 @@ public class ModdedNativeStructureRiverStartTest {
 
         fixture.adjust(fixture.plan(false));
 
-        verify(fixture.chunk).setStartForStructure(fixture.structure, StructureStart.INVALID_START);
+        verify(fixture.chunk).setAllStarts(Map.of());
         verify(fixture.structures).discard(KEY, 0, 0);
     }
 
@@ -52,11 +52,11 @@ public class ModdedNativeStructureRiverStartTest {
     public void plannedStartsWithinTheLimitOrAllowingWaterKeepTheirStart() {
         Fixture within = new Fixture(36);
         within.adjust(within.plan(false));
-        verify(within.chunk, never()).setStartForStructure(any(), any());
+        verify(within.chunk, never()).setAllStarts(any());
 
         Fixture flooded = new Fixture(35);
         flooded.adjust(flooded.plan(true));
-        verify(flooded.chunk, never()).setStartForStructure(any(), any());
+        verify(flooded.chunk, never()).setAllStarts(any());
     }
 
     @SuppressWarnings("unchecked")
@@ -77,7 +77,6 @@ public class ModdedNativeStructureRiverStartTest {
             when(registry.getKey(structure)).thenReturn(Identifier.parse(KEY));
             when(chunk.getPos()).thenReturn(new ChunkPos(0, 0));
             when(chunk.getAllStarts()).thenReturn(Map.of(structure, start));
-            when(start.isValid()).thenReturn(true);
             when(start.getChunkPos()).thenReturn(new ChunkPos(0, 0));
             when(start.getBoundingBox()).thenReturn(new BoundingBox(0, 60, 0, 39, 70, 15));
             when(home.getBoundingBox()).thenReturn(new BoundingBox(0, 60, 0, 15, 70, 15));

@@ -1,6 +1,6 @@
 package art.arcane.iris.diagnostics.splash;
 
-import art.arcane.iris.BuildConstants;
+import art.arcane.iris.diagnostics.BuildIdentity;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.pack.BuiltInPackUpdates;
 
@@ -17,9 +17,10 @@ public final class IrisSplashComposer {
     private static final int FIRST_SPARE_INFO_ROW = 7;
     private static final int SPARE_INFO_ROWS = 3;
     private static final int PACKS_SHOWN = 6;
-    private static final int SHORT_COMMIT_LENGTH = 7;
     private static final int LABEL_WIDTH = 14;
     private static final String FACT_GAP = "   ";
+    private static final String DEVELOPMENT_TAG_SUFFIX = " DEV";
+    private static final String DEVELOPMENT_VERSION_SUFFIX = " (dev)";
 
     private IrisSplashComposer() {
     }
@@ -29,7 +30,12 @@ public final class IrisSplashComposer {
     }
 
     public static String[] composeInfo(String version, String serverLine, InfoStyle style, List<List<Detail>> detailRows) {
-        String[] info = composeHeader(version, serverLine, style);
+        return composeInfo(version, serverLine, style, BuildIdentity.current(), detailRows);
+    }
+
+    public static String[] composeInfo(String version, String serverLine, InfoStyle style, BuildIdentity build,
+                                       List<List<Detail>> detailRows) {
+        String[] info = composeHeader(version, serverLine, style, build);
         int rows = Math.min(detailRows.size(), SPARE_INFO_ROWS);
         for (int row = 0; row < rows; row++) {
             info[FIRST_SPARE_INFO_ROW + row] = style.linePrefix() + styledRow(detailRows.get(row), style);
@@ -70,28 +76,31 @@ public final class IrisSplashComposer {
         return text + " ".repeat(Math.max(1, width - text.length()));
     }
 
-    private static String shortCommit() {
-        String commit = BuildConstants.COMMIT;
-        return commit.length() > SHORT_COMMIT_LENGTH ? commit.substring(0, SHORT_COMMIT_LENGTH) : commit;
-    }
-
-    private static String[] composeHeader(String version, String serverLine, InfoStyle style) {
-        String releaseTrain = releaseTrain(version);
+    private static String[] composeHeader(String version, String serverLine, InfoStyle style, BuildIdentity build) {
         String prefix = style.linePrefix();
         String java = javaVersion() < 0 ? "unknown" : String.valueOf(javaVersion());
         return new String[]{
-                prefix + style.title(" Iris, ") + style.subtitle("Dimension Engine ") + style.tag("[" + releaseTrain + "]"),
-                prefix + styledRow(List.of(Detail.headline("Version", version)), style),
+                prefix + style.title(" Iris, ") + style.subtitle("Dimension Engine ") + style.tag("[" + titleTag(version, build) + "]"),
+                prefix + styledRow(List.of(Detail.headline("Version", versionLabel(version, build))), style),
                 prefix + styledRow(List.of(new Detail("By", "Volmit Software (Arcane Arts)")), style),
                 prefix + styledRow(List.of(new Detail("Web", "volmitsoftware.com")), style),
                 prefix + styledRow(List.of(Detail.headline("Server", serverLine)), style),
                 prefix + styledRow(List.of(new Detail("Java", java), new Detail("Date", startupDate())), style),
-                prefix + styledRow(List.of(new Detail("Commit", shortCommit() + "/" + BuildConstants.ENVIRONMENT)), style),
+                prefix + styledRow(List.of(new Detail("Commit", build.commitLabel())), style),
                 "",
                 "",
                 "",
                 ""
         };
+    }
+
+    private static String titleTag(String version, BuildIdentity build) {
+        String releaseTrain = releaseTrain(version);
+        return build.channel().isDevelopment() ? releaseTrain + DEVELOPMENT_TAG_SUFFIX : releaseTrain;
+    }
+
+    private static String versionLabel(String version, BuildIdentity build) {
+        return build.channel().isDevelopment() ? version + DEVELOPMENT_VERSION_SUFFIX : version;
     }
 
     public static String compose(String[] splash, String[] info) {

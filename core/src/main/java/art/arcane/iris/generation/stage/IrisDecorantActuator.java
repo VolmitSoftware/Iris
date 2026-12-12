@@ -58,11 +58,9 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
     private final IrisShoreLineDecorator shoreLineDecorator;
     @Getter
     private final HydrologyVegetation hydrologyVegetation;
-    private final boolean shouldRay;
 
     public IrisDecorantActuator(Engine engine) {
         super(engine, "Decorant");
-        shouldRay = shouldRayDecorate();
         this.rng = new RNG(engine.getSeedManager().getDecorator());
         surfaceDecorator = new IrisSurfaceDecorator(getEngine());
         ceilingDecorator = new IrisCeilingDecorator(getEngine());
@@ -94,9 +92,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
             int height,
             int fluidHeight
     ) {
-        return height < fluidHeight
-                && height + 1 < output.getHeight()
-                && IrisSurfaceDecorator.hasConnectedWater(output, x, height + 1, z);
+        return height < fluidHeight && IrisSurfaceDecorator.hasConnectedWater(output, x, height + 1, z);
     }
 
     static boolean hasConnectedWaterColumn(
@@ -144,17 +140,17 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
         for (int i = 0; i < output.getWidth(); i++) {
             int height;
-            int realX = Math.round(x + i);
+            int realX = x + i;
             int realZ;
             IrisBiome biome, cave;
             for (int j = 0; j < output.getDepth(); j++) {
-                realZ = Math.round(z + j);
+                realZ = z + j;
                 if (!getComplex().allowsNewDiscreteContentAt(realX, realZ)) {
                     continue;
                 }
                 height = context.getRoundedHeight(i, j);
                 biome = context.getBiome().get(i, j);
-                cave = shouldRay ? context.getCave().get(i, j) : null;
+                cave = shouldRayDecorate() ? context.getCave().get(i, j) : null;
                 WaterRole role = getComplex().getWaterRoleStream().get(realX, realZ);
                 ChunkContext.TransitionTerrainColumn transitionTerrain = context.getTransitionTerrain(i, j);
                 int surfaceFluidHeight = transitionTerrain == null ? (int) Math.round(
@@ -169,15 +165,16 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                 }
 
                 if (!skipsDecoration(role)) {
-                    if (PREDICATE_SOLID.test(output.get(i, height, j))
+                    boolean surfaceInChunk = height >= 0 && height < output.getHeight();
+                    if (surfaceInChunk && PREDICATE_SOLID.test(output.get(i, height, j))
                             && hasConnectedSurfaceWater(output, i, j, height, surfaceFluidHeight)) {
                         int seaSurfaceY = surfaceFluidHeight + 1;
                         NativeBlockState seaSurfaceOriginal = seaSurfaceY < output.getHeight()
                                 ? output.get(i, seaSurfaceY, j)
                                 : null;
                         getSeaSurfaceDecorator().decorate(i, j,
-                                realX, Math.round(i + 1), Math.round(x + i - 1),
-                                realZ, Math.round(z + j + 1), Math.round(z + j - 1),
+                                realX, realX + 1, realX - 1,
+                                realZ, realZ + 1, realZ - 1,
                                 output, biome, surfaceFluidHeight, getEngine().getHeight());
                         if (seaSurfaceY < output.getHeight()) {
                             restoreUnsupportedAquaticPlacement(
@@ -190,7 +187,9 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                         }
                     }
 
-                    ShorelineDecorationMode shorelineMode = shorelineDecorationMode(role, height, surfaceFluidHeight);
+                    ShorelineDecorationMode shorelineMode = surfaceInChunk
+                            ? shorelineDecorationMode(role, height, surfaceFluidHeight)
+                            : ShorelineDecorationMode.NONE;
                     if (shorelineMode == ShorelineDecorationMode.ACCEPTED) {
                         getShoreLineDecorator().decorateAcceptedShore(
                                 i,
@@ -204,12 +203,12 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                         );
                     } else if (shorelineMode == ShorelineDecorationMode.LEGACY) {
                         getShoreLineDecorator().decorate(i, j,
-                                realX, Math.round(x + i + 1), Math.round(x + i - 1),
-                                realZ, Math.round(z + j + 1), Math.round(z + j - 1),
+                                realX, realX + 1, realX - 1,
+                                realZ, realZ + 1, realZ - 1,
                                 output, biome, height, getEngine().getHeight());
                     }
 
-                    if (height >= 0 && height < output.getHeight()) {
+                    if (surfaceInChunk && !getComplex().belowSurfaceFloor(realX, realZ)) {
                         getSurfaceDecorator().decorate(i, j, realX, realZ, output, biome, height, getEngine().getHeight() - height);
                     }
 
@@ -235,7 +234,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         for (int k = Math.min(height, output.getHeight() - 1); k > 0; k--) {
             if (PREDICATE_SOLID.test(output.get(localX, k, localZ))) {
                 if (emptyFor > 0) {
-                    getSurfaceDecorator().decorate(localX, localZ, worldX, worldZ, output, cave, k, lastSolid);
+                    getSurfaceDecorator().decorate(localX, localZ, worldX, worldZ, output, cave, k, emptyFor);
                     getCeilingDecorator().decorate(localX, localZ, worldX, worldZ, output, cave, lastSolid - 1, emptyFor);
                     emptyFor = 0;
                 }
@@ -246,7 +245,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         }
     }
 
-    private boolean shouldRayDecorate() {
+    boolean shouldRayDecorate() {
         return false; // TODO CAVES
     }
 
@@ -275,9 +274,6 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
 
     static TerrainLedge resolveTerrainLedge(Terrain3DColumn natural, int span,
                                             ChunkContext.TransitionTerrainColumn transition) {
-        if (transition == null) {
-            return new TerrainLedge(natural.floor(span), natural.ceiling(span + 1));
-        }
         Terrain3DColumn blended = transition.solids();
         int blendedFloor = blended.floor(span);
         int blendedCeiling = blended.ceiling(span + 1);

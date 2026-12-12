@@ -4,36 +4,37 @@ import art.arcane.volmlib.util.cache.CacheKey;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Consumer;
+import java.util.function.ToLongFunction;
 
 /**
- * A bounded, lock-free, lossy long-keyed cache for memoized values. Keys hash into 4-way sets and a full set
- * evicts with CLOCK (second chance), so reads never write shared state except to set a reference bit once.
- * Concurrent inserts of the same key may both compute; the first published value wins.
+ * A lock-free, lossy long-keyed cache for memoized values. Keys hash into 4-way sets and a full set evicts with
+ * CLOCK (second chance), so reads never write shared state except to set a reference bit once. Concurrent inserts
+ * of the same key may both compute; the first published value wins. The capacity can be changed while the cache is
+ * in use; resizing carries the resident entries over to the new table as far as they fit.
  */
 public final class ConcurrentClockCache<V> {
-    private static final int WAYS = 4;
+    public static final int WAYS = 4;
 
-    private final AtomicReferenceArray<CacheSet<V>> slots;
-    private final long sets;
-    private final int capacity;
+    private final LongAdder evictions = new LongAdder();
+    private volatile Table<V> table;
 
     public ConcurrentClockCache(int capacity) {
-        if (capacity <= 0) {
-            throw new IllegalArgumentException("Cache capacity must be positive");
-        }
-        int setCount = Math.ceilDiv(capacity, WAYS);
-        this.capacity = Math.multiplyExact(setCount, WAYS);
-        sets = setCount;
-        slots = new AtomicReferenceArray<>(setCount);
+        table = new Table<>(capacity);
     }
 
     public int capacity() {
-        return capacity;
+        return table.capacity;
+    }
+
+    public long evictions() {
+        return evictions.sum();
     }
 
     public V get(long key) {
-        CacheSet<V> snapshot = slots.getAcquire(index(CacheKey.mix(key)));
+        Table<V> current = table;
+        CacheSet<V> snapshot = current.slots.getAcquire(current.index(CacheKey.mix(key)));
         if (snapshot == null) {
             return null;
         }
@@ -49,18 +50,78 @@ public final class ConcurrentClockCache<V> {
 
     public V putIfAbsent(long key, V value) {
         Objects.requireNonNull(value, "Cached value");
-        long hash = CacheKey.mix(key);
-        int index = index(hash);
-        int hand = (int) (hash >>> 60) & (WAYS - 1);
-        Entry<V> created = null;
-        while (true) {
-            CacheSet<V> snapshot = slots.getAcquire(index);
+        return insert(table, new Entry<>(key, value), true).value;
+    }
+
+    public void forEach(Consumer<? super V> action) {
+        Table<V> current = table;
+        for (int index = 0; index < current.slots.length(); index++) {
+            CacheSet<V> snapshot = current.slots.getAcquire(index);
             if (snapshot == null) {
-                if (created == null) {
-                    created = new Entry<>(key, value);
+                continue;
+            }
+            for (int way = 0; way < WAYS; way++) {
+                Entry<V> entry = snapshot.get(way);
+                if (entry != null) {
+                    action.accept(entry.value);
                 }
-                if (slots.compareAndSet(index, null, new CacheSet<>(created, null, null, null))) {
-                    return value;
+            }
+        }
+    }
+
+    public int size() {
+        int[] count = new int[1];
+        forEach((V ignored) -> count[0]++);
+        return count[0];
+    }
+
+    public long weigh(ToLongFunction<? super V> weigher) {
+        long[] total = new long[1];
+        forEach((V value) -> total[0] += Math.max(0L, weigher.applyAsLong(value)));
+        return total[0];
+    }
+
+    public void clear() {
+        Table<V> current = table;
+        for (int index = 0; index < current.slots.length(); index++) {
+            current.slots.setRelease(index, null);
+        }
+    }
+
+    /**
+     * Replaces the table with one of the given capacity. Entries that no longer fit are dropped.
+     */
+    public synchronized void resize(int capacity) {
+        Table<V> previous = table;
+        Table<V> resized = new Table<>(capacity);
+        if (resized.capacity == previous.capacity) {
+            return;
+        }
+        for (int index = 0; index < previous.slots.length(); index++) {
+            CacheSet<V> snapshot = previous.slots.getAcquire(index);
+            if (snapshot == null) {
+                continue;
+            }
+            for (int way = 0; way < WAYS; way++) {
+                Entry<V> entry = snapshot.get(way);
+                if (entry != null) {
+                    insert(resized, entry, false);
+                }
+            }
+        }
+        table = resized;
+    }
+
+    private Entry<V> insert(Table<V> target, Entry<V> created, boolean countEvictions) {
+        long key = created.key;
+        long hash = CacheKey.mix(key);
+        int index = target.index(hash);
+        int hand = (int) (hash >>> 60) & (WAYS - 1);
+        while (true) {
+            CacheSet<V> snapshot = target.slots.getAcquire(index);
+            if (snapshot == null) {
+                if (target.slots.compareAndSet(index, null, new CacheSet<>(created, null, null, null))) {
+                    return created;
                 }
                 continue;
             }
@@ -73,7 +134,7 @@ public final class ConcurrentClockCache<V> {
                     }
                 } else if (entry.key == key) {
                     entry.touch();
-                    return entry.value;
+                    return entry;
                 }
             }
             int victim = empty;
@@ -89,38 +150,30 @@ public final class ConcurrentClockCache<V> {
             if (victim < 0) {
                 victim = hand;
             }
-            if (created == null) {
-                created = new Entry<>(key, value);
-            }
-            if (slots.compareAndSet(index, snapshot, snapshot.with(victim, created))) {
-                return value;
-            }
-        }
-    }
-
-    public void forEach(Consumer<? super V> action) {
-        for (int index = 0; index < slots.length(); index++) {
-            CacheSet<V> snapshot = slots.getAcquire(index);
-            if (snapshot == null) {
-                continue;
-            }
-            for (int way = 0; way < WAYS; way++) {
-                Entry<V> entry = snapshot.get(way);
-                if (entry != null) {
-                    action.accept(entry.value);
+            if (target.slots.compareAndSet(index, snapshot, snapshot.with(victim, created))) {
+                if (countEvictions && empty < 0) {
+                    evictions.increment();
                 }
+                return created;
             }
         }
     }
 
-    public void clear() {
-        for (int index = 0; index < slots.length(); index++) {
-            slots.setRelease(index, null);
-        }
-    }
+    private static final class Table<V> {
+        private final AtomicReferenceArray<CacheSet<V>> slots;
+        private final long sets;
+        private final int capacity;
 
-    private int index(long hash) {
-        return (int) (((hash & 0xffffffffL) * sets) >>> 32);
+        private Table(int capacity) {
+            int setCount = Math.ceilDiv(Math.max(1, capacity), WAYS);
+            this.capacity = Math.multiplyExact(setCount, WAYS);
+            this.sets = setCount;
+            this.slots = new AtomicReferenceArray<>(setCount);
+        }
+
+        private int index(long hash) {
+            return (int) (((hash & 0xffffffffL) * sets) >>> 32);
+        }
     }
 
     private record CacheSet<V>(Entry<V> first, Entry<V> second, Entry<V> third, Entry<V> fourth) {

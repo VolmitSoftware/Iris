@@ -1,10 +1,10 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.world.BukkitWorldReconciler;
+import art.arcane.iris.world.lifecycle.WorldGeneratorStore;
 import art.arcane.volmlib.util.director.annotations.Param;
 import org.junit.Test;
 
-import java.io.File;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.concurrent.CompletableFuture;
@@ -16,7 +16,7 @@ public class CommandIrisLoadWorldContractTest {
     public void commandUsesTypedAsyncReconciliation() throws Exception {
         Method reconciliation = BukkitWorldReconciler.class.getDeclaredMethod(
                 "loadWorld",
-                File.class,
+                WorldGeneratorStore.class,
                 String.class);
         assertEquals(CompletableFuture.class, reconciliation.getReturnType());
         Method commandMethod = CommandIris.class.getDeclaredMethod("loadWorld", String.class);

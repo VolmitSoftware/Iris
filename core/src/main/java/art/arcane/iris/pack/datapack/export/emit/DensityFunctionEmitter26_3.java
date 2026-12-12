@@ -11,11 +11,15 @@ import com.google.gson.JsonPrimitive;
 
 import java.util.Objects;
 
-final class DensityFunctionEmitter26_3 extends BaseDensityFunctionEmitter {
+class DensityFunctionEmitter26_3 extends BaseDensityFunctionEmitter {
     private final VanillaBounds bounds;
 
     DensityFunctionEmitter26_3(String namespace, VanillaBounds bounds) {
-        super(namespace, DataVersion.V26_3);
+        this(namespace, DataVersion.V26_3, bounds);
+    }
+
+    DensityFunctionEmitter26_3(String namespace, DataVersion target, VanillaBounds bounds) {
+        super(namespace, target);
         this.bounds = Objects.requireNonNull(bounds);
     }
 
@@ -35,7 +39,7 @@ final class DensityFunctionEmitter26_3 extends BaseDensityFunctionEmitter {
             case Field.Mux mux -> mux.cases().size() == 1 ? node(mux.cases().getFirst(), table) : spline(SplineLowering.mux(mux), table);
             case Field.Gate gate -> spline(SplineLowering.gate(gate), table);
             case Field.RangeIf rangeIf -> rangeChoice(rangeIf.input(), rangeIf.min(), rangeIf.max(), rangeIf.inRange(), rangeIf.outOfRange(), table);
-            case Field.Grid grid -> interpolated(grid, table);
+            case Field.Grid grid -> grid(grid, table);
             case Field.Shared shared -> shared(shared, "cache", "input", table);
             case Field.Slice slice -> slice(slice, table);
             case Field.TopSurface topSurface -> findTopSurface(topSurface, table);
@@ -113,7 +117,7 @@ final class DensityFunctionEmitter26_3 extends BaseDensityFunctionEmitter {
         return binary(type, "input", round.input(), "multiple", round.multiple(), table);
     }
 
-    private JsonObject interpolated(Field.Grid grid, FunctionTable table) {
+    JsonObject grid(Field.Grid grid, FunctionTable table) {
         JsonObject object = unary("interpolated", "input", grid.expr(), table);
         object.addProperty("cell_size_xz", grid.cellXZ());
         object.addProperty("cell_size_y", grid.cellY());

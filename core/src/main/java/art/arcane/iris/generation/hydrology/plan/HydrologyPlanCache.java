@@ -1,7 +1,10 @@
 package art.arcane.iris.generation.hydrology.plan;
 
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.raster.ReachIndex;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.spi.IrisLogging;
 
 import java.io.UncheckedIOException;
@@ -30,14 +33,15 @@ import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.ToLongFunction;
 
 public final class HydrologyPlanCache {
-    private static final int FINE_FRONT = 9;
-    private static final int REGION_FRONT = 5;
-    public static final int FINE_LATTICE_CELLS = frontCells(FINE_FRONT, WindowKey.SIZE, WindowPlanner.FINE_CELL);
-    public static final int REGION_LATTICE_CELLS = frontCells(REGION_FRONT, RegionKey.SIZE, RegionPlanner.CELL);
-    private static final int WINDOW_CAPACITY = 128;
-    private static final int REGION_CAPACITY = 64;
+    private static final long SLOT_BYTES = HeapBytes.object(HeapBytes.references(7L) + 2L * Long.BYTES + 4L)
+            + HeapBytes.object(HeapBytes.references(2L))
+            + HeapBytes.object(HeapBytes.REFERENCE)
+            + HeapBytes.object(HeapBytes.references(4L) + 3L * Integer.BYTES + Float.BYTES)
+            + HeapBytes.object(Integer.BYTES + HeapBytes.references(3L))
+            + HeapBytes.object(2L * Integer.BYTES);
     private static final long DEMAND = Long.MIN_VALUE;
     private static final int SPECULATIVE_SHIFT = 24;
     private static final long MAX_PREPARED_WINDOWS = 1L << SPECULATIVE_SHIFT;
@@ -58,20 +62,30 @@ public final class HydrologyPlanCache {
     private final AtomicLong speculations = new AtomicLong();
     private final AtomicLong previewStamps = new AtomicLong(Long.MIN_VALUE);
     private final AtomicLong readyRevision = new AtomicLong();
-    private final Shelf<RegionKey, RegionPlan> regions = new Shelf<>(REGION_CAPACITY, this::startRegion);
-    private final Shelf<WindowKey, IndexedWindow> windows = new Shelf<>(WINDOW_CAPACITY, this::startWindow);
+    private final Shelf<RegionKey, RegionPlan> regions = new Shelf<>("Hydrology region plans", RegionPlan::retainedBytes, this::startRegion);
+    private final Shelf<WindowKey, IndexedWindow> windows = new Shelf<>("Hydrology window plans", IndexedWindow::retainedBytes, this::startWindow);
+    private final MemoryBudget budget;
     private final Map<Object, Set<Slot<?, ?>>> epochSlots = new HashMap<>();
     private int runningSpeculative;
     private volatile boolean closed;
 
     public HydrologyPlanCache(HydrologySettings settings, Function<RegionKey, RegionPlan> regionPlanner,
                               BiFunction<WindowKey, List<RegionPlan>, WindowPlan> windowPlanner, ExecutorService pool, BooleanSupplier mainThread) {
+        this(settings, regionPlanner, windowPlanner, pool, mainThread, MemoryBudget.get());
+    }
+
+    public HydrologyPlanCache(HydrologySettings settings, Function<RegionKey, RegionPlan> regionPlanner,
+                              BiFunction<WindowKey, List<RegionPlan>, WindowPlan> windowPlanner, ExecutorService pool, BooleanSupplier mainThread,
+                              MemoryBudget budget) {
         this.regionPlanner = Objects.requireNonNull(regionPlanner, "regionPlanner");
         this.windowPlanner = Objects.requireNonNull(windowPlanner, "windowPlanner");
         this.persist = Objects.requireNonNull(settings, "settings").persist();
         this.pool = Objects.requireNonNull(pool, "pool");
         this.speculativeParallelism = speculativeParallelism(pool);
         this.mainThread = Objects.requireNonNull(mainThread, "mainThread");
+        this.budget = Objects.requireNonNull(budget, "budget");
+        budget.register(regions);
+        budget.register(windows);
     }
 
     public static HydrologyPlanCache create(HydrologySettings settings, RegionPlanner regions, WindowPlanner windows, ExecutorService pool,
@@ -111,6 +125,14 @@ public final class HydrologyPlanCache {
 
     public long windowEvictions() {
         return windows.evictions.get();
+    }
+
+    MemoryBudget.Participant windowParticipant() {
+        return windows;
+    }
+
+    MemoryBudget.Participant regionParticipant() {
+        return regions;
     }
 
     public long readyRevision() {
@@ -260,6 +282,8 @@ public final class HydrologyPlanCache {
         }
         windows.clear(failure);
         regions.clear(failure);
+        budget.unregister(windows);
+        budget.unregister(regions);
         detachStore();
     }
 
@@ -310,11 +334,6 @@ public final class HydrologyPlanCache {
             default -> 1;
         };
         return Math.max(1, parallelism / 2);
-    }
-
-    private static int frontCells(int front, int unit, int cell) {
-        int cells = (front + 2) * unit / cell;
-        return cells * cells;
     }
 
     private static List<WindowKey> nearestFirst(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ, int rings) {
@@ -368,8 +387,10 @@ public final class HydrologyPlanCache {
             requestRegions(key, slot);
             return;
         }
+        long started = System.nanoTime();
         IndexedWindow window = indexed(stored.get());
         requireUninterrupted(key);
+        windows.meter.miss(System.nanoTime() - started);
         slot.succeed(window);
     }
 
@@ -408,9 +429,11 @@ public final class HydrologyPlanCache {
         for (Slot<RegionKey, RegionPlan> need : needs) {
             plans.add(need.future.join());
         }
+        long started = System.nanoTime();
         WindowPlan plan = windowPlanner.apply(key, plans);
         IndexedWindow window = indexed(plan);
         requireUninterrupted(key);
+        windows.meter.miss(System.nanoTime() - started);
         persist(target -> target.writeWindow(plan), key);
         slot.succeed(window);
     }
@@ -427,8 +450,10 @@ public final class HydrologyPlanCache {
             slot.succeed(stored.get());
             return;
         }
+        long started = System.nanoTime();
         RegionPlan plan = regionPlanner.apply(key);
         requireUninterrupted(key);
+        regions.meter.miss(System.nanoTime() - started);
         persist(target -> target.writeRegion(plan), key);
         slot.succeed(plan);
     }
@@ -644,15 +669,46 @@ public final class HydrologyPlanCache {
         return cause;
     }
 
-    private final class Shelf<K, V> {
+    private final class Shelf<K, V> implements MemoryBudget.Participant {
         private final ConcurrentHashMap<K, Slot<K, V>> slots = new ConcurrentHashMap<>();
         private final AtomicLong evictions = new AtomicLong();
-        private final int capacity;
+        private final CacheMeter meter = new CacheMeter();
+        private final String name;
+        private final ToLongFunction<V> weigher;
         private final BiConsumer<K, Slot<K, V>> start;
+        private volatile long limitBytes = Long.MAX_VALUE;
 
-        private Shelf(int capacity, BiConsumer<K, Slot<K, V>> start) {
-            this.capacity = capacity;
+        private Shelf(String name, ToLongFunction<V> weigher, BiConsumer<K, Slot<K, V>> start) {
+            this.name = name;
+            this.weigher = weigher;
             this.start = start;
+        }
+
+        @Override
+        public String name() {
+            return name;
+        }
+
+        @Override
+        public CacheMeter meter() {
+            return meter;
+        }
+
+        @Override
+        public long weightBytes() {
+            long total = 0L;
+            for (Slot<K, V> slot : slots.values()) {
+                if (slot.ready()) {
+                    total += slot.weight;
+                }
+            }
+            return total;
+        }
+
+        @Override
+        public void limit(long bytes) {
+            limitBytes = Math.max(0L, bytes);
+            evict();
         }
 
         private Optional<V> ready(K key) {
@@ -683,6 +739,9 @@ public final class HydrologyPlanCache {
                         if (!preview) {
                             existing.touch();
                         }
+                        if (existing.ready()) {
+                            meter.hit();
+                        }
                         attach.accept(existing);
                         return existing;
                     }
@@ -690,27 +749,24 @@ public final class HydrologyPlanCache {
             }
         }
 
-        private void evict() {
-            if (slots.size() <= capacity) {
+        private synchronized void evict() {
+            List<Aged<K, V>> ready = new ArrayList<>();
+            long total = 0L;
+            for (Slot<K, V> slot : slots.values()) {
+                if (slot.ready()) {
+                    ready.add(new Aged<>(slot, slot.used));
+                    total += slot.weight;
+                }
+            }
+            if (total <= limitBytes) {
                 return;
             }
-            synchronized (this) {
-                List<Aged<K, V>> ready = new ArrayList<>();
-                for (Slot<K, V> slot : slots.values()) {
-                    if (slot.ready()) {
-                        ready.add(new Aged<>(slot, slot.used));
-                    }
-                }
-                int excess = ready.size() - capacity;
-                if (excess <= 0) {
-                    return;
-                }
-                ready.sort(Comparator.comparingLong(Aged::used));
-                for (int index = 0; index < excess; index++) {
-                    Slot<K, V> slot = ready.get(index).slot();
-                    if (slots.remove(slot.key, slot)) {
-                        evictions.incrementAndGet();
-                    }
+            ready.sort(Comparator.comparingLong(Aged::used));
+            for (int index = 0; index < ready.size() && total > limitBytes; index++) {
+                Slot<K, V> slot = ready.get(index).slot();
+                if (slots.remove(slot.key, slot)) {
+                    evictions.incrementAndGet();
+                    total -= slot.weight;
                 }
             }
         }
@@ -728,6 +784,7 @@ public final class HydrologyPlanCache {
         private final K key;
         private final CompletableFuture<V> future = new CompletableFuture<>();
         private volatile long used;
+        private volatile long weight;
         private volatile boolean preview;
         private volatile boolean withdrawn;
         private long priority = Long.MAX_VALUE;
@@ -763,6 +820,7 @@ public final class HydrologyPlanCache {
         }
 
         private void succeed(V value) {
+            weight = SLOT_BYTES + shelf.weigher.applyAsLong(value);
             release();
             if (future.complete(value)) {
                 readyRevision.incrementAndGet();

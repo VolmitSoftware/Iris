@@ -36,6 +36,15 @@ public class PregenSavedChunkStatusTest {
     }
 
     @Test
+    public void reads264LowercaseStatusKey() throws IOException {
+        Path root = temporary.newFolder().toPath();
+        writeChunk(root, "status", "minecraft:noise_biomes");
+        assertFalse(PregenSavedChunkStatus.fromWorld(root).isFull(-1, -2));
+        writeChunk(root, "status", "minecraft:full");
+        assertTrue(PregenSavedChunkStatus.fromWorld(root).isFull(-1, -2));
+    }
+
+    @Test
     public void malformedNativeStatusFailsValidation() throws IOException {
         Path root = temporary.newFolder().toPath();
         writeChunk(root, null);
@@ -70,11 +79,15 @@ public class PregenSavedChunkStatusTest {
     }
 
     private static void writeChunk(Path root, String stage) throws IOException {
+        writeChunk(root, "Status", stage);
+    }
+
+    private static void writeChunk(Path root, String statusKey, String stage) throws IOException {
         CompoundTag data = new CompoundTag();
         data.putInt("xPos", -1);
         data.putInt("zPos", -2);
         if (stage != null) {
-            data.putString("Status", stage);
+            data.putString(statusKey, stage);
         }
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         NBTUtil.write(data, output, false);

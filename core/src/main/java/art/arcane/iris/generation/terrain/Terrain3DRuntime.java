@@ -2,6 +2,10 @@ package art.arcane.iris.generation.terrain;
 
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.cache.ConcurrentClockCache;
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ClockCacheParticipant;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -13,13 +17,10 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.function.ToLongFunction;
 
 public final class Terrain3DRuntime {
     private static final int STEP = 4;
-    private static final int MINIMUM_COLUMNS = 16;
-    private static final int ANCHOR_BLOCK_SIZE = 16;
-    private static final int MAXIMUM_ANCHORS = 32_768;
-    private static final long ANCHOR_CACHE_BYTES = 128L * 1024 * 1024;
     private static final long DENSITY_SALT = 0x536E4A11C924B3D7L;
     private static final long CRACK_SALT = 0x7839A16DC4052EFBL;
     private static final NodeSample EMPTY_SAMPLE = new NodeSample(0D, 0D, 0D);
@@ -45,11 +46,16 @@ public final class Terrain3DRuntime {
     }
 
     Terrain3DRuntime(Sources sources, Options options, NoiseFactory noiseFactory) {
+        this(sources, options, noiseFactory, MemoryBudget.get());
+    }
+
+    Terrain3DRuntime(Sources sources, Options options, NoiseFactory noiseFactory, MemoryBudget budget) {
         this.sources = Objects.requireNonNull(sources, "Terrain sources");
         this.options = Objects.requireNonNull(options, "Terrain options");
         this.noiseFactory = Objects.requireNonNull(noiseFactory, "Terrain noise factory");
-        columns = new BlockCache<>(options.maximumColumns(), 0);
-        anchors = new BlockCache<>(anchorCacheCapacity(options.height(), options.maximumColumns()), 2);
+        columns = new BlockCache<>("Terrain 3D columns", 0, Terrain3DFragmentFilter.DensityColumn::retainedBytes,
+                new Terrain3DFragmentFilter.DensityColumn(Terrain3DColumn.unshaped(0D, options.height())).retainedBytes(), budget);
+        anchors = new BlockCache<>("Terrain 3D anchors", 2, Anchor::retainedBytes, filledAnchorBytes(options.height()), budget);
         fragments = new Terrain3DFragmentFilter(this::rawColumn);
     }
 
@@ -57,11 +63,10 @@ public final class Terrain3DRuntime {
         return options.enabled();
     }
 
-    static int anchorCacheCapacity(int height, int maximumColumns) {
-        long bytesPerAnchor = 160L + 48L * (Math.ceilDiv((long) height, STEP) + 1);
-        long maximumEntries = Math.min(MAXIMUM_ANCHORS,
-                Math.min((long) maximumColumns * 8, ANCHOR_CACHE_BYTES / bytesPerAnchor));
-        return Math.max(ANCHOR_BLOCK_SIZE, (int) (maximumEntries / ANCHOR_BLOCK_SIZE) * ANCHOR_BLOCK_SIZE);
+    private static long filledAnchorBytes(int height) {
+        long nodes = Math.ceilDiv((long) height, STEP) + 1L;
+        return Anchor.SHELL_BYTES + HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.array(nodes, HeapBytes.REFERENCE)
+                + nodes * NodeSample.BYTES;
     }
 
     public boolean requiresBaseHeight(int x, int z) {
@@ -99,7 +104,6 @@ public final class Terrain3DRuntime {
     public void clear() {
         columns.clear();
         anchors.clear();
-        fragments.clear();
         synchronized (profileLock) {
             profiles = new IdentityHashMap<>();
         }
@@ -111,10 +115,24 @@ public final class Terrain3DRuntime {
         return columns.size();
     }
 
+    MemoryBudget.Participant columnParticipant() {
+        return columns.participant;
+    }
+
+    MemoryBudget.Participant anchorParticipant() {
+        return anchors.participant;
+    }
+
     private Terrain3DFragmentFilter.DensityColumn rawColumn(int x, int z) {
         Terrain3DFragmentFilter.DensityColumn cached = columns.get(x, z);
-        return cached == null ? columns.putIfAbsent(x, z,
-                new Terrain3DFragmentFilter.DensityColumn(createColumn(x, z))) : cached;
+        if (cached != null) {
+            columns.meter.hit();
+            return cached;
+        }
+        long started = System.nanoTime();
+        Terrain3DFragmentFilter.DensityColumn created = new Terrain3DFragmentFilter.DensityColumn(createColumn(x, z));
+        columns.meter.miss(System.nanoTime() - started);
+        return columns.putIfAbsent(x, z, created);
     }
 
     private Terrain3DColumn createColumn(int x, int z) {
@@ -206,7 +224,14 @@ public final class Terrain3DRuntime {
 
     private Anchor anchor(int x, int z) {
         Anchor cached = anchors.get(x, z);
-        return cached == null ? anchors.putIfAbsent(x, z, createAnchor(x, z)) : cached;
+        if (cached != null) {
+            anchors.meter.hit();
+            return cached;
+        }
+        long started = System.nanoTime();
+        Anchor created = createAnchor(x, z);
+        anchors.meter.miss(System.nanoTime() - started);
+        return anchors.putIfAbsent(x, z, created);
     }
 
     private Anchor createAnchor(int x, int z) {
@@ -318,11 +343,9 @@ public final class Terrain3DRuntime {
         }
     }
 
-    public record Options(long seed, int height, double fluidHeight, PackRuntime runtime,
-                          boolean enabled, int maximumColumns) {
+    public record Options(long seed, int height, double fluidHeight, PackRuntime runtime, boolean enabled) {
         public Options {
-            if (height < 2 || height > 4096 || !Double.isFinite(fluidHeight)
-                    || maximumColumns < MINIMUM_COLUMNS) {
+            if (height < 2 || height > 4096 || !Double.isFinite(fluidHeight)) {
                 throw new IllegalArgumentException("Invalid volumetric terrain runtime options");
             }
         }
@@ -355,6 +378,8 @@ public final class Terrain3DRuntime {
     }
 
     private final class Anchor {
+        private static final long SHELL_BYTES = HeapBytes.object(2L * Integer.BYTES + 2L * Double.BYTES + HeapBytes.references(3L));
+
         private final int x;
         private final int z;
         private final CompiledProfile profile;
@@ -370,6 +395,20 @@ public final class Terrain3DRuntime {
             this.strength = strength;
             samples = strength == 0D ? null
                     : new AtomicReferenceArray<>(Math.ceilDiv(options.height(), STEP) + 1);
+        }
+
+        private long retainedBytes() {
+            if (samples == null) {
+                return SHELL_BYTES;
+            }
+            long bytes = SHELL_BYTES + HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.array(samples.length(), HeapBytes.REFERENCE);
+            for (int index = 0; index < samples.length(); index++) {
+                NodeSample sample = samples.getPlain(index);
+                if (sample != null) {
+                    bytes += NodeSample.BYTES;
+                }
+            }
+            return bytes;
         }
 
         private double amplitude() {
@@ -407,6 +446,7 @@ public final class Terrain3DRuntime {
     }
 
     private record NodeSample(double displacement, double crackDistance, double crackDepth) {
+        private static final long BYTES = HeapBytes.object(3L * Double.BYTES);
     }
 
     private record CompiledProfile(IrisTerrain3D config, double amplitude, double crackDepth,
@@ -421,17 +461,30 @@ public final class Terrain3DRuntime {
      * lock-free set probe and a working set of whole chunks is evicted together.
      */
     private static final class BlockCache<T> {
-        private final ConcurrentClockCache<AtomicReferenceArray<T>> blocks;
+        private final ConcurrentClockCache<AtomicReferenceArray<T>> blocks = new ConcurrentClockCache<>(ConcurrentClockCache.WAYS);
+        private final CacheMeter meter = new CacheMeter();
+        private final ClockCacheParticipant<AtomicReferenceArray<T>> participant;
         private final int cellShift;
         private final int axisMask;
         private final int axisBits;
 
-        private BlockCache(int maximumEntries, int cellShift) {
+        private BlockCache(String name, int cellShift, ToLongFunction<T> weigher, long filledCellBytes, MemoryBudget budget) {
             this.cellShift = cellShift;
             axisBits = 4 - cellShift;
             axisMask = (1 << axisBits) - 1;
             int blockSize = 1 << (axisBits * 2);
-            blocks = new ConcurrentClockCache<>(Math.ceilDiv(maximumEntries, blockSize));
+            long blockShell = HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.array(blockSize, HeapBytes.REFERENCE);
+            participant = new ClockCacheParticipant<>(name, blocks, (AtomicReferenceArray<T> block) -> {
+                long bytes = blockShell;
+                for (int index = 0; index < block.length(); index++) {
+                    T value = block.getPlain(index);
+                    if (value != null) {
+                        bytes += weigher.applyAsLong(value);
+                    }
+                }
+                return bytes;
+            }, blockShell + blockSize * filledCellBytes, meter);
+            budget.register(participant);
         }
 
         private T get(int x, int z) {

@@ -1,5 +1,9 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.CaffeineParticipant;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionStack;
@@ -17,7 +21,14 @@ import java.util.List;
 import java.util.function.Supplier;
 
 public final class DimensionStackContext {
-    private static final int LAYOUT_CACHE_SIZE = 65536;
+    /**
+     * Caffeine's bounded node with its key, value, weight and access links, the boxed key, and the backing hash
+     * node with its table slot.
+     */
+    private static final long LAYOUT_ENTRY_BYTES = HeapBytes.object(HeapBytes.references(5) + 2L * Integer.BYTES)
+            + HeapBytes.BOXED_LONG
+            + HeapBytes.object(HeapBytes.references(3) + Integer.BYTES)
+            + HeapBytes.REFERENCE;
     private static final long SEAM_SALT = 0x44494D535441434BL;
     private static final long HASH_OFFSET = 0xCBF29CE484222325L;
     private static final long HASH_PRIME = 0x100000001B3L;
@@ -29,6 +40,8 @@ public final class DimensionStackContext {
     private final List<DimensionTerrainContext> layersBottomToTop;
     private final List<SeamOffsetSampler> seamOffsetSamplersBottomToTop;
     private final Cache<Long, DimensionStackLayout> layoutCache;
+    private final CacheMeter layoutMeter = new CacheMeter();
+    private final CaffeineParticipant layoutParticipant;
     private final boolean volumetric;
 
     private DimensionStackContext(ContextState state) {
@@ -40,7 +53,13 @@ public final class DimensionStackContext {
         Collections.reverse(reversed);
         layersTopToBottom = List.copyOf(reversed);
         seamOffsetSamplersBottomToTop = List.copyOf(state.seamOffsetSamplersBottomToTop());
-        layoutCache = Caffeine.newBuilder().maximumSize(LAYOUT_CACHE_SIZE).build();
+        layoutCache = Caffeine.newBuilder()
+                .maximumWeight(Long.MAX_VALUE)
+                .weigher((Long key, DimensionStackLayout layout) ->
+                        (int) Math.min(Integer.MAX_VALUE, LAYOUT_ENTRY_BYTES + layout.weightBytes()))
+                .build();
+        layoutParticipant = new CaffeineParticipant("Dimension stack layouts", () -> layoutCache, layoutMeter);
+        MemoryBudget.get().register(layoutParticipant);
         volumetric = layersBottomToTop.stream().anyMatch(DimensionTerrainContext::hasTerrain3D);
     }
 
@@ -223,6 +242,7 @@ public final class DimensionStackContext {
         long columnKey = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
         return resolveLayout(
                 layoutCache,
+                layoutMeter,
                 columnKey,
                 naturalFallback,
                 () -> sample(x, z, naturalFallback)
@@ -235,6 +255,7 @@ public final class DimensionStackContext {
 
     static DimensionStackLayout resolveLayout(
             Cache<Long, DimensionStackLayout> cache,
+            CacheMeter meter,
             long columnKey,
             boolean naturalFallback,
             Supplier<DimensionStackLayout> sampler
@@ -242,7 +263,19 @@ public final class DimensionStackContext {
         if (naturalFallback) {
             return sampler.get();
         }
-        return cache.get(columnKey, ignored -> sampler.get());
+        DimensionStackLayout cached = cache.getIfPresent(columnKey);
+        if (cached != null) {
+            meter.hit();
+            return cached;
+        }
+        return cache.get(columnKey, ignored -> {
+            long start = System.nanoTime();
+            try {
+                return sampler.get();
+            } finally {
+                meter.miss(System.nanoTime() - start);
+            }
+        });
     }
 
     private long sampleTopHeights(int x, int z) {

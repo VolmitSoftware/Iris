@@ -278,6 +278,7 @@
 
 [iris.director.commanddebug]
 description = "Herramientas de diagnóstico de Iris"
+"director.info" = "Mostrar información de la compilación y del sistema"
 
 [iris.director.commandiris]
 "director.debugdump" = "Crear y subir opcionalmente un informe de diagnóstico"
@@ -733,8 +734,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cNo se encuentra el archivo o el
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cEl radio de pregen debe ser mayor que cero bloques."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cLa pregeneración estrictamente secuencial requiere Paper o un servidor compatible con Paper."
-engine_access_this_world_is_null = "§c¡El acceso al motor de este mundo es nulo!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cAsegúrate de que el mundo esté cargado y el motor inicializado. Por ejemplo, genera un chunk nuevo."
 failed_start_pregeneration_see_console_details = "§cNo se pudo iniciar la pregeneración. Consulta la consola para obtener detalles."
 no_active_pregeneration_tasks_stop = "§eNo hay tareas de pregeneración activas que detener"
 paused_unpaused_pregeneration_task_now = "§aSe cambió la pausa de la tarea de pregeneración; estado actual: {value}."
@@ -1142,8 +1141,6 @@ replace_installed_types = "Packs instalados: {value}"
 "param.open_gui_while_benchmarking" = "Abrir la GUI durante el benchmark"
 "director.upgrade_another_minecraft_version" = "Actualizar a otra versión de Minecraft"
 "param.version_upgrade" = "La versión a la que se actualizará"
-"director.test_3" = "prueba"
-"param.world_folder_scan_mca_region_files" = "La carpeta del mundo que se analizará en busca de archivos de región .mca"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Eliminar los bloques de chunks cercanos para probar la regeneración"
 "param.radius_chunks_around_your_current_chunk" = "Radio en chunks alrededor de tu chunk actual"
 "director.test_4" = "Prueba"
@@ -1541,6 +1538,7 @@ failed_fragment = "  fallidos {failed}"
 "studiosvc.looking_package" = "Buscando pack: {type}"
 "studiosvc.failed_open_studio_world" = "No se pudo abrir el mundo de Studio: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "No se puede abrir Studio '{dimm}': el pack contiene errores bloqueantes:"
+"studiosvc.waiting_for_block_plugins" = "Esperando a que los plugins de bloques terminen de cargar antes de abrir Studio para {dimm}"
 "studiosvc.message" = " - {reason}"
 "studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Corrige el pack y ejecuta /iris pack validate {dimm} para volver a validarlo."
 "studiosvc.failed_close_existing_studio_project" = "No se pudo cerrar el proyecto de Studio existente: {error}"

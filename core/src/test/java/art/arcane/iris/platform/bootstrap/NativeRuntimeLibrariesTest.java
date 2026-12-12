@@ -64,6 +64,7 @@ public class NativeRuntimeLibrariesTest {
         assertThrows(UnsupportedOperationException.class, () -> NativeRuntimeLibraries.from(fixture.manifest(), "1.21.11"));
         fixture.manifest().setProperty("modules", "native-common,native-v26_2_R1");
         assertThrows(UnsupportedOperationException.class, () -> NativeRuntimeLibraries.from(fixture.manifest(), "26.3.0"));
+        assertThrows(UnsupportedOperationException.class, () -> NativeRuntimeLibraries.from(fixture.manifest(), "26.4.0"));
     }
 
     @Test
@@ -74,6 +75,18 @@ public class NativeRuntimeLibrariesTest {
         Files.writeString(jar, "different build");
         assertThrows(IOException.class, () -> NativeRuntimeLibraries.verify(jar,
                 "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
+    }
+
+    @Test
+    public void embeddedProvidersSelectThe26_4Provider() throws Exception {
+        EmbeddedFixture fixture = embeddedFixture();
+        NativeRuntimeLibraries libraries = NativeRuntimeLibraries.from(fixture.manifest(), "26.4");
+        Path downloads = temporary.newFolder("downloads").toPath();
+        try (URLClassLoader resources = new URLClassLoader(new URL[]{fixture.resources().toUri().toURL()}, null)) {
+            assertEquals(List.of("native-common", "native-v26_4_R1"), libraries.providerUrls(downloads, resources).stream()
+                    .map(url -> Path.of(URI.create(url.toString())).getParent().getParent().getFileName().toString())
+                    .sorted().toList());
+        }
     }
 
     @Test
@@ -152,7 +165,7 @@ public class NativeRuntimeLibrariesTest {
 
     private EmbeddedFixture embeddedFixture() throws Exception {
         Properties properties = new Properties();
-        List<String> modules = List.of("native-common", "native-v26_2_R1", "native-v26_3_R1");
+        List<String> modules = List.of("native-common", "native-v26_2_R1", "native-v26_3_R1", "native-v26_4_R1");
         properties.setProperty("modules", String.join(",", modules));
         properties.setProperty("storage", "embedded");
         Path resources = temporary.newFolder("resources").toPath();

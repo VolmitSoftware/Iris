@@ -22,6 +22,8 @@ import art.arcane.iris.api.terrain.IrisTerrainService;
 import art.arcane.iris.command.CommandSVC;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.configuration.SettingsHotloadWatch;
+import art.arcane.iris.diagnostics.BuildChannel;
+import art.arcane.iris.diagnostics.DiagnosticsReport;
 import art.arcane.iris.diagnostics.LogFilterSVC;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
 import art.arcane.iris.diagnostics.splash.IrisSplashPackScanner;
@@ -63,6 +65,7 @@ import art.arcane.iris.platform.agent.AttachSignal;
 import art.arcane.iris.platform.bootstrap.Bindings;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.platform.bootstrap.SlimJar;
+import art.arcane.iris.platform.bukkit.BlockRulesSVC;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
@@ -714,6 +717,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new GlobalCacheSVC(),
                 new LogFilterSVC(),
                 new ExternalDataSVC(),
+                new BlockRulesSVC(),
                 new EditSVC(),
                 new ObjectSVC(),
                 new ObjectStudioSaveService(),
@@ -840,11 +844,20 @@ public final class IrisRuntime implements IrisPluginRuntime {
         timings.mark("startupTasks");
         IrisLanguage.checkUpstream();
         timings.report();
+        if (BuildChannel.current().isDevelopment()) {
+            J.attempt(IrisRuntime::printDiagnostics);
+        }
+    }
+
+    private static void printDiagnostics() {
+        DiagnosticsReport.sections(IrisWorldGeneratorResolver::awaitsExternalContent)
+                .forEach(section -> section.report().consoleLines().forEach(IrisLogging::notice));
     }
 
     private static DebugDumpContributor.Report captureDebugReport() {
         String language = IrisLanguage.debugReport();
-        return () -> IrisSafeguard.debugReport() + "\n" + language;
+        String diagnostics = DiagnosticsReport.plainText(IrisWorldGeneratorResolver::awaitsExternalContent);
+        return () -> IrisSafeguard.debugReport() + "\n" + language + "\n" + diagnostics;
     }
 
     private static final class EnableTimings {
@@ -949,10 +962,10 @@ public final class IrisRuntime implements IrisPluginRuntime {
     /**
      * The load every integration goes through. {@code /iris load} and the Multiverse guard both land here,
      * so a world loaded from outside Iris still gets the keyed creator, the pack's environment and the
-     * bukkit.yml reconciliation that make it an Iris world rather than a vanilla one under the same name.
+     * world generator reconciliation that make it an Iris world rather than a vanilla one under the same name.
      */
     private CompletableFuture<ManagedWorldLoader.ManagedWorldLoad> loadManagedWorld(String configuredWorldName) {
-        return worldReconciler.loadWorld(ServerProperties.BUKKIT_YML, configuredWorldName)
+        return worldReconciler.loadWorld(ServerProperties.WORLD_GENERATORS, configuredWorldName)
                 .thenApply(this::managedWorldLoadResult);
     }
 

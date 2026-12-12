@@ -131,6 +131,9 @@ public class IrisModdedBlockEntityParityTest {
         Holder<Biome> biomeHolder = Holder.direct(biome);
         IdMapper<Holder<Biome>> biomeIds = new IdMapper<>(1);
         biomeIds.add(biomeHolder);
+        Strategy<Holder<Biome>> noiseBiomeStrategy = Strategy.createForNoiseBiomes(biomeIds);
+        Codec<PalettedContainerRO<Holder<Biome>>> noiseBiomeCodec = PalettedContainer.codecRO(
+                Biome.CODEC, noiseBiomeStrategy, biomeHolder);
         Strategy<Holder<Biome>> biomeStrategy = Strategy.createForBiomes(biomeIds);
         Codec<PalettedContainerRO<Holder<Biome>>> biomeCodec = PalettedContainer.codecRO(
                 Biome.CODEC, biomeStrategy, biomeHolder);
@@ -138,9 +141,7 @@ public class IrisModdedBlockEntityParityTest {
                 blockStrategy,
                 Blocks.AIR.defaultBlockState(),
                 blockCodec,
-                biomeStrategy,
-                biomeHolder,
-                biomeCodec);
+                biomeHolder, noiseBiomeStrategy, noiseBiomeCodec, biomeStrategy, biomeCodec);
     }
 
     private static int countItem(Container container, Item item) {

@@ -18,13 +18,13 @@
 
 package art.arcane.iris.world;
 
+import art.arcane.iris.world.lifecycle.WorldGeneratorStore;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.configuration.IrisSettings;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.lifecycle.WorldLifecycleStaging;
-import art.arcane.iris.pack.validation.CompatRegistry;
 import art.arcane.iris.world.lifecycle.WorldReplacementSeed;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.localization.ChatReport;
@@ -603,18 +603,20 @@ public final class IrisWorldGeneratorResolver {
         }
         NamespacedKey messageKey = messageWorldKey(worldName, levelRoot.getName());
         if (!IRIS_DIMENSION_NAMESPACE.equals(messageKey.getNamespace())) {
+            WorldGeneratorStore.Format generators = WorldGeneratorStore.Format.detect();
             if (dimensionRoot != null && IrisWorldStorage.holdsIrisContent(dimensionRoot.toPath())) {
                 throw new IllegalStateException("'" + worldName + "' (" + messageKey + ") is an Iris world whose"
                         + " generation history is missing from "
                         + GenerationHistoryPaths.forDimension(dimensionRoot.toPath()).generationRoot()
-                        + ", so Iris cannot generate it. Restore that folder from a backup. Keep worlds." + worldName
-                        + ".generator in bukkit.yml: without it the server generates vanilla terrain into this world.");
+                        + ", so Iris cannot generate it. Restore that folder from a backup. Keep "
+                        + generators.generatorKey(worldName) + " in " + generators.defaultFileName()
+                        + ": without it the server generates vanilla terrain into this world.");
             }
-            // Only bukkit.yml binds a vanilla slot at startup, and the refusal stops startup, so no command can run
-            // until that binding is gone.
+            // Only the world generator configuration binds a vanilla slot at startup, and the refusal stops
+            // startup, so no command can run until that binding is gone.
             throw new IllegalStateException("'" + worldName + "' (" + messageKey
                     + ") is a vanilla world slot with no Iris world storage, so Iris cannot generate it."
-                    + " Remove worlds." + worldName + ".generator from bukkit.yml"
+                    + " Remove " + generators.generatorKey(worldName) + " from " + generators.defaultFileName()
                     + leftoverLevelDataRemoval(levelRoot)
                     + ", start the server, then run /iris replace " + messageKey
                     + " type=<pack> to replace it with Iris on the next restart.");
@@ -710,10 +712,13 @@ public final class IrisWorldGeneratorResolver {
         return new BukkitChunkGenerator(world, false, snapshotRoot, dimension.getLoadKey(), history);
     }
 
+    /** Whether a pack fails validation only because a block provider plugin has not registered its blocks yet. */
+    public static boolean awaitsExternalContent(PackValidationResult validation) {
+        return hasPendingExternalContent(validation, IrisServices.getOrNull(ExternalDataSVC.class));
+    }
+
     static boolean hasPendingExternalContent(PackValidationResult validation, ExternalDataSVC external) {
-        return validation != null && external != null && validation.getCompatFindings().stream()
-                .anyMatch(finding -> finding.registry() == CompatRegistry.BLOCK
-                        && external.hasPendingBlockProvider(finding.key()));
+        return external != null && external.awaitsBlocksFor(validation);
     }
 
     private BukkitChunkGenerator deferFrozenWorldGenerator(
@@ -885,7 +890,7 @@ public final class IrisWorldGeneratorResolver {
     }
 
     private static long requireStoredWorldSeed(String worldName, File dimensionRoot) {
-        Long configuredSeed = IrisWorlds.readBukkitWorldSeed(worldName);
+        Long configuredSeed = IrisWorlds.readConfiguredWorldSeed(worldName);
         if (configuredSeed != null) {
             return configuredSeed;
         }

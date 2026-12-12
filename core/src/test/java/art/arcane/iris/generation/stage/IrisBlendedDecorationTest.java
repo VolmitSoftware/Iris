@@ -19,6 +19,16 @@ public class IrisBlendedDecorationTest {
                 IrisDecorantActuator.resolveTerrainLedge(natural, 0, transition));
         assertTrue(IrisDecorantActuator.isTransitionTerrainOpening(natural, transition, 4));
         assertFalse(IrisDecorantActuator.isTransitionTerrainOpening(natural, transition, 12));
+        assertFalse(IrisDecorantActuator.isTransitionTerrainOpening(natural, transition, 3));
+        assertFalse(IrisDecorantActuator.isTransitionTerrainOpening(natural, transition, 40));
+    }
+
+    @Test
+    public void blendedFloorThatFillsTheNaturalOpeningLeavesNoLedge() {
+        Terrain3DColumn natural = column(5, 7);
+        ChunkContext.TransitionTerrainColumn transition = transition(column(6, 15));
+
+        assertNull(IrisDecorantActuator.resolveTerrainLedge(natural, 0, transition));
     }
 
     @Test

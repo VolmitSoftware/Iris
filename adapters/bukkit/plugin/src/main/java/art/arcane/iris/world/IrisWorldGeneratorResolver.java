@@ -30,6 +30,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.pack.BrokenPackException;
 import art.arcane.iris.pack.PackBootReporter;
+import art.arcane.iris.pack.PackCommandSyntax;
 import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackValidationCache;
@@ -243,9 +244,9 @@ public final class IrisWorldGeneratorResolver {
                     Iris.info("Waiting for external block providers before loading pack '" + result.getPackName() + "'…");
                     continue;
                 }
-                PackBootReporter.logBroken(result, minecraftVersion);
+                PackBootReporter.logBroken(result, minecraftVersion, PackCommandSyntax.KEYED);
             } else {
-                PackBootReporter.logValidated(result, minecraftVersion, false);
+                PackBootReporter.logValidated(result, minecraftVersion, false, PackCommandSyntax.KEYED);
             }
         }
         IrisStartupValidation.markPacksReady();

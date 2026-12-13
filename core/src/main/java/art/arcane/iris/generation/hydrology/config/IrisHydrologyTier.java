@@ -65,6 +65,21 @@ public class IrisHydrologyTier {
     @Description("Shape of the banks inside the bank band.")
     private IrisBankStyle bankStyle = IrisBankStyle.SMOOTH;
 
+    @MinNumber(0)
+    @MaxNumber(0.6)
+    @Description("How much the half-width swings along the channel, as a share of it: narrow runs and wide pools every 50 to 150 blocks. 0 keeps the width the catchment gives.")
+    private double widthVariation = 0D;
+
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("How different the two banks of a bend are. The outside of a bend gets a steeper bank and the deepest water, the inside a gentler bank, shallow water and a wider floodplain. 0 makes both banks alike.")
+    private double bendAsymmetry = 0D;
+
+    @MinNumber(0)
+    @MaxNumber(32)
+    @Description("Width in blocks of the flat ground one block above the water between the channel and its bank band. bendAsymmetry widens it on the inside of bends and narrows it on the outside. The bank band, the floodplain and their widening on bends together reach at most 64 blocks. 0 means no floodplain.")
+    private int floodplain = 0;
+
     @Description("How the channel widens into an estuary where it reaches the sea.")
     private IrisHydrologyEstuary estuary = new IrisHydrologyEstuary();
 

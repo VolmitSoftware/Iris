@@ -676,10 +676,40 @@ public class ReachShaperTest {
         Arrays.fill(draft.catchments, 40000f);
         draft.outletZone = new boolean[points];
         draft.style = ReachShaper.styles(draft.grade, draft.ocean, draft.outletZone, tier.waterfallMinDrop(), SEA_LEVEL, 2);
-        ReachShaper.widths(draft, 0f, 0f);
+        ReachShaper.widths(draft, 0f, 0f, 0L);
         float law = tier.halfWidth(40000f);
         assertEquals("the foot flares", 1.5f * law, draft.halfWidth[foot], 1e-3f);
         assertEquals("the channel's own width is what feeds downstream", law, draft.maxHalfWidth, 1e-3f);
+    }
+
+    @Test
+    public void widthSwingsAlongTheChannelWithoutChangingItsDepth() {
+        HydrologySettings settings = settings(config -> config.getTiers().forEach(tier -> tier.setHalfWidth(new KList<>(2D, 32D)).setWidthVariation(0.3D)));
+        HydrologyTier tier = settings.tiers().get(0);
+        int points = 400;
+        float[] ground = new float[points];
+        Arrays.fill(ground, 90f);
+        ReachDraft draft = draft(tier, ground);
+        draft.grade = new int[points];
+        Arrays.fill(draft.grade, 90);
+        draft.catchments = new float[points];
+        Arrays.fill(draft.catchments, 40000f);
+        draft.outletZone = new boolean[points];
+        draft.style = ReachShaper.styles(draft.grade, draft.ocean, draft.outletZone, tier.waterfallMinDrop(), SEA_LEVEL, 2);
+        ReachShaper.widths(draft, 0f, 0f, 1337L);
+        float law = tier.halfWidth(40000f);
+        float narrowest = Float.POSITIVE_INFINITY;
+        float widest = 0f;
+        for (int point = 0; point < points; point++) {
+            if (STATION * point < 64f) {
+                continue;
+            }
+            narrowest = Math.min(narrowest, draft.halfWidth[point]);
+            widest = Math.max(widest, draft.halfWidth[point]);
+            assertEquals("depth follows the catchment, not the swing, at " + point, tier.depth(law), draft.depth[point], 1e-3f);
+        }
+        assertTrue("narrow runs: narrowest " + narrowest + " of " + law, narrowest < 0.85f * law && narrowest >= 0.7f * law - 1e-3f);
+        assertTrue("wide pools: widest " + widest + " of " + law, widest > 1.15f * law && widest <= 1.3f * law + 1e-3f);
     }
 
     private static float[] plungeShare(Reach reach) {

@@ -42,6 +42,8 @@ import java.util.Objects;
 public final class HydrologySettings {
     private static final Gson PALETTE_JSON = new Gson();
     private static final int MAX_BANK_BAND = 64;
+    private static final double MAX_WIDTH_VARIATION = 0.6D;
+    private static final int MAX_FLOODPLAIN = 32;
     private static final int MAX_ESTUARY_LENGTH = 256;
     private static final double MAX_ESTUARY_FLARE = 4D;
     private static final int MIN_DELTA_CHANNELS = 2;
@@ -306,11 +308,24 @@ public final class HydrologySettings {
             throw new IllegalArgumentException("Hydrology " + field + ".bankBand must stay within 0.." + MAX_BANK_BAND + ", got "
                     + config.getBankBand());
         }
-        return new HydrologyTier(config.getName(), (float) config.getMinCatchment(), halfWidth.min(), halfWidth.max(),
+        HydrologyTier tier = new HydrologyTier(config.getName(), (float) config.getMinCatchment(), halfWidth.min(), halfWidth.max(),
                 (float) config.getWidthFactor(), (float) config.getDepthRatio(), config.getInset(), config.isCascades(),
                 config.getWaterfallMinDrop(), config.getStepHeight(), config.getBankBand(), config.getBankStyle(),
                 estuary(config.getEstuary(), field + ".estuary"), delta(config, halfWidth.max(), field + ".delta"),
-                materials(config.getMaterials(), field + ".materials"), config.getFluid(), decorators(config.getDecorators(), field + ".decorators"));
+                materials(config.getMaterials(), field + ".materials"), config.getFluid(), decorators(config.getDecorators(), field + ".decorators"),
+                form(config, field));
+        if (tier.bankReach() > MAX_BANK_BAND) {
+            throw new IllegalArgumentException("Hydrology " + field + " reaches " + tier.bankReach() + " blocks from the water with bankBand, floodplain and bendAsymmetry; at most "
+                    + MAX_BANK_BAND + " are allowed");
+        }
+        return tier;
+    }
+
+    private static HydrologyTier.Form form(IrisHydrologyTier config, String field) {
+        requireScalarWithin(config.getWidthVariation(), 0D, MAX_WIDTH_VARIATION, field + ".widthVariation");
+        requireScalarWithin(config.getBendAsymmetry(), 0D, 1D, field + ".bendAsymmetry");
+        requireWithin(config.getFloodplain(), 0, MAX_FLOODPLAIN, field + ".floodplain");
+        return new HydrologyTier.Form((float) config.getWidthVariation(), (float) config.getBendAsymmetry(), config.getFloodplain());
     }
 
     private static HydrologyTier.Delta delta(IrisHydrologyTier tier, float maxHalfWidth, String field) {
@@ -795,6 +810,13 @@ public final class HydrologySettings {
                     .add(tier.estuary().length()).add(tier.estuary().flare())
                     .add(tier.delta().channels()).add(tier.delta().spreadDegrees()).add(tier.delta().length())
                     .add(tier.materials()).add(tier.fluid());
+            addForm(hash, tier.form());
+        }
+    }
+
+    private static void addForm(Fingerprint hash, HydrologyTier.Form form) {
+        if (!form.equals(HydrologyTier.Form.PLAIN)) {
+            hash.add(form.widthVariation()).add(form.bendAsymmetry()).add(form.floodplain());
         }
     }
 

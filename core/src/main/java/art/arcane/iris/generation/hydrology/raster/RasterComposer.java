@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
+import art.arcane.iris.generation.hydrology.grid.ValueNoise;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
@@ -23,6 +24,10 @@ final class RasterComposer {
     private static final double ROUNDING = 1e-6D;
     private static final int SLOPE_REACH = 2;
     private static final int RAY_STEP = 4;
+    private static final int FLOODPLAIN_RISE = 1;
+    private static final double PLAIN_RISE_BLOCKS = 2D;
+    private static final int FLOODPLAIN_SWING_SCALE = 48;
+    private static final long SALT_FLOODPLAIN = 0x464c4f4f44504cL;
 
     private final HydrologySettings settings;
     private final ChunkFeatures features;
@@ -96,7 +101,7 @@ final class RasterComposer {
         double variation = BedProfile.variation(settings.seed(), x, z);
         if (lake >= 0) {
             Pond water = features.lake(lake);
-            standing(cell, water, trench(ground, WaterHeads.standing(water.level(), settings.seaLevel()), ground, variation, BedProfile.detail(settings.seed(), x, z)));
+            standing(cell, water, trench(x, z, ground, WaterHeads.standing(water.level(), settings.seaLevel()), ground, variation, BedProfile.detail(settings.seed(), x, z)));
             return;
         }
         if (pondIndex >= 0) {
@@ -104,7 +109,7 @@ final class RasterComposer {
             pond[cell] = pondIndex;
             double detail = BedProfile.detail(settings.seed(), x, z);
             int floor = interior(cell) ? pondFloor(pondIndex, WaterHeads.standing(water.level(), settings.seaLevel()), x, z, ground, variation, detail) : ground;
-            standing(cell, water, trench(floor, WaterHeads.standing(water.level(), settings.seaLevel()), ground, variation, detail));
+            standing(cell, water, trench(x, z, floor, WaterHeads.standing(water.level(), settings.seaLevel()), ground, variation, detail));
             return;
         }
         if (cursor.channel.reach != null) {
@@ -122,13 +127,13 @@ final class RasterComposer {
         fluid[cell] = water.fluid();
     }
 
-    private int trench(int floor, int level, int ground, double variation, double detail) {
+    private int trench(int x, int z, int floor, int level, int ground, double variation, double detail) {
         ReachCursor.Choice hit = cursor.channel;
         if (hit.reach == null) {
             return floor;
         }
         int ownerHead = brinks.head(hit);
-        return Math.min(floor, deepestBed(ownerHead, Math.min(level, ownerHead), ground, variation, detail));
+        return Math.min(floor, deepestBed(x, z, ownerHead, Math.min(level, ownerHead), ground, variation, detail));
     }
 
     private void channel(int cell, int x, int z, int ground, double variation) {
@@ -136,7 +141,7 @@ final class RasterComposer {
         Reach reach = hit.reach;
         int point = brinks.point(hit);
         head[cell] = brinks.head(hit);
-        terrain[cell] = deepestBed(head[cell], head[cell], ground, variation, BedProfile.detail(settings.seed(), x, z));
+        terrain[cell] = deepestBed(x, z, head[cell], head[cell], ground, variation, BedProfile.detail(settings.seed(), x, z));
         role[cell] = role(reach.style()[point]);
         feature[cell] = reach.id();
         tier[cell] = reach.tier();
@@ -147,21 +152,29 @@ final class RasterComposer {
         return reachFluids.computeIfAbsent(reach.id(), id -> channelFluids.reachFluid(reach));
     }
 
-    private int deepestBed(int ownerHead, int surface, int ground, double variation, double detail) {
+    private int deepestBed(int x, int z, int ownerHead, int surface, int ground, double variation, double detail) {
         ReachCursor.Waters waters = cursor.waters;
         int deepest = Integer.MAX_VALUE;
         for (int entry = 0; entry < waters.size(); entry++) {
             ReachCursor.Choice water = waters.get(entry);
             if (brinks.head(water) == ownerHead) {
-                deepest = Math.min(deepest, bed(water, surface, ground, variation, detail));
+                deepest = Math.min(deepest, bed(water, surface, ground, variation, detail, ratio(water, x, z)));
             }
         }
         return deepest;
     }
 
-    private static int bed(ReachCursor.Choice hit, int surface, int ground, double variation, double detail) {
+    private static double ratio(ReachCursor.Choice hit, int x, int z) {
         double width = hit.halfWidth();
         double ratio = width > 0D ? hit.distance / width : 0D;
+        float asymmetry = hit.reach.tier().form().bendAsymmetry();
+        if (asymmetry == 0f) {
+            return ratio;
+        }
+        return Bends.thalwegRatio(ratio, Bends.inside(hit, x, z), asymmetry);
+    }
+
+    private static int bed(ReachCursor.Choice hit, int surface, int ground, double variation, double detail, double ratio) {
         long cut = BedProfile.channelDepth(hit.depth(), ratio, variation, detail);
         return (int) Math.min(ground, surface - cut);
     }
@@ -188,16 +201,12 @@ final class RasterComposer {
             } else {
                 HydrologyTier bankTier = bank.reach.tier();
                 int surface = brinks.head(bank);
-                double u = bankEdge / bankTier.bankBand();
-                if (bankTier.bankStyle() != IrisBankStyle.CLIFF && bankTier.bankStyle() != IrisBankStyle.TERRACED) {
-                    u = BedProfile.position(u, -variation);
-                }
                 if (ground >= surface) {
-                    double cone = coneSlope(steepestToWater(x, z, bank, bankEdge)) * u * bankTier.bankBand();
-                    double roughness = noise(x, z);
-                    cut = BankProfile.cut(bankTier.bankStyle(), surface, ground, u, cone, roughness);
-                    exactCut = BankProfile.exactCut(bankTier.bankStyle(), surface, exact[cell], u, cone, roughness);
+                    BankCut valley = valleyBank(bank, bankTier, x, z, surface, ground, exact[cell], variation, bankEdge);
+                    cut = valley.cut();
+                    exactCut = valley.exact();
                 } else if (ground >= settings.seaLevel()) {
+                    double u = bankPosition(bankTier, bankEdge / bankTier.bankBand(), variation);
                     raise = BankProfile.levee(bankTier.bankStyle(), surface, ground, u, noise(x, z), settings.deformation().maxFill());
                 }
             }
@@ -222,6 +231,60 @@ final class RasterComposer {
             mark(cell, WaterRole.BANK, features.pond(nearPond).id(), null);
         }
         nearestWater(cell, nearPond, pondEdge);
+    }
+
+    private BankCut valleyBank(ReachCursor.Choice bank, HydrologyTier bankTier, int x, int z, int surface, int ground, double exactGround,
+                               double variation, double bankEdge) {
+        HydrologyTier.Form form = bankTier.form();
+        double inside = form.bendAsymmetry() == 0f ? 0D : Bends.inside(bank, x, z);
+        double floodplain = floodplainWidth(form, inside, x, z);
+        double band = Math.max(1D, bankTier.bankBand() * (1D + HydrologyTier.BEND_BAND_SWING * form.bendAsymmetry() * inside));
+        if (floodplain <= 0D) {
+            return wall(bank, bankTier, x, z, surface, ground, exactGround, variation, bankEdge, bankEdge, band);
+        }
+        int plainFloor = surface + FLOODPLAIN_RISE;
+        if (ground <= plainFloor) {
+            return BankCut.untouched(ground);
+        }
+        if (bankEdge < floodplain) {
+            double plain = plainFloor + PLAIN_RISE_BLOCKS * bankEdge / floodplain + noise(x, z);
+            return BankCut.untouched((int) Math.clamp((long) Math.floor(plain), plainFloor, ground));
+        }
+        int wallFoot = plainFloor + (int) PLAIN_RISE_BLOCKS;
+        if (ground <= wallFoot) {
+            return BankCut.untouched(ground);
+        }
+        return wall(bank, bankTier, x, z, wallFoot, ground, exactGround, variation, bankEdge, bankEdge - floodplain, band);
+    }
+
+    private BankCut wall(ReachCursor.Choice bank, HydrologyTier bankTier, int x, int z, int foot, int ground, double exactGround, double variation,
+                         double bankEdge, double fromFoot, double band) {
+        double u = bankPosition(bankTier, fromFoot / band, variation);
+        double cone = coneSlope(steepestToWater(x, z, bank, bankEdge)) * u * band;
+        double roughness = noise(x, z);
+        return new BankCut(BankProfile.cut(bankTier.bankStyle(), foot, ground, u, cone, roughness),
+                BankProfile.exactCut(bankTier.bankStyle(), foot, exactGround, u, cone, roughness));
+    }
+
+    private record BankCut(int cut, double exact) {
+        static BankCut untouched(int cut) {
+            return new BankCut(cut, Double.NaN);
+        }
+    }
+
+    private double floodplainWidth(HydrologyTier.Form form, double inside, int x, int z) {
+        if (form.floodplain() == 0) {
+            return 0D;
+        }
+        double swing = 1D + HydrologyTier.FLOODPLAIN_SWING * ValueNoise.at(settings.seed(), SALT_FLOODPLAIN, x, z, FLOODPLAIN_SWING_SCALE);
+        return form.floodplain() * (1D + form.bendAsymmetry() * inside) * swing;
+    }
+
+    private static double bankPosition(HydrologyTier bankTier, double u, double variation) {
+        if (bankTier.bankStyle() == IrisBankStyle.CLIFF || bankTier.bankStyle() == IrisBankStyle.TERRACED) {
+            return u;
+        }
+        return BedProfile.position(u, -variation);
     }
 
     private int tidalBank(ReachCursor.Choice bank, int x, int z, int ground, double variation, double bankEdge, double pondEdge) {

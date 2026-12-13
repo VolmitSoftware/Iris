@@ -77,7 +77,7 @@ public final class ReachShaper {
         int[] order = upstreamFirst(drafts, chain);
         int[] levels = ReachGrader.grade(drafts, order, settings.seaLevel(), settings.deformation().maxFill(), chain, seed);
         for (int index : order) {
-            finish(drafts, drafts.get(index), settings.seaLevel());
+            finish(drafts, drafts.get(index), settings.seaLevel(), seed);
         }
         for (int index = 0; index < sources.length; index++) {
             if (leavesThroughALip(ponds, sources[index])) {
@@ -370,7 +370,7 @@ public final class ReachShaper {
         return result;
     }
 
-    private static void finish(List<ReachDraft> drafts, ReachDraft draft, int seaLevel) {
+    private static void finish(List<ReachDraft> drafts, ReachDraft draft, int seaLevel, long seed) {
         draft.outletZone = new boolean[draft.xs.length];
         float[] distance = distances(draft.xs, draft.zs);
         for (int point = 0; point < distance.length; point++) {
@@ -385,7 +385,7 @@ public final class ReachShaper {
             feederEnd = Math.max(feederEnd, feeder.halfWidth[feeder.halfWidth.length - 1]);
         }
         restyle(draft, seaLevel);
-        widths(draft, upstream, feederEnd);
+        widths(draft, upstream, feederEnd, seed);
     }
 
     static void smooth(ReachDraft draft) {
@@ -503,7 +503,7 @@ public final class ReachShaper {
         }
     }
 
-    static void widths(ReachDraft draft, float upstream, float feederEnd) {
+    static void widths(ReachDraft draft, float upstream, float feederEnd, long seed) {
         int count = draft.xs.length;
         boolean flare = draft.incoming.length > 0 && !draft.outlet;
         boolean taper = !flare && !draft.outlet;
@@ -515,8 +515,10 @@ public final class ReachShaper {
         float running = upstream;
         draft.halfWidth = new float[count];
         draft.depth = new float[count];
+        float variation = draft.tier.form().widthVariation();
         for (int point = 0; point < count; point++) {
-            float law = draft.tier.halfWidth(draft.catchments[point]);
+            float swing = WidthSwing.factor(seed, draft.xs[point], draft.zs[point], variation);
+            float law = draft.tier.halfWidth(draft.catchments[point]) * swing;
             if (flare) {
                 law = LinkBlend.blend(feederEnd, law, distance[point]);
             } else if (taper) {
@@ -528,7 +530,7 @@ public final class ReachShaper {
             float progress = estuary.progress()[point];
             draft.halfWidth[point] = Math.min(HydrologySettings.MAX_HALF_WIDTH, flared * (1f + widening * progress));
             running = Math.max(running, channel);
-            float depth = draft.tier.depth(flared);
+            float depth = draft.tier.depth(flared / swing);
             draft.depth[point] = depth + (HydrologyTier.MINIMUM_DEPTH - depth) * progress;
         }
         draft.maxHalfWidth = running;

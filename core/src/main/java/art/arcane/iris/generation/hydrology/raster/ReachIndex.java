@@ -185,7 +185,7 @@ public final class ReachIndex {
     private static float[] corridor(Reach reach) {
         int segments = reach.xs().length - 1;
         float[] boxes = new float[segments * 4];
-        int bank = reach.tier().bankBand();
+        int bank = reach.tier().bankReach();
         for (int segment = 0; segment < segments; segment++) {
             float x0 = reach.xs()[segment];
             float x1 = reach.xs()[segment + 1];

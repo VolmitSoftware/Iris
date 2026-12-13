@@ -51,6 +51,8 @@ public class ChunkWaterRasterTest {
     private static final int MIN_Y = -64;
     private static final int MAX_Y = 320;
     private static final float SPACING = 2f;
+    private static final int FLOODPLAIN = 8;
+    private static final float BEND_RADIUS = 48f;
     private static final int GENTLE_STEP = 3;
     private static final double BRINK_HALO_LIMIT = 11D;
     private static final double BRINK_SCAN = 0.02D;
@@ -2516,6 +2518,91 @@ public class ChunkWaterRasterTest {
             assertTrue(label + "the fall still has a plunge pool: bed " + scene.terrain(44, 8), scene.terrain(44, 8) <= 83 - 3);
             assertEquals(label + "leaks", 0, scene.leaks(-50, -10, 130, 30));
         }
+    }
+
+    @Test
+    public void floodplainLiesFlatOneBlockAboveTheWater() {
+        IrisHydrology config = new IrisHydrology();
+        config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);
+        HydrologySettings settings = settings(config);
+        IntBinaryOperator natural = (x, z) -> 74 + Math.abs(z - 8) / 2;
+        HydrologyTier flooded = formed(tier("river", 2f, 0.5f, 16, IrisBankStyle.SMOOTH), new HydrologyTier.Form(0f, 0f, FLOODPLAIN));
+        Scene scene = new Scene(settings, natural).reach(line(140L, flooded, 0L, -48f, 8f, 64f, 8f, (x, z) -> 69));
+        int surface = scene.head(8, 8);
+        int narrowest = FLOODPLAIN / 2;
+        int widest = FLOODPLAIN * 3 / 2;
+        for (int side = -1; side <= 1; side += 2) {
+            int previous = surface + 1;
+            for (int outward = 1; outward <= narrowest; outward++) {
+                int z = side > 0 ? 10 + outward : 6 - outward;
+                int height = scene.terrain(8, z);
+                assertTrue("floodplain at z=" + z + " sits a block or a little more above the water: " + height,
+                        height >= surface + 1 && height <= surface + 3);
+                assertTrue("floodplain at z=" + z + " never dips toward the valley wall", height >= previous);
+                previous = height;
+            }
+            int wall = side > 0 ? 10 + widest + 8 : 6 - widest - 8;
+            assertTrue("the valley wall rises past the floodplain at z=" + wall, scene.terrain(8, wall) > surface + 3);
+            int edge = side > 0 ? 10 + widest + 17 : 6 - widest - 17;
+            assertEquals("the valley wall meets natural at z=" + edge, natural.applyAsInt(8, edge), scene.terrain(8, edge));
+        }
+        assertEquals("leaks", 0, scene.leaks(-16, -32, 32, 48));
+    }
+
+    @Test
+    public void outsideOfABendGetsTheSteeperBankAndTheDeeperWater() {
+        IrisHydrology config = new IrisHydrology();
+        config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);
+        HydrologySettings settings = settings(config);
+        HydrologyTier bending = formed(tier("river", 6f, 0.6f, 16, IrisBankStyle.SMOOTH), new HydrologyTier.Form(0f, 1f, 0));
+        Scene scene = new Scene(settings, (x, z) -> 84).reach(arc(141L, bending, BEND_RADIUS, (x, z) -> 69));
+        int steeper = 0;
+        int deeper = 0;
+        StringBuilder stations = new StringBuilder();
+        for (int degrees = 60; degrees <= 120; degrees += 5) {
+            double angle = Math.toRadians(degrees);
+            int outsideBank = scene.terrain(ring(angle, BEND_RADIUS + 14, true), ring(angle, BEND_RADIUS + 14, false));
+            int insideBank = scene.terrain(ring(angle, BEND_RADIUS - 14, true), ring(angle, BEND_RADIUS - 14, false));
+            int outsideBed = scene.terrain(ring(angle, BEND_RADIUS + 3, true), ring(angle, BEND_RADIUS + 3, false));
+            int insideBed = scene.terrain(ring(angle, BEND_RADIUS - 3, true), ring(angle, BEND_RADIUS - 3, false));
+            stations.append(degrees).append(": bank ").append(outsideBank).append('/').append(insideBank)
+                    .append(" bed ").append(outsideBed).append('/').append(insideBed).append("; ");
+            steeper += outsideBank > insideBank ? 1 : 0;
+            deeper += outsideBed < insideBed ? 1 : 0;
+        }
+        assertTrue("the outside bank is steeper at " + steeper + " of 13 stations, outside/inside " + stations, steeper >= 11);
+        assertTrue("the deepest water hugs the outside at " + deeper + " of 13 stations, outside/inside " + stations, deeper >= 11);
+        assertEquals("leaks", 0, scene.leaks(-80, -24, 80, 80));
+    }
+
+    private static int ring(double angle, double radius, boolean x) {
+        return (int) Math.floor((x ? Math.cos(angle) : Math.sin(angle)) * radius);
+    }
+
+    private static Reach arc(long id, HydrologyTier tier, float radius, Grade grade) {
+        int points = (int) Math.round(Math.PI * radius / SPACING) + 1;
+        float[] xs = new float[points];
+        float[] zs = new float[points];
+        int[] grades = new int[points];
+        float[] halfWidth = new float[points];
+        float[] depth = new float[points];
+        ReachStyle[] style = new ReachStyle[points];
+        for (int point = 0; point < points; point++) {
+            double angle = Math.PI * point / (points - 1);
+            xs[point] = (float) (radius * Math.cos(angle));
+            zs[point] = (float) (radius * Math.sin(angle));
+            grades[point] = grade.at(xs[point], zs[point]);
+            halfWidth[point] = tier.minHalfWidth();
+            depth[point] = tier.depth(tier.minHalfWidth());
+            style[point] = ReachStyle.RUN;
+        }
+        return new Reach(id, tier, 0L, xs, zs, grades, halfWidth, depth, style, 1000f);
+    }
+
+    private static HydrologyTier formed(HydrologyTier tier, HydrologyTier.Form form) {
+        return new HydrologyTier(tier.name(), tier.minCatchment(), tier.minHalfWidth(), tier.maxHalfWidth(), tier.widthFactor(), tier.depthRatio(),
+                tier.inset(), tier.cascades(), tier.waterfallMinDrop(), tier.stepHeight(), tier.bankBand(), tier.bankStyle(), tier.estuary(),
+                tier.delta(), tier.materials(), tier.fluid(), tier.decorators(), form);
     }
 
     private static HydrologyTier steppedTier(int stepHeight) {

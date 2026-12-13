@@ -71,7 +71,7 @@ final class ReachSegments {
         float[] xs = reach.xs();
         float[] zs = reach.zs();
         float[] halfWidth = reach.halfWidth();
-        float reachOut = Math.max(reach.tier().bankBand(), outward);
+        float reachOut = Math.max(reach.tier().bankReach(), outward);
         for (int segment = 0; segment + 1 < xs.length; segment++) {
             float grown = Math.max(halfWidth[segment], halfWidth[segment + 1]) + reachOut;
             if (Math.min(xs[segment], xs[segment + 1]) - grown <= maxX && Math.max(xs[segment], xs[segment + 1]) + grown >= minX
@@ -341,7 +341,7 @@ final class ReachSegments {
         startWidth[size] = reach.halfWidth()[segment];
         endWidth[size] = reach.halfWidth()[segment + 1];
         radius[size] = Math.max(startWidth[size], endWidth[size]);
-        bands[size] = reach.tier().bankBand();
+        bands[size] = reach.tier().bankReach();
         size++;
         sealed = false;
     }

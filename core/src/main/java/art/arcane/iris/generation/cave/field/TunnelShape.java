@@ -53,8 +53,6 @@ final class TunnelShape extends LatticeShape {
     private static final int OVAL_SLOPE_Z = 2;
     private static final int OVAL_VALUES_PER_SHEET = 3;
     private static final int OVAL_PAIR_IS_NEAR = SHEETS * OVAL_VALUES_PER_SHEET;
-    /** An oval tunnel's terms depend on its height over its width at the block, so they are worked out block by block here. */
-    private static final ThreadLocal<double[]> OVAL_TERMS = ThreadLocal.withInitial(() -> new double[PAIR_IS_NEAR]);
     private static final double NEAR = 1D;
     private static final double FAR = 0D;
     private static final double ROUND = 1D;
@@ -109,6 +107,7 @@ final class TunnelShape extends LatticeShape {
     private final int widthField;
     private final int heightField;
     private final int presenceField;
+    private final int[] gateFields;
     private final int fieldCount;
     private final double leastSteepness;
 
@@ -173,6 +172,7 @@ final class TunnelShape extends LatticeShape {
             this.presenceThreshold = Double.NEGATIVE_INFINITY;
             this.presenceEdge = EDGE_WORKED_OUT_AT_POINTS;
             this.presenceField = NOT_READ;
+            this.gateFields = new int[0];
             this.fieldCount = nextField;
             return;
         }
@@ -184,6 +184,7 @@ final class TunnelShape extends LatticeShape {
         this.presenceThreshold = presenceWorkedOutAtPoints ? PRESENCE_WORKED_OUT_AT_POINTS : presenceStats.valueAboveShare(presenceShare.min());
         this.presenceEdge = presenceWorkedOutAtPoints ? EDGE_WORKED_OUT_AT_POINTS : presenceEdgeOf(presenceSoftness.min());
         this.presenceField = nextField++;
+        this.gateFields = new int[]{presenceField};
         this.fieldCount = nextField;
     }
 
@@ -203,6 +204,22 @@ final class TunnelShape extends LatticeShape {
         return fieldCount;
     }
 
+    /** Outside the areas with tunnels a cell is ruled out before its sheets, warps and width are read. */
+    @Override
+    protected int[] gateFields() {
+        return gateFields;
+    }
+
+    @Override
+    protected void readGateFields(int x, int y, int z, double[] values) {
+        values[presenceField] = presenceAt(x, y, z);
+    }
+
+    @Override
+    protected boolean gateAllows(Pass pass) {
+        return pass.cell(presenceField).highest() > presenceThreshold;
+    }
+
     @Override
     protected void readFields(int x, int y, int z, double[] values) {
         readSheets(x, y, z, values);
@@ -211,9 +228,6 @@ final class TunnelShape extends LatticeShape {
         }
         if (heightField != NOT_READ) {
             values[heightField] = height.at(x, y, z);
-        }
-        if (presenceField != NOT_READ) {
-            values[presenceField] = presenceAt(x, y, z);
         }
     }
 
@@ -247,9 +261,6 @@ final class TunnelShape extends LatticeShape {
 
     @Override
     protected boolean mayCarveIn(Pass pass) {
-        if (presence != null && pass.cell(presenceField).highest() <= presenceThreshold) {
-            return false;
-        }
         double reach = Math.max(wideRadius, tallRadius) * CELL_REACH_SLACK;
         double[] cellValues = pass.cellValues();
         if (oval) {
@@ -316,24 +327,24 @@ final class TunnelShape extends LatticeShape {
     }
 
     @Override
-    protected boolean carvesAt(Pass pass, double shareX, double shareY, double shareZ, double openness, int column) {
-        double widthShare = widthShareAt(pass, shareX, shareY, shareZ);
-        double sizeShare = presenceShareAt(pass, shareX, shareY, shareZ);
+    protected boolean carvesAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column) {
+        double widthShare = widthShareAt(pass, stepX, stepZ, shareY);
+        double sizeShare = presenceShareAt(pass, stepX, stepZ, shareY);
         double radius = ((narrowRadius + ((wideRadius - narrowRadius) * widthShare)) * sizeShare) * openness;
         if (radius < NARROWEST_RADIUS_BLOCKS) {
             return false;
         }
         if (!oval) {
-            return isWithinRoundTunnel(pass, shareX, shareY, shareZ, radius);
+            return isWithinRoundTunnel(pass, stepX, stepZ, shareY, radius);
         }
-        double heightRadius = (fullHeightRadiusAt(pass, shareX, shareY, shareZ, widthShare) * sizeShare) * openness;
+        double heightRadius = (fullHeightRadiusAt(pass, stepX, stepZ, shareY, widthShare) * sizeShare) * openness;
         if (heightRadius < NARROWEST_RADIUS_BLOCKS) {
             return false;
         }
-        return isWithinOvalTunnel(pass, shareX, shareY, shareZ, radius, heightRadius);
+        return isWithinOvalTunnel(pass, stepX, stepZ, shareY, radius, heightRadius);
     }
 
-    private boolean isWithinRoundTunnel(Pass pass, double shareX, double shareY, double shareZ, double radius) {
+    private boolean isWithinRoundTunnel(Pass pass, int stepX, int stepZ, double shareY, double radius) {
         double squaredRadius = radius * radius;
         double[] terms = pass.cellValues();
         for (int pair = 0; pair < PAIRS; pair++) {
@@ -341,7 +352,7 @@ final class TunnelShape extends LatticeShape {
             if (terms[offset + PAIR_IS_NEAR] == FAR) {
                 continue;
             }
-            if (squaredBlocksFromLine(pass, pair, terms, offset, shareX, shareY, shareZ) < squaredRadius) {
+            if (squaredBlocksFromLine(pass, pair, terms, offset, stepX, stepZ, shareY) < squaredRadius) {
                 return true;
             }
         }
@@ -352,11 +363,11 @@ final class TunnelShape extends LatticeShape {
      * Measures with the vertical axis stretched by the tunnel's width over its height, where the oval is a circle as
      * wide as the tunnel: a field's upward slope shrinks by the same share.
      */
-    private boolean isWithinOvalTunnel(Pass pass, double shareX, double shareY, double shareZ, double radius, double heightRadius) {
+    private boolean isWithinOvalTunnel(Pass pass, int stepX, int stepZ, double shareY, double radius, double heightRadius) {
         double squaredRadius = radius * radius;
         double verticalScale = heightRadius / radius;
         double[] cellValues = pass.cellValues();
-        double[] terms = OVAL_TERMS.get();
+        double[] terms = pass.blockValues();
         for (int pair = 0; pair < PAIRS; pair++) {
             if (cellValues[OVAL_PAIR_IS_NEAR + pair] == FAR) {
                 continue;
@@ -366,43 +377,43 @@ final class TunnelShape extends LatticeShape {
             keepTerms(cellValues[first + OVAL_SLOPE_X], cellValues[first + OVAL_SLOPE_Y], cellValues[first + OVAL_SLOPE_Z],
                     cellValues[second + OVAL_SLOPE_X], cellValues[second + OVAL_SLOPE_Y], cellValues[second + OVAL_SLOPE_Z],
                     verticalScale, terms, 0);
-            if (squaredBlocksFromLine(pass, pair, terms, 0, shareX, shareY, shareZ) < squaredRadius) {
+            if (squaredBlocksFromLine(pass, pair, terms, 0, stepX, stepZ, shareY) < squaredRadius) {
                 return true;
             }
         }
         return false;
     }
 
-    private static double squaredBlocksFromLine(Pass pass, int pair, double[] terms, int offset, double shareX, double shareY, double shareZ) {
-        double first = pass.cell(PAIR_FIRST[pair]).at(shareX, shareY, shareZ);
-        double second = pass.cell(PAIR_SECOND[pair]).at(shareX, shareY, shareZ);
+    private static double squaredBlocksFromLine(Pass pass, int pair, double[] terms, int offset, int stepX, int stepZ, double shareY) {
+        double first = pass.cell(PAIR_FIRST[pair]).at(stepX, stepZ, shareY);
+        double second = pass.cell(PAIR_SECOND[pair]).at(stepX, stepZ, shareY);
         return (terms[offset + FIRST_SQUARED] * first * first)
                 + (terms[offset + FIRST_TIMES_SECOND] * first * second)
                 + (terms[offset + SECOND_SQUARED] * second * second);
     }
 
     /** How far between its narrow and its wide width the tunnel is at the block, from 0 to 1; 0 where the width is fixed. */
-    private double widthShareAt(Pass pass, double shareX, double shareY, double shareZ) {
+    private double widthShareAt(Pass pass, int stepX, int stepZ, double shareY) {
         if (widthField == NOT_READ) {
             return 0D;
         }
-        return ValueField.shareAt(pass.cell(widthField).at(shareX, shareY, shareZ));
+        return ValueField.shareAt(pass.cell(widthField).at(stepX, stepZ, shareY));
     }
 
     /** Half the height of an oval tunnel at the block, before it narrows at the edges of its areas and limits. */
-    private double fullHeightRadiusAt(Pass pass, double shareX, double shareY, double shareZ, double widthShare) {
+    private double fullHeightRadiusAt(Pass pass, int stepX, int stepZ, double shareY, double widthShare) {
         if (heightKind == TunnelHeight.OWN_NOISE) {
-            return pass.cell(heightField).at(shareX, shareY, shareZ) / 2D;
+            return pass.cell(heightField).at(stepX, stepZ, shareY) / 2D;
         }
         return lowRadius + ((tallRadius - lowRadius) * widthShare);
     }
 
     /** How far the block lies into an area with tunnels: 1 inside, falling to 0 over the edge. */
-    private double presenceShareAt(Pass pass, double shareX, double shareY, double shareZ) {
+    private double presenceShareAt(Pass pass, int stepX, int stepZ, double shareY) {
         if (presence == null) {
             return 1D;
         }
-        return clampToShare((pass.cell(presenceField).at(shareX, shareY, shareZ) - presenceThreshold) / presenceEdge);
+        return clampToShare((pass.cell(presenceField).at(stepX, stepZ, shareY) - presenceThreshold) / presenceEdge);
     }
 
     private static double clampToShare(double value) {

@@ -69,23 +69,19 @@ public final class ChunkLattice {
         return POINTS_PER_LAYER * (cellsY + 1);
     }
 
-    /** Takes the lattice's points one by one, each with its place in a list of {@link #pointCount()} values. */
-    @FunctionalInterface
-    interface PointReader {
-        void read(int index, int x, int y, int z);
+    /** World X of the lattice points numbered {@code pointX} along the chunk. */
+    int pointX(int pointX) {
+        return originX + (pointX * CELL_BLOCKS);
     }
 
-    void forEachPoint(PointReader reader) {
-        int index = 0;
-        for (int layer = 0; layer <= cellsY; layer++) {
-            int y = baseY + (layer * CELL_BLOCKS);
-            for (int pointX = 0; pointX < POINTS_PER_AXIS; pointX++) {
-                int x = originX + (pointX * CELL_BLOCKS);
-                for (int pointZ = 0; pointZ < POINTS_PER_AXIS; pointZ++) {
-                    reader.read(index++, x, y, originZ + (pointZ * CELL_BLOCKS));
-                }
-            }
-        }
+    /** Height of the lattice points in layer {@code layer}. */
+    int pointY(int layer) {
+        return baseY + (layer * CELL_BLOCKS);
+    }
+
+    /** World Z of the lattice points numbered {@code pointZ} along the chunk. */
+    int pointZ(int pointZ) {
+        return originZ + (pointZ * CELL_BLOCKS);
     }
 
     int pointIndex(int pointX, int layer, int pointZ) {

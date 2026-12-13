@@ -65,6 +65,7 @@ final class CavernShape extends LatticeShape {
     private final int pillarField;
     private final int pillarMiddleField;
     private final int pillarFootField;
+    private final int[] gateFields;
     private final int fieldCount;
 
     CavernShape(CaveNoise noise, CaveCavern cavern) {
@@ -79,6 +80,7 @@ final class CavernShape extends LatticeShape {
         this.mostOpen = Math.max(0D, roomStats.highest() - threshold);
         int nextField = ROOMS + 1;
         this.mostOpenField = coverage.varies() ? nextField++ : NOT_READ;
+        this.gateFields = mostOpenField == NOT_READ ? new int[]{ROOMS} : new int[]{ROOMS, mostOpenField};
         if (cavern.pillars().isEmpty()) {
             this.pillars = null;
             this.pillarsChangeWithHeight = false;
@@ -157,16 +159,31 @@ final class CavernShape extends LatticeShape {
         return fieldCount;
     }
 
+    /** A cell no room reaches is ruled out before its pillars are read. */
     @Override
-    protected void readFields(int x, int y, int z, double[] values) {
+    protected int[] gateFields() {
+        return gateFields;
+    }
+
+    @Override
+    protected void readGateFields(int x, int y, int z, double[] values) {
         double room = rooms.at(x, y, z);
         if (mostOpenField == NOT_READ) {
             values[ROOMS] = room;
-        } else {
-            double pointThreshold = roomStats.valueAboveShare(coverage.at(x, y, z));
-            values[ROOMS] = room - pointThreshold;
-            values[mostOpenField] = Math.max(0D, roomStats.highest() - pointThreshold);
+            return;
         }
+        double pointThreshold = roomStats.valueAboveShare(coverage.at(x, y, z));
+        values[ROOMS] = room - pointThreshold;
+        values[mostOpenField] = Math.max(0D, roomStats.highest() - pointThreshold);
+    }
+
+    @Override
+    protected boolean gateAllows(Pass pass) {
+        return pass.cell(ROOMS).highest() > threshold;
+    }
+
+    @Override
+    protected void readFields(int x, int y, int z, double[] values) {
         if (pillarField != NOT_READ) {
             values[pillarField] = pillars.at(x, y, z);
         }
@@ -178,13 +195,13 @@ final class CavernShape extends LatticeShape {
 
     @Override
     protected boolean mayCarveIn(Pass pass) {
-        return pass.cell(ROOMS).highest() > threshold;
+        return true;
     }
 
     @Override
-    protected boolean carvesAt(Pass pass, double shareX, double shareY, double shareZ, double openness, int column) {
-        double mostOpenHere = mostOpenField == NOT_READ ? mostOpen : pass.cell(mostOpenField).at(shareX, shareY, shareZ);
-        double open = pass.cell(ROOMS).at(shareX, shareY, shareZ) - threshold - ((1D - openness) * mostOpenHere * CLOSING_MARGIN);
+    protected boolean carvesAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column) {
+        double mostOpenHere = mostOpenField == NOT_READ ? mostOpen : pass.cell(mostOpenField).at(stepX, stepZ, shareY);
+        double open = pass.cell(ROOMS).at(stepX, stepZ, shareY) - threshold - ((1D - openness) * mostOpenHere * CLOSING_MARGIN);
         if (open <= 0D) {
             return false;
         }
@@ -192,17 +209,17 @@ final class CavernShape extends LatticeShape {
             return true;
         }
         double strength = pillarsChangeWithHeight
-                ? pointPillarStrength(pass, shareX, shareY, shareZ)
+                ? pointPillarStrength(pass, stepX, stepZ, shareY)
                 : columnPillarStrength(pass, column);
         return open > strength * mostOpenHere;
     }
 
-    private double pointPillarStrength(Pass pass, double shareX, double shareY, double shareZ) {
-        double value = pass.cell(pillarField).at(shareX, shareY, shareZ);
+    private double pointPillarStrength(Pass pass, int stepX, int stepZ, double shareY) {
+        double value = pass.cell(pillarField).at(stepX, stepZ, shareY);
         if (pillarMiddleField == NOT_READ) {
             return pillarStrength(value, pillarMiddle, pillarFoot);
         }
-        return pillarStrength(value, pass.cell(pillarMiddleField).at(shareX, shareY, shareZ), pass.cell(pillarFootField).at(shareX, shareY, shareZ));
+        return pillarStrength(value, pass.cell(pillarMiddleField).at(stepX, stepZ, shareY), pass.cell(pillarFootField).at(stepX, stepZ, shareY));
     }
 
     /** {@link #pillarStrength} of a straight pillar, read once per column of the chunk. */

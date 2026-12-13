@@ -26,6 +26,8 @@ package art.arcane.iris.generation.cave.field;
 final class LatticeCell {
     /** A face holds four corners, and opposite faces are one cell apart. */
     private static final double SLOPE_PER_FACE_SUM = 1D / (4D * ChunkLattice.CELL_BLOCKS);
+    private static final double STEP_SHARE = 1D / ChunkLattice.CELL_BLOCKS;
+    private static final int COLUMNS = ChunkLattice.CELL_BLOCKS * ChunkLattice.CELL_BLOCKS;
 
     private double lowWestNorth;
     private double lowWestSouth;
@@ -35,6 +37,10 @@ final class LatticeCell {
     private double highWestSouth;
     private double highEastNorth;
     private double highEastSouth;
+    /** Per column of the cell, the value interpolated across its bottom and top faces, worked out once per column. */
+    private final double[] lowAtColumn = new double[COLUMNS];
+    private final double[] highAtColumn = new double[COLUMNS];
+    private int columnsWorkedOut;
 
     void load(double[] values, ChunkLattice lattice, int cellX, int cellY, int cellZ) {
         lowWestNorth = values[lattice.pointIndex(cellX, cellY, cellZ)];
@@ -45,6 +51,7 @@ final class LatticeCell {
         highWestSouth = values[lattice.pointIndex(cellX, cellY + 1, cellZ + 1)];
         highEastNorth = values[lattice.pointIndex(cellX + 1, cellY + 1, cellZ)];
         highEastSouth = values[lattice.pointIndex(cellX + 1, cellY + 1, cellZ + 1)];
+        columnsWorkedOut = 0;
     }
 
     double lowest() {
@@ -85,10 +92,22 @@ final class LatticeCell {
                 - (lowWestNorth + lowEastNorth + highWestNorth + highEastNorth)) * SLOPE_PER_FACE_SUM;
     }
 
-    /** The value at a block of the cell, each coordinate as its share of the way across the cell, from 0 to 1. */
-    double at(double shareX, double shareY, double shareZ) {
-        double low = across(lowWestNorth, lowWestSouth, lowEastNorth, lowEastSouth, shareX, shareZ);
-        double high = across(highWestNorth, highWestSouth, highEastNorth, highEastSouth, shareX, shareZ);
+    /**
+     * The value at the block {@code stepX}, {@code stepZ} blocks into the cell and {@code shareY} of the way up it. The
+     * values across the bottom and top faces are worked out once per column and reused for every height.
+     */
+    double at(int stepX, int stepZ, double shareY) {
+        int column = (stepX * ChunkLattice.CELL_BLOCKS) + stepZ;
+        int columnBit = 1 << column;
+        if ((columnsWorkedOut & columnBit) == 0) {
+            double shareX = stepX * STEP_SHARE;
+            double shareZ = stepZ * STEP_SHARE;
+            lowAtColumn[column] = across(lowWestNorth, lowWestSouth, lowEastNorth, lowEastSouth, shareX, shareZ);
+            highAtColumn[column] = across(highWestNorth, highWestSouth, highEastNorth, highEastSouth, shareX, shareZ);
+            columnsWorkedOut |= columnBit;
+        }
+        double low = lowAtColumn[column];
+        double high = highAtColumn[column];
         return low + ((high - low) * shareY);
     }
 

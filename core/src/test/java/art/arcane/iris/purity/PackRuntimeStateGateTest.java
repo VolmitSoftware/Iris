@@ -338,7 +338,6 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.generation.decoration.IrisDepositGenerator", "FOOTPRINT_CELLS", Kind.SCRATCH, "primitive footprint cell buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.mantle.CarveOrphanSweep", "SCRATCH", Kind.SCRATCH, "primitive sweep buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.cave.field.LatticeShape", "PASS", Kind.SCRATCH, "primitive lattice and cell buffers, no engine or pack reference"),
-            holder("art.arcane.iris.generation.cave.field.TunnelShape", "OVAL_TERMS", Kind.SCRATCH, "a primitive oval term buffer, no engine or pack reference"),
             holder("art.arcane.iris.generation.mantle.MantleCarvingComponent", "CHUNK_SCRATCH", Kind.SCRATCH, "primitive surface and fluid buffers; neighbour object slots cleared by release when each chunk returns"),
             holder("art.arcane.iris.generation.noise.IrisNoiseGenerator", "FRACTURE_SAMPLES", Kind.SCRATCH, "fracture node and generator slots cleared when each sample returns"),
             holder("art.arcane.iris.generation.runtime.IrisComplex", "BATCH_SCRATCH", Kind.SCRATCH, "primitive noise batch buffers, no engine or pack reference"),

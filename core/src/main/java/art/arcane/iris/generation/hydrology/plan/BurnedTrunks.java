@@ -110,8 +110,8 @@ final class BurnedTrunks {
 
     private void keepAboveTheSea(float[] heights) {
         for (int cell = cells.nextSetBit(0); cell >= 0; cell = cells.nextSetBit(cell + 1)) {
-            if (land.high(cell)) {
-                heights[cell] = Math.max(heights[cell], land.seaLevel() + 1f);
+            if (land.dry(cell)) {
+                heights[cell] = Math.max(heights[cell], land.lowestDryBed(cell));
             }
         }
     }
@@ -192,6 +192,14 @@ final class BurnedTrunks {
     record Land(float[] natural, boolean[] ocean, int seaLevel, int highGround, BitSet hollows) {
         boolean high(int cell) {
             return !ocean[cell] && natural[cell] > highGround;
+        }
+
+        boolean dry(int cell) {
+            return !ocean[cell] && natural[cell] > seaLevel;
+        }
+
+        float lowestDryBed(int cell) {
+            return Math.min(natural[cell], seaLevel + 1f);
         }
     }
 }

@@ -27,6 +27,7 @@ public class BurnedTrunksTest {
     private static final float OUTLET = 400000f;
     private static final float SOURCE = 100000f;
     private static final float LOCAL_FLOW = 1000f;
+    private static final float LOW_GROUND = 3f;
 
     @Test
     public void reachRoutedBackOverItsFeederKeepsTheFeederLinked() {
@@ -162,6 +163,21 @@ public class BurnedTrunksTest {
         for (int i = 2; i <= 30; i++) {
             assertEquals("a trunk from a plan saved before sources keeps one catchment at " + i, OUTLET,
                     accumulation[raw.index(i, TRENCH_ROW)], 0f);
+        }
+    }
+
+    @Test
+    public void trunkOnLowGroundJustAboveTheSeaStaysAboveTheSea() {
+        DemGrid raw = new DemGrid(0, 0, CELL, SIZE, SIZE);
+        Arrays.fill(raw.values(), 200f);
+        for (int i = 0; i < SIZE; i++) {
+            raw.set(i, TRENCH_ROW, SEA + LOW_GROUND - i * 0.05f);
+        }
+        HydrologyTier major = HydrologySettings.compile(new IrisHydrology(), 1337L, 40, -64, 320).majorTier();
+        BurnedTrunks.burn(raw, List.of(reach(1L, 0L, major, 2, 24)), DEEP_BURN, 0.001f, land(raw, new BitSet()));
+        for (int i = 2; i <= 24; i++) {
+            float height = raw.values()[raw.index(i, TRENCH_ROW)];
+            assertTrue("a trunk on low dry ground stays above the sea at " + i + ": " + height, height > SEA);
         }
     }
 

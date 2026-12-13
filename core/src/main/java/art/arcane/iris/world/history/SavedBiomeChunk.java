@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalLong;
 
 public final class SavedBiomeChunk {
     public static final int MAXIMUM_HEIGHT = 65_536;
@@ -88,6 +89,18 @@ public final class SavedBiomeChunk {
 
     long estimatedBytes() {
         return estimatedBytes;
+    }
+
+    OptionalLong singleVolumeActivation() {
+        long activationId = columns[0].vertical().getFirst().cell().activationId();
+        for (Column column : columns) {
+            for (Span span : column.vertical()) {
+                if (span.cell().activationId() != activationId) {
+                    return OptionalLong.empty();
+                }
+            }
+        }
+        return OptionalLong.of(activationId);
     }
 
     @Override

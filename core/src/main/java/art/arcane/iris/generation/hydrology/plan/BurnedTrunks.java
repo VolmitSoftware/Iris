@@ -16,6 +16,7 @@ final class BurnedTrunks {
     private final Land land;
     private final int[] next;
     private final float[] catchment;
+    private final BitSet tapering;
     private final float epsilon;
     private int[] order;
     private BitSet entries;
@@ -25,6 +26,7 @@ final class BurnedTrunks {
         this.land = land;
         this.next = new int[count];
         this.catchment = new float[count];
+        this.tapering = new BitSet(count);
         this.epsilon = epsilon;
         Arrays.fill(next, -1);
     }
@@ -39,7 +41,7 @@ final class BurnedTrunks {
         for (Reach reach : reaches) {
             for (int[] route : TrunkRouter.route(raw, reach, byId.get(reach.downstreamId()))) {
                 for (int[] path : outside(route, land.hollows())) {
-                    trunks.claim(path, reach.catchment());
+                    trunks.claim(path, TrunkCatchment.along(raw, reach, path));
                     paths.add(path);
                 }
             }
@@ -93,7 +95,7 @@ final class BurnedTrunks {
 
     void pin(float[] accumulation) {
         for (int cell = cells.nextSetBit(0); cell >= 0; cell = cells.nextSetBit(cell + 1)) {
-            accumulation[cell] = catchment[cell];
+            accumulation[cell] = tapering.get(cell) ? Math.max(accumulation[cell], catchment[cell]) : catchment[cell];
         }
     }
 
@@ -128,11 +130,15 @@ final class BurnedTrunks {
         return runs;
     }
 
-    private void claim(int[] path, float reachCatchment) {
+    private void claim(int[] path, TrunkCatchment.Along along) {
         for (int index = 0; index < path.length; index++) {
             int cell = path[index];
+            boolean claimed = cells.get(cell);
             cells.set(cell);
-            catchment[cell] = Math.max(catchment[cell], reachCatchment);
+            if (!claimed || along.catchment()[index] > catchment[cell]) {
+                catchment[cell] = along.catchment()[index];
+                tapering.set(cell, along.tapering()[index]);
+            }
             int previous = index > 0 ? path[index - 1] : -1;
             if (previous >= 0 && next[previous] < 0 && !leadsTo(cell, previous)) {
                 next[previous] = cell;

@@ -108,14 +108,20 @@ public final class ReachShaper {
         for (int index = 0; index < ids.length; index++) {
             ids[index] = id(seed, SALT_COARSE_START, SALT_COARSE_END, filled, chains.get(index));
         }
+        boolean[] fed = new boolean[chains.size()];
+        for (int target : downstream) {
+            if (target >= 0) {
+                fed[target] = true;
+            }
+        }
         List<Reach> paths = new ArrayList<>(chains.size());
         for (int index = 0; index < ids.length; index++) {
-            paths.add(coarsePath(filled, accumulation, chains.get(index), ids[index], downstream[index] < 0 ? 0L : ids[downstream[index]]));
+            paths.add(coarsePath(filled, accumulation, chains.get(index), ids[index], downstream[index] < 0 ? 0L : ids[downstream[index]], fed[index]));
         }
         return List.copyOf(paths);
     }
 
-    private Reach coarsePath(DemGrid grid, float[] accumulation, ReachTracer.Chain chain, long id, long downstreamId) {
+    private Reach coarsePath(DemGrid grid, float[] accumulation, ReachTracer.Chain chain, long id, long downstreamId, boolean fed) {
         int[] cells = chain.cells();
         int count = cells.length;
         float[] catchment = catchments(accumulation, chain);
@@ -137,7 +143,8 @@ public final class ReachShaper {
         if (chain.end() == ReachTracer.End.OCEAN) {
             style[count - 1] = ReachStyle.MOUTH;
         }
-        return new Reach(id, tier, downstreamId, xs, zs, grade, halfWidth, depth, style, catchment[count - 1]);
+        return new Reach(id, tier, downstreamId, xs, zs, grade, halfWidth, depth, style, catchment[count - 1])
+                .withSourceCatchment(fed ? catchment[0] : 0f);
     }
 
     private ReachDraft draft(DemGrid grid, float[] accumulation, ReachTracer.Chain chain, PondLookup ponds, ReachFitter fitter, long seed) {

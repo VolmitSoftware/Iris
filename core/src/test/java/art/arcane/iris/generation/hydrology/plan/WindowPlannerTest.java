@@ -162,16 +162,12 @@ public class WindowPlannerTest {
         for (RegionPlan region : regions) {
             trunks.addAll(region.majorReaches());
         }
-        Set<Float> trunkCatchments = new HashSet<>();
-        for (Reach trunk : trunks) {
-            trunkCatchments.add(trunk.catchment());
-        }
         WindowPlanner planner = planner(settings, terrain);
         WindowComputation burned = planner.compute(key, regions);
         HydrologyTier major = settings.majorTier();
         List<Reach> majors = tier(burned.allReaches(), major);
         for (Reach reach : majors) {
-            assertTrue(reach + " carries an L0 catchment", trunkCatchments.contains(reach.catchment()));
+            assertTrue(reach + " carries a catchment along an L0 trunk", alongATrunk(trunks, reach.catchment()));
         }
         assertTrue("L0 trunk points in the window", trunkPointsFollowed(key, trunks, majors) >= 4);
         WindowComputation dry = planner(settings, terrain.withRainfall((x, z) -> 0D)).compute(key, regions);
@@ -189,6 +185,16 @@ public class WindowPlannerTest {
         float entry = (key.wx() + 2) * WindowKey.SIZE - 96f;
         assertTrue("burned trunk is major at the upstream edge", maxX(majors) >= entry);
         assertTrue("local drainage alone is not major at the upstream edge", maxX(tier(planner.compute(key, noRegions(key)).allReaches(), major)) < entry);
+    }
+
+    private static boolean alongATrunk(List<Reach> trunks, float catchment) {
+        for (Reach trunk : trunks) {
+            float start = trunk.startsAtChannelHead() ? 0f : trunk.sourceCatchment();
+            if (catchment >= start && catchment <= trunk.catchment()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Test

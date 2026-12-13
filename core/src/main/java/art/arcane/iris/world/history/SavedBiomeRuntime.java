@@ -387,8 +387,8 @@ public final class SavedBiomeRuntime implements AutoCloseable {
     }
 
     private static SavedBiomeUnavailableException loading(int chunkX, int chunkZ) {
-        return new SavedBiomeUnavailableException("Saved biome information is loading at chunk "
-                + chunkX + "," + chunkZ + ". Try again shortly.", true);
+        return SavedBiomeUnavailableException.pendingRead("Saved biome information is loading at chunk "
+                + chunkX + "," + chunkZ + ". Try again shortly.");
     }
 
     private void readQuery(int chunkX, int chunkZ, PendingQuery loading) {

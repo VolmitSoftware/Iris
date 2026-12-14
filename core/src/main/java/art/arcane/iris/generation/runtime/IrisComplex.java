@@ -1499,6 +1499,23 @@ public class IrisComplex implements DataProvider {
         return ground == (int) Math.round(natural) ? natural : ground;
     }
 
+    /** Like the height stream, but river banks keep their height before block rounding so map shading meets natural terrain without a seam. */
+    public double previewTerrainHeight(double x, double z) {
+        int blockX = blockCoordinate(x);
+        int blockZ = blockCoordinate(z);
+        long column = waterColumn(blockX, blockZ);
+        double natural = naturalHeightStream.getDouble(x, z);
+        if (column == EffectiveWater.NATURAL) {
+            return natural;
+        }
+        int ground = EffectiveWater.ground(column);
+        ChunkWaterRaster raster = hydrologyRasterAt(blockX, blockZ);
+        if (!raster.empty() && raster.terrainHeight(blockX & 15, blockZ & 15) == ground) {
+            return raster.shapedHeight(blockX & 15, blockZ & 15);
+        }
+        return ground == (int) Math.round(natural) ? natural : ground;
+    }
+
     private ChunkWaterRaster hydrologyRasterAt(int blockX, int blockZ) {
         ChunkWaterRaster raster = hydrologyRuntime.rasterAt(blockX, blockZ);
         if (raster.provisional()) {

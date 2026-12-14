@@ -21,13 +21,21 @@ final class BankProfile {
     }
 
     static int cut(IrisBankStyle style, int surface, int ground, double u, double cone, double noise) {
+        return (int) Math.clamp((long) Math.floor(height(style, surface, ground, u, cone, noise)), surface, ground);
+    }
+
+    /** The bank height before it is floored to a block, cut from the unrounded natural ground so it meets it smoothly. */
+    static double exactCut(IrisBankStyle style, int surface, double exactGround, double u, double cone, double noise) {
+        return Math.clamp(height(style, surface, exactGround, u, cone, noise), Math.min(surface, exactGround), exactGround);
+    }
+
+    private static double height(IrisBankStyle style, int surface, double ground, double u, double cone, double noise) {
         double rise = (ground - surface) * shape(style, u);
-        double height = switch (style) {
+        return switch (style) {
             case SMOOTH, LINEAR, CONCAVE -> surface + Math.max(rise, cone) + noise;
             case TERRACED -> u >= 1D ? ground : surface + Math.floor(Math.max(rise, cone) / TERRACE) * TERRACE;
             case CLIFF -> surface + rise;
         };
-        return (int) Math.clamp((long) Math.floor(height), surface, ground);
     }
 
     static int levee(IrisBankStyle style, int surface, int ground, double u, double noise, int maxFill) {

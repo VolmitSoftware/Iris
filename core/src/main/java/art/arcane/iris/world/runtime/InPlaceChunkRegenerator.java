@@ -65,6 +65,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 public final class InPlaceChunkRegenerator {
@@ -126,15 +127,11 @@ public final class InPlaceChunkRegenerator {
         boolean error = false;
         try {
             List<int[]> targets = ChunkJobReporter.orderedTargets(centerChunkX, centerChunkZ, radius);
-            releaseForRegeneration(engine, targets);
-            reporter.setStage(IrisLanguage.text(RuntimeProgressMessages.CHUNK_STAGE_RESETTING_MANTLE));
-            resetMantleMargin();
-
             reporter.setTotal(targets.size());
-            if (!stopRequested.get()) {
-                reporter.setStage(IrisLanguage.text(RuntimeProgressMessages.CHUNK_STAGE_REGENERATING));
+            while (passCutShortByHotload(targets)) {
+                IrisLogging.info("Regen restarted after a hotload: world=" + world.getName());
+                reporter.restartAfterHotload();
             }
-            regenerate(targets);
             logSkippedChunks();
         } catch (Throwable e) {
             IrisLogging.reportError(e);
@@ -143,6 +140,24 @@ public final class InPlaceChunkRegenerator {
             ACTIVE_BY_WORLD.remove(world.getName(), this);
             reporter.finish(error, stopRequested.get());
         }
+    }
+
+    /**
+     * A hotload mid-pass would leave chunks from the old pack beside chunks from the new one, with seams between them,
+     * so the pass stops queueing and the caller starts it over with the current pack.
+     */
+    private boolean passCutShortByHotload(List<int[]> targets) throws IOException, InterruptedException {
+        long session = engine.getGenerationSessionId();
+        BooleanSupplier keepQueueing = () -> !stopRequested.get() && engine.getGenerationSessionId() == session;
+        releaseForRegeneration(engine, targets);
+        reporter.setStage(IrisLanguage.text(RuntimeProgressMessages.CHUNK_STAGE_RESETTING_MANTLE));
+        resetMantleMargin();
+
+        if (!stopRequested.get()) {
+            reporter.setStage(IrisLanguage.text(RuntimeProgressMessages.CHUNK_STAGE_REGENERATING));
+        }
+        regenerate(targets, keepQueueing);
+        return !stopRequested.get() && engine.getGenerationSessionId() != session;
     }
 
     private void logSkippedChunks() {
@@ -184,13 +199,13 @@ public final class InPlaceChunkRegenerator {
         }
     }
 
-    private void regenerate(List<int[]> targets) throws InterruptedException {
+    private void regenerate(List<int[]> targets, BooleanSupplier keepQueueing) throws InterruptedException {
         Semaphore inFlight = new Semaphore(APPLY_AHEAD);
 
-        for (int from = 0; from < targets.size() && !stopRequested.get(); from += PROBE_BATCH_CHUNKS) {
+        for (int from = 0; from < targets.size() && keepQueueing.getAsBoolean(); from += PROBE_BATCH_CHUNKS) {
             List<int[]> batch = targets.subList(from, Math.min(targets.size(), from + PROBE_BATCH_CHUNKS));
             for (int[] generated : generatedChunksOf(batch)) {
-                if (stopRequested.get()) {
+                if (!keepQueueing.getAsBoolean()) {
                     break;
                 }
                 inFlight.acquire();

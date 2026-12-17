@@ -84,6 +84,7 @@ public final class RuntimeProgressMessages {
     public static final TextKey CHUNK_STOPPED = TextKey.of("iris.runtime.chunk_job.stopped", C.GOLD + "{title} stopped: {summary}");
     public static final TextKey CHUNK_ALREADY_RUNNING = TextKey.of("iris.runtime.chunk_job.already_running", "{title} is already running in {world}: {applied}/{total} chunks");
     public static final TextKey CHUNK_STOP_HINT = TextKey.of("iris.runtime.chunk_job.stop_hint", "Stop it with {command}");
+    public static final TextKey CHUNK_RESTARTED_AFTER_HOTLOAD = TextKey.of("iris.runtime.chunk_job.restarted_after_hotload", "{title} restarted: the pack was hotloaded");
     public static final TextKey CHUNK_STOPPING = TextKey.of("iris.runtime.chunk_job.stopping", "Stopping {title} in {world}; chunks in progress finish first");
     public static final TextKey CHUNK_NONE_RUNNING = TextKey.of("iris.runtime.chunk_job.none_running", "No {title} is running in {world}");
     public static final TextKey GOLDEN_NO_CAPTURE = TextKey.of("iris.runtime.golden.no_capture", "No golden capture at {path}; run a capture first.");
@@ -195,6 +196,7 @@ public final class RuntimeProgressMessages {
             CHUNK_ALREADY_RUNNING,
             CHUNK_STOP_HINT,
             CHUNK_STOPPING,
+            CHUNK_RESTARTED_AFTER_HOTLOAD,
             CHUNK_NONE_RUNNING,
             GOLDEN_NO_CAPTURE,
             GOLDEN_ABORTED,

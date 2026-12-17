@@ -156,8 +156,9 @@ public final class ReachShaper {
         for (int point = 0; point < cells.length; point++) {
             catchment[point] = accumulation[cells[point]];
         }
-        if (chain.end() != ReachTracer.End.EDGE) {
-            catchment[cells.length - 1] = catchment[cells.length - 2];
+        int ownCells = cells.length - chain.joinedCells();
+        for (int point = ownCells; point < cells.length; point++) {
+            catchment[point] = catchment[ownCells - 1];
         }
         return catchment;
     }

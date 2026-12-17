@@ -36,7 +36,7 @@ public class SceneContractTest {
     public void theViewsTheStudioAlreadyShowsKeepTheirIds() {
         List<String> ids = SceneViews.all().stream().map(SceneView::id).toList();
 
-        assertEquals(List.of("caveProfiles", "fluidProfiles", "proceduralParts"), ids);
+        assertEquals(List.of("jigsawStructures", "jigsawPools", "jigsawPieces", "caveProfiles", "fluidProfiles", "proceduralParts"), ids);
     }
 
     @Test

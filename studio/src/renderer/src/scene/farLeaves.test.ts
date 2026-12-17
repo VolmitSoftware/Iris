@@ -4,7 +4,7 @@ import type { BlockScene } from './sceneDecoding'
 
 function sceneOf(palette: string[], ...indexes: number[]): BlockScene {
   const blocks = new Int32Array(indexes.flatMap((index, position) => [position, 0, 0, index]))
-  return { palette, blocks, min: [0, 0, 0], max: [indexes.length, 1, 1] }
+  return { palette, blocks, min: [0, 0, 0], max: [indexes.length, 1, 1], marks: [], parts: {} }
 }
 
 describe('far leaves', () => {

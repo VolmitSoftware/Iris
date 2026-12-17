@@ -1,6 +1,6 @@
 /*
- * Iris is a World Generator for Minecraft Servers
- * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ * Iris is a World Generator for Minecraft Bukkit Servers
+ * Copyright (c) 2022 Arcane Arts (Volmit Software)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,10 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package art.arcane.iris.studio.app;
+package art.arcane.iris.structure.placement;
 
-import java.nio.file.Path;
+import art.arcane.iris.structure.jigsaw.IrisJigsawConnector;
 
-/** A studio app ready to start: the Electron executable and the app folder it runs. */
-public record StudioAppInstall(Path electron, Path app) {
+/** One connector of a placed piece, with where the assembly put it. */
+public record PlacedConnector(IrisJigsawConnector connector, ConnectorSpot spot) {
 }

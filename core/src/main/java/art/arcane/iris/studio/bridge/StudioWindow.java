@@ -20,8 +20,6 @@ package art.arcane.iris.studio.bridge;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.studio.app.StudioAppInstall;
-import art.arcane.iris.studio.app.StudioAppInstaller;
 import art.arcane.iris.studio.view.GuiHost;
 
 import java.io.IOException;
@@ -30,18 +28,21 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Opens the Iris Studio window on a bridge, from the studio checkout the settings name or else from the app the
- * server downloaded at startup, unless server launched windows are off. The app keeps one window:
- * a second start hands its link to the open window and exits. Windows the server started close when it stops, as
- * their bridges go with it. The link reaches the app in its environment, which other users of the machine can't
- * read, unlike its command line.
+ * Opens the Iris Studio window on a bridge from the studio checkout the settings name, for working on the studio
+ * itself, unless server launched windows are off. Without a checkout the server opens nothing: players run the
+ * installed app and connect it with the bridge link. The app keeps one window: a second start hands its link to the
+ * open window and exits. Windows the server started close when it stops, as their bridges go with it. The link
+ * reaches the app in its environment, which other users of the machine can't read, unlike its command line.
  */
 public final class StudioWindow {
+    /** Where players get the installed app; each Iris release carries the studio built for it. */
+    public static final String DOWNLOAD_PAGE = "https://github.com/VolmitSoftware/Iris/releases/latest";
     private static final Path LOG_FILE = Path.of(System.getProperty("user.home"), ".iris", "studio", "window.log");
-    private static final String DEFAULT_ELECTRON = "electron";
     private static final String BUILT_MAIN = "out/main/index.js";
     /** Set by terminals that are Electron apps themselves; left in, Electron would start as plain Node with no window. */
     private static final String RUN_AS_PLAIN_NODE = "ELECTRON_RUN_AS_NODE";
@@ -56,51 +57,41 @@ public final class StudioWindow {
 
     /** @param openerId the player the window's teleports move, or null for the console */
     public static synchronized StudioLaunch show(StudioBridge bridge, UUID openerId) {
+        IrisSettings.IrisSettingsStudio settings = IrisSettings.get().getStudio();
+        String checkout = settings.getStudioApp();
+        if (checkout == null || checkout.isBlank()) {
+            return StudioLaunch.LINK_ONLY;
+        }
         if (!IrisSettings.get().getGui().isUseServerLaunchedGuis()) {
             return StudioLaunch.SERVER_GUIS_OFF;
         }
-        if (GuiHost.isDesktopSuppressed()) {
-            return StudioLaunch.NO_DISPLAY;
-        }
-        IrisSettings.IrisSettingsStudio settings = IrisSettings.get().getStudio();
-        String checkout = settings.getStudioApp();
-        if (checkout != null && !checkout.isBlank()) {
-            return showCheckout(Path.of(checkout), electronBinary(settings), bridge.link(openerId));
-        }
-        return showDownloaded(bridge.link(openerId));
+        return showCheckout(Path.of(checkout), settings.getElectron(), bridge.link(openerId));
     }
 
-    private static StudioLaunch showCheckout(Path app, String electron, String link) {
+    private static StudioLaunch showCheckout(Path app, String configuredElectron, String link) {
         if (!Files.isRegularFile(app.resolve(BUILT_MAIN))) {
             IrisLogging.warn("Iris Studio is not built in %s; run npm run build there.", app);
             return StudioLaunch.NOT_BUILT;
         }
-        return launch(electron, app, link);
+        String operatingSystem = System.getProperty("os.name", "");
+        Optional<Path> electron = ElectronLocator.locate(app, configuredElectron, System.getenv("PATH"), isWindows(operatingSystem));
+        if (electron.isEmpty()) {
+            IrisLogging.warn("No Electron for the studio checkout in %s: run npm install there, or set studio.electron.", app);
+            return StudioLaunch.ELECTRON_MISSING;
+        }
+        if (GuiHost.isDesktopSuppressed() || !hasDisplay(operatingSystem, System.getenv())) {
+            return StudioLaunch.NO_DISPLAY;
+        }
+        return launch(electron.get(), app, link, isLinux(operatingSystem));
     }
 
-    private static StudioLaunch showDownloaded(String link) {
-        return switch (StudioAppInstaller.installInBackground()) {
-            case READY -> {
-                StudioAppInstall install = StudioAppInstaller.installed();
-                yield launch(install.electron().toString(), install.app(), link);
-            }
-            case NOT_STARTED, DOWNLOADING -> StudioLaunch.DOWNLOADING;
-            case DOWNLOAD_OFF -> StudioLaunch.DOWNLOAD_OFF;
-            case NO_DISPLAY -> StudioLaunch.NO_DISPLAY;
-            case UNAVAILABLE -> {
-                IrisLogging.warn("Studio app unavailable: %s", StudioAppInstaller.unavailableReason());
-                yield StudioLaunch.UNAVAILABLE;
-            }
-        };
-    }
-
-    private static StudioLaunch launch(String electron, Path app, String link) {
+    private static StudioLaunch launch(Path electron, Path app, String link, boolean linux) {
         try {
             STARTED.removeIf(process -> !process.isAlive());
-            STARTED.add(start(electron, app, link));
+            STARTED.add(start(electron, app, link, linux));
             return StudioLaunch.OPENED;
         } catch (IOException error) {
-            IrisLogging.warn("Could not open Iris Studio: %s", error.getMessage());
+            IrisLogging.warn("Could not open Iris Studio with %s: %s", electron, error.getMessage());
             return StudioLaunch.FAILED_TO_START;
         }
     }
@@ -110,14 +101,10 @@ public final class StudioWindow {
         STARTED.clear();
     }
 
-    private static boolean isLinux() {
-        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
-    }
-
-    private static Process start(String electron, Path app, String link) throws IOException {
+    private static Process start(Path electron, Path app, String link, boolean linux) throws IOException {
         Files.createDirectories(LOG_FILE.getParent());
-        List<String> command = new ArrayList<>(List.of(electron, app.toString()));
-        if (isLinux()) {
+        List<String> command = new ArrayList<>(List.of(electron.toString(), app.toString()));
+        if (linux) {
             command.add(LINUX_DISPLAY_SWITCH);
         }
         ProcessBuilder builder = new ProcessBuilder(command)
@@ -128,8 +115,23 @@ public final class StudioWindow {
         return builder.start();
     }
 
-    private static String electronBinary(IrisSettings.IrisSettingsStudio settings) {
-        String electron = settings.getElectron();
-        return electron == null || electron.isBlank() ? DEFAULT_ELECTRON : electron;
+    private static boolean isWindows(String operatingSystem) {
+        return operatingSystem.toLowerCase(Locale.ROOT).contains("win");
+    }
+
+    private static boolean isLinux(String operatingSystem) {
+        return operatingSystem.toLowerCase(Locale.ROOT).contains("linux");
+    }
+
+    static boolean hasDisplay(String operatingSystem, Map<String, String> environment) {
+        String os = operatingSystem.toLowerCase(Locale.ROOT);
+        if (os.contains("win") || os.contains("mac")) {
+            return true;
+        }
+        return isSet(environment.get("DISPLAY")) || isSet(environment.get("WAYLAND_DISPLAY"));
+    }
+
+    private static boolean isSet(String value) {
+        return value != null && !value.isBlank();
     }
 }

@@ -21,6 +21,9 @@ package art.arcane.iris.studio.scene;
 import art.arcane.iris.generation.cave.CaveProfileSceneView;
 import art.arcane.iris.generation.hydrology.config.FluidProfileSceneView;
 import art.arcane.iris.generation.procedural.ProceduralPartsSceneView;
+import art.arcane.iris.structure.jigsaw.scene.JigsawPieceSceneView;
+import art.arcane.iris.structure.jigsaw.scene.JigsawPoolSceneView;
+import art.arcane.iris.structure.jigsaw.scene.JigsawStructureSceneView;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -31,6 +34,9 @@ import java.util.Set;
 /** The scene views Iris's features have, in the order the studio lists them. A feature with a view adds it here. */
 public final class SceneViews {
     private static final List<SceneView> VIEWS = distinct(List.of(
+            new JigsawStructureSceneView(),
+            new JigsawPoolSceneView(),
+            new JigsawPieceSceneView(),
             new CaveProfileSceneView(),
             new FluidProfileSceneView(),
             new ProceduralPartsSceneView()));

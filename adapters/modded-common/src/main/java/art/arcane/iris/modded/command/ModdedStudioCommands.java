@@ -98,6 +98,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText.Forma
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.volmlib.util.localization.TextKey;
 public final class ModdedStudioCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
     private static final Pattern PROJECT_NAME = Pattern.compile("[a-z0-9_-]+");
@@ -310,16 +311,27 @@ public final class ModdedStudioCommands {
         return engine;
     }
 
+    /** The native chat text has no link-opening click, so the download button copies the page's address instead. */
     private static void sendStudioLink(NativeCommandSource source, StudioLaunch launch, String link) {
-        IrisModdedCommands.fail(source, IrisLanguage.plain(launch.failureMessage()));
+        String message = IrisLanguage.plain(launch.message());
+        if (launch.failed()) {
+            IrisModdedCommands.fail(source, message);
+        } else {
+            IrisModdedCommands.ok(source, message);
+        }
         if (source.player() == null) {
             return;
         }
-        NativeCommandText hover = NativeCommandText.literal(IrisLanguage.plain(RuntimeUiMessages.STUDIO_LINK_COPY_HOVER));
-        NativeCommandText button = NativeCommandText.literal(IrisLanguage.plain(RuntimeUiMessages.STUDIO_LINK_COPY_BUTTON))
-                .withStyle(Format.GREEN)
-                .withStyle(style -> style.copyToClipboard(link).hover(hover));
-        IrisModdedCommands.ok(source, button);
+        NativeCommandText copyLink = copyButton(RuntimeUiMessages.STUDIO_LINK_COPY_BUTTON, RuntimeUiMessages.STUDIO_LINK_COPY_HOVER, Format.GREEN, link);
+        NativeCommandText getApp = copyButton(RuntimeUiMessages.STUDIO_APP_GET_BUTTON, RuntimeUiMessages.STUDIO_APP_GET_COPY_HOVER, Format.AQUA, StudioWindow.DOWNLOAD_PAGE);
+        IrisModdedCommands.ok(source, NativeCommandText.empty().append(copyLink).append(" ").append(getApp));
+    }
+
+    private static NativeCommandText copyButton(TextKey label, TextKey hover, Format color, String payload) {
+        NativeCommandText hoverText = NativeCommandText.literal(IrisLanguage.plain(hover));
+        return NativeCommandText.literal(IrisLanguage.plain(label))
+                .withStyle(color)
+                .withStyle(style -> style.copyToClipboard(payload).hover(hoverText));
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> workspaceTree(String name, boolean open) {

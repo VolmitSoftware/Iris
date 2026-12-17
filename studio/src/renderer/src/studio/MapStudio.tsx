@@ -298,14 +298,22 @@ function TabHost({ tab, shown, focused, change, shared }: TabHostProps): React.J
       }),
     [change, viewId]
   )
+  const open = useCallback(
+    (otherViewId: string, entry: string) =>
+      change((current) => {
+        const opened = openTab(current, { viewId: otherViewId, entry }, false)
+        return keepTab(opened, focusedTab(opened).id)
+      }),
+    [change]
+  )
   const keep = useCallback(() => change((current) => keepTab(current, id)), [change, id])
   const settle = useCallback(
     (entry: string | null, title: string | null) => change((current) => titleTab(entry === null ? current : settleEntry(current, id, entry), id, title)),
     [change, id]
   )
   const handle = useMemo<TabHandle>(
-    () => ({ id, viewId, entry: tab.entry, visible: shown, focused, choose, keep, settle }),
-    [id, viewId, tab.entry, shown, focused, choose, keep, settle]
+    () => ({ id, viewId, entry: tab.entry, visible: shown, focused, choose, open, keep, settle }),
+    [id, viewId, tab.entry, shown, focused, choose, open, keep, settle]
   )
   return (
     <TabContext.Provider value={handle}>

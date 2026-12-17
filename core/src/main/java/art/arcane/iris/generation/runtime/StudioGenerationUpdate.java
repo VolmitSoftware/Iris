@@ -30,7 +30,7 @@ record StudioGenerationUpdate(
         PackTreeState sourceState,
         GenerationEpoch.DimensionContract dimensionContract,
         GenerationRegistryContract registryContract,
-        List<String> deferredBiomes
+        List<String> pendingBiomes
 ) implements AutoCloseable {
     private static final String TRIAL_MANTLE_DIRECTORY = ".trial-mantle";
 
@@ -120,7 +120,7 @@ record StudioGenerationUpdate(
             requireBuildableRuntime(engine, data, replacement, registryContract,
                     stagingRoot.resolve(TRIAL_MANTLE_DIRECTORY));
             return new StudioGenerationUpdate(stagingRoot, pack, sourceState, contract, registryContract,
-                    registry.deferredBiomes());
+                    registry.pendingBiomes());
         } finally {
             if (!data.isClosed()) {
                 data.close();

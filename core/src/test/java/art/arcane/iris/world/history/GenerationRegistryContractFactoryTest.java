@@ -988,7 +988,7 @@ public class GenerationRegistryContractFactoryTest {
 
         StudioRegistryCapture deferred = fixture.captureStudioUpdate(active, edited);
 
-        assertEquals(List.of("mist"), deferred.deferredBiomes());
+        assertEquals(List.of("mist"), deferred.pendingBiomes());
         assertTrue(deferred.contract().definitions().containsKey(
                 key(GenerationRegistryContractFactory.BIOME_REGISTRY, loadedKey)));
         assertEquals(loadedKey, fixture.resolve(deferred.contract(), edited));
@@ -998,24 +998,49 @@ public class GenerationRegistryContractFactoryTest {
         fixture.loadIntoServer(fixture.capture(edited));
         StudioRegistryCapture current = fixture.captureStudioUpdate(active, edited);
 
-        assertEquals(List.of(), current.deferredBiomes());
+        assertEquals(List.of(), current.pendingBiomes());
         assertNotEquals(loadedKey, fixture.resolve(current.contract(), edited));
     }
 
     @Test
-    public void studioUpdateWithABiomeTheServerNeverLoadedNeedsARestart() throws Exception {
+    public void studioUpdateGeneratesABiomeTheServerNeverLoadedAsItsVanillaDerivative() throws Exception {
         StudioPackFixture fixture = new StudioPackFixture(temporary.newFolder("studio-new-biome"));
         IrisBiomeCustom mist = new IrisBiomeCustom().setId("mist").setTemperature(0.5D);
         GenerationRegistryContract active = fixture.capture(mist);
         fixture.loadIntoServer(active);
         IrisBiomeCustom editedMist = new IrisBiomeCustom().setId("mist").setTemperature(0.7D);
         IrisBiomeCustom ash = new IrisBiomeCustom().setId("ash").setTemperature(1.5D);
+        String vanillaDerivative = fixture.vanillaDerivativeKey();
 
-        RegistryRestartRequiredException restart = assertThrows(RegistryRestartRequiredException.class,
-                () -> fixture.captureStudioUpdate(active, editedMist, ash));
+        StudioRegistryCapture update = fixture.captureStudioUpdate(active, editedMist, ash);
 
-        assertEquals(List.of("ash"), restart.blockingBiomes());
-        assertEquals(List.of("mist"), restart.deferredBiomes());
+        assertEquals(List.of("ash", "mist"), update.pendingBiomes());
+        assertEquals(Map.of("overworld:ash", vanillaDerivative), update.contract().customBiomeStandIns());
+        assertTrue(update.contract().definitions().containsKey(
+                key(GenerationRegistryContractFactory.BIOME_REGISTRY, vanillaDerivative)));
+        assertEquals(vanillaDerivative, fixture.resolve(update.contract(), ash));
+        assertEquals(fixture.resolve(active, mist), fixture.resolve(update.contract(), editedMist));
+    }
+
+    @Test
+    public void retainedDatapackEmitsTheCurrentDefinitionOfAStandInBiome() throws Exception {
+        StudioPackFixture fixture = new StudioPackFixture(temporary.newFolder("studio-stand-in-datapack"));
+        GenerationRegistryContract active = fixture.capture(new IrisBiomeCustom().setId("mist").setTemperature(0.5D));
+        fixture.loadIntoServer(active);
+        GenerationRegistryContract update = fixture.captureStudioUpdate(active,
+                new IrisBiomeCustom().setId("mist").setTemperature(0.5D),
+                new IrisBiomeCustom().setId("ash").setTemperature(1.5D)).contract();
+        GenerationRegistryContract.PhysicalResourceKey recorded = update.generatedSources().firstKey();
+
+        assertEquals("current", GenerationRegistryContractFactory.retainedGeneratedSource(
+                update, GenerationRegistryContractFactory.BIOME_REGISTRY, "test:biomes/ash-current", "current",
+                fixture.fixer));
+        assertEquals(GenerationRegistryContractFactory.renderGeneratedSource(update, recorded, fixture.fixer),
+                GenerationRegistryContractFactory.retainedGeneratedSource(
+                        update, recorded.registryKey(), recorded.resourceKey(), "current", fixture.fixer));
+        assertThrows(IOException.class, () -> GenerationRegistryContractFactory.retainedGeneratedSource(
+                active, GenerationRegistryContractFactory.BIOME_REGISTRY, "test:biomes/ash-current", "current",
+                fixture.fixer));
     }
 
     @Test
@@ -1077,6 +1102,10 @@ public class GenerationRegistryContractFactoryTest {
 
         private String packFingerprint() throws IOException {
             return GenerationPackFingerprint.compute(pack.toPath(), GenerationPackFingerprint.CURRENT_VERSION);
+        }
+
+        private String vanillaDerivativeKey() {
+            return biome.getVanillaDerivativeKey();
         }
     }
 

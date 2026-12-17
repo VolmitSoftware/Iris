@@ -17,7 +17,7 @@ import java.util.TreeSet;
 /**
  * Picks, for each custom biome of a Studio update, a definition the running server has loaded: the edited one
  * when the server already has it, otherwise the definition the active epoch recorded for the same biome id.
- * Biomes with neither are collected and block the update.
+ * A biome with neither generates as its vanilla derivative until the server restarts and loads it.
  */
 final class LoadedCustomBiomeRetention implements CustomBiomeSelection {
     private static final String GENERATED_RENDERER = "generated";
@@ -26,7 +26,7 @@ final class LoadedCustomBiomeRetention implements CustomBiomeSelection {
     private final IDataFixer fixer;
     private final PlatformGenerationRegistry registry;
     private final Map<String, BiomeIdentity> deferred = new TreeMap<>();
-    private final TreeSet<String> blocking = new TreeSet<>();
+    private final TreeSet<String> standIns = new TreeSet<>();
 
     LoadedCustomBiomeRetention(
             GenerationRegistryContract loadedContract,
@@ -39,22 +39,24 @@ final class LoadedCustomBiomeRetention implements CustomBiomeSelection {
     }
 
     @Override
-    public SelectedCustomBiome select(String dimensionKey, String customBiomeId, CustomBiomeDefinition current)
-            throws IOException {
+    public SelectedCustomBiome select(
+            String dimensionKey,
+            String customBiomeId,
+            CustomBiomeDefinition current,
+            String standInKey
+    ) throws IOException {
         if (isLoaded(current)) {
             return SelectedCustomBiome.current(current);
         }
         BiomeIdentity identity = new BiomeIdentity(dimensionKey, customBiomeId);
         List<GenerationRegistryContract.PhysicalResourceKey> loadedKeys = recordedKeys(loadedContract, identity);
         if (loadedKeys.size() != 1) {
-            blocking.add(identity.label());
-            return SelectedCustomBiome.current(current);
+            return standIn(identity, standInKey);
         }
         GenerationRegistryContract.PhysicalResourceKey loadedKey = loadedKeys.getFirst();
         CustomBiomeDefinition loaded = loadedDefinition(loadedKey, identity);
         if (!isLoaded(loaded)) {
-            blocking.add(identity.label());
-            return SelectedCustomBiome.current(current);
+            return standIn(identity, standInKey);
         }
         deferred.put(identity.logicalKey(), identity);
         return SelectedCustomBiome.loaded(
@@ -63,19 +65,29 @@ final class LoadedCustomBiomeRetention implements CustomBiomeSelection {
         );
     }
 
-    StudioRegistryCapture finish(GenerationRegistryContract contract) throws RegistryRestartRequiredException {
-        TreeSet<String> deferredLabels = new TreeSet<>();
+    private SelectedCustomBiome standIn(BiomeIdentity identity, String standInKey) throws IOException {
+        if (standInKey == null || standInKey.isBlank()) {
+            throw new IOException("Custom biome '" + identity.logicalKey() + "' is not loaded and has no vanilla derivative.");
+        }
+        standIns.add(identity.label());
+        return SelectedCustomBiome.standIn(platformBiomeKey(standInKey));
+    }
+
+    private static String platformBiomeKey(String key) {
+        String normalized = key.trim().toLowerCase(Locale.ROOT);
+        return normalized.indexOf(':') < 0 ? "minecraft:" + normalized : normalized;
+    }
+
+    StudioRegistryCapture finish(GenerationRegistryContract contract) throws IOException {
+        TreeSet<String> pending = new TreeSet<>(standIns);
         for (BiomeIdentity identity : deferred.values()) {
-            if (recordedKeys(contract, identity).size() == 1) {
-                deferredLabels.add(identity.label());
-            } else {
-                blocking.add(identity.label());
+            if (recordedKeys(contract, identity).size() != 1) {
+                throw new IOException("Custom biome '" + identity.logicalKey()
+                        + "' has more than one definition in this Studio update.");
             }
+            pending.add(identity.label());
         }
-        if (!blocking.isEmpty()) {
-            throw new RegistryRestartRequiredException(List.copyOf(blocking), List.copyOf(deferredLabels));
-        }
-        return new StudioRegistryCapture(contract, List.copyOf(deferredLabels));
+        return new StudioRegistryCapture(contract, List.copyOf(pending));
     }
 
     private List<GenerationRegistryContract.PhysicalResourceKey> recordedKeys(

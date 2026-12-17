@@ -635,8 +635,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
         return level == Level.WARNING ? ChatReport.Tone.WARNING : ChatReport.Tone.INFO;
     }
 
+    /** Settings can't be read without a bound platform, and logging must never fail, so unbound output stays plain. */
     private static boolean shadesConsole() {
-        return IrisSettings.get().getGeneral().isUseConsoleCustomColors();
+        return IrisPlatforms.isBound() && IrisSettings.get().getGeneral().isUseConsoleCustomColors();
     }
 
     private static void logShaded(Level level, String prefixedLine) {
@@ -1058,7 +1059,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
             return;
         }
         if (!Agent.install()) {
-            throw new IllegalStateException("Iris Java agent is unavailable; shutdown protection cannot be installed.");
+            throw new IllegalStateException("Iris Java agent is unavailable; shutdown protection cannot be installed. Add -javaagent:"
+                    + Agent.AGENT_JAR.getPath() + " before -jar in your startup command and restart the server.");
         }
         INMS.get().initializeLifecycle(plugin.getClass().getClassLoader());
         shutdownProtectionInitialized = true;

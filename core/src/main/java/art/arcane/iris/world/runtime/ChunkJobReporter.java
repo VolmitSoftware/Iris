@@ -95,6 +95,18 @@ public final class ChunkJobReporter {
         updateProgress();
     }
 
+    /** Starts the progress over for a job that has to redo its chunks with a freshly hotloaded pack. */
+    public void restartAfterHotload() {
+        applied.set(0);
+        failures.set(0);
+        skipped.set(0);
+        progress.set(0.0D);
+        sender.sendMessage(IrisLanguage.text(
+                RuntimeProgressMessages.CHUNK_RESTARTED_AFTER_HOTLOAD,
+                MessageArgument.trusted("title", title)
+        ));
+    }
+
     /** A chunk the job had nothing to do for. It leaves the total, so the summary only counts chunks the job worked on. */
     public void countSkipped() {
         skipped.incrementAndGet();

@@ -126,7 +126,9 @@ public class MantleFloatingObjectComponentGroundFilterTest {
     private void generate() {
         IrisData data = MockPackData.create();
         ResourceLoader<IrisObject> objects = mock(ResourceLoader.class);
-        when(objects.load(TREE)).thenReturn(tree());
+        IrisObject tree = tree();
+        when(objects.load(TREE)).thenReturn(tree);
+        when(data.loadObject(eq(TREE), any())).thenReturn(tree);
         when(data.getObjectLoader()).thenReturn(objects);
         when(data.getCompatReport()).thenReturn(mock(PackCompatReport.class));
 

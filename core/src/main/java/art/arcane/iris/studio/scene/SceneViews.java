@@ -19,9 +19,8 @@
 package art.arcane.iris.studio.scene;
 
 import art.arcane.iris.generation.cave.CaveProfileSceneView;
-import art.arcane.iris.generation.decoration.formation.FormationProfileSceneView;
-import art.arcane.iris.generation.decoration.tree.TreeProfileSceneView;
 import art.arcane.iris.generation.hydrology.config.FluidProfileSceneView;
+import art.arcane.iris.generation.procedural.ProceduralPartsSceneView;
 import art.arcane.iris.structure.jigsaw.scene.JigsawPieceSceneView;
 import art.arcane.iris.structure.jigsaw.scene.JigsawPoolSceneView;
 import art.arcane.iris.structure.jigsaw.scene.JigsawStructureSceneView;
@@ -39,9 +38,8 @@ public final class SceneViews {
             new JigsawPoolSceneView(),
             new JigsawPieceSceneView(),
             new CaveProfileSceneView(),
-            new TreeProfileSceneView(),
-            new FormationProfileSceneView(),
-            new FluidProfileSceneView()));
+            new FluidProfileSceneView(),
+            new ProceduralPartsSceneView()));
 
     private SceneViews() {
     }

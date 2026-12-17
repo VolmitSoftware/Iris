@@ -2,6 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.biome.IrisBiomeEntry;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
@@ -181,7 +182,7 @@ public class IrisComplexWetlandSurfaceTest {
     public void childBiomeUsesItsOwnGeneratorsForTheFloor() {
         IrisBiome wetParent = biome("swamp", link("rolling", -3, 2));
         IrisBiome dryChild = biome("swamp_meadow");
-        wetParent.getChildren().add("swamp_meadow");
+        wetParent.getChildren().add(IrisBiomeEntry.plain("swamp_meadow"));
         IrisBiome sea = sea("ocean");
         IrisRegion region = region();
         assertEquals(0, dryChild.getSurfaceFloorOffset());
@@ -190,7 +191,7 @@ public class IrisComplexWetlandSurfaceTest {
 
         IrisBiome dryParent = biome("plains", link("rolling", 0, 12));
         IrisBiome wetChild = biome("marsh", link("rolling", -4, 1));
-        dryParent.getChildren().add("marsh");
+        dryParent.getChildren().add(IrisBiomeEntry.plain("marsh"));
         assertSame(wetChild, resolve(FLUID - 4D, wetChild, region, dryParent, sea, shore("beach")));
     }
 

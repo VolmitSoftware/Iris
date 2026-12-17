@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.biome.IrisBiomeEntry;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
@@ -413,7 +414,7 @@ public class IrisComplexSurfaceBiomeTest {
     public void regionWithoutUsableLandBiomesFailsNamingIt() {
         IrisRegion listed = new IrisRegion();
         listed.setLoadKey("void");
-        listed.setLandBiomes(new KList<>("gone"));
+        listed.setLandBiomes(IrisBiomeEntry.plainList("gone"));
         IrisRegion unlisted = new IrisRegion();
         unlisted.setLoadKey("bare");
 

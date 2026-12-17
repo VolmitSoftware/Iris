@@ -252,7 +252,7 @@ public final class PackValidator {
             if (dimension.isCompatExcluded()) {
                 dimensionExcluded = true;
             } else {
-                regionKeys.addAll(dimension.getRegions());
+                regionKeys.addAll(dimension.getRegionKeys());
             }
             if (dimension.isRequireAllContent()) {
                 reachedByRequiringDimension.put(dimension.getLoadKey(), PackContentReach.referencedFrom(
@@ -293,7 +293,7 @@ public final class PackValidator {
             if (region == null || region.isCompatExcluded()) {
                 continue;
             }
-            List<IrisBiome> land = data.getBiomeLoader().loadAll(region.getLandBiomes());
+            List<IrisBiome> land = data.getBiomeLoader().loadAll(region.getLandBiomeKeys());
             if (!land.isEmpty() && land.stream().allMatch(IrisBiome::isCompatExcluded)) {
                 errors.add("Region '" + regionKey + "' has no landBiomes Minecraft " + versionOrUnknown(minecraftVersion)
                         + " can generate; every listed land biome is excluded.");

@@ -24,8 +24,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * How a noise picks one of several regions or biomes, measured against the noise values in view: rarity splits the
- * noise from 0 to 1 into one band per option, and each spot gets the option whose band its noise value falls in.
+ * How a noise picks one of several regions or biomes, measured against the noise values in view: the options' weights
+ * split the noise from 0 to 1 into one band per option, and each spot gets the option whose band its noise value falls in.
  */
 final class NoisePickSpread {
     static final int HISTOGRAM_BINS = 50;
@@ -105,16 +105,16 @@ final class NoisePickSpread {
         return bands.size() - 1;
     }
 
-    // Mirrors RarityStream: each option gets a share of the noise in proportion to one over its rarity.
+    // Mirrors RarityStream and WeightedStream: each option gets a share of the noise in proportion to its weight.
     private static List<Band> bands(List<Option> options) {
         double total = 0D;
         for (Option option : options) {
-            total += 1D / option.rarity();
+            total += option.weight();
         }
         List<Band> bands = new ArrayList<>();
         double from = 0D;
         for (Option option : options) {
-            double to = options.size() == 1 ? 1D : from + (1D / option.rarity()) / total;
+            double to = options.size() == 1 ? 1D : from + option.weight() / total;
             bands.add(new Band(option, from, to));
             from = to;
         }
@@ -123,8 +123,11 @@ final class NoisePickSpread {
 
     /**
      * A region or biome the noise can pick.
+     *
+     * @param weight its share of the noise relative to the other options: one over its rarity, or its weight in a
+     *               weighted list
      */
-    record Option(String key, String name, int color, int rarity) {
+    record Option(String key, String name, int color, double weight) {
     }
 
     /**

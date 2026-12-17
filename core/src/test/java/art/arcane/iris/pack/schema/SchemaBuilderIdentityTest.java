@@ -84,7 +84,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "ba16c5940653d06510139e18028937575484ecc86d8e36f485c505e06617429d";
+    private static final String EXPECTED_SCHEMA_DIGEST = "5e97279bd23811803cd45ada16b382189193dbb1ef29739460387a863af1db7f";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,

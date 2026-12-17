@@ -10,6 +10,7 @@ public final class ChunkWaterRaster {
     public static final ChunkWaterRaster PROVISIONAL = new ChunkWaterRaster(true);
     public static final ChunkWaterRaster EMPTY = new ChunkWaterRaster(false);
     static final int COLUMNS = 256;
+    static final double SHAPED_OFFSET_SCALE = 127D;
     private static final WaterRole[] ROLES = WaterRole.values();
 
     private final boolean provisional;
@@ -24,6 +25,7 @@ public final class ChunkWaterRaster {
     private final String[] fluids;
     private final boolean caveMask;
     private final byte[] shoreDistance;
+    private final byte[] shapedOffset;
 
     private ChunkWaterRaster(boolean provisional) {
         this.provisional = provisional;
@@ -38,12 +40,14 @@ public final class ChunkWaterRaster {
         this.fluids = null;
         this.caveMask = false;
         this.shoreDistance = null;
+        this.shapedOffset = null;
     }
 
     ChunkWaterRaster(int[] terrain, int[] head, byte[] role, Palette<HydrologyTier> tiers, LongPalette features, Palette<String> fluids,
-                     boolean caveMask, byte[] shoreDistance) {
+                     boolean caveMask, byte[] shoreDistance, byte[] shapedOffset) {
         if (terrain.length != COLUMNS || head.length != COLUMNS || role.length != COLUMNS || tiers.indices.length != COLUMNS
-                || features.indices.length != COLUMNS || fluids.indices.length != COLUMNS || shoreDistance.length != COLUMNS) {
+                || features.indices.length != COLUMNS || fluids.indices.length != COLUMNS || shoreDistance.length != COLUMNS
+                || shapedOffset.length != COLUMNS) {
             throw new IllegalArgumentException("A chunk water raster needs " + COLUMNS + " entries per array");
         }
         this.provisional = false;
@@ -58,6 +62,7 @@ public final class ChunkWaterRaster {
         this.fluids = fluids.values();
         this.caveMask = caveMask;
         this.shoreDistance = shoreDistance;
+        this.shapedOffset = shapedOffset;
     }
 
     public int terrainHeight(int lx, int lz) {
@@ -66,6 +71,15 @@ public final class ChunkWaterRaster {
             throw new IllegalStateException((provisional ? "A provisional" : "An empty") + " water raster has no terrain heights; use the natural height");
         }
         return terrain[index];
+    }
+
+    /** The terrain height before it was rounded to a block, for shading maps; generation uses {@link #terrainHeight}. */
+    public double shapedHeight(int lx, int lz) {
+        int index = index(lx, lz);
+        if (terrain == null) {
+            throw new IllegalStateException((provisional ? "A provisional" : "An empty") + " water raster has no terrain heights; use the natural height");
+        }
+        return terrain[index] + shapedOffset[index] / SHAPED_OFFSET_SCALE;
     }
 
     public int waterHead(int lx, int lz) {
@@ -104,9 +118,9 @@ public final class ChunkWaterRaster {
     }
 
     public long retainedBytes() {
-        return HeapBytes.object(HeapBytes.references(10L) + 2L) + HeapBytes.of(terrain) + HeapBytes.of(head) + HeapBytes.of(role)
+        return HeapBytes.object(HeapBytes.references(11L) + 2L) + HeapBytes.of(terrain) + HeapBytes.of(head) + HeapBytes.of(role)
                 + HeapBytes.of(tier) + HeapBytes.of(tiers) + HeapBytes.of(feature) + HeapBytes.of(features) + HeapBytes.of(fluid)
-                + HeapBytes.of(fluids) + HeapBytes.of(shoreDistance);
+                + HeapBytes.of(fluids) + HeapBytes.of(shoreDistance) + HeapBytes.of(shapedOffset);
     }
 
     public boolean provisional() {

@@ -1,15 +1,19 @@
 package art.arcane.iris.structure.graph;
 
+import art.arcane.iris.structure.placement.ConnectorSpot;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
+/** @param failedAt the connector the assembly could not attach anything to, when that is why it failed, or null */
 public record StructureAssemblyResult(
         StructureAssemblyStatus status,
         List<PlacedStructurePiece> pieces,
         String selectedTheme,
-        String detail
+        String detail,
+        ConnectorSpot failedAt
 ) {
     public StructureAssemblyResult {
         status = Objects.requireNonNull(status, "Structure assembly status");
@@ -35,7 +39,8 @@ public record StructureAssemblyResult(
                 StructureAssemblyStatus.COMPLETE,
                 pieces,
                 selectedTheme,
-                "");
+                "",
+                null);
     }
 
     public static StructureAssemblyResult intentionalEmpty(
@@ -46,7 +51,8 @@ public record StructureAssemblyResult(
                 StructureAssemblyStatus.INTENTIONAL_EMPTY,
                 List.of(),
                 selectedTheme,
-                detail);
+                detail,
+                null);
     }
 
     public static StructureAssemblyResult failed(
@@ -55,10 +61,24 @@ public record StructureAssemblyResult(
             String selectedTheme,
             String detail
     ) {
+        return failed(status, pieces, selectedTheme, detail, null);
+    }
+
+    public static StructureAssemblyResult failed(
+            StructureAssemblyStatus status,
+            List<PlacedStructurePiece> pieces,
+            String selectedTheme,
+            String detail,
+            ConnectorSpot failedAt
+    ) {
         if (Objects.requireNonNull(status, "Structure assembly failure status").isComplete()) {
             throw new IllegalArgumentException("A failed structure assembly requires a failure status");
         }
-        return new StructureAssemblyResult(status, pieces, selectedTheme, detail);
+        return new StructureAssemblyResult(status, pieces, selectedTheme, detail, failedAt);
+    }
+
+    public Optional<ConnectorSpot> failure() {
+        return Optional.ofNullable(failedAt);
     }
 
     public boolean hasOutput() {

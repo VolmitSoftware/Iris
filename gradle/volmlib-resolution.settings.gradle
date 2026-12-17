@@ -141,6 +141,7 @@ if (irisLocalVolmLibDirectory != null) {
             substitute(module('com.github.VolmitSoftware.VolmLib:shared')).using(project(':shared'))
             substitute(module('com.github.VolmitSoftware.VolmLib:packaging')).using(project(':packaging'))
             substitute(module('com.github.VolmitSoftware.VolmLib:volmlib-shared')).using(project(':shared'))
+            substitute(module('com.github.VolmitSoftware.VolmLib:volmlib-editor-link')).using(project(':editor-link'))
             substitute(module('com.github.VolmitSoftware.VolmLib:native-api')).using(project(':native-api'))
             substitute(module('com.github.VolmitSoftware.VolmLib:native-common')).using(project(':native-common'))
             substitute(module('com.github.VolmitSoftware.VolmLib:native-terrain-api')).using(project(':native-terrain-api'))

@@ -1,0 +1,9 @@
+{
+  "type": "request",
+  "id": 3,
+  "method": "GET",
+  "path": "/v1/events",
+  "headers": {
+    "Authorization": "Bearer iris_x"
+  }
+}

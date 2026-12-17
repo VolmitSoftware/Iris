@@ -375,6 +375,13 @@ public class IrisSettings {
         public boolean disableTimeAndWeather = true;
         public boolean entitySpawning = true;
         public boolean autoStartDefaultStudio = false;
+        public String studioApp = "";
+        public String electron = "";
+        public boolean remoteEnabled = false;
+        public String remoteRelayUrl = "";
+        public String remoteListenAddress = "127.0.0.1";
+        public int remotePort = 25591;
+        public String remoteAdvertisedUrl = "";
     }
 
     @Data

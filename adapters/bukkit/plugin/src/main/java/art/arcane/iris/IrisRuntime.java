@@ -1001,7 +1001,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
             return;
         }
         if (!Agent.install()) {
-            throw new IllegalStateException("Iris Java agent is unavailable; shutdown protection cannot be installed.");
+            throw new IllegalStateException("Iris Java agent is unavailable; shutdown protection cannot be installed. Add -javaagent:"
+                    + Agent.AGENT_JAR.getPath() + " before -jar in your startup command and restart the server.");
         }
         INMS.get().initializeLifecycle(plugin.getClass().getClassLoader());
         shutdownProtectionInitialized = true;

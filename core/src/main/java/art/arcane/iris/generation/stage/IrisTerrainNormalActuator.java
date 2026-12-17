@@ -109,6 +109,11 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
         };
     }
 
+    // The bank role covers the bank's whole reach; its palette dresses only ground the bank reshaped, the rest keeps the biome's layers.
+    private static boolean bankLeftNatural(IrisComplex complex, WaterRole role, int surfaceHeight, int x, int z) {
+        return role == WaterRole.BANK && surfaceHeight == complex.naturalTrueHeight(x, z);
+    }
+
     private static int roleDepth(WaterRole role, IrisHydrologyMaterials materials) {
         return switch (role) {
             case SHORE, POND_SHORE, DAM -> materials.getShoreDepth();
@@ -236,7 +241,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
             int layerSurfaceY = he;
             int layerCeilingY = 0;
             boolean keepGravityAway = materials != null && !materials.isAllowGravityBlocks();
-            IrisMaterialPalette rolePalette = rolePalette(role, materials);
+            IrisMaterialPalette rolePalette = bankLeftNatural(complex, role, he, realX, realZ) ? null : rolePalette(role, materials);
             int paintDepth = rolePalette == null ? 0 : roleDepth(role, materials);
             NativeBlockState fluid = wet
                     ? complex.resolveWaterFluid(realX, realZ)

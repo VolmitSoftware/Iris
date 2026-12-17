@@ -9,6 +9,7 @@ public final class DirectorCommandMessages {
     public static final TextKey DEBUG_DESCRIPTION = TextKey.of("iris.director.commanddebug.description", "Iris diagnostic tools");
     public static final TextKey DEBUG_DUMP_DESCRIPTION = TextKey.of("iris.director.commandiris.director.debugdump", "Create and optionally upload a diagnostic report");
     public static final TextKey DEBUG_DUMP_UPLOAD = TextKey.of("iris.director.commandiris.param.debugdump_upload", "Upload the report to mclo.gs");
+    public static final TextKey DEBUG_INFO_DESCRIPTION = TextKey.of("iris.director.commanddebug.director.info", "Print build and system facts");
     public static final TextKey COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_MANAGE_EXTERNAL_DATAPACK_IMPORTS_MODRINTH = TextKey.of(
             "iris.director.commanddatapack.director.download_manage_external_datapack_imports_modrinth",
             "Download & manage external datapack imports"
@@ -181,14 +182,6 @@ public final class DirectorCommandMessages {
             "iris.director.commanddeveloper.param.version_upgrade",
             "The version to upgrade to"
     );
-    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_TEST_3 = TextKey.of(
-            "iris.director.commanddeveloper.director.test_3",
-            "test"
-    );
-    public static final TextKey COMMAND_DEVELOPER_PARAM_WORLD_FOLDER_SCAN_MCA_REGION_FILES = TextKey.of(
-            "iris.director.commanddeveloper.param.world_folder_scan_mca_region_files",
-            "The world folder to scan for .mca region files"
-    );
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_DELETE_NEARBY_CHUNK_BLOCKS_REGEN_TESTING = TextKey.of(
             "iris.director.commanddeveloper.director.delete_nearby_chunk_blocks_regen_testing",
             "Delete nearby chunk blocks for regen testing"
@@ -212,6 +205,14 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_GENERATE_CHUNKS_INTO_BUFFERS_NO_WORLD_WRITES_HASH_BLOCKS_BIOMES_CAPTURES_GOLDEN = TextKey.of(
             "iris.director.commanddeveloper.director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden",
             "Generate chunks into buffers (no world writes) and hash blocks+biomes; captures a golden file or verifies against an existing one. Deletes the world's entire mantle - use on disposable test worlds."
+    );
+    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_STOP_REGEN_RUNNING_WORLD = TextKey.of(
+            "iris.director.commanddeveloper.director.stop_regen_running_world",
+            "Stop the regen running in a world"
+    );
+    public static final TextKey COMMAND_DEVELOPER_PARAM_WORLD_REGEN_STOP = TextKey.of(
+            "iris.director.commanddeveloper.param.world_regen_stop",
+            "The world whose regen to stop"
     );
     public static final TextKey COMMAND_DEVELOPER_PARAM_WORLD_SCAN = TextKey.of(
             "iris.director.commanddeveloper.param.world_scan",
@@ -942,6 +943,7 @@ public final class DirectorCommandMessages {
         DEBUG_DESCRIPTION,
         DEBUG_DUMP_DESCRIPTION,
         DEBUG_DUMP_UPLOAD,
+        DEBUG_INFO_DESCRIPTION,
             COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_MANAGE_EXTERNAL_DATAPACK_IMPORTS_MODRINTH,
             COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_UPDATE_EVERY_DATAPACK_LISTED_PACK_DIMENSION_S_DATAPACKIMPORTS_INSTALL_IT_INTO,
             COMMAND_DATAPACK_PARAM_RESTART_SERVER_WHEN_NEW_DATAPACKS_ARE_INSTALLED_REQUIRED_NEW_STRUCTURES_REGISTER_GENERATE,
@@ -985,13 +987,13 @@ public final class DirectorCommandMessages {
             COMMAND_DEVELOPER_PARAM_OPEN_GUI_WHILE_BENCHMARKING,
             COMMAND_DEVELOPER_DIRECTOR_UPGRADE_ANOTHER_MINECRAFT_VERSION,
             COMMAND_DEVELOPER_PARAM_VERSION_UPGRADE,
-            COMMAND_DEVELOPER_DIRECTOR_TEST_3,
-            COMMAND_DEVELOPER_PARAM_WORLD_FOLDER_SCAN_MCA_REGION_FILES,
             COMMAND_DEVELOPER_DIRECTOR_DELETE_NEARBY_CHUNK_BLOCKS_REGEN_TESTING,
             COMMAND_DEVELOPER_PARAM_RADIUS_CHUNKS_AROUND_YOUR_CURRENT_CHUNK,
             COMMAND_DEVELOPER_DIRECTOR_TEST_4,
             COMMAND_DEVELOPER_DIRECTOR_DELETE_REGENERATE_NEARBY_CHUNKS_PLACE_USING_IRIS_GENERATION,
             COMMAND_DEVELOPER_PARAM_RADIUS_NEARBY_CHUNKS,
+            COMMAND_DEVELOPER_DIRECTOR_STOP_REGEN_RUNNING_WORLD,
+            COMMAND_DEVELOPER_PARAM_WORLD_REGEN_STOP,
             COMMAND_DEVELOPER_DIRECTOR_GENERATE_CHUNKS_INTO_BUFFERS_NO_WORLD_WRITES_HASH_BLOCKS_BIOMES_CAPTURES_GOLDEN,
             COMMAND_DEVELOPER_PARAM_WORLD_SCAN,
             COMMAND_DEVELOPER_PARAM_RADIUS_CHUNKS_AROUND_CENTER_2,

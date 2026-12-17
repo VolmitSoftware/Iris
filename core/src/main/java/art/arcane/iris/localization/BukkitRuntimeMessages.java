@@ -125,9 +125,13 @@ public final class BukkitRuntimeMessages {
             "iris.bukkit.runtime.commandpack.path.file",
             "file"
     );
+    public static final TextKey COMMAND_PACK_VALIDATION_STATUS = TextKey.of(
+            "iris.bukkit.runtime.commandpack.validation_status",
+            "Pack validation status"
+    );
     public static final TextKey COMMAND_PACK_NO_VALIDATION_RESULT_RUN_IRIS_PACK_VALIDATE = TextKey.of(
             "iris.bukkit.runtime.commandpack.no_validation_result_run_iris_pack_validate",
-            C.YELLOW + "No validation result for '" + "{pack}" + "'. Run /iris pack validate " + "{pack2}" + "."
+            C.YELLOW + "No validation result for '" + "{pack}" + "'. Run /iris pack validate pack=" + "{pack2}" + "."
     );
     public static final TextKey COMMAND_PACK_PACK_IS_LOADABLE_WARNINGS = TextKey.of(
             "iris.bukkit.runtime.commandpack.pack_is_loadable_warnings",
@@ -135,7 +139,7 @@ public final class BukkitRuntimeMessages {
     );
     public static final TextKey COMMAND_PACK_PACK_IS_BROKEN = TextKey.of(
             "iris.bukkit.runtime.commandpack.pack_is_broken",
-            C.RED + "Pack '" + "{packName}" + "' is BROKEN:"
+            C.RED + "Pack '" + "{packName}" + "' is broken"
     );
     public static final TextKey COMMAND_PACK_MESSAGE = TextKey.of(
             "iris.bukkit.runtime.commandpack.message",
@@ -442,7 +446,11 @@ public final class BukkitRuntimeMessages {
     );
     public static final TextKey STUDIO_S_V_C_CANNOT_OPEN_STUDIO_PACK_HAS_BLOCKING_ERRORS = TextKey.of(
             "iris.bukkit.runtime.studiosvc.cannot_open_studio_pack_has_blocking_errors",
-            "Cannot open studio '" + "{dimm}" + "' - pack has blocking errors:"
+            "Can't open Studio for " + "{dimm}" + ": the pack has blocking errors"
+    );
+    public static final TextKey STUDIO_S_V_C_WAITING_FOR_BLOCK_PLUGINS = TextKey.of(
+            "iris.bukkit.runtime.studiosvc.waiting_for_block_plugins",
+            "Waiting for block plugins to finish loading before opening Studio for " + "{dimm}"
     );
     public static final TextKey STUDIO_S_V_C_MESSAGE = TextKey.of(
             "iris.bukkit.runtime.studiosvc.message",
@@ -450,7 +458,7 @@ public final class BukkitRuntimeMessages {
     );
     public static final TextKey STUDIO_S_V_C_FIX_PACK_RUN_IRIS_PACK_VALIDATE_REVALIDATE = TextKey.of(
             "iris.bukkit.runtime.studiosvc.fix_pack_run_iris_pack_validate_revalidate",
-            "Fix the pack and run /iris pack validate " + "{dimm}" + " to revalidate."
+            "Fix the pack, then run /iris pack validate pack=" + "{dimm}"
     );
     public static final TextKey STUDIO_S_V_C_FAILED_CLOSE_EXISTING_STUDIO_PROJECT = TextKey.of(
             "iris.bukkit.runtime.studiosvc.failed_close_existing_studio_project",
@@ -611,6 +619,7 @@ public final class BukkitRuntimeMessages {
             COMMAND_PACK_PATH_CONFLICT,
             COMMAND_PACK_PATH_RESTORED,
             COMMAND_PACK_PATH_FILE,
+            COMMAND_PACK_VALIDATION_STATUS,
             COMMAND_PACK_NO_VALIDATION_RESULT_RUN_IRIS_PACK_VALIDATE,
             COMMAND_PACK_PACK_IS_LOADABLE_WARNINGS,
             COMMAND_PACK_PACK_IS_BROKEN,
@@ -688,6 +697,7 @@ public final class BukkitRuntimeMessages {
             STUDIO_S_V_C_LOOKING_PACKAGE,
             STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD,
             STUDIO_S_V_C_CANNOT_OPEN_STUDIO_PACK_HAS_BLOCKING_ERRORS,
+            STUDIO_S_V_C_WAITING_FOR_BLOCK_PLUGINS,
             STUDIO_S_V_C_MESSAGE,
             STUDIO_S_V_C_FIX_PACK_RUN_IRIS_PACK_VALIDATE_REVALIDATE,
             STUDIO_S_V_C_FAILED_CLOSE_EXISTING_STUDIO_PROJECT,

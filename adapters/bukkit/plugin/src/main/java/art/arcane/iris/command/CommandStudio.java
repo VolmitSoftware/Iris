@@ -451,9 +451,11 @@ public class CommandStudio implements DirectorExecutor {
     }
 
     private void sendStudioLink(StudioLaunch launch, String link) {
-        sender().sendMessage(C.RED + IrisLanguage.text(launch.failureMessage()));
+        sender().sendMessage((launch.failed() ? C.RED : C.GRAY) + IrisLanguage.text(launch.message()));
         sender().sendCopyButton(IrisLanguage.text(RuntimeUiMessages.STUDIO_LINK_COPY_BUTTON),
                 IrisLanguage.text(RuntimeUiMessages.STUDIO_LINK_COPY_HOVER), link);
+        sender().sendOpenLinkButton(IrisLanguage.text(RuntimeUiMessages.STUDIO_APP_GET_BUTTON),
+                IrisLanguage.text(RuntimeUiMessages.STUDIO_APP_GET_HOVER), StudioWindow.DOWNLOAD_PAGE);
     }
 
     @Director(description = "Pair a studio app on another machine with this server", descriptionKey = "iris.director.commandstudio.director.pair_studio_app")

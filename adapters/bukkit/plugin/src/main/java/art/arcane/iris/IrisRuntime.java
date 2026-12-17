@@ -21,7 +21,6 @@ package art.arcane.iris;
 import art.arcane.iris.api.terrain.IrisTerrainService;
 import art.arcane.iris.command.CommandSVC;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.studio.app.StudioAppInstaller;
 import art.arcane.iris.configuration.SettingsHotloadWatch;
 import art.arcane.iris.diagnostics.LogFilterSVC;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
@@ -983,7 +982,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
         BukkitGuiHost.install();
         BukkitStudioPackSwitch.install();
         plugin.registerListener(new BukkitStudioWorlds());
-        StudioAppInstaller.installInBackground();
         // super.onEnable() already registers this instance as a listener.
         plugin.enablePlugin();
         if (IrisStartupValidation.isRestartRequired()) {
@@ -1003,7 +1001,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
             return;
         }
         if (!Agent.install()) {
-            throw new IllegalStateException("Iris Java agent is unavailable; shutdown protection cannot be installed.");
+            throw new IllegalStateException("Iris Java agent is unavailable; shutdown protection cannot be installed. Add -javaagent:"
+                    + Agent.AGENT_JAR.getPath() + " before -jar in your startup command and restart the server.");
         }
         INMS.get().initializeLifecycle(plugin.getClass().getClassLoader());
         shutdownProtectionInitialized = true;

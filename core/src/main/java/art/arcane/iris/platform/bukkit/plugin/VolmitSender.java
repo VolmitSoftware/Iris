@@ -340,6 +340,17 @@ public class VolmitSender implements CommandSender {
                 .hoverEvent(HoverEvent.showText(Component.text(hover))));
     }
 
+    /** An aqua line that opens {@code url} in a player's browser when clicked; a console gets nothing. */
+    public void sendOpenLinkButton(String label, String hover, String url) {
+        if (!isPlayer()) {
+            return;
+        }
+        sendComponent(Component.text(label)
+                .color(NamedTextColor.AQUA)
+                .clickEvent(ClickEvent.openUrl(url))
+                .hoverEvent(HoverEvent.showText(Component.text(hover))));
+    }
+
     private void deliver(ComponentText message) {
         ComponentMessenger.send(s, message);
     }

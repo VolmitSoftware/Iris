@@ -12,6 +12,8 @@ export interface TabHandle {
   focused: boolean
   /** Opens an entry from the view's list: in the pane's preview tab, or in a tab of its own when {@code keep}. */
   choose(entry: string, keep?: boolean): void
+  /** Opens an entry of another view in a tab of its own, such as the piece a placed piece was made from. */
+  open(viewId: string, entry: string): void
   /** Keeps this tab once it is used, so the next click in the list opens another. */
   keep(): void
   /** Records the entry the view showed for a tab opened without one, and what the tab is called. */
@@ -25,6 +27,7 @@ const DETACHED: TabHandle = {
   visible: true,
   focused: true,
   choose: () => undefined,
+  open: () => undefined,
   keep: () => undefined,
   settle: () => undefined
 }

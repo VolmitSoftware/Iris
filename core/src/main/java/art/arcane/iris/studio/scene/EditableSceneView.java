@@ -24,6 +24,7 @@ import com.google.gson.JsonObject;
 import java.io.File;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 import java.util.Optional;
 
 /**
@@ -51,14 +52,23 @@ public interface EditableSceneView extends SceneView {
 
     /**
      * How the studio creates and removes entries: each is a JSON file in {@code folder} below the pack, a new one
-     * starts as {@code starter}, and other files of the pack name an entry {@code key} as {@code referencePrefix + key},
-     * which is how the studio finds what still uses an entry before it is removed.
+     * starts as {@code starterOf} gives it for its key, and other files of the pack name an entry {@code key} as
+     * {@code referencePrefix + key}, which is how the studio finds what still uses an entry before it is removed.
      */
-    record Creation(String folder, String starter, String referencePrefix) {
+    record Creation(String folder, UnaryOperator<String> starterOf, String referencePrefix) {
         public Creation {
             Objects.requireNonNull(folder, "folder");
-            Objects.requireNonNull(starter, "starter");
+            Objects.requireNonNull(starterOf, "starterOf");
             Objects.requireNonNull(referencePrefix, "referencePrefix");
+        }
+
+        /** Every new entry starts as the same {@code starter}. */
+        public Creation(String folder, String starter, String referencePrefix) {
+            this(folder, key -> Objects.requireNonNull(starter, "starter"), referencePrefix);
+        }
+
+        public String starter(String key) {
+            return starterOf.apply(key);
         }
     }
 }

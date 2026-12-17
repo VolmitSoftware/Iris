@@ -51,9 +51,12 @@ interface Variant {
   y: number
 }
 
+/** A texture a model names: a sprite or a #reference, or, in newer clients, an object naming its sprite. */
+type TextureJson = string | { sprite: string; force_translucent?: boolean }
+
 interface ModelFile {
   parent?: string
-  textures?: Record<string, string>
+  textures?: Record<string, TextureJson>
   elements?: ElementJson[]
 }
 
@@ -137,7 +140,9 @@ export class BlockModels {
     const chain = await this.parentChain(variant.model)
     const textures: Record<string, string> = {}
     for (const file of [...chain].reverse()) {
-      Object.assign(textures, file.textures ?? {})
+      for (const [name, texture] of Object.entries(file.textures ?? {})) {
+        textures[name] = spriteOf(texture)
+      }
     }
     const elements = chain.find((file) => file.elements !== undefined)?.elements ?? []
     const quads = elements.flatMap((element) => elementQuads(element, textures))
@@ -250,6 +255,10 @@ function elementQuads(element: ElementJson, textures: Record<string, string>): Q
     })
   }
   return quads
+}
+
+function spriteOf(texture: TextureJson): string {
+  return typeof texture === 'string' ? texture : texture.sprite
 }
 
 /** Follows {@code #name} references through the model's textures to a texture id. */

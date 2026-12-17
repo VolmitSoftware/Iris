@@ -23,26 +23,33 @@ import art.arcane.volmlib.util.localization.TextKey;
 
 /** How a request to show the studio window ended; every outcome but {@link #OPENED} leaves the bridge link as the only way in. */
 public enum StudioLaunch {
-    OPENED(null),
-    SERVER_GUIS_OFF(RuntimeUiMessages.STUDIO_APP_SERVER_GUIS_OFF),
-    DOWNLOAD_OFF(RuntimeUiMessages.STUDIO_APP_DOWNLOAD_OFF),
-    NO_DISPLAY(RuntimeUiMessages.STUDIO_APP_NO_DISPLAY),
-    DOWNLOADING(RuntimeUiMessages.STUDIO_APP_DOWNLOADING),
-    UNAVAILABLE(RuntimeUiMessages.STUDIO_APP_UNAVAILABLE),
-    NOT_BUILT(RuntimeUiMessages.STUDIO_APP_NOT_BUILT),
-    FAILED_TO_START(RuntimeUiMessages.STUDIO_APP_FAILED_TO_START);
+    OPENED(null, false),
+    /** No studio checkout is set, so the player connects the installed app. */
+    LINK_ONLY(RuntimeUiMessages.STUDIO_LINK_READY, false),
+    SERVER_GUIS_OFF(RuntimeUiMessages.STUDIO_APP_SERVER_GUIS_OFF, true),
+    NO_DISPLAY(RuntimeUiMessages.STUDIO_APP_NO_DISPLAY, true),
+    NOT_BUILT(RuntimeUiMessages.STUDIO_APP_NOT_BUILT, true),
+    ELECTRON_MISSING(RuntimeUiMessages.STUDIO_APP_ELECTRON_MISSING, true),
+    FAILED_TO_START(RuntimeUiMessages.STUDIO_APP_FAILED_TO_START, true);
 
-    private final TextKey failureMessage;
+    private final TextKey message;
+    private final boolean failed;
 
-    StudioLaunch(TextKey failureMessage) {
-        this.failureMessage = failureMessage;
+    StudioLaunch(TextKey message, boolean failed) {
+        this.message = message;
+        this.failed = failed;
     }
 
     public boolean opened() {
         return this == OPENED;
     }
 
-    public TextKey failureMessage() {
-        return failureMessage;
+    /** Whether the server meant to open a window and could not, as opposed to leaving it to the installed app. */
+    public boolean failed() {
+        return failed;
+    }
+
+    public TextKey message() {
+        return message;
     }
 }

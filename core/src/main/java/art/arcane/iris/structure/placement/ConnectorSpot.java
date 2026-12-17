@@ -1,6 +1,6 @@
 /*
- * Iris is a World Generator for Minecraft Servers
- * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ * Iris is a World Generator for Minecraft Bukkit Servers
+ * Copyright (c) 2022 Arcane Arts (Volmit Software)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,14 +16,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package art.arcane.iris.studio.app;
+package art.arcane.iris.structure.placement;
 
-/** Where the downloaded studio app stands on this server. */
-public enum StudioAppState {
-    NOT_STARTED,
-    DOWNLOAD_OFF,
-    NO_DISPLAY,
-    DOWNLOADING,
-    READY,
-    UNAVAILABLE
+import art.arcane.iris.pack.value.IrisDirection;
+
+/** A connector where an assembly put it: the block it sits in and the way it faces. */
+public record ConnectorSpot(int x, int y, int z, IrisDirection facing) {
+    /** Where a connector attached to this one sits: in the block in front of it, facing back. */
+    public ConnectorSpot mate() {
+        return new ConnectorSpot(x + facing.x(), y + facing.y(), z + facing.z(), facing.reverse());
+    }
 }

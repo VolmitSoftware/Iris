@@ -18,40 +18,22 @@
 
 package art.arcane.iris.generation.biome;
 
-import art.arcane.iris.generation.cave.IrisCaveProfileSampler;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.SeedTable;
 
-import java.util.Optional;
-
 /**
- * What one engine derives from an {@link IrisFloatingChildBiomes} entry: its edge taper profile per base seed and the
- * cave profile sampler of the biome it carves with.
+ * What one engine derives from an {@link IrisFloatingChildBiomes} entry: its edge taper profile per base seed.
  */
 public final class FloatingChildRuntime {
     private static final int EDGE_PROFILE_SEED_CAPACITY = 8;
 
-    private final IrisFloatingChildBiomes entry;
-    private final PackRuntime runtime;
     private final SeedTable<FloatingIslandEdgeProfile> edgeProfiles;
-    private volatile Optional<IrisCaveProfileSampler> carvingProfileSampler;
 
     public FloatingChildRuntime(IrisFloatingChildBiomes entry, PackRuntime runtime) {
-        this.entry = entry;
-        this.runtime = runtime;
         this.edgeProfiles = new SeedTable<>(EDGE_PROFILE_SEED_CAPACITY, seed -> entry.createEdgeTaperProfile(seed, runtime));
     }
 
     public FloatingIslandEdgeProfile edgeTaperProfile(long baseSeed) {
         return edgeProfiles.get(baseSeed);
-    }
-
-    public IrisCaveProfileSampler carvingProfileSampler() {
-        Optional<IrisCaveProfileSampler> resolved = carvingProfileSampler;
-        if (resolved == null) {
-            resolved = Optional.ofNullable(entry.createCarvingProfileSampler(runtime));
-            carvingProfileSampler = resolved;
-        }
-        return resolved.orElse(null);
     }
 }

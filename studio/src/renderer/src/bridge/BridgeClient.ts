@@ -1,6 +1,6 @@
 import type { BridgeConnection, LocalBridge } from '../../../shared/bridge'
 import { transportFor, type BridgeTransport } from './bridgeTransport'
-import { decodeScene, type BlockScene } from '../scene/sceneDecoding'
+import { decodeCaveScene, decodeScene, type BlockScene, type CaveScene } from '../scene/sceneDecoding'
 import { decodePattern } from './patternDecoding'
 import { decodeSavedTile } from './savedTileDecoding'
 import { decodeTile } from './tileDecoding'
@@ -256,14 +256,13 @@ export class BridgeClient {
   }
 
   /**
-   * The caves of the world's generated chunks over a square {@code size} blocks across around a spot: every air block
-   * under the terrain, drawn as blocks coloured by height. Every chunk of the square is generated, which takes seconds.
+   * The caves under one tile of the 3D world as the engine carves them, without generating a chunk: the outside of the
+   * carved space in cells 2^level blocks wide, coloured by height.
    */
-  async caves(centerX: number, centerZ: number, size: number, signal: AbortSignal): Promise<BlockScene> {
-    const query = new URLSearchParams({ x: String(Math.round(centerX)), z: String(Math.round(centerZ)), size: String(size) })
-    this.cancelOnAbort(query, signal)
-    const response = await this.fetch(`caves?${query}`, { signal })
-    return decodeScene(await response.arrayBuffer())
+  async caveTile(tileX: number, tileZ: number, level: number, signal: AbortSignal): Promise<CaveScene> {
+    const query = new URLSearchParams({ x: String(tileX), z: String(tileZ), level: String(level) })
+    const response = await this.fetch(`cave-tile?${query}`, { signal })
+    return decodeCaveScene(await response.arrayBuffer())
   }
 
   /** The pattern views the pack's modules show, such as its palettes. */

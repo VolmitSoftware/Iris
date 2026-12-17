@@ -579,8 +579,6 @@ public class FloatingIslandBoundarySamplerTest {
         when(entry.getMaxAbsoluteY()).thenReturn(null);
         when(entry.getWallWarpCng(anyLong(), same(runtime))).thenReturn(null);
         when(entry.getWallWarpAmplitude()).thenReturn(0.0D);
-        when(entry.getCarvingProfileSampler(runtime)).thenReturn(null);
-        when(entry.hasCarvingReference()).thenReturn(false);
         when(entry.getCarveCng(anyLong(), same(runtime))).thenReturn(constant);
         when(entry.getCarveThreshold()).thenReturn(0.5D);
         when(engine.getWorld()).thenReturn(world);
@@ -660,8 +658,6 @@ public class FloatingIslandBoundarySamplerTest {
             when(entry.getMaxAbsoluteY()).thenReturn(null);
             when(entry.getWallWarpCng(anyLong(), same(runtime))).thenReturn(null);
             when(entry.getWallWarpAmplitude()).thenReturn(0.0D);
-            when(entry.getCarvingProfileSampler(runtime)).thenReturn(null);
-            when(entry.hasCarvingReference()).thenReturn(false);
             when(entry.getCarveCng(anyLong(), same(runtime))).thenReturn(null);
             when(entry.getCarveThreshold()).thenReturn(1.0D);
         }

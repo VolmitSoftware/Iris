@@ -48,7 +48,6 @@ const VIEW_ICONS: Record<string, LucideIcon> = {
   jigsawStructures: Castle,
   jigsawPools: Layers,
   jigsawPieces: Puzzle,
-  caveProfiles: Waypoints,
   treeProfiles: Network,
   formationProfiles: Triangle,
   fluidProfiles: Blend,

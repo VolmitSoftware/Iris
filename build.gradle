@@ -4,6 +4,7 @@ import io.papermc.paperweight.userdev.PaperweightUser
 import io.papermc.paperweight.userdev.PaperweightUserDependenciesExtension
 import io.papermc.paperweight.userdev.PaperweightUserExtension
 import org.gradle.api.artifacts.component.ComponentIdentifier
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.jvm.toolchain.JavaLauncher
@@ -194,6 +195,21 @@ dependencies {
     add('included', project(path: ':core', configuration: 'shadow'))
     add('included', project(path: ':adapters:bukkit:plugin', configuration: 'runtimeElements'))
     add('jarJar', project(':core:agent'))
+}
+
+// Gradle 9 forbids resolving another project's configuration from a root task. Snapshot each
+// classpath inside its owning project, then hand the root task plain files.
+def shrinkClasspath = files()
+([':core', ':adapters:bukkit:plugin'] + nmsBindings.collect { ":adapters:bukkit:nms:${it}" }).each { path ->
+    project(path).afterEvaluate { Project p ->
+        shrinkClasspath.from(p.configurations.compileClasspath.incoming.artifactView {
+            componentFilter { c ->
+                !(c instanceof ModuleComponentIdentifier && c.group == 'com.github.VolmitSoftware.VolmLib'
+                        && c.module in nativeRuntimeModules)
+            }
+        }.files.files)
+        shrinkClasspath.builtBy(p.tasks.named('compileJava'))
+    }
 }
 
 tasks.named('jar', Jar).configure {
@@ -784,16 +800,7 @@ pluginPackaging {
                 'net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement',
                 'org.bukkit.craftbukkit.inventory.CraftItemStack',
             ]
-            shrinkLibraries.from(files(provider { project(':core').configurations.compileClasspath })
-                    .builtBy(':core:compileJava'))
-            shrinkLibraries.from(files(provider { project(':adapters:bukkit:plugin').configurations.compileClasspath })
-                    .builtBy(':adapters:bukkit:plugin:compileJava'))
-            nmsBindings.each { binding ->
-                shrinkLibraries.from(files(provider { project(":adapters:bukkit:nms:${binding}").configurations.compileClasspath.incoming.artifactView {
-                    Set nativeComponents = nativeRuntime.incoming.artifacts.artifacts.collect { artifact -> artifact.id.componentIdentifier }.toSet()
-                    componentFilter { component -> !nativeComponents.contains(component) }
-                }.files }).builtBy(":adapters:bukkit:nms:${binding}:compileJava"))
-            }
+            shrinkLibraries.from(shrinkClasspath)
             shrinkRelocations = runtimeDownloadRelocations
         }
     }

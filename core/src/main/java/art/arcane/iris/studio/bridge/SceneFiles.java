@@ -85,10 +85,11 @@ final class SceneFiles {
         if (Files.exists(file)) {
             throw new IllegalArgumentException(key + " already exists");
         }
-        JsonText.parse(creation.starter());
+        String starter = creation.starter(key);
+        JsonText.parse(starter);
         Files.createDirectories(file.getParent());
         Path written = file.resolveSibling(file.getFileName() + WRITING_SUFFIX);
-        Files.writeString(written, creation.starter(), StandardCharsets.UTF_8);
+        Files.writeString(written, starter, StandardCharsets.UTF_8);
         Files.move(written, file, StandardCopyOption.ATOMIC_MOVE);
         return file;
     }

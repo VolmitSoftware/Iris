@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Group, type Vector3 } from 'three'
 import { Button } from '@/components/ui/button'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Toggle } from '@/components/ui/toggle'
 import type { BridgeClient } from '../bridge/BridgeClient'
 import { NO_PART, type JsonPath, type ProfileFormState, type SceneEntry, type SceneViewInfo } from '../bridge/types'
 import { parsedText } from '../editor/jsonValues'
@@ -13,17 +16,19 @@ import { BlockModels } from '../scene/blockModels'
 import { BridgeAssets } from '../scene/BridgeAssets'
 import { countFarLeaves } from '../scene/farLeaves'
 import { blocksInPart, blocksOutsidePart } from '../scene/partFocus'
-import { INTS_PER_BLOCK, type BlockScene } from '../scene/sceneDecoding'
+import { INTS_PER_BLOCK, type BlockScene, type MarkTone, type ScenePartInfo } from '../scene/sceneDecoding'
+import { buildMarkLines, TONE_COLORS, TONE_LABELS, TONE_ORDER } from '../scene/sceneMarks'
 import { buildSceneMesh, type SceneMesh } from '../scene/sceneMesh'
 import { BakeMeter, useBakeTiming } from './BakeMeter'
 import { BlockIcon } from './BlockIcon'
+import { hexColor } from './colors'
 import { EntryBrowser } from './EntryBrowser'
 import { useEntryFiles } from './EntryFileDialogs'
 import { NodePane } from './NodePane'
 import { ProfileFormPanel } from './ProfileFormPanel'
-import { DetailPanel, SidebarPanel, SizeChoice, Stepper, ViewIsland } from './Sidebar'
-import { useSettledEntry, useTab } from './tabContext'
-import { SceneViewport, type PickedSurface } from './SceneViewport'
+import { DetailPanel, HEADER_CHOICE, SidebarPanel, SizeChoice, Stepper, ViewIsland } from './Sidebar'
+import { useSettledEntry, useTab, type TabHandle } from './tabContext'
+import { SceneViewport, type HoveredSurface, type PickedSurface, type SpotActions, type ViewportContent } from './SceneViewport'
 
 const NUMBER = new Intl.NumberFormat('en-US')
 const DEFAULT_NAMESPACE_PREFIX = 'minecraft:'
@@ -106,12 +111,21 @@ export function SceneStudio({ client, view, packRevision, onSummary, tell }: Sce
   const shownScene = shown?.scene ?? null
   const blockIndex = useMemo(() => (shownScene === null ? null : new BlockIndex(shownScene)), [shownScene])
   const shownParts = partsOf(sceneParts, shownScene)
+  const blockUnder = (point: Vector3, direction: Vector3): number => (blockIndex === null ? NO_BLOCK : blockAtHit(blockIndex, point, direction))
+  const partUnder = (point: Vector3, direction: Vector3): number => {
+    const block = blockUnder(point, direction)
+    return block === NO_BLOCK || shownParts === null ? NO_PART : shownParts[block]
+  }
+  const [showsMarks, setShowsMarks] = useState(true)
+  const content = useMarkedContent(shown, highlightedPart, showsMarks)
+  const hovered = useHoveredPart(partUnder)
+  const spotActions = usePartOpening(shownScene, partUnder, tab)
   const pickPart = (picked: PickedSurface): void => {
     const choose = (part: number): void => {
       setPickedPart(part)
       setSelectedPath(part === NO_PART || editor.state?.roots == null ? null : (nodeDrawingPart(editor.state.roots, part)?.path ?? null))
     }
-    const block = picked === null || blockIndex === null ? NO_BLOCK : blockAtHit(blockIndex, picked.point, picked.direction)
+    const block = picked === null ? NO_BLOCK : blockUnder(picked.point, picked.direction)
     if (block === NO_BLOCK) {
       choose(NO_PART)
     } else if (shownParts === null) {
@@ -126,7 +140,10 @@ export function SceneStudio({ client, view, packRevision, onSummary, tell }: Sce
 
   const summaryParts = partsOf(sceneParts, scene)
   useEffect(
-    () => onSummary(entry === null || scene === null ? null : summaryOf(entry, scene, summaryParts === null ? '' : partNote(summaryParts, highlightedPart))),
+    () =>
+      onSummary(
+        entry === null || scene === null ? null : summaryOf(entry, scene, summaryParts === null ? '' : partNote(summaryParts, highlightedPart, scene.parts[String(highlightedPart)]))
+      ),
     [entry, scene, summaryParts, highlightedPart, onSummary]
   )
   useEffect(() => () => onSummary(null), [onSummary])
@@ -157,10 +174,15 @@ export function SceneStudio({ client, view, packRevision, onSummary, tell }: Sce
           sizes={view.sizes?.blocksAcross ?? null}
           size={size}
           shown={shown}
+          content={content}
           status={building && entry !== null ? (waiting ?? `Building ${entry.name}`) : null}
           onVariant={chooseVariant}
           onSize={(next) => setChosenSize({ viewId: view.id, size: next })}
           onPick={view.parts ? pickPart : undefined}
+          marks={shownScene !== null && shownScene.marks.length > 0 ? { shown: showsMarks, tones: tonesOf(shownScene), onShown: setShowsMarks } : null}
+          pointedAt={describesParts(shownScene) ? hovered.pointedAt(shownScene!) : null}
+          onHover={describesParts(shownScene) ? hovered.onHover : undefined}
+          spotActions={spotActions}
         />
         {view.editable && entry !== null && (
           <NodePane
@@ -185,6 +207,20 @@ export function SceneStudio({ client, view, packRevision, onSummary, tell }: Sce
   )
 }
 
+/** Whether the marks over the scene are drawn, and which tones they come in. */
+interface MarkChoice {
+  shown: boolean
+  tones: MarkTone[]
+  onShown(shown: boolean): void
+}
+
+/** The part the pointer rests on, and where in the viewport. */
+interface PointedPart {
+  about: ScenePartInfo
+  x: number
+  y: number
+}
+
 interface SceneAreaProps {
   /** What the island is called while no entry is chosen. */
   title: string
@@ -194,15 +230,24 @@ interface SceneAreaProps {
   sizes: readonly number[] | null
   size: number | null
   shown: ShownScene | null
+  /** What the viewport draws: the scene's mesh, with its marks when they are shown. */
+  content: ViewportContent | null
   /** What is being built, or null when nothing is. */
   status: string | null
   onVariant(variant: number): void
   onSize(size: number): void
   /** Called when a block is clicked; absent when the scene has no parts to pick. */
   onPick?(picked: PickedSurface): void
+  /** Null for a scene without marks. */
+  marks: MarkChoice | null
+  pointedAt: PointedPart | null
+  onHover?(hovered: HoveredSurface | null): void
+  spotActions?: SpotActions
 }
 
-function SceneArea({ title, entry, variant, sizes, size, shown, status, onVariant, onSize, onPick }: SceneAreaProps): React.JSX.Element {
+const POINTER_LABEL_OFFSET_PIXELS = 14
+
+function SceneArea({ title, entry, variant, sizes, size, shown, content, status, onVariant, onSize, onPick, marks, pointedAt, onHover, spotActions }: SceneAreaProps): React.JSX.Element {
   return (
     <ViewIsland
       className="flex-[11]"
@@ -210,6 +255,11 @@ function SceneArea({ title, entry, variant, sizes, size, shown, status, onVarian
       subtitle={entry?.name}
       tools={
         <>
+          {marks !== null && (
+            <Toggle size="sm" className={HEADER_CHOICE} pressed={marks.shown} title="Boxes around pieces and arrows out of connectors" onPressedChange={marks.onShown}>
+              Outlines
+            </Toggle>
+          )}
           {sizes !== null && size !== null && <SizeChoice sizes={sizes} size={size} onSize={onSize} />}
           {entry !== null && entry.variants > 1 && (
             <Stepper
@@ -223,7 +273,17 @@ function SceneArea({ title, entry, variant, sizes, size, shown, status, onVarian
         </>
       }
     >
-      <SceneViewport content={shown?.mesh.content ?? null} framing={shown?.scene} onPick={onPick} />
+      <SceneViewport content={content} framing={shown?.scene} onPick={onPick} onHover={onHover} spotActions={spotActions} />
+        {marks !== null && marks.shown && <MarkLegend tones={marks.tones} />}
+        {pointedAt !== null && (
+          <div
+            className="pointer-events-none absolute max-w-[360px] rounded-md border border-overlay-border bg-card px-2 py-1 text-[12px] shadow-sm"
+            style={{ left: pointedAt.x + POINTER_LABEL_OFFSET_PIXELS, top: pointedAt.y + POINTER_LABEL_OFFSET_PIXELS }}
+          >
+            <div className="truncate">{pointedAt.about.name}</div>
+            {pointedAt.about.view !== undefined && <div className="text-[11px] text-muted-foreground">Ctrl+click to open</div>}
+          </div>
+        )}
         {status !== null && (
           <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-md border border-overlay-border bg-card px-3 py-1.5 text-[12px] text-secondary-text">
             {status}
@@ -233,6 +293,89 @@ function SceneArea({ title, entry, variant, sizes, size, shown, status, onVarian
   )
 }
 
+/** What each colour of the marks means, for the tones the scene uses. */
+function MarkLegend({ tones }: { tones: MarkTone[] }): React.JSX.Element {
+  return (
+    <div className="pointer-events-none absolute bottom-2 left-2 flex flex-wrap gap-x-3 gap-y-1 rounded-md border border-overlay-border bg-card px-2 py-1 text-[11px] text-secondary-text">
+      {tones.map((tone) => (
+        <span key={tone} className="flex items-center gap-1.5">
+          <span className="h-0.5 w-3 rounded-full" style={{ backgroundColor: hexColor(TONE_COLORS[tone]) }} />
+          {TONE_LABELS[tone]}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function tonesOf(scene: BlockScene): MarkTone[] {
+  return TONE_ORDER.filter((tone) => scene.marks.some((mark) => mark.tone === tone))
+}
+
+function describesParts(scene: BlockScene | null): boolean {
+  return scene !== null && Object.keys(scene.parts).length > 0
+}
+
+/** The mesh with the scene's marks drawn over it, lit for the highlighted part; the marks are freed when replaced. */
+function useMarkedContent(shown: ShownScene | null, highlightedPart: number, showsMarks: boolean): ViewportContent | null {
+  const marks = shown?.scene.marks ?? NO_MARKS
+  const lines = useMemo(() => (showsMarks && marks.length > 0 ? buildMarkLines(marks, highlightedPart) : null), [marks, highlightedPart, showsMarks])
+  useEffect(() => () => lines?.dispose(), [lines])
+  const meshContent = shown?.mesh.content ?? null
+  return useMemo(() => {
+    if (meshContent === null || lines === null) {
+      return meshContent
+    }
+    return { object: new Group().add(meshContent.object, lines.object), bounds: meshContent.bounds }
+  }, [meshContent, lines])
+}
+
+const NO_MARKS: BlockScene['marks'] = []
+
+/**
+ * The part the pointer rests on. The viewport keeps the first listener it is given, so the one handed out stays the same
+ * and reads the newest way of finding a part.
+ */
+function useHoveredPart(partUnder: (point: Vector3, direction: Vector3) => number): {
+  onHover(hovered: HoveredSurface | null): void
+  pointedAt(scene: BlockScene): PointedPart | null
+} {
+  const [pointed, setPointed] = useState<{ part: number; x: number; y: number } | null>(null)
+  const latestPartUnder = useRef(partUnder)
+  latestPartUnder.current = partUnder
+  const onHover = useCallback((hovered: HoveredSurface | null) => {
+    setPointed(hovered === null ? null : { part: latestPartUnder.current(hovered.point, hovered.direction), x: hovered.x, y: hovered.y })
+  }, [])
+  const pointedAt = (scene: BlockScene): PointedPart | null => {
+    const about = pointed === null || pointed.part === NO_PART ? undefined : scene.parts[String(pointed.part)]
+    return about === undefined || pointed === null ? null : { about, x: pointed.x, y: pointed.y }
+  }
+  return { onHover, pointedAt }
+}
+
+/** Ctrl+click on a part, or its menu, opens the entry the part names, such as the piece a placed piece was made from. */
+function usePartOpening(scene: BlockScene | null, partUnder: (point: Vector3, direction: Vector3) => number, tab: TabHandle): SpotActions | undefined {
+  if (!describesParts(scene)) {
+    return undefined
+  }
+  const openingAt = (spot: Vector3, direction: Vector3): Required<ScenePartInfo> | null => {
+    const part = partUnder(spot, direction)
+    const about = part === NO_PART ? undefined : scene!.parts[String(part)]
+    return about?.view === undefined || about.key === undefined ? null : (about as Required<ScenePartInfo>)
+  }
+  return {
+    onCtrlClick: (spot, direction) => {
+      const opening = openingAt(spot, direction)
+      if (opening !== null) {
+        tab.open(opening.view, opening.key)
+      }
+    },
+    menuItems: (spot, direction) => {
+      const opening = openingAt(spot, direction)
+      return opening === null ? null : <ContextMenuItem onSelect={() => tab.open(opening.view, opening.key)}>Open {opening.name}</ContextMenuItem>
+    }
+  }
+}
+
 function summaryOf(entry: SceneEntry, scene: BlockScene, partNote: string): string {
   const [width, height, depth] = [0, 1, 2].map((axis) => scene.max[axis] - scene.min[axis])
   const blocks = scene.blocks.length / INTS_PER_BLOCK
@@ -240,11 +383,14 @@ function summaryOf(entry: SceneEntry, scene: BlockScene, partNote: string): stri
 }
 
 // A part that only carves has no blocks of its own, which is why nothing lights up.
-function partNote(parts: Int32Array, part: number): string {
+function partNote(parts: Int32Array, part: number, about: ScenePartInfo | undefined): string {
   if (part === NO_PART) {
     return ''
   }
   const blocks = blocksInPart(parts, part)
+  if (about !== undefined) {
+    return ` · ${about.name}: ${NUMBER.format(blocks)} blocks`
+  }
   return blocks === 0 ? ' · part has no blocks here' : ` · part has ${NUMBER.format(blocks)}`
 }
 

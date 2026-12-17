@@ -11,6 +11,7 @@ import java.lang.instrument.Instrumentation;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.Optional;
 
 public class Agent {
     private static final String NAME = "art.arcane.iris.platform.agent.Installer";
@@ -67,9 +68,21 @@ public class Agent {
             return false;
 
         try {
+            Optional<File> attachable = AgentJarStaging.attachableJar(AGENT_JAR, AgentJarStaging.defaultStagingRoots());
+            if (attachable.isEmpty()) {
+                IrisLogging.error("Iris cannot load its Java agent from " + AGENT_JAR.getAbsolutePath()
+                        + " because the server folder path has non-ASCII characters and no ASCII-only folder was writable."
+                        + " Add -javaagent:" + AGENT_JAR.getPath() + " before -jar in your startup command and restart the server.");
+                return false;
+            }
+
+            File attachJar = attachable.get();
+            if (!attachJar.equals(AGENT_JAR.getAbsoluteFile())) {
+                IrisLogging.info("The server folder path has non-ASCII characters; loading the Java agent from " + attachJar.getPath());
+            }
             IrisLogging.info("Installing Java Agent...");
             IrisLogging.info("Note: JVM [Attach Listener/ERROR] [STDERR] warning lines during this step are expected and not Iris errors.");
-            ByteBuddyAgent.attach(AGENT_JAR, ByteBuddyAgent.ProcessProvider.ForCurrentVm.INSTANCE);
+            ByteBuddyAgent.attach(attachJar, ByteBuddyAgent.ProcessProvider.ForCurrentVm.INSTANCE);
         } catch (Throwable e) {
             IrisLogging.error("Failed to install Java Agent: " + e.getMessage());
             IrisLogging.reportError(e);

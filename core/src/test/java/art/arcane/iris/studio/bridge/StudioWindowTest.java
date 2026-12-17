@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package art.arcane.iris.studio.app;
+package art.arcane.iris.studio.bridge;
 
 import org.junit.Test;
 
@@ -25,22 +25,13 @@ import java.util.Map;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class StudioAppInstallerTest {
+public class StudioWindowTest {
     @Test
     public void seesADisplayOnlyWhenLinuxHasOne() {
-        assertTrue(StudioAppInstaller.hasDisplay("Linux", Map.of("WAYLAND_DISPLAY", "wayland-1")));
-        assertTrue(StudioAppInstaller.hasDisplay("Linux", Map.of("DISPLAY", ":0")));
-        assertFalse(StudioAppInstaller.hasDisplay("Linux", Map.of()));
-        assertFalse(StudioAppInstaller.hasDisplay("Linux", Map.of("DISPLAY", " ")));
-        assertTrue(StudioAppInstaller.hasDisplay("Windows 11", Map.of()));
-        assertTrue(StudioAppInstaller.hasDisplay("Mac OS X", Map.of()));
-    }
-
-    @Test
-    public void aFailedInstallIsTriedAgainOnlyAfterTheCooldown() {
-        long failedAt = 1_000L;
-
-        assertFalse(StudioAppInstaller.isRetryDue(failedAt, failedAt + StudioAppInstaller.RETRY_AFTER_NANOS - 1));
-        assertTrue(StudioAppInstaller.isRetryDue(failedAt, failedAt + StudioAppInstaller.RETRY_AFTER_NANOS));
-    }
-}
+        assertTrue(StudioWindow.hasDisplay("Linux", Map.of("WAYLAND_DISPLAY", "wayland-1")));
+        assertTrue(StudioWindow.hasDisplay("Linux", Map.of("DISPLAY", ":0")));
+        assertFalse(StudioWindow.hasDisplay("Linux", Map.of()));
+        assertFalse(StudioWindow.hasDisplay("Linux", Map.of("DISPLAY", " ")));
+        assertTrue(StudioWindow.hasDisplay("Windows 11", Map.of()));
+        assertTrue(StudioWindow.hasDisplay("Mac OS X", Map.of()));
+    }}

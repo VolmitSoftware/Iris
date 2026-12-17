@@ -511,7 +511,7 @@ public class IrisDatapackCompilerTest {
 
     @Test
     public void findsTheWorldOwningEachWorldPackLayout() {
-        Path level = Path.of("/server/world");
+        Path level = Path.of("/server/world").toAbsolutePath();
         Path moon = level.resolve("dimensions/iris/moon");
 
         assertEquals(Optional.of(moon), PackUse.worldFolderOwning(moon.resolve("iris/pack")));

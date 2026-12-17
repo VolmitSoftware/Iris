@@ -784,13 +784,15 @@ pluginPackaging {
                 'net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement',
                 'org.bukkit.craftbukkit.inventory.CraftItemStack',
             ]
-            shrinkLibraries.from(provider { project(':core').configurations.compileClasspath })
-            shrinkLibraries.from(provider { project(':adapters:bukkit:plugin').configurations.compileClasspath })
+            shrinkLibraries.from(files(provider { project(':core').configurations.compileClasspath })
+                    .builtBy(':core:compileJava'))
+            shrinkLibraries.from(files(provider { project(':adapters:bukkit:plugin').configurations.compileClasspath })
+                    .builtBy(':adapters:bukkit:plugin:compileJava'))
             nmsBindings.each { binding ->
-                shrinkLibraries.from(provider { project(":adapters:bukkit:nms:${binding}").configurations.compileClasspath.incoming.artifactView {
+                shrinkLibraries.from(files(provider { project(":adapters:bukkit:nms:${binding}").configurations.compileClasspath.incoming.artifactView {
                     Set nativeComponents = nativeRuntime.incoming.artifacts.artifacts.collect { artifact -> artifact.id.componentIdentifier }.toSet()
                     componentFilter { component -> !nativeComponents.contains(component) }
-                }.files })
+                }.files }).builtBy(":adapters:bukkit:nms:${binding}:compileJava"))
             }
             shrinkRelocations = runtimeDownloadRelocations
         }

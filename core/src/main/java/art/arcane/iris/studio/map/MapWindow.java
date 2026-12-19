@@ -179,15 +179,19 @@ public final class MapWindow implements MapCanvas.Listener {
         statusBars.add(canvas.statusBar(), MAP_CARD);
         sidebar.add(viewListScroll, BorderLayout.CENTER);
 
+        TexturesOffNotice texturesOffNotice = new TexturesOffNotice();
         frame.setLayout(new BorderLayout());
         JPanel header = new JPanel(new BorderLayout());
         header.add(buildToolbar(), BorderLayout.NORTH);
-        header.add(new TexturesOffBanner(), BorderLayout.SOUTH);
+        header.add(texturesOffNotice.strip(), BorderLayout.SOUTH);
         frame.add(header, BorderLayout.NORTH);
         frame.add(new IslandOverlay(sidebarIsland, content, StudioTheme.scale(SIDEBAR_WIDTH),
                 StudioTheme.scale(SIDEBAR_MINIMUM_WIDTH), StudioTheme.scale(CONTENT_MINIMUM_WIDTH)), BorderLayout.CENTER);
         frame.add(inspectorSlot, BorderLayout.EAST);
-        frame.add(statusBars, BorderLayout.SOUTH);
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.add(statusBars, BorderLayout.CENTER);
+        footer.add(texturesOffNotice.indicator(), BorderLayout.EAST);
+        frame.add(footer, BorderLayout.SOUTH);
         installShortcuts(frame.getRootPane());
         keepClearOfIsland(canvas::setCoveredLeftWidth);
         frame.setSize(MapHost.fitToScreen(StudioTheme.scaledSize(1440, 880)));

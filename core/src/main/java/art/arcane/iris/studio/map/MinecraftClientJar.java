@@ -54,6 +54,9 @@ final class MinecraftClientJar {
 
     private static final String ACCEPT_SETTING = "studio.acceptMinecraftDownload";
     private static final String NOT_ACCEPTED_LOG_KEY = "studio.minecraft-download-not-accepted";
+    static final String TEXTURES_OFF_TITLE = "Block textures are off.";
+    static final String TEXTURES_OFF_HOW_TO_ENABLE =
+            "Set " + ACCEPT_SETTING + " to true in iris.json to accept Mojang's EULA and download them.";
 
     private MinecraftClientJar() {
     }
@@ -64,10 +67,6 @@ final class MinecraftClientJar {
 
     static boolean isDownloadAccepted() {
         return IrisSettings.get().getStudio().isAcceptMinecraftDownload();
-    }
-
-    static String notAcceptedSummary() {
-        return "Block textures off: set " + ACCEPT_SETTING + " in iris.json";
     }
 
     static void noteDownloadNotAccepted() {
@@ -175,7 +174,7 @@ final class MinecraftClientJar {
 
     static final class DownloadNotAcceptedException extends IllegalStateException {
         DownloadNotAcceptedException() {
-            super(notAcceptedSummary());
+            super(TEXTURES_OFF_TITLE + " " + TEXTURES_OFF_HOW_TO_ENABLE);
         }
     }
 }

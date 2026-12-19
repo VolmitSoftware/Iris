@@ -203,9 +203,7 @@ final class ObjectExplorer {
             Thread.currentThread().interrupt();
             return false;
         } catch (ExecutionException | RuntimeException unavailable) {
-            if (unavailable.getCause() instanceof MinecraftClientJar.DownloadNotAcceptedException notAccepted) {
-                publish(() -> statusBar.showSummary(notAccepted.getMessage()));
-            } else {
+            if (!(unavailable.getCause() instanceof MinecraftClientJar.DownloadNotAcceptedException)) {
                 publish(() -> statusBar.showError("Minecraft textures are unavailable, objects use plain colours"));
             }
         }

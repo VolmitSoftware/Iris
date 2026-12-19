@@ -697,8 +697,6 @@ public final class NoiseExplorerGUI extends JPanel {
         }
         Throwable reason = error == null || error.getCause() == null ? error : error.getCause();
         if (reason instanceof MinecraftClientJar.DownloadNotAcceptedException) {
-            statusBar.showActivity("");
-            statusBar.showSummary(reason.getMessage());
             return;
         }
         if (reason != null) {

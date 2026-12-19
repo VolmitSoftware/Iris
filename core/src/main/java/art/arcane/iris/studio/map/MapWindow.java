@@ -180,7 +180,10 @@ public final class MapWindow implements MapCanvas.Listener {
         sidebar.add(viewListScroll, BorderLayout.CENTER);
 
         frame.setLayout(new BorderLayout());
-        frame.add(buildToolbar(), BorderLayout.NORTH);
+        JPanel header = new JPanel(new BorderLayout());
+        header.add(buildToolbar(), BorderLayout.NORTH);
+        header.add(new TexturesOffBanner(), BorderLayout.SOUTH);
+        frame.add(header, BorderLayout.NORTH);
         frame.add(new IslandOverlay(sidebarIsland, content, StudioTheme.scale(SIDEBAR_WIDTH),
                 StudioTheme.scale(SIDEBAR_MINIMUM_WIDTH), StudioTheme.scale(CONTENT_MINIMUM_WIDTH)), BorderLayout.CENTER);
         frame.add(inspectorSlot, BorderLayout.EAST);

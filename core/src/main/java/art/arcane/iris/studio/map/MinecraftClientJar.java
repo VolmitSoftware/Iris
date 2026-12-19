@@ -47,6 +47,7 @@ final class MinecraftClientJar {
     private static final URI VERSION_MANIFEST = URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(15);
     private static final Duration DOWNLOAD_TIMEOUT = Duration.ofMinutes(10);
+    private static final double BYTES_PER_MEGABYTE = 1_000_000.0;
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -81,9 +82,7 @@ final class MinecraftClientJar {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 File jar = cachedJar();
-                if (!jar.exists()) {
-                    download(IrisPlatforms.get().minecraftVersion(), jar.toPath());
-                }
+                downloadIfMissing(jar);
                 return new ZipFile(jar);
             } catch (IOException | InterruptedException error) {
                 throw new IllegalStateException(readableReason(error), error);
@@ -108,6 +107,22 @@ final class MinecraftClientJar {
 
     private static File cachedJar() {
         return IrisPlatforms.get().dataFile("cache", "minecraft-client", IrisPlatforms.get().minecraftVersion() + ".jar");
+    }
+
+    /** Synchronized so callers that open the jar at the same time share one download instead of racing on the same file. */
+    private static synchronized void downloadIfMissing(File jar) throws IOException, InterruptedException {
+        if (jar.exists()) {
+            return;
+        }
+        String version = IrisPlatforms.get().minecraftVersion();
+        IrisLogging.info("Downloading the Minecraft %s client jar from Mojang for studio block textures, because %s is on.", version, ACCEPT_SETTING);
+        try {
+            download(version, jar.toPath());
+        } catch (IOException | InterruptedException error) {
+            IrisLogging.warn("Couldn't download the Minecraft %s client jar: %s", version, readableReason(error));
+            throw error;
+        }
+        IrisLogging.info("Downloaded the Minecraft %s client jar (%.1f MB) to %s", version, jar.length() / BYTES_PER_MEGABYTE, jar.getPath());
     }
 
     private static void download(String version, Path destination) throws IOException, InterruptedException {

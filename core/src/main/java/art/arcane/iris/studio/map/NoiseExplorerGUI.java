@@ -685,7 +685,9 @@ public final class NoiseExplorerGUI extends JPanel {
     }
 
     private void loadBlockTextures() {
-        statusBar.showActivity(MinecraftClientJar.isCached() ? "Loading block textures..." : "Downloading block textures...");
+        if (MinecraftClientJar.isDownloadAccepted()) {
+            statusBar.showActivity(MinecraftClientJar.isCached() ? "Loading block textures..." : "Downloading block textures...");
+        }
         BlockTextures.shared().whenComplete((textures, error) -> EventQueue.invokeLater(() -> applyBlockTextures(textures, error)));
     }
 
@@ -693,8 +695,13 @@ public final class NoiseExplorerGUI extends JPanel {
         if (disposed) {
             return;
         }
-        if (error != null) {
-            Throwable reason = error.getCause() == null ? error : error.getCause();
+        Throwable reason = error == null || error.getCause() == null ? error : error.getCause();
+        if (reason instanceof MinecraftClientJar.DownloadNotAcceptedException) {
+            statusBar.showActivity("");
+            statusBar.showSummary(reason.getMessage());
+            return;
+        }
+        if (reason != null) {
             statusBar.showError("Block textures unavailable: " + readableError(reason));
             return;
         }

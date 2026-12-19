@@ -21,6 +21,7 @@ package art.arcane.iris.studio.map;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 
@@ -51,6 +52,9 @@ final class MinecraftClientJar {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
+    private static final String ACCEPT_SETTING = "studio.acceptMinecraftDownload";
+    private static final String NOT_ACCEPTED_LOG_KEY = "studio.minecraft-download-not-accepted";
+
     private MinecraftClientJar() {
     }
 
@@ -58,7 +62,23 @@ final class MinecraftClientJar {
         return cachedJar().exists();
     }
 
+    static boolean isDownloadAccepted() {
+        return IrisSettings.get().getStudio().isAcceptMinecraftDownload();
+    }
+
+    static String notAcceptedSummary() {
+        return "Block textures off: set " + ACCEPT_SETTING + " in iris.json";
+    }
+
+    static void noteDownloadNotAccepted() {
+        IrisLogging.warnOnce(NOT_ACCEPTED_LOG_KEY, MinecraftClientJar::acceptanceNotice);
+    }
+
     static CompletableFuture<ZipFile> open() {
+        if (!isDownloadAccepted()) {
+            noteDownloadNotAccepted();
+            return CompletableFuture.failedFuture(new DownloadNotAcceptedException());
+        }
         return CompletableFuture.supplyAsync(() -> {
             try {
                 File jar = cachedJar();
@@ -70,6 +90,15 @@ final class MinecraftClientJar {
                 throw new IllegalStateException(readableReason(error), error);
             }
         }, MinecraftClientJar::runInBackground);
+    }
+
+    private static String acceptanceNotice() {
+        return "Studio block textures are off. They come from the Minecraft client jar, which Iris only downloads with your consent. "
+                + "Setting " + ACCEPT_SETTING + " to true in " + IrisPlatforms.get().dataFile("iris.json").getPath()
+                + " means you accept Mojang's EULA (https://www.minecraft.net/eula), you confirm you own a license to Minecraft: Java Edition, "
+                + "and you agree that Iris downloads the Minecraft " + IrisPlatforms.get().minecraftVersion()
+                + " client jar from Mojang's servers (https://piston-meta.mojang.com/) for you. "
+                + "The jar holds resources that belong to Mojang. Don't redistribute it or use it in any way Mojang's EULA doesn't allow.";
     }
 
     private static void runInBackground(Runnable task) {
@@ -142,5 +171,11 @@ final class MinecraftClientJar {
     private static String readableReason(Throwable error) {
         String message = error.getMessage();
         return message == null || message.isBlank() ? error.getClass().getSimpleName() : message;
+    }
+
+    static final class DownloadNotAcceptedException extends IllegalStateException {
+        DownloadNotAcceptedException() {
+            super(notAcceptedSummary());
+        }
     }
 }

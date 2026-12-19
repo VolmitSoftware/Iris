@@ -375,6 +375,11 @@ public class IrisSettings {
         public boolean disableTimeAndWeather = true;
         public boolean entitySpawning = true;
         public boolean autoStartDefaultStudio = false;
+        /**
+         * Consent to download the Minecraft client jar from Mojang for studio block textures. True means the
+         * server owner accepts Mojang's EULA and owns Minecraft: Java Edition. Off by default, like BlueMap's accept-download.
+         */
+        public boolean acceptMinecraftDownload = false;
     }
 
     @Data

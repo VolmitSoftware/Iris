@@ -36,6 +36,15 @@ public final class GenerationSemanticIndexTest {
     @Rule
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
+    // These tests control when entries are evicted. A GC in the shared test JVM can
+    // otherwise set the cache's allowance to zero before the first entry is stored.
+    private static MemoryBudget.Participant isolateCache(GenerationSemanticIndex index) {
+        MemoryBudget.Participant cache = index.cacheParticipant();
+        MemoryBudget.get().unregister(cache);
+        cache.limit(Long.MAX_VALUE);
+        return cache;
+    }
+
     @Test
     public void roundTripPreservesAllGeneratedTruthAndQueriesWithoutDiskAccess() throws Exception {
         Path dimensionRoot = temporaryFolder.newFolder("dimension").toPath();
@@ -50,6 +59,7 @@ public final class GenerationSemanticIndexTest {
         assertTrue(shard.getFileName().toString().matches("r\\.-2\\.-1\\.[0-9a-f]{64}\\.isem"));
 
         GenerationSemanticIndex loaded = GenerationSemanticIndex.load(dimensionRoot);
+        isolateCache(loaded);
         assertEquals(Optional.of(semantics), loaded.get(-33, -1));
         assertEquals(1, loaded.recordCount());
         Files.delete(shard);
@@ -235,6 +245,7 @@ public final class GenerationSemanticIndexTest {
     public void claimsDeferRegionSummariesUntilAQueryReadsThem() throws Exception {
         Path root = temporaryFolder.newFolder("lazy-summaries").toPath();
         GenerationSemanticIndex index = GenerationSemanticIndex.initialize(root);
+        isolateCache(index);
 
         index.claimAndPersist(ChunkGenerationSemantics.builder(-33, -1, 1L).addObject("iris:first").seal().build());
         assertEquals(0, index.cachedSummaryCount());
@@ -731,10 +742,10 @@ public final class GenerationSemanticIndexTest {
     public void budgetLimitEvictsAndReloadsUncompactedClaimsWithoutLosingTruth() throws Exception {
         Path dimensionRoot = temporaryFolder.newFolder("journal-cache-eviction").toPath();
         GenerationSemanticIndex index = GenerationSemanticIndex.initialize(dimensionRoot);
+        MemoryBudget.Participant cache = isolateCache(index);
         for (int regionX = 0; regionX < 40; regionX++) {
             index.claimAndPersist(sealedRegion(regionX << 5, 0, 1L, "iris:temperate"));
         }
-        MemoryBudget.Participant cache = index.cacheParticipant();
         long full = cache.weightBytes();
         int cachedRegions = index.cachedRegionCount();
         assertTrue(full > 0L);

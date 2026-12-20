@@ -257,6 +257,17 @@ public class IrisTerrainNormalActuatorHydrologyTest {
     }
 
     @Test
+    public void bankPaletteRequiresACutOrFill() {
+        for (int delta : new int[]{-1, 0, 1}) {
+            Painter painter = new Painter(WaterRole.BANK, 40);
+            painter.materials(true);
+            when(painter.complex.naturalTrueHeight(11, -4)).thenReturn(GROUND + delta);
+            assertSame("bank delta " + delta, delta == 0 ? painter.grass : painter.bank,
+                    painter.paint().get(0, GROUND, 0));
+        }
+    }
+
+    @Test
     public void bedShoreAndBankPalettesPaintTheirRoleLayers() {
         for (WaterRole role : WaterRole.values()) {
             Painter painter = new Painter(role, role.wet() ? HEAD : 40);

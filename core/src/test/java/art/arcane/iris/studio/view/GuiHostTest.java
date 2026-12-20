@@ -11,7 +11,6 @@ import java.awt.desktop.QuitResponse;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -54,18 +53,20 @@ public class GuiHostTest {
     @Test
     public void preparedFramesDisposeWhenClosed() throws Exception {
         Assume.assumeFalse(GraphicsEnvironment.isHeadless());
-        AtomicReference<JFrame> frameReference = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> {
             JFrame frame = new JFrame("Iris lifecycle test");
-            GuiHost.prepareFrame(frame);
-            frame.setVisible(true);
-            frameReference.set(frame);
+            try {
+                GuiHost.prepareFrame(frame);
+                // Create the native peer without showing or activating a window.
+                frame.pack();
+                assertEquals(JFrame.DISPOSE_ON_CLOSE, frame.getDefaultCloseOperation());
+                assertTrue(frame.isDisplayable());
+                assertFalse(frame.isShowing());
+                frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
+                assertFalse(frame.isDisplayable());
+            } finally {
+                frame.dispose();
+            }
         });
-
-        JFrame frame = frameReference.get();
-        assertEquals(JFrame.DISPOSE_ON_CLOSE, frame.getDefaultCloseOperation());
-        assertTrue(frame.isDisplayable());
-        SwingUtilities.invokeAndWait(() -> frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING)));
-        assertFalse(frame.isDisplayable());
     }
 }

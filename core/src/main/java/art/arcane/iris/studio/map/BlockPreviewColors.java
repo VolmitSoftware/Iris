@@ -26,7 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// Colours for blocks without a texture, such as when the client jar can't be read.
+// Colours for blocks without a texture, including on dedicated servers.
 final class BlockPreviewColors {
     private static final double[] MAP_SHADES = {1D, 0.86D, 0.71D, 0.53D};
 
@@ -41,7 +41,7 @@ final class BlockPreviewColors {
             if (colors.containsKey(key)) {
                 continue;
             }
-            int baseColor = colorFromName(BlockNames.typeOf(block));
+            int baseColor = colorOf(block);
             int color = firstUnusedShade(baseColor, usedColors);
             usedColors.add(color);
             colors.put(key, color);
@@ -60,7 +60,12 @@ final class BlockPreviewColors {
         return baseColor;
     }
 
-    private static int colorFromName(String name) {
+    static int colorOf(NativeBlockState block) {
+        int nativeColor = StudioResources.mapColor(block);
+        if (nativeColor >= 0) {
+            return nativeColor;
+        }
+        String name = BlockNames.typeOf(block);
         float hue = (name.hashCode() & 0xFFFF) / (float) 0xFFFF;
         return Color.HSBtoRGB(hue, 0.45F, 0.75F) & 0xFFFFFF;
     }

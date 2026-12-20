@@ -121,11 +121,20 @@ public class MantleCarvingComponentScratchTest {
 
     @Test
     public void changedProfilesReuseNumericBuffersWithoutKeepingProfileKeys() throws Exception {
+        // Idle scratch is weakly held. Keep one instance alive for the
+        // duration of this reuse check, including between profile changes.
+        ScratchPool<Object> pool = scratchPool();
+        Object held = pool.borrow();
+        // Another test may have warmed this slot with several profiles.
+        // Measure only allocations made by the single-profile scenario.
+        ((List<?>) field(held, "weightBuffers")).clear();
+        pool.release(held);
         Object firstBuffer = null;
         for (int index = 0; index < 4; index++) {
             installProfile();
             component.generateLayer(writer, 2, 2, context);
             Object scratch = assertReleased();
+            assertSame(held, scratch);
             List<?> buffers = (List<?>) field(scratch, "weightBuffers");
             assertEquals(1, buffers.size());
             if (firstBuffer == null) {
@@ -148,11 +157,15 @@ public class MantleCarvingComponentScratchTest {
         return carver;
     }
 
-    private Object assertReleased() throws Exception {
+    @SuppressWarnings("unchecked")
+    private ScratchPool<Object> scratchPool() throws Exception {
         Field scratchField = MantleCarvingComponent.class.getDeclaredField("BLEND_SCRATCH");
         scratchField.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        ScratchPool<Object> pool = (ScratchPool<Object>) scratchField.get(null);
+        return (ScratchPool<Object>) scratchField.get(null);
+    }
+
+    private Object assertReleased() throws Exception {
+        ScratchPool<Object> pool = scratchPool();
         Object scratch = pool.borrow();
         pool.release(scratch);
         for (String name : List.of("profileField", "kernelProfiles", "fieldRegions", "fieldSurfaceBiomes", "fieldCaveBiomes")) {

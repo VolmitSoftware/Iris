@@ -1152,6 +1152,29 @@ public class ChunkWaterRasterTest {
     }
 
     @Test
+    public void mapOffsetsPreserveGenerationAndMeetAcrossChunkEdges() {
+        IrisHydrology config = new IrisHydrology();
+        config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);
+        Scene scene = new Scene(settings(config), (x, z) -> 80)
+                .reach(line(90L, tier("river", 2f, 0.5f, 16, IrisBankStyle.SMOOTH), 0L,
+                        -48f, 8f, 64f, 8f, (x, z) -> 69));
+        boolean fractional = false;
+        for (int cx : new int[]{-1, 0}) {
+            ChunkWaterRaster raster = scene.rasterizer.rasterize(cx, 1, (x, z) -> 80.37D,
+                    scene.windows(cx, 1), scene.regions(cx, 1));
+            int lx = cx == 0 ? 0 : 15;
+            for (int z = 0; z < 16; z++) {
+                assertEquals(scene.terrain(cx * 16 + lx, 16 + z), raster.terrainHeight(lx, z));
+                fractional |= raster.bankOffset(lx, z) != 0D;
+            }
+            assertEquals(0D, raster.bankOffset(lx, 15), 0D);
+        }
+        assertTrue(fractional);
+        assertEquals(0D, ChunkWaterRaster.EMPTY.bankOffset(0, 0), 0D);
+        assertEquals(0D, ChunkWaterRaster.PROVISIONAL.bankOffset(0, 0), 0D);
+    }
+
+    @Test
     public void everyBankStyleRasterizes() {
         IrisHydrology config = new IrisHydrology();
         config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);

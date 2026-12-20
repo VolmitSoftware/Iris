@@ -637,6 +637,76 @@ public class SavedBiomeRuntimeTest {
         }
     }
 
+    @Test
+    public void spawnChecksStayAnsweredAcrossMoreChunksThanTheQueryCacheHolds() throws Exception {
+        int loadedChunks = 300;
+        when(store.get(anyInt(), anyInt())).thenReturn(Optional.of(unresolvedChunk(1)));
+        try (SavedBiomeRuntime runtime = new SavedBiomeRuntime(engine, history)) {
+            for (int chunkX = 0; chunkX < loadedChunks; chunkX++) {
+                assertTrue(spawnCheckIsLoading(runtime, chunkX));
+                awaitIdle(runtime);
+            }
+            for (int chunkX = 0; chunkX < loadedChunks; chunkX++) {
+                assertFalse(spawnCheckIsLoading(runtime, chunkX));
+            }
+            assertTrue(runtime.cachedQueryCount() <= 128);
+        }
+    }
+
+    @Test
+    public void unownedSpawnSourceSurvivesQueryEvictionButNotUnload() throws Exception {
+        allowUnownedChunks();
+        try (SavedBiomeRuntime runtime = new SavedBiomeRuntime(engine, history)) {
+            for (int x = 0; x < 150; x++) {
+                runtime.readChunkAsync(x, 0).get(5, TimeUnit.SECONDS);
+            }
+            assertEquals(NativeBiomeSpawnSelection.Mode.CURRENT,
+                    runtime.nativeSpawnSelection(0, 64, 0, "minecraft:plains").mode());
+            runtime.unloadChunk(0, 0);
+            assertTrue(spawnCheckIsLoading(runtime, 0));
+        }
+    }
+
+    @Test
+    public void capturedChunkIsReloadedBeforeItsNextSpawnCheck() throws Exception {
+        when(store.get(anyInt(), anyInt())).thenReturn(Optional.of(unresolvedChunk(1)));
+        try (SavedBiomeRuntime runtime = new SavedBiomeRuntime(engine, history)) {
+            assertTrue(spawnCheckIsLoading(runtime, 0));
+            awaitIdle(runtime);
+            assertFalse(spawnCheckIsLoading(runtime, 0));
+
+            runtime.capture(unresolvedChunk(1));
+
+            assertTrue(spawnCheckIsLoading(runtime, 0));
+        }
+    }
+
+    @Test
+    public void chunkSpanningGenerationsAnswersSpawnChecksPerHeight() throws Exception {
+        when(store.get(anyInt(), anyInt())).thenReturn(Optional.of(unresolvedChunk(2)));
+        try (SavedBiomeRuntime runtime = new SavedBiomeRuntime(engine, history)) {
+            assertTrue(spawnCheckIsLoading(runtime, 0));
+            awaitIdle(runtime);
+
+            GenerationManifest manifest = history.manifest();
+            org.mockito.Mockito.clearInvocations(manifest);
+            assertEquals(NativeBiomeSpawnSelection.Mode.NONE, runtime.nativeSpawnSelection(0, -64, 0, "minecraft:plains").mode());
+            assertEquals(NativeBiomeSpawnSelection.Mode.NONE, runtime.nativeSpawnSelection(0, 300, 0, "minecraft:plains").mode());
+            verify(manifest).activation(1L);
+            verify(manifest).activation(2L);
+        }
+    }
+
+    private static boolean spawnCheckIsLoading(SavedBiomeRuntime runtime, int chunkX) {
+        try {
+            runtime.nativeSpawnSelection(chunkX * 16 + 8, 64, 8, "minecraft:plains");
+            return false;
+        } catch (SavedBiomeUnavailableException unavailable) {
+            if (!unavailable.isLoading()) throw unavailable;
+            return true;
+        }
+    }
+
     private void allowUnownedChunks() throws IOException {
         when(store.get(anyInt(), anyInt())).thenReturn(Optional.empty());
         when(history.isActiveUnowned(anyInt(), anyInt())).thenReturn(true);

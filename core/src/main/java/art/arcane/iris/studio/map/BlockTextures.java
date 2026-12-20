@@ -36,7 +36,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.zip.ZipFile;
 
 final class BlockTextures {
     private static final String DEFAULT_NAMESPACE = "minecraft";
@@ -46,7 +45,6 @@ final class BlockTextures {
     private static final Object SHARED_LOCK = new Object();
     private static CompletableFuture<BlockTextures> shared;
 
-    private final ZipFile clientJar;
     private final MinecraftBiomeColors biomeColors;
     private final Map<String, Optional<ResolvedTexture>> resolvedTextures = new ConcurrentHashMap<>();
     private final Map<String, Optional<BlockModel>> resolvedModels = new ConcurrentHashMap<>();
@@ -54,23 +52,28 @@ final class BlockTextures {
     private final Map<String, Optional<BlockTexture>> icons = new ConcurrentHashMap<>();
     private final BlockModelBuilder modelBuilder = new BlockModelBuilder(this);
 
-    private BlockTextures(ZipFile clientJar, MinecraftBiomeColors biomeColors) {
-        this.clientJar = clientJar;
+    private BlockTextures(MinecraftBiomeColors biomeColors) {
         this.biomeColors = biomeColors;
+    }
+
+    static void invalidate() {
+        synchronized (SHARED_LOCK) {
+            shared = null;
+        }
     }
 
     static CompletableFuture<BlockTextures> shared() {
         synchronized (SHARED_LOCK) {
             if (shared == null || shared.isCompletedExceptionally()) {
-                shared = MinecraftClientJar.open().thenApply(BlockTextures::load);
+                shared = CompletableFuture.supplyAsync(BlockTextures::load);
             }
             return shared;
         }
     }
 
-    private static BlockTextures load(ZipFile clientJar) {
+    private static BlockTextures load() {
         try {
-            return new BlockTextures(clientJar, MinecraftBiomeColors.load(clientJar));
+            return new BlockTextures(MinecraftBiomeColors.load());
         } catch (IOException error) {
             throw new IllegalStateException("Could not read Minecraft's biome colour maps", error);
         }
@@ -178,7 +181,11 @@ final class BlockTextures {
     private Optional<ResolvedTexture> resolveTopTexture(String blockState) {
         try {
             BlockStateId state = BlockStateId.parse(blockState);
-            JsonObject variant = variantOf(state);
+            JsonObject definition = readJson(assetPath(state.namespace() + ":" + state.name(), "blockstates", ".json"));
+            if (definition == null) {
+                return textureOnly(state, CubeFace.UP).map(texture -> new ResolvedTexture(texture, false));
+            }
+            JsonObject variant = pickVariant(definition, state.properties());
             if (variant == null || !variant.has("model")) {
                 return Optional.empty();
             }
@@ -190,6 +197,27 @@ final class BlockTextures {
         } catch (IOException | RuntimeException error) {
             return Optional.empty();
         }
+    }
+
+    // Dedicated servers can have PNG overrides without the base game's blockstates or models.
+    // Use the common cube and pillar filenames only when the blockstate is absent.
+    Optional<BlockTexture> textureOnly(BlockStateId state, CubeFace face) {
+        String id = state.namespace() + ":block/" + state.name();
+        int tint = DEFAULT_NAMESPACE.equals(state.namespace()) ? 0 : NO_TINT_INDEX;
+        Optional<BlockTexture> base = faceTexture(state, id, tint);
+        String axis = state.properties().get("axis");
+        boolean end = switch (axis == null ? "y" : axis) {
+            case "x" -> face.stepX() != 0;
+            case "z" -> face.stepZ() != 0;
+            default -> face.stepY() != 0;
+        };
+        if (!end) {
+            return faceTexture(state, id + "_side", NO_TINT_INDEX).or(() -> base);
+        }
+        if (axis == null && face == CubeFace.DOWN) {
+            return faceTexture(state, id + "_bottom", NO_TINT_INDEX).or(() -> base);
+        }
+        return faceTexture(state, id + "_top", tint).or(() -> base);
     }
 
     private JsonObject variantOf(BlockStateId state) throws IOException {
@@ -264,6 +292,9 @@ final class BlockTextures {
         for (int depth = 0; current != null && depth < MAX_MODEL_PARENTS; depth++) {
             JsonObject model = readJson(assetPath(current, "models", ".json"));
             if (model == null) {
+                if (elements == null) {
+                    elements = missingCubeParent(current);
+                }
                 break;
             }
             if (model.has("textures")) {
@@ -277,6 +308,43 @@ final class BlockTextures {
             current = model.has("parent") ? model.get("parent").getAsString() : null;
         }
         return new ModelDefinition(textures, elements);
+    }
+
+    // A mod often ships just its texture bindings and inherits a cube from the absent vanilla assets.
+    private static JsonArray missingCubeParent(String reference) {
+        String parent = reference.startsWith("minecraft:") ? reference.substring("minecraft:".length()) : reference;
+        JsonObject faces = new JsonObject();
+        for (CubeFace side : CubeFace.values()) {
+            String name = side.modelName();
+            String texture = switch (parent) {
+                case "block/cube_all", "block/cube_all_inner_faces" -> "all";
+                case "block/cube" -> name;
+                case "block/cube_column", "block/cube_column_horizontal" ->
+                        side == CubeFace.UP || side == CubeFace.DOWN ? "end" : "side";
+                case "block/cube_bottom_top" -> side == CubeFace.UP ? "top" : side == CubeFace.DOWN ? "bottom" : "side";
+                default -> null;
+            };
+            if (texture == null) {
+                return null;
+            }
+            JsonObject face = new JsonObject();
+            face.addProperty("texture", "#" + texture);
+            face.addProperty("cullface", name);
+            faces.add(name, face);
+        }
+        JsonObject cube = new JsonObject();
+        JsonArray from = new JsonArray();
+        JsonArray to = new JsonArray();
+        for (int axis = 0; axis < 3; axis++) {
+            from.add(0);
+            to.add(16);
+        }
+        cube.add("from", from);
+        cube.add("to", to);
+        cube.add("faces", faces);
+        JsonArray elements = new JsonArray();
+        elements.add(cube);
+        return elements;
     }
 
     // Since 1.21.? a texture can also be an object naming its sprite, like glass's {"sprite": ..., "force_translucent": true}.
@@ -432,7 +500,7 @@ final class BlockTextures {
     }
 
     JsonObject readJson(String path) throws IOException {
-        return ClientJarFiles.readJson(clientJar, path);
+        return StudioResources.readJson(path);
     }
 
     // Each layer is drawn over the ones before it, using only its first frame when it is animated.
@@ -459,7 +527,7 @@ final class BlockTextures {
     }
 
     private BufferedImage readImage(String path) throws IOException {
-        return ClientJarFiles.readImage(clientJar, path);
+        return StudioResources.readImage(path);
     }
 
     // Plants and other blocks without a top face only have a side-on sprite, which would read as stripes from above.

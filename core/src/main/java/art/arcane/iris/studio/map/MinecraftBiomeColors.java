@@ -28,13 +28,12 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.zip.ZipFile;
 
-// Works out biome tint colours the way Minecraft does, from the colour maps and vanilla biome files in the client jar.
+// Works out biome tint colours the way Minecraft does, from the colour maps and vanilla biome files available to the game.
 final class MinecraftBiomeColors {
     private static final String COLOR_MAP_FOLDER = "assets/minecraft/textures/colormap/";
     private static final int COLOR_MAP_SIZE = 256;
-    private static final int GRASS_FALLBACK = 0xFF00FF;
+    private static final int GRASS_FALLBACK = 0x91BD59;
     private static final int FOLIAGE_FALLBACK = 0x48B518;
     private static final int DRY_FOLIAGE_FALLBACK = 0x5C3C32;
     private static final float UNKNOWN_BIOME_TEMPERATURE = 0.5F;
@@ -42,7 +41,6 @@ final class MinecraftBiomeColors {
     private static final int UNKNOWN_BIOME_WATER = 0x3F76E4;
     private static final int UNPARSEABLE_COLOR = 0x000000;
 
-    private final ZipFile clientJar;
     private final ColorMap grassMap;
     private final ColorMap foliageMap;
     private final ColorMap dryFoliageMap;
@@ -50,19 +48,17 @@ final class MinecraftBiomeColors {
 
     private final Map<String, BiomeTintColors> vanillaBiomes = new ConcurrentHashMap<>();
 
-    private MinecraftBiomeColors(ZipFile clientJar, ColorMap grassMap, ColorMap foliageMap, ColorMap dryFoliageMap) {
-        this.clientJar = clientJar;
+    private MinecraftBiomeColors(ColorMap grassMap, ColorMap foliageMap, ColorMap dryFoliageMap) {
         this.grassMap = grassMap;
         this.foliageMap = foliageMap;
         this.dryFoliageMap = dryFoliageMap;
     }
 
-    static MinecraftBiomeColors load(ZipFile clientJar) throws IOException {
+    static MinecraftBiomeColors load() throws IOException {
         return new MinecraftBiomeColors(
-                clientJar,
-                ColorMap.read(clientJar, "grass.png", GRASS_FALLBACK),
-                ColorMap.read(clientJar, "foliage.png", FOLIAGE_FALLBACK),
-                ColorMap.read(clientJar, "dry_foliage.png", DRY_FOLIAGE_FALLBACK)
+                ColorMap.read("grass.png", GRASS_FALLBACK),
+                ColorMap.read("foliage.png", FOLIAGE_FALLBACK),
+                ColorMap.read("dry_foliage.png", DRY_FOLIAGE_FALLBACK)
         );
     }
 
@@ -112,7 +108,7 @@ final class MinecraftBiomeColors {
         String namespace = separator < 0 ? DEFAULT_NAMESPACE : biome.substring(0, separator);
         String path = biome.substring(separator + 1);
         try {
-            return ClientJarFiles.readJson(clientJar, "data/" + namespace + "/worldgen/biome/" + path + ".json");
+            return StudioResources.readJson("data/" + namespace + "/worldgen/biome/" + path + ".json");
         } catch (IOException | RuntimeException error) {
             return null;
         }
@@ -136,10 +132,10 @@ final class MinecraftBiomeColors {
 
     // Minecraft's ColorMapColorUtil: temperature picks the column and temperature times downfall picks the row.
     private record ColorMap(int[] pixels, int fallback) {
-        private static ColorMap read(ZipFile clientJar, String name, int fallback) throws IOException {
-            BufferedImage image = ClientJarFiles.readImage(clientJar, COLOR_MAP_FOLDER + name);
-            if (image == null) {
-                throw new IOException("Minecraft colour map " + name + " is missing");
+        private static ColorMap read(String name, int fallback) throws IOException {
+            BufferedImage image = StudioResources.readImage(COLOR_MAP_FOLDER + name);
+            if (image == null || image.getWidth() < COLOR_MAP_SIZE || image.getHeight() < COLOR_MAP_SIZE) {
+                return new ColorMap(new int[0], fallback);
             }
             int[] pixels = new int[COLOR_MAP_SIZE * COLOR_MAP_SIZE];
             for (int y = 0; y < COLOR_MAP_SIZE; y++) {

@@ -735,8 +735,6 @@ cant_find_file_registrant_does_not_exist_3 = "§c파일을 찾을 수 없거나 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c사전 생성 반경은 0블록보다 커야 합니다."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§c엄격한 순차 사전 생성에는 Paper 또는 Paper 호환 서버가 필요합니다."
-engine_access_this_world_is_null = "§c이 월드의 엔진 접근이 null입니다!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§c월드가 로드되고 엔진이 초기화되었는지 확인하세요. 예를 들어 새 청크를 생성해 보세요."
 failed_start_pregeneration_see_console_details = "§c사전 생성을 시작하지 못했습니다. 자세한 내용은 콘솔을 확인하세요."
 no_active_pregeneration_tasks_stop = "§e중지할 활성 사전 생성 작업이 없습니다"
 paused_unpaused_pregeneration_task_now = "§a사전 생성 작업 일시 중지/재개, 현재: {value}."

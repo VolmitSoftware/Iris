@@ -735,8 +735,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cKhông tìm thấy tập tin. H
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cBán kính tiền tạo phải lớn hơn 0 khối."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cTiền tạo tuần tự nghiêm ngặt yêu cầu Paper hoặc máy chủ tương thích với Paper."
-engine_access_this_world_is_null = "§cQuyền truy cập engine của thế giới này là null!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cHãy đảm bảo thế giới đã được tải & engine đã được khởi tạo. Ví dụ: tạo một chunk mới."
 failed_start_pregeneration_see_console_details = "§cKhông thể bắt đầu tiền tạo. Xem bảng điều khiển để biết chi tiết."
 no_active_pregeneration_tasks_stop = "§eKhông có tác vụ tiền tạo nào đang chạy để dừng"
 paused_unpaused_pregeneration_task_now = "§aĐã chuyển trạng thái tạm dừng của tác vụ tiền tạo. Trạng thái hiện tại: {value}."

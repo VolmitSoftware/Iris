@@ -295,13 +295,16 @@ public class Terrain3DRuntimeTest {
         AtomicInteger sourceCalls = new AtomicInteger();
         AtomicInteger height = new AtomicInteger(96);
         IrisBiome biome = new IrisBiome().setTerrain3D(profile());
+        // Reuse assumes the working set fits. Other tests and GC cycles
+        // can shrink the process-wide budget while this test fills it.
+        MemoryBudget workingSet = budget(64L * 1024L * 1024L);
         Terrain3DRuntime runtime = new Terrain3DRuntime(
                 new Terrain3DRuntime.Sources((x, z) -> {
                     sourceCalls.incrementAndGet();
                     return height.get();
                 }, (x, z) -> biome),
                 new Terrain3DRuntime.Options(12, 256, 0, null, true),
-                (style, seed) -> (x, y, z) -> 0D);
+                (style, seed) -> (x, y, z) -> 0D, workingSet);
         List<Terrain3DColumn> columns = new ArrayList<>(128 * 128);
         for (int x = -64; x < 64; x++) {
             for (int z = -64; z < 64; z++) {

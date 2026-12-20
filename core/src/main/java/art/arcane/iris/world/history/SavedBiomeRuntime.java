@@ -17,6 +17,8 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.spi.IrisLogging;
 
+import it.unimi.dsi.fastutil.longs.Long2LongLinkedOpenHashMap;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -45,6 +47,12 @@ public final class SavedBiomeRuntime implements AutoCloseable {
     private static final int MAXIMUM_PENDING_QUERIES = 256;
     private static final long MAXIMUM_QUERY_BYTES = SavedBiomeChunk.MAXIMUM_ESTIMATED_BYTES;
 
+    // Activation IDs are positive. Mixed chunks always use the full per-cell query.
+    private static final long UNOWNED = 0L;
+    private static final long NO_SHORTCUT = -1L;
+    private static final int MAXIMUM_SPAWN_SOURCES = 16_384;
+    private final Long2LongLinkedOpenHashMap spawnSources = new Long2LongLinkedOpenHashMap();
+
     private final IrisEngine engine;
     private final GenerationHistory history;
     private final SavedBiomeStore store;
@@ -65,6 +73,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
         this.engine = Objects.requireNonNull(engine, "engine");
         this.history = Objects.requireNonNull(history, "history");
         store = history.savedBiomes();
+        spawnSources.defaultReturnValue(NO_SHORTCUT);
     }
 
     public Optional<BiomeEnvironment> resolve(int blockX, int worldY, int blockZ, boolean surface) {
@@ -97,19 +106,34 @@ public final class SavedBiomeRuntime implements AutoCloseable {
     }
 
     public NativeBiomeSpawnSelection nativeSpawnSelection(int blockX, int worldY, int blockZ, String physicalBiomeKey) {
-        PreparedQuery prepared = query(Math.floorDiv(blockX, 16), Math.floorDiv(blockZ, 16));
-        if (prepared.failure() != null) {
-            throw prepared.failure();
+        int chunkX = Math.floorDiv(blockX, 16);
+        int chunkZ = Math.floorDiv(blockZ, 16);
+        long owner;
+        synchronized (queries) {
+            requireOpen();
+            owner = spawnSources.getAndMoveToLast(key(chunkX, chunkZ));
         }
-        if (prepared.chunk().isEmpty()) {
+        if (owner == NO_SHORTCUT) {
+            PreparedQuery prepared = query(chunkX, chunkZ);
+            if (prepared.failure() != null) {
+                throw prepared.failure();
+            }
+            owner = prepared.spawnOwner();
+            if (owner == NO_SHORTCUT) {
+                SavedBiomeChunk chunk = prepared.chunk().orElseThrow();
+                int y = Math.clamp(worldY, chunk.header().minimumY(), chunk.header().maximumYExclusive() - 1);
+                owner = chunk.biomeAt(Math.floorMod(blockX, 16), y, Math.floorMod(blockZ, 16)).activationId();
+            }
+        }
+        if (owner == UNOWNED) {
             return new NativeBiomeSpawnSelection(NativeBiomeSpawnSelection.Mode.CURRENT, "");
         }
-        SavedBiomeChunk chunk = prepared.chunk().get();
-        SavedBiomeChunk.Cell cell = chunk.biomeAt(Math.floorMod(blockX, 16),
-                Math.max(chunk.header().minimumY(), Math.min(worldY, chunk.header().maximumYExclusive() - 1)),
-                Math.floorMod(blockZ, 16));
-        GenerationActivation activation = history.manifest().activation(cell.activationId()).orElseThrow(() ->
-                new SavedBiomeUnavailableException("Historical biome generation is missing: " + cell.activationId(), false));
+        return spawnSelection(owner, physicalBiomeKey);
+    }
+
+    private NativeBiomeSpawnSelection spawnSelection(long activationId, String physicalBiomeKey) {
+        GenerationActivation activation = history.manifest().activation(activationId).orElseThrow(() ->
+                new SavedBiomeUnavailableException("Historical biome generation is missing: " + activationId, false));
         Definitions source = definitions.get(activation.epochId());
         String derivative = source == null ? null : source.nativeDerivatives().get(physicalBiomeKey);
         return derivative == null
@@ -255,15 +279,26 @@ public final class SavedBiomeRuntime implements AutoCloseable {
     public void capture(SavedBiomeChunk chunk) throws IOException {
         requireOpen();
         store.claimAndPersist(chunk);
+        invalidate(chunk.chunkX(), chunk.chunkZ(), false);
+    }
+
+    public void unloadChunk(int chunkX, int chunkZ) {
+        invalidate(chunkX, chunkZ, true);
+    }
+
+    private void invalidate(int chunkX, int chunkZ, boolean unloading) {
         synchronized (queries) {
-            long key = key(chunk.chunkX(), chunk.chunkZ());
+            long key = key(chunkX, chunkZ);
+            spawnSources.remove(key);
             PreparedQuery removed = queries.remove(key);
             if (removed != null) {
                 queryBytes -= removed.estimatedBytes();
             }
             PendingQuery loading = pending.get(key);
             if (loading != null) {
-                loading.invalidated = true;
+                // Complete existing readers, but don't repopulate the cache after unload.
+                loading.skipCache |= unloading;
+                loading.invalidated |= !unloading;
             }
         }
     }
@@ -288,6 +323,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
             }
             synchronized (queries) {
                 queries.clear();
+                spawnSources.clear();
                 pending.clear();
                 queryBytes = 0L;
             }
@@ -376,8 +412,8 @@ public final class SavedBiomeRuntime implements AutoCloseable {
     }
 
     private static SavedBiomeUnavailableException loading(int chunkX, int chunkZ) {
-        return new SavedBiomeUnavailableException("Saved biome information is loading at chunk "
-                + chunkX + "," + chunkZ + ". Try again shortly.", true);
+        return SavedBiomeUnavailableException.pendingRead("Saved biome information is loading at chunk "
+                + chunkX + "," + chunkZ + ". Try again shortly.");
     }
 
     private void readQuery(int chunkX, int chunkZ, PendingQuery loading) {
@@ -387,7 +423,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
             if (!closed) {
                 Optional<SavedBiomeChunk> saved = snapshot(chunkX, chunkZ);
                 prepared = saved.isEmpty()
-                        ? new PreparedQuery(Optional.empty(), Map.of(), Map.of(), null, 256L)
+                        ? new PreparedQuery(Optional.empty(), Map.of(), Map.of(), null, 256L, UNOWNED)
                         : prepareDefinitions(saved.get());
             }
         } catch (SavedBiomeUnavailableException unavailable) {
@@ -395,14 +431,14 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                 IrisLogging.warnOnce("saved-biome:" + history.paths().dimensionRoot() + ":" + unavailable.getMessage(),
                         unavailable.getMessage());
             }
-            prepared = new PreparedQuery(Optional.empty(), Map.of(), Map.of(), unavailable, 512L);
+            prepared = new PreparedQuery(Optional.empty(), Map.of(), Map.of(), unavailable, 512L, NO_SHORTCUT);
         } catch (IOException | RuntimeException failure) {
             if (!closed && IrisLogging.warnOnce("saved-biome:" + history.paths().dimensionRoot() + ":" + failure.getMessage(),
                     "Failed to read saved biome information for chunk " + chunkX + "," + chunkZ + ".")) {
                 IrisLogging.reportError(failure);
             }
             prepared = new PreparedQuery(Optional.empty(), Map.of(), Map.of(), new SavedBiomeUnavailableException(
-                    "Unable to read the saved biome at chunk " + chunkX + "," + chunkZ + ".", failure), 512L);
+                    "Unable to read the saved biome at chunk " + chunkX + "," + chunkZ + ".", failure), 512L, NO_SHORTCUT);
         } catch (Error failure) {
             loading.result.completeExceptionally(failure);
             throw failure;
@@ -415,7 +451,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                     reads.execute(() -> readQuery(chunkX, chunkZ, loading));
                 } else {
                     pending.remove(key, loading);
-                    if (!closed && prepared != null) {
+                    if (!closed && !loading.skipCache && prepared != null) {
                         cacheQuery(key, prepared);
                     }
                 }
@@ -431,6 +467,12 @@ public final class SavedBiomeRuntime implements AutoCloseable {
     }
 
     private void cacheQuery(long key, PreparedQuery prepared) {
+        if (prepared.spawnOwner() != NO_SHORTCUT) {
+            spawnSources.putAndMoveToLast(key, prepared.spawnOwner());
+            if (spawnSources.size() > MAXIMUM_SPAWN_SOURCES) {
+                spawnSources.removeFirstLong();
+            }
+        }
         PreparedQuery previous = queries.put(key, prepared);
         if (previous != null) {
             queryBytes -= previous.estimatedBytes();
@@ -464,7 +506,8 @@ public final class SavedBiomeRuntime implements AutoCloseable {
             }
         }
         return new PreparedQuery(Optional.of(chunk), Map.copyOf(environments), Map.copyOf(failures), null,
-                chunk.estimatedBytes() + environments.size() * 256L + failures.size() * 512L + 256L);
+                chunk.estimatedBytes() + environments.size() * 256L + failures.size() * 512L + 256L,
+                nativeOwners.size() == 1 ? nativeOwners.iterator().next() : NO_SHORTCUT);
     }
 
     private void prepareNativeDefinitions(long activationId) throws IOException {
@@ -620,12 +663,13 @@ public final class SavedBiomeRuntime implements AutoCloseable {
     private record PreparedQuery(Optional<SavedBiomeChunk> chunk,
                                  Map<SavedBiomeChunk.Cell, BiomeEnvironment> environments,
                                  Map<SavedBiomeChunk.Cell, SavedBiomeUnavailableException> cellFailures,
-                                 SavedBiomeUnavailableException failure, long estimatedBytes) {
+                                 SavedBiomeUnavailableException failure, long estimatedBytes, long spawnOwner) {
     }
 
     private static final class PendingQuery {
         private final CompletableFuture<PreparedQuery> result = new CompletableFuture<>();
         private boolean invalidated;
+        private boolean skipCache;
     }
 
     private enum QueryKind {

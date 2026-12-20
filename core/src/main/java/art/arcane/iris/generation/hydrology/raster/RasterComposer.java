@@ -32,6 +32,7 @@ final class RasterComposer {
     private final double[] exact = new double[CELLS];
     private final int[] natural = new int[CELLS];
     private final int[] terrain = new int[CELLS];
+    private double[] shaped;
     private final int[] head = new int[CELLS];
     private final WaterRole[] role = new WaterRole[CELLS];
     private final long[] feature = new long[CELLS];
@@ -176,6 +177,7 @@ final class RasterComposer {
             }
         }
         int cut = ground;
+        double exactCut = Double.NaN;
         int raise = Integer.MIN_VALUE;
         double bankEdge = Double.POSITIVE_INFINITY;
         ReachCursor.Choice bank = cursor.bank;
@@ -192,18 +194,28 @@ final class RasterComposer {
                 }
                 if (ground >= surface) {
                     double cone = coneSlope(steepestToWater(x, z, bank, bankEdge)) * u * bankTier.bankBand();
-                    cut = BankProfile.cut(bankTier.bankStyle(), surface, ground, u, cone, noise(x, z));
+                    double roughness = noise(x, z);
+                    cut = BankProfile.cut(bankTier.bankStyle(), surface, ground, u, cone, roughness);
+                    exactCut = BankProfile.exactCut(bankTier.bankStyle(), surface, exact[cell], u, cone, roughness);
                 } else if (ground >= settings.seaLevel()) {
                     raise = BankProfile.levee(bankTier.bankStyle(), surface, ground, u, noise(x, z), settings.deformation().maxFill());
                 }
             }
         }
+        int bankCut = cut;
         int taper = settings.ponds().shore().taper();
         boolean tapered = nearPond >= 0 && pondEdge <= taper;
         if (tapered && ground > WaterHeads.standing(features.pond(nearPond).level(), settings.seaLevel())) {
             cut = Math.min(cut, taperCut(WaterHeads.standing(features.pond(nearPond).level(), settings.seaLevel()), ground, BedProfile.position(pondEdge / taper, -variation)));
         }
         terrain[cell] = raise == Integer.MIN_VALUE ? cut : Math.max(cut, raise);
+        if (terrain[cell] == bankCut && Double.isFinite(exactCut)) {
+            if (shaped == null) {
+                shaped = new double[CELLS];
+                Arrays.fill(shaped, Double.NaN);
+            }
+            shaped[cell] = exactCut;
+        }
         if (bank.reach != null && (!tapered || bankEdge <= pondEdge)) {
             mark(cell, WaterRole.BANK, bank.reach.id(), bank.reach.tier());
         } else if (tapered) {
@@ -520,6 +532,7 @@ final class RasterComposer {
         ChunkWaterRaster.LongPalette featureOut = new ChunkWaterRaster.LongPalette();
         ChunkWaterRaster.Palette<String> fluidOut = new ChunkWaterRaster.Palette<>(new String[columns]);
         byte[] shoreOut = new byte[columns];
+        byte[] shapedOut = shaped == null ? null : new byte[columns];
         for (int lz = 0; lz < CHUNK; lz++) {
             for (int lx = 0; lx < CHUNK; lx++) {
                 int cell = (lz + 1) * GRID + lx + 1;
@@ -531,9 +544,23 @@ final class RasterComposer {
                 featureOut.set(index, feature[cell]);
                 fluidOut.set(index, fluid[cell]);
                 shoreOut[index] = (byte) shore(cell);
+                if (shapedOut != null) {
+                    shapedOut[index] = shapedOffset(cell);
+                }
             }
         }
-        return new ChunkWaterRaster(terrainOut, headOut, roleOut, tierOut, featureOut, fluidOut, settings.deformation().caveMask(), shoreOut);
+        return new ChunkWaterRaster(terrainOut, headOut, roleOut, tierOut, featureOut, fluidOut, settings.deformation().caveMask(), shoreOut,
+                shapedOut);
+    }
+
+    private byte shapedOffset(int cell) {
+        // The height stream already supplies the fractional natural height on uncut columns.
+        if (!Double.isFinite(shaped[cell]) || Math.abs(shaped[cell] - terrain[cell]) >= 1D) {
+            return 0;
+        }
+        double base = terrain[cell] == natural[cell] ? exact[cell] : terrain[cell];
+        double difference = Math.clamp(shaped[cell] - base, -1D, 1D);
+        return (byte) Math.round(difference * ChunkWaterRaster.SHAPED_OFFSET_SCALE);
     }
 
     private int shore(int cell) {

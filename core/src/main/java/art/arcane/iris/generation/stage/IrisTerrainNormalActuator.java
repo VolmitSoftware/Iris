@@ -237,6 +237,10 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
             int layerCeilingY = 0;
             boolean keepGravityAway = materials != null && !materials.isAllowGravityBlocks();
             IrisMaterialPalette rolePalette = rolePalette(role, materials);
+            // The bank band can extend beyond the actual cut or fill.
+            if (role == WaterRole.BANK && rolePalette != null && he == complex.naturalTrueHeight(realX, realZ)) {
+                rolePalette = null;
+            }
             int paintDepth = rolePalette == null ? 0 : roleDepth(role, materials);
             NativeBlockState fluid = wet
                     ? complex.resolveWaterFluid(realX, realZ)

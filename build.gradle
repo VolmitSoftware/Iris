@@ -55,7 +55,7 @@ apply from: file('gradle/volmlib-stamp.gradle')
 apply from: file('gradle/language-source.gradle')
 
 group = 'art.arcane'
-version = providers.gradleProperty('irisVersion').getOrElse('4.3.8')
+version = providers.gradleProperty('irisVersion').getOrElse('4.3.9')
 
 project(':core') {
     group = 'art.arcane'
@@ -359,13 +359,12 @@ if (paperweightSources != null) {
 boolean multiplexorSandbox = providers.gradleProperty('multiplexorSandbox').getOrElse('false').toBoolean()
 int nestedWorkers = multiplexorSandbox
     ? Math.max(1, gradle.startParameter.maxWorkerCount.intdiv(matrixParallelism))
-    : Math.min(2, gradle.startParameter.maxWorkerCount)
-int nestedProcessors = multiplexorSandbox ? nestedWorkers : 2
+    : gradle.startParameter.maxWorkerCount
 if (multiplexorSandbox) {
     nestedBuildArguments.addAll(['--no-daemon', '-PmultiplexorSandbox=true'])
 }
 String nestedJvmArguments = providers.gradleProperty('org.gradle.jvmargs').getOrElse('') +
-    " -XX:ActiveProcessorCount=${nestedProcessors}"
+    (multiplexorSandbox ? " -XX:ActiveProcessorCount=${nestedWorkers}" : '')
 if (gradle.startParameter.rerunTasks) {
     nestedBuildArguments.add('--rerun-tasks')
 }
@@ -591,7 +590,11 @@ tasks.register('irisDev', Copy) {
     dependsOn(':core:javadocJar')
 }
 
-int defaultTestForks = Math.min(8, Math.max(1, Runtime.runtime.availableProcessors().intdiv(2)))
+// Multiplexor already reduces the visible CPU count and budgets forks against
+// the available heap. Halving that grant again serializes the core suite.
+int defaultTestForks = multiplexorSandbox
+    ? gradle.startParameter.maxWorkerCount
+    : Math.min(8, Math.max(1, Runtime.runtime.availableProcessors().intdiv(2)))
 int testForks = Math.max(1, Integer.parseInt(providers.gradleProperty('testForks')
     .getOrElse(String.valueOf(defaultTestForks))))
 int irisRuntimeJava = providers.gradleProperty('irisRuntimeJava').getOrElse(irisModTarget.java.toString()).toInteger()
@@ -611,6 +614,9 @@ allprojects {
     apply from: rootProject.file('gradle/mockito-agent.gradle')
 
     tasks.withType(Test).configureEach {
+        if (System.getProperty('os.name').startsWith('Mac')) {
+            systemProperty('apple.awt.UIElement', 'true')
+        }
         int moduleForks = project.path.startsWith(':adapters:bukkit:') ? Math.min(2, testForks)
             : project.path == ':probe' ? Math.min(4, testForks) : testForks
         maxParallelForks = Math.min(gradle.startParameter.maxWorkerCount, moduleForks)

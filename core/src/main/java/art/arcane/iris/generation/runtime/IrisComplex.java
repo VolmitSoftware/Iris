@@ -1499,6 +1499,20 @@ public class IrisComplex implements DataProvider {
         return ground == (int) Math.round(natural) ? natural : ground;
     }
 
+    /** A map-only correction relative to the usual height stream. */
+    public double previewBankOffset(double x, double z) {
+        if (terrainTransform != null || !hydrologyRuntime.enabled()) {
+            return 0D;
+        }
+        int blockX = blockCoordinate(x);
+        int blockZ = blockCoordinate(z);
+        EffectiveWater.Chunk chunk = effectiveChunk(blockX >> 4, blockZ >> 4);
+        if (chunk == null || chunk.raster() == null || seamWeight(blockX, blockZ) != 1D) {
+            return 0D;
+        }
+        return chunk.raster().bankOffset(blockX & 15, blockZ & 15);
+    }
+
     private ChunkWaterRaster hydrologyRasterAt(int blockX, int blockZ) {
         ChunkWaterRaster raster = hydrologyRuntime.rasterAt(blockX, blockZ);
         if (raster.provisional()) {

@@ -735,8 +735,6 @@ cant_find_file_registrant_does_not_exist_3 = "§c找不到文件，或注册项�
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c预生成半径必须大于零个方块。"
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§c严格串行预生成需要 Paper 或兼容 Paper 的服务器。"
-engine_access_this_world_is_null = "§c此世界的引擎访问为空！"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§c请确保世界已加载且引擎已初始化。例如，生成一个新的区块。"
 failed_start_pregeneration_see_console_details = "§c启动预生成失败。详情请查看控制台。"
 no_active_pregeneration_tasks_stop = "§e没有可停止的预生成任务"
 paused_unpaused_pregeneration_task_now = "§a已暂停/恢复预生成任务，当前状态：{value}。"

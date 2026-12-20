@@ -684,8 +684,8 @@ public final class NoiseExplorerGUI extends JPanel {
         return BiomePalette.fromId(source.id());
     }
 
-    private void loadBlockTextures() {
-        statusBar.showActivity(MinecraftClientJar.isCached() ? "Loading block textures..." : "Downloading block textures...");
+    void loadBlockTextures() {
+        statusBar.showActivity("Loading block textures...");
         BlockTextures.shared().whenComplete((textures, error) -> EventQueue.invokeLater(() -> applyBlockTextures(textures, error)));
     }
 

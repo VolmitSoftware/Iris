@@ -42,6 +42,10 @@ import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.integration.ExternalDataSVC;
+import art.arcane.iris.integration.ProviderWait;
+import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.platform.bukkit.plugin.PackActions;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisPackageCompiler;
@@ -143,8 +147,11 @@ public class StudioSVC implements IrisService {
         }
     }
 
+    private volatile boolean closing;
+
     @Override
     public void onEnable() {
+        closing = false;
         synchronized (downloadAdmissionMonitor) {
             activeDownload = null;
             downloadAdmissionOpen = true;
@@ -161,6 +168,7 @@ public class StudioSVC implements IrisService {
 
     @Override
     public void onDisable() {
+        closing = true;
         quiesceDownloadsForShutdown();
         IrisLogging.debug("Studio Mode Active: Closing Projects");
         boolean stopping = IrisToolbelt.isServerStopping();
@@ -784,6 +792,46 @@ public class StudioSVC implements IrisService {
         }
     }
 
+    private static String packName(String dimm) {
+        IrisDimension dimension = IrisToolbelt.getDimension(dimm);
+        return dimension == null || dimension.getLoader() == null
+                ? dimm
+                : dimension.getLoader().getDataFolder().getName();
+    }
+
+    private CompletableFuture<Void> waitForProviders(VolmitSender sender, String dimension,
+                                                     StudioOpenCoordinator.StudioOpenKind kind) {
+        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+        if (external == null || ServerConfigurator.worldCreationDenialReason(
+                kind == StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD).isPresent()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        String pack = packName(dimension);
+        CompletableFuture<Void> pending = external.providerWait().pending(pack);
+        if (pending == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        sender.sendMessage(IrisLanguage.text(RuntimeUiMessages.PACK_WAIT,
+                MessageArgument.untrusted("pack", pack), MessageArgument.trusted("seconds", ProviderWait.TIMEOUT_SECONDS)));
+        return pending.handleAsync((ignored, failure) -> {
+            if (closing || external != IrisServices.getOrNull(ExternalDataSVC.class)) {
+                throw new java.util.concurrent.CancellationException("Studio is shutting down");
+            }
+            if (failure != null) {
+                String reason = IrisLanguage.text(RuntimeUiMessages.PACK_TIMEOUT, MessageArgument.untrusted("pack", pack));
+                sender.sendMessage(reason);
+                PackActions.send(sender, pack);
+                throw new BrokenPackException(pack, List.of(reason));
+            }
+            return null;
+        }, task -> {
+            if (closing) {
+                throw new java.util.concurrent.RejectedExecutionException("Studio is shutting down");
+            }
+            J.s(task);
+        });
+    }
+
     private static BrokenPackException reportPackAdmissionFailure(
             VolmitSender sender,
             String dimm,
@@ -792,10 +840,7 @@ public class StudioSVC implements IrisService {
         boolean force = openKind == StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD;
         Optional<String> unforcedStartupDenial = ServerConfigurator.worldCreationDenialReason(false);
         Optional<String> startupDenial = ServerConfigurator.worldCreationDenialReason(force);
-        IrisDimension dimension = IrisToolbelt.getDimension(dimm);
-        String packName = dimension == null || dimension.getLoader() == null
-                ? dimm
-                : dimension.getLoader().getDataFolder().getName();
+        String packName = packName(dimm);
         PackValidationResult validation = PackValidationRegistry.get(packName);
         BrokenPackException failure = resolvePackAdmissionFailure(
                 packName, startupDenial, validation);
@@ -813,7 +858,7 @@ public class StudioSVC implements IrisService {
         for (String reason : failure.getReasons()) {
             sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_MESSAGE, MessageArgument.untrusted("reason", String.valueOf(reason))));
         }
-        sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_FIX_PACK_RUN_IRIS_PACK_VALIDATE_REVALIDATE, MessageArgument.untrusted("dimm", String.valueOf(packName))));
+        PackActions.send(sender, packName);
         return failure;
     }
 
@@ -852,9 +897,21 @@ public class StudioSVC implements IrisService {
             Consumer<World> onDone
     ) throws IrisException {
         long requestedAtNanos = System.nanoTime();
-        if (reportPackAdmissionFailure(sender, dimm, openKind) != null) {
-            return;
-        }
+        waitForProviders(sender, dimm, openKind).thenRun(() -> {
+            if (!closing && reportPackAdmissionFailure(sender, dimm, openKind) == null) {
+                submitOpen(sender, seed, dimm, openKind, onDone, requestedAtNanos);
+            }
+        }).exceptionally(error -> {
+            if (!closing && !(error.getCause() instanceof BrokenPackException)) {
+                IrisLogging.reportError("Failed to admit Studio project " + dimm, error);
+            }
+            return null;
+        });
+    }
+
+    private void submitOpen(VolmitSender sender, long seed, String dimm,
+                            StudioOpenCoordinator.StudioOpenKind openKind, Consumer<World> onDone,
+                            long requestedAtNanos) {
         StudioOpenCoordinator.StudioOpenKind requiredOpenKind = Objects.requireNonNull(
                 openKind,
                 "Studio open kind");
@@ -885,18 +942,23 @@ public class StudioSVC implements IrisService {
             Consumer<World> onDone
     ) {
         long requestedAtNanos = System.nanoTime();
-        BrokenPackException failure = reportPackAdmissionFailure(sender, dimension, openKind);
-        if (failure != null) {
-            return CompletableFuture.failedFuture(failure);
-        }
-        return studioTransitions.submit(() -> replaceActiveProjectTracked(
-                sender,
-                seed,
-                dimension,
-                Objects.requireNonNull(openKind, "Studio open kind"),
-                Objects.requireNonNull(beforeOpen, "Studio before-open callback"),
-                Objects.requireNonNull(onDone, "Studio open completion callback"),
-                requestedAtNanos));
+        return waitForProviders(sender, dimension, openKind).thenCompose(ignored -> {
+            if (closing) {
+                return CompletableFuture.failedFuture(new java.util.concurrent.CancellationException());
+            }
+            BrokenPackException failure = reportPackAdmissionFailure(sender, dimension, openKind);
+            if (failure != null) {
+                return CompletableFuture.failedFuture(failure);
+            }
+            return studioTransitions.submit(() -> replaceActiveProjectTracked(
+                    sender,
+                    seed,
+                    dimension,
+                    Objects.requireNonNull(openKind, "Studio open kind"),
+                    Objects.requireNonNull(beforeOpen, "Studio before-open callback"),
+                    Objects.requireNonNull(onDone, "Studio open completion callback"),
+                    requestedAtNanos));
+        });
     }
 
     private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> replaceActiveProjectTracked(

@@ -107,7 +107,7 @@ public final class DirectorCommandMessages {
     );
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_GET_LOADED_TECTONICPLATES_COUNT = TextKey.of(
             "iris.director.commanddeveloper.director.get_loaded_tectonicplates_count",
-            "Get Loaded TectonicPlates Count"
+            "Show loaded engines and tectonic plate counts"
     );
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_HASH_GENERATED_BLOCK_OUTPUT_FIXED_AREA_DETERMINISM_IDENTITY_TESTING = TextKey.of(
             "iris.director.commanddeveloper.director.hash_generated_block_output_fixed_area_determinism_identity_testing",
@@ -145,9 +145,9 @@ public final class DirectorCommandMessages {
             "iris.director.commanddeveloper.param.make_sure_make_backup_read_warnings_first",
             "Make sure to make a backup & read the warnings first!"
     );
-    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_TEST = TextKey.of(
-            "iris.director.commanddeveloper.director.test",
-            "Test"
+    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_DUMP_MANTLE = TextKey.of(
+            "iris.director.commanddeveloper.director.dump_mantle",
+            "Dump mantle data for a chunk or plate"
     );
     public static final TextKey COMMAND_DEVELOPER_PARAM_DUMP_WHOLE_TECTONIC_PLATE_INSTEAD_SINGLE_SECTION = TextKey.of(
             "iris.director.commanddeveloper.param.dump_whole_tectonic_plate_instead_single_section",
@@ -157,9 +157,9 @@ public final class DirectorCommandMessages {
             "iris.director.commanddeveloper.param.dump_file_id_under_plugins_iris_dump_pv_id",
             "The dump file id under plugins/Iris/dump (pv.<id>.*)"
     );
-    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_TEST_2 = TextKey.of(
-            "iris.director.commanddeveloper.director.test_2",
-            "Test"
+    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_BENCHMARK_PACK = TextKey.of(
+            "iris.director.commanddeveloper.director.benchmark_pack",
+            "Benchmark chunk generation for a pack"
     );
     public static final TextKey COMMAND_DEVELOPER_PARAM_PACK_BENCH = TextKey.of(
             "iris.director.commanddeveloper.param.pack_bench",
@@ -181,9 +181,9 @@ public final class DirectorCommandMessages {
             "iris.director.commanddeveloper.param.version_upgrade",
             "The version to upgrade to"
     );
-    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_TEST_3 = TextKey.of(
-            "iris.director.commanddeveloper.director.test_3",
-            "test"
+    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_INSPECT_REGIONS = TextKey.of(
+            "iris.director.commanddeveloper.director.inspect_regions",
+            "Inspect Minecraft region files"
     );
     public static final TextKey COMMAND_DEVELOPER_PARAM_WORLD_FOLDER_SCAN_MCA_REGION_FILES = TextKey.of(
             "iris.director.commanddeveloper.param.world_folder_scan_mca_region_files",
@@ -197,9 +197,9 @@ public final class DirectorCommandMessages {
             "iris.director.commanddeveloper.param.radius_chunks_around_your_current_chunk",
             "Radius in chunks around your current chunk"
     );
-    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_TEST_4 = TextKey.of(
-            "iris.director.commanddeveloper.director.test_4",
-            "Test"
+    public static final TextKey COMMAND_DEVELOPER_DIRECTOR_NETWORK_ADDRESSES = TextKey.of(
+            "iris.director.commanddeveloper.director.network_addresses",
+            "Show network addresses"
     );
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_DELETE_REGENERATE_NEARBY_CHUNKS_PLACE_USING_IRIS_GENERATION = TextKey.of(
             "iris.director.commanddeveloper.director.delete_regenerate_nearby_chunks_place_using_iris_generation",
@@ -976,20 +976,20 @@ public final class DirectorCommandMessages {
             COMMAND_DEVELOPER_PARAM_WORLD_UPDATE,
             COMMAND_DEVELOPER_PARAM_PACK_INSTALL_INTO_WORLD,
             COMMAND_DEVELOPER_PARAM_MAKE_SURE_MAKE_BACKUP_READ_WARNINGS_FIRST,
-            COMMAND_DEVELOPER_DIRECTOR_TEST,
+            COMMAND_DEVELOPER_DIRECTOR_DUMP_MANTLE,
             COMMAND_DEVELOPER_PARAM_DUMP_WHOLE_TECTONIC_PLATE_INSTEAD_SINGLE_SECTION,
             COMMAND_DEVELOPER_PARAM_DUMP_FILE_ID_UNDER_PLUGINS_IRIS_DUMP_PV_ID,
-            COMMAND_DEVELOPER_DIRECTOR_TEST_2,
+            COMMAND_DEVELOPER_DIRECTOR_BENCHMARK_PACK,
             COMMAND_DEVELOPER_PARAM_PACK_BENCH,
             COMMAND_DEVELOPER_PARAM_RADIUS_REGIONS,
             COMMAND_DEVELOPER_PARAM_OPEN_GUI_WHILE_BENCHMARKING,
             COMMAND_DEVELOPER_DIRECTOR_UPGRADE_ANOTHER_MINECRAFT_VERSION,
             COMMAND_DEVELOPER_PARAM_VERSION_UPGRADE,
-            COMMAND_DEVELOPER_DIRECTOR_TEST_3,
+            COMMAND_DEVELOPER_DIRECTOR_INSPECT_REGIONS,
             COMMAND_DEVELOPER_PARAM_WORLD_FOLDER_SCAN_MCA_REGION_FILES,
             COMMAND_DEVELOPER_DIRECTOR_DELETE_NEARBY_CHUNK_BLOCKS_REGEN_TESTING,
             COMMAND_DEVELOPER_PARAM_RADIUS_CHUNKS_AROUND_YOUR_CURRENT_CHUNK,
-            COMMAND_DEVELOPER_DIRECTOR_TEST_4,
+            COMMAND_DEVELOPER_DIRECTOR_NETWORK_ADDRESSES,
             COMMAND_DEVELOPER_DIRECTOR_DELETE_REGENERATE_NEARBY_CHUNKS_PLACE_USING_IRIS_GENERATION,
             COMMAND_DEVELOPER_PARAM_RADIUS_NEARBY_CHUNKS,
             COMMAND_DEVELOPER_DIRECTOR_GENERATE_CHUNKS_INTO_BUFFERS_NO_WORLD_WRITES_HASH_BLOCKS_BIOMES_CAPTURES_GOLDEN,

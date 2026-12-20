@@ -48,6 +48,7 @@ import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 public final class PackValidator {
     static final String TRASH_ROOT = ".iris-trash";
@@ -170,8 +171,6 @@ public final class PackValidator {
         // Strict content mode promotes unresolved keys and bad block properties from advisory to blocking. Palette
         // -sourced findings are exempt and stay warnings - see ContentKeyValidator.collectContentKeyIssues.
         ContentKeyValidator.ContentKeyIssues contentKeys = ContentKeyValidator.collectContentKeyIssues(packFolder);
-        addDistinct(ContentKeyValidator.strictContent() ? blockingErrors : warnings, contentKeys.strict());
-        addDistinct(warnings, contentKeys.advisory());
 
         String minecraftVersion = validateLiveRegistries && IrisPlatforms.isBound()
                 ? IrisPlatforms.get().minecraftVersion()
@@ -179,6 +178,13 @@ public final class PackValidator {
         List<CompatFinding> compatFindings = validateLiveRegistries
                 ? gateContent(packFolder, dimensionFiles, minecraftVersion, blockingErrors, warnings)
                 : List.of();
+
+        // Keys the version gate already names in its own line are not repeated as unknown-key findings.
+        Set<String> gatedKeys = compatFindings.stream().map(f -> f.registry().name() + "|" + f.key()).collect(Collectors.toSet());
+        boolean strict = ContentKeyValidator.strictContent();
+        // A compatibility warning must never erase a strict-mode blocking error.
+        addDistinct(strict ? blockingErrors : warnings, contentKeys.strict(strict ? Set.of() : gatedKeys));
+        addDistinct(warnings, contentKeys.advisory(gatedKeys));
 
         return new PackValidationResult(
                 packName, blockingErrors, warnings, validatedAt, compatFindings, minecraftVersion);
@@ -341,18 +347,14 @@ public final class PackValidator {
         if (findings == null || findings.isEmpty() || warnings == null) {
             return;
         }
+        // Older validators emitted one warning per key. Never suppress an unrelated
+        // warning merely because it mentions the same key.
         Set<String> reported = new LinkedHashSet<>();
         for (CompatFinding finding : findings) {
-            reported.add("'" + finding.key() + "'");
+            reported.add("Unknown " + finding.registry().name().toLowerCase(java.util.Locale.ROOT)
+                    + " key '" + finding.key() + "'");
         }
-        warnings.removeIf(warning -> {
-            for (String quoted : reported) {
-                if (warning.contains(quoted)) {
-                    return true;
-                }
-            }
-            return false;
-        });
+        warnings.removeIf(warning -> reported.stream().anyMatch(warning::startsWith));
     }
 
     /** {@code Pack cannot generate on Minecraft 26.1.2: minecraft:sulfur (block), minecraft:camel (entity)} */
@@ -362,14 +364,16 @@ public final class PackValidator {
         Set<String> reasons = new LinkedHashSet<>();
         if (findings != null) {
             for (CompatFinding finding : findings) {
-                if (reasons.size() == BLOCKING_REASON_LIMIT) {
-                    break;
-                }
                 reasons.add(finding.key() + " (" + finding.registry().label() + ")");
             }
         }
-        sb.append(reasons.isEmpty() ? "the dimension composes content this server does not have"
-                : String.join(", ", reasons));
+        if (reasons.isEmpty()) {
+            return sb.append("the dimension composes content this server does not have").toString();
+        }
+        sb.append(String.join(", ", reasons.stream().limit(BLOCKING_REASON_LIMIT).toList()));
+        if (reasons.size() > BLOCKING_REASON_LIMIT) {
+            sb.append(" +").append(reasons.size() - BLOCKING_REASON_LIMIT).append(" more");
+        }
         return sb.toString();
     }
 
@@ -429,11 +433,16 @@ public final class PackValidator {
 
     /** Boot listing for a validated pack; empty when the gate found nothing. */
     public static List<String> compatBootLines(PackValidationResult result, String minecraftVersion, int perKeyCap) {
+        return compatBootLines(result, minecraftVersion, perKeyCap, PackCommandSyntax.POSITIONAL);
+    }
+
+    public static List<String> compatBootLines(PackValidationResult result, String minecraftVersion, int perKeyCap,
+                                               PackCommandSyntax syntax) {
         if (result == null || result.getCompatFindings().isEmpty()) {
             return List.of();
         }
         return PackCompatReport.of(result.getCompatFindings())
-                .bootLines(result.getPackName(), versionOf(result, minecraftVersion), perKeyCap);
+                .bootLines(result.getPackName(), versionOf(result, minecraftVersion), perKeyCap, syntax);
     }
 
     /** One-line compat summary appended to the {@code Pack 'x' validated (...)} line; empty when nothing to say. */
@@ -445,7 +454,7 @@ public final class PackValidator {
                 .summaryLine(versionOf(result, minecraftVersion));
     }
 
-    private static String versionOf(PackValidationResult result, String minecraftVersion) {
+    static String versionOf(PackValidationResult result, String minecraftVersion) {
         if (minecraftVersion != null && !minecraftVersion.isBlank()) {
             return minecraftVersion;
         }

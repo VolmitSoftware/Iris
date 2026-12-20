@@ -1308,6 +1308,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         } finally {
             boolean activeResources = serverStopTeardownDeferred.get()
                     && (runtimeTeardownFailed.get() || hasActiveShutdownResources());
+            art.arcane.iris.pack.loading.UnknownFieldReport.shutdown();
             IrisPlatforms.unbind();
             BukkitPlatform.releaseHost();
             if (activeResources) {

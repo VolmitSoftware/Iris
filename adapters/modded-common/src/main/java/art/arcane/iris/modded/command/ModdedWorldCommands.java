@@ -385,7 +385,7 @@ public final class ModdedWorldCommands {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_VALIDATION_FAILED,
                     MessageArgument.untrusted("value", pack + ":" + packDimension),
                     MessageArgument.trusted("value2", e.getClass().getSimpleName() + IrisLanguage.errorDetail(e))));
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_WORLD_COMMANDS_FIX_PACK_RUN_IRIS_PACK_VALIDATE_REVALIDATE, MessageArgument.untrusted("pack", pack)));
+        ModdedPackCommands.actions(source, pack);
             return 0;
         }
         ModdedModConfig.setMainWorld(packRef, seed);

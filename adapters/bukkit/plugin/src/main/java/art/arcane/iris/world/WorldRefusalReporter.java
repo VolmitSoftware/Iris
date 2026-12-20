@@ -19,6 +19,8 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.pack.BrokenPackException;
+import art.arcane.iris.pack.PackCommandSyntax;
 import art.arcane.iris.localization.C;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
@@ -99,8 +101,16 @@ public final class WorldRefusalReporter implements Listener {
             for (String line : notice(worldName, key, failure, startupWorldsCreated)) {
                 Iris.error(line);
             }
+            String hint = "";
+            for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+                if (cause instanceof BrokenPackException broken) {
+                    hint = " " + PackCommandSyntax.KEYED.actions(broken.getPackName());
+                    Iris.error(hint);
+                    break;
+                }
+            }
             operatorNotices.put(worldKey == null ? worldName : key, "Iris world '" + worldName + "' (" + key
-                    + ") did not load and refuses to generate: " + GenerationRefusalNotice.summary(failure));
+                    + ") did not load and refuses to generate: " + GenerationRefusalNotice.summary(failure) + hint);
         } catch (Throwable reportingFailure) {
             System.err.println("[Iris] Iris refused to generate world '" + worldName + "' (" + key
                     + "); the refusal could not be reported: " + reportingFailure.getClass().getName());

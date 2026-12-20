@@ -17,6 +17,8 @@
  */
 package art.arcane.iris.pack.validation;
 
+import art.arcane.iris.pack.PackCommandSyntax;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -152,7 +154,12 @@ public final class PackCompatReport {
      * Boot listing: header, one line per key with up to {@code perKeyCap} subjects, then the remediation hint. Empty
      * list when there are no findings.
      */
-    public synchronized List<String> bootLines(String packName, String minecraftVersion, int perKeyCap) {
+    public List<String> bootLines(String packName, String minecraftVersion, int perKeyCap) {
+        return bootLines(packName, minecraftVersion, perKeyCap, PackCommandSyntax.POSITIONAL);
+    }
+
+    public synchronized List<String> bootLines(String packName, String minecraftVersion, int perKeyCap,
+                                               PackCommandSyntax syntax) {
         List<String> lines = new ArrayList<>();
         if (findings.isEmpty()) {
             return lines;
@@ -162,7 +169,7 @@ public final class PackCompatReport {
             lines.add("  " + line);
         }
         lines.add("  Update the server to a newer Minecraft to restore this content, or declare fallbacks"
-                + " (dimension blockFallbacks, block backup). /iris pack compat " + packName + " lists everything.");
+                + " (dimension blockFallbacks, block backup). " + syntax.compat(packName) + " lists everything.");
         return lines;
     }
 

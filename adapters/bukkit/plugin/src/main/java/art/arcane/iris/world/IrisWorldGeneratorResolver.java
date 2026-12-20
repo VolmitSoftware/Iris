@@ -25,7 +25,8 @@ import art.arcane.iris.configuration.IrisSettings;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.lifecycle.WorldLifecycleStaging;
-import art.arcane.iris.pack.validation.CompatRegistry;
+import art.arcane.iris.pack.PackCommandSyntax;
+import art.arcane.iris.integration.ProviderWait;
 import art.arcane.iris.world.lifecycle.WorldReplacementSeed;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.BrokenPackException;
@@ -87,7 +88,7 @@ public final class IrisWorldGeneratorResolver {
     private static final Object SNAPSHOT_VALIDATION_LOCK = new Object();
     private static final String IRIS_DIMENSION_NAMESPACE = "iris";
     private static final String PLOT_SQUARED_DISCOVERY_WORLD = "CheckingPlotSquaredGenerator";
-    private static final long EXTERNAL_CONTENT_STARTUP_TIMEOUT_SECONDS = 120L;
+    private static final long EXTERNAL_CONTENT_STARTUP_TIMEOUT_SECONDS = ProviderWait.TIMEOUT_SECONDS;
 
     private final VolmitPlugin plugin;
     private final AtomicBoolean externalContentRefreshQueued = new AtomicBoolean();
@@ -238,15 +239,25 @@ public final class IrisWorldGeneratorResolver {
             String minecraftVersion = IrisPlatforms.isBound() ? IrisPlatforms.get().minecraftVersion() : null;
             String compatSummary = PackValidator.compatSummary(result, minecraftVersion);
             String compatSuffix = compatSummary.isEmpty() ? "" : " " + compatSummary;
-            if (!result.isLoadable()) {
-                if (hasPendingExternalContent(result, IrisServices.getOrNull(ExternalDataSVC.class))
-                        && packDirectory != null
-                        && PackValidator.validateForDatapackBootstrap(packDirectory).isLoadable()) {
-                    Iris.info("Pack '" + result.getPackName() + "' is waiting for external block providers to initialize.");
+            ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+            String pack = result.getPackName();
+            if (external != null) {
+                boolean stale = !result.isLoadable() && !externalContentChanged && external.providesBlocksMissingFrom(result);
+                if (!result.isLoadable() && (hasPendingExternalContent(result, external) || stale)
+                        && packDirectory != null && PackValidator.validateForDatapackBootstrap(packDirectory).isLoadable()
+                        && external.providerWait().defer(pack, external::requestValidation)) {
+                    Iris.info("Pack '" + pack + "' is waiting for external block providers to initialize.");
+                    if (stale) {
+                        external.requestValidation();
+                    }
                     continue;
                 }
-                Iris.error("Pack '" + result.getPackName()
-                        + "' FAILED validation - world and Studio creation with this pack will be refused. Reasons:");
+                external.providerWait().validated(pack);
+            }
+            if (!result.isLoadable()) {
+                Iris.error("Pack '" + pack + "' FAILED validation (" + result.getBlockingErrors().size()
+                        + " blocking, " + result.getWarnings().size() + " warnings). "
+                        + PackCommandSyntax.KEYED.actions(pack));
                 for (String reason : result.getBlockingErrors()) {
                     Iris.error("  - " + reason);
                 }
@@ -266,7 +277,7 @@ public final class IrisWorldGeneratorResolver {
                 Iris.info("Pack '" + result.getPackName() + "' validated." + compatSuffix);
             }
             // Cache hits carry the persisted findings, so the listing prints on every boot, not only after a miss.
-            for (String line : PackValidator.compatBootLines(result, minecraftVersion, COMPAT_BOOT_KEY_CAP)) {
+            for (String line : PackValidator.compatBootLines(result, minecraftVersion, COMPAT_BOOT_KEY_CAP, PackCommandSyntax.KEYED)) {
                 Iris.warn(line);
             }
         }
@@ -735,9 +746,7 @@ public final class IrisWorldGeneratorResolver {
     }
 
     static boolean hasPendingExternalContent(PackValidationResult validation, ExternalDataSVC external) {
-        return validation != null && external != null && validation.getCompatFindings().stream()
-                .anyMatch(finding -> finding.registry() == CompatRegistry.BLOCK
-                        && external.hasPendingBlockProvider(finding.key()));
+        return external != null && external.awaitsBlocksFor(validation);
     }
 
     private BukkitChunkGenerator deferFrozenWorldGenerator(

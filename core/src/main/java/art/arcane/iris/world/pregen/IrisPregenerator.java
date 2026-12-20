@@ -27,6 +27,7 @@ import art.arcane.iris.pack.IrisPackBenchmarking;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.format.Form;
+import art.arcane.iris.localization.ProgressBar;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.Position2;
@@ -165,8 +166,9 @@ public class IrisPregenerator {
         }
 
         if (logProgress) {
-            IrisLogging.info("%s: %s of %s (%.0f%%), rates overall=%s 10s=%s 30s=%s 60s=%s chunks/s%s, ETA: %s",
-                    benchmarking != null ? "Benchmarking" : "Pregen",
+            IrisLogging.info("%s %s %s of %s (%.0f%%), rates overall=%s 10s=%s 30s=%s 60s=%s chunks/s%s, ETA: %s",
+                    benchmarking != null ? "Benchmarking" : paused.get() ? "Pregen paused" : "Pregen",
+                    ProgressBar.console(percentage),
                     Form.f(generatedCount),
                     Form.f(total),
                     percentage * 100D,
@@ -175,7 +177,7 @@ public class IrisPregenerator {
                     formatRate(rates.thirtySecond()),
                     formatRate(rates.sixtySecond()),
                     cachedProgress ? " (cached)" : "",
-                    Form.duration(eta, 2));
+                    paused.get() || eta <= 0L ? "-" : Form.duration(eta, 2));
         }
     }
 

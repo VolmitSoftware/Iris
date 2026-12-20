@@ -34,6 +34,9 @@ import art.arcane.volmlib.util.director.runtime.DirectorInvocation;
 import art.arcane.volmlib.util.director.runtime.DirectorInvocationHook;
 import art.arcane.volmlib.util.director.runtime.DirectorRuntimeEngine;
 import art.arcane.volmlib.util.director.runtime.DirectorRuntimeNode;
+import art.arcane.volmlib.util.director.runtime.DirectorRoute;
+import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.command.specialhandlers.FixedChoiceHandler;
 import art.arcane.volmlib.util.director.runtime.DirectorSender;
 import art.arcane.volmlib.util.director.help.DirectorMiniMenu;
 import art.arcane.volmlib.util.director.help.DirectorMiniMenu.DirectorHelpPage;
@@ -277,7 +280,31 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         dispatchSenders.set(sender);
         DirectorContext.touch(new VolmitSender(sender));
         try (LanguageAudience.Scope audience = LanguageAudience.open(sender instanceof Player player ? player.getUniqueId() : null)) {
-            return getDirector().execute(new DirectorInvocation(new BukkitDirectorSender(sender), label, Arrays.asList(args)));
+            DirectorInvocation invocation = new DirectorInvocation(new BukkitDirectorSender(sender), label, Arrays.asList(args));
+            DirectorRoute route = getDirector().route(invocation);
+            // Director resolves required contextual arguments before it invokes the method.
+            if (route.invocable() && route.node().getInstance() instanceof CommandEdit edit) {
+                String denial = edit.studioDenial();
+                if (denial != null) {
+                    ComponentMessenger.sendSection(sender, denial);
+                    return DirectorExecutionResult.failure(denial);
+                }
+                // Contextual arguments normally require key=value. Keep the original single-key edit syntax.
+                if (route.remainingArgs().size() == 1 && !route.remainingArgs().getFirst().contains("=")) {
+                    String[] keyed = args.clone();
+                    String name = route.node().getParameters().getFirst().getDescriptor().getName();
+                    keyed[keyed.length - 1] = name + "=" + route.remainingArgs().getFirst();
+                    invocation = new DirectorInvocation(invocation.getSender(), label, Arrays.asList(keyed));
+                }
+            }
+            DirectorExecutionResult result = getDirector().execute(invocation);
+            if (result.isHandled() && !result.isSuccess()) {
+                if (route.invocable() && !route.node().getParameters().isEmpty()) {
+                    ComponentMessenger.sendLiteral(sender, IrisLanguage.plain(RuntimeUiMessages.COMMAND_USAGE,
+                            MessageArgument.trusted("usage", usage(route))));
+                }
+            }
+            return result;
         } catch (Throwable e) {
             Iris.warn("Director command execution failed: " + e.getClass().getSimpleName() + " " + e.getMessage());
             return DirectorExecutionResult.notHandled();
@@ -285,6 +312,21 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
             DirectorContext.remove();
             dispatchSenders.remove();
         }
+    }
+
+    static String usage(DirectorRoute route) {
+        StringBuilder usage = new StringBuilder("/iris ").append(String.join(" ", route.path()));
+        for (var parameter : route.node().getParameters()) {
+            var descriptor = parameter.getDescriptor();
+            boolean optional = !descriptor.isRequired() || descriptor.isContextual();
+            String value = parameter.getCustomHandlerOrNull() instanceof FixedChoiceHandler choices
+                    ? String.join("|", choices.getPossibilities()) : descriptor.getType().getSimpleName();
+            usage.append(optional ? " [" : " ").append(descriptor.getName()).append("=<").append(value).append(">");
+            if (optional) {
+                usage.append("]");
+            }
+        }
+        return usage.toString();
     }
 
     private List<String> runDirectorTab(CommandSender sender, String alias, String[] args) {
@@ -352,7 +394,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         @Override
         public void sendMessage(String message) {
             if (message != null && !message.trim().isEmpty()) {
-                ComponentMessenger.sendLiteral(sender, message);
+                ComponentMessenger.sendSection(sender, C.RED + message);
             }
         }
     }

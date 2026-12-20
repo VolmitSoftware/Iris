@@ -26,31 +26,34 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
-import art.arcane.iris.localization.C;
 
 import java.awt.Desktop;
 import java.awt.GraphicsEnvironment;
 
 
 import art.arcane.iris.localization.IrisLanguage;
+import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.volmlib.util.localization.MessageArgument;
 @Director(name = "edit", origin = DirectorOrigin.PLAYER, description = "Edit something", descriptionKey = "iris.director.commandedit.director.edit_something")
 public class CommandEdit implements DirectorExecutor {
-    private boolean noStudio() {
+    String studioDenial() {
         if (!sender().isPlayer()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_PLAYERS_ONLY));
-            return true;
+            return IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_PLAYERS_ONLY);
         }
         if (!Iris.service(StudioSVC.class).isProjectOpen()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_NO_STUDIO_WORLD_IS_OPEN));
-            return true;
+            return IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_NO_STUDIO_WORLD_IS_OPEN);
         }
-        if (!engine().isStudio()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_YOU_MUST_BE_STUDIO_WORLD));
-            return true;
-        }
+        var active = engine();
+        return active == null || !active.isStudio()
+                ? IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_YOU_MUST_BE_STUDIO_WORLD) : null;
+    }
 
+    private boolean cannotEdit(String type, String key) {
+        if (key != null) {
+            sender().sendMessage(IrisLanguage.text(RuntimeUiMessages.EDIT_RESOURCE,
+                    MessageArgument.untrusted("type", type), MessageArgument.untrusted("key", key)));
+        }
         if (GraphicsEnvironment.isHeadless()) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_EDIT_CANNOT_OPEN_FILES_HEADLESS_ENVIRONMENTS));
             return true;
@@ -65,8 +68,8 @@ public class CommandEdit implements DirectorExecutor {
 
 
     @Director(description = "Edit the biome you specified", descriptionKey = "iris.director.commandedit.director.edit_biome_you_specified", aliases = {"b"}, origin = DirectorOrigin.PLAYER)
-    public void biome(@Param(contextual = false, description = "The biome to edit", descriptionKey = "iris.director.commandedit.param.biome_edit") IrisBiome biome) {
-        if (noStudio()) {
+    public void biome(@Param(contextual = true, contextualOverride = true, description = "The biome to edit", descriptionKey = "iris.director.commandedit.param.biome_edit") IrisBiome biome) {
+        if (cannotEdit("biome", biome == null ? null : biome.getLoadKey())) {
             return;
         }
         try {
@@ -83,8 +86,8 @@ public class CommandEdit implements DirectorExecutor {
     }
 
     @Director(description = "Edit the region you specified", descriptionKey = "iris.director.commandedit.director.edit_region_you_specified", aliases = {"r"}, origin = DirectorOrigin.PLAYER)
-    public void region(@Param(contextual = false, description = "The region to edit", descriptionKey = "iris.director.commandedit.param.region_edit") IrisRegion region) {
-        if (noStudio()) {
+    public void region(@Param(contextual = true, contextualOverride = true, description = "The region to edit", descriptionKey = "iris.director.commandedit.param.region_edit") IrisRegion region) {
+        if (cannotEdit("region", region == null ? null : region.getLoadKey())) {
             return;
         }
         try {
@@ -101,8 +104,8 @@ public class CommandEdit implements DirectorExecutor {
     }
 
     @Director(description = "Edit the dimension you specified", descriptionKey = "iris.director.commandedit.director.edit_dimension_you_specified", aliases = {"d"}, origin = DirectorOrigin.PLAYER)
-    public void dimension(@Param(contextual = false, description = "The dimension to edit", descriptionKey = "iris.director.commandedit.param.dimension_edit") IrisDimension dimension) {
-        if (noStudio()) {
+    public void dimension(@Param(contextual = true, contextualOverride = true, description = "The dimension to edit", descriptionKey = "iris.director.commandedit.param.dimension_edit") IrisDimension dimension) {
+        if (cannotEdit("dimension", dimension == null ? null : dimension.getLoadKey())) {
             return;
         }
         try {

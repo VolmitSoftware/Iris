@@ -70,6 +70,7 @@ public class PackValidatorCompatTest {
                 "Unknown block key 'minecraft:sulfur' (missing from the block registry)",
                 "Unknown entity key 'minecraft:camel' (missing from the entity registry)",
                 "Unknown block key 'minecraft:cheese' (missing from the block registry)",
+                "Unknown entity key 'minecraft:sulfur' (missing from the entity registry)",
                 "Duplicate generator 'overworld'"));
 
         PackValidator.applyCompatFindings(
@@ -81,6 +82,7 @@ public class PackValidatorCompatTest {
 
         assertEquals(List.of(
                 "Unknown block key 'minecraft:cheese' (missing from the block registry)",
+                "Unknown entity key 'minecraft:sulfur' (missing from the entity registry)",
                 "Duplicate generator 'overworld'"), warnings);
     }
 
@@ -126,5 +128,19 @@ public class PackValidatorCompatTest {
         assertEquals("", PackValidator.compatSummary(result, "26.1.2"));
         assertTrue(PackValidator.compatBootLines(null, "26.1.2", 3).isEmpty());
         assertEquals("", PackValidator.compatSummary(null, "26.1.2"));
+    }
+
+    @Test
+    public void groupedWarningsRetainOtherRegistriesAndPropertyErrors() {
+        var keys = java.util.stream.IntStream.range(0, 7)
+                .mapToObj(i -> new ContentKeyValidator.ContentKeyError("demo:key" + i,
+                        ContentKeyValidator.ContentRegistry.BLOCK, false, null)).toList();
+        var issues = new ContentKeyValidator.ContentKeyIssues(keys, List.of("bad property"), List.of());
+        var messages = issues.strict(java.util.Set.of("ENTITY|demo:key0"));
+        assertEquals(2, messages.size());
+        assertTrue(messages.getFirst().contains("+2 more"));
+        assertTrue(messages.getFirst().contains("demo:key0"));
+        assertEquals("bad property", messages.getLast());
+        assertFalse(issues.strict(java.util.Set.of("BLOCK|demo:key0")).getFirst().contains("demo:key0"));
     }
 }

@@ -89,6 +89,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import art.arcane.iris.localization.IrisLanguage;
+import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -1139,7 +1140,9 @@ public final class ModdedStudioCommands {
         NativeModdedServer server = source.server();
         int blockX = player.blockX();
         int blockZ = player.blockZ();
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_SAMPLING_REGION_DISTRIBUTION_X_CHUNKS_AROUND_YOU, MessageArgument.untrusted("value", (radius * 2)), MessageArgument.untrusted("value2", (radius * 2))));
+        IrisModdedCommands.ok(source, IrisLanguage.plain(RuntimeUiMessages.REGION_SAMPLE,
+                        MessageArgument.untrusted("pack", engine.getDimension().getLoadKey()),
+                        MessageArgument.trusted("size", radius * 2)));
         Thread thread = new Thread(() -> {
             try {
                 int diameter = radius * 2;

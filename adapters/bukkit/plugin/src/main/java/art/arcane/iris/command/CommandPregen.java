@@ -34,6 +34,7 @@ import org.bukkit.util.Vector;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.localization.ProgressBar;
 import art.arcane.volmlib.util.localization.MessageArgument;
 @Director(name = "pregen", aliases = "pregenerate", description = "Pregenerate your Iris worlds!", descriptionKey = "iris.director.commandpregen.director.pregenerate_your_iris_worlds")
 public class CommandPregen implements DirectorExecutor {
@@ -94,7 +95,9 @@ public class CommandPregen implements DirectorExecutor {
         if (PregeneratorJob.shutdownInstance()) {
             String message = C.BLUE + "Pregen stop requested; finishing active work before cancellation.";
             sender().sendMessage(message);
-            Iris.info(message);
+            if (sender().isPlayer()) {
+                Iris.info(message);
+            }
         } else {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_PREGEN_NO_ACTIVE_PREGENERATION_TASKS_STOP));
         }
@@ -118,14 +121,16 @@ public class CommandPregen implements DirectorExecutor {
         }
 
         String world = progress.worldName() == null ? "?" : progress.worldName();
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_PREGEN_PREGEN, MessageArgument.untrusted("world", world), MessageArgument.untrusted("value", Form.f(progress.generated())), MessageArgument.untrusted("value2", Form.f(progress.totalChunks())), MessageArgument.untrusted("value3", String.format("%.1f", progress.percent())), MessageArgument.untrusted("value4", (progress.paused() ? C.YELLOW + " PAUSED" : ""))));
+        double fraction = progress.percent() / 100D;
+        String bar = sender().isPlayer() ? ProgressBar.player(fraction) : ProgressBar.console(fraction);
+        sender().sendMessage(bar + " " + IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_PREGEN_PREGEN, MessageArgument.untrusted("world", world), MessageArgument.untrusted("value", Form.f(progress.generated())), MessageArgument.untrusted("value2", Form.f(progress.totalChunks())), MessageArgument.untrusted("value3", String.format("%.1f", progress.percent())), MessageArgument.untrusted("value4", (progress.paused() ? C.YELLOW + " " + IrisLanguage.text(RuntimeUiMessages.STATUS_PAUSED) : ""))));
         sender().sendMessage(IrisLanguage.text(
                 BukkitCommandMessagesExtended.COMMAND_PREGEN_SPEED_S_ETA_ELAPSED_METHOD,
                 MessageArgument.untrusted("overall", Form.f(progress.overallChunksPerSecond(), 1)),
                 MessageArgument.untrusted("tenSecond", Form.f(progress.chunksPerSecond(), 1)),
                 MessageArgument.untrusted("thirtySecond", Form.f(progress.thirtySecondChunksPerSecond(), 1)),
                 MessageArgument.untrusted("sixtySecond", Form.f(progress.sixtySecondChunksPerSecond(), 1)),
-                MessageArgument.untrusted("eta", Form.duration(progress.eta(), 2)),
+                MessageArgument.untrusted("eta", progress.paused() || progress.eta() <= 0L ? "-" : Form.duration(progress.eta(), 2)),
                 MessageArgument.untrusted("elapsed", Form.duration(progress.elapsed(), 2)),
                 MessageArgument.untrusted("method", progress.method()),
                 MessageArgument.untrusted("failures", progress.failed() > 0 ? C.RED + " Failed: " + Form.f(progress.failed()) : "")));

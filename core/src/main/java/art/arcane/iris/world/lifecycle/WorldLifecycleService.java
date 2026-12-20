@@ -52,6 +52,14 @@ public final class WorldLifecycleService {
         this.worldBackendByKey = new ConcurrentHashMap<>();
     }
 
+    public static synchronized void serviceChanged(Class<?> service) {
+        if (instance != null && CapabilitySnapshot.WORLDS_PROVIDER_CLASS.equals(service.getName())) {
+            WorldLifecycleService updated = new WorldLifecycleService(CapabilitySnapshot.probe());
+            updated.worldBackendByKey.putAll(instance.worldBackendByKey);
+            instance = updated;
+        }
+    }
+
     public static void reset() {
         synchronized (WorldLifecycleService.class) {
             instance = null;

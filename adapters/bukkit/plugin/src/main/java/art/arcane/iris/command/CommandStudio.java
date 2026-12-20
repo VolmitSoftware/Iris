@@ -381,7 +381,9 @@ public class CommandStudio implements DirectorExecutor {
                     RegionSamples samples = new RegionSamples(engine);
                     multiBurst = new MultiBurst("Region Sampler");
                     var executor = multiBurst.burst(Math.min(radius * radius, 1 << 20));
-                    sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_GENERATING_DATA));
+                    sender.sendMessage(IrisLanguage.text(RuntimeUiMessages.REGION_SAMPLE,
+                        MessageArgument.untrusted("pack", engine.getDimension().getLoadKey()),
+                        MessageArgument.trusted("size", d)));
                     int totalTasks = d * d;
                     AtomicInteger completedTasks = new AtomicInteger(0);
                     progressShown = true;

@@ -18,7 +18,11 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.command.specialhandlers.OpenSuggestionHandler;
+import java.util.Collection;
 import art.arcane.iris.Iris;
+import art.arcane.iris.pack.BrokenPackException;
+import art.arcane.iris.platform.bukkit.plugin.PackActions;
 import art.arcane.iris.IrisRuntime;
 import art.arcane.iris.world.BukkitWorldReconciler;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -196,7 +200,8 @@ public class CommandIris implements DirectorExecutor {
                     name = "target",
                     aliases = "world-name",
                     description = "The exact existing world slot to replace",
-                    descriptionKey = "iris.director.commandiris.param.replace_exact_existing_world_slot_next_restart"
+                    descriptionKey = "iris.director.commandiris.param.replace_exact_existing_world_slot_next_restart",
+                    customHandler = WorldSlotHandler.class
             )
             String target,
             @Param(
@@ -264,6 +269,11 @@ public class CommandIris implements DirectorExecutor {
     private boolean reportExpectedCreationInterruption(Throwable failure) {
         Throwable current = failure;
         while (current != null) {
+            if (current instanceof BrokenPackException broken) {
+                sender().sendMessage(C.RED + broken.getMessage());
+                PackActions.send(sender(), broken.getPackName());
+                return true;
+            }
             if (current instanceof LifecycleOperationCoordinator.BusyException) {
                 sender().sendMessage(C.YELLOW + current.getMessage());
                 return true;
@@ -898,4 +908,11 @@ public class CommandIris implements DirectorExecutor {
         }
     }
 
+
+    public static final class WorldSlotHandler extends OpenSuggestionHandler {
+        @Override
+        protected Collection<String> suggestions() {
+            return Bukkit.getWorlds().stream().map(world -> world.getKey().toString()).sorted().toList();
+        }
+    }
 }

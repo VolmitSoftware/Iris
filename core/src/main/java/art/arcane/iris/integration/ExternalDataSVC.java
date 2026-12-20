@@ -28,6 +28,8 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.pack.validation.CompatRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -35,6 +37,9 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.server.ServiceRegisterEvent;
+import org.bukkit.event.server.ServiceUnregisterEvent;
+import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.inventory.ItemStack;
@@ -72,8 +77,13 @@ public class ExternalDataSVC implements IrisService {
 
     private final List<ExternalDataProvider> providers = new CopyOnWriteArrayList<>();
     private final List<ExternalDataProvider> activeProviders = new CopyOnWriteArrayList<>();
+    private final ProviderWait providerWait = new ProviderWait();
     private final AtomicLong contentRevision = new AtomicLong();
     private volatile Runnable contentChangeListener;
+
+    public ProviderWait providerWait() {
+        return providerWait;
+    }
 
     @Override
     public void onEnable() {
@@ -89,8 +99,19 @@ public class ExternalDataSVC implements IrisService {
     @Override
     public void onDisable() {
         contentChangeListener = null;
+        providerWait.clear();
         activeProviders.clear();
         providers.clear();
+    }
+
+    @EventHandler
+    public void onServiceRegistered(ServiceRegisterEvent event) {
+        WorldLifecycleService.serviceChanged(event.getProvider().getService());
+    }
+
+    @EventHandler
+    public void onServiceUnregistered(ServiceUnregisterEvent event) {
+        WorldLifecycleService.serviceChanged(event.getProvider().getService());
     }
 
     public void setContentChangeListener(Runnable listener) {
@@ -99,6 +120,10 @@ public class ExternalDataSVC implements IrisService {
 
     public void notifyContentChanged() {
         contentRevision.incrementAndGet();
+        requestValidation();
+    }
+
+    public void requestValidation() {
         Runnable listener = contentChangeListener;
         if (listener != null) {
             listener.run();
@@ -107,6 +132,22 @@ public class ExternalDataSVC implements IrisService {
 
     public long contentRevision() {
         return contentRevision.get();
+    }
+
+    /** Whether {@code validation} misses blocks of a provider that has not registered its blocks yet. */
+    public boolean awaitsBlocksFor(PackValidationResult validation) {
+        return validation != null && validation.getCompatFindings().stream()
+                .anyMatch(finding -> finding.registry() == CompatRegistry.BLOCK && hasPendingBlockProvider(finding.key()));
+    }
+
+    /** Whether a plugin now provides a block that {@code validation} reported missing, so the result predates that plugin. */
+    public boolean providesBlocksMissingFrom(PackValidationResult validation) {
+        return validation != null && validation.getCompatFindings().stream()
+                .filter(finding -> finding.registry() == CompatRegistry.BLOCK)
+                .map(finding -> Identifier.fromString(finding.key()))
+                .filter(block -> !"minecraft".equals(block.namespace()))
+                .map(this::findBlockProvider)
+                .anyMatch(match -> match != null && match.provider().isReady());
     }
 
     public boolean hasPendingBlockProvider(String blockKey) {

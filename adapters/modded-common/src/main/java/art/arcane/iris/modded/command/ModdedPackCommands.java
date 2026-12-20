@@ -26,6 +26,8 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackResourceCleanup;
 import art.arcane.iris.pack.PackValidationRegistry;
+import art.arcane.iris.pack.PackCommandSyntax;
+import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.modded.ModdedEngineBootstrap;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -291,11 +293,22 @@ public final class ModdedPackCommands {
         return persisted == null || persisted.isBlank() ? "unknown" : persisted;
     }
 
+    static void actions(NativeCommandSource source, String pack) {
+        PackCommandSyntax syntax = PackCommandSyntax.POSITIONAL;
+        for (String action : List.of(syntax.validate(pack), syntax.compat(pack))) {
+            IrisModdedCommands.ok(source, ModdedCommandFeedback.button(action, action, action, false));
+        }
+    }
+
     private static void report(NativeCommandSource source, PackValidationResult result) {
         if (result.isLoadable()) {
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_PACK_IS_LOADABLE_WARNINGS, MessageArgument.untrusted("value", result.getPackName()), MessageArgument.untrusted("value2", result.getWarnings().size())));
         } else {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_PACK_IS_BROKEN, MessageArgument.untrusted("value", result.getPackName())));
+            IrisModdedCommands.fail(source, IrisLanguage.plain(RuntimeUiMessages.PACK_COUNTS,
+                    MessageArgument.untrusted("pack", result.getPackName()),
+                    MessageArgument.trusted("errors", result.getBlockingErrors().size()),
+                    MessageArgument.trusted("warnings", result.getWarnings().size())));
+            actions(source, result.getPackName());
             for (String reason : result.getBlockingErrors()) {
                 IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_MESSAGE, MessageArgument.untrusted("reason", reason)));
             }

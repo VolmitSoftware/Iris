@@ -123,6 +123,10 @@ public class IrisProject {
                         seed,
                         openKind,
                         update -> {
+                            // Cleanup runs on failure too. Keep the last working stage for the terminal report.
+                            if ("cleanup".equals(update.stage())) {
+                                return;
+                            }
                             if (update.stage() != null && !update.stage().isBlank()) {
                                 stage.set(update.stage());
                             }

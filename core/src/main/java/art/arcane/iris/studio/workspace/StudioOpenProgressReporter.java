@@ -22,7 +22,7 @@ import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.ProgressBar;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.format.Form;
@@ -36,7 +36,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 @SuppressWarnings("ALL")
 final class StudioOpenProgressReporter {
-    private static final int STUDIO_PROGRESS_BAR_WIDTH = 44;
 
     private StudioOpenProgressReporter() {
     }
@@ -62,7 +61,7 @@ final class StudioOpenProgressReporter {
         }
 
         int scheduledTaskId = J.ar(() -> {
-            double currentProgress = Math.max(0D, Math.min(0.99D, progress.get()));
+            double currentProgress = Math.min(0.99D, ProgressBar.clamp(progress.get()));
             String currentStage = describeStage(stage.get());
             int percent = (int) Math.round(currentProgress * 100.0D);
             long elapsed = System.currentTimeMillis() - startMs.get();
@@ -78,7 +77,7 @@ final class StudioOpenProgressReporter {
                                 RuntimeProgressMessages.STUDIO_FAILED_PROGRESS,
                                 MessageArgument.trusted("percent", percent)
                         ));
-                        J.a(() -> {
+                        J.s(() -> {
                             bossBar.removeAll();
                             bossBar.setVisible(false);
                         }, 60);
@@ -86,18 +85,20 @@ final class StudioOpenProgressReporter {
                     if (sender.isPlayer()) {
                         sender.sendAction(IrisLanguage.text(
                                 RuntimeProgressMessages.STUDIO_ACTION_FAILED,
-                                MessageArgument.trusted("bar", buildStudioProgressBar(currentProgress)),
+                                MessageArgument.trusted("bar", ProgressBar.player(currentProgress)),
                                 MessageArgument.trusted("stage", currentStage)
                         ));
                     } else {
-                        sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.IRIS_PROJECT_STUDIO_OPEN_FAILED_2));
+                        sender.sendMessage(IrisLanguage.text(RuntimeProgressMessages.STUDIO_ACTION_FAILED,
+                                MessageArgument.trusted("bar", ProgressBar.console(currentProgress)),
+                                MessageArgument.trusted("stage", currentStage)));
                     }
                 } else {
                     if (bossBar != null) {
                         bossBar.setProgress(1.0D);
                         bossBar.setColor(org.bukkit.boss.BarColor.GREEN);
                         bossBar.setTitle(IrisLanguage.text(RuntimeProgressMessages.STUDIO_READY_PROGRESS));
-                        J.a(() -> {
+                        J.s(() -> {
                             bossBar.removeAll();
                             bossBar.setVisible(false);
                         }, 60);
@@ -105,7 +106,7 @@ final class StudioOpenProgressReporter {
                     if (sender.isPlayer()) {
                         sender.sendAction(IrisLanguage.text(
                                 RuntimeProgressMessages.STUDIO_ACTION_READY,
-                                MessageArgument.trusted("bar", buildStudioProgressBar(1.0D)),
+                                MessageArgument.trusted("bar", ProgressBar.player(1.0D)),
                                 MessageArgument.trusted("elapsed", Form.duration(elapsed, 1))
                         ));
                     } else {
@@ -126,7 +127,7 @@ final class StudioOpenProgressReporter {
 
                 sender.sendAction(IrisLanguage.text(
                         RuntimeProgressMessages.STUDIO_ACTION_PROGRESS,
-                        MessageArgument.trusted("bar", buildStudioProgressBar(currentProgress)),
+                        MessageArgument.trusted("bar", ProgressBar.player(currentProgress)),
                         MessageArgument.trusted("percent", percent),
                         MessageArgument.trusted("stage", currentStage),
                         MessageArgument.trusted("elapsed", Form.duration(elapsed, 0))
@@ -135,7 +136,7 @@ final class StudioOpenProgressReporter {
                 long now = System.currentTimeMillis();
                 long nextUpdate = nextConsoleUpdate.get();
                 if (now >= nextUpdate) {
-                    String bar = buildStudioConsoleBar(currentProgress);
+                    String bar = ProgressBar.console(currentProgress);
                     sender.sendMessage(IrisLanguage.text(
                             RuntimeProgressMessages.STUDIO_CONSOLE_PROGRESS,
                             MessageArgument.trusted("bar", bar),
@@ -152,29 +153,6 @@ final class StudioOpenProgressReporter {
         if (complete.get()) {
             J.car(taskId.get());
         }
-    }
-
-    private static String buildStudioProgressBar(double progress) {
-        int filled = (int) Math.round(Math.max(0.0D, Math.min(1.0D, progress)) * STUDIO_PROGRESS_BAR_WIDTH);
-        StringBuilder bar = new StringBuilder(STUDIO_PROGRESS_BAR_WIDTH * 3 + 4);
-        bar.append(C.DARK_GRAY).append("[");
-        for (int i = 0; i < STUDIO_PROGRESS_BAR_WIDTH; i++) {
-            bar.append(i < filled ? C.GREEN : C.DARK_GRAY).append("|");
-        }
-        bar.append(C.DARK_GRAY).append("]");
-        return bar.toString();
-    }
-
-    private static String buildStudioConsoleBar(double progress) {
-        int width = 20;
-        int filled = (int) Math.round(Math.max(0.0D, Math.min(1.0D, progress)) * width);
-        StringBuilder bar = new StringBuilder();
-        bar.append("[");
-        for (int i = 0; i < width; i++) {
-            bar.append(i < filled ? "#" : "-");
-        }
-        bar.append("]");
-        return bar.toString();
     }
 
     private static String describeStage(String stage) {

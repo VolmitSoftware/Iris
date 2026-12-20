@@ -27,6 +27,7 @@ import art.arcane.volmlib.util.hud.HudSlot;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import art.arcane.volmlib.util.plugin.ComponentText;
 import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.ProgressBar;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.math.M;
 import lombok.Getter;
@@ -218,9 +219,9 @@ public class VolmitSender implements CommandSender {
     }
 
     public void sendProgress(double percent, String thing) {
-        int l = 44;
-        int g = (int) ((percent < 0 ? 1D : percent) * l);
-        sendActionNoProcessing("" + "" + pulse("#00ff80", "#00373d", 1D) + "<underlined> " + Form.repeat(" ", g) + "<reset>" + Form.repeat(" ", l - g));
+        double fraction = ProgressBar.clamp(percent);
+        sendAction(ProgressBar.player(fraction) + C.YELLOW + " " + Math.round(fraction * 100)
+                + "% " + C.WHITE + thing);
     }
 
     public void sendAction(String action) {

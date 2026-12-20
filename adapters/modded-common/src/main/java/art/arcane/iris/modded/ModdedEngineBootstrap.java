@@ -566,6 +566,7 @@ public final class ModdedEngineBootstrap {
 
     private static void restorePlatform(IrisPlatform platform) {
         IrisLanguage.shutdown();
+        art.arcane.iris.pack.loading.UnknownFieldReport.shutdown();
         IrisPlatforms.unbind();
         if (platform != null) {
             IrisPlatforms.bind(platform);

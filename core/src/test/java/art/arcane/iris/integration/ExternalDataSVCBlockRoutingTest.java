@@ -1,6 +1,10 @@
 package art.arcane.iris.integration;
 
 import art.arcane.iris.integration.data.DataType;
+import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.pack.validation.CompatAction;
+import art.arcane.iris.pack.validation.CompatFinding;
+import art.arcane.iris.pack.validation.CompatRegistry;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.volmlib.util.collection.Pair;
 import art.arcane.iris.generation.runtime.Engine;
@@ -20,6 +24,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -186,6 +191,18 @@ public class ExternalDataSVCBlockRoutingTest {
         assertEquals(Identifier.fromString("craftengine:example/chair"), parsed.getA());
         assertEquals("22.5", parsed.getB().get("yaw"));
         assertEquals("craftengine:example/chair[yaw=22.5]", ExternalDataSVC.buildState(parsed.getA(), parsed.getB()).toString());
+    }
+
+    @Test
+    public void onlyReadyProvidersMakeAnOldMissingBlockResultStale() throws Exception {
+        ExternalDataProvider provider = provider("ItemsAdder", Identifier.fromString("example:wood"));
+        ExternalDataSVC service = service(provider);
+        PackValidationResult old = new PackValidationResult("pack", List.of("missing"), List.of(), 1L,
+                List.of(new CompatFinding(CompatRegistry.BLOCK, "itemsadder:example/wood",
+                        CompatAction.EXCLUDED, "biome", "main", "layers[0]")), "26.4");
+        when(provider.isReady()).thenReturn(false, true);
+        assertFalse(service.providesBlocksMissingFrom(old));
+        assertTrue(service.providesBlocksMissingFrom(old));
     }
 
     private static ExternalDataProvider provider(String pluginId, Identifier id) {

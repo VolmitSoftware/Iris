@@ -18,6 +18,9 @@
 
 package art.arcane.iris.studio.map;
 
+import art.arcane.iris.generation.procedural.part.PartTrace;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseAdapter;
 import art.arcane.iris.studio.map.BlockTextures.BlockTexture;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
@@ -114,6 +117,23 @@ final class ObjectExplorer {
         MapHost.interruptOnPluginShutdown(thumbnailPainter);
         MapHost.registerHotloadHook(hotloadHook);
         statusBar.showPosition(CAMERA_HINT);
+        viewport.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (shown == null || shown.trace() == PartTrace.EMPTY || event.getButton() != MouseEvent.BUTTON1) return;
+                var hit = viewport.pickObject(event.getX(), event.getY());
+                if (hit == null) {
+                    showMeshSummary(wholeMesh);
+                    return;
+                }
+                var block = shown.blocks().get(new IrisBlockVector(hit.x(), hit.y(), hit.z()));
+                String source = shown.trace().sourceAt(hit.x(), hit.y(), hit.z());
+                if (block != null && source != null) {
+                    statusBar.showSummary(shown.summary().key() + " · " + hit.x() + ", " + hit.y() + ", " + hit.z()
+                            + " · " + source + " · " + block.key());
+                }
+            }
+        });
         viewport.bindKey(KeyEvent.VK_PAGE_UP, "show-layer-above", () -> layerCut.stepBy(1));
         viewport.bindKey(KeyEvent.VK_PAGE_DOWN, "hide-top-layer", () -> layerCut.stepBy(-1));
         viewport.bindKey(KeyEvent.VK_OPEN_BRACKET, "previous-variant", () -> variantPicker.stepBy(-1));
@@ -485,7 +505,8 @@ final class ObjectExplorer {
         ObjectMesh.Bounds bounds = source.groundY(object).stream().mapToObj(extent::standingOn).findFirst().orElse(extent);
         ObjectMesh mesh = ObjectMesh.build(blocks, this::modelOf, bounds, block -> false);
         ObjectSummary summary = ObjectSummary.of(object.getLoadKey(), mesh.bounds(), blocks.values(), this::iconOf);
-        return new LoadedObject(blocks, mesh, summary);
+        PartTrace trace = object.getRecipe() == null ? PartTrace.EMPTY : object.getRecipe().trace(object);
+        return new LoadedObject(blocks, mesh, summary, trace);
     }
 
     private static Map<IrisBlockVector, NativeBlockState> visibleBlocks(IrisObject object) {
@@ -504,6 +525,7 @@ final class ObjectExplorer {
             return;
         }
         shown = loaded;
+        statusBar.showPosition(loaded.trace() == PartTrace.EMPTY ? CAMERA_HINT : "Click a block to inspect its part and material");
         wholeMesh = loaded.mesh();
         seeThroughTypes = Set.of();
         statusBar.showActivity("");
@@ -644,6 +666,6 @@ final class ObjectExplorer {
         return texture.tinted(colors.colorAt(texture.biomeTint(), 0, 0));
     }
 
-    private record LoadedObject(Map<IrisBlockVector, NativeBlockState> blocks, ObjectMesh mesh, ObjectSummary summary) {
+    private record LoadedObject(Map<IrisBlockVector, NativeBlockState> blocks, ObjectMesh mesh, ObjectSummary summary, PartTrace trace) {
     }
 }

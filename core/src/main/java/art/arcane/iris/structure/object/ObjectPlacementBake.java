@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.object;
 
+import java.util.Map;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
@@ -27,9 +28,20 @@ final class ObjectPlacementBake {
     private final int[] tileBlocks;
     private final TileData[] tileValues;
     private final int[] sources;
+    private final Map<Integer, Attachment> attachments;
+
+    record Attachment(int dx, int dy, int dz, boolean ground) {
+        boolean adjacent() {
+            return Math.abs(dx) + Math.abs(dy) + Math.abs(dz) == 1;
+        }
+    }
+
+    Map<Integer, Attachment> attachments() {
+        return attachments;
+    }
     private volatile double[] exact;
 
-    private ObjectPlacementBake(Layout layout, Key key, Cells cells) {
+    private ObjectPlacementBake(Layout layout, Key key, Cells cells, Map<Integer, Attachment> attachments) {
         this.layout = layout;
         this.key = key;
         this.offsetX = cells.offsetX();
@@ -41,6 +53,7 @@ final class ObjectPlacementBake {
         this.tileBlocks = cells.tileBlocks();
         this.tileValues = cells.tileValues();
         this.sources = cells.sources();
+        this.attachments = attachments;
     }
 
     static ObjectPlacementBake of(IrisObject object, SpinKernel spin, boolean ceilingHang, IrisBlockVector translateOffset) {
@@ -56,7 +69,8 @@ final class ObjectPlacementBake {
             Cells cells = spin.axisAligned
                     ? transformed(object, layout, spin, ceilingHang, translateOffset)
                     : resampled(object, layout, spin, ceilingHang, translateOffset);
-            ObjectPlacementBake built = new ObjectPlacementBake(layout, key, cells);
+            ObjectPlacementBake built = new ObjectPlacementBake(layout, key, cells,
+                    attachments(object, cells, spin, ceilingHang, translateOffset));
             if (cached != null) {
                 variants.replace(key, cached, built);
             } else if (variants.size() < MAXIMUM_VARIANTS_PER_OBJECT) {
@@ -66,6 +80,36 @@ final class ObjectPlacementBake {
         } finally {
             object.readLock.unlock();
         }
+    }
+
+    /** Resolve the support after rotation. A resampled attachment must still share a face with it. */
+    private static Map<Integer, Attachment> attachments(IrisObject object, Cells cells, SpinKernel spin,
+                                                         boolean ceilingHang, IrisBlockVector translate) {
+        var supports = object.getAttachmentSupports();
+        if (supports == null || supports.isEmpty()) return Map.of();
+        var bySource = new java.util.HashMap<Integer, IrisBlockVector>();
+        var cursor = object.blocks.cursor();
+        int source = 0;
+        while (cursor.next()) {
+            if (supports.containsKey(cursor.key())) bySource.put(source, cursor.key().clone());
+            source++;
+        }
+        var targets = new java.util.HashMap<IrisBlockVector, List<Integer>>();
+        for (int i = 0; i < cells.offsetX().length; i++) {
+            var original = bySource.get(cells.sources() == null ? i : cells.sources()[i]);
+            if (original != null) targets.computeIfAbsent(original, ignored -> new ArrayList<>()).add(i);
+        }
+        Map<Integer, Attachment> result = new java.util.LinkedHashMap<>();
+        IrisBlockVector transformed = new IrisBlockVector(0, 0, 0);
+        supports.forEach((key, support) -> {
+            RotationResampler.transform(support, transformed, spin, ceilingHang, translate);
+            for (int i : targets.getOrDefault(key, List.of())) {
+                result.put(i, new Attachment((int) Math.round(transformed.getX()) - cells.offsetX()[i],
+                        (int) Math.round(transformed.getY()) - cells.offsetY()[i],
+                        (int) Math.round(transformed.getZ()) - cells.offsetZ()[i], !object.blocks.containsKey(support)));
+            }
+        });
+        return result;
     }
 
     private static Cells transformed(IrisObject object, Layout layout, SpinKernel spin, boolean ceilingHang,

@@ -47,7 +47,6 @@ final class PackObjectSource implements ObjectSource {
 
     @Override
     public List<IrisObject> variants(IrisData data, String key) {
-        IrisObject object = data.getObjectLoader().load(key);
-        return object == null ? List.of() : List.of(object);
+        return data.objectVariants(key);
     }
 }

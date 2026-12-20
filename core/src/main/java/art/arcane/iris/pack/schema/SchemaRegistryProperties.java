@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack.schema;
 
+import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.structure.StructureSchemaKeys;
@@ -272,7 +273,15 @@ final class SchemaRegistryProperties {
     private void putResourceDefinition(String key, ResourceLoader<?> loader) {
         if (!builder.definitions.containsKey(key)) {
             JSONObject j = new JSONObject();
-            j.put("enum", new JSONArray(loader.getPossibleKeys()));
+            JSONArray keys = new JSONArray(loader.getPossibleKeys());
+            if (loader instanceof ObjectResourceLoader objects) {
+                for (String name : objects.procedural().definitionKeys()) {
+                    objects.procedural().variants(name).ifPresent(pool -> {
+                        for (int i = 0; i < pool.variantCount(); i++) keys.put(pool.variantKey(i));
+                    });
+                }
+            }
+            j.put("enum", keys);
             builder.definitions.put(key, j);
         }
     }

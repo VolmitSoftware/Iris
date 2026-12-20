@@ -770,6 +770,30 @@ public class IrisObjectPlacementRunnerRegressionTest {
     }
 
     @Test
+    public void attachmentsRespectOccupiedTargetsAndRequireActualSupport() {
+        IrisObject object = lineObject(3);
+        object.setAttachmentSupports(Map.of(new IrisBlockVector(1, 0, 0), new IrisBlockVector(0, 0, 0)));
+        IrisObjectPlacement placement = placement().setMode(ObjectPlaceMode.STRUCTURE_PIECE)
+                .setRotation(IrisObjectRotation.of(0, 0, 0));
+        RecordingPlacer empty = new RecordingPlacer(null);
+        object.place(0, ANCHOR_Y, 0, empty, placement, new RNG(2L), null, null, data);
+        assertSame(solid, empty.get(1, ANCHOR_Y, 0));
+
+        RecordingPlacer occupied = new RecordingPlacer(null);
+        NativeBlockState protectedBlock = state("minecraft:bedrock", true);
+        occupied.set(1, ANCHOR_Y, 0, protectedBlock);
+        object.place(0, ANCHOR_Y, 0, occupied, placement, new RNG(2L), null, null, data);
+        assertSame(protectedBlock, occupied.get(1, ANCHOR_Y, 0));
+
+        IrisObject floating = lineObject(3);
+        floating.setAttachmentSupports(Map.of(new IrisBlockVector(1, 0, 0), new IrisBlockVector(1, -1, 0)));
+        RecordingPlacer unsupported = new RecordingPlacer(null);
+        unsupported.terrain(1, 0, 0, ANCHOR_Y - 2);
+        floating.place(0, ANCHOR_Y, 0, unsupported, placement, new RNG(2L), null, null, data);
+        assertNull(unsupported.get(1, ANCHOR_Y, 0));
+    }
+
+    @Test
     public void dryObjectBlocksDoNotReadDestinationWaterlogging() {
         RecordingPlacer placer = new RecordingPlacer(null);
         IrisObject object = lineObject(8);
@@ -785,6 +809,27 @@ public class IrisObjectPlacementRunnerRegressionTest {
         assertEquals(8, placer.writes().size());
         assertEquals(Collections.nCopies(8, solid), observed);
         assertTrue(placer.data.containsValue(tile));
+    }
+
+    @Test
+    public void submergedAttachmentsCanReplaceWaterOnlyWhenWaterloggable() {
+        NativeBlockState water = state("minecraft:water", false);
+        when(water.isWater()).thenReturn(true);
+        NativeBlockState wet = state("minecraft:sea_pickle[waterlogged=true]", false);
+        NativeBlockState dry = state("minecraft:sea_pickle[waterlogged=false]", false);
+        when(wet.withProperty("waterlogged", "false")).thenReturn(dry);
+        when(dry.withProperty("waterlogged", "true")).thenReturn(wet);
+        for (NativeBlockState decoration : List.of(wet, solid)) {
+            IrisObject object = lineObject(3);
+            object.setUnsigned(2, 0, 0, decoration);
+            object.setAttachmentSupports(Map.of(new IrisBlockVector(1, 0, 0), new IrisBlockVector(0, 0, 0)));
+            RecordingPlacer placer = new RecordingPlacer(null);
+            placer.set(1, ANCHOR_Y, 0, water);
+            IrisObjectPlacement config = placement().setMode(ObjectPlaceMode.STRUCTURE_PIECE)
+                    .setRotation(IrisObjectRotation.of(0, 0, 0));
+            object.place(0, ANCHOR_Y, 0, placer, config, new RNG(2L), data);
+            assertSame(decoration == wet ? wet : water, placer.get(1, ANCHOR_Y, 0));
+        }
     }
 
     @Test

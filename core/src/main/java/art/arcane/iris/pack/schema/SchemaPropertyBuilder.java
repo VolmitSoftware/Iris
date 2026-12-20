@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack.schema;
 
+import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
@@ -131,6 +132,9 @@ final class SchemaPropertyBuilder {
     }
 
     private String objectProperty(Field k, JSONObject prop) {
+        if (k.getType() == ProceduralValue.class) {
+            return "Number, range or curve";
+        }
         if (k.isAnnotationPresent(RegistryMapBlockState.class)) {
             blockStates.applyBlockStateMap(prop, k, k.getDeclaredAnnotation(RegistryMapBlockState.class).value());
             return "Block State";
@@ -241,7 +245,8 @@ final class SchemaPropertyBuilder {
                 .replace("<h>", "")
                 .replace("</h>", "");
         String hDesc = d.toString("<br>");
-        prop.put("type", type);
+        prop.put("type", k.getType() == ProceduralValue.class
+                ? new JSONArray().put("number").put("array").put("object") : type);
         prop.put("description", desc);
         prop.put("x-intellij-html-description", hDesc);
         return builder.buildSnippet(prop, k.getType());

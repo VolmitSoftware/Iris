@@ -1,5 +1,6 @@
 package art.arcane.iris.world.tree;
 
+import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -12,8 +13,6 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class TreeDefinitionIndex {
-    private static final String PROCEDURAL_TREE_PREFIX = "procedural/tree/";
-
     private final Set<String> explicitObjectKeys;
     private final Set<String> proceduralTreeKeys;
 
@@ -42,6 +41,15 @@ public final class TreeDefinitionIndex {
             collectProceduralTrees(biome.getProceduralObjects(), proceduralTreeKeys);
         }
 
+        if (engine.getData() != null && engine.getData().getObjectLoader() instanceof ObjectResourceLoader loader) {
+            for (String key : loader.procedural().definitionKeys()) {
+                loader.procedural().variants(key).ifPresent(pool -> {
+                    if (pool.isTree() || explicitObjectKeys.contains(key)) {
+                        for (int i = 0; i < pool.variantCount(); i++) proceduralTreeKeys.add(pool.variantKey(i));
+                    }
+                });
+            }
+        }
         return new TreeDefinitionIndex(explicitObjectKeys, proceduralTreeKeys);
     }
 
@@ -52,11 +60,8 @@ public final class TreeDefinitionIndex {
         }
 
         String objectKey = decoded.objectKey();
-        if (objectKey.startsWith(PROCEDURAL_TREE_PREFIX)) {
-            return proceduralTreeKeys.contains(objectKey);
-        }
         if (objectKey.startsWith("procedural/")) {
-            return false;
+            return proceduralTreeKeys.contains(objectKey);
         }
         return objectKey.startsWith("trees/") || explicitObjectKeys.contains(objectKey);
     }

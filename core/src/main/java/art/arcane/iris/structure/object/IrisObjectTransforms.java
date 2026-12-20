@@ -79,10 +79,14 @@ final class IrisObjectTransforms {
             voxels = new ArrayList<>(self.blocks.size());
             sourceCenter = self.getCenter().clone();
             grounding = self.getTreeGrounding();
+            output.setRecipe(self.getRecipe());
             IrisBlockVector targetCenter = new IrisBlockVector(output.getCenter().getX(),
                     output.getCenter().getY(), output.getCenter().getZ());
             for (Map.Entry<IrisBlockVector, NativeBlockState> entry : self.blocks) {
                 IrisBlockVector sourcePosition = entry.getKey();
+                // Non-unit scaling can turn a one-block hanging attachment into a detached volume.
+                if (scale != 1 && self.getAttachmentSupports() != null
+                        && self.getAttachmentSupports().containsKey(sourcePosition)) continue;
                 IrisBlockVector position = savedOrigin ? sourcePosition : new IrisBlockVector(
                         sourcePosition.getBlockX() + sourceCenter.getX(),
                         sourcePosition.getBlockY() + sourceCenter.getY(),

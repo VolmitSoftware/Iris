@@ -175,6 +175,8 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.structure.object.IrisObject", "smartBored", "shape variant derived from the object's own blocks"),
             config("art.arcane.iris.structure.object.IrisObject", "surfaceSupportOffsets", "geometry derived from the object's own blocks"),
             config("art.arcane.iris.structure.object.IrisObject", "footprintOffsets", "geometry derived from the object's own blocks"),
+            config("art.arcane.iris.structure.object.IrisObject", "attachmentSupports", "supporting neighbor of each recipe decoration"),
+            config("art.arcane.iris.structure.object.IrisObject", "recipe", "recipe and seed of the baked variant for block inspection"),
             config("art.arcane.iris.structure.object.IrisObject", "treeGrounding", "grounding offsets of a tree object's own trunk"),
             config("art.arcane.iris.structure.object.IrisObject", "writeLock", "guards the object's own block data"),
             config("art.arcane.iris.structure.object.IrisObjectLoot", "filterCache", "block states parsed from its own filter list"),

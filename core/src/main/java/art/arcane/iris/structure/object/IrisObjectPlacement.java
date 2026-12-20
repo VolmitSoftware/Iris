@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.cave.IrisCaveAnchorMode;
@@ -481,7 +482,8 @@ public class IrisObjectPlacement {
             return null;
         }
 
-        return data.getObjectLoader().load(pool.get(random.nextInt(pool.size())));
+        String key = pool.get(random.nextInt(pool.size()));
+        return ProceduralObjectCatalog.isProceduralKey(key) ? data.loadObject(key, random) : data.getObjectLoader().load(key);
     }
 
     public IrisObject scaleObject(RNG random, IrisObject object, IrisDimension dimension) {

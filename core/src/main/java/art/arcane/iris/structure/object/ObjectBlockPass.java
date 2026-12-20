@@ -51,7 +51,12 @@ final class ObjectBlockPass {
         int tileCursor = 0;
         int count = bake.count();
 
-        for (int index = 0; index < count; index++) {
+        var attachments = bake.attachments();
+        var delayed = attachments.isEmpty() ? null : attachments.keySet().iterator();
+        var written = attachments.isEmpty() ? null : new java.util.HashSet<BlockPosition>();
+        for (int pass = 0; pass < count + attachments.size(); pass++) {
+            int index = pass < count ? pass : delayed.next();
+            if (pass < count && delayed != null && attachments.containsKey(index)) continue;
             int entry = bake.paletteIndex(index);
             TileData tile = null;
             if (tileBlocks != null && tileCursor < tileBlocks.length && tileBlocks[tileCursor] == index) {
@@ -98,6 +103,17 @@ final class ObjectBlockPass {
                 continue;
             }
 
+            if (pass >= count) {
+                var attachment = attachments.get(index);
+                if (!attachment.adjacent()) continue;
+                NativeBlockState target = state.placer.get(xx, yy, zz);
+                boolean canSubmerge = facts.waterloggable() && (waterlogCandidate || facts.authoredWaterlogged());
+                if (target != null && !B.isAir(target) && !(canSubmerge && B.isWater(target))) continue;
+                int sx = xx + attachment.dx(), sy = yy + attachment.dy(), sz = zz + attachment.dz();
+                if (attachment.ground() ? !state.placer.isSurfaceSolid(sx, sy, sz)
+                        : !written.contains(new BlockPosition(sx, sy, sz))) continue;
+            }
+
             boolean canopy = bake.canopy(index);
             if (canopy && !state.placer.beginTreeCanopy(new BlockPosition(xx, yy, zz))) {
                 continue;
@@ -117,6 +133,7 @@ final class ObjectBlockPass {
 
                 String marker = markers == null ? null : markers[index];
                 if (handleCustomData(data, facts.air(), tile, marker, xx, yy, zz)) {
+                    if (written != null && !facts.air()) written.add(new BlockPosition(xx, yy, zz));
                     lifecycle.run(PlacementStage.BLOCK_WRITTEN, context, state, new PlacementBlockWrite(xx, yy, zz, data));
                     if (state.isRejected()) {
                         return;

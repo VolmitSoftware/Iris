@@ -148,6 +148,7 @@ public final class PackValidator {
         File[] dimensionFiles = discoveredDimensions.toArray(File[]::new);
 
         PackDimensionValidator.validateDimensions(packFolder, dimensionFiles, blockingErrors, warnings);
+        ProceduralObjectValidator.validate(packFolder, blockingErrors);
         PackImageMapValidator.Validation imageMaps = PackImageMapValidator.validate(
                 packFolder, dimensionFiles, validateLiveRegistries);
         addDistinct(blockingErrors, imageMaps.errors());

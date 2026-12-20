@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import java.io.UncheckedIOException;
 import art.arcane.iris.pack.loading.IrisData;
@@ -52,6 +53,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
@@ -596,7 +598,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     @Override
     protected int computeRadius() {
         int maxObjectExtent = 0;
-        Map<String, PlacementReach.Extent> extents = new HashMap<>();
+        Map<String, List<PlacementReach.Extent>> extents = new HashMap<>();
         Set<String> warnedLargeObjects = new HashSet<>();
         try {
             IrisData data = getData();
@@ -637,11 +639,11 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
 
     private final class PlacementScan {
         private final IrisData data;
-        private final Map<String, PlacementReach.Extent> extents;
+        private final Map<String, List<PlacementReach.Extent>> extents;
         private final Set<String> warnedLargeObjects;
         private final double shrink;
 
-        private PlacementScan(IrisData data, Map<String, PlacementReach.Extent> extents, Set<String> warnedLargeObjects,
+        private PlacementScan(IrisData data, Map<String, List<PlacementReach.Extent>> extents, Set<String> warnedLargeObjects,
                               double shrink) {
             this.data = data;
             this.extents = extents;
@@ -665,16 +667,14 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                 double scale = placement.getMaximumScale(getDimension());
                 for (String objectKey : placement.getPlace()) {
                     try {
-                        PlacementReach.Extent extent = extent(objectKey);
-                        if (extent == null) {
-                            continue;
+                        for (PlacementReach.Extent extent : extents(objectKey)) {
+                            PlacementReach.Extent scaled = extent.scaled(scale).scaled(shrink);
+                            int reach = anchored ? profile.anchored(scaled).horizontal() : profile.of(scaled).horizontal();
+                            if (reach > 128 && warnedLargeObjects.add(objectKey)) {
+                                IrisLogging.warn("Floating object " + objectKey + " has a large placement reach (" + reach + " blocks) and may increase memory usage!");
+                            }
+                            radius = Math.max(radius, reach);
                         }
-                        PlacementReach.Extent scaled = extent.scaled(scale).scaled(shrink);
-                        int reach = anchored ? profile.anchored(scaled).horizontal() : profile.of(scaled).horizontal();
-                        if (reach > 128 && warnedLargeObjects.add(objectKey)) {
-                            IrisLogging.warn("Floating object " + objectKey + " has a large placement reach (" + reach + " blocks) and may increase memory usage!");
-                        }
-                        radius = Math.max(radius, reach);
                     } catch (Throwable e) {
                         GenerationFailures.rethrowEngineFailure(e);
                         IrisLogging.reportError(e);
@@ -684,14 +684,14 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             return radius;
         }
 
-        private PlacementReach.Extent extent(String objectKey) {
-            if (extents.containsKey(objectKey)) {
-                return extents.get(objectKey);
-            }
-            IrisObject object = data.getObjectLoader().load(objectKey);
-            PlacementReach.Extent extent = object == null ? null : PlacementReach.Extent.of(object);
-            extents.put(objectKey, extent);
-            return extent;
+        private List<PlacementReach.Extent> extents(String objectKey) {
+            return extents.computeIfAbsent(objectKey, key -> {
+                if (ProceduralObjectCatalog.isProceduralKey(key)) {
+                    return data.objectVariants(key).stream().map(PlacementReach.Extent::of).toList();
+                }
+                IrisObject object = data.getObjectLoader().load(key);
+                return object == null ? List.of() : List.of(PlacementReach.Extent.of(object));
+            });
         }
     }
 

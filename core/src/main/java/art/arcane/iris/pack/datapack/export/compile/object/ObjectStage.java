@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.datapack.export.compile.object;
 
+import art.arcane.iris.generation.decoration.NamedObjectPlacement;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
@@ -156,6 +157,7 @@ public final class ObjectStage implements CompileStage {
 
         private IrisObjectPlacement procedural(IrisProceduralPlacement source) {
             IrisObjectPlacement placement = source.asPlacement();
+            if (source instanceof NamedObjectPlacement) placement = placement.toPlacement();
             String folder = (source instanceof IrisProceduralTree ? TREE_FOLDER : "") + PROCEDURAL_FOLDER + source.getName() + "-";
             KList<String> keys = new KList<>();
             for (IrisObject variant : source.getVariantObjects(data)) {

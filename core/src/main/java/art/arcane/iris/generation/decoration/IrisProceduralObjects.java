@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.decoration;
 
+import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.decoration.coral.IrisCoral;
 import art.arcane.iris.generation.decoration.crystal.IrisCrystal;
 import art.arcane.iris.generation.decoration.formation.IrisFormation;
@@ -38,7 +39,7 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@Description("Procedurally generated objects placed in a biome or region. Unlike the objects block (which loads iob files), these are generated from scratch at world-gen time.")
+@Description("Procedurally generated objects placed in a biome or region. Use recipes for reusable objects or the original inline generators.")
 @Data
 public class IrisProceduralObjects {
     @ArrayType(min = 1, type = IrisProceduralTree.class)
@@ -65,6 +66,10 @@ public class IrisProceduralObjects {
     @Description("Procedurally generated crystal clusters (usually placed in caves).")
     private KList<IrisCrystal> crystals = new KList<>();
 
+    @ArrayType(min = 1, type = IrisObjectPlacement.class)
+    @Description("Named objects in the procedural scatter pass. Use place, chance and density with ordinary placement settings.")
+    private KList<IrisObjectPlacement> recipes = new KList<>();
+
     public KList<IrisProceduralPlacement> getAllPlacements() {
         KList<IrisProceduralPlacement> all = new KList<>();
         if (trees != null) {
@@ -84,6 +89,9 @@ public class IrisProceduralObjects {
         }
         if (crystals != null) {
             all.addAll(crystals);
+        }
+        if (recipes != null) {
+            for (var recipe : recipes) if (recipe != null) all.add(new NamedObjectPlacement(recipe));
         }
         return all;
     }

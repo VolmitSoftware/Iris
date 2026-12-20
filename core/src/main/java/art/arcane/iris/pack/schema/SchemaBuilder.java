@@ -193,7 +193,7 @@ public class SchemaBuilder {
             return "string";
         }
 
-        if (c.equals(KList.class)) {
+        if (c.equals(KList.class) || c.equals(java.util.List.class)) {
             return "array";
         }
 

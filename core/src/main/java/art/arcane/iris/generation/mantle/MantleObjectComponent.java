@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.mantle;
 
 
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.block.B;
@@ -140,7 +141,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     private static boolean isTreePlacement(IrisObject object, IrisObjectPlacement placement) {
         String key = object == null ? null : object.getLoadKey();
-        return (key != null && key.startsWith("trees/"))
+        return (key != null && key.startsWith("trees/")) || (object != null && object.getTreeGrounding() != null)
                 || (placement != null && placement.getTrees() != null && placement.getTrees().isNotEmpty());
     }
 
@@ -655,7 +656,6 @@ public class MantleObjectComponent extends IrisMantleComponent {
         boolean golden = GoldenDebugObjectPlacer.isGoldenDebugChunk(x, z);
         CaveAnchorCache caveAnchorCache = new CaveAnchorCache();
         for (IrisProceduralPlacement p : proceduralObjects.getAllPlacements()) {
-            boolean treePlacement = p instanceof IrisProceduralTree;
             boolean chancePassed = passesProceduralChance(rng, p.getChance());
             if (golden) {
                 IrisLogging.debug("Goldendebug procedural chance: chunk=" + x + "," + z
@@ -714,6 +714,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                     }
                     continue;
                 }
+                boolean treePlacement = p instanceof IrisProceduralTree || variant.getTreeGrounding() != null;
                 int xx = caveAnchor == null ? rng.i(blockX, blockX + 16) : caveAnchor.x();
                 int zz = caveAnchor == null ? rng.i(blockZ, blockZ + 16) : caveAnchor.z();
                 int id = rng.i(0, Integer.MAX_VALUE);
@@ -2036,7 +2037,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
         private final IrisDimension dimension;
         private final DataProvider dataProvider;
         private final KSet<String> warnedLargeObjects;
-        private final Map<String, PlacementReach.Extent> extents;
+        private final Map<String, List<PlacementReach.Extent>> extents;
         private final Set<ObjectPlaceMode> caveVacuumModes;
 
         private ReachScan(IrisDimension dimension, DataProvider dataProvider, KSet<String> warnedLargeObjects) {
@@ -2113,17 +2114,15 @@ public class MantleObjectComponent extends IrisMantleComponent {
             double scale = placement.getMaximumScale(dimension);
             for (String objectKey : placement.getPlace()) {
                 try {
-                    PlacementReach.Extent extent = extent(objectKey);
-                    if (extent == null) {
-                        continue;
-                    }
-                    PlacementReach.Extent scaled = extent.scaled(scale);
-                    for (PlacementReach.Profile profile : profiles) {
-                        PlacementReach objectReach = profile.of(scaled);
-                        if (objectReach.horizontal() > 128 && warnedLargeObjects.add(objectKey)) {
-                            IrisLogging.warn("Object " + objectKey + " has a large placement reach (" + objectReach.horizontal() + " blocks) and may increase memory usage!");
+                    for (PlacementReach.Extent extent : extents(objectKey)) {
+                        PlacementReach.Extent scaled = extent.scaled(scale);
+                        for (PlacementReach.Profile profile : profiles) {
+                            PlacementReach objectReach = profile.of(scaled);
+                            if (objectReach.horizontal() > 128 && warnedLargeObjects.add(objectKey)) {
+                                IrisLogging.warn("Object " + objectKey + " has a large placement reach (" + objectReach.horizontal() + " blocks) and may increase memory usage!");
+                            }
+                            reach = reach.union(objectReach);
                         }
-                        reach = reach.union(objectReach);
                     }
                 } catch (Throwable e) {
                     GenerationFailures.rethrowEngineFailure(e);
@@ -2176,14 +2175,14 @@ public class MantleObjectComponent extends IrisMantleComponent {
             return profiles;
         }
 
-        private PlacementReach.Extent extent(String objectKey) {
-            if (extents.containsKey(objectKey)) {
-                return extents.get(objectKey);
-            }
-            IrisObject object = dataProvider.getData().getObjectLoader().load(objectKey);
-            PlacementReach.Extent extent = object == null ? null : PlacementReach.Extent.of(object);
-            extents.put(objectKey, extent);
-            return extent;
+        private List<PlacementReach.Extent> extents(String objectKey) {
+            return extents.computeIfAbsent(objectKey, key -> {
+                if (ProceduralObjectCatalog.isProceduralKey(key)) {
+                    return dataProvider.getData().objectVariants(key).stream().map(PlacementReach.Extent::of).toList();
+                }
+                IrisObject object = dataProvider.getData().getObjectLoader().load(key);
+                return object == null ? List.of() : List.of(PlacementReach.Extent.of(object));
+            });
         }
 
         private static Set<ObjectPlaceMode> caveVacuumModes(IrisDimension dimension, DataProvider dataProvider) {

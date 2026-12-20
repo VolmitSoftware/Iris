@@ -622,6 +622,10 @@ final class OrbitViewport extends JComponent {
         return scene == null ? OrbitLimits.DEFAULT : scene.limits();
     }
 
+    ObjectMesh.Quad pickObject(int x, int y) {
+        return scene instanceof ObjectMesh mesh ? ObjectRenderer.pick(mesh, currentProjection(), x, y) : null;
+    }
+
     private OrbitProjection currentProjection() {
         return scene.projection(camera, getWidth(), getHeight(), coveredLeftWidth);
     }

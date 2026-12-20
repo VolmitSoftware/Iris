@@ -50,6 +50,20 @@ final class ObjectRenderer {
     // Zoom 2 fills the picture with the object's bounding box; thumbnails keep a hair of margin around it.
     private static final OrbitCamera THUMBNAIL_CAMERA = new OrbitCamera(OrbitCamera.START.yaw(), OrbitCamera.START.pitch(), 1.9D, Vec3.ZERO);
 
+    private int pickX = -1;
+    private int pickY;
+    private ObjectMesh.Quad hit;
+
+    /** Reuse the renderer's depth, cutaway and texture alpha tests for a single clicked pixel. */
+    static ObjectMesh.Quad pick(ObjectMesh mesh, OrbitProjection projection, int x, int y) {
+        if (x < 0 || y < 0) return null;
+        ObjectRenderer renderer = new ObjectRenderer(blankImage(1, 1), projection);
+        renderer.pickX = x;
+        renderer.pickY = y;
+        renderer.drawMesh(mesh);
+        return renderer.hit;
+    }
+
     private final int width;
     private final int height;
     private final int[] pixels;
@@ -176,6 +190,10 @@ final class ObjectRenderer {
         Vec3 v = face.edgeV();
         double originX = projection.screenX(quad.originX(), quad.originY(), quad.originZ());
         double originY = projection.screenY(quad.originX(), quad.originY(), quad.originZ());
+        if (pickX >= 0) {
+            originX -= pickX;
+            originY -= pickY;
+        }
         double originDepth = projection.depth(quad.originX(), quad.originY(), quad.originZ());
         double edgeUX = projection.screenStepX(u.x(), u.z());
         double edgeUY = projection.screenStepY(u.x(), u.y(), u.z());
@@ -227,6 +245,7 @@ final class ObjectRenderer {
                 if (!opaque[texel]) {
                     continue;
                 }
+                if (pickX >= 0) hit = quad;
                 int color = BlockPreviewColors.shade(texels[texel], shade);
                 if (pass != Pass.SOLID) {
                     pixels[index] = blend(color, pixels[index], (alphas == null ? 1D : alphas[texel] / FULL_ALPHA) * quad.opacity());

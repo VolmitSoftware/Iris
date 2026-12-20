@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.procedural.ProceduralVariants;
 import art.arcane.iris.structure.object.FloatingObjectFootprint;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
@@ -155,6 +156,12 @@ public class IrisObject extends IrisRegistrant {
     @Setter
     private transient TreeGrounding treeGrounding;
     @Getter
+    @Setter
+    private transient ProceduralVariants recipe;
+    @Getter
+    @Setter
+    private transient java.util.Map<IrisBlockVector, IrisBlockVector> attachmentSupports = java.util.Map.of();
+    @Getter
     VectorMap<NativeBlockState> blocks;
     @Getter
     VectorMap<TileData> states;
@@ -204,9 +211,10 @@ public class IrisObject extends IrisRegistrant {
     public long retainedBytes() {
         VectorMap<NativeBlockState> currentBlocks = blocks;
         VectorMap<TileData> currentStates = states;
-        return HeapBytes.object(13L * HeapBytes.REFERENCE + 3L * Integer.BYTES + 1L)
+        return HeapBytes.object(15L * HeapBytes.REFERENCE + 3L * Integer.BYTES + 1L)
                 + (currentBlocks == null ? 0L : currentBlocks.retainedBytes())
-                + (currentStates == null ? 0L : currentStates.retainedBytes());
+                + (currentStates == null ? 0L : currentStates.retainedBytes())
+                + (attachmentSupports == null ? 0L : attachmentSupports.size() * 128L);
     }
 
     public static IrisBlockVector sampleSize(File file) throws IOException {
@@ -226,6 +234,8 @@ public class IrisObject extends IrisRegistrant {
             copy.setLoadFile(getLoadFile());
             copy.setCenter(getCenter().clone());
             copy.setTreeGrounding(treeGrounding);
+            copy.setRecipe(recipe);
+            copy.setAttachmentSupports(attachmentSupports);
 
             blocks.forEach(copy.blocks::put);
             states.forEach((position, tile) -> copy.states.put(position, tile.clone()));

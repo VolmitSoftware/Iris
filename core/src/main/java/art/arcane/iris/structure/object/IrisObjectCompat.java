@@ -18,6 +18,8 @@
 
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
+import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.generation.block.IrisBlockData;
 
 import art.arcane.iris.pack.validation.CompatAction;
@@ -112,6 +114,10 @@ final class IrisObjectCompat {
                                          ContentGate gate, String subjectType, String subjectKey, String detail,
                                          KList<CompatFinding> reasons) {
         KList<String> missing = new KList<>();
+
+        // A recipe has no binary palette header. Its JSON materials are checked with the pack.
+        if (ProceduralObjectCatalog.isProceduralKey(objectKey) && data.getObjectLoader() instanceof ObjectResourceLoader objects
+                && objects.procedural().variants(objectKey).isPresent()) return missing;
 
         // Palette header only - no IrisObject is built and no state is resolved. A legacy (V1) object reads as an
         // empty palette and is therefore never dropped; V1 has no palette block to scan without a full load.

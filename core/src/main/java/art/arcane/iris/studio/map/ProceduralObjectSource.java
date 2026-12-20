@@ -18,6 +18,10 @@
 
 package art.arcane.iris.studio.map;
 
+import art.arcane.iris.generation.procedural.part.ResolvedProceduralObject;
+import art.arcane.iris.generation.procedural.ProceduralVariants;
+import art.arcane.iris.pack.loading.ObjectResourceLoader;
+import art.arcane.iris.generation.decoration.NamedObjectPlacement;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
@@ -46,6 +50,7 @@ final class ProceduralObjectSource implements ObjectSource {
     private static final String BIOME_FOLDER = "biomes";
     private static final String REGION_FOLDER = "regions";
 
+    private volatile Map<String, ProceduralVariants> recipes = Map.of();
     private volatile Map<String, IrisProceduralPlacement> placementsByKey = Map.of();
 
     @Override
@@ -76,7 +81,14 @@ final class ProceduralObjectSource implements ObjectSource {
             }
         }
         placementsByKey = byKey;
-        return List.copyOf(byKey.keySet());
+        Map<String, ProceduralVariants> named = new LinkedHashMap<>();
+        if (data.getObjectLoader() instanceof ObjectResourceLoader loader) {
+            for (String key : loader.procedural().definitionKeys()) {
+                loader.procedural().variants(key).ifPresent(recipe -> named.put(key, recipe));
+            }
+        }
+        recipes = named;
+        return java.util.stream.Stream.concat(named.keySet().stream(), byKey.keySet().stream()).toList();
     }
 
     // Placements keep their default name unless the pack renames them, so repeated names are numbered.
@@ -85,7 +97,7 @@ final class ProceduralObjectSource implements ObjectSource {
             return;
         }
         for (IrisProceduralPlacement placement : objects.getAllPlacements()) {
-            if (placement == null) {
+            if (placement == null || placement instanceof NamedObjectPlacement) {
                 continue;
             }
             String key = ownerFolder + "/" + placement.getName();
@@ -98,12 +110,16 @@ final class ProceduralObjectSource implements ObjectSource {
 
     @Override
     public List<IrisObject> variants(IrisData data, String key) {
+        var recipe = recipes.get(key);
+        if (recipe != null) return recipe.variants();
         IrisProceduralPlacement placement = placementsByKey.get(key);
         return placement == null ? List.of() : List.copyOf(placement.getVariantObjects(data));
     }
 
     @Override
     public OptionalLong seed(String key) {
+        var recipe = recipes.get(key);
+        if (recipe != null) return OptionalLong.of(recipe.seed());
         IrisProceduralPlacement placement = placementsByKey.get(key);
         return placement == null ? OptionalLong.empty() : OptionalLong.of(seedOf(placement));
     }
@@ -117,6 +133,8 @@ final class ProceduralObjectSource implements ObjectSource {
     // The pack's own seed reuses the variants world generation bakes.
     @Override
     public List<IrisObject> variants(IrisData data, String key, long seed) {
+        var recipe = recipes.get(key);
+        if (recipe instanceof ResolvedProceduralObject named) return seed == named.seed() ? named.variants() : named.preview(data, seed).variants();
         IrisProceduralPlacement placement = placementsByKey.get(key);
         if (placement == null) {
             return List.of();
@@ -133,6 +151,13 @@ final class ProceduralObjectSource implements ObjectSource {
     // A fresh copy every run, since a placement keeps the variants it baked.
     @Override
     public BakeRun timeBake(IrisData data, String key, long seed) {
+        var recipe = recipes.get(key);
+        if (recipe instanceof ResolvedProceduralObject named) {
+            var preview = named.preview(data, seed);
+            long start = System.nanoTime();
+            int count = preview.variants().size();
+            return new BakeRun(System.nanoTime() - start, count);
+        }
         IrisProceduralPlacement placement = placementsByKey.get(key);
         if (placement == null) {
             return null;

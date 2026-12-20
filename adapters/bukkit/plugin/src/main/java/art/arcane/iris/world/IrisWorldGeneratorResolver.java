@@ -35,6 +35,7 @@ import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.world.runtime.RuntimeInjection;
 import art.arcane.iris.integration.ExternalDataSVC;
@@ -255,26 +256,19 @@ public final class IrisWorldGeneratorResolver {
                 external.providerWait().validated(pack);
             }
             if (!result.isLoadable()) {
-                Iris.error("Pack '" + pack + "' FAILED validation (" + result.getBlockingErrors().size()
-                        + " blocking, " + result.getWarnings().size() + " warnings). "
-                        + PackCommandSyntax.KEYED.actions(pack));
+                Iris.error(ChatReport.packSummary(result, false) + " " + PackCommandSyntax.KEYED.actions(pack));
                 for (String reason : result.getBlockingErrors()) {
-                    Iris.error("  - " + reason);
+                    Iris.error(ChatReport.Tone.ERROR.line(reason, false));
                 }
             } else if (!result.getWarnings().isEmpty()) {
-                Iris.info("Pack '" + result.getPackName() + "' validated ("
-                        + result.getWarnings().size() + " warning(s))." + compatSuffix);
+                Iris.warn(ChatReport.packSummary(result, false) + compatSuffix);
                 for (String warning : result.getWarnings()) {
-                    Iris.warn("  [" + result.getPackName() + "] " + warning);
-                }
-            } else if (cached.isEmpty()) {
-                if (compatSummary.isEmpty()) {
-                    Iris.success("Pack '" + result.getPackName() + "' validated.");
-                } else {
-                    Iris.info("Pack '" + result.getPackName() + "' validated." + compatSuffix);
+                    Iris.warn(ChatReport.Tone.WARNING.line("[" + pack + "] " + warning, false));
                 }
             } else if (!compatSummary.isEmpty()) {
-                Iris.info("Pack '" + result.getPackName() + "' validated." + compatSuffix);
+                Iris.info("Pack '" + pack + "' validated." + compatSuffix);
+            } else {
+                Iris.debug("Pack '" + pack + "' validated.");
             }
             // Cache hits carry the persisted findings, so the listing prints on every boot, not only after a miss.
             for (String line : PackValidator.compatBootLines(result, minecraftVersion, COMPAT_BOOT_KEY_CAP, PackCommandSyntax.KEYED)) {

@@ -47,10 +47,19 @@ final class IrisEngineStatus {
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.IRIS_ENGINE_STATUS_2D_STREAM, MessageArgument.untrusted("value", caches.sizes()[1]), MessageArgument.untrusted("value2", caches.counts()[1])));
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.IRIS_ENGINE_STATUS_3D_STREAM, MessageArgument.untrusted("value", caches.sizes()[2]), MessageArgument.untrusted("value2", caches.counts()[2])));
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.IRIS_ENGINE_STATUS_OTHER, MessageArgument.untrusted("value", caches.sizes()[3]), MessageArgument.untrusted("value2", caches.counts()[3])));
-        sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.IRIS_ENGINE_STATUS_OTHER_2));
+        sendWorlds(sender, metrics);
+        sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.IRIS_ENGINE_STATUS_MESSAGE_2));
+    }
+
+    static void sendWorlds(VolmitSender sender, MaintenanceMetrics metrics) {
+        sender.sendMessage(IrisLanguage.text(RuntimeUiMessages.REPORT_WORLDS));
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.IRIS_ENGINE_STATUS_IRIS_WORLDS, MessageArgument.untrusted("value", metrics.worlds())));
         sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.IRIS_ENGINE_STATUS_LOADED_CHUNKS, MessageArgument.untrusted("value", metrics.loadedChunks())));
-        sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.IRIS_ENGINE_STATUS_MESSAGE_2));
+        for (EngineTelemetrySnapshot world : metrics.samples()) {
+            sender.sendMessage(IrisLanguage.text(RuntimeUiMessages.REPORT_WORLD,
+                    MessageArgument.untrusted("world", world.worldName()),
+                    MessageArgument.untrusted("chunks", world.loadedChunks())));
+        }
     }
 
     private static String status(boolean running) {
@@ -92,8 +101,9 @@ final class IrisEngineStatus {
                               int activeTasks,
                               double averageIdleDuration,
                               double maxIdleDuration,
-                              double minIdleDuration) {
-        static final MaintenanceMetrics EMPTY = new MaintenanceMetrics(0L, 0L, 0L, 0, 0, 0D, 0D, 0D);
+                              double minIdleDuration,
+                              List<EngineTelemetrySnapshot> samples) {
+        static final MaintenanceMetrics EMPTY = new MaintenanceMetrics(0L, 0L, 0L, 0, 0, 0D, 0D, 0D, List.of());
     }
 
     private record CacheSummary(long[] sizes, long[] counts) {

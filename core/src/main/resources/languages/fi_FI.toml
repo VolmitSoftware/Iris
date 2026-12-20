@@ -59,6 +59,10 @@
 #   {blockX}  Lohkon tai teleporttikohteen X-koordinaatti.
 #   {blockY}  Lohkon tai teleporttikohteen Y-koordinaatti.
 #   {blockZ}  Lohkon tai teleporttikohteen Z-koordinaatti.
+#   {band}  Osuus (Alue, %)
+#   {errors}  Paketin lataamisen estävien tarkistusvirheiden määrä.
+#   {observed}  Otos (Alue, %)
+#   {weight}  Paino (Alue)
 #   {blocking}  Paketin lataamisen estävien tarkistusvirheiden määrä.
 #   {blocks}  Tuodun ryhmän lohkomuunnelmien määrä.
 #   {bpp}  Yhden Vision-pikselin esittämä maailman lohkomäärä.
@@ -280,6 +284,9 @@
 #   {zoom}  Esikatselun nykyinen zoomaustaso.
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "Näytä koontiversion ja järjestelmän tiedot"
+
 [iris.director.commanddebug]
 description = "Iris-diagnostiikkatyökalut"
 
@@ -500,6 +507,9 @@ message_2 = "§7  - §f{value}§7  {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eLisää lähde-URL-osoitteet ulottuvuuden 'datapackImports'-luetteloon tai käytä paikallista tuontikansiota ja suorita sitten /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§cMaailman aluekansiota ei löytynyt."
+mca_count = "Tallennetut chunks: {count}"
+mca_failed = "§cAlueiden luku epäonnistui: {reason}"
 genhash_started_chunks = "§agenhash käynnistyi: {value} chunkia..."
 genhash_failed_at_chunk = "§cgenhash epäonnistui chunkissa {rx},{rz}: {value}"
 genhash_global_chunks_solid = "§agenhash globaali=§6{value}§a chunkit={value2} kiinteät={solidBlocks} ajassa {value3}"
@@ -1133,20 +1143,20 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.world_update" = "Päivitettävä maailma"
 "param.pack_install_into_world" = "Maailmaan asennettava paketti"
 "param.make_sure_make_backup_read_warnings_first" = "Muista tehdä varmuuskopio & lukea varoitukset ensin!"
-"director.test" = "Testi"
+"director.dump_mantle" = "Tallenna Mantle-tiedot (chunk tai levy)"
 "param.dump_whole_tectonic_plate_instead_single_section" = "Vedosta koko tektoninen laatta yksittäisen osion sijaan"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "Vedostiedoston tunniste kansiossa plugins/Iris/dump (pv.<id>.*)"
-"director.test_2" = "Testi"
+"director.benchmark_pack" = "Pack: chunk-luonnin benchmark"
 "param.pack_bench" = "Testattava paketti"
 "param.radius_regions" = "Säde alueina"
 "param.open_gui_while_benchmarking" = "Avaa GUI suorituskykytestin aikana"
 "director.upgrade_another_minecraft_version" = "Päivitä toiseen Minecraft-versioon"
 "param.version_upgrade" = "Päivitettävä versio"
-"director.test_3" = "testi"
+"director.inspect_regions" = "Tarkista Minecraft-aluetiedostot"
 "param.world_folder_scan_mca_region_files" = "Maailmakansio, josta etsitään .mca-aluetiedostoja"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Poista lähistön chunkien lohkot regen-testausta varten"
 "param.radius_chunks_around_your_current_chunk" = "Säde chunkeina nykyisen chunkisi ympärillä"
-"director.test_4" = "Testi"
+"director.network_addresses" = "Näytä verkko-osoitteet"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "Poista lähistön chunkit ja generoi ne uudelleen paikallaan Iris-generoinnilla"
 "param.radius_nearby_chunks" = "Lähistön chunkien säde"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "Generoi chunkit puskureihin (ei kirjoituksia maailmaan) ja laske lohkojen ja biomien hash; tallentaa golden-tiedoston tai vertaa olemassa olevaan. Poistaa maailman koko Mantlen – käytä kertakäyttöisissä testimaailmoissa."
@@ -1322,6 +1332,26 @@ replace_installed_types = "Asennetut paketit: {value}"
 "director.show_markers_chunk" = "Näytä chunkin merkit"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Merkin nimi, kuten cave_floor tai cave_ceiling"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  Paino {weight}  Osuus {band}%  Otos {observed}%"
+
+[iris.runtime]
+command_usage = "Kokeile {usage}"
+edit_resource = "Valittu {type} ”{key}”"
+import_more = "+{count} muuta palvelimen lokissa."
+pack_wait = "Studio odottaa Pack {pack}: mukautettuja palikoita enintään {seconds} s."
+pack_timeout = "Pack {pack}: palikoiden odotus aikakatkaistiin. Tarkista palveluntarjoajan käynnistys ja tarkista paketti uudelleen."
+region_sample = "Pack {pack}: generaattorin otos ympäriltäsi alueelta {size} × {size}, myös tutkimattomasta maastosta. Tallennetut chunks ohitetaan."
+report_info = "Tiedot"
+report_warning = "Varoitus"
+report_error = "Virhe"
+report_build = "Koontiversio"
+report_system = "Järjestelmä"
+report_worlds = "Kaikki Iris-maailmat"
+report_world = "Maailman {world} ladatut chunks: {chunks}"
+pack_counts = "Pack {pack}: {errors} estävää virhettä ja {warnings} varoitusta."
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "Etsitään alueita"
 converting = "Muunnetaan"
@@ -1470,7 +1500,7 @@ failed_fragment = "  epäonnistui {failed}"
 "commandpack.path.conflict" = "konflikti"
 "commandpack.path.restored" = "palautettu"
 "commandpack.path.file" = "tiedosto"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§eEi validointitulosta paketille '{pack}'. Suorita /iris pack validate {pack2}."
+"commandpack.no_validation_result_run_iris_pack_validate" = "§eEi validointitulosta paketille '{pack}'. Suorita /iris pack validate pack={pack2}."
 "commandpack.pack_is_loadable_warnings" = "§aPaketti '{packName}' on ladattavissa.§7 (varoituksia={size})"
 "commandpack.pack_is_broken" = "§cPaketti '{packName}' on RIKKI:"
 "commandpack.message" = "§c  - {reason}"
@@ -1542,7 +1572,7 @@ failed_fragment = "  epäonnistui {failed}"
 "studiosvc.failed_open_studio_world" = "Studiomaailman avaaminen epäonnistui: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Studiota '{dimm}' ei voi avata – paketissa on estäviä virheitä:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Korjaa paketti ja suorita /iris pack validate {dimm} validoidaksesi uudelleen."
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Korjaa paketti ja suorita /iris pack validate pack={dimm} validoidaksesi uudelleen."
 "studiosvc.failed_close_existing_studio_project" = "Olemassa olevan studioprojektin sulkeminen epäonnistui: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Olemassa olevan studioprojektin sulkeminen epäonnistui: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studiomaailman avaaminen epäonnistui: {error}"

@@ -20,9 +20,9 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.RuntimeUiMessages;
+import java.util.Map;
 import java.util.function.Consumer;
-import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.math.M;
@@ -39,57 +39,29 @@ final class EngineMetricsReport {
     }
 
     void printMetrics(Consumer<String> output) {
-        KMap<String, Double> totals = new KMap<>();
-        KMap<String, Double> weights = new KMap<>();
-        double masterWallClock = engine.getWallClock().getAverage();
-        KMap<String, Double> timings = engine.getMetrics().pull();
-        double totalWeight = 0;
-        double wallClock = engine.getMetrics().getTotal().getAverage();
+        EngineWorldManager manager = engine.getWorldManager();
+        printMetrics(output, engine.getWorld().name(), manager == null ? 0 : manager.getChunkCount(),
+                engine.getWallClock().getAverage(), engine.getMetrics().pull());
+    }
 
-        for (double j : timings.values()) {
-            totalWeight += j;
+    static void printMetrics(Consumer<String> output, String world, int chunks, double elapsed, Map<String, Double> timings) {
+        output.accept(IrisLanguage.text(RuntimeUiMessages.REPORT_WORLD, MessageArgument.untrusted("world", world),
+                MessageArgument.untrusted("chunks", chunks)));
+        output.accept(IrisLanguage.text(BukkitRuntimeMessages.IRIS_ENGINE_TOTAL,
+                MessageArgument.untrusted("value", Form.duration(Double.isFinite(elapsed) ? Math.max(0, elapsed) : 0, 0))));
+        var samples = timings.entrySet().stream()
+                .filter(entry -> entry.getValue() != null && Double.isFinite(entry.getValue()) && entry.getValue() > 0)
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .toList();
+        double total = samples.stream().mapToDouble(Map.Entry::getValue).sum();
+        if (total <= 0) {
+            return;
         }
-
-        for (String j : timings.k()) {
-            weights.put(engine.getName() + "." + j, (wallClock / totalWeight) * timings.get(j));
-        }
-
-        totals.put(engine.getName(), wallClock);
-
-        double mtotals = 0;
-
-        for (double i : totals.values()) {
-            mtotals += i;
-        }
-
-        for (String i : totals.k()) {
-            totals.put(i, (masterWallClock / mtotals) * totals.get(i));
-        }
-
-        double v = 0;
-
-        for (double i : weights.values()) {
-            v += i;
-        }
-
-        for (String i : weights.k()) {
-            weights.put(i, weights.get(i) / v);
-        }
-
-        output.accept(IrisLanguage.text(BukkitRuntimeMessages.IRIS_ENGINE_TOTAL, MessageArgument.untrusted("value", String.valueOf(Form.duration(masterWallClock, 0)))));
-
-        for (String i : totals.k()) {
-            output.accept(IrisLanguage.text(BukkitRuntimeMessages.IRIS_ENGINE_ENGINE, MessageArgument.untrusted("i", String.valueOf(i)), MessageArgument.untrusted("value", String.valueOf(Form.duration(totals.get(i), 0)))));
-        }
-
         output.accept(IrisLanguage.text(BukkitRuntimeMessages.IRIS_ENGINE_DETAILS));
-
-        for (String i : weights.sortKNumber().reverse()) {
-            String befb = C.UNDERLINE + "" + C.GREEN + "" + i.split("\\Q[\\E")[0] + C.RESET + C.GRAY + "[";
-            String num = C.GOLD + i.split("\\Q[\\E")[1].split("]")[0] + C.RESET + C.GRAY + "].";
-            String afb = C.ITALIC + "" + C.AQUA + i.split("\\Q]\\E")[1].substring(1) + C.RESET + C.GRAY;
-
-            output.accept(IrisLanguage.text(BukkitRuntimeMessages.IRIS_ENGINE_MESSAGE, MessageArgument.untrusted("befb", String.valueOf(befb)), MessageArgument.untrusted("num", String.valueOf(num)), MessageArgument.untrusted("afb", String.valueOf(afb)), MessageArgument.untrusted("value", String.valueOf(Form.pc(weights.get(i), 0)))));
+        for (var metric : samples) {
+            output.accept(IrisLanguage.text(RuntimeUiMessages.REPORT_METRIC,
+                    MessageArgument.untrusted("name", metric.getKey()),
+                    MessageArgument.untrusted("value", Form.pc(metric.getValue() / total, 0))));
         }
     }
 

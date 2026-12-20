@@ -57,6 +57,10 @@
 #   {blockX}  블록 또는 순간 이동 목적지의 X 좌표.
 #   {blockY}  블록 또는 순간 이동 목적지의 Y 좌표.
 #   {blockZ}  블록 또는 순간 이동 목적지의 Z 좌표.
+#   {band}  범위 (지역, %)
+#   {errors}  팩을 불러오지 못하게 하는 검증 오류 수.
+#   {observed}  표본 (지역, %)
+#   {weight}  가중치 (지역)
 #   {blocking}  팩을 불러오지 못하게 하는 검증 오류 수.
 #   {blocks}  가져온 그룹에 포함된 블록 변형 수.
 #   {bpp}  Vision에서 한 픽셀이 나타내는 월드 블록 수.
@@ -278,6 +282,9 @@
 #   {zoom}  현재 미리보기 확대/축소 수준.
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "빌드 및 시스템 정보 표시"
+
 [iris.director.commanddebug]
 description = "Iris 진단 도구"
 
@@ -498,6 +505,9 @@ message_2 = "§7  - §f{value}§7 {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§e차원의 'datapackImports' 목록에 소스 URL을 추가하거나 로컬 가져오기 폴더를 사용한 다음 /iris datapack ingest를 실행하세요."
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§c월드의 지역 폴더를 찾을 수 없습니다."
+mca_count = "저장된 청크 수: {count} chunks"
+mca_failed = "§c지역 검사 실패: {reason}"
 genhash_started_chunks = "§agenhash 시작: {value}개 청크..."
 genhash_failed_at_chunk = "§c청크 {rx},{rz}에서 genhash 실패: {value}"
 genhash_global_chunks_solid = "§agenhash 전역=§6{value}§a 청크={value2} 고체={solidBlocks} 소요={value3}"
@@ -1131,20 +1141,20 @@ replace_installed_types = "설치된 팩: {value}"
 "param.world_update" = "업데이트할 월드"
 "param.pack_install_into_world" = "월드에 설치할 팩"
 "param.make_sure_make_backup_read_warnings_first" = "반드시 백업을 만들고 경고를 먼저 읽으세요!"
-"director.test" = "테스트"
+"director.dump_mantle" = "chunk 또는 판의 Mantle 데이터 출력"
 "param.dump_whole_tectonic_plate_instead_single_section" = "단일 섹션 대신 지각판 전체를 덤프합니다"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "plugins/Iris/dump 아래의 덤프 파일 ID(pv.<id>.*)"
-"director.test_2" = "테스트"
+"director.benchmark_pack" = "pack 의 chunk 생성 성능 측정 (benchmark)"
 "param.pack_bench" = "벤치마크할 팩"
 "param.radius_regions" = "반경(리전 단위)"
 "param.open_gui_while_benchmarking" = "벤치마크 중 GUI를 열지 여부"
 "director.upgrade_another_minecraft_version" = "다른 Minecraft 버전으로 업그레이드합니다"
 "param.version_upgrade" = "업그레이드할 버전"
-"director.test_3" = "테스트"
+"director.inspect_regions" = "Minecraft 지역 파일 검사"
 "param.world_folder_scan_mca_region_files" = ".mca 리전 파일을 검사할 월드 폴더"
 "director.delete_nearby_chunk_blocks_regen_testing" = "재생성 테스트를 위해 주변 청크 블록을 삭제합니다"
 "param.radius_chunks_around_your_current_chunk" = "현재 청크 기준 반경(청크 단위)"
-"director.test_4" = "테스트"
+"director.network_addresses" = "네트워크 주소 표시"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "주변 청크를 삭제하고 Iris 생성 방식으로 제자리에서 다시 생성합니다"
 "param.radius_nearby_chunks" = "주변 청크 반경"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "청크를 버퍼에서 생성하고(월드 쓰기 없음) 블록과 바이옴을 해시합니다. Golden 파일을 캡처하거나 기존 파일과 검증합니다. 월드 전체의 Mantle이 삭제되므로 폐기 가능한 테스트 월드에서 사용하세요."
@@ -1320,6 +1330,26 @@ replace_installed_types = "설치된 팩: {value}"
 "director.show_markers_chunk" = "청크의 마커를 표시합니다"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "cave_floor 또는 cave_ceiling 같은 마커 이름"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  가중치 {weight}  범위 {band}%  표본 {observed}%"
+
+[iris.runtime]
+command_usage = "{usage} 명령을 사용하세요"
+edit_resource = "선택한 {type}: {key}"
+import_more = "서버 로그에 {count}개 더 있습니다."
+pack_wait = "Studio 시작 전 pack {pack}의 사용자 지정 블록을 최대 {seconds}초 기다립니다."
+pack_timeout = "pack {pack}의 블록 대기 시간이 초과되었습니다. 공급자 시작 상태를 확인하고 팩을 다시 검사하세요."
+region_sample = "미탐험 지형을 포함하여 주변 {size} × {size} chunks 에서 pack {pack} 생성기를 표본 조사합니다. 저장된 청크는 무시합니다."
+report_info = "정보"
+report_warning = "경고"
+report_error = "오류"
+report_build = "빌드"
+report_system = "시스템"
+report_worlds = "모든 Iris 월드"
+report_world = "{world}에서 불러온 청크 수: {chunks} chunks"
+pack_counts = "Pack {pack} 로드를 막는 오류 {errors}개, 경고 {warnings}개."
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "리전 찾는 중"
 converting = "변환 중"
@@ -1468,7 +1498,7 @@ failed_fragment = "  실패 {failed}"
 "commandpack.path.conflict" = "충돌"
 "commandpack.path.restored" = "복원됨"
 "commandpack.path.file" = "파일"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}'의 검증 결과가 없습니다. /iris pack validate {pack2}을(를) 실행하세요."
+"commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}'의 검증 결과가 없습니다. /iris pack validate pack={pack2}을(를) 실행하세요."
 "commandpack.pack_is_loadable_warnings" = "§a팩 '{packName}'을(를) 로드할 수 있습니다.§7 (경고={size})"
 "commandpack.pack_is_broken" = "§c팩 '{packName}'이(가) 손상되었습니다:"
 "commandpack.message" = "§c  - {reason}"
@@ -1540,7 +1570,7 @@ failed_fragment = "  실패 {failed}"
 "studiosvc.failed_open_studio_world" = "Studio 월드를 열지 못했습니다: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Studio '{dimm}'을(를) 열 수 없습니다 - 팩에 차단 오류가 있습니다:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "팩을 수정하고 /iris pack validate {dimm}을(를) 실행해 다시 검증하세요."
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "팩을 수정하고 /iris pack validate pack={dimm}을(를) 실행해 다시 검증하세요."
 "studiosvc.failed_close_existing_studio_project" = "기존 Studio 프로젝트를 닫지 못했습니다: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "기존 Studio 프로젝트를 닫지 못했습니다: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studio 월드를 열지 못했습니다: {error}"

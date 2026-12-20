@@ -38,6 +38,25 @@ public class IrisDecorantActuatorColumnTest {
     private static final int NO_DRY_LEVEL = -1;
 
     @Test
+    public void caveRaysStayDisabledByDefault() {
+        DecorantFixture fixture = new DecorantFixture(WaterRole.NONE);
+        fixture.actuate();
+        verify(fixture.context, never()).getCave();
+    }
+
+    @Test
+    public void caveFloorAndCeilingReceiveTheSameClearance() {
+        for (int clearance : new int[]{1, 9}) {
+            DecorantFixture fixture = new DecorantFixture(WaterRole.NONE);
+            int floor = SURFACE_Y - clearance - 1;
+            fixture.output.set(0, floor, 0, DecorantFixture.stone());
+            fixture.actuator.decorateCaveColumn(fixture.output, fixture.biome, 0, 0, CHUNK_X, CHUNK_Z, SURFACE_Y);
+            verify(fixture.surface).decorate(0, 0, CHUNK_X, CHUNK_Z, fixture.output, fixture.biome, floor, clearance);
+            verify(fixture.ceiling).decorate(0, 0, CHUNK_X, CHUNK_Z, fixture.output, fixture.biome, SURFACE_Y - 1, clearance);
+        }
+    }
+
+    @Test
     public void dimensionWithDecorationOffLeavesTheChunkAlone() {
         DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
         decorant.dimension.setDecorate(false);

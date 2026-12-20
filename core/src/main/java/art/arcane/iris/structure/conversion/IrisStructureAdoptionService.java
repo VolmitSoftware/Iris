@@ -41,6 +41,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Stream;
@@ -70,10 +71,19 @@ public final class IrisStructureAdoptionService {
             IrisStructureAdoptionLimits limits,
             Clock clock
     ) {
+        this(packRoot, limits, clock, StructureTransactionWriter::new);
+    }
+
+    IrisStructureAdoptionService(
+            Path packRoot,
+            IrisStructureAdoptionLimits limits,
+            Clock clock,
+            Function<Path, StructureTransactionWriter> writerFactory
+    ) {
         this.packRoot = canonicalRoot(Objects.requireNonNull(packRoot, "packRoot"));
         this.limits = Objects.requireNonNull(limits, "limits");
         this.clock = Objects.requireNonNull(clock, "clock");
-        writer = new StructureTransactionWriter(this.packRoot);
+        writer = writerFactory.apply(this.packRoot);
     }
 
     public synchronized IrisStructureAdoptionPlan inspect(IrisStructureAdoptionRequest request) {
@@ -621,19 +631,11 @@ public final class IrisStructureAdoptionService {
             Map<String, String> mappings,
             String owner
     ) throws IOException {
-        JsonElement value = object.get(field);
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IOException("Graph resource " + owner + " has invalid field " + field);
-        }
-        if (value.getAsString().isBlank()) {
+        String reference = requiredReference(object, field, owner);
+        if (reference.isBlank()) {
             return;
         }
-        String sourcePath = folder + "/" + value.getAsString() + extension;
-        String targetPath = mappings.get(sourcePath);
-        if (targetPath == null) {
-            throw new IOException("Graph resource " + owner + " references unmapped resource " + sourcePath);
-        }
-        object.addProperty(field, internalKey(targetPath, folder, extension));
+        object.addProperty(field, mappedKey(mappings, folder, reference, extension, owner));
     }
 
     private void rewriteArray(
@@ -647,23 +649,21 @@ public final class IrisStructureAdoptionService {
         if (!object.has(field)) {
             return;
         }
-        JsonArray values = object.getAsJsonArray(field);
-        if (values == null) {
-            throw new IOException("Graph resource " + owner + " has invalid field " + field);
-        }
         JsonArray rewritten = new JsonArray();
-        for (JsonElement value : values) {
-            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-                throw new IOException("Graph resource " + owner + " has non-string " + field + " entry");
-            }
-            String sourcePath = folder + "/" + value.getAsString() + extension;
-            String targetPath = mappings.get(sourcePath);
-            if (targetPath == null) {
-                throw new IOException("Graph resource " + owner + " references unmapped resource " + sourcePath);
-            }
-            rewritten.add(internalKey(targetPath, folder, extension));
+        for (JsonElement value : requiredArray(object, field, owner)) {
+            rewritten.add(mappedKey(mappings, folder, requiredString(value, field, owner), extension, owner));
         }
         object.add(field, rewritten);
+    }
+
+    /** The source closure maps every reference it follows, so a missing mapping means the two disagree. */
+    private String mappedKey(Map<String, String> mappings, String folder, String key, String extension, String owner) throws IOException {
+        String sourcePath = folder + "/" + key + extension;
+        String targetPath = mappings.get(sourcePath);
+        if (targetPath == null) {
+            throw new IOException("Graph resource " + owner + " references unmapped resource " + sourcePath);
+        }
+        return internalKey(targetPath, folder, extension);
     }
 
     private ExclusivitySnapshot inspectExclusivity(
@@ -724,19 +724,12 @@ public final class IrisStructureAdoptionService {
                         }
                     }
                     if (structure.has("loot")) {
-                        JsonArray loot = structure.getAsJsonArray("loot");
-                        if (loot == null) {
-                            throw new IOException("Structure has invalid loot references: " + structurePath);
-                        }
-                        for (JsonElement lootEntry : loot) {
-                            if (!lootEntry.isJsonPrimitive() || !lootEntry.getAsJsonPrimitive().isString()) {
-                                throw new IOException("Structure has a non-string loot reference: " + structurePath);
-                            }
+                        for (JsonElement lootEntry : requiredArray(structure, "loot", structurePath)) {
                             addSharedBoundary(
                                     issues,
                                     sourceHashes,
                                     LOOT,
-                                    lootEntry.getAsString(),
+                                    requiredString(lootEntry, "loot", structurePath),
                                     ".json",
                                     structurePath);
                         }
@@ -754,11 +747,7 @@ public final class IrisStructureAdoptionService {
                         addSharedBoundary(issues, sourceHashes, POOLS, fallback, ".json", poolPath);
                     }
                 }
-                JsonArray entries = pool.getAsJsonArray("pieces");
-                if (entries == null) {
-                    throw new IOException("Jigsaw pool has no pieces array: " + poolPath);
-                }
-                for (JsonElement entry : entries) {
+                for (JsonElement entry : requiredArray(pool, "pieces", poolPath)) {
                     if (!entry.isJsonObject() || !entry.getAsJsonObject().has("piece")) {
                         continue;
                     }
@@ -776,11 +765,7 @@ public final class IrisStructureAdoptionService {
                 if (!piece.has("connectors")) {
                     continue;
                 }
-                JsonArray connectors = piece.getAsJsonArray("connectors");
-                if (connectors == null) {
-                    throw new IOException("Jigsaw piece has invalid connectors: " + piecePath);
-                }
-                for (JsonElement connector : connectors) {
+                for (JsonElement connector : requiredArray(piece, "connectors", piecePath)) {
                     if (!connector.isJsonObject()) {
                         throw new IOException("Jigsaw piece has a non-object connector: " + piecePath);
                     }
@@ -835,12 +820,27 @@ public final class IrisStructureAdoptionService {
         }
     }
 
-    private String requiredReference(JsonObject object, String field, String owner) throws IOException {
-        JsonElement value = object.get(field);
+    private static String requiredReference(JsonObject object, String field, String owner) throws IOException {
+        return requiredString(object.get(field), field, owner);
+    }
+
+    private static String requiredString(JsonElement value, String field, String owner) throws IOException {
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-            throw new IOException("Graph resource " + owner + " has invalid field " + field);
+            throw invalidField(field, owner);
         }
         return value.getAsString();
+    }
+
+    private static JsonArray requiredArray(JsonObject object, String field, String owner) throws IOException {
+        JsonElement value = object.get(field);
+        if (value == null || !value.isJsonArray()) {
+            throw invalidField(field, owner);
+        }
+        return value.getAsJsonArray();
+    }
+
+    private static IOException invalidField(String field, String owner) {
+        return new IOException("Graph resource " + owner + " has invalid field " + field);
     }
 
     private List<String> snapshotDirectory(String relativePath) throws IOException {
@@ -1011,7 +1011,7 @@ public final class IrisStructureAdoptionService {
         return resource;
     }
 
-    private Path resolveSafe(String relativePath) {
+    Path resolveSafe(String relativePath) {
         Path target = packRoot.resolve(relativePath).normalize();
         if (!target.startsWith(packRoot) || target.equals(packRoot)) {
             throw new IllegalArgumentException("Resource path escapes the pack root: " + relativePath);
@@ -1080,7 +1080,7 @@ public final class IrisStructureAdoptionService {
                 rollbackDisposition);
     }
 
-    private String planHash(
+    static String planHash(
             UUID planId,
             Instant createdAt,
             Instant expiresAt,
@@ -1123,7 +1123,7 @@ public final class IrisStructureAdoptionService {
         return StructureHash.sha256(canonical.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    private void appendMap(StringBuilder canonical, Map<String, String> values) {
+    private static void appendMap(StringBuilder canonical, Map<String, String> values) {
         for (Map.Entry<String, String> entry : new TreeMap<>(values).entrySet()) {
             canonical.append(entry.getKey()).append('=').append(entry.getValue()).append('\n');
         }

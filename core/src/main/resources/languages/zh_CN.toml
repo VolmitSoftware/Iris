@@ -57,6 +57,10 @@
 #   {blockX}  方块或传送目的地的 X 坐标。
 #   {blockY}  方块或传送目的地的 Y 坐标。
 #   {blockZ}  方块或传送目的地的 Z 坐标。
+#   {band}  区间 (区域, %)
+#   {errors}  导致数据包无法加载的验证错误数。
+#   {observed}  采样比例 (区域, %)
+#   {weight}  权重 (区域)
 #   {blocking}  导致数据包无法加载的验证错误数。
 #   {blocks}  导入组中的方块变体数。
 #   {bpp}  Vision 中每个像素表示的世界方块数。
@@ -278,6 +282,9 @@
 #   {zoom}  预览的当前缩放级别。
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "显示构建和系统信息"
+
 [iris.director.commanddebug]
 description = "Iris诊断工具"
 
@@ -498,6 +505,9 @@ message_2 = "§7  - §f{value}§7 {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§e将源 URL 添加到维度的 'datapackImports' 列表，或使用本地导入文件夹，然后执行 /iris datapack ingest。"
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§c未找到世界的区域文件夹。"
+mca_count = "已保存的区块数: {count} chunks"
+mca_failed = "§c区域扫描失败: {reason}"
 genhash_started_chunks = "§aGenHash 已启动：{value} 个区块..."
 genhash_failed_at_chunk = "§cGenHash 在区块 {rx},{rz} 失败：{value}"
 genhash_global_chunks_solid = "§agenhash global=§6{value}§a chunks={value2} solid={solidBlocks}，耗时 {value3}"
@@ -1131,20 +1141,20 @@ replace_installed_types = "已安装的包：{value}"
 "param.world_update" = "要更新的世界"
 "param.pack_install_into_world" = "要安装到世界中的包"
 "param.make_sure_make_backup_read_warnings_first" = "一定要做备份 & 先读一下警告!"
-"director.test" = "测试"
+"director.dump_mantle" = "导出 chunk 或板块的 Mantle 数据"
 "param.dump_whole_tectonic_plate_instead_single_section" = "转储整个构造板块，而不是单个分段"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "plugins/Iris/dump 下的转储文件 id (pv.<id>.*)"
-"director.test_2" = "测试"
+"director.benchmark_pack" = "测试 pack 的 chunk 生成速度（benchmark）"
 "param.pack_bench" = "要进行基准测试的包"
 "param.radius_regions" = "区域半径"
 "param.open_gui_while_benchmarking" = "基准测试时打开 GUI"
 "director.upgrade_another_minecraft_version" = "升级到另一个 Minecraft 版本"
 "param.version_upgrade" = "要升级到的版本"
-"director.test_3" = "测试"
+"director.inspect_regions" = "检查 Minecraft 区域文件"
 "param.world_folder_scan_mca_region_files" = "扫描 .mca 区域文件的世界文件夹"
 "director.delete_nearby_chunk_blocks_regen_testing" = "删除附近区块中的方块，用于重新生成测试"
 "param.radius_chunks_around_your_current_chunk" = "以你当前区块为中心的半径（区块）"
-"director.test_4" = "测试"
+"director.network_addresses" = "显示网络地址"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "使用 Iris 生成原地删除并重新生成附近区块"
 "param.radius_nearby_chunks" = "附近区块的半径"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "在缓冲区中生成区块（不写入世界）并对方块和群系进行哈希；捕获 golden 文件或与现有文件进行校验。会删除该世界的整个 Mantle - 请仅在一次性测试世界中使用。"
@@ -1320,6 +1330,26 @@ replace_installed_types = "已安装的包：{value}"
 "director.show_markers_chunk" = "显示区块中的标记"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "标记名称，例如 cave_floor 或 cave_ceiling"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  权重 {weight}  区间 {band}%  采样比例 {observed}%"
+
+[iris.runtime]
+command_usage = "请尝试 {usage}"
+edit_resource = "已选择 {type}“{key}”"
+import_more = "服务器日志中还有 {count} 条。"
+pack_wait = "打开 Studio 前，最多等待 {seconds} 秒以加载 pack {pack} 的自定义方块。"
+pack_timeout = "等待 pack {pack} 的方块超时。请检查提供程序的启动情况并重新验证资源包。"
+region_sample = "在周围 {size} × {size} chunks 内对 pack {pack} 的生成器采样，包括未探索的地形。忽略已保存的区块。"
+report_info = "信息"
+report_warning = "警告"
+report_error = "错误"
+report_build = "构建"
+report_system = "系统"
+report_worlds = "所有 Iris 世界"
+report_world = "{world} 已加载的区块数：{chunks} chunks"
+pack_counts = "Pack {pack} 有 {errors} 个阻止加载的错误和 {warnings} 个警告。"
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "寻找区域"
 converting = "转换"
@@ -1468,7 +1498,7 @@ failed_fragment = "  失败 {failed}"
 "commandpack.path.conflict" = "冲突"
 "commandpack.path.restored" = "恢复"
 "commandpack.path.file" = "文件"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§e没有 '{pack}' 的验证结果。请运行 /iris pack validate {pack2}。"
+"commandpack.no_validation_result_run_iris_pack_validate" = "§e没有 '{pack}' 的验证结果。请运行 /iris pack validate pack={pack2}。"
 "commandpack.pack_is_loadable_warnings" = "§a包 '{packName}' 可以加载。§7（warnings={size}）"
 "commandpack.pack_is_broken" = "§c包 '{packName}' 已损坏："
 "commandpack.message" = "§c  - {reason}"
@@ -1540,7 +1570,7 @@ failed_fragment = "  失败 {failed}"
 "studiosvc.failed_open_studio_world" = "无法打开 Studio 世界：{error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "无法打开 Studio '{dimm}'：包存在阻断错误："
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "修复包，然后运行 /iris pack validate {dimm} 重新验证。"
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "修复包，然后运行 /iris pack validate pack={dimm} 重新验证。"
 "studiosvc.failed_close_existing_studio_project" = "无法关闭现有 Studio 项目：{error}"
 "studiosvc.failed_close_existing_studio_project_2" = "无法关闭现有 Studio 项目：{error}"
 "studiosvc.failed_open_studio_world_2" = "无法打开 Studio 世界：{error}"

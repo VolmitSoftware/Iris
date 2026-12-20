@@ -6,6 +6,9 @@ import art.arcane.volmlib.util.localization.TextKey;
 import java.util.List;
 
 public final class BukkitCommandMessagesExtended {
+    public static final TextKey MCA_NO_REGION = TextKey.of("iris.bukkit.commanddeveloper.mca_no_region", C.RED + "World region folder not found.");
+    public static final TextKey MCA_COUNT = TextKey.of("iris.bukkit.commanddeveloper.mca_count", "Saved chunks: {count}");
+    public static final TextKey MCA_FAILED = TextKey.of("iris.bukkit.commanddeveloper.mca_failed", C.RED + "Region scan failed: {reason}");
     public static final TextKey COMMAND_DEVELOPER_WORLD_IS_NULL = TextKey.of(
             "iris.bukkit.commanddeveloper.world_is_null",
             C.RED + "World is null."
@@ -757,6 +760,7 @@ public final class BukkitCommandMessagesExtended {
     );
 
     private static final List<MessageKey> KEYS = List.of(
+            MCA_NO_REGION, MCA_COUNT, MCA_FAILED,
             COMMAND_DEVELOPER_WORLD_IS_NULL,
             COMMAND_DEVELOPER_TARGET_IRIS_WORLD_BEFORE_READING_MANTLE_DUMP,
             COMMAND_DEVELOPER_UPGRADING,

@@ -54,6 +54,10 @@
 #   {blockX}  X-coördinaat van het blok of de teleportbestemming.
 #   {blockY}  Y-coördinaat van het blok of de teleportbestemming.
 #   {blockZ}  Z-coördinaat van het blok of de teleportbestemming.
+#   {band}  Bereik (Regio, %)
+#   {errors}  Aantal validatiefouten dat het laden van het pakket verhindert.
+#   {observed}  Steekproef (Regio, %)
+#   {weight}  Gewicht (Regio)
 #   {blocking}  Aantal validatiefouten dat het laden van het pakket verhindert.
 #   {blocks}  Aantal blokvarianten in de geïmporteerde groep.
 #   {bpp}  Aantal wereldblokken dat één pixel in Vision weergeeft.
@@ -275,6 +279,9 @@
 #   {zoom}  Huidig zoomniveau van de voorvertoning.
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "Build- en systeemgegevens weergeven"
+
 [iris.director.commanddebug]
 description = "Diagnosehulpmiddelen voor Iris"
 
@@ -495,6 +502,9 @@ message_2 = "§7  - §f{value}§7 {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eVoeg bron-URL's toe aan de lijst 'datapackImports' van een dimensie of gebruik de lokale importmap, en voer daarna /iris datapack ingest uit."
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§cRegiomap van de wereld niet gevonden."
+mca_count = "Opgeslagen chunks: {count}"
+mca_failed = "§cRegioscan mislukt: {reason}"
 genhash_started_chunks = "§agenhash gestart: {value} chunks..."
 genhash_failed_at_chunk = "§cgenhash mislukt bij chunk {rx},{rz}: {value}"
 genhash_global_chunks_solid = "§agenhash globaal=§6{value}§a chunks={value2} solide={solidBlocks} in {value3}"
@@ -1128,20 +1138,20 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.world_update" = "De wereld om bij te werken"
 "param.pack_install_into_world" = "Het pakket om in de wereld te installeren"
 "param.make_sure_make_backup_read_warnings_first" = "Zorg dat je eerst een back-up maakt & de waarschuwingen leest!"
-"director.test" = "Testen"
+"director.dump_mantle" = "Mantle-gegevens van een chunk of plaat opslaan"
 "param.dump_whole_tectonic_plate_instead_single_section" = "Dump de hele tektonische plaat in plaats van een enkele sectie"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "Het id van het dumpbestand onder plugins/Iris/dump (pv.<id>.*)"
-"director.test_2" = "Testen"
+"director.benchmark_pack" = "Benchmark voor chunk-generatie van een pack"
 "param.pack_bench" = "Het pakket om te benchmarken"
 "param.radius_regions" = "Straal in regio's"
 "param.open_gui_while_benchmarking" = "GUI openen tijdens het benchmarken"
 "director.upgrade_another_minecraft_version" = "Upgrade naar een andere Minecraft versie"
 "param.version_upgrade" = "De versie om naar te upgraden"
-"director.test_3" = "test"
+"director.inspect_regions" = "Minecraft-regiobestanden controleren"
 "param.world_folder_scan_mca_region_files" = "De wereldmap om te scannen naar .mca-regiobestanden"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Blokken in nabijgelegen chunks verwijderen om regeneratie te testen"
 "param.radius_chunks_around_your_current_chunk" = "Straal in chunks rond je huidige chunk"
-"director.test_4" = "Testen"
+"director.network_addresses" = "Netwerkadressen tonen"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "Nabijgelegen chunks ter plekke verwijderen en opnieuw genereren met Iris-generatie"
 "param.radius_nearby_chunks" = "De straal van nabijgelegen chunks"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "Genereer chunks in buffers (zonder schrijven naar de wereld) en hash blokken+biomes; legt een golden-bestand vast of controleert tegen een bestaand bestand. Verwijdert de volledige Mantle van de wereld - gebruik alleen op wegwerptestwerelden."
@@ -1317,6 +1327,26 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "director.show_markers_chunk" = "Markers tonen in chunk"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Markernaam zoals cave_floor of cave_ceiling"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  Gewicht {weight}  Bereik {band}%  Steekproef {observed}%"
+
+[iris.runtime]
+command_usage = "Probeer {usage}"
+edit_resource = "Geselecteerd: {type} ‘{key}’"
+import_more = "Nog {count} in het serverlogboek."
+pack_wait = "Studio wacht maximaal {seconds} s op aangepaste blokken voor pack {pack}."
+pack_timeout = "Wachttijd voor blokken van {pack} verstreken. Controleer of de provider is gestart en valideer het pack opnieuw."
+region_sample = "Steekproef van de generator van pack {pack} in {size} × {size} chunks om je heen, inclusief onverkend terrein. Opgeslagen chunks worden genegeerd."
+report_info = "Info"
+report_warning = "Waarschuwing"
+report_error = "Fout"
+report_build = "Build"
+report_system = "Systeem"
+report_worlds = "Alle Iris-werelden"
+report_world = "Geladen chunks in {world}: {chunks}"
+pack_counts = "Pack {pack}: {errors} blokkerende fouten en {warnings} waarschuwingen."
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "Regio's vinden"
 converting = "Converteren"
@@ -1465,7 +1495,7 @@ failed_fragment = "  mislukt {failed}"
 "commandpack.path.conflict" = "conflict"
 "commandpack.path.restored" = "hersteld"
 "commandpack.path.file" = "bestand"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§eGeen validatieresultaat voor '{pack}'. Voer /iris pack validate {pack2} uit."
+"commandpack.no_validation_result_run_iris_pack_validate" = "§eGeen validatieresultaat voor '{pack}'. Voer /iris pack validate pack={pack2} uit."
 "commandpack.pack_is_loadable_warnings" = "§aPakket '{packName}' is laadbaar.§7 (waarschuwingen={size})"
 "commandpack.pack_is_broken" = "§cPakket '{packName}' is KAPOT:"
 "commandpack.message" = "§c  - {reason}"
@@ -1537,7 +1567,7 @@ failed_fragment = "  mislukt {failed}"
 "studiosvc.failed_open_studio_world" = "Openen van studiowereld mislukt: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Kan studio '{dimm}' niet openen - pakket heeft blokkerende fouten:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Repareer het pakket en voer /iris pack validate {dimm} uit om opnieuw te valideren."
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Repareer het pakket en voer /iris pack validate pack={dimm} uit om opnieuw te valideren."
 "studiosvc.failed_close_existing_studio_project" = "Het bestaande studioproject kon niet worden afgesloten: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Het bestaande studioproject kon niet worden afgesloten: {error}"
 "studiosvc.failed_open_studio_world_2" = "Openen van studiowereld mislukt: {error}"

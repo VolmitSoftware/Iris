@@ -54,6 +54,10 @@
 #   {blockX}  X-Koordinate des Blocks oder Teleportationsziels.
 #   {blockY}  Y-Koordinate des Blocks oder Teleportationsziels.
 #   {blockZ}  Z-Koordinate des Blocks oder Teleportationsziels.
+#   {band}  Bandbreite (Region, %)
+#   {errors}  Anzahl der Validierungsfehler, die das Laden des Packs verhindern.
+#   {observed}  Stichprobe (Region, %)
+#   {weight}  Gewicht (Region)
 #   {blocking}  Anzahl der Validierungsfehler, die das Laden des Packs verhindern.
 #   {blocks}  Anzahl der Blockvarianten in der importierten Gruppe.
 #   {bpp}  Anzahl der Weltblöcke, die ein Pixel in Vision darstellt.
@@ -275,6 +279,9 @@
 #   {zoom}  Aktuelle Zoomstufe der Vorschau.
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "Build- und Systemdaten anzeigen"
+
 [iris.director.commanddebug]
 description = "Iris-Diagnosewerkzeuge"
 
@@ -495,6 +502,9 @@ message_2 = "§7  - §f{value}§7  {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eFüge Quell-URLs zur Liste 'datapackImports' einer Dimension hinzu oder nutze den lokalen Importordner und führe dann /iris datapack ingest aus."
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§cRegionsordner der Welt nicht gefunden."
+mca_count = "Gespeicherte Chunks: {count}"
+mca_failed = "§cRegionsprüfung fehlgeschlagen: {reason}"
 genhash_started_chunks = "§agenhash gestartet: {value} Chunks..."
 genhash_failed_at_chunk = "§cgenhash ist bei Chunk {rx},{rz} fehlgeschlagen: {value}"
 genhash_global_chunks_solid = "§agenhash global=§6{value}§a Chunks={value2} solide={solidBlocks} in {value3}"
@@ -1128,20 +1138,20 @@ replace_installed_types = "Installierte Packs: {value}"
 "param.world_update" = "Die zu aktualisierende Welt"
 "param.pack_install_into_world" = "Das in der Welt zu installierende Pack"
 "param.make_sure_make_backup_read_warnings_first" = "Erstelle unbedingt ein Backup und lies zuerst die Warnungen!"
-"director.test" = "Prüfung"
+"director.dump_mantle" = "Mantle-Daten für Chunk oder Platte ausgeben"
 "param.dump_whole_tectonic_plate_instead_single_section" = "Die gesamte tektonische Platte statt eines einzelnen Abschnitts ausgeben"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "Die Dump-Datei-ID unter plugins/Iris/dump (pv.<id>.*)"
-"director.test_2" = "Prüfung"
+"director.benchmark_pack" = "Benchmark der Chunk-Generierung eines Packs"
 "param.pack_bench" = "Das zu benchmarkende Pack"
 "param.radius_regions" = "Radius in Regionen"
 "param.open_gui_while_benchmarking" = "GUI während des Benchmarks öffnen"
 "director.upgrade_another_minecraft_version" = "Upgrade auf eine andere Minecraft-Version"
 "param.version_upgrade" = "Die Version, auf die aktualisiert werden soll"
-"director.test_3" = "Prüfung"
+"director.inspect_regions" = "Minecraft-Regionsdateien prüfen"
 "param.world_folder_scan_mca_region_files" = "Der Weltordner, der nach .mca-Regionsdateien durchsucht werden soll"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Blöcke in nahe gelegenen Chunks für Regenerationstests löschen"
 "param.radius_chunks_around_your_current_chunk" = "Radius in Chunks um deinen aktuellen Chunk"
-"director.test_4" = "Prüfung"
+"director.network_addresses" = "Netzwerkadressen anzeigen"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "Nahe gelegene Chunks löschen und direkt mit der Iris-Generierung neu erzeugen"
 "param.radius_nearby_chunks" = "Der Radius der nahe gelegenen Chunks"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "Chunks in Puffern generieren, ohne die Welt zu schreiben, und Blöcke sowie Biome hashen; erfasst eine Golden-Datei oder prüft gegen eine vorhandene. Löscht den gesamten Mantle der Welt – nur in entbehrlichen Testwelten verwenden."
@@ -1317,6 +1327,26 @@ replace_installed_types = "Installierte Packs: {value}"
 "director.show_markers_chunk" = "Markierungen im Chunk anzeigen"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Markierungsname wie cave_floor oder cave_ceiling"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  Gewicht {weight}  Bandbreite {band}%  Stichprobe {observed}%"
+
+[iris.runtime]
+command_usage = "Versuche {usage}"
+edit_resource = "Ausgewählt: {type} „{key}“"
+import_more = "+{count} weitere im Serverprotokoll."
+pack_wait = "Studio wartet bis zu {seconds} s auf eigene Blöcke für das Pack {pack}."
+pack_timeout = "Zeitüberschreitung bei eigenen Blöcken für {pack}. Prüfe den Anbieterstart und validiere das Pack erneut."
+region_sample = "Generatorstichprobe für das Pack {pack} in {size} × {size} Chunks um dich herum, einschließlich unerforschter Gebiete. Gespeicherte Chunks werden ignoriert."
+report_info = "Info"
+report_warning = "Warnung"
+report_error = "Fehler"
+report_build = "Build"
+report_system = "System"
+report_worlds = "Alle Iris-Welten"
+report_world = "Geladene Chunks in {world}: {chunks}"
+pack_counts = "Pack {pack}: {errors} blockierende Fehler, {warnings} Warnungen."
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "Regionen werden gesucht"
 converting = "Umwandlung"
@@ -1465,7 +1495,7 @@ failed_fragment = "  fehlgeschlagen {failed}"
 "commandpack.path.conflict" = "Konflikt"
 "commandpack.path.restored" = "wiederhergestellt"
 "commandpack.path.file" = "Datei"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§eKein Validierungsergebnis für '{pack}'. Führe /iris pack validate {pack2} aus."
+"commandpack.no_validation_result_run_iris_pack_validate" = "§eKein Validierungsergebnis für '{pack}'. Führe /iris pack validate pack={pack2} aus."
 "commandpack.pack_is_loadable_warnings" = "§aPack '{packName}' kann geladen werden.§7 (Warnungen={size})"
 "commandpack.pack_is_broken" = "§cPack '{packName}' ist fehlerhaft:"
 "commandpack.message" = "§c  - {reason}"
@@ -1537,7 +1567,7 @@ failed_fragment = "  fehlgeschlagen {failed}"
 "studiosvc.failed_open_studio_world" = "Studio-Welt konnte nicht geöffnet werden: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Studio '{dimm}' kann nicht geöffnet werden – das Pack enthält blockierende Fehler:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Behebe das Pack und führe /iris pack validate {dimm} aus, um es erneut zu validieren."
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Behebe das Pack und führe /iris pack validate pack={dimm} aus, um es erneut zu validieren."
 "studiosvc.failed_close_existing_studio_project" = "Das bestehende Studioprojekt konnte nicht geschlossen werden: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Das bestehende Studioprojekt konnte nicht geschlossen werden: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studio-Welt konnte nicht geöffnet werden: {error}"

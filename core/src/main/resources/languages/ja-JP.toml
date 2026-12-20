@@ -57,6 +57,10 @@
 #   {blockX}  ブロックまたはテレポート先の X 座標。
 #   {blockY}  ブロックまたはテレポート先の Y 座標。
 #   {blockZ}  ブロックまたはテレポート先の Z 座標。
+#   {band}  範囲 (リージョン, %)
+#   {errors}  パックの読み込みを妨げる検証エラーの数。
+#   {observed}  実測値 (リージョン, %)
+#   {weight}  重み (リージョン)
 #   {blocking}  パックの読み込みを妨げる検証エラーの数。
 #   {blocks}  インポートされたグループに含まれるブロックのバリエーション数。
 #   {bpp}  Vision の 1 ピクセルが表すワールドのブロック数。
@@ -278,6 +282,9 @@
 #   {zoom}  プレビューの現在のズーム倍率。
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "ビルドとシステムの情報を表示"
+
 [iris.director.commanddebug]
 description = "Iris診断ツール"
 
@@ -498,6 +505,9 @@ message_2 = "§7  - §f{value}§7  {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eディメンションの 'datapackImports' リストにソース URL を追加するか、ローカルのインポートフォルダーを使用してから、/iris datapack ingest を実行してください。"
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§cワールドのリージョンフォルダーが見つかりません。"
+mca_count = "保存済みチャンク数: {count} chunks"
+mca_failed = "§cリージョンのスキャンに失敗しました: {reason}"
 genhash_started_chunks = "§agenhash開始: {value}チャンク..."
 genhash_failed_at_chunk = "§cチャンク {rx},{rz} でgenhashに失敗しました: {value}"
 genhash_global_chunks_solid = "§agenhash グローバル=§6{value}§a チャンク={value2} 固体={solidBlocks} 時間={value3}"
@@ -1131,20 +1141,20 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.world_update" = "更新するワールド"
 "param.pack_install_into_world" = "ワールドへインストールするパック"
 "param.make_sure_make_backup_read_warnings_first" = "必ずバックアップを作成し、先に警告を読んでください!"
-"director.test" = "テスト"
+"director.dump_mantle" = "chunk またはプレートの Mantle データを出力"
 "param.dump_whole_tectonic_plate_instead_single_section" = "単一セクションではなくプレート全体をダンプします"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "plugins/Iris/dump 内のダンプファイル ID（pv.<id>.*）"
-"director.test_2" = "テスト"
+"director.benchmark_pack" = "pack の chunk 生成速度を測定（benchmark）"
 "param.pack_bench" = "ベンチマークするパック"
 "param.radius_regions" = "半径（リージョン単位）"
 "param.open_gui_while_benchmarking" = "ベンチマーク中に GUI を開くかどうか"
 "director.upgrade_another_minecraft_version" = "別の Minecraft バージョンへアップグレードします"
 "param.version_upgrade" = "アップグレード先のバージョン"
-"director.test_3" = "テスト"
+"director.inspect_regions" = "Minecraft のリージョンファイルを検査"
 "param.world_folder_scan_mca_region_files" = ".mca リージョンファイルをスキャンするワールドフォルダー"
 "director.delete_nearby_chunk_blocks_regen_testing" = "再生成テスト用に周囲のチャンクブロックを削除します"
 "param.radius_chunks_around_your_current_chunk" = "現在のチャンクからの半径（チャンク単位）"
-"director.test_4" = "テスト"
+"director.network_addresses" = "ネットワークアドレスを表示"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "周囲のチャンクを削除し、Iris の生成処理でその場に再生成します"
 "param.radius_nearby_chunks" = "周囲のチャンクの半径"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "チャンクをバッファー内に生成し（ワールドへの書き込みなし）、ブロックとバイオームをハッシュ化します。Golden ファイルの作成または既存ファイルとの検証に使用します。ワールド全体の Mantle が削除されるため、使い捨てのテストワールドで使用してください。"
@@ -1320,6 +1330,26 @@ replace_installed_types = "インストール済みのパック: {value}"
 "director.show_markers_chunk" = "チャンク内のマーカーを表示します"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "cave_floor や cave_ceiling などのマーカー名"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  重み {weight}  範囲 {band}%  実測値 {observed}%"
+
+[iris.runtime]
+command_usage = "{usage} をお試しください"
+edit_resource = "選択した {type}：「{key}」"
+import_more = "残り {count} 件はサーバーログにあります。"
+pack_wait = "Studio を開く前に pack {pack} のカスタムブロックを最大 {seconds} 秒待ちます。"
+pack_timeout = "pack {pack} のブロック待機がタイムアウトしました。プロバイダーの起動を確認し、パックを再検証してください。"
+region_sample = "未探索の地形を含む周囲 {size} × {size} chunks で pack {pack} のジェネレーターをサンプリングします。保存済みチャンクは無視します。"
+report_info = "情報"
+report_warning = "警告"
+report_error = "エラー"
+report_build = "ビルド"
+report_system = "システム"
+report_worlds = "すべての Iris ワールド"
+report_world = "{world} の読み込み済みチャンク数：{chunks} chunks"
+pack_counts = "Pack {pack} の読み込みを妨げるエラー：{errors} 件、警告：{warnings} 件。"
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "リージョンを検索中"
 converting = "変換中"
@@ -1468,7 +1498,7 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.path.conflict" = "競合"
 "commandpack.path.restored" = "復元"
 "commandpack.path.file" = "ファイル"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}' の検証結果がありません。/iris pack validate {pack2} を実行してください。"
+"commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}' の検証結果がありません。/iris pack validate pack={pack2} を実行してください。"
 "commandpack.pack_is_loadable_warnings" = "§aパック '{packName}' は読み込み可能です。§7（警告={size}）"
 "commandpack.pack_is_broken" = "§cパック '{packName}' は破損しています:"
 "commandpack.message" = "§c  - {reason}"
@@ -1540,7 +1570,7 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.failed_open_studio_world" = "スタジオワールドを開けませんでした: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "スタジオ '{dimm}' を開けません。パックに処理を妨げるエラーがあります:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "パックを修正し、/iris pack validate {dimm} を実行して再検証してください。"
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "パックを修正し、/iris pack validate pack={dimm} を実行して再検証してください。"
 "studiosvc.failed_close_existing_studio_project" = "既存のスタジオプロジェクトを閉じられませんでした: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "既存のスタジオプロジェクトを閉じられませんでした: {error}"
 "studiosvc.failed_open_studio_world_2" = "スタジオワールドを開けませんでした: {error}"

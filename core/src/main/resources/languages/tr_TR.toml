@@ -59,6 +59,10 @@
 #   {blockX}  Bloğun veya ışınlanma hedefinin X koordinatı.
 #   {blockY}  Bloğun veya ışınlanma hedefinin Y koordinatı.
 #   {blockZ}  Bloğun veya ışınlanma hedefinin Z koordinatı.
+#   {band}  Aralık (Bölge, %)
+#   {errors}  Pack yüklenmesini engelleyen doğrulama hatalarının sayısı.
+#   {observed}  Örneklem (Bölge, %)
+#   {weight}  Ağırlık (Bölge)
 #   {blocking}  Pack yüklenmesini engelleyen doğrulama hatalarının sayısı.
 #   {blocks}  İçe aktarılan gruptaki blok varyantlarının sayısı.
 #   {bpp}  Vision içinde bir pikselin temsil ettiği dünya bloklarının sayısı.
@@ -280,6 +284,9 @@
 #   {zoom}  Önizlemenin geçerli yakınlaştırma düzeyi.
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "Derleme ve sistem bilgilerini göster"
+
 [iris.director.commanddebug]
 description = "Iris tanılama araçları"
 
@@ -500,6 +507,9 @@ message_2 = "§7  - §f{value}§7  {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eKaynak URL'lerini bir boyutun 'datapackImports' listesine ekleyin veya yerel içe aktarma klasörünü kullanın, ardından /iris datapack ingest komutunu çalıştırın."
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§cDünyanın bölge klasörü bulunamadı."
+mca_count = "Kayıtlı chunks sayısı: {count}"
+mca_failed = "§cBölge taraması başarısız: {reason}"
 genhash_started_chunks = "§agenhash başlatıldı: {value} chunk..."
 genhash_failed_at_chunk = "§cgenhash {rx},{rz} chunk'ında başarısız oldu: {value}"
 genhash_global_chunks_solid = "§agenhash genel=§6{value}§a chunk={value2} katı={solidBlocks}, süre={value3}"
@@ -1133,20 +1143,20 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.world_update" = "Güncellenecek dünya"
 "param.pack_install_into_world" = "Dünyaya kurulacak paket"
 "param.make_sure_make_backup_read_warnings_first" = "Önce yedek aldığınızdan ve uyarıları okuduğunuzdan emin olun!"
-"director.test" = "Test"
+"director.dump_mantle" = "Bir chunk veya plakanın Mantle verilerini kaydet"
 "param.dump_whole_tectonic_plate_instead_single_section" = "Tek bir bölüm yerine tüm tektonik plakayı dök"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "plugins/Iris/dump altındaki döküm dosyası id'si (pv.<id>.*)"
-"director.test_2" = "Test"
+"director.benchmark_pack" = "Pack için chunk üretimi hız testi (benchmark)"
 "param.pack_bench" = "Kıyaslanacak paket"
 "param.radius_regions" = "Bölge cinsinden yarıçap"
 "param.open_gui_while_benchmarking" = "Kıyaslama sırasında GUI'yi aç"
 "director.upgrade_another_minecraft_version" = "Başka bir Minecraft sürümüne yükselt"
 "param.version_upgrade" = "Yükseltilecek sürüm"
-"director.test_3" = "test"
+"director.inspect_regions" = "Minecraft bölge dosyalarını incele"
 "param.world_folder_scan_mca_region_files" = "Taranacak .mca bölge dosyalarını içeren dünya klasörü"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Regen testi için yakındaki chunk bloklarını sil"
 "param.radius_chunks_around_your_current_chunk" = "Mevcut chunk'ınızın etrafındaki chunk cinsinden yarıçap"
-"director.test_4" = "Test"
+"director.network_addresses" = "Ağ adreslerini göster"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "Iris oluşturmasını kullanarak yakındaki chunk'ları yerinde sil ve yeniden oluştur"
 "param.radius_nearby_chunks" = "Yakındaki chunk'ların yarıçapı"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "Chunk'ları tamponlarda üretir (dünyaya yazmaz) ve blokları+biome'ları hash'ler; bir golden dosyası yakalar veya var olanla doğrular. Dünyanın tüm mantle'ını siler - tek kullanımlık test dünyalarında kullanın."
@@ -1322,6 +1332,26 @@ replace_installed_types = "Yüklü paketler: {value}"
 "director.show_markers_chunk" = "Chunk içindeki işaretçileri göster"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "cave_floor veya cave_ceiling gibi işaretçi adı"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  Ağırlık {weight}  Aralık {band}%  Örneklem {observed}%"
+
+[iris.runtime]
+command_usage = "{usage} komutunu deneyin"
+edit_resource = "Seçilen {type}: {key}"
+import_more = "Sunucu günlüğünde {count} kayıt daha var."
+pack_wait = "Studio, pack {pack} paketinin özel bloklarını en fazla {seconds} saniye bekler."
+pack_timeout = "pack {pack} blokları için bekleme süresi doldu. Sağlayıcının başlatılmasını kontrol edip paketi yeniden doğrulayın."
+region_sample = "pack {pack} üretecinden çevrenizdeki {size} × {size} chunks alanında alınan örneklem keşfedilmemiş araziyi içerir. Kayıtlı parçalar yok sayılır."
+report_info = "Bilgi"
+report_warning = "Uyarı"
+report_error = "Hata"
+report_build = "Derleme"
+report_system = "Sistem"
+report_worlds = "Tüm Iris dünyaları"
+report_world = "{world} dünyasındaki yüklü chunks sayısı: {chunks}"
+pack_counts = "pack {pack} paketi: {errors} engelleyici hata, {warnings} uyarı."
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "Bölgeler bulunuyor"
 converting = "Dönüştürülüyor"
@@ -1470,7 +1500,7 @@ failed_fragment = "  başarısız {failed}"
 "commandpack.path.conflict" = "çatışma"
 "commandpack.path.restored" = "geri yüklendi"
 "commandpack.path.file" = "dosya"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}' için doğrulama sonucu yok. /iris pack validate {pack2} komutunu çalıştırın."
+"commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}' için doğrulama sonucu yok. /iris pack validate pack={pack2} komutunu çalıştırın."
 "commandpack.pack_is_loadable_warnings" = "§aPaket '{packName}' yüklenebilir.§7 (warnings={size})"
 "commandpack.pack_is_broken" = "§cPaket '{packName}' BOZUK:"
 "commandpack.message" = "§c  - {reason}"
@@ -1542,7 +1572,7 @@ failed_fragment = "  başarısız {failed}"
 "studiosvc.failed_open_studio_world" = "Studio dünyası açılamadı: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Studio '{dimm}' açılamıyor - pakette engelleyici hatalar var:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Paketi düzeltin ve yeniden doğrulamak için /iris pack validate {dimm} komutunu çalıştırın."
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Paketi düzeltin ve yeniden doğrulamak için /iris pack validate pack={dimm} komutunu çalıştırın."
 "studiosvc.failed_close_existing_studio_project" = "Mevcut Studio projesi kapatılamadı: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Mevcut Studio projesi kapatılamadı: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studio dünyası açılamadı: {error}"

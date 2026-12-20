@@ -59,6 +59,10 @@
 #   {blockX}  קואורדינטת X של הבלוק או יעד השיגור.
 #   {blockY}  קואורדינטת Y של הבלוק או יעד השיגור.
 #   {blockZ}  קואורדינטת Z של הבלוק או יעד השיגור.
+#   {band}  טווח (אזור, %)
+#   {errors}  מספר שגיאות האימות שמונעות טעינת pack.
+#   {observed}  דגימה (אזור, %)
+#   {weight}  משקל (אזור)
 #   {blocking}  מספר שגיאות האימות שמונעות טעינת pack.
 #   {blocks}  מספר גרסאות הבלוקים בקבוצה שיובאה.
 #   {bpp}  מספר בלוקי העולם שמייצג פיקסל אחד ב-Vision.
@@ -280,6 +284,9 @@
 #   {zoom}  רמת ההגדלה הנוכחית של התצוגה המקדימה.
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "הצגת נתוני הגרסה והמערכת"
+
 [iris.director.commanddebug]
 description = "כלי אבחון של Iris"
 
@@ -500,6 +507,9 @@ message_2 = "§7  - §f{value}§7  {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eיש להוסיף כתובות URL של מקורות לרשימת 'datapackImports' של ממד או להשתמש בתיקיית הייבוא המקומית, ואז להריץ /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§cתיקיית האזורים של העולם לא נמצאה."
+mca_count = "צ׳אנקים שמורים: {count} chunks"
+mca_failed = "§cסריקת האזורים נכשלה: {reason}"
 genhash_started_chunks = "§agenhash התחיל: {value} צ'אנקים..."
 genhash_failed_at_chunk = "§cgenhash נכשל בצ'אנק {rx},{rz}: {value}"
 genhash_global_chunks_solid = "§agenhash גלובלי=§6{value}§a צ'אנקים={value2} מוצקים={solidBlocks} בתוך {value3}"
@@ -1133,20 +1143,20 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.world_update" = "העולם לעדכן"
 "param.pack_install_into_world" = "החבילה להתקנה לעולם"
 "param.make_sure_make_backup_read_warnings_first" = "הקפד לעשות גיבוי & קראו קודם כל את האזהרות!"
-"director.test" = "מבחן"
+"director.dump_mantle" = "ייצוא נתוני Mantle עבור chunk או לוח"
 "param.dump_whole_tectonic_plate_instead_single_section" = "dump של הלוח הטקטוני כולו במקום מקטע יחיד"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "מזהה קובץ ה-dump תחת plugins/Iris/dump (pv.<id>.*)"
-"director.test_2" = "מבחן"
+"director.benchmark_pack" = "בדיקת benchmark ליצירת chunks של pack"
 "param.pack_bench" = "החבילה למדידת ביצועים"
 "param.radius_regions" = "רדיוס באזורים"
 "param.open_gui_while_benchmarking" = "פתיחת GUI במהלך מדידת הביצועים"
 "director.upgrade_another_minecraft_version" = "שדרוג לגרסת Minecraft אחרת"
 "param.version_upgrade" = "הגרסה שאליה לשדרג"
-"director.test_3" = "מבחן"
+"director.inspect_regions" = "בדיקת קובצי אזורים של Minecraft"
 "param.world_folder_scan_mca_region_files" = "תיקיית העולם לסריקת קובצי אזור .mca"
 "director.delete_nearby_chunk_blocks_regen_testing" = "מחיקת בלוקים בצ'אנקים סמוכים לבדיקת יצירה מחדש"
 "param.radius_chunks_around_your_current_chunk" = "רדיוס בצ'אנקים סביב הצ'אנק הנוכחי שלך"
-"director.test_4" = "מבחן"
+"director.network_addresses" = "הצגת כתובות רשת"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "מחיקה ויצירה מחדש במקום של צ'אנקים סמוכים באמצעות היצירה של Iris"
 "param.radius_nearby_chunks" = "רדיוס הצ'אנקים הסמוכים"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "יצירת צ'אנקים לתוך מאגרים (ללא כתיבה לעולם) וחישוב hash של בלוקים+ביומים; לוכד קובץ golden או מאמת מול קובץ קיים. מוחק את כל ה-Mantle של העולם - להשתמש רק בעולמות בדיקה חד-פעמיים."
@@ -1322,6 +1332,26 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "director.show_markers_chunk" = "הצגת סמנים בצ'אנק"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "שם סמן כגון cave_floor או cave_ceiling"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  משקל {weight}  טווח {band}%  דגימה {observed}%"
+
+[iris.runtime]
+command_usage = "אפשר לנסות {usage}"
+edit_resource = "נבחר {type} ״{key}״"
+import_more = "עוד {count} ביומן השרת."
+pack_wait = "Studio ממתין עד {seconds} שניות לבלוקים מותאמים של pack {pack}."
+pack_timeout = "תם זמן ההמתנה לבלוקים של pack {pack}. יש לבדוק את הפעלת הספק ולאמת שוב את החבילה."
+region_sample = "דגימת המחולל של pack {pack} בשטח של {size} × {size} chunks סביבך, כולל שטח שלא נחקר. צ׳אנקים שמורים אינם נכללים."
+report_info = "מידע"
+report_warning = "אזהרה"
+report_error = "שגיאה"
+report_build = "גרסה"
+report_system = "מערכת"
+report_worlds = "כל עולמות Iris"
+report_world = "מספר הצ׳אנקים שנטענו בעולם {world}: {chunks} chunks"
+pack_counts = "Pack {pack}: {errors} שגיאות חוסמות, {warnings} אזהרות."
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "מציאת אזורים"
 converting = "ממיר"
@@ -1470,7 +1500,7 @@ failed_fragment = "  נכשל {failed}"
 "commandpack.path.conflict" = "התנגשות"
 "commandpack.path.restored" = "שוחזר"
 "commandpack.path.file" = "קובץ"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§eאין תוצאת אימות עבור '{pack}'. יש להריץ /iris pack validate {pack2}."
+"commandpack.no_validation_result_run_iris_pack_validate" = "§eאין תוצאת אימות עבור '{pack}'. יש להריץ /iris pack validate pack={pack2}."
 "commandpack.pack_is_loadable_warnings" = "§aהחבילה '{packName}' ניתנת לטעינה.§7 (אזהרות={size})"
 "commandpack.pack_is_broken" = "§cהחבילה '{packName}' פגומה:"
 "commandpack.message" = "§c  - {reason}"
@@ -1542,7 +1572,7 @@ failed_fragment = "  נכשל {failed}"
 "studiosvc.failed_open_studio_world" = "פתיחת עולם ה-Studio נכשלה: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "לא ניתן לפתוח את Studio '{dimm}' - בחבילה יש שגיאות חוסמות:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "יש לתקן את החבילה ולהריץ /iris pack validate {dimm} כדי לאמת מחדש."
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "יש לתקן את החבילה ולהריץ /iris pack validate pack={dimm} כדי לאמת מחדש."
 "studiosvc.failed_close_existing_studio_project" = "סגירת פרויקט ה-Studio הקיים נכשלה: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "סגירת פרויקט ה-Studio הקיים נכשלה: {error}"
 "studiosvc.failed_open_studio_world_2" = "פתיחת עולם ה-Studio נכשלה: {error}"

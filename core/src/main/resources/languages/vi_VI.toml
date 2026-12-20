@@ -57,6 +57,10 @@
 #   {blockX}  Tọa độ X của khối hoặc điểm dịch chuyển.
 #   {blockY}  Tọa độ Y của khối hoặc điểm dịch chuyển.
 #   {blockZ}  Tọa độ Z của khối hoặc điểm dịch chuyển.
+#   {band}  Khoảng (Vùng, %)
+#   {errors}  Số lỗi kiểm tra khiến gói không thể tải.
+#   {observed}  Mẫu (Vùng, %)
+#   {weight}  Trọng số (Vùng)
 #   {blocking}  Số lỗi kiểm tra khiến gói không thể tải.
 #   {blocks}  Số biến thể khối trong nhóm đã nhập.
 #   {bpp}  Số khối thế giới tương ứng với một điểm ảnh trong Vision.
@@ -278,6 +282,9 @@
 #   {zoom}  Mức thu phóng hiện tại của bản xem trước.
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "Hiển thị thông tin bản dựng và hệ thống"
+
 [iris.director.commanddebug]
 description = "Công cụ chẩn đoán Iris"
 
@@ -498,6 +505,9 @@ message_2 = "§7  - §f{value}§7 {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eThêm URL nguồn vào danh sách 'datapackImports' của một chiều không gian hoặc dùng thư mục nhập cục bộ, rồi chạy /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§cKhông tìm thấy thư mục vùng của thế giới."
+mca_count = "Số chunk đã lưu: {count}"
+mca_failed = "§cQuét vùng thất bại: {reason}"
 genhash_started_chunks = "§agenhash bắt đầu: {value} chunk..."
 genhash_failed_at_chunk = "§cgenhash thất bại tại chunk {rx},{rz}: {value}"
 genhash_global_chunks_solid = "§agenhash toàn cục=§6{value}§a chunk={value2} khối đặc={solidBlocks} trong {value3}"
@@ -1131,20 +1141,20 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.world_update" = "Thế giới cần cập nhật"
 "param.pack_install_into_world" = "Gói cần cài đặt vào thế giới"
 "param.make_sure_make_backup_read_warnings_first" = "Hãy sao lưu & đọc các cảnh báo trước!"
-"director.test" = "Thử"
+"director.dump_mantle" = "Xuất dữ liệu Mantle của chunk hoặc mảng"
 "param.dump_whole_tectonic_plate_instead_single_section" = "Dump toàn bộ mảng kiến tạo thay vì một section"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "Id tập tin dump trong plugins/Iris/dump (pv.<id>.*)"
-"director.test_2" = "Thử"
+"director.benchmark_pack" = "Đo hiệu năng tạo chunk của pack (benchmark)"
 "param.pack_bench" = "Gói dùng để đo điểm chuẩn"
 "param.radius_regions" = "Bán kính tính bằng vùng"
 "param.open_gui_while_benchmarking" = "Mở GUI trong khi đo hiệu năng"
 "director.upgrade_another_minecraft_version" = "Nâng cấp lên một phiên bản Minecraft khác"
 "param.version_upgrade" = "Phiên bản cần nâng cấp lên"
-"director.test_3" = "thử"
+"director.inspect_regions" = "Kiểm tra tệp vùng Minecraft"
 "param.world_folder_scan_mca_region_files" = "Thư mục thế giới cần quét tìm tập tin vùng .mca"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Xóa các khối trong chunk lân cận để thử regen"
 "param.radius_chunks_around_your_current_chunk" = "Bán kính tính bằng chunk quanh chunk hiện tại của bạn"
-"director.test_4" = "Thử"
+"director.network_addresses" = "Hiện địa chỉ mạng"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "Xóa và tái tạo tại chỗ các chunk lân cận bằng cơ chế tạo của Iris"
 "param.radius_nearby_chunks" = "Bán kính của các chunk lân cận"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "Tạo chunk vào bộ đệm (không ghi vào thế giới) và băm khối+quần xã; ghi lại một tập tin golden hoặc đối chiếu với tập tin có sẵn. Xóa toàn bộ mantle của thế giới - chỉ dùng trên thế giới thử nghiệm dùng một lần."
@@ -1320,6 +1330,26 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "director.show_markers_chunk" = "Hiện điểm đánh dấu trong chunk"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Tên điểm đánh dấu, ví dụ cave_floor hoặc cave_ceiling"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  Trọng số {weight}  Khoảng {band}%  Mẫu {observed}%"
+
+[iris.runtime]
+command_usage = "Thử {usage}"
+edit_resource = "Đã chọn {type} “{key}”"
+import_more = "Thêm {count} mục trong nhật ký máy chủ."
+pack_wait = "Studio đợi tối đa {seconds} giây để tải các khối tùy chỉnh của pack {pack}."
+pack_timeout = "Hết thời gian đợi khối của pack {pack}. Hãy kiểm tra lúc khởi động nhà cung cấp rồi xác thực lại gói."
+region_sample = "Mẫu từ trình tạo của pack {pack} trong vùng {size} × {size} chunk quanh bạn, gồm cả địa hình chưa khám phá. Bỏ qua chunk đã lưu."
+report_info = "Thông tin"
+report_warning = "Cảnh báo"
+report_error = "Lỗi"
+report_build = "Bản dựng"
+report_system = "Hệ thống"
+report_worlds = "Tất cả thế giới Iris"
+report_world = "Số chunk đã tải trong {world}: {chunks}"
+pack_counts = "Pack {pack} có {errors} lỗi chặn tải và {warnings} cảnh báo."
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "Đang tìm vùng"
 converting = "Đang chuyển đổi"
@@ -1468,7 +1498,7 @@ failed_fragment = "  lỗi {failed}"
 "commandpack.path.conflict" = "xung đột"
 "commandpack.path.restored" = "đã khôi phục"
 "commandpack.path.file" = "tập tin"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§eKhông có kết quả kiểm tra cho '{pack}'. Hãy chạy /iris pack validate {pack2}."
+"commandpack.no_validation_result_run_iris_pack_validate" = "§eKhông có kết quả kiểm tra cho '{pack}'. Hãy chạy /iris pack validate pack={pack2}."
 "commandpack.pack_is_loadable_warnings" = "§aGói '{packName}' có thể tải được.§7 (warnings={size})"
 "commandpack.pack_is_broken" = "§cGói '{packName}' bị HỎNG:"
 "commandpack.message" = "§c  - {reason}"
@@ -1540,7 +1570,7 @@ failed_fragment = "  lỗi {failed}"
 "studiosvc.failed_open_studio_world" = "Không thể mở thế giới Studio: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Không thể mở Studio '{dimm}' - gói có lỗi chặn:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Hãy sửa gói rồi chạy /iris pack validate {dimm} để kiểm tra lại."
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Hãy sửa gói rồi chạy /iris pack validate pack={dimm} để kiểm tra lại."
 "studiosvc.failed_close_existing_studio_project" = "Không thể đóng dự án Studio hiện có: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Không thể đóng dự án Studio hiện có: {error}"
 "studiosvc.failed_open_studio_world_2" = "Không thể mở thế giới Studio: {error}"

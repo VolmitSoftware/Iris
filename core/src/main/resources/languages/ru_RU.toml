@@ -59,6 +59,10 @@
 #   {blockX}  Координата X блока или точки телепортации.
 #   {blockY}  Координата Y блока или точки телепортации.
 #   {blockZ}  Координата Z блока или точки телепортации.
+#   {band}  Диапазон (Регион, %)
+#   {errors}  Число ошибок проверки, препятствующих загрузке пака.
+#   {observed}  Выборка (Регион, %)
+#   {weight}  Вес (Регион)
 #   {blocking}  Число ошибок проверки, препятствующих загрузке пака.
 #   {blocks}  Число вариантов блоков в импортированной группе.
 #   {bpp}  Число блоков мира, представленных одним пикселем Vision.
@@ -280,6 +284,9 @@
 #   {zoom}  Текущий уровень масштаба предварительного просмотра.
 # === End Iris language guide ===
 
+[iris.director.commanddebug.director]
+info = "Показать сведения о сборке и системе"
+
 [iris.director.commanddebug]
 description = "Инструменты диагностики Iris"
 
@@ -500,6 +507,9 @@ message_2 = "§7  - §f{value}§7 {value2}"
 add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eДобавьте URL-адреса источников в список 'datapackImports' измерения или используйте локальную папку импорта, затем выполните /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
+mca_no_region = "§cПапка регионов мира не найдена."
+mca_count = "Сохранено чанков: {count} chunks"
+mca_failed = "§cНе удалось прочитать регионы: {reason}"
 genhash_started_chunks = "§agenhash запущен: {value} чанков..."
 genhash_failed_at_chunk = "§cсбой genhash на чанке {rx},{rz}: {value}"
 genhash_global_chunks_solid = "§aглобальный genhash=§6{value}§a чанки={value2} твёрдые={solidBlocks} за {value3}"
@@ -1133,20 +1143,20 @@ replace_installed_types = "Установленные пакеты: {value}"
 "param.world_update" = "Мир для обновления"
 "param.pack_install_into_world" = "Пакет для установки в мир"
 "param.make_sure_make_backup_read_warnings_first" = "Обязательно сделайте резервную копию & сначала прочитайте предупреждения!"
-"director.test" = "Тест"
+"director.dump_mantle" = "Сохранить данные Mantle для чанка (chunk) или плиты"
 "param.dump_whole_tectonic_plate_instead_single_section" = "Сохранить в дамп всю тектоническую плиту вместо одной секции"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "ID файла дампа в plugins/Iris/dump (pv.<id>.*)"
-"director.test_2" = "Тест"
+"director.benchmark_pack" = "Проверка скорости генерации чанков (chunk benchmark) для pack"
 "param.pack_bench" = "Пакет для бенчмарка"
 "param.radius_regions" = "Радиус в регионах"
 "param.open_gui_while_benchmarking" = "Открыть GUI во время бенчмарка"
 "director.upgrade_another_minecraft_version" = "Обновление до другой версии Minecraft"
 "param.version_upgrade" = "Версия, до которой нужно обновиться"
-"director.test_3" = "тест"
+"director.inspect_regions" = "Проверить файлы регионов Minecraft"
 "param.world_folder_scan_mca_region_files" = "Папка мира для поиска файлов регионов .mca"
 "director.delete_nearby_chunk_blocks_regen_testing" = "Удалить блоки ближайших чанков для тестирования регенерации"
 "param.radius_chunks_around_your_current_chunk" = "Радиус в чанках вокруг вашего текущего чанка"
-"director.test_4" = "Тест"
+"director.network_addresses" = "Показать сетевые адреса"
 "director.delete_regenerate_nearby_chunks_place_using_iris_generation" = "Удалить и заново сгенерировать ближайшие чанки на месте с помощью генерации Iris"
 "param.radius_nearby_chunks" = "Радиус ближайших чанков"
 "director.generate_chunks_into_buffers_no_world_writes_hash_blocks_biomes_captures_golden" = "Сгенерировать чанки в буферы (без записи в мир) и хешировать блоки+биомы; создаёт эталонный файл или сверяет с существующим. Удаляет весь Mantle мира — используйте только на одноразовых тестовых мирах."
@@ -1322,6 +1332,26 @@ replace_installed_types = "Установленные пакеты: {value}"
 "director.show_markers_chunk" = "Показать маркеры в чанке"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Имя маркера, например cave_floor или cave_ceiling"
 
+[iris.bukkit.studio]
+weighted_region = "{key}  Вес {weight}  Диапазон {band}%  Выборка {observed}%"
+
+[iris.runtime]
+command_usage = "Попробуйте {usage}"
+edit_resource = "Выбрано: {type} «{key}»"
+import_more = "Ещё {count} в журнале сервера."
+pack_wait = "Studio ждёт пользовательские блоки pack {pack} до {seconds} с."
+pack_timeout = "Истекло время ожидания блоков pack {pack}. Проверьте запуск поставщика и повторите проверку пакета."
+region_sample = "Выборка генератора pack {pack} на участке {size} × {size} chunks вокруг вас, включая неизученную территорию. Сохранённые чанки не учитываются."
+report_info = "Информация"
+report_warning = "Предупреждение"
+report_error = "Ошибка"
+report_build = "Сборка"
+report_system = "Система"
+report_worlds = "Все миры Iris"
+report_world = "Загружено чанков в мире {world}: {chunks} chunks"
+pack_counts = "Pack {pack}: блокирующих ошибок — {errors}, предупреждений — {warnings}."
+report_metric = "  {name}: {value}"
+
 [iris.runtime.progress]
 finding_regions = "Поиск регионов"
 converting = "Преобразование"
@@ -1470,7 +1500,7 @@ failed_fragment = "  ошибок {failed}"
 "commandpack.path.conflict" = "конфликт"
 "commandpack.path.restored" = "восстановлено"
 "commandpack.path.file" = "файл"
-"commandpack.no_validation_result_run_iris_pack_validate" = "§eНет результатов проверки для '{pack}'. Выполните /iris pack validate {pack2}."
+"commandpack.no_validation_result_run_iris_pack_validate" = "§eНет результатов проверки для '{pack}'. Выполните /iris pack validate pack={pack2}."
 "commandpack.pack_is_loadable_warnings" = "§aПакет '{packName}' можно загрузить.§7 (предупреждения={size})"
 "commandpack.pack_is_broken" = "§cПакет '{packName}' ПОВРЕЖДЁН:"
 "commandpack.message" = "§c  - {reason}"
@@ -1542,7 +1572,7 @@ failed_fragment = "  ошибок {failed}"
 "studiosvc.failed_open_studio_world" = "Не удалось открыть мир студии: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Не удалось открыть студию '{dimm}' - в пакете есть блокирующие ошибки:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Исправьте пакет и выполните /iris pack validate {dimm}, чтобы проверить его повторно."
+"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Исправьте пакет и выполните /iris pack validate pack={dimm}, чтобы проверить его повторно."
 "studiosvc.failed_close_existing_studio_project" = "Не удалось закрыть существующий студийный проект: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Не удалось закрыть существующий студийный проект: {error}"
 "studiosvc.failed_open_studio_world_2" = "Не удалось открыть мир студии: {error}"

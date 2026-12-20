@@ -16,8 +16,8 @@ public class IrisSplashComposerTest {
                 new IrisSplashPackScanner.SplashPackMetadata("custom", "7"),
                 new IrisSplashPackScanner.SplashPackMetadata("overworld", "4009"),
                 new IrisSplashPackScanner.SplashPackMetadata("underworld", "1012"));
-        assertEquals(List.of("Custom Dimensions: 3", "  custom v7", "  overworld v4009 -> v4010 available",
-                        "  underworld v1012", "Update overworld: /iris download pack=overworld overwrite=true"),
+        assertEquals(List.of("Installed packs: custom v7, overworld v4009 -> v4010 available, underworld v1012",
+                         "Update overworld: /iris download pack=overworld overwrite=true"),
                 IrisSplashComposer.composePackLines(packs, Map.of(
                         "overworld", new BuiltInPackUpdates.Update("4010"),
                         "underworld", new BuiltInPackUpdates.Update("1012"))));

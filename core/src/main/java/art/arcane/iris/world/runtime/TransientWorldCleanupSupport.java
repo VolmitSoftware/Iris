@@ -1,10 +1,11 @@
 package art.arcane.iris.world.runtime;
 
 import java.io.File;
-import java.util.ArrayList;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 public final class TransientWorldCleanupSupport {
@@ -18,7 +19,7 @@ public final class TransientWorldCleanupSupport {
     }
 
     public static String transientStudioBaseWorldName(String worldName) {
-        if (worldName == null || worldName.isBlank()) {
+        if (worldName == null) {
             return null;
         }
 
@@ -37,26 +38,17 @@ public final class TransientWorldCleanupSupport {
     }
 
     public static List<String> worldFamilyNames(String worldName) {
-        ArrayList<String> names = new ArrayList<>();
         String normalized = normalizeWorldName(worldName);
-        if (normalized == null) {
-            return names;
-        }
-
-        names.add(normalized);
-        names.add(normalized + "_nether");
-        names.add(normalized + "_the_end");
-        return names;
+        return normalized == null ? List.of() : List.of(normalized, normalized + "_nether", normalized + "_the_end");
     }
 
     public static LinkedHashSet<String> collectTransientStudioWorldNames(File levelRoot) {
         LinkedHashSet<String> names = new LinkedHashSet<>();
-        if (levelRoot == null) {
+        File namespacesRoot = new File(Objects.requireNonNull(levelRoot, "levelRoot"), "dimensions");
+        if (!isDirectory(levelRoot) || !isDirectory(namespacesRoot)) {
             return names;
         }
-
-        File namespacesRoot = new File(levelRoot, "dimensions");
-        File[] namespaces = namespacesRoot.listFiles(File::isDirectory);
+        File[] namespaces = namespacesRoot.listFiles(TransientWorldCleanupSupport::isDirectory);
         if (namespaces == null) {
             return names;
         }
@@ -67,14 +59,22 @@ public final class TransientWorldCleanupSupport {
         return names;
     }
 
+    private static boolean isDirectory(File file) {
+        return Files.isDirectory(file.toPath(), LinkOption.NOFOLLOW_LINKS);
+    }
+
     private static void collectTransientStudioWorldNames(File folder, LinkedHashSet<String> names) {
-        File[] children = folder.listFiles(File::isDirectory);
+        File[] children = folder.listFiles(TransientWorldCleanupSupport::isDirectory);
         if (children == null) {
             return;
         }
 
         for (File child : children) {
-            String baseName = transientStudioBaseWorldName(child.getName());
+            String name = child.getName();
+            if (!name.equals(name.trim())) {
+                continue;
+            }
+            String baseName = transientStudioBaseWorldName(name);
             if (baseName != null) {
                 names.add(baseName);
                 continue;
@@ -93,6 +93,6 @@ public final class TransientWorldCleanupSupport {
             return null;
         }
 
-        return normalized.toLowerCase(Locale.ROOT).equals(normalized) ? normalized : normalized;
+        return normalized;
     }
 }

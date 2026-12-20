@@ -12,6 +12,14 @@ public final class RuntimeUiMessages {
     public static final TextKey PACK_WAIT = TextKey.of("iris.runtime.pack_wait", "Waiting up to {seconds}s for custom blocks in pack '{pack}' before opening Studio.");
     public static final TextKey PACK_TIMEOUT = TextKey.of("iris.runtime.pack_timeout", "Timed out waiting for custom blocks in pack '{pack}'. Check provider startup and validate the pack again.");
     public static final TextKey COMMAND_USAGE = TextKey.of("iris.runtime.command_usage", "Try {usage}");
+    public static final TextKey REPORT_INFO = TextKey.of("iris.runtime.report_info", "Info");
+    public static final TextKey REPORT_WARNING = TextKey.of("iris.runtime.report_warning", "Warning");
+    public static final TextKey REPORT_ERROR = TextKey.of("iris.runtime.report_error", "Error");
+    public static final TextKey REPORT_BUILD = TextKey.of("iris.runtime.report_build", "Build");
+    public static final TextKey REPORT_SYSTEM = TextKey.of("iris.runtime.report_system", "System");
+    public static final TextKey REPORT_WORLDS = TextKey.of("iris.runtime.report_worlds", "All Iris worlds");
+    public static final TextKey REPORT_METRIC = TextKey.of("iris.runtime.report_metric", "  {name}: {value}");
+    public static final TextKey REPORT_WORLD = TextKey.of("iris.runtime.report_world", "World {world} has {chunks} loaded chunks.");
     public static final TextKey PACK_COUNTS = TextKey.of("iris.runtime.pack_counts", "Pack '{pack}' has {errors} blocking errors and {warnings} warnings.");
     public static final TextKey FINDING_REGIONS = TextKey.of("iris.runtime.progress.finding_regions", "Finding regions");
     public static final TextKey CONVERTING = TextKey.of("iris.runtime.progress.converting", "Converting");
@@ -137,6 +145,7 @@ public final class RuntimeUiMessages {
             PACK_WAIT,
             PACK_TIMEOUT,
             COMMAND_USAGE,
+            REPORT_INFO, REPORT_WARNING, REPORT_ERROR, REPORT_BUILD, REPORT_SYSTEM, REPORT_WORLDS, REPORT_WORLD, REPORT_METRIC,
             PACK_COUNTS,
             FINDING_REGIONS,
             CONVERTING,

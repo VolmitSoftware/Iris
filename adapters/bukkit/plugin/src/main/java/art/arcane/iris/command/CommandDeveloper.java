@@ -42,8 +42,7 @@ import art.arcane.volmlib.util.io.CountingDataInputStream;
 import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.matter.Matter;
-import art.arcane.iris.world.storage.region.MCAFile;
-import art.arcane.iris.world.storage.region.MCAUtil;
+import art.arcane.iris.world.history.WorldChunkInventory;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import org.bukkit.Bukkit;
@@ -239,14 +238,17 @@ public class CommandDeveloper implements DirectorExecutor {
     public void mca (
             @Param(description = "The world folder to scan for .mca region files", descriptionKey = "iris.director.commanddeveloper.param.world_folder_scan_mca_region_files") String world) {
         try {
-            File[] McaFiles = new File(world, "region").listFiles((dir, name) -> name.endsWith(".mca"));
-            for (File mca : McaFiles) {
-                MCAFile MCARegion = MCAUtil.read(mca);
+            File region = new File(world, "region");
+            if (!region.isDirectory()) {
+                sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.MCA_NO_REGION));
+                return;
             }
-        } catch (Exception e) {
+            int count = WorldChunkInventory.scanRegionDirectory(region.toPath()).size();
+            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.MCA_COUNT, MessageArgument.untrusted("count", count)));
+        } catch (java.io.IOException e) {
+            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.MCA_FAILED, MessageArgument.untrusted("reason", e.getMessage())));
             Iris.reportError("Failed to inspect Minecraft region files.", e);
         }
-
     }
 
     @Director(description = "Delete nearby chunk blocks for regen testing", descriptionKey = "iris.director.commanddeveloper.director.delete_nearby_chunk_blocks_regen_testing", name = "delete-chunk", aliases = {"dc"}, origin = DirectorOrigin.PLAYER)

@@ -486,7 +486,8 @@ public final class IrisEngineSVC implements IrisService {
                 maintenanceTasks,
                 aggregate.mantleIdleAverageMs(),
                 aggregate.mantleIdleMaxMs(),
-                aggregate.mantleIdleMinMs()));
+                aggregate.mantleIdleMinMs(),
+                List.copyOf(worldSnapshots)));
 
         ScheduledThreadPoolExecutor activeService = service;
         int workers = activeService == null || activeService.isShutdown()

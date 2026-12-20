@@ -1,6 +1,6 @@
 package art.arcane.iris.diagnostics.splash;
 
-import art.arcane.iris.BuildConstants;
+import art.arcane.iris.diagnostics.BuildFacts;
 import art.arcane.iris.pack.BuiltInPackUpdates;
 
 import java.io.File;
@@ -28,7 +28,7 @@ public final class IrisSplashComposer {
                 prefix + style.label(" Web: ") + style.value("VolmitSoftware.com"),
                 prefix + style.label(" Server: ") + style.value(serverLine),
                 prefix + style.label(" Java: ") + style.value(javaVersion() < 0 ? "unknown" : String.valueOf(javaVersion())) + style.label(" | Date: ") + style.value(startupDate()),
-                prefix + style.label(" Commit: ") + style.value(BuildConstants.COMMIT) + style.label("/") + style.value(BuildConstants.ENVIRONMENT),
+                prefix + style.label(" Revision: ") + style.value(BuildFacts.revisionLabel()),
                 "",
                 "",
                 ""
@@ -56,12 +56,13 @@ public final class IrisSplashComposer {
         }
 
         List<String> lines = new ArrayList<>(packs.size() + 1);
-        lines.add("Custom Dimensions: " + packs.size());
+        List<String> versions = new ArrayList<>();
         for (IrisSplashPackScanner.SplashPackMetadata pack : packs) {
             BuiltInPackUpdates.Update update = updates.get(pack.name());
-            lines.add("  " + pack.name() + " v" + pack.version()
+            versions.add(pack.name() + " v" + pack.version()
                     + (update == null ? "" : update.suffix(pack.version())));
         }
+        lines.add("Installed packs: " + String.join(", ", versions));
         for (IrisSplashPackScanner.SplashPackMetadata pack : packs) {
             BuiltInPackUpdates.Update update = updates.get(pack.name());
             if (update != null && update.newerThan(pack.version())) {

@@ -48,6 +48,11 @@ import art.arcane.iris.integration.MultiverseCoreLink;
 import art.arcane.iris.integration.MultiverseSVC;
 import art.arcane.iris.localization.C;
 import art.arcane.iris.localization.IrisLanguage;
+import art.arcane.iris.diagnostics.DiagnosticsReport;
+import art.arcane.iris.diagnostics.BuildFacts;
+import art.arcane.iris.pack.PackValidationRegistry;
+import art.arcane.iris.world.IrisWorldStorage;
+import art.arcane.iris.world.pregen.AsyncPregenMethod;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.pack.datapack.DatapackIngestService.StartupValidationOutcome;
 import art.arcane.iris.pack.datapack.DatapackStructureScopeSVC;
@@ -753,7 +758,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
             try {
                 service.onEnable();
                 enabledServices.add(service);
-                timings.markService(service.getClass().getSimpleName(), serviceStartedAt);
             } catch (Throwable e) {
                 // A service failure is NOT a datapack validation failure: the admission gate
                 // must never lock every login over a broken cosmetic service. Log loudly,
@@ -765,6 +769,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 } catch (Throwable cleanup) {
                     Iris.reportError("Failed to clean up partially enabled " + service.getClass().getSimpleName() + ".", cleanup);
                 }
+            } finally {
+                timings.markService(service.getClass().getSimpleName(), serviceStartedAt);
             }
         }
         for (IrisService service : enabledServices) {
@@ -813,7 +819,22 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private static DebugDumpContributor.Report captureDebugReport() {
         String language = IrisLanguage.debugReport();
-        return () -> IrisSafeguard.debugReport() + "\n" + language;
+        DiagnosticsReport report = diagnostics();
+        return () -> report.plainText()
+                + "\n" + IrisSafeguard.debugReport() + "\n" + language;
+    }
+
+    public static DiagnosticsReport diagnostics() {
+        return new DiagnosticsReport(IrisWorldStorage.levelRoot(), pendingPacks(), AsyncPregenMethod.plannedWorkerThreads());
+    }
+
+    private static Set<String> pendingPacks() {
+        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+        if (external == null) {
+            return Set.of();
+        }
+        return PackValidationRegistry.snapshot().keySet().stream()
+                .filter(pack -> external.providerWait().pending(pack) != null).collect(Collectors.toUnmodifiableSet());
     }
 
     private static final class EnableTimings {
@@ -838,9 +859,15 @@ public final class IrisRuntime implements IrisPluginRuntime {
         }
 
         private void report() {
-            IrisLogging.notice("Enabled in %dms (%s)",
+            Set<String> waiting = pendingPacks();
+            IrisLogging.notice("Iris %s (%s) | %s %s | Packs: %s",
+                    Iris.instance.getDescription().getVersion(), BuildFacts.revisionLabel(),
+                    Bukkit.getName(), Bukkit.getMinecraftVersion(),
+                    BuildFacts.packSummary(PackValidationRegistry.snapshot(), waiting));
+            IrisLogging.notice("Enabled in %dms | %s",
                     TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt), phases);
             String slowest = serviceMillis.entrySet().stream()
+                    .filter(entry -> entry.getValue() >= 100L)
                     .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
                     .limit(REPORTED_SERVICES)
                     .map(entry -> entry.getKey() + "=" + entry.getValue() + "ms")

@@ -1,7 +1,7 @@
 package art.arcane.iris.world.history;
 
-import art.arcane.iris.world.storage.region.MCAFile;
-import art.arcane.iris.world.storage.region.MCAUtil;
+import art.arcane.volmlib.util.nbt.mca.MCAFileSupport;
+import art.arcane.volmlib.util.nbt.mca.MCAUtilSupport;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 import java.io.IOException;
@@ -53,7 +53,7 @@ public final class WorldChunkInventory {
             int chunkZ = ChunkGenerationOwnership.chunkZ(packed);
             long regionKey = ChunkGenerationOwnership.packChunk(chunkX >> 5, chunkZ >> 5);
             masks.computeIfAbsent(regionKey, ignored -> new BitSet(REGION_SIDE * REGION_SIDE))
-                    .set(MCAFile.getChunkIndex(chunkX & 31, chunkZ & 31));
+                    .set(MCAFileSupport.getChunkIndex(chunkX & 31, chunkZ & 31));
         }
         return new WorldChunkInventory(masks);
     }
@@ -66,8 +66,8 @@ public final class WorldChunkInventory {
         Objects.requireNonNull(predicate, "chunk predicate");
         Long2ObjectOpenHashMap<BitSet> selected = new Long2ObjectOpenHashMap<>(regionMasks.size());
         for (long regionKey : regionKeys) {
-            int baseX = MCAUtil.regionToChunk(ChunkGenerationOwnership.chunkX(regionKey));
-            int baseZ = MCAUtil.regionToChunk(ChunkGenerationOwnership.chunkZ(regionKey));
+            int baseX = MCAUtilSupport.regionToChunk(ChunkGenerationOwnership.chunkX(regionKey));
+            int baseZ = MCAUtilSupport.regionToChunk(ChunkGenerationOwnership.chunkZ(regionKey));
             BitSet source = regionMasks.get(regionKey);
             BitSet accepted = new BitSet(REGION_SIDE * REGION_SIDE);
             for (int index = source.nextSetBit(0); index >= 0; index = source.nextSetBit(index + 1)) {
@@ -124,7 +124,7 @@ public final class WorldChunkInventory {
         }
         int regionX = Math.floorDiv(chunkX, REGION_SIDE);
         int regionZ = Math.floorDiv(chunkZ, REGION_SIDE);
-        Path regionFile = regionDirectory.resolve(MCAUtil.createNameFromRegionLocation(regionX, regionZ));
+        Path regionFile = regionDirectory.resolve(MCAUtilSupport.createNameFromRegionLocation(regionX, regionZ));
         if (!Files.exists(regionFile, LinkOption.NOFOLLOW_LINKS)) {
             return false;
         }
@@ -132,7 +132,7 @@ public final class WorldChunkInventory {
             throw new IOException("World region entry is not a regular file: " + regionFile);
         }
         BitSet mask = scanAllocationTable(regionFile);
-        return mask.get(MCAFile.getChunkIndex(chunkX & 31, chunkZ & 31));
+        return mask.get(MCAFileSupport.getChunkIndex(chunkX & 31, chunkZ & 31));
     }
 
     public static WorldChunkInventory scanRegionDirectory(Path regionDirectory) throws IOException {
@@ -169,14 +169,14 @@ public final class WorldChunkInventory {
 
     public boolean contains(int chunkX, int chunkZ) {
         BitSet mask = regionMasks.get(ChunkGenerationOwnership.packChunk(chunkX >> 5, chunkZ >> 5));
-        return mask != null && mask.get(MCAFile.getChunkIndex(chunkX & 31, chunkZ & 31));
+        return mask != null && mask.get(MCAFileSupport.getChunkIndex(chunkX & 31, chunkZ & 31));
     }
 
     public void forEach(ChunkConsumer consumer) throws IOException {
         Objects.requireNonNull(consumer, "consumer");
         for (long regionKey : regionKeys) {
-            int baseX = MCAUtil.regionToChunk(ChunkGenerationOwnership.chunkX(regionKey));
-            int baseZ = MCAUtil.regionToChunk(ChunkGenerationOwnership.chunkZ(regionKey));
+            int baseX = MCAUtilSupport.regionToChunk(ChunkGenerationOwnership.chunkX(regionKey));
+            int baseZ = MCAUtilSupport.regionToChunk(ChunkGenerationOwnership.chunkZ(regionKey));
             BitSet mask = regionMasks.get(regionKey);
             for (int index = mask.nextSetBit(0); index >= 0; index = mask.nextSetBit(index + 1)) {
                 consumer.accept(baseX + (index & 31), baseZ + (index >> 5));
@@ -211,7 +211,7 @@ public final class WorldChunkInventory {
         try {
             int regionX = Integer.parseInt(matcher.group(1));
             int regionZ = Integer.parseInt(matcher.group(2));
-            if (!MCAUtil.createNameFromRegionLocation(regionX, regionZ).equals(name)) {
+            if (!MCAUtilSupport.createNameFromRegionLocation(regionX, regionZ).equals(name)) {
                 throw new IOException("Noncanonical world region filename: " + file);
             }
             validateRegionCoordinate(file, regionX);
@@ -244,7 +244,7 @@ public final class WorldChunkInventory {
             BitSet mask = new BitSet(REGION_SIDE * REGION_SIDE);
             for (int localZ = 0; localZ < REGION_SIDE; localZ++) {
                 for (int localX = 0; localX < REGION_SIDE; localX++) {
-                    int index = MCAFile.getChunkIndex(localX, localZ);
+                    int index = MCAFileSupport.getChunkIndex(localX, localZ);
                     int location = locations.getInt(index * Integer.BYTES);
                     if (location == 0) {
                         continue;

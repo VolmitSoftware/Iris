@@ -29,6 +29,7 @@ import art.arcane.iris.pack.PackResourceCleanup;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.world.IrisToolbelt;
@@ -452,23 +453,16 @@ public class CommandPack implements DirectorExecutor {
     }
 
     private void reportResult(VolmitSender s, PackValidationResult result) {
-        if (result.isLoadable()) {
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_PACK_IS_LOADABLE_WARNINGS, MessageArgument.untrusted("packName", String.valueOf(result.getPackName())), MessageArgument.untrusted("size", String.valueOf(result.getWarnings().size()))));
-        } else {
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_STATUS_BROKEN,
-                    MessageArgument.untrusted("pack", result.getPackName()),
-                    MessageArgument.trusted("blocking", result.getBlockingErrors().size()),
-                    MessageArgument.trusted("warnings", result.getWarnings().size())));
-            for (String reason : result.getBlockingErrors()) {
-                s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_MESSAGE, MessageArgument.untrusted("reason", String.valueOf(reason))));
-            }
+        s.sendMessageBasic(ChatReport.packSummary(result, s.isPlayer()));
+        for (String reason : result.getBlockingErrors()) {
+            s.sendMessageBasic(ChatReport.Tone.ERROR.line(reason, s.isPlayer()));
         }
         if (!result.isLoadable() || !result.getCompatFindings().isEmpty()) {
             PackActions.send(s, result.getPackName());
         }
         int wMax = Math.min(10, result.getWarnings().size());
         for (int i = 0; i < wMax; i++) {
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_MESSAGE_2, MessageArgument.untrusted("value", String.valueOf(result.getWarnings().get(i)))));
+            s.sendMessageBasic(ChatReport.Tone.WARNING.line(result.getWarnings().get(i), s.isPlayer()));
         }
         if (result.getWarnings().size() > wMax) {
             s.sendMessage(IrisLanguage.text(

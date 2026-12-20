@@ -150,15 +150,14 @@ public final class ReachShaper {
         return new ReachDraft(chain, id(seed, SALT_START, SALT_END, grid, chain), tier, catchment, endLevel, fitted);
     }
 
-    private static float[] catchments(float[] accumulation, ReachTracer.Chain chain) {
+    static float[] catchments(float[] accumulation, ReachTracer.Chain chain) {
         int[] cells = chain.cells();
         float[] catchment = new float[cells.length];
-        for (int point = 0; point < cells.length; point++) {
+        int ownCells = cells.length - chain.joinedCells();
+        for (int point = 0; point < ownCells; point++) {
             catchment[point] = accumulation[cells[point]];
         }
-        if (chain.end() != ReachTracer.End.EDGE) {
-            catchment[cells.length - 1] = catchment[cells.length - 2];
-        }
+        Arrays.fill(catchment, ownCells, cells.length, catchment[ownCells - 1]);
         return catchment;
     }
 

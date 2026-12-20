@@ -12,6 +12,8 @@ import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.PondPlanner;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachShaper;
+import art.arcane.iris.generation.memory.MemoryBudget;
+import art.arcane.iris.testsupport.TestBudgets;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.util.ArrayList;
@@ -56,9 +58,12 @@ final class PlannedScene {
     }
 
     static PlannedScene plan(SyntheticTerrain terrain, HydrologySettings settings, int windowsX, int windowsZ) {
-        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true),
-                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false), new PondPlanner(settings), new ReachShaper(settings));
-        WindowPlanner windowPlanner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false),
+        // Keep the synthetic scene's samples for its lifetime. Sharing the JVM budget
+        // can force a full eviction scan for every column batch in a wall sweep.
+        MemoryBudget budget = TestBudgets.unbounded();
+        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, budget),
+                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, budget), new PondPlanner(settings), new ReachShaper(settings));
+        WindowPlanner windowPlanner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, budget),
                 new PondPlanner(settings), new ReachShaper(settings));
         Map<RegionKey, RegionPlan> regionPlans = new HashMap<>();
         Function<RegionKey, RegionPlan> regions = key -> regionPlans.computeIfAbsent(key, regionPlanner::plan);

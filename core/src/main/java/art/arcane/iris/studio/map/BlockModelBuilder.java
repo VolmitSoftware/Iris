@@ -57,17 +57,31 @@ final class BlockModelBuilder {
             BlockStateId state = BlockStateId.parse(blockState);
             List<JsonObject> placements = placementsOf(state);
             if (placements == null) {
-                return Optional.empty();
+                return textureOnlyCube(state);
             }
             List<Face> faces = new ArrayList<>();
             for (JsonObject placement : placements) {
                 faces.addAll(placedFaces(state, placement));
             }
             faces.addAll(entityShapes.facesAddedTo(state));
-            return Optional.of(BlockModel.of(faces));
+            return faces.isEmpty() && !placements.isEmpty() ? Optional.empty() : Optional.of(BlockModel.of(faces));
         } catch (IOException | RuntimeException error) {
             return Optional.empty();
         }
+    }
+
+    private Optional<BlockModel> textureOnlyCube(BlockStateId state) {
+        Optional<BlockTexture> top = textures.textureOnly(state, CubeFace.UP);
+        if (top.isEmpty()) {
+            return Optional.empty();
+        }
+        List<Face> faces = new ArrayList<>();
+        Vec3 corner = new Vec3(1D, 1D, 1D);
+        for (CubeFace side : CubeFace.values()) {
+            BlockTexture texture = textures.textureOnly(state, side).orElse(top.get());
+            faces.add(Face.boxSide(Vec3.ZERO, corner, side, texture, side));
+        }
+        return Optional.of(BlockModel.of(faces));
     }
 
     /**

@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -182,7 +183,8 @@ public class MantleObjectComponentPlacementDeterminismTest {
         private final Fixture fixture;
 
         private OrdinaryObjects(EngineMantle engineMantle, Fixture fixture) {
-            super(engineMantle);
+            // Count source reads without unrelated cache pressure evicting plans between destinations.
+            super(engineMantle, new MemoryBudget(() -> 64L * 1024 * 1024));
             this.fixture = fixture;
         }
 

@@ -52,7 +52,6 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 final class ObjectExplorer {
     private static final String TINT_BIOME = "minecraft:plains";
-    private static final int UNKNOWN_BLOCK_COLOR = 0x8A8A8A;
     private static final String CAMERA_HINT = "Drag to orbit · Right-drag to pan · Scroll to zoom · Page Up/Down cuts layers · R resets";
     private static final String ONE_VARIANT_CARD = "one variant";
     private static final String ALL_VARIANTS_CARD = "all variants";
@@ -198,6 +197,7 @@ final class ObjectExplorer {
                 }
                 tintColors = colors;
                 textures = loaded;
+                models.clear();
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -617,9 +617,9 @@ final class ObjectExplorer {
         return models.computeIfAbsent(block.key(), state -> {
             BlockTextures available = textures;
             if (available == null) {
-                return BlockModel.solidColor(UNKNOWN_BLOCK_COLOR);
+                return BlockModel.solidColor(BlockPreviewColors.colorOf(block));
             }
-            return available.model(block).map(this::withBiomeTint).orElseGet(() -> BlockModel.solidColor(UNKNOWN_BLOCK_COLOR));
+            return available.model(block).map(this::withBiomeTint).orElseGet(() -> BlockModel.solidColor(BlockPreviewColors.colorOf(block)));
         });
     }
 

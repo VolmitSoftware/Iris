@@ -737,8 +737,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cНе удаётся найти 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cРадиус прегена должен быть больше нуля блоков."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cСтрого последовательная прегенерация требует Paper или совместимого с Paper сервера."
-engine_access_this_world_is_null = "§cДоступ к движку для этого мира равен null!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cУбедитесь, что мир загружен & движок инициализирован. Например, сгенерируйте новый чанк."
 failed_start_pregeneration_see_console_details = "§cНе удалось запустить прегенерацию. Подробности смотрите в консоли."
 no_active_pregeneration_tasks_stop = "§eНет активных задач прегенерации для остановки"
 paused_unpaused_pregeneration_task_now = "§aСостояние паузы задачи прегенерации переключено. Текущее состояние: {value}."

@@ -735,8 +735,6 @@ cant_find_file_registrant_does_not_exist_3 = "§c找不到檔案，或註冊項�
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c預先生成半徑必須大於零個方塊。"
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§c嚴格序列預先生成需要 Paper 或與 Paper 相容的伺服器。"
-engine_access_this_world_is_null = "§c此世界的引擎存取為空！"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§c請確認世界已載入 & 引擎已初始化。例如，生成一個新的區塊。"
 failed_start_pregeneration_see_console_details = "§c無法啟動預先生成。詳細資訊請查看主控台。"
 no_active_pregeneration_tasks_stop = "§e沒有可停止的進行中預先生成任務"
 paused_unpaused_pregeneration_task_now = "§a已暫停/繼續預先生成任務，目前狀態：{value}。"

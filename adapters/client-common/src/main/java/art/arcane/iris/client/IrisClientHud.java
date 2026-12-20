@@ -1,5 +1,7 @@
 package art.arcane.iris.client;
 
+import art.arcane.iris.studio.map.StudioResources;
+import art.arcane.volmlib.nativelib.minecraft26_2.client.NativeClientResources;
 import art.arcane.volmlib.nativelib.client.ClientGraphics;
 import art.arcane.volmlib.nativelib.client.ClientWorldPolicy;
 import art.arcane.volmlib.nativelib.client.ClientWorldPolicies;
@@ -22,6 +24,7 @@ public final class IrisClientHud {
     }
 
     public static ClientHudBinding binding() {
+        StudioResources.bindClient(NativeClientResources::open);
         ClientWorldPolicies.register(new ClientWorldPolicy("irisworldgen", IrisModdedChunkGenerator.class,
                 ModdedWorldgenIds::displayName, true, true,
                 () -> IrisLanguage.plain(ClientUiMessages.CREATE_STRUCTURES_REQUIRED_TITLE),

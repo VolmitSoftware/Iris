@@ -262,6 +262,9 @@ public class IrisWorldManager extends EngineAssignedWorldManager {
 
     @Override
     public void onChunkUnload(Chunk e) {
+        if (getEngine() instanceof IrisEngine engine) {
+            engine.getGenerationHistoryRuntimeRouter().ifPresent(router -> router.biomes().unloadChunk(e.getX(), e.getZ()));
+        }
         final var future = cleanup.remove(Cache.key(e.getX(), e.getZ()));
         if (future != null) {
             future.cancel(false);

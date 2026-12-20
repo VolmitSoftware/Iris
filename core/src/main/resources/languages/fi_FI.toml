@@ -737,8 +737,6 @@ cant_find_file_registrant_does_not_exist_3 = "§cTiedostoa ei löydy, tai rekist
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cPregen-säteen on oltava suurempi kuin nolla lohkoa."
 strict_serial_pregeneration_requires_paper_paper_compatible_server = "§cTiukasti sarjallinen esigenerointi vaatii Paperin tai Paper-yhteensopivan palvelimen."
-engine_access_this_world_is_null = "§cTämän maailman moottoria ei ole käytettävissä (null)!"
-please_make_sure_world_is_loaded_engine_is_initialized_generate = "§cVarmista, että maailma on ladattu & moottori on alustettu. Luo esimerkiksi uusi chunk."
 failed_start_pregeneration_see_console_details = "§cEsigeneroinnin käynnistäminen epäonnistui. Katso lisätietoja konsolista."
 no_active_pregeneration_tasks_stop = "§eEi pysäytettäviä aktiivisia esigenerointitehtäviä"
 paused_unpaused_pregeneration_task_now = "§aEsigenerointitehtävän taukotila vaihdettu. Nykyinen tila: {value}."

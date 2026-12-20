@@ -3,6 +3,7 @@ package art.arcane.iris.generation.terrain.transform;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMode;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -34,6 +35,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -253,8 +255,11 @@ public class TerrainTransformRuntimeTest {
         private final AtomicInteger generations = new AtomicInteger();
         private final MockedStatic<B> states = mockStatic(B.class);
         private final HydrologyRuntime hydrology = FakeHydrology.disabled();
+        private final MockedStatic<MemoryBudget> budgets = mockStatic(MemoryBudget.class, CALLS_REAL_METHODS);
 
         private Fixture() {
+            // Cache identity checks need stable headroom across collections.
+            budgets.when(MemoryBudget::get).thenReturn(new MemoryBudget(() -> 64L * 1024 * 1024));
             states.when(() -> B.getState("AIR")).thenReturn(air);
             when(air.isAir()).thenReturn(true);
             when(water.isFluid()).thenReturn(true);
@@ -336,6 +341,7 @@ public class TerrainTransformRuntimeTest {
 
         @Override
         public void close() {
+            budgets.close();
             states.close();
         }
     }

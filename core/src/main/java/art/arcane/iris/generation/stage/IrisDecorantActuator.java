@@ -144,11 +144,11 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
         for (int i = 0; i < output.getWidth(); i++) {
             int height;
-            int realX = Math.round(x + i);
+            int realX = x + i;
             int realZ;
             IrisBiome biome, cave;
             for (int j = 0; j < output.getDepth(); j++) {
-                realZ = Math.round(z + j);
+                realZ = z + j;
                 if (!getComplex().allowsNewDiscreteContentAt(realX, realZ)) {
                     continue;
                 }
@@ -169,15 +169,17 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                 }
 
                 if (!skipsDecoration(role)) {
-                    if (PREDICATE_SOLID.test(output.get(i, height, j))
+                    boolean inBounds = height >= 0 && height < output.getHeight();
+                    if (inBounds && surfaceFluidHeight < output.getHeight()
+                            && PREDICATE_SOLID.test(output.get(i, height, j))
                             && hasConnectedSurfaceWater(output, i, j, height, surfaceFluidHeight)) {
                         int seaSurfaceY = surfaceFluidHeight + 1;
                         NativeBlockState seaSurfaceOriginal = seaSurfaceY < output.getHeight()
                                 ? output.get(i, seaSurfaceY, j)
                                 : null;
                         getSeaSurfaceDecorator().decorate(i, j,
-                                realX, Math.round(i + 1), Math.round(x + i - 1),
-                                realZ, Math.round(z + j + 1), Math.round(z + j - 1),
+                                realX, realX + 1, realX - 1,
+                                realZ, realZ + 1, realZ - 1,
                                 output, biome, surfaceFluidHeight, getEngine().getHeight());
                         if (seaSurfaceY < output.getHeight()) {
                             restoreUnsupportedAquaticPlacement(
@@ -190,7 +192,9 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                         }
                     }
 
-                    ShorelineDecorationMode shorelineMode = shorelineDecorationMode(role, height, surfaceFluidHeight);
+                    ShorelineDecorationMode shorelineMode = inBounds
+                            ? shorelineDecorationMode(role, height, surfaceFluidHeight)
+                            : ShorelineDecorationMode.NONE;
                     if (shorelineMode == ShorelineDecorationMode.ACCEPTED) {
                         getShoreLineDecorator().decorateAcceptedShore(
                                 i,
@@ -204,12 +208,12 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                         );
                     } else if (shorelineMode == ShorelineDecorationMode.LEGACY) {
                         getShoreLineDecorator().decorate(i, j,
-                                realX, Math.round(x + i + 1), Math.round(x + i - 1),
-                                realZ, Math.round(z + j + 1), Math.round(z + j - 1),
+                                realX, realX + 1, realX - 1,
+                                realZ, realZ + 1, realZ - 1,
                                 output, biome, height, getEngine().getHeight());
                     }
 
-                    if (height >= 0 && height < output.getHeight() && !getComplex().belowSurfaceFloor(realX, realZ)) {
+                    if (inBounds && !getComplex().belowSurfaceFloor(realX, realZ)) {
                         getSurfaceDecorator().decorate(i, j, realX, realZ, output, biome, height, getEngine().getHeight() - height);
                     }
 

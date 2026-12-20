@@ -17,7 +17,7 @@ final class ReachTracer {
         BitSet starts = starts(grid, receivers, channels, pondAt, outlets);
         List<Chain> chains = new ArrayList<>(starts.cardinality());
         for (int start = starts.nextSetBit(0); start >= 0; start = starts.nextSetBit(start + 1)) {
-            Chain chain = walk(receivers, channels, ocean, pondAt, starts, start);
+            Chain chain = walk(grid, receivers, channels, ocean, pondAt, starts, start);
             if (chain.cells().length >= 2) {
                 chains.add(chain);
             }
@@ -72,7 +72,7 @@ final class ReachTracer {
         return starts;
     }
 
-    private static Chain walk(int[] receivers, BitSet channels, boolean[] ocean, int[] pondAt, BitSet starts, int start) {
+    private static Chain walk(DemGrid grid, int[] receivers, BitSet channels, boolean[] ocean, int[] pondAt, BitSet starts, int start) {
         int[] path = new int[16];
         int length = 0;
         path[length++] = start;
@@ -87,8 +87,15 @@ final class ReachTracer {
             }
             int pond = pond(pondAt, receiver);
             if (pond >= 0) {
+                // The first coarse pond cell may still be above the waterline.
+                int ahead = straightAhead(grid, cell, receiver);
+                boolean extend = ahead >= 0 && pondAt[ahead] == pond;
                 path[length++] = receiver;
-                return new Chain(Arrays.copyOf(path, length), End.POND, pond);
+                int[] cells = Arrays.copyOf(path, extend ? length + 1 : length);
+                if (extend) {
+                    cells[length] = ahead;
+                }
+                return new Chain(cells, End.POND, pond, extend ? 2 : 1);
             }
             if (!channels.get(receiver)) {
                 if (!ocean[receiver]) {
@@ -108,6 +115,13 @@ final class ReachTracer {
         }
     }
 
+    private static int straightAhead(DemGrid grid, int from, int to) {
+        int width = grid.width();
+        int i = 2 * (to % width) - from % width;
+        int j = 2 * (to / width) - from / width;
+        return i < 0 || j < 0 || i >= width || j >= grid.depth() ? -1 : grid.index(i, j);
+    }
+
     private static boolean crossesTile(DemGrid grid, int from, int to) {
         return Math.floorDiv(grid.blockX(from), STATION_TILE) != Math.floorDiv(grid.blockX(to), STATION_TILE)
                 || Math.floorDiv(grid.blockZ(from), STATION_TILE) != Math.floorDiv(grid.blockZ(to), STATION_TILE);
@@ -124,7 +138,11 @@ final class ReachTracer {
         EDGE
     }
 
-    record Chain(int[] cells, End end, int pond) {
+    record Chain(int[] cells, End end, int pond, int joinedCells) {
+        Chain(int[] cells, End end, int pond) {
+            this(cells, end, pond, end == End.EDGE ? 0 : 1);
+        }
+
         int start() {
             return cells[0];
         }

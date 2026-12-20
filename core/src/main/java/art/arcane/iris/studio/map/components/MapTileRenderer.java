@@ -449,7 +449,10 @@ public final class MapTileRenderer {
                 return;
             }
             if (heightLattice == null) {
-                heightLattice = new HeightLattice(grid, engine.getComplex().getHeightStream());
+                IrisComplex complex = engine.getComplex();
+                ProceduralStream<Double> heights = complex.getHeightStream();
+                heightLattice = new HeightLattice(grid, ProceduralStream.ofDouble(
+                        (x, z) -> heights.getDouble(x, z) + complex.previewBankOffset(x, z)));
             }
             heights = sampleHeights(heightLattice, cancelled);
             heightsComplete = heightLattice.complete();

@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureOwnershipRecordView;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBuildFutures;
@@ -229,6 +230,7 @@ public final class NativeStructureVolumeIndex {
         CompletableFuture<KList<NativeStructureVolume>> future = new CompletableFuture<>();
         CompletableFuture<KList<NativeStructureVolume>> existing = builds.putIfAbsent(key, future);
         if (existing != null) {
+            GenerationWait.beforeJoin(existing);
             return NativeBuildFutures.awaitBuild(existing, "Native structure volume build");
         }
 

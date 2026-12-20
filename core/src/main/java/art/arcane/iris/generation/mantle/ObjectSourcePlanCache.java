@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.memory.CaffeineParticipant;
@@ -295,6 +296,7 @@ final class ObjectSourcePlanCache {
                 throw new IllegalStateException("Recursive source plan construction");
             }
             try {
+                GenerationWait.beforeJoin(result);
                 return result.join();
             } catch (CompletionException completion) {
                 if (failure instanceof Error error) {

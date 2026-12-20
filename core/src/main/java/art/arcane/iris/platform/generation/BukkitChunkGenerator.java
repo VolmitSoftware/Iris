@@ -581,7 +581,13 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             }
         }
 
-        return PaperLib.getChunkAtAsync(world, chunkX, chunkZ, generate);
+        // PaperLib's synchronous fallback can generate a chunk even for a lookup.
+        // A cold spawn only needs hydrology prefetch, never a forced load during world init.
+        if (!generate) {
+            return CompletableFuture.completedFuture(world.isChunkLoaded(chunkX, chunkZ)
+                    ? world.getChunkAt(chunkX, chunkZ, false) : null);
+        }
+        return PaperLib.getChunkAtAsync(world, chunkX, chunkZ, true);
     }
 
     private void setupEngine() {

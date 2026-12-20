@@ -21,8 +21,7 @@ package art.arcane.iris.localization;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.md_5.bungee.api.chat.BaseComponent;
-import net.md_5.bungee.api.chat.TextComponent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.apache.commons.lang3.Validate;
 import org.bukkit.ChatColor;
 import org.bukkit.Color;
@@ -448,7 +447,8 @@ public enum C {
     }
 
     public static String compress(String c) {
-        return BaseComponent.toLegacyText(TextComponent.fromLegacy(c));
+        LegacyComponentSerializer serializer = LegacyComponentSerializer.legacySection();
+        return serializer.serialize(serializer.deserialize(c));
     }
 
     /**

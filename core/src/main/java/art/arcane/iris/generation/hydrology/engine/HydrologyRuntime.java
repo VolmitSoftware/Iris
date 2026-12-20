@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.engine;
 
+import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.runtime.HydrologyPlanException;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -604,6 +605,7 @@ public final class HydrologyRuntime {
 
     private static ChunkWaterRaster built(CompletableFuture<ChunkWaterRaster> running) {
         try {
+            GenerationWait.beforeJoin(running);
             return running.join();
         } catch (CompletionException failure) {
             if (failure.getCause() instanceof RuntimeException cause) {

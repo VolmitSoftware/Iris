@@ -20,11 +20,11 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 public interface MatterGenerator {
     MultiBurst DISPATCHER = MultiBurst.burst;
@@ -739,17 +739,17 @@ public interface MatterGenerator {
 
         void await(long timeoutMillis) {
             long start = System.nanoTime();
+            // Timed CompletableFuture.get can also re-enter another chunk on a server worker.
+            CountDownLatch finished = new CountDownLatch(1);
+            future.whenComplete((value, error) -> finished.countDown());
             boolean interrupted = false;
             try {
                 while (true) {
                     try {
-                        future.get(COMPONENT_TASK_POLL_MS, TimeUnit.MILLISECONDS);
-                        return;
-                    } catch (InterruptedException interruption) {
-                        // The writer cannot close while this task still writes through it, so the wait is
-                        // uninterruptible and the flag is restored on the way out.
-                        interrupted = true;
-                    } catch (TimeoutException timeout) {
+                        if (finished.await(COMPONENT_TASK_POLL_MS, TimeUnit.MILLISECONDS)) {
+                            future.get();
+                            return;
+                        }
                         if (future.isDone() || failure != null) {
                             continue;
                         }
@@ -765,6 +765,9 @@ public interface MatterGenerator {
                         } else if (waited >= timeoutMillis) {
                             warnSlowComponent(waited);
                         }
+                    } catch (InterruptedException interruption) {
+                        // The writer must stay open until this task finishes.
+                        interrupted = true;
                     } catch (ExecutionException executionFailure) {
                         Throwable cause = executionFailure.getCause();
                         throw new CompletionException(cause != null ? cause : executionFailure);

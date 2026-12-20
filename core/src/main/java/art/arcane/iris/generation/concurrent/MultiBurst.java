@@ -157,6 +157,7 @@ public class MultiBurst extends MultiBurstSupport {
          */
         public void join() {
             run();
+            GenerationWait.beforeJoin(done);
             done.join();
         }
     }

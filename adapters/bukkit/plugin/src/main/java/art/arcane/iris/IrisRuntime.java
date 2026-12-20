@@ -754,6 +754,10 @@ public final class IrisRuntime implements IrisPluginRuntime {
         // Only services that actually enabled get listeners and a later onDisable.
         enabledServices.clear();
         for (IrisService service : orderedServices) {
+            // Bukkit resolves every handler parameter during listener registration.
+            if (service instanceof BlockRulesSVC && !BukkitPlatform.isPaperServer()) {
+                continue;
+            }
             long serviceStartedAt = System.nanoTime();
             try {
                 service.onEnable();
@@ -862,7 +866,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
             Set<String> waiting = pendingPacks();
             IrisLogging.notice("Iris %s (%s) | %s %s | Packs: %s",
                     Iris.instance.getDescription().getVersion(), BuildFacts.revisionLabel(),
-                    Bukkit.getName(), Bukkit.getMinecraftVersion(),
+                    Bukkit.getName(), IrisPlatforms.get().minecraftVersion(),
                     BuildFacts.packSummary(PackValidationRegistry.snapshot(), waiting));
             IrisLogging.notice("Enabled in %dms | %s",
                     TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt), phases);

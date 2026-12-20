@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.plan;
 
+import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.raster.ReachIndex;
@@ -643,6 +644,7 @@ public final class HydrologyPlanCache {
 
     private static <T> T await(CompletableFuture<T> future) {
         try {
+            GenerationWait.beforeGet(future);
             return future.get();
         } catch (InterruptedException interruption) {
             Thread.currentThread().interrupt();

@@ -1,0 +1,51 @@
+package art.arcane.iris.pack;
+
+import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.structure.object.IrisObject;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.Assert.*;
+
+public class PackReferencesTest {
+    @Rule public TemporaryFolder root = new TemporaryFolder();
+
+    private void file(String name, String value) throws IOException {
+        var path = root.getRoot().toPath().resolve(name);
+        Files.createDirectories(path.getParent());
+        Files.writeString(path, value);
+    }
+
+    @Test public void tracksFieldsAndWeightedKeysWithoutMatchingUnrelatedStrings() throws Exception {
+        file("regions/wet.json", """
+                {"caveBiomes":["moss",{"biome":"missing","weight":2}]}
+                """);
+        file("biomes/moss.json", """
+                {"name":"moss","caves":["room"],"caveProfile":"snippet/base",
+                 "objects":[{"place":["moss","procedural/tree"]}]}
+                """);
+        file("objects/moss.iob", "");
+        file("procedural/tree.json", "{}");
+        file("snippet/cave-profile/base.json", "{}");
+        file("caves/room.json", "{\"biome\":\"moss\"}");
+        var index = new PackReferences(root.getRoot().toPath(), Map.of(IrisRegion.class,"regions",
+                IrisBiome.class,"biomes", IrisCave.class,"caves", IrisCaveProfile.class,"snippet/cave-profile",
+                IrisObject.class,"objects", Object.class,"procedural"));
+        assertEquals(4, index.uses("biomes/moss").size());
+        assertEquals(2, index.users("biomes/moss").size());
+        assertEquals(1, index.users("snippet/cave-profile/base").size());
+        assertEquals("objects[0].place[1]", index.users("procedural/tree").getFirst().field());
+        assertEquals("Missing biomes/missing", index.problem("regions/wet"));
+        assertEquals(List.of("caves/room","biomes/moss","caves/room"), index.cycle("caves/room"));
+        assertNull(index.problem("biomes/moss"));
+    }
+}

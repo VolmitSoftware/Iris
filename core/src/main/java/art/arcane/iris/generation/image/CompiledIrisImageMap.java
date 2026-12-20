@@ -56,6 +56,15 @@ public final class CompiledIrisImageMap {
         return state.unknownColorPixelCount();
     }
 
+    /** Raw coordinates before interpolation and the configured out-of-bounds policy. */
+    public double sourceX(double worldX, double worldZ) {
+        return state.sourceTransform().sourceX(worldX, worldZ);
+    }
+
+    public double sourceZ(double worldX, double worldZ) {
+        return state.sourceTransform().sourceZ(worldX, worldZ);
+    }
+
     public boolean containsWorld(double worldX, double worldZ) {
         if (!Double.isFinite(worldX) || !Double.isFinite(worldZ)) {
             return false;

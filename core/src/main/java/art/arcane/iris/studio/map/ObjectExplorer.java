@@ -129,7 +129,7 @@ final class ObjectExplorer {
                 var block = shown.blocks().get(new IrisBlockVector(hit.x(), hit.y(), hit.z()));
                 String source = shown.trace().sourceAt(hit.x(), hit.y(), hit.z());
                 if (block != null && source != null) {
-                    statusBar.showSummary(shown.summary().key() + " · " + hit.x() + ", " + hit.y() + ", " + hit.z()
+                    statusBar.showSummary(shown.summary().key() + seedNote() + " · " + hit.x() + ", " + hit.y() + ", " + hit.z()
                             + " · " + source + " · " + block.key());
                 }
             }
@@ -486,6 +486,7 @@ final class ObjectExplorer {
 
     // A new list of variants is on its way, so every thumbnail is outdated, unlike when stepping to another variant.
     private long startBaking(String key) {
+        bakeTimer.discardPending();
         if (comparingVariants) {
             gallery.showLoading();
         }
@@ -496,18 +497,20 @@ final class ObjectExplorer {
         shown = null;
         wholeMesh = null;
         meshRevision.incrementAndGet();
+        statusBar.showActivity("");
         viewport.showLoading("Loading " + key);
         return objectRevision.incrementAndGet();
     }
 
     private LoadedObject load(IrisObject object) {
+        long start = System.nanoTime();
         Map<IrisBlockVector, NativeBlockState> blocks = visibleBlocks(object);
         ObjectMesh.Bounds extent = ObjectMesh.Bounds.of(blocks.keySet());
         ObjectMesh.Bounds bounds = source.groundY(object).stream().mapToObj(extent::standingOn).findFirst().orElse(extent);
         ObjectMesh mesh = ObjectMesh.build(blocks, this::modelOf, bounds, block -> false);
         ObjectSummary summary = ObjectSummary.of(object.getLoadKey(), mesh.bounds(), blocks.values(), this::iconOf);
         PartTrace trace = object.getRecipe() == null ? PartTrace.EMPTY : object.getRecipe().trace(object);
-        return new LoadedObject(blocks, mesh, summary, trace);
+        return new LoadedObject(blocks, mesh, summary, trace, System.nanoTime() - start);
     }
 
     private static Map<IrisBlockVector, NativeBlockState> visibleBlocks(IrisObject object) {
@@ -529,7 +532,7 @@ final class ObjectExplorer {
         statusBar.showPosition(loaded.trace() == PartTrace.EMPTY ? CAMERA_HINT : "Click a block to inspect its part and material");
         wholeMesh = loaded.mesh();
         seeThroughTypes = Set.of();
-        statusBar.showActivity("");
+        statusBar.showActivity("Prepare " + BakeTiming.formatMillis(loaded.preparationNanos() / 1_000_000D));
         viewport.show(loaded.mesh());
         overview.show(loaded.summary());
         layerCut.showHeight(loaded.mesh().bounds().sizeY());
@@ -551,6 +554,9 @@ final class ObjectExplorer {
             return "";
         }
         String note = " · seed " + shownSeed.getAsLong();
+        if (shownVariants.size() > 1 && !comparingVariants) {
+            note += " · variant " + (shownVariantIndex + 1) + "/" + shownVariants.size();
+        }
         return shownSeed.equals(packSeed) ? note : note + " (the pack has " + packSeed.getAsLong() + ")";
     }
 
@@ -665,6 +671,6 @@ final class ObjectExplorer {
         return texture.tinted(colors.colorAt(texture.biomeTint(), 0, 0));
     }
 
-    private record LoadedObject(Map<IrisBlockVector, NativeBlockState> blocks, ObjectMesh mesh, ObjectSummary summary, PartTrace trace) {
+    private record LoadedObject(Map<IrisBlockVector, NativeBlockState> blocks, ObjectMesh mesh, ObjectSummary summary, PartTrace trace, long preparationNanos) {
     }
 }

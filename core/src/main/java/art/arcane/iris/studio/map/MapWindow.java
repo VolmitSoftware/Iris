@@ -25,9 +25,12 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JRootPane;
 import javax.swing.JSplitPane;
 import javax.swing.JToggleButton;
@@ -40,6 +43,7 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.KeyboardFocusManager;
+import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -48,9 +52,11 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 /**
  * The studio map: one window showing the world as tiles in several views, with the palette, object, noise and image map
@@ -77,6 +83,9 @@ public final class MapWindow implements MapCanvas.Listener {
     private final MapViewList viewList;
     private final JLabel viewTitle = new JLabel();
     private final JPanel content = new JPanel(new CardLayout());
+    private final LatestMeasurement<String> pinProbe = new LatestMeasurement<>("Iris map pin");
+    private final JPanel pinRow = new JPanel(new BorderLayout());
+    private final JLabel pinDetails = new JLabel();
     private final JPanel statusBars = new JPanel(new CardLayout());
     private final JPanel sidebar = new JPanel(new BorderLayout());
     private final IslandPanel sidebarIsland = new IslandPanel(sidebar);
@@ -104,6 +113,7 @@ public final class MapWindow implements MapCanvas.Listener {
     private final BiomeExplorer biomeExplorer;
 
     private NoiseExplorerGUI paletteExplorer;
+    private final Map<String, StudioInspector> inspectors = new LinkedHashMap<>();
     private final Map<MapView, ObjectExplorer> objectExplorers = new EnumMap<>(MapView.class);
     private NoiseExplorerGUI noiseExplorer;
     private JComponent noiseSidebar;
@@ -184,7 +194,22 @@ public final class MapWindow implements MapCanvas.Listener {
         frame.add(new IslandOverlay(sidebarIsland, content, StudioTheme.scale(SIDEBAR_WIDTH),
                 StudioTheme.scale(SIDEBAR_MINIMUM_WIDTH), StudioTheme.scale(CONTENT_MINIMUM_WIDTH)), BorderLayout.CENTER);
         frame.add(inspectorSlot, BorderLayout.EAST);
-        frame.add(statusBars, BorderLayout.SOUTH);
+        var footer = new JPanel(new BorderLayout());
+        pinRow.setBorder(StudioTheme.emptyBorder(2, 10, 2, 4));
+        pinRow.add(pinDetails);
+        pinRow.add(StudioInspector.row(
+                StudioToolbar.button("Locate", "Center the map on this block", () -> {
+                    Point point = canvas.inspectionPoint();
+                    if (canvas.isFollowing()) canvas.toggleFollow();
+                    showView(MapView.BIOMES);
+                    canvas.centerOn(point.x, point.y);
+                }),
+                StudioToolbar.button("Clear", "Remove this pin", () -> canvas.pin(null))
+        ), BorderLayout.EAST);
+        pinRow.setVisible(false);
+        footer.add(pinRow, BorderLayout.NORTH);
+        footer.add(statusBars);
+        frame.add(footer, BorderLayout.SOUTH);
         installShortcuts(frame.getRootPane());
         keepClearOfIsland(canvas::setCoveredLeftWidth);
         frame.setSize(MapHost.fitToScreen(StudioTheme.scaledSize(1440, 880)));
@@ -242,6 +267,34 @@ public final class MapWindow implements MapCanvas.Listener {
         return frame.isShowing() && (frame.getExtendedState() & JFrame.ICONIFIED) == 0;
     }
 
+    private void offer(JPopupMenu menu, String name, Supplier<StudioInspector> factory) {
+        JMenuItem item = new JMenuItem(name);
+        menu.add(item);
+        item.addActionListener(event -> {
+            var current = inspectors.get(name);
+            if (current != null) {
+                javax.swing.SwingUtilities.getWindowAncestor(current).toFront();
+                current.refresh();
+                return;
+            }
+            StudioInspector inspector = factory.get();
+            JDialog dialog = new JDialog(frame, name);
+            inspectors.put(name, inspector);
+            dialog.setContentPane(StudioTheme.matchTheme(inspector));
+            dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+            dialog.setSize(MapHost.fitToScreen(StudioTheme.scaledSize(1120, 760)));
+            dialog.setLocationRelativeTo(frame);
+            dialog.addWindowListener(new WindowAdapter() {
+                @Override public void windowClosed(WindowEvent e) {
+                    inspectors.remove(name, inspector);
+                    inspector.close();
+                }
+            });
+            dialog.setVisible(true);
+            inspector.refresh();
+        });
+    }
+
     private JToolBar buildToolbar() {
         viewTitle.setFont(StudioTheme.titleFont());
         viewTitle.setBorder(StudioTheme.emptyBorder(0, 6, 0, 14));
@@ -268,6 +321,14 @@ public final class MapWindow implements MapCanvas.Listener {
         explorerControls.forEach(toolbar::add);
 
         toolbar.add(Box.createHorizontalGlue());
+        JPopupMenu tools = new JPopupMenu();
+        offer(tools, "Cave explorer", () -> new CaveInspector(canvas::engine, canvas::inspectionPoint));
+        offer(tools, "Compare objects", () -> new ObjectComparison(canvas::engine, start.worldId()));
+        offer(tools, "Jigsaw connections", () -> new JigsawInspector(canvas::engine));
+        offer(tools, "Pack references", () -> new ReferenceInspector(canvas::engine));
+        var inspect = StudioToolbar.toolbarButton("Inspect", "Explore the current pack");
+        inspect.addActionListener(e -> tools.show(inspect, 0, inspect.getHeight()));
+        toolbar.add(inspect);
         toolbar.add(resourceUsage);
         toolbar.add(StudioToolbar.themeButton());
         JComponent help = StudioToolbar.button("Shortcuts", "Show every mouse and key shortcut (/)", canvas::toggleHelp);
@@ -404,9 +465,10 @@ public final class MapWindow implements MapCanvas.Listener {
         if (firstOpen) {
             createWorldExplorer();
         }
-        boolean mapMoved = Math.hypot(canvas.centerX() - worldCenterX, canvas.centerZ() - worldCenterZ) >= WORLD_RECENTER_DISTANCE_BLOCKS;
-        worldCenterX = canvas.centerX();
-        worldCenterZ = canvas.centerZ();
+        Point focus = canvas.inspectionPoint();
+        boolean mapMoved = Math.hypot(focus.x - worldCenterX, focus.y - worldCenterZ) >= WORLD_RECENTER_DISTANCE_BLOCKS;
+        worldCenterX = focus.x;
+        worldCenterZ = focus.y;
         canvas.setActive(false);
         showControls(worldControls, explorerControls);
         useSidebar(viewListScroll);
@@ -476,6 +538,8 @@ public final class MapWindow implements MapCanvas.Listener {
 
     private void createImageMapExplorer() {
         imageMapExplorer = new ImageMapExplorer(start.engine());
+        imageMapExplorer.onPin(canvas::pin);
+        if (pinRow.isVisible()) imageMapExplorer.mark(canvas.inspectionPoint());
         keepClearOfIsland(imageMapExplorer::setCoveredLeftWidth);
         imageMapControls.addAll(imageMapExplorer.controls());
         imageMapControls.forEach(control -> toolbar.add(control, toolbar.getComponentIndex(resetViewButton)));
@@ -587,7 +651,37 @@ public final class MapWindow implements MapCanvas.Listener {
     }
 
     @Override
+    public void onPinChanged(Point pin) {
+        pinProbe.discardPending();
+        pinRow.setVisible(pin != null);
+        if (imageMapExplorer != null) imageMapExplorer.mark(pin);
+        if (pin == null) return;
+        String label = "Pack preview · X " + pin.x + "   Z " + pin.y;
+        pinDetails.setText(label);
+        pinDetails.setToolTipText(null);
+        var engine = canvas.engine();
+        pinProbe.measure(() -> {
+            try (var lease = engine.acquireGenerationLease("studio_map_pin")) {
+                var terrain = engine.getComplex();
+                var biome = terrain.getTrueBiomeStream().get(pin.x, pin.y);
+                var region = terrain.getRegionStream().get(pin.x, pin.y);
+                var cave = terrain.getCaveBiomeStream().get(pin.x, pin.y);
+                long y = (long) Math.floor(terrain.getHeightStream().getDouble(pin.x, pin.y)) + engine.getMinHeight();
+                return label + "   Y " + y + "   ·   " + biome.getLoadKey() + "   ·   " + region.getLoadKey()
+                        + (cave == null ? "" : "   ·   cave " + cave.getLoadKey());
+            } catch (Exception unavailable) {
+                return label + "   ·   Terrain unavailable";
+            }
+        }, details -> {
+            pinDetails.setText(details);
+            pinDetails.setToolTipText(details);
+        });
+    }
+
+    @Override
     public void onContentRefreshed() {
+        if (pinRow.isVisible()) onPinChanged(canvas.inspectionPoint());
+        inspectors.values().forEach(StudioInspector::refresh);
         regionExplorer.refresh();
         biomeExplorer.refresh();
         if (worldExplorer != null) {
@@ -696,6 +790,8 @@ public final class MapWindow implements MapCanvas.Listener {
 
     private void close() {
         resourceUsage.stop();
+        pinProbe.discardPending();
+        pinProbe.close();
         canvas.close();
         regionExplorer.close();
         biomeExplorer.close();

@@ -66,6 +66,18 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
         ));
         add(statusLabel, BorderLayout.SOUTH);
         worldCanvas.setHoverConsumer(statusLabel::setText);
+        sourceCanvas.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() != 2 || event.getButton() != MouseEvent.BUTTON1
+                        || worldCanvas.compiled == null || sourceCanvas.source == null) return;
+                var area = sourceCanvas.imageBounds();
+                if (!area.contains(event.getPoint())) return;
+                var world = ImageMapStudioModel.sourceToWorld(worldCanvas.compiled.getDefinition(),
+                        (event.getX() - area.x) * (double) sourceCanvas.source.getWidth() / area.width,
+                        (event.getY() - area.y) * (double) sourceCanvas.source.getHeight() / area.height);
+                worldCanvas.pinAt(world.x, world.y);
+            }
+        });
     }
 
     void setPreview(
@@ -81,11 +93,28 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
         worldCanvas.setPreview(
                 compiled, maskSampler, boundary, application, minimumWorldHeight, proceduralHeightSampler
         );
+        mark(worldCanvas.pin);
     }
 
     void setSource(BufferedImage source) {
         sourceCanvas.setSource(source);
         worldCanvas.clear();
+        mark(worldCanvas.pin);
+    }
+
+    void onPin(Consumer<Point> action) {
+        worldCanvas.pinAction = action;
+        sourceCanvas.setToolTipText("Double-click to pin the corresponding terrain block");
+        worldCanvas.setToolTipText("Double-click to pin a block on the Studio map");
+    }
+
+    void mark(Point point) {
+        var map = worldCanvas.compiled;
+        sourceCanvas.pin = point == null || map == null || !map.containsWorld(point.x, point.y) ? null
+                : new Point2D.Double(map.sourceX(point.x, point.y), map.sourceZ(point.x, point.y));
+        sourceCanvas.repaint();
+        worldCanvas.pin = point;
+        worldCanvas.repaint();
     }
 
     void setDiagnosticConsumer(Consumer<String> diagnosticConsumer) {
@@ -134,6 +163,15 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
 
     private static final class SourceCanvas extends JPanel {
         private BufferedImage source;
+        private Point2D.Double pin;
+
+        private java.awt.Rectangle imageBounds() {
+            double scale = Math.max(0.0001D, Math.min((getWidth() - 32D) / source.getWidth(),
+                    (getHeight() - 32D) / source.getHeight()));
+            int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
+            int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
+            return new java.awt.Rectangle((getWidth() - width) / 2, (getHeight() - height) / 2, width, height);
+        }
 
         private SourceCanvas() {
             setBackground(CANVAS_BACKGROUND);
@@ -155,16 +193,9 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
             Graphics2D canvas = (Graphics2D) graphics.create();
             try {
                 canvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-                int padding = 16;
-                double scale = Math.min(
-                        (getWidth() - (padding * 2D)) / source.getWidth(),
-                        (getHeight() - (padding * 2D)) / source.getHeight()
-                );
-                scale = Math.max(0.0001D, scale);
-                int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
-                int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
-                int x = (getWidth() - width) / 2;
-                int y = (getHeight() - height) / 2;
+                var area = imageBounds();
+                int x = area.x, y = area.y, width = area.width, height = area.height;
+                double scale = (double) width / source.getWidth();
                 canvas.drawImage(source, x, y, width, height, null);
                 canvas.setColor(new Color(255, 255, 255, 64));
                 canvas.drawRect(x, y, width - 1, height - 1);
@@ -179,6 +210,8 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
                         canvas.drawLine(x, lineY, x + width, lineY);
                     }
                 }
+                if (pin != null) MapCanvas.drawPin(canvas, x + (int) (pin.x * width / source.getWidth()),
+                        y + (int) (pin.y * height / source.getHeight()));
             } finally {
                 canvas.dispose();
             }
@@ -206,6 +239,8 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
         private boolean showRegions = true;
         private boolean showBoundary = true;
         private boolean showCoverage = true;
+        private Point pin;
+        private Consumer<Point> pinAction;
         private Point dragOrigin;
         private double dragCenterX;
         private double dragCenterZ;
@@ -234,6 +269,13 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
                 @Override
                 public void mouseReleased(MouseEvent event) {
                     dragOrigin = null;
+                }
+
+                @Override
+                public void mouseClicked(MouseEvent event) {
+                    if (compiled == null || pinAction == null || event.getClickCount() != 2
+                            || event.getButton() != MouseEvent.BUTTON1) return;
+                    pinAt(screenToWorldX(event.getX()), screenToWorldZ(event.getY()));
                 }
 
                 @Override
@@ -450,6 +492,7 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
                     drawBoundary(canvas);
                 }
                 drawOrigin(canvas);
+                if (pin != null) MapCanvas.drawPin(canvas, worldToScreenX(pin.x), worldToScreenZ(pin.y));
             } finally {
                 canvas.dispose();
             }
@@ -512,6 +555,12 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
             canvas.drawLine(x, z - 7, x, z + 7);
         }
 
+        private void pinAt(double x, double z) {
+            if (pinAction != null && Math.abs(x) < 30_000_000 && Math.abs(z) < 30_000_000) {
+                pinAction.accept(new Point(MapCanvas.floorWorldCoordinate(x), MapCanvas.floorWorldCoordinate(z)));
+            }
+        }
+
         private void publishHover(int screenX, int screenZ) {
             if (compiled == null) {
                 return;
@@ -539,6 +588,9 @@ final class ImageMapStudioPreviewPanel extends JPanel implements AutoCloseable {
             } catch (RuntimeException exception) {
                 value = exception.getMessage();
             }
+            value += compiled.containsWorld(worldX, worldZ)
+                    ? "  |  source " + (int) compiled.sourceX(worldX, worldZ) + ", " + (int) compiled.sourceZ(worldX, worldZ)
+                    : "  |  outside source";
             hoverConsumer.accept(IrisLanguage.plain(
                     DesktopUiMessages.IMAGEMAP_PREVIEW_STATUS,
                     MessageArgument.untrusted("x", String.format("%.2f", worldX)),

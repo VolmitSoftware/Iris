@@ -178,6 +178,14 @@ final class ImageMapExplorer {
     /**
      * Loads the first preset, once the view is on screen for the first time.
      */
+    void onPin(java.util.function.Consumer<java.awt.Point> action) {
+        previewPanel.onPin(action);
+    }
+
+    void mark(java.awt.Point point) {
+        previewPanel.mark(point);
+    }
+
     void open() {
         String selected = (String) presetPicker.getSelectedItem();
         if (selected != null && !selected.isBlank()) {

@@ -68,7 +68,7 @@ final class CavernShape extends LatticeShape {
     private final int[] gateFields;
     private final int fieldCount;
 
-    CavernShape(CaveNoise noise, CaveCavern cavern) {
+    CavernShape(CaveNoise noise, CaveCavern cavern, boolean keepPillars) {
         double valueChangeBlocks = cavern.size().middle() * CaveCavern.VALUE_CHANGE_SIZES;
         ValueField size = ValueField.inBlocks(cavern.size(), noise, "cavern.size", valueChangeBlocks);
         ValueField height = ValueField.inColumns(cavern.height(), noise, "cavern.height", valueChangeBlocks);
@@ -81,7 +81,7 @@ final class CavernShape extends LatticeShape {
         int nextField = ROOMS + 1;
         this.mostOpenField = coverage.varies() ? nextField++ : NOT_READ;
         this.gateFields = mostOpenField == NOT_READ ? new int[]{ROOMS} : new int[]{ROOMS, mostOpenField};
-        if (cavern.pillars().isEmpty()) {
+        if (!keepPillars || cavern.pillars().isEmpty()) {
             this.pillars = null;
             this.pillarsChangeWithHeight = false;
             this.pillarStats = null;

@@ -53,6 +53,7 @@ final class StudioStatusBar extends JPanel {
         progress.setVisible(false);
         allowShrinking(summary);
         allowShrinking(activity);
+        allowShrinking(position);
         add(summary);
         add(Box.createHorizontalGlue());
         add(activity);
@@ -105,6 +106,7 @@ final class StudioStatusBar extends JPanel {
         String next = text == null ? "" : text;
         if (!Objects.equals(label.getText(), next)) {
             label.setText(next);
+            label.setToolTipText(next.isBlank() ? null : next);
         }
     }
 }

@@ -30,7 +30,7 @@ import java.awt.RenderingHints;
  */
 final class FrameRateLabel extends JComponent {
     private static final long serialVersionUID = -6402187316475095871L;
-    private static final String WIDEST_TEXT = "8888 fps";
+    private static final String WIDEST_TEXT = "8888 fps · Draw 8888.8 ms";
 
     private String text = "";
 
@@ -38,8 +38,8 @@ final class FrameRateLabel extends JComponent {
         setOpaque(false);
     }
 
-    void showRate(double framesPerSecond) {
-        String next = Math.round(framesPerSecond) + " fps";
+    void showRate(double framesPerSecond, long drawNanos) {
+        String next = Math.round(framesPerSecond) + " fps · Draw " + BakeTiming.formatMillis(drawNanos / 1_000_000D);
         if (!next.equals(text)) {
             text = next;
             repaint();

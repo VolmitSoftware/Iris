@@ -109,6 +109,7 @@ public class IrisCaveCarver3D {
     private final int verticalDensityStep;
     private final int worldMinimumY;
     private final int densityMaximumY;
+    private final boolean recordMetrics;
     private final CaveDensityGrid densityGrid;
     private final CaveDensityGrid.Owner densityOwner;
     private final CaveDensityGrid.Owner warpOwner;
@@ -118,6 +119,11 @@ public class IrisCaveCarver3D {
     }
 
     IrisCaveCarver3D(Engine engine, IrisCaveProfile profile, CaveDensityGrid densityGrid) {
+        this(engine, profile, densityGrid, true);
+    }
+
+    IrisCaveCarver3D(Engine engine, IrisCaveProfile profile, CaveDensityGrid densityGrid, boolean recordMetrics) {
+        this.recordMetrics = recordMetrics;
         this.engine = engine;
         this.densityGrid = densityGrid;
         this.data = engine.getData();
@@ -478,7 +484,7 @@ public class IrisCaveCarver3D {
             return carved;
         } finally {
             scratch.release();
-            engine.getMetrics().getCarveApply().put(applyStopwatch.getMilliseconds());
+            if (recordMetrics) engine.getMetrics().getCarveApply().put(applyStopwatch.getMilliseconds());
         }
     }
 
@@ -2128,7 +2134,7 @@ public class IrisCaveCarver3D {
         }
     }
 
-    private double sampleDensityOptimized(CaveCarveScratch scratch, int x, int y, int z) {
+    double sampleDensityOptimized(CaveCarveScratch scratch, int x, int y, int z) {
         if (!hasWarp) {
             if (!hasModules) {
                 return sampleDensityNoWarpNoModules(x, y, z);

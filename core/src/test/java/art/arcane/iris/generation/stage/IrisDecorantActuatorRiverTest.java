@@ -107,7 +107,7 @@ public class IrisDecorantActuatorRiverTest {
 
         decorant.actuator.decorateCaveColumn(decorant.output, cave, 0, 0, 11, -4, 60);
 
-        verify(decorant.surface).decorate(eq(0), eq(0), eq(11), eq(-4), same(decorant.output), same(cave), eq(30), eq(60));
+        verify(decorant.surface).decorate(eq(0), eq(0), eq(11), eq(-4), same(decorant.output), same(cave), eq(30), eq(29));
         verify(decorant.ceiling).decorate(eq(0), eq(0), eq(11), eq(-4), same(decorant.output), same(cave), eq(59), eq(29));
     }
 

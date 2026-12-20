@@ -93,7 +93,7 @@ public final class StudioToolbar {
         return menu;
     }
 
-    private static JButton toolbarButton(String text, String tooltip) {
+    static JButton toolbarButton(String text, String tooltip) {
         JButton button = new JButton(text);
         button.setToolTipText(tooltip);
         button.setFocusable(false);

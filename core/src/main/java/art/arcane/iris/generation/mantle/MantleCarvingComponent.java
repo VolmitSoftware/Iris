@@ -107,8 +107,15 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         }
     }
 
+    private final boolean recordMetrics;
+
     public MantleCarvingComponent(EngineMantle engineMantle) {
+        this(engineMantle, true);
+    }
+
+    MantleCarvingComponent(EngineMantle engineMantle, boolean recordMetrics) {
         super(engineMantle, ReservedFlag.CARVED, 0);
+        this.recordMetrics = recordMetrics;
     }
 
     @Override
@@ -153,7 +160,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 blendScratch.chunkSurfaceHeightSamples);
         PrecisionStopwatch resolveStopwatch = PrecisionStopwatch.start();
         List<WeightedProfile> weightedProfiles = resolveWeightedProfiles(x, z, complex, resolverState, blendScratch);
-        getEngineMantle().getEngine().getMetrics().getCarveResolve().put(resolveStopwatch.getMilliseconds());
+        if (recordMetrics) getEngineMantle().getEngine().getMetrics().getCarveResolve().put(resolveStopwatch.getMilliseconds());
         long[] surfaceFluidBoundaries = blendScratch.surfaceFluidBoundaries;
         SurfaceFluidBoundaryPlan.fill(
                 chunkSurfaceHeights,
@@ -677,7 +684,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         }
 
         Engine engine = getEngineMantle().getEngine();
-        IrisCaveCarver3D createdCarver = new IrisCaveCarver3D(engine, profile, densityGrid(engine));
+        IrisCaveCarver3D createdCarver = new IrisCaveCarver3D(engine, profile, densityGrid(engine), recordMetrics);
         synchronized (profileCarverLock) {
             IrisCaveCarver3D published = profileCarvers.get(profile);
             if (published != null) {

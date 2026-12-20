@@ -126,6 +126,17 @@ final class NamedCaveCarving {
         Mask(IrisCave cave) { this.cave = cave; }
     }
 
+    /** Isolate a single design on the current terrain without loading its surrounding hosts. */
+    void preview(IrisCave cave, long seed, int x, int z, int[] surface, HeightBand band, CaveCellSink sink) {
+        Mask mask = new Mask(cave);
+        Arrays.fill(mask.weights, 1);
+        long[] wet = new long[256];
+        Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        Terrain terrain = new Terrain(surface, wet, null, null, 0, null, null, null);
+        shapes.computeIfAbsent(cave.getLoadKey(), k -> new Shape(cave, seed))
+                .carve(x, z, mask, terrain, band, new boolean[256], sink, false);
+    }
+
     private final class Shape {
         final IrisCave cave;
         final CaveCarver carver;
@@ -135,8 +146,11 @@ final class NamedCaveCarving {
         final MatterCavern air, lava, fluid;
 
         Shape(IrisCave cave) {
+            this(cave, cave.generationSeed(engine.getSeedManager().getCarve()));
+        }
+
+        Shape(IrisCave cave, long seed) {
             this.cave = cave;
-            long seed = cave.generationSeed(engine.getSeedManager().getCarve());
             this.carver = new CaveCarver(cave, noise, seed, bottom, height);
             this.pockets = cave.allowFluid() ? new AquiferPockets(noise, seed) : null;
             lavaY = cave.lavaLevel() == null ? engine.getDimension().getCaveLavaHeight() : cave.lavaLevel() - bottom;

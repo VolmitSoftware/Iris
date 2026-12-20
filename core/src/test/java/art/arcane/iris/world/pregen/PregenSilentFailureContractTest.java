@@ -52,7 +52,7 @@ public class PregenSilentFailureContractTest {
     public void capabilityProbesLogThroughTheNamedDebugHelperRatherThanReportingErrors() throws IOException {
         String async = read("art/arcane/iris/world/pregen/AsyncPregenMethod.java");
 
-        assertTrue(method(async, "private int resolveWorkerPoolThreads()").contains("PregenDiagnostics.probeFailed("));
+        assertTrue(method(async, "private static int resolveWorkerPoolThreads()").contains("PregenDiagnostics.probeFailed("));
         assertTrue(method(async, "private Engine resolveMetricsEngine()").contains("PregenDiagnostics.probeFailed("));
     }
 

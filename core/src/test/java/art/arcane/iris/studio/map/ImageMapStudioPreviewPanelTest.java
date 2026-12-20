@@ -68,6 +68,23 @@ public class ImageMapStudioPreviewPanelTest {
     }
 
     @Test
+    public void pinTracksMirroredSourceAndClearsOutsideImage() {
+        BufferedImage source = new BufferedImage(4, 4, BufferedImage.TYPE_BYTE_GRAY);
+        IrisImageMap definition = new IrisImageMap().setSource("test").setMirrorX(true).setBlocksPerPixel(2D)
+                .setType(IrisImageMapType.GRAYSCALE_HEIGHT);
+        var compiled = CompiledIrisImageMap.compile(definition, new IrisImage(source, "png"));
+        try (var panel = new ImageMapStudioPreviewPanel()) {
+            panel.setPreview(source, compiled, IrisImageMapMaskSampler.empty(), null,
+                    IrisImageMapApplication.TERRAIN_HEIGHT, -64, (x, z) -> 0D);
+            int empty = panel.renderSourceSnapshot(96, 96).getRGB(32, 48);
+            panel.mark(new java.awt.Point(-2, 4));
+            assertNotEquals(empty, panel.renderSourceSnapshot(96, 96).getRGB(32, 48));
+            panel.mark(new java.awt.Point(2, 4));
+            assertEquals(empty, panel.renderSourceSnapshot(96, 96).getRGB(32, 48));
+        }
+    }
+
+    @Test
     public void blendsMaskedHeightAgainstTheProceduralRuntimeBaseline() {
         BufferedImage source = new BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY);
         source.getRaster().setSample(0, 0, 0, 255);

@@ -52,6 +52,11 @@ public final class CaveCarver {
      * @param worldHeight   the dimension's height in blocks
      */
     public CaveCarver(IrisCave cave, NoiseFactory noise, long seed, int worldBottomY, int worldHeight) {
+        this(cave, noise, seed, worldBottomY, worldHeight, true);
+    }
+
+    /** Studio can subtract the normal carve from a second pass without pillars to isolate the retained rock. */
+    public CaveCarver(IrisCave cave, NoiseFactory noise, long seed, int worldBottomY, int worldHeight, boolean keepPillars) {
         CaveNoise caveNoise = new CaveNoise(noise, seed);
         this.worldBottomY = worldBottomY;
         this.worldHeight = worldHeight;
@@ -63,7 +68,7 @@ public final class CaveCarver {
         this.ceilingFade = caveValue(cave.ceilingFade(), caveNoise, "ceilingFade");
         this.opensToSurface = cave.opensToSurface();
         cave.tunnel().ifPresent(tunnel -> shapes.add(new TunnelShape(caveNoise, tunnel)));
-        cave.cavern().ifPresent(cavern -> shapes.add(new CavernShape(caveNoise, cavern)));
+        cave.cavern().ifPresent(cavern -> shapes.add(new CavernShape(caveNoise, cavern, keepPillars)));
     }
 
     private static ValueField caveValue(CaveValue value, CaveNoise caveNoise, String name) {

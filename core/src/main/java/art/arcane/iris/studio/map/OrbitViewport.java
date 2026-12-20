@@ -149,6 +149,7 @@ final class OrbitViewport extends JComponent {
         if (closed) {
             return;
         }
+        smoothedFrameNanos = 0;
         scene = nextScene;
         camera = nextScene.startingCamera();
         message = nextScene.isEmpty() ? "No visible blocks" : null;
@@ -386,12 +387,14 @@ final class OrbitViewport extends JComponent {
             if (closed || Thread.currentThread().isInterrupted()) {
                 return;
             }
+            long drawStart = System.nanoTime();
             OrbitPicture drawn = draw(frameScene, screen, frameCamera, width, height, covered);
             if (closed || Thread.currentThread().isInterrupted()) {
                 return;
             }
+            long drawNanos = System.nanoTime() - drawStart;
             boolean missedScreen = screen != null && !drawn.onScreen();
-            EventQueue.invokeLater(() -> finishFrame(frameScene, frameCamera, screen, drawn, missedScreen, requestedAtNanos));
+            EventQueue.invokeLater(() -> finishFrame(frameScene, frameCamera, screen, drawn, missedScreen, requestedAtNanos, drawNanos));
         });
     }
 
@@ -439,12 +442,13 @@ final class OrbitViewport extends JComponent {
      * frame asked for while it is taken, like when it ends a load, can't be drawn over it first.
      */
     private synchronized void finishFrame(OrbitScene frameScene, OrbitCamera frameCamera, ScreenTarget screen, OrbitPicture drawn,
-                             boolean missedScreen, long requestedAtNanos) {
+                             boolean missedScreen, long requestedAtNanos, long drawNanos) {
         if (closed) {
             return;
         }
-        measureFrameTime(System.nanoTime() - requestedAtNanos);
         if (frameScene == scene) {
+            measureFrameTime(System.nanoTime() - requestedAtNanos);
+            frameRateLabel.showRate(NANOS_PER_SECOND / smoothedFrameNanos, drawNanos);
             takePicture(drawn, frameCamera);
             paintPicture(drawn);
             showInWindow(screen, drawn);
@@ -487,7 +491,6 @@ final class OrbitViewport extends JComponent {
         if (!drawn.onScreen()) {
             hideCanvas();
         }
-        frameRateLabel.showRate(NANOS_PER_SECOND / smoothedFrameNanos);
         updateFrameRateLabel();
         finishLoadingOnceShownLongEnough();
     }

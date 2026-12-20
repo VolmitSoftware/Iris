@@ -976,28 +976,7 @@ public final class StructureGraphCompiler {
             if (!source.connector().canSource() || !candidate.canTarget()) {
                 return false;
             }
-            IrisJigsawConnector sourceConnector = source.definition();
-            IrisJigsawConnector candidateConnector = candidate.connector();
-            if (!Objects.equals(sourceConnector.getChannel(), candidateConnector.getChannel())) {
-                return false;
-            }
-            if (!Objects.equals(sourceConnector.getTargetName(), candidateConnector.getName())) {
-                return false;
-            }
-
-            IrisDirection sourceDirection = rotateDirection(
-                    sourceConnector.getDirection(), source.rotation());
-            IrisDirection candidateDirection = rotateDirection(
-                    candidateConnector.getDirection(), candidateRotation);
-            if (candidateDirection != sourceDirection.reverse()) {
-                return false;
-            }
-            if (sourceConnector.getJoint() != JigsawJoint.ALIGNED) {
-                return true;
-            }
-            IrisDirection sourceTop = rotateDirection(sourceConnector.getTop(), source.rotation());
-            IrisDirection candidateTop = rotateDirection(candidateConnector.getTop(), candidateRotation);
-            return candidateTop == sourceTop;
+            return fits(source.definition(), source.rotation(), candidate.connector(), candidateRotation);
         }
 
         private List<String> candidatePools(String firstPool, boolean includeFirst) {
@@ -1182,6 +1161,31 @@ public final class StructureGraphCompiler {
 
     private static String normalize(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    /** Physical connector match only. Placement rules, collisions and theme selection still apply. */
+    public static boolean fits(IrisJigsawConnector sourceConnector, int sourceRotation,
+                               IrisJigsawConnector candidateConnector, int candidateRotation) {
+        if (!Objects.equals(sourceConnector.getChannel(), candidateConnector.getChannel())) {
+            return false;
+        }
+        if (!Objects.equals(sourceConnector.getTargetName(), candidateConnector.getName())) {
+            return false;
+        }
+
+        IrisDirection sourceDirection = rotateDirection(
+                sourceConnector.getDirection(), sourceRotation);
+        IrisDirection candidateDirection = rotateDirection(
+                candidateConnector.getDirection(), candidateRotation);
+        if (candidateDirection != sourceDirection.reverse()) {
+            return false;
+        }
+        if (sourceConnector.getJoint() != JigsawJoint.ALIGNED) {
+            return true;
+        }
+        IrisDirection sourceTop = rotateDirection(sourceConnector.getTop(), sourceRotation);
+        IrisDirection candidateTop = rotateDirection(candidateConnector.getTop(), candidateRotation);
+        return candidateTop == sourceTop;
     }
 
     private static int[] rotationsFor(IrisJigsawPiece piece) {

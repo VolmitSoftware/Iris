@@ -108,9 +108,14 @@ final class MapCanvas extends JPanel {
     private String viewLabel = MapView.BIOMES.label();
     private List<GuiMarker> players = List.of();
     private List<GuiMarker> entities = List.of();
+    private long entityRequest;
+    private long entityRequestStart;
+    private boolean waitingForEntities;
     private QuickHover quickHover;
     private MapHoverProbe.Details hoverDetails;
     private Point cursor;
+    private Point pin;
+
     private Point dragOrigin;
     private double centerX;
     private double centerZ;
@@ -171,6 +176,16 @@ final class MapCanvas extends JPanel {
 
     Engine engine() {
         return engine;
+    }
+
+    Point inspectionPoint() {
+        return pin == null ? new Point(floorWorldCoordinate(centerX), floorWorldCoordinate(centerZ)) : new Point(pin);
+    }
+
+    void pin(Point location) {
+        pin = location == null ? null : new Point(location);
+        listener.onPinChanged(pin);
+        repaint();
     }
 
     double centerX() {
@@ -281,6 +296,7 @@ final class MapCanvas extends JPanel {
         }
         active = nextActive;
         if (active) {
+            refreshMarkers();
             markerTimer.start();
             provisionalTimer.start();
             requestRender();
@@ -289,6 +305,7 @@ final class MapCanvas extends JPanel {
             hoverTimer.stop();
             legendTimer.stop();
             markerTimer.stop();
+            clearMarkers();
             provisionalTimer.stop();
             clearHover();
         }
@@ -303,6 +320,7 @@ final class MapCanvas extends JPanel {
             return;
         }
         renderer = new MapTileRenderer(engine);
+        clearMarkers();
         overlay = MapHost.overlayFor(engine, openerId);
         contentRevision++;
         requestRender();
@@ -404,7 +422,7 @@ final class MapCanvas extends JPanel {
         if (entitiesVisible) {
             refreshMarkers();
         } else {
-            entities = List.of();
+            clearEntities();
             repaint();
         }
         notifyUser(entitiesVisible ? "Entities on" : "Entities off");
@@ -578,6 +596,8 @@ final class MapCanvas extends JPanel {
         int blockX = floorWorldCoordinate(screenToWorldX(point.x));
         int blockZ = floorWorldCoordinate(screenToWorldZ(point.y));
         JPopupMenu menu = new JPopupMenu();
+        menu.add(menuItem("Pin this block", () -> pin(new Point(blockX, blockZ))));
+        if (pin != null) menu.add(menuItem("Clear pin", () -> pin(null)));
         addHighlightItems(menu, tilePixelAt(point));
         menu.add(menuItem("Show palettes here", () -> showPalettesAt(point)));
         menu.add(menuItem("Teleport here", () -> teleportTo(point)));
@@ -658,6 +678,9 @@ final class MapCanvas extends JPanel {
             }
             canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             renderMarkers(canvas);
+            if (pin != null) {
+                drawPin(canvas, (int) Math.round(worldToScreenX(pin.x)), (int) Math.round(worldToScreenZ(pin.y)));
+            }
             renderLegend(canvas);
             if (help) {
                 renderHelp(canvas);
@@ -670,6 +693,21 @@ final class MapCanvas extends JPanel {
             IrisLogging.debug("Vision paint failed: " + error.getClass().getSimpleName() + ": " + error.getMessage());
         } finally {
             canvas.dispose();
+        }
+    }
+
+    static void drawPin(Graphics2D graphics, int x, int y) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        try {
+            for (int stroke : new int[]{4, 2}) {
+                g.setColor(stroke == 4 ? Color.BLACK : new Color(0xffd65e));
+                g.setStroke(new java.awt.BasicStroke(stroke));
+                g.drawOval(x - 6, y - 6, 12, 12);
+                g.drawLine(x - 10, y, x + 10, y);
+                g.drawLine(x, y - 10, x, y + 10);
+            }
+        } finally {
+            g.dispose();
         }
     }
 
@@ -1105,7 +1143,7 @@ final class MapCanvas extends JPanel {
     private void refreshStatus() {
         int viewWidthBlocks = (int) (blocksPerPixel * getWidth());
         int viewHeightBlocks = (int) (blocksPerPixel * getHeight());
-        statusBar.showSummary(viewLabel + "   " + formatScale(blocksPerPixel) + " blocks/px   "
+        statusBar.showSummary(viewLabel + " preview   " + formatScale(blocksPerPixel) + " blocks/px   "
                 + Form.f(viewWidthBlocks) + " × " + Form.f(viewHeightBlocks) + " blocks");
         VisionRenderController.Progress progress = controller.progress(renderFrame);
         boolean drawing = progress.completion() < 1D;
@@ -1136,6 +1174,7 @@ final class MapCanvas extends JPanel {
             }
             engine = reacquired;
             renderer = new MapTileRenderer(reacquired);
+            clearMarkers();
             overlay = MapHost.overlayFor(reacquired, openerId);
             contentRevision++;
             return true;
@@ -1145,23 +1184,45 @@ final class MapCanvas extends JPanel {
         }
     }
 
+    private void clearEntities() {
+        entityRequest++;
+        waitingForEntities = false;
+        entities = List.of();
+    }
+
+    private void clearMarkers() {
+        clearEntities();
+        players = List.of();
+    }
+
+    private void refreshEntities() {
+        long now = System.nanoTime();
+        // Let a slow snapshot finish, but retire it if the world stops answering.
+        if (waitingForEntities) {
+            if (now - entityRequestStart < 3_000_000_000L) return;
+            clearEntities();
+        }
+        long request = ++entityRequest;
+        entityRequestStart = now;
+        waitingForEntities = true;
+        overlay.requestEntities(next -> EventQueue.invokeLater(() -> {
+            if (closed || request != entityRequest || !entitiesVisible || !active) return;
+            waitingForEntities = false;
+            entities = next == null ? List.of() : List.copyOf(next);
+            repaint();
+        }));
+    }
+
     private void refreshMarkers() {
-        if (closed || overlay == null) {
+        if (closed || !active || overlay == null || engine.isClosing() || engine.isClosed()) {
+            clearMarkers();
+            repaint();
             return;
         }
         try {
             List<GuiMarker> nextPlayers = overlay.players();
             players = nextPlayers == null ? List.of() : List.copyOf(nextPlayers);
-            if (entitiesVisible) {
-                overlay.requestEntities(next -> EventQueue.invokeLater(() -> {
-                    if (!closed && entitiesVisible) {
-                        entities = next == null ? List.of() : List.copyOf(next);
-                        repaint();
-                    }
-                }));
-            } else if (!entities.isEmpty()) {
-                entities = List.of();
-            }
+            if (entitiesVisible) refreshEntities();
             if (follow && !players.isEmpty()) {
                 GuiMarker player = players.get(0);
                 if (Math.abs(centerX - player.worldX()) > 0.5D || Math.abs(centerZ - player.worldZ()) > 0.5D) {
@@ -1172,6 +1233,8 @@ final class MapCanvas extends JPanel {
                 repaint();
             }
         } catch (Throwable error) {
+            clearMarkers();
+            repaint();
             IrisLogging.debug("Vision marker refresh failed: " + error.getClass().getSimpleName() + ": " + error.getMessage());
         }
     }
@@ -1329,6 +1392,8 @@ final class MapCanvas extends JPanel {
     }
 
     interface Listener {
+        void onPinChanged(Point pin);
+
         void onTogglesChanged();
 
         void onContentRefreshed();

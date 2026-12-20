@@ -30,7 +30,6 @@ import art.arcane.volmlib.util.math.RNG;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -309,28 +308,10 @@ final class PaletteLayerPreview {
         return tinted;
     }
 
-    // Blocks without a texture, like custom blocks or everything before the textures load, fall back to plain colours.
     private int[] resolveLegendColors() {
-        List<NativeBlockState> untexturedBlocks = new ArrayList<>();
-        for (int entry = 0; entry < blocks.size(); entry++) {
-            NativeBlockState block = blocks.get(entry).getBlockData(data);
-            if (block != null && textureByEntry[entry] == null) {
-                untexturedBlocks.add(block);
-            }
-        }
-        Map<String, Integer> mapColorsByBlock = BlockPreviewColors.colorsByBlock(untexturedBlocks);
-        int[] colors = new int[blocks.size()];
-        for (int entry = 0; entry < blocks.size(); entry++) {
-            NativeBlockState block = blocks.get(entry).getBlockData(data);
-            if (block == null) {
-                colors[entry] = MISSING_BLOCK_COLOR;
-            } else if (legendTextureByEntry[entry] != null) {
-                colors[entry] = legendTextureByEntry[entry].averageColor();
-            } else {
-                colors[entry] = mapColorsByBlock.get(block.key());
-            }
-        }
-        return colors;
+        return Arrays.stream(legendTextureByEntry)
+                .mapToInt(texture -> texture == null ? MISSING_BLOCK_COLOR : texture.averageColor())
+                .toArray();
     }
 
     private Statistics measure() {

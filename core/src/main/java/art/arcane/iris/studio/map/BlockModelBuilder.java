@@ -45,11 +45,9 @@ final class BlockModelBuilder {
     private static final int QUARTER_TURN = 90;
 
     private final BlockTextures textures;
-    private final EntityBlockShapes entityShapes;
 
     BlockModelBuilder(BlockTextures textures) {
         this.textures = textures;
-        this.entityShapes = new EntityBlockShapes(textures);
     }
 
     Optional<BlockModel> build(String blockState) {
@@ -57,44 +55,19 @@ final class BlockModelBuilder {
             BlockStateId state = BlockStateId.parse(blockState);
             List<JsonObject> placements = placementsOf(state);
             if (placements == null) {
-                return textureOnlyCube(state);
+                if (state.invisible()) {
+                    return Optional.of(BlockModel.EMPTY);
+                }
+                return textures.placeholder(state).map(BlockModel::cube);
             }
             List<Face> faces = new ArrayList<>();
             for (JsonObject placement : placements) {
                 faces.addAll(placedFaces(state, placement));
             }
-            faces.addAll(entityShapes.facesAddedTo(state));
             return faces.isEmpty() && !placements.isEmpty() ? Optional.empty() : Optional.of(BlockModel.of(faces));
         } catch (IOException | RuntimeException error) {
             return Optional.empty();
         }
-    }
-
-    private Optional<BlockModel> textureOnlyCube(BlockStateId state) {
-        Optional<BlockTexture> top = textures.textureOnly(state, CubeFace.UP);
-        if (top.isEmpty()) {
-            return Optional.empty();
-        }
-        List<Face> faces = new ArrayList<>();
-        Vec3 corner = new Vec3(1D, 1D, 1D);
-        for (CubeFace side : CubeFace.values()) {
-            BlockTexture texture = textures.textureOnly(state, side).orElse(top.get());
-            faces.add(Face.boxSide(Vec3.ZERO, corner, side, texture, side));
-        }
-        return Optional.of(BlockModel.of(faces));
-    }
-
-    /**
-     * A box with Minecraft's default UVs on each side, for shapes the game draws in code.
-     */
-    static List<Face> box(Vec3 fromPixels, Vec3 toPixels, BlockTexture texture, boolean culledBySides) {
-        List<Face> faces = new ArrayList<>();
-        for (CubeFace side : CubeFace.values()) {
-            FaceUv uv = FaceUv.byDefault(side, fromPixels, toPixels);
-            Face face = boxFace(fromPixels, toPixels, side, texture, uv).withShade(side.shade());
-            faces.add(culledBySides ? face.withCullFace(side) : face);
-        }
-        return faces;
     }
 
     // A variant names one model; a multipart blockstate, like a fence's, adds a part for every condition that holds.
@@ -133,7 +106,7 @@ final class BlockModelBuilder {
     private List<Face> placedFaces(BlockStateId state, JsonObject placement) throws IOException {
         ModelDefinition model = textures.readModel(placement.get("model").getAsString());
         if (model.elements() == null) {
-            return entityShapes.facesOf(state, model);
+            return List.of();
         }
         BlockRotation rotation = BlockRotation.of(placement);
         List<Face> faces = new ArrayList<>();

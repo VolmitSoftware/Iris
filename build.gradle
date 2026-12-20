@@ -264,6 +264,7 @@ List<Object> moddedSharedInputs = []
 if (localVolmLibCheckout != null) {
     moddedSharedInputs.add(fileTree(localVolmLibCheckout) {
         include('shared/src/main/**', 'shared/src/nativeNoise/**', 'shared/native/noise/prebuilt/**',
+            'studio-pack/*.java', 'studio-pack/*.txt',
             'native-api/src/main/**', 'native-terrain-api/src/main/**',
             'native/**/src/main/**',
             'native/minecraft-common/src/**', 'packaging/src/main/**',
@@ -297,6 +298,7 @@ List<String> commonModdedArtifactEntries = [
     'native/windows-x86_64/jlibdeflate.dll',
     'META-INF/iris/generation-kernels/catalog.tsv',
     'META-INF/iris/generation-kernels/abi-1.revision',
+    'volmit/studio/VolmitAtlas.zip',
     'META-INF/volmit/volmlib.properties',
     'META-INF/services/art.arcane.iris.localization.IrisMessageContributor',
     'art/arcane/iris/generation/runtime/IrisEngine.class',
@@ -526,6 +528,7 @@ List<String> requiredBukkitArtifactEntries = [
     'slimjar.dat',
     'slimjar-resolutions.dat',
     'META-INF/iris/native-runtime.properties',
+    'volmit/studio/VolmitAtlas.zip',
     NoiseNativeArtifacts.MANIFEST,
     'META-INF/volmit/volmlib.properties',
     'iris-language-source.properties',

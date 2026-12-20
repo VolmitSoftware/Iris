@@ -248,6 +248,7 @@ tasks.named('compileJava', JavaCompile).configure {
 apply from: file('../../gradle/mockito-agent.gradle')
 
 tasks.named('test').configure {
+    systemProperty('iris.atlas.minecraftVersion', minecraftVersion)
 }
 
 // Loom 1.17 cannot parse Mojang's patched LWJGL versions (3.4.3-mojang) in its Java 19 LWJGL

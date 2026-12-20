@@ -19,140 +19,40 @@
 
 package art.arcane.iris.studio.map;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 
 import java.awt.Color;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
-// Works out biome tint colours the way Minecraft does, from the colour maps and vanilla biome files available to the game.
+// Tints multiply the atlas sprites. Custom Iris biome colours still apply to palette previews.
 final class MinecraftBiomeColors {
-    private static final String COLOR_MAP_FOLDER = "assets/minecraft/textures/colormap/";
-    private static final int COLOR_MAP_SIZE = 256;
-    private static final int GRASS_FALLBACK = 0x91BD59;
-    private static final int FOLIAGE_FALLBACK = 0x48B518;
-    private static final int DRY_FOLIAGE_FALLBACK = 0x5C3C32;
-    private static final float UNKNOWN_BIOME_TEMPERATURE = 0.5F;
-    private static final float UNKNOWN_BIOME_DOWNFALL = 0.5F;
-    private static final int UNKNOWN_BIOME_WATER = 0x3F76E4;
-    private static final int UNPARSEABLE_COLOR = 0x000000;
+    private static final BiomeTintColors DEFAULT = new BiomeTintColors(
+            0x91BD59, BiomeTintColors.GrassColorModifier.NONE, 0x77AB2F, 0x5C3C32, 0x3F76E4);
 
-    private final ColorMap grassMap;
-    private final ColorMap foliageMap;
-    private final ColorMap dryFoliageMap;
-    private static final String DEFAULT_NAMESPACE = "minecraft";
-
-    private final Map<String, BiomeTintColors> vanillaBiomes = new ConcurrentHashMap<>();
-
-    private MinecraftBiomeColors(ColorMap grassMap, ColorMap foliageMap, ColorMap dryFoliageMap) {
-        this.grassMap = grassMap;
-        this.foliageMap = foliageMap;
-        this.dryFoliageMap = dryFoliageMap;
-    }
-
-    static MinecraftBiomeColors load() throws IOException {
-        return new MinecraftBiomeColors(
-                ColorMap.read("grass.png", GRASS_FALLBACK),
-                ColorMap.read("foliage.png", FOLIAGE_FALLBACK),
-                ColorMap.read("dry_foliage.png", DRY_FOLIAGE_FALLBACK)
-        );
-    }
-
-    /**
-     * @param biome a biome key like {@code minecraft:plains}; one without a namespace is taken as Minecraft's
-     */
     BiomeTintColors vanilla(String biome) {
-        return vanillaBiomes.computeIfAbsent(biome, this::readVanillaBiome);
+        return switch (biome) {
+            case "swamp", "minecraft:swamp", "mangrove_swamp", "minecraft:mangrove_swamp" -> new BiomeTintColors(DEFAULT.grass(),
+                    BiomeTintColors.GrassColorModifier.SWAMP, 0x6A7039, DEFAULT.dryFoliage(), 0x617B64);
+            case "dark_forest", "minecraft:dark_forest" -> new BiomeTintColors(DEFAULT.grass(), BiomeTintColors.GrassColorModifier.DARK_FOREST,
+                    DEFAULT.foliage(), DEFAULT.dryFoliage(), DEFAULT.water());
+            default -> DEFAULT;
+        };
     }
 
-    // Iris registers custom biomes as data pack biomes built from these fields, see IrisBiomeCustom#generateJson.
     BiomeTintColors custom(IrisBiomeCustom biome) {
-        float temperature = (float) biome.getTemperature();
-        float downfall = (float) biome.getHumidity();
         return new BiomeTintColors(
-                biome.getGrassColor().isEmpty() ? grassMap.colorAt(temperature, downfall) : parseIrisColor(biome.getGrassColor()),
-                BiomeTintColors.GrassColorModifier.NONE,
-                biome.getFoliageColor().isEmpty() ? foliageMap.colorAt(temperature, downfall) : parseIrisColor(biome.getFoliageColor()),
-                dryFoliageMap.colorAt(temperature, downfall),
-                parseIrisColor(biome.getWaterColor())
-        );
+                parseIrisColor(biome.getGrassColor(), DEFAULT.grass()), BiomeTintColors.GrassColorModifier.NONE,
+                parseIrisColor(biome.getFoliageColor(), DEFAULT.foliage()), DEFAULT.dryFoliage(),
+                parseIrisColor(biome.getWaterColor(), DEFAULT.water()));
     }
 
-    private BiomeTintColors readVanillaBiome(String biome) {
-        JsonObject definition = readBiomeDefinition(biome);
-        if (definition == null) {
-            return fromClimate(UNKNOWN_BIOME_TEMPERATURE, UNKNOWN_BIOME_DOWNFALL, new JsonObject());
+    private static int parseIrisColor(String color, int fallback) {
+        if (color == null || color.isBlank()) {
+            return fallback;
         }
-        JsonObject effects = definition.has("effects") ? definition.getAsJsonObject("effects") : new JsonObject();
-        return fromClimate(definition.get("temperature").getAsFloat(), definition.get("downfall").getAsFloat(), effects);
-    }
-
-    private BiomeTintColors fromClimate(float temperature, float downfall, JsonObject effects) {
-        return new BiomeTintColors(
-                effects.has("grass_color") ? parseVanillaColor(effects.get("grass_color")) : grassMap.colorAt(temperature, downfall),
-                effects.has("grass_color_modifier")
-                        ? BiomeTintColors.GrassColorModifier.named(effects.get("grass_color_modifier").getAsString())
-                        : BiomeTintColors.GrassColorModifier.NONE,
-                effects.has("foliage_color") ? parseVanillaColor(effects.get("foliage_color")) : foliageMap.colorAt(temperature, downfall),
-                effects.has("dry_foliage_color") ? parseVanillaColor(effects.get("dry_foliage_color")) : dryFoliageMap.colorAt(temperature, downfall),
-                effects.has("water_color") ? parseVanillaColor(effects.get("water_color")) : UNKNOWN_BIOME_WATER
-        );
-    }
-
-    private JsonObject readBiomeDefinition(String biome) {
-        int separator = biome.indexOf(':');
-        String namespace = separator < 0 ? DEFAULT_NAMESPACE : biome.substring(0, separator);
-        String path = biome.substring(separator + 1);
-        try {
-            return StudioResources.readJson("data/" + namespace + "/worldgen/biome/" + path + ".json");
-        } catch (IOException | RuntimeException error) {
-            return null;
-        }
-    }
-
-    // Older versions store colours as plain numbers, newer ones as "#rrggbb" strings.
-    private static int parseVanillaColor(JsonElement color) {
-        if (color.getAsJsonPrimitive().isNumber()) {
-            return color.getAsInt() & 0xFFFFFF;
-        }
-        return Integer.parseInt(color.getAsString().substring(1), 16);
-    }
-
-    private static int parseIrisColor(String color) {
         try {
             return Color.decode((color.startsWith("#") ? color : "#" + color).trim()).getRGB() & 0xFFFFFF;
-        } catch (RuntimeException error) {
-            return UNPARSEABLE_COLOR;
-        }
-    }
-
-    // Minecraft's ColorMapColorUtil: temperature picks the column and temperature times downfall picks the row.
-    private record ColorMap(int[] pixels, int fallback) {
-        private static ColorMap read(String name, int fallback) throws IOException {
-            BufferedImage image = StudioResources.readImage(COLOR_MAP_FOLDER + name);
-            if (image == null || image.getWidth() < COLOR_MAP_SIZE || image.getHeight() < COLOR_MAP_SIZE) {
-                return new ColorMap(new int[0], fallback);
-            }
-            int[] pixels = new int[COLOR_MAP_SIZE * COLOR_MAP_SIZE];
-            for (int y = 0; y < COLOR_MAP_SIZE; y++) {
-                for (int x = 0; x < COLOR_MAP_SIZE; x++) {
-                    pixels[y * COLOR_MAP_SIZE + x] = image.getRGB(x, y) & 0xFFFFFF;
-                }
-            }
-            return new ColorMap(pixels, fallback);
-        }
-
-        private int colorAt(float temperature, float downfall) {
-            double clampedTemperature = Math.clamp(temperature, 0F, 1F);
-            double clampedDownfall = Math.clamp(downfall, 0F, 1F) * clampedTemperature;
-            int x = (int) ((1D - clampedTemperature) * 255D);
-            int y = (int) ((1D - clampedDownfall) * 255D);
-            int index = y << 8 | x;
-            return index >= pixels.length ? fallback : pixels[index];
+        } catch (NumberFormatException error) {
+            return fallback;
         }
     }
 }

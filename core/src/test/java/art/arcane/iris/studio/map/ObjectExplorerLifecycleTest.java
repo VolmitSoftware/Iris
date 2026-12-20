@@ -42,7 +42,7 @@ public class ObjectExplorerLifecycleTest {
     @After
     public void closeExplorers() throws Exception {
         SwingUtilities.invokeAndWait(() -> explorers.forEach(ObjectExplorer::close));
-        textureFuture.completeExceptionally(new IllegalStateException("Test texture download ended"));
+        textureFuture.completeExceptionally(new IllegalStateException("Test atlas load ended"));
         for (ObjectExplorer explorer : explorers) {
             executor(explorer, "loader").awaitTermination(3, TimeUnit.SECONDS);
             executor(explorer, "thumbnailPainter").awaitTermination(3, TimeUnit.SECONDS);
@@ -86,7 +86,7 @@ public class ObjectExplorerLifecycleTest {
         assertTrue(textureFuture.started.await(3, TimeUnit.SECONDS));
         SwingUtilities.invokeAndWait(explorer::close);
 
-        textureFuture.completeExceptionally(new IllegalStateException("Texture download failed"));
+        textureFuture.completeExceptionally(new IllegalStateException("Atlas load failed"));
         assertTrue(executor(explorer, "loader").awaitTermination(3, TimeUnit.SECONDS));
         SwingUtilities.invokeAndWait(() -> { });
 

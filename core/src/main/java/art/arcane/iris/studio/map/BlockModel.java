@@ -55,8 +55,7 @@ record BlockModel(List<Face> faces, Set<CubeFace> coveredSides, boolean hidesSam
         return new BlockModel(List.copyOf(faces), Set.copyOf(coveredSides), fillsEverySide);
     }
 
-    static BlockModel solidColor(int color) {
-        BlockTexture texture = BlockTexture.solid(color);
+    static BlockModel cube(BlockTexture texture) {
         List<Face> faces = new ArrayList<>();
         for (CubeFace side : CubeFace.values()) {
             faces.add(Face.boxSide(Vec3.ZERO, new Vec3(1D, 1D, 1D), side, texture, side));

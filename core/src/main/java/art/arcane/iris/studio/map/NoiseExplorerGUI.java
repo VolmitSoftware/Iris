@@ -684,8 +684,8 @@ public final class NoiseExplorerGUI extends JPanel {
         return BiomePalette.fromId(source.id());
     }
 
-    void loadBlockTextures() {
-        statusBar.showActivity("Loading block textures...");
+    private void loadBlockTextures() {
+        statusBar.showActivity("Loading VolmitAtlas...");
         BlockTextures.shared().whenComplete((textures, error) -> EventQueue.invokeLater(() -> applyBlockTextures(textures, error)));
     }
 

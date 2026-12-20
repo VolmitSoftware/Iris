@@ -18,8 +18,6 @@
 
 package art.arcane.iris.modded;
 
-import art.arcane.iris.studio.map.StudioResources;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeServerResources;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeServerSpawn;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
@@ -134,9 +132,6 @@ public final class ModdedEngineBootstrap {
         registerExitFlush();
         captureInitialSpawn(server);
         currentServer = server;
-        StudioResources.bindServer((assets, namespace, path) ->
-                NativeServerResources.open(currentServer, assets, namespace, path),
-                NativeServerResources.worldPack(server), NativeServerResources::mapColor);
         bind();
         // Pair of the stopped() burst-pools stage. Load-bearing on integrated servers: once
         // closed, MultiBurst falls back to a same-thread executor, so a second world load
@@ -310,7 +305,6 @@ public final class ModdedEngineBootstrap {
         failure = runStopStage(failure, "I/O burst pool", MultiBurst.ioBurst::close);
         failure = runStopStage(failure, "startup state", ModdedStartup::reset);
         failure = runStopStage(failure, "server state", () -> {
-            StudioResources.bindServer(null, null, null);
             currentServer = null;
             spawnCaptureServer = null;
             initialSpawnWasDefault = false;

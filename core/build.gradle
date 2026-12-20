@@ -192,6 +192,12 @@ dependencies {
     testRuntimeOnly(variantOf(libs.lwjgl.opengl) { classifier('natives-linux') })
 }
 
+tasks.named('processTestResources').configure {
+    from(rootProject.file('gradle/mod-targets.json')) {
+        into('volmit-atlas')
+    }
+}
+
 tasks.named('test').configure {
     timeout = java.time.Duration.ofMinutes(60)
     maxHeapSize = '2g'

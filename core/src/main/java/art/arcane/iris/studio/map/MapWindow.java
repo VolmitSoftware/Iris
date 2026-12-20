@@ -90,8 +90,6 @@ public final class MapWindow implements MapCanvas.Listener {
     private final List<JComponent> worldControls = new ArrayList<>();
     private final List<JComponent> imageMapControls = new ArrayList<>();
     private final JToolBar toolbar = StudioToolbar.create();
-    private final JComponent importTextures = StudioToolbar.button("Import textures…",
-            "Use a local Minecraft client JAR or resource pack ZIP for block previews", this::importTextures);
     private final JComponent resetViewButton = StudioToolbar.button("Reset view", "Go back to the starting position and zoom (R)",
             this::resetExplorerView);
     private final JToggleButton gridToggle = StudioToolbar.toggle("Grid", "Show chunk and region borders (G)");
@@ -166,7 +164,6 @@ public final class MapWindow implements MapCanvas.Listener {
         if (!MapHost.isAvailable()) {
             return;
         }
-        BlockTextures.invalidate();
         StudioTheme.install();
         MapWindow window = new MapWindow(start, selection);
         window.frame.setVisible(true);
@@ -269,7 +266,6 @@ public final class MapWindow implements MapCanvas.Listener {
 
         explorerControls.add(resetViewButton);
         explorerControls.forEach(toolbar::add);
-        toolbar.add(importTextures);
 
         toolbar.add(Box.createHorizontalGlue());
         toolbar.add(resourceUsage);
@@ -279,16 +275,6 @@ public final class MapWindow implements MapCanvas.Listener {
         toolbar.add(help);
         onTogglesChanged();
         return toolbar;
-    }
-
-    private void importTextures() {
-        StudioTextureDialog.open(frame, () -> {
-            BlockTextures.invalidate();
-            if (paletteExplorer != null) {
-                paletteExplorer.loadBlockTextures();
-            }
-            objectExplorers.values().forEach(ObjectExplorer::open);
-        });
     }
 
     private static JComponent toolbarSeparator() {
@@ -303,7 +289,6 @@ public final class MapWindow implements MapCanvas.Listener {
         }
         MapView previousView = currentView;
         currentView = view;
-        importTextures.setVisible(view.group() == MapView.Group.BLOCKS);
         viewList.select(view);
         viewTitle.setText(view.label());
         viewTitle.setToolTipText(view.description());

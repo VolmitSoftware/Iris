@@ -180,7 +180,7 @@ final class ObjectExplorer {
         if (closed) {
             return;
         }
-        viewport.showLoading("Loading Minecraft textures");
+        viewport.showLoading("Loading VolmitAtlas");
         loader.execute(() -> {
             if (!loadTextures() || closed) {
                 return;
@@ -223,7 +223,8 @@ final class ObjectExplorer {
             Thread.currentThread().interrupt();
             return false;
         } catch (ExecutionException | RuntimeException unavailable) {
-            publish(() -> statusBar.showError("Minecraft textures are unavailable, objects use plain colours"));
+            publish(() -> viewport.showMessage("VolmitAtlas is unavailable"));
+            return false;
         }
         return !closed;
     }
@@ -638,10 +639,8 @@ final class ObjectExplorer {
     private BlockModel modelOf(NativeBlockState block) {
         return models.computeIfAbsent(block.key(), state -> {
             BlockTextures available = textures;
-            if (available == null) {
-                return BlockModel.solidColor(BlockPreviewColors.colorOf(block));
-            }
-            return available.model(block).map(this::withBiomeTint).orElseGet(() -> BlockModel.solidColor(BlockPreviewColors.colorOf(block)));
+            return available == null ? BlockModel.EMPTY
+                    : available.model(block).map(this::withBiomeTint).orElse(BlockModel.EMPTY);
         });
     }
 

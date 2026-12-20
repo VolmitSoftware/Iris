@@ -57,6 +57,17 @@ public final class RuntimeProgressMessages {
     public static final TextKey WORLD_REPLACE_STAGE_CLEANUP = TextKey.of("iris.runtime.world_replace.stage.cleanup", "Cleaning up the failed replacement");
     public static final TextKey WORLD_PREGEN_ACTION = TextKey.of("iris.runtime.world_create.pregen.action", "{bar}" + C.GRAY + " " + C.YELLOW + "{percent}%" + C.GRAY + " | " + C.WHITE + "Pregenerating");
     public static final TextKey WORLD_PREGEN_CONSOLE = TextKey.of("iris.runtime.world_create.pregen.console", C.GOLD + "Pregenerating " + C.YELLOW + "{percent}%");
+    public static final TextKey REGEN_WARNING = TextKey.of("iris.runtime.chunk_job.regen.warning", "Replaces builds and removes non-player entities. Stop with /iris std regen-stop");
+    public static final TextKey REGEN_BUSY = TextKey.of("iris.runtime.chunk_job.regen.busy", "Regeneration already running in {world}");
+    public static final TextKey REGEN_STOP = TextKey.of("iris.runtime.chunk_job.regen.stop", "Stop regeneration in this world");
+    public static final TextKey REGEN_STOPPING = TextKey.of("iris.runtime.chunk_job.regen.stopping", "Stopping regeneration after the current write");
+    public static final TextKey REGEN_IDLE = TextKey.of("iris.runtime.chunk_job.regen.idle", "No regeneration running in this world");
+    public static final TextKey REGEN_RESTART = TextKey.of("iris.runtime.chunk_job.regen.restart", "Pack changed. Restarting regeneration");
+    public static final TextKey REGEN_STOPPED = TextKey.of("iris.runtime.chunk_job.regen.stopped", "Regeneration stopped");
+    public static final TextKey REGEN_COMPLETE = TextKey.of("iris.runtime.chunk_job.regen.complete", "Regeneration complete");
+    public static final TextKey REGEN_FAILED = TextKey.of("iris.runtime.chunk_job.regen.failed", "Regeneration failed");
+    public static final TextKey REGEN_RADIUS = TextKey.of("iris.runtime.chunk_job.regen.radius", "Chunk radius must be 0–64");
+    public static final TextKey REGEN_COUNTS = TextKey.of("iris.runtime.chunk_job.regen.counts", "{applied}/{total} regenerated, {skipped} skipped");
     public static final TextKey CHUNK_TITLE_REGEN = TextKey.of("iris.runtime.chunk_job.title.regen", "Regen");
     public static final TextKey CHUNK_TITLE_DELETE = TextKey.of("iris.runtime.chunk_job.title.delete", "Delete");
     public static final TextKey CHUNK_TITLE_GOLDEN_HASH = TextKey.of("iris.runtime.chunk_job.title.golden_hash", "GoldenHash");
@@ -159,6 +170,17 @@ public final class RuntimeProgressMessages {
             WORLD_REPLACE_STAGE_CLEANUP,
             WORLD_PREGEN_ACTION,
             WORLD_PREGEN_CONSOLE,
+            REGEN_WARNING,
+            REGEN_BUSY,
+            REGEN_STOP,
+            REGEN_STOPPING,
+            REGEN_IDLE,
+            REGEN_RESTART,
+            REGEN_STOPPED,
+            REGEN_COMPLETE,
+            REGEN_FAILED,
+            REGEN_RADIUS,
+            REGEN_COUNTS,
             CHUNK_TITLE_REGEN,
             CHUNK_TITLE_DELETE,
             CHUNK_TITLE_GOLDEN_HASH,

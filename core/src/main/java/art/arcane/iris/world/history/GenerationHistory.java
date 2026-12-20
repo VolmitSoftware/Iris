@@ -51,6 +51,7 @@ public final class GenerationHistory {
     private final Map<Long, GenerationBoundary> boundaryCache;
     private final Map<Long, TerrainBoundarySignatureStore.Snapshot> terrainSignatureCache;
     private final Map<Long, TransitionGenerationPlan> transitionPlanCache;
+    private final Long2ObjectOpenHashMap<ReclaimedChunks> reclaimedChunksByActivation = new Long2ObjectOpenHashMap<>();
     private final ArrayBlockingQueue<PendingSemanticClaim> pendingSemanticClaims =
             new ArrayBlockingQueue<>(MAXIMUM_PENDING_SEMANTIC_CLAIMS);
     private final AtomicBoolean semanticWriter = new AtomicBoolean();
@@ -77,6 +78,9 @@ public final class GenerationHistory {
         this.boundaryCache = boundedCache(MAXIMUM_CACHED_BOUNDARIES);
         this.terrainSignatureCache = boundedCache(MAXIMUM_CACHED_TERRAIN_SIGNATURES);
         this.transitionPlanCache = boundedCache(MAXIMUM_CACHED_TRANSITION_PLANS);
+        if (!unpublished && !admission.hasRuntime()) {
+            RegenerationJournal.recover(this);
+        }
         validateReferencedState(publication, true);
     }
 
@@ -343,6 +347,31 @@ public final class GenerationHistory {
         );
     }
 
+    /**
+     * Stages an update like {@link #stageUpdate(Path, String, GenerationEpoch.DimensionContract,
+     * GenerationRegistryContract, int)}, but first discards a pending activation for a different pack that never
+     * published its transition. A failed Studio hotload leaves such an activation behind, and the newer pack supersedes
+     * it.
+     */
+    public synchronized GenerationActivation stageUpdateReplacingStalePending(
+            Path packSource,
+            String packFingerprint,
+            GenerationEpoch.DimensionContract dimensionContract,
+            GenerationRegistryContract registryContract,
+            int transitionWidthBlocks
+    ) throws IOException {
+        return stageUpdate(
+                packSource,
+                packFingerprint,
+                GenerationPackFingerprint.CURRENT_VERSION,
+                dimensionContract,
+                registryContract,
+                transitionWidthBlocks,
+                kernels.current(),
+                StalePendingUpdate.REPLACE
+        );
+    }
+
     synchronized GenerationActivation stageUpdate(
             Path packSource,
             String packFingerprint,
@@ -358,7 +387,8 @@ public final class GenerationHistory {
                 dimensionContract,
                 registryContract,
                 transitionWidthBlocks,
-                version
+                version,
+                StalePendingUpdate.REJECT
         );
     }
 
@@ -369,7 +399,8 @@ public final class GenerationHistory {
             GenerationEpoch.DimensionContract dimensionContract,
             GenerationRegistryContract registryContract,
             int transitionWidthBlocks,
-            GenerationKernelRegistry.Version version
+            GenerationKernelRegistry.Version version,
+            StalePendingUpdate stalePending
     ) throws IOException {
         GenerationEpoch candidate = epoch(
                 packFingerprint,
@@ -393,17 +424,20 @@ public final class GenerationHistory {
         }
 
         Optional<GenerationActivation> pending = store.pendingActivation();
-        if (pending.isPresent()) {
-            GenerationActivation activation = pending.get();
-            if (!activation.epochId().equals(candidate.epochId())) {
+        if (pending.isPresent() && !pending.get().epochId().equals(candidate.epochId())) {
+            if (stalePending == StalePendingUpdate.REJECT) {
                 throw new IllegalStateException("A different generation activation is already pending.");
             }
+            discardStalePending(pending.get());
+            pending = Optional.empty();
+        }
+        if (pending.isPresent()) {
             packs.requireExactPack(
                     candidate.epochId(),
                     candidate.packFingerprint(),
                     candidate.packFingerprintVersion()
             );
-            return activation;
+            return pending.get();
         }
 
         if (store.activeEpoch().equals(candidate)) {
@@ -433,6 +467,29 @@ public final class GenerationHistory {
         );
         forceEpochPublication(paths, candidate.epochId());
         return store.preparePendingActivation(candidate, transitionWidthBlocks);
+    }
+
+    /**
+     * Snapshots go before the manifest entry: a snapshot left without its activation would block the next activation
+     * that reuses the ID, while an activation left without snapshots simply publishes them again.
+     */
+    private void discardStalePending(GenerationActivation stale) throws IOException {
+        if (stale.transition().isComplete()) {
+            throw new IllegalStateException("A different generation activation is already pending.");
+        }
+        long activationId = stale.activationId();
+        boundaries.discardSnapshot(activationId);
+        terrainSignatures.discardSnapshot(activationId);
+        boundaryCache.remove(activationId);
+        terrainSignatureCache.remove(activationId);
+        transitionPlanCache.remove(activationId);
+        reclaimedChunksByActivation.remove(activationId);
+        store.discardPendingActivation(activationId);
+    }
+
+    private enum StalePendingUpdate {
+        REJECT,
+        REPLACE
     }
 
     GenerationActivation promotePending(
@@ -535,6 +592,7 @@ public final class GenerationHistory {
             return Optional.empty();
         }
 
+        if (!startupRecovery) RegenerationJournal.requireCheckpoint(this);
         long outgoingActivationId = store.activeActivation().activationId();
         ownership.assignUnassigned(inventory, outgoingActivationId);
         ownership.persist();
@@ -604,7 +662,8 @@ public final class GenerationHistory {
                 active.dimensionContract(),
                 active.registryContract(),
                 transitionWidthBlocks,
-                kernels.current()
+                kernels.current(),
+                StalePendingUpdate.REJECT
         );
     }
 
@@ -735,26 +794,35 @@ public final class GenerationHistory {
     }
 
     public GenerationStage openStage(int chunkX, int chunkZ) throws IOException {
-        return openStage(chunkX, chunkZ, false);
+        return openStage(chunkX, chunkZ, PackUse.ACTIVE);
     }
 
     GenerationStage openSavedChunkStage(int chunkX, int chunkZ) throws IOException {
-        return openStage(chunkX, chunkZ, true);
+        return openStage(chunkX, chunkZ, PackUse.SAVED);
     }
 
-    private GenerationStage openStage(int chunkX, int chunkZ, boolean savedChunk) throws IOException {
+    public enum PackUse { SAVED, ACTIVE }
+
+    /** A pass can retain this value to detect a cutover, including switches back to the same pack. */
+    public record PackSource(GenerationActivation activation, GenerationEpoch epoch, Path root) {}
+
+    public PackSource packSource(int chunkX, int chunkZ, PackUse use) {
+        GenerationManifest manifest = store.manifest();
+        GenerationActivation active = manifest.activeActivation();
+        GenerationActivation activation = switch (use) {
+            case SAVED -> requireActivation(ownership.resolve(chunkX, chunkZ, active.activationId()));
+            case ACTIVE -> active;
+        };
+        GenerationEpoch epoch = activation == active ? manifest.activeEpoch() : requireEpoch(activation.epochId());
+        return new PackSource(activation, epoch, paths.packRoot(epoch.epochId()));
+    }
+
+    private GenerationStage openStage(int chunkX, int chunkZ, PackUse use) throws IOException {
         GenerationAdmission.StageLease lease = admission.enterStage();
         try {
-            GenerationManifest manifest = store.manifest();
-            GenerationActivation activation = savedChunk ? resolveActivation(chunkX, chunkZ) : manifest.activeActivation();
-            GenerationEpoch epoch = savedChunk ? requireEpoch(activation.epochId()) : manifest.activeEpoch();
+            PackSource source = packSource(chunkX, chunkZ, use);
             return new GenerationStage(
-                    this,
-                    chunkX,
-                    chunkZ,
-                    activation,
-                    epoch,
-                    paths.packRoot(epoch.epochId()),
+                    this, chunkX, chunkZ, source.activation(), source.epoch(), source.root(),
                     lease
             );
         } catch (Throwable failure) {
@@ -919,16 +987,11 @@ public final class GenerationHistory {
     }
 
     public GenerationActivation resolveActivation(int chunkX, int chunkZ) {
-        long activationId = ownership.resolve(
-                chunkX,
-                chunkZ,
-                store.activeActivation().activationId()
-        );
-        return requireActivation(activationId);
+        return packSource(chunkX, chunkZ, PackUse.SAVED).activation();
     }
 
     public synchronized GenerationEpoch resolveEpoch(int chunkX, int chunkZ) {
-        return requireEpoch(resolveActivation(chunkX, chunkZ).epochId());
+        return packSource(chunkX, chunkZ, PackUse.SAVED).epoch();
     }
 
     public synchronized GenerationBoundary boundary(long activationId) throws IOException {
@@ -993,10 +1056,49 @@ public final class GenerationHistory {
                         transition.terrainSignatureIdentity()
                 ),
                 boundary,
-                terrainSnapshot
+                terrainSnapshot,
+                reclaimedChunks(activationId, boundary)
         );
         transitionPlanCache.put(activationId, plan);
         return plan;
+    }
+
+    synchronized void replaceRecords(int x, int z, RegenerationJournal.Records records) throws IOException {
+        records.validate(x, z);
+        long active = activeActivation().activationId();
+        long owner = resolveActivation(x, z).activationId();
+        long next = records.owner();
+        if (owner != next && owner != active && next != active) {
+            throw new IOException("Unexpected generation owner during regeneration recovery.");
+        }
+        requireActivation(next);
+        semantics.replaceForRegeneration(x, z, records.semantics());
+        savedBiomes.replaceForRegeneration(x, z, records.biomes());
+        if (owner != next) {
+            if (next == active) {
+                ownership.reclaim(x, z, active);
+                reclaimedChunks(active, boundary(active)).add(x, z);
+            } else {
+                ownership.restore(x, z, active, next);
+            }
+            ownership.persist();
+        }
+    }
+
+    /** Every plan of one activation shares this set, so a plan rebuilt after cache eviction still sees later reclaims. */
+    private ReclaimedChunks reclaimedChunks(long activationId, GenerationBoundary boundary) throws IOException {
+        ReclaimedChunks existing = reclaimedChunksByActivation.get(activationId);
+        if (existing != null) {
+            return existing;
+        }
+        ReclaimedChunks loaded = new ReclaimedChunks();
+        ownership.forEachAssignment((chunkX, chunkZ, owner) -> {
+            if (owner == activationId && boundary.isHistoricalChunk(chunkX, chunkZ)) {
+                loaded.add(chunkX, chunkZ);
+            }
+        });
+        reclaimedChunksByActivation.put(activationId, loaded);
+        return loaded;
     }
 
     public synchronized int explicitChunkCount() {

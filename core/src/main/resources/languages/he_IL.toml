@@ -1668,6 +1668,17 @@ progress = "§eהחלפה עבור {world}: {stage} ({elapsed} שניות חלפ
 "stage.cleanup" = "מנקה את ההחלפה שנכשלה"
 
 [iris.runtime.chunk_job]
+"regen.warning" = "מחליף מבנים ומסיר ישויות מלבד שחקנים. לעצירה /iris std regen-stop"
+"regen.busy" = "כבר מתבצע חידוש בעולם {world}"
+"regen.stop" = "עצירת החידוש בעולם זה"
+"regen.stopping" = "החידוש ייעצר לאחר הכתיבה הנוכחית"
+"regen.idle" = "אין חידוש בעולם זה"
+"regen.restart" = "החבילה השתנתה. החידוש מתחיל מחדש"
+"regen.stopped" = "החידוש נעצר"
+"regen.complete" = "החידוש הושלם"
+"regen.failed" = "החידוש נכשל"
+"regen.radius" = "רדיוס הצ׳אנקים חייב להיות בין 0 ל־64"
+"regen.counts" = "חודשו {applied}/{total}, דולגו {skipped}"
 "title.regen" = "יצירה מחדש"
 "title.delete" = "מחיקה"
 "title.golden_hash" = "GoldenHash"

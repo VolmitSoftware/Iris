@@ -24,11 +24,15 @@ public class CommandDeveloperContractTest {
         for (String[] pair : List.of(new String[]{"engine-status", "enginestatus"},
                 new String[]{"pack-benchmark", "packbenchmark"}, new String[]{"gen-hash", "genhash"},
                 new String[]{"golden-hash", "goldenhash"}, new String[]{"golden-hash", "gold"},
-                new String[]{"mca", "mca"})) {
+                new String[]{"regen", "rg"}, new String[]{"mca", "mca"})) {
             var route = engine.route(new DirectorInvocation(sender, "iris", List.of("developer", pair[0])));
             assertTrue(pair[0], route.invocable());
             assertSame(route.node(), engine.route(new DirectorInvocation(sender, "iris", List.of("dev", pair[1]))).node());
         }
+        var regen = engine.route(new DirectorInvocation(sender, "iris", List.of("studio", "regen")));
+        assertTrue(regen.invocable());
+        assertSame(regen.node(), engine.route(new DirectorInvocation(sender, "iris", List.of("std", "rg"))).node());
+        assertTrue(engine.route(new DirectorInvocation(sender, "iris", List.of("std", "regen-stop"))).invocable());
         var hash = engine.route(new DirectorInvocation(sender, "iris", List.of("dev", "genhash")));
         assertTrue(CommandSVC.usage(hash).contains("center-x="));
         assertTrue(hash.node().getParameters().stream().anyMatch(parameter ->

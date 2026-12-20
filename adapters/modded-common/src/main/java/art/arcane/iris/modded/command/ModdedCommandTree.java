@@ -220,8 +220,12 @@ final class ModdedCommandTree {
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> regenTree(String name) {
+        return regenTree(name, 0);
+    }
+
+    static LiteralArgumentBuilder<NativeCommandSource> regenTree(String name, int defaultRadius) {
         return NativeCommandRegistration.literal(name).requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.regen(context.getSource(), 0)))
+                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.regen(context.getSource(), defaultRadius)))
                 .then(NativeCommandRegistration.argument("radius", NativeCommandRegistration.integer(0, 64))
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.regen(context.getSource(), NativeCommandRegistration.getInteger(context, "radius")))));
     }

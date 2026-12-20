@@ -89,6 +89,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         baseEntry.defaultRuntime = true;
         bindings.put(active.activationId(), baseEntry);
         try {
+            RegenerationJournal.restoreMantle(history, engine);
             engine.attachGenerationHistoryRuntimeRouter(this);
         } catch (Throwable failure) {
             stateLock.lock();
@@ -101,6 +102,22 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             }
             throw propagate(failure, "Unable to attach the generation-history runtime router.");
         }
+    }
+
+    private final List<GenerationBoundary.ChunkCoordinate> regenerated = new ArrayList<>();
+
+    public synchronized void finishRegeneration() throws IOException {
+        if (regenerated.isEmpty()) return;
+        history.sync();
+        RegenerationJournal.checkpoint(history, engine, regenerated);
+        regenerated.clear();
+    }
+
+    synchronized void publishReplacement(int x, int z, RegenerationJournal.Records records) throws IOException {
+        history.replaceRecords(x, z, records);
+        regenerated.add(new GenerationBoundary.ChunkCoordinate(x, z));
+        biomes.unloadChunk(x, z);
+        objectContinuations.clear();
     }
 
     public SavedBiomeRuntime biomes() {
@@ -319,6 +336,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     }
 
     public RuntimeRoute openRoute(int chunkX, int chunkZ) throws IOException {
+        return openRoute(chunkX, chunkZ, null);
+    }
+
+    RuntimeRoute openRoute(int chunkX, int chunkZ, IrisEngine.GenerationRuntimeBinding scratch) throws IOException {
         GenerationTransitionGate.Participation participation = engine.getGenerationSessions().transitionGate().enter();
         boolean operation = false;
         try {
@@ -326,7 +347,8 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             operation = true;
             GenerationHistory.GenerationStage stage = history.openStage(chunkX, chunkZ);
             try {
-                RuntimeLease lease = acquireRuntime(stage.activation(), stage.epoch());
+                RuntimeLease lease = scratch == null ? acquireRuntime(stage.activation(), stage.epoch())
+                        : new RuntimeLease(this, null, scratch);
                 return new RuntimeRoute(this, stage, lease, participation);
             } catch (Throwable failure) {
                 stage.close();
@@ -1343,7 +1365,9 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                 return;
             }
             closed = true;
-            router.releaseRuntime(entry);
+            if (entry != null) {
+                router.releaseRuntime(entry);
+            }
         }
     }
 
@@ -1508,6 +1532,15 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
 
         public void detachThread() {
             participation.detachThread();
+        }
+
+        RegenerationJournal.Records captureReplacement(NativeBlockPositionPredicate caveSpace) throws IOException {
+            if (router.scopedRoute.get() != this || lease.entry != null) {
+                throw new IllegalStateException("Replacement capture requires the isolated regeneration runtime.");
+            }
+            return new RegenerationJournal.Records(activation().activationId(),
+                    GenerationSemanticCapture.captureScoped(router.engine, stage, caveSpace),
+                    SavedBiomeCapture.capture(router.engine, stage, router.biomes, floatingBiomes));
         }
 
         public boolean claimGeneratedSemantics() throws IOException {

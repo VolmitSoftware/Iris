@@ -144,6 +144,26 @@ public final class ChunkGenerationOwnership {
         }
     }
 
+    void restore(int x, int z, long expected, long previous) throws IOException {
+        lock.writeLock().lock();
+        try {
+            regionForAssignment(x, z).restore(x, z, expected, previous);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public boolean reclaim(int chunkX, int chunkZ, long activation) throws IOException {
+        requireActivation(activation);
+        lock.writeLock().lock();
+        try {
+            RegionGenerationOwnership region = regionForAssignment(chunkX, chunkZ);
+            return region.reclaim(chunkX, chunkZ, activation);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
     public int assignAll(WorldChunkInventory inventory, long activation) throws IOException {
         requireActivation(activation);
         lock.writeLock().lock();

@@ -360,25 +360,68 @@ public final class GenerationSemanticIndex {
                 int regionZ = regionZ(regionKey);
                 RegionShard previous = loadRegionLocked(regionKey, regionX, regionZ);
                 RegionShard replacement = previous.retainingStoredClaims(stored, selected);
-                int count = previous.recordCount() - replacement.recordCount();
-                if (count == 0) {
-                    continue;
-                }
-                byte[] encoded = replacement.encode();
-                String hash = sha256(encoded);
-                publisher.publish(directory, regionX, regionZ, encoded);
-                pointerPublisher.publish(directory, regionX, regionZ, hash);
-                String previousHash = shardHashes.put(regionKey, hash);
-                regionRecordCounts.put(regionKey, replacement.recordCount());
-                cacheRegion(regionKey, replacement);
-                removed += count;
-                deleteUnreferencedShard(regionX, regionZ, previousHash, hash);
+                removed += replaceRegionLocked(regionKey, previous, replacement);
             }
             return removed;
         } finally {
             publicationLock.unlock();
             lock.writeLock().unlock();
         }
+    }
+
+    static byte[] encodeReplacement(ChunkGenerationSemantics record) throws IOException {
+        return new RegionShard(record.chunkX() >> 5, record.chunkZ() >> 5).withRecord(record).encode();
+    }
+
+    static ChunkGenerationSemantics decodeReplacement(Path source, byte[] bytes) throws IOException {
+        RegionShard region = RegionShard.decode(source, bytes);
+        if (region.recordCount != 1) {
+            throw new IOException("Expected one chunk in regeneration journal.");
+        }
+        return region.records().getFirst();
+    }
+
+    void replaceForRegeneration(int x, int z, ChunkGenerationSemantics replacement) throws IOException {
+        lock.writeLock().lock();
+        publicationLock.lock();
+        try {
+            requireJournalUsable();
+            ChunkGenerationSemantics existing = getRecordLocked(x, z);
+            if (Objects.equals(existing, replacement)) return;
+            long key = packRegion(x >> 5, z >> 5);
+            compactJournal(key);
+            if (replacement != null) {
+                persistRecord(replacement, true);
+            } else {
+                RegionShard previous = loadRegionLocked(key, x >> 5, z >> 5);
+                RegionShard next = previous.withRecord(existing);
+                next.records[RegionShard.localIndex(x, z)] = null;
+                next.recordCount--;
+                replaceRegionLocked(key, previous, next);
+                riverRevision.incrementAndGet();
+            }
+        } finally {
+            publicationLock.unlock();
+            lock.writeLock().unlock();
+        }
+    }
+
+    private int replaceRegionLocked(long regionKey, RegionShard previous, RegionShard replacement) throws IOException {
+        int count = previous.recordCount() - replacement.recordCount();
+        if (count == 0) {
+            return 0;
+        }
+        int regionX = regionX(regionKey);
+        int regionZ = regionZ(regionKey);
+        byte[] encoded = replacement.encode();
+        String hash = sha256(encoded);
+        publisher.publish(directory, regionX, regionZ, encoded);
+        pointerPublisher.publish(directory, regionX, regionZ, hash);
+        String previousHash = shardHashes.put(regionKey, hash);
+        regionRecordCounts.put(regionKey, replacement.recordCount());
+        cacheRegion(regionKey, replacement);
+        deleteUnreferencedShard(regionX, regionZ, previousHash, hash);
+        return count;
     }
 
     public void compactJournals() throws IOException {
@@ -442,6 +485,10 @@ public final class GenerationSemanticIndex {
     }
 
     public boolean recordAndPersist(ChunkGenerationSemantics update) throws IOException {
+        return persistRecord(update, false);
+    }
+
+    private boolean persistRecord(ChunkGenerationSemantics update, boolean replace) throws IOException {
         ChunkGenerationSemantics requiredUpdate = Objects.requireNonNull(update, "update");
         lock.writeLock().lock();
         publicationLock.lock();
@@ -451,7 +498,7 @@ public final class GenerationSemanticIndex {
                     requiredUpdate.chunkX(),
                     requiredUpdate.chunkZ()
             );
-            ChunkGenerationSemantics merged = existing == null ? requiredUpdate : existing.merge(requiredUpdate);
+            ChunkGenerationSemantics merged = existing == null || replace ? requiredUpdate : existing.merge(requiredUpdate);
             if (merged == existing || merged.equals(existing)) {
                 return false;
             }

@@ -47,6 +47,7 @@ public class EngineHotloaderRetirementTest {
         when(router.history()).thenReturn(history);
         when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
         when(engine.isStudio()).thenReturn(true);
+        when(engine.getGenerationSessions()).thenReturn(new GenerationSessionManager(true));
         IrisWorld world = mock(IrisWorld.class);
         when(world.name()).thenReturn("studio");
         when(engine.getWorld()).thenReturn(world);

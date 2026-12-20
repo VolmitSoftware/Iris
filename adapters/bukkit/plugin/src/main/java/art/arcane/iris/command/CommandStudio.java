@@ -109,6 +109,20 @@ import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 @Director(name = "studio", aliases = {"std", "s"}, description = "Studio Commands", descriptionKey = "iris.director.commandstudio.director.studio_commands")
 public class CommandStudio implements DirectorExecutor {
+    @Director(name = "regen", aliases = {"rg"}, description = "Delete and regenerate nearby chunks in place using Iris generation", descriptionKey = "iris.director.commanddeveloper.director.delete_regenerate_nearby_chunks_place_using_iris_generation", origin = DirectorOrigin.PLAYER)
+    public void regen(
+            @Param(name = "radius", description = "The radius of nearby chunks", descriptionKey = "iris.director.commanddeveloper.param.radius_nearby_chunks", defaultValue = "5")
+            int radius
+    ) {
+        CommandDeveloper.regenerate(player(), sender(), radius, false);
+    }
+
+    @Director(name = "regen-stop", description = "Stop regeneration in this world",
+            descriptionKey = "iris.runtime.chunk_job.regen.stop", origin = DirectorOrigin.PLAYER)
+    public void stopRegeneration() {
+        CommandDeveloper.regenerate(player(), sender(), 0, true);
+    }
+
     private static final long CHUNK_SCAN_TIMEOUT_MS = 3_000;
     private CommandEdit edit;
     //private CommandDeepSearch deepSearch;

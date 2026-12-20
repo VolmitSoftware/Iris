@@ -21,6 +21,15 @@ public final class GenerationAdmission {
         this.state = STATES.computeIfAbsent(root, State::new);
     }
 
+    boolean hasRuntime() {
+        state.lock.lock();
+        try {
+            return state.runtimeOwners != 0;
+        } finally {
+            state.lock.unlock();
+        }
+    }
+
     public RuntimeLease retainRuntime() {
         state.retainRuntime();
         return new RuntimeLease(state);

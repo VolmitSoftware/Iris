@@ -259,7 +259,16 @@ public final class IrisModdedCommands {
             fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_5));
             return 0;
         }
-        ModdedRegen.start(source, level, irisGenerator, engine, player, radius);
+        return ModdedRegen.start(source, level, irisGenerator, (art.arcane.iris.generation.runtime.IrisEngine) engine, player, radius);
+    }
+
+    static int stopRegen(NativeCommandSource source) {
+        Engine engine = engineFor(source.world());
+        if (source.player() == null || engine == null) {
+            fail(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_5));
+            return 0;
+        }
+        ok(source, art.arcane.iris.world.runtime.RegenerationProgress.stop(engine.getWorld().identity()));
         return 1;
     }
 

@@ -46,7 +46,6 @@ import static art.arcane.iris.generation.runtime.EngineShutdownSequence.runClean
  */
 final class EngineHotloader {
     private final IrisEngine engine;
-    private final Object studioTransitionLock = new Object();
 
     EngineHotloader(IrisEngine engine) {
         this.engine = engine;
@@ -142,6 +141,19 @@ final class EngineHotloader {
             hotloadStudio(router);
             return;
         }
+        if (engine.isStudio()) {
+            // Transient Studio worlds also have to drain regeneration before replacing the runtime.
+            try (var preparation = engine.getGenerationSessions().reserveStudioPreparation();
+                 var ignored = engine.getGenerationSessions().transitionGate()
+                    .beginTransition(IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS)) {
+                hotloadMutable();
+            }
+        } else {
+            hotloadMutable();
+        }
+    }
+
+    private void hotloadMutable() {
         engine.awaitNativeStructureBootstrap("hotload");
         synchronized (engine.lifecycleLock) {
             engine.requireRunning("hotload");
@@ -222,7 +234,7 @@ final class EngineHotloader {
     }
 
     private void hotloadStudio(GenerationHistoryRuntimeRouter router) {
-        synchronized (studioTransitionLock) {
+        try (var preparation = engine.getGenerationSessions().reserveStudioPreparation()) {
             EngineRuntime previous = null;
             GenerationManifest previousManifest = router.history().manifest();
             GenerationHistoryRuntimeRouter.StudioCutover cutover = null;
@@ -252,6 +264,7 @@ final class EngineHotloader {
                 engine.sealForTransition("Studio generation cutover", false);
                 long drainedAt = System.nanoTime();
                 IrisBoundarySignatureSampler.checkpoint(engine);
+                router.finishRegeneration();
                 long checkpointedAt = System.nanoTime();
                 synchronized (engine.lifecycleLock) {
                     if (engine.lifecycleState != LifecycleState.HOTLOADING || engine.runtime != previous) {
@@ -261,7 +274,7 @@ final class EngineHotloader {
                     IrisSettings settings = IrisSettings.get();
                     int transitionWidth = settings.getStudio().isBlendChanges()
                             ? settings.getGenerator().getGenerationTransitionWidthBlocks() : 0;
-                    history.stageUpdate(update.source(), update.fingerprint(), update.dimensionContract(),
+                    history.stageUpdateReplacingStalePending(update.source(), update.fingerprint(), update.dimensionContract(),
                             update.registryContract(), transitionWidth);
                 }
                 long stagedAt = System.nanoTime();

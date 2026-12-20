@@ -17,6 +17,10 @@ final class SavedTerrainTestRegion {
     }
 
     static void write(Path file, int[][] chunks, String status) throws IOException {
+        write(file, chunks, status, null);
+    }
+
+    static void write(Path file, int[][] chunks, String status, byte[] receipt) throws IOException {
         String[] location = file.getFileName().toString().split("\\.");
         int regionX = Integer.parseInt(location[1]);
         int regionZ = Integer.parseInt(location[2]);
@@ -26,7 +30,7 @@ final class SavedTerrainTestRegion {
             for (int index = 0; index < chunks.length; index++) {
                 int localX = chunks[index][0] & 31;
                 int localZ = chunks[index][1] & 31;
-                byte[] chunk = chunk(regionX * 32 + localX, regionZ * 32 + localZ, status);
+                byte[] chunk = chunk(regionX * 32 + localX, regionZ * 32 + localZ, status, receipt);
                 int chunkIndex = MCAFileSupport.getChunkIndex(localX, localZ);
                 output.seek((long) chunkIndex * Integer.BYTES);
                 output.writeInt((2 + index) << Byte.SIZE | 1);
@@ -38,7 +42,7 @@ final class SavedTerrainTestRegion {
         }
     }
 
-    private static byte[] chunk(int x, int z, String status) throws IOException {
+    private static byte[] chunk(int x, int z, String status, byte[] receipt) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(bytes)) {
             output.writeByte(10);
@@ -52,6 +56,12 @@ final class SavedTerrainTestRegion {
             output.writeByte(8);
             output.writeUTF("Status");
             output.writeUTF(status);
+            if (receipt != null) {
+                output.writeByte(7);
+                output.writeUTF("iris:natural_terrain");
+                output.writeInt(receipt.length);
+                output.write(receipt);
+            }
             output.writeByte(9);
             output.writeUTF("sections");
             output.writeByte(10);

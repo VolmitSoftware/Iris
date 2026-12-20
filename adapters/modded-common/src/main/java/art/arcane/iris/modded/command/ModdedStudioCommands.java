@@ -124,6 +124,10 @@ public final class ModdedStudioCommands {
 
         root.executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), name)));
 
+        root.then(ModdedCommandTree.regenTree("regen", 5));
+        root.then(ModdedCommandTree.regenTree("rg", 5));
+        root.then(NativeCommandRegistration.literal("regen-stop").requires(GATE)
+                .executes(ModdedCommandTree.localized(context -> IrisModdedCommands.stopRegen(context.getSource()))));
         root.then(createTree("create"));
         root.then(createTree("+"));
 

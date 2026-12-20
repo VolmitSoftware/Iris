@@ -3,6 +3,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.generation.context.IrisContext;
 
 import java.util.Optional;
+import java.util.concurrent.locks.ReentrantLock;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -15,6 +16,19 @@ public final class GenerationSessionManager {
     private final AtomicReference<GenerationSessionState> current;
     private final Object drainMonitor;
     private final GenerationTransitionGate transitionGate;
+
+    private final ReentrantLock studioPreparation = new ReentrantLock(true);
+
+    public interface Preparation extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** Serialize cold regeneration work with Studio reloads before the timed generation drain.
+     * Never hold this reservation while waiting for a regeneration write on the owner thread. */
+    public Preparation reserveStudioPreparation() {
+        studioPreparation.lock();
+        return studioPreparation::unlock;
+    }
 
     public GenerationSessionManager() {
         this(false);

@@ -31,7 +31,7 @@ record StudioGenerationUpdate(
         String fingerprint = GenerationPackFingerprint.compute(source, GenerationPackFingerprint.CURRENT_VERSION);
         GenerationEpoch active = history.activeEpoch();
         if (active.packFingerprintVersion() == GenerationPackFingerprint.CURRENT_VERSION
-                && fingerprint.equals(active.packFingerprint())) {
+                && fingerprint.equals(active.packFingerprint()) && history.pendingActivation().isEmpty()) {
             return null;
         }
         Path stagingRoot = Files.createTempDirectory(history.paths().generationRoot(), ".studio-");

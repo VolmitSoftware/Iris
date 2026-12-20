@@ -46,6 +46,7 @@ public final class StudioGenerationUpdateTest {
         assertNull(StudioGenerationUpdate.prepare(engine, history));
 
         verify(history).activeEpoch();
+        verify(history).pendingActivation();
         verifyNoMoreInteractions(history);
     }
 
@@ -69,6 +70,7 @@ public final class StudioGenerationUpdateTest {
 
         assertThrows(IOException.class, () -> GenerationPackFingerprint.compute(alias, GenerationPackFingerprint.CURRENT_VERSION));
         verify(history).activeEpoch();
+        verify(history).pendingActivation();
         verifyNoMoreInteractions(history);
     }
 

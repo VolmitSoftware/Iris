@@ -38,6 +38,16 @@ public class IrisModdedCommandSuggestionTest {
     public void gamemasterCommandsDoNotParseWithoutPermission() {
         assertEquals(List.of("iris", "regen", "radius"), parsedNodes("iris regen 3", PermissionSet.ALL_PERMISSIONS));
         assertEquals(List.of("iris"), parsedNodes("iris regen 3", PermissionSet.NO_PERMISSIONS));
+        for (String root : List.of("studio", "std", "s")) {
+            for (String action : List.of("regen", "rg")) {
+                String command = "iris " + root + " " + action + " 3";
+                assertEquals(List.of("iris", root, action, "radius"), parsedNodes(command, PermissionSet.ALL_PERMISSIONS));
+                assertEquals(List.of("iris"), parsedNodes(command, PermissionSet.NO_PERMISSIONS));
+            }
+            String stop = "iris " + root + " regen-stop";
+            assertEquals(List.of("iris", root, "regen-stop"), parsedNodes(stop, PermissionSet.ALL_PERMISSIONS));
+            assertEquals(List.of("iris"), parsedNodes(stop, PermissionSet.NO_PERMISSIONS));
+        }
     }
 
     private static List<String> suggestions(String input, PermissionSet permissions) throws Exception {

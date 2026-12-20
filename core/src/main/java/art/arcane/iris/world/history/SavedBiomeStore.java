@@ -130,10 +130,7 @@ public final class SavedBiomeStore {
                 }
             }
         }
-        byte[] body = encode(required);
-        byte[] record = ByteBuffer.allocate(body.length + 8)
-                .putInt(body.length).put(body).putInt(checksum(body)).array();
-        PendingWrite pending = new PendingWrite(required, record);
+        PendingWrite pending = pendingWrite(required);
         lock.pending.add(pending);
         while (!pending.settled) {
             if (!lock.writer.compareAndSet(false, true)) {
@@ -158,6 +155,13 @@ public final class SavedBiomeStore {
             throw pending.failure;
         }
         return pending.persisted;
+    }
+
+    private static PendingWrite pendingWrite(SavedBiomeChunk chunk) throws IOException {
+        byte[] body = encode(chunk);
+        byte[] record = ByteBuffer.allocate(body.length + 8)
+                .putInt(body.length).put(body).putInt(checksum(body)).array();
+        return new PendingWrite(chunk, record);
     }
 
     private void persistPending(WriteStripe stripe) {
@@ -349,6 +353,26 @@ public final class SavedBiomeStore {
             }
         }
         return removed;
+    }
+
+    void replaceForRegeneration(int x, int z, SavedBiomeChunk replacement) throws IOException {
+        requireSafeAncestors();
+        synchronized (regionLock(x, z)) {
+            requireWritable();
+            RegionIndex region = region(x, z);
+            int index = slot(x, z);
+            if (region.offsets[index] != 0L) {
+                if (readRecord(region, index).equals(replacement)) return;
+                boolean[] discarded = new boolean[1024];
+                discarded[index] = true;
+                rewriteRegion(region, discarded);
+            }
+            if (replacement != null) {
+                PendingWrite pending = pendingWrite(replacement);
+                persistBatch(List.of(pending));
+                if (pending.failure != null) throw pending.failure;
+            }
+        }
     }
 
     int cachedRegionCount() {
@@ -648,7 +672,7 @@ public final class SavedBiomeStore {
         return (int) checksum.getValue();
     }
 
-    private static byte[] encode(SavedBiomeChunk chunk) throws IOException {
+    static byte[] encode(SavedBiomeChunk chunk) throws IOException {
         LinkedHashMap<SavedBiomeChunk.Cell, Integer> palette = new LinkedHashMap<>();
         LinkedHashMap<SavedBiomeChunk.Column, Integer> columns = new LinkedHashMap<>();
         byte[] columnIndices = new byte[256];
@@ -716,7 +740,7 @@ public final class SavedBiomeStore {
         return encoded.toByteArray();
     }
 
-    private static SavedBiomeChunk decode(byte[] encoded) throws IOException {
+    static SavedBiomeChunk decode(byte[] encoded) throws IOException {
         try (DataInputStream header = new DataInputStream(new ByteArrayInputStream(encoded))) {
             int chunkX = header.readInt();
             int chunkZ = header.readInt();

@@ -1162,7 +1162,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             return false;
         }
         Engine engine = getEngineMantle().getEngine();
-        IrisBiome at = engine.getCaveBiome(x, y, z);
+        IrisBiome at = engine.getCaveOrMantleBiome(x, y, z);
         IrisBiome surface = engine.getComplex().getTrueBiomeStream().get(x, z);
         return caveAnchorBiomeConflicts(at, surface, expectedCaveBiomeKey);
     }

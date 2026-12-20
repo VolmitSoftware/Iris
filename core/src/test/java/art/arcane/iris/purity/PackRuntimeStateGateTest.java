@@ -130,6 +130,9 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.generation.decoration.fungus.IrisFungus", "variantCache", "variants baked from the decorator's own seed and shape settings"),
             config("art.arcane.iris.generation.decoration.ruin.IrisRuin", "variantCache", "variants baked from the decorator's own seed and shape settings"),
             config("art.arcane.iris.generation.decoration.tree.IrisProceduralTree", "variantCache", "variants baked from the decorator's own seed and shape settings"),
+            config("art.arcane.iris.generation.biome.IrisBiome", "caveBindings", "named cave definitions resolved by the pack loader"),
+            config("art.arcane.iris.generation.terrain.IrisRegion", "caveBindings", "named cave definitions resolved by the pack loader"),
+            config("art.arcane.iris.generation.terrain.IrisDimension", "caveBindings", "named cave definitions resolved by the pack loader"),
             config("art.arcane.iris.generation.terrain.IrisDimension", "carvingEntryIndex", "carving entries indexed from the dimension's own list"),
             config("art.arcane.iris.generation.terrain.IrisDimension", "cosr", "trigonometry of the dimension's own angle"),
             config("art.arcane.iris.generation.terrain.IrisDimension", "rad", "trigonometry of the dimension's own angle"),
@@ -331,6 +334,7 @@ public class PackRuntimeStateGateTest {
     );
 
     private static final List<Entry> SETTLED_HOLDERS = List.of(
+            holder("art.arcane.iris.generation.cave.field.LatticeShape", "PASS", Kind.SCRATCH, "numeric cave samples and interpolation buffers without pack references"),
             holder("art.arcane.iris.generation.biome.FloatingIslandSample", "LAST_DENSITY", Kind.SCRATCH, "the last cluster diagnostic doubles, no engine or pack reference"),
             holder("art.arcane.iris.generation.biome.FloatingIslandSample", "LAST_REJECT", Kind.SCRATCH, "the last reject code, no engine or pack reference"),
             holder("art.arcane.iris.generation.noise.ExpressionRuntime", "EVALUATION_SCRATCH", Kind.SCRATCH, "per-depth double argument arrays, no engine or pack reference"),

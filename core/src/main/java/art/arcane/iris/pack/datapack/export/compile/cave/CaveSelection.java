@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.datapack.export.compile.cave;
 
+import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -37,9 +38,21 @@ public record CaveSelection(Field index, List<CaveSource> profiles, boolean unco
         bands = List.copyOf(bands);
     }
 
+    private static void requireExportable(CaveHost host) {
+        if (host.getCaveMode() == CaveHost.Mode.DISABLE || host.getCaveBindings().shapes().isEmpty()) return;
+        String key = host.getCaveBindings().shapes().getFirst().getLoadKey();
+        throw new IllegalArgumentException("Vanilla export cannot reproduce caves/" + key
+                + ".json. Keep the noise profiles and remove tunnel and cavern references from the export copy.");
+    }
+
     public static CaveSelection resolve(CaveInputs inputs, IrisDimension dimension, IrisData data, BiomeCodes codes) {
         if (!dimension.isCarvingEnabled() || dimension.getDisabledComponents().contains(ReservedFlag.CARVED)) {
             return new CaveSelection(NO_INDEX, List.of(), false, List.of());
+        }
+        requireExportable(dimension);
+        if (data.getCaveLoader() != null && data.getCaveLoader().getPossibleKeys().length > 0) {
+            dimension.getAllRegions(() -> data).forEach(CaveSelection::requireExportable);
+            dimension.getReachableBiomes(() -> data).forEach(CaveSelection::requireExportable);
         }
         Map<IrisCaveProfile, Integer> caseByProfile = new LinkedHashMap<>();
         List<CaveSource> sources = new ArrayList<>();

@@ -18,6 +18,9 @@
 
 package art.arcane.iris.generation.terrain;
 
+import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -132,7 +135,7 @@ import java.util.regex.Pattern;
 @Data
 @EqualsAndHashCode(callSuper = false, doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
-public class IrisDimension extends IrisRegistrant {
+public class IrisDimension extends IrisRegistrant implements CaveHost {
     private static final Pattern RESOURCE_KEY_PATTERN = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
 
     private final transient AtomicCache<IrisStaticObjectLayer> staticObjectLayer = new AtomicCache<>();
@@ -223,7 +226,27 @@ public class IrisDimension extends IrisRegistrant {
     @ArrayType(type = IrisSubterrainFeature.class, min = 1)
     @Description("Deterministic bounded underground features with owned geometry, biome, fluids and room formations.")
     private KList<IrisSubterrainFeature> subterrainFeatures = new KList<>();
-    @Description("Profile-driven 3D cave configuration")
+    @ArrayType(type = String.class, min = 1)
+    @RegistryListResource(IrisCave.class)
+    @Description("Keys under caves/. Select at most one noise profile and any number of tunnel or cavern designs.")
+    private KList<String> caves = new KList<>();
+
+    @Description("ADD inherits named shapes. REPLACE starts a fresh list. DISABLE suppresses inherited shapes here. Noise profiles use their original precedence.")
+    private CaveHost.Mode caveMode = CaveHost.Mode.ADD;
+
+    @EqualsAndHashCode.Exclude
+    private transient CaveHost.Bindings caveBindings = CaveHost.Bindings.EMPTY;
+
+    @Override
+    public void bindCaves(ResourceLoader<IrisCave> loader) {
+        caveBindings = CaveHost.Bindings.resolve(caves, loader);
+    }
+
+    public IrisCaveProfile getCaveProfile() {
+        return caveBindings.noise() == null ? caveProfile : caveBindings.noise();
+    }
+
+    @Description("Inline noise profile. Leave disabled when using a named noise profile.")
     private IrisCaveProfile caveProfile = new IrisCaveProfile();
     @Description("Water that follows how rain drains across the terrain: rivers and streams that step through every elevation, and ponds and lakes at any height.")
     private IrisHydrology hydrology = null;
@@ -680,12 +703,14 @@ public class IrisDimension extends IrisRegistrant {
 
         Deque<String> pending = new ArrayDeque<>();
         addReachableBiomeKey(pending, getFocus());
+        getCaveBindings().shapes().forEach(cave -> addReachableBiomeKey(pending, cave.biome()));
         KList<IrisRegion> regions = getAllRegions(g);
         for (IrisRegion region : regions) {
             if (region == null) {
                 continue;
             }
             addReachableBiomeKeys(pending, region.getNaturalBiomeIds());
+            region.getCaveBindings().shapes().forEach(cave -> addReachableBiomeKey(pending, cave.biome()));
         }
         addReachableBiomeKeys(pending, ShoreBiomeLineages.placed(this, regions, g));
         addReachableBiomeKeys(pending, getImageMapBiomeKeys(g));
@@ -732,6 +757,7 @@ public class IrisDimension extends IrisRegistrant {
             biomes.put(loadKey, biome);
             addReachableBiomeKeys(pending, biome.getChildKeys());
             addReachableBiomeKey(pending, biome.getCarvingBiome());
+            biome.getCaveBindings().shapes().forEach(cave -> addReachableBiomeKey(pending, cave.biome()));
 
             KList<IrisFloatingChildBiomes> floatingChildren = biome.getFloatingChildBiomes();
             if (floatingChildren == null) {

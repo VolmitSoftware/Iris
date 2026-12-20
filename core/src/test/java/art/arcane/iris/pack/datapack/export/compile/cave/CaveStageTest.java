@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.datapack.export.compile.cave;
 
+import java.nio.file.Files;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.ExportTestStyles;
@@ -115,6 +116,39 @@ public class CaveStageTest {
             assertNotEquals(new Field.Const(1.0e6), context.caves());
         } finally {
             data.close();
+        }
+    }
+
+    @Test
+    public void namedNoiseCompilesAndUnsupportedShapesIdentifyTheirFile() throws Exception {
+        for (boolean shaped : List.of(false, true)) {
+            JsonObject dimension = CaveTestPacks.dimension(8);
+            JsonArray keys = new JsonArray();
+            keys.add("base");
+            if (shaped) keys.add("halls");
+            dimension.add("caves", keys);
+            File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack" + shaped), dimension,
+                    CaveTestPacks.region(List.of(), null), Map.of());
+            var folder = Files.createDirectories(pack.toPath().resolve("caves"));
+            JsonObject base = new JsonObject();
+            base.add("noise", CaveTestPacks.json(CaveTestPacks.constantProfile(0.1)));
+            Files.writeString(folder.resolve("base.json"), base.toString());
+            Files.writeString(folder.resolve("halls.json"), "{\"cavern\":{}}");
+            IrisData data = IrisData.openRuntime(pack);
+            try {
+                var context = CaveTestPacks.context(data, FakeCaveStyles.planar());
+                context.setHeight(SURFACE);
+                new BiomeStage().apply(context);
+                if (shaped) {
+                    var error = org.junit.Assert.assertThrows(IllegalArgumentException.class, () -> new CaveStage().apply(context));
+                    assertTrue(error.getMessage(), error.getMessage().contains("caves/halls.json"));
+                } else {
+                    new CaveStage().apply(context);
+                    assertNotEquals(new Field.Const(1.0e6), context.caves());
+                }
+            } finally {
+                data.close();
+            }
         }
     }
 

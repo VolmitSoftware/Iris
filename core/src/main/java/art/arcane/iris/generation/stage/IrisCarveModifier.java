@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.mantle.NamedCaveFluid;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.pack.loading.IrisData;
@@ -93,6 +94,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
     private final RNG rng;
     private final long caveBlendSeed;
     private final NativeBlockState AIR = B.getState("CAVE_AIR");
+    private final NativeBlockState WATER = B.getState("WATER");
     private final NativeBlockState LAVA = B.getState("LAVA");
     private final IrisDecorantActuator decorant;
 
@@ -349,7 +351,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
     }
 
     static boolean hasExplicitCarveIntent(MatterCavern cavern) {
-        return cavern != null && (isFluidIntent(cavern) || cavern.isLava() || cavern.getLiquid() == 3);
+        return cavern != null && (isFluidIntent(cavern) || cavern.getLiquid() == NamedCaveFluid.WATER || cavern.isLava() || cavern.getLiquid() == 3);
     }
 
     static boolean isFluidIntent(MatterCavern cavern) {
@@ -456,6 +458,14 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             this.context = context;
         }
 
+        private MatterCavern poolTerrain(int x, int y, int z) {
+            var chunk = existingMantleChunk(getEngine().getMantle().getMantle(), x >> 4, z >> 4);
+            if (chunk == null) return BASIC_CAVERN;
+            var column = context.terrainColumns() == null ? null : context.complex().terrainColumn(x, z);
+            if (column != null && y >= column.minY() && (y >= column.topY() || !column.isSolid(y))) return BASIC_CAVERN;
+            return TerrainMatterView.getComposedCavern(chunk, x, y, z);
+        }
+
         private void apply(
                 int x,
                 int y,
@@ -511,6 +521,9 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             NativeBlockState current = context.output().getRaw(localX, y, localZ);
 
             MatterCavern cavern = composeCavern(baseline, hydrology);
+            if (NamedCaveFluid.requiresSupport(cavern)) {
+                cavern = NamedCaveFluid.resolve(cavern, context.chunkBlockX() + localX, y, context.chunkBlockZ() + localZ, this::poolTerrain);
+            }
             if (cavern == null || shouldPreserveExistingFluid(cavern, current)) {
                 return;
             }
@@ -542,7 +555,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             }
             if (explicitCarveIntent) {
                 context.output().setRaw(localX, y, localZ,
-                        resolveExplicitCarveState(cavern, fluid, LAVA, AIR));
+                        cavern.getLiquid() == NamedCaveFluid.WATER ? WATER : resolveExplicitCarveState(cavern, fluid, LAVA, AIR));
             } else if (usesDefaultLava(context.caveLavaHeight(), y)) {
                 context.output().setRaw(localX, y, localZ, LAVA);
             } else {

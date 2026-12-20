@@ -75,6 +75,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
 
     private final Object profileCarverLock = new Object();
     private CaveDensityGrid densityGrid;
+    private volatile NamedCaveCarving namedCaves;
     private volatile Map<IrisCaveProfile, IrisCaveCarver3D> profileCarvers = new IdentityHashMap<>();
 
     static {
@@ -122,6 +123,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         // entries would strand a full carver set pinning the closed IrisData per reload.
         // Carvers rebuild deterministically from the carve seed, so output is unchanged.
         synchronized (profileCarverLock) {
+            namedCaves = null;
             profileCarvers = new IdentityHashMap<>();
             if (densityGrid != null) {
                 densityGrid.clear();
@@ -185,7 +187,31 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                     caveCeilings
             );
         }
+        carveNamed(writer, x, z, blendScratch, caveCeilings, resolverState, upperCtx);
         rasterizeSubterrain(writer, x, z, complex, caveCeilings);
+    }
+
+    private void carveNamed(MantleWriter writer, int cx, int cz, BlendScratch scratch, int[] caps,
+                            IrisDimensionCarvingResolver.State state, UpperDimensionContext upper) {
+        Engine engine = getEngineMantle().getEngine();
+        var loader = engine.getData() == null ? null : engine.getData().getCaveLoader();
+        if (loader == null || loader.getPossibleKeys().length == 0) return;
+        NamedCaveCarving carving = namedCaves;
+        if (carving == null) {
+            synchronized (profileCarverLock) {
+                if (namedCaves == null) namedCaves = new NamedCaveCarving(engine);
+                carving = namedCaves;
+            }
+        }
+        int x = cx << 4, z = cz << 4;
+        int[] ceiling = null;
+        if (upper != null && getDimension().isUpperDimensionCarving()) {
+            ceiling = new int[CHUNK_AREA];
+            for (int i = 0; i < CHUNK_AREA; i++) ceiling[i] = upper.getEffectiveSurfaceY(x + (i >> 4), z + (i & 15));
+        }
+        var terrain = new NamedCaveCarving.Terrain(scratch.chunkSurfaceHeights, scratch.surfaceFluidBoundaries, caps,
+                ceiling, BLEND_RADIUS, scratch.fieldRegions, scratch.fieldSurfaceBiomes, scratch.fieldCaveBiomes);
+        carving.carve(x, z, terrain, new MantleCaveCellSink(writer.acquireChunk(cx, cz), engine.getHeight()), state);
     }
 
     private void rasterizeSubterrain(MantleWriter writer, int chunkX, int chunkZ, IrisComplex complex, int[] caveCeilings) {

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack.schema;
 
+import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
@@ -85,7 +86,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "9f4385d8368aa8fad080395839748e10914caeaf19bb6d570301cac7f83f18a8";
+    private static final String EXPECTED_SCHEMA_DIGEST = "23def817cb989190433829970a5f60faf3fca4b006fbabe5a661d3e4de1ba29f";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -94,6 +95,7 @@ public class SchemaBuilderIdentityTest {
             IrisGenerator.class,
             IrisHydrology.class,
             IrisObjectPlacement.class,
+            IrisCave.class,
             ProceduralObject.class,
             IrisStructure.class,
             IrisStructurePlacement.class,

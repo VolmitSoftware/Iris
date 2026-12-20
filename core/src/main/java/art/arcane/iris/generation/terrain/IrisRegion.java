@@ -18,6 +18,9 @@
 
 package art.arcane.iris.generation.terrain;
 
+import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
@@ -79,7 +82,7 @@ import java.util.Random;
 @Description("Represents an iris region")
 @Data
 @EqualsAndHashCode(callSuper = false)
-public class IrisRegion extends IrisRegistrant implements Rarity {
+public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
     private final transient AtomicCache<KList<IrisObjectPlacement>> surfaceObjectsCache = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisObjectPlacement>> carveObjectsCache = new AtomicCache<>();
     private final transient AtomicCache<KList<String>> cacheRidge = new AtomicCache<>();
@@ -147,7 +150,27 @@ public class IrisRegion extends IrisRegistrant implements Rarity {
     @MinNumber(0.0001)
     @Description("How large cave biomes are in this region")
     private double caveBiomeZoom = 1;
-    @Description("Profile-driven 3D cave configuration")
+    @ArrayType(type = String.class, min = 1)
+    @RegistryListResource(IrisCave.class)
+    @Description("Keys under caves/. Select at most one noise profile and any number of tunnel or cavern designs.")
+    private KList<String> caves = new KList<>();
+
+    @Description("ADD inherits named shapes. REPLACE starts a fresh list. DISABLE suppresses inherited shapes here. Noise profiles use their original precedence.")
+    private CaveHost.Mode caveMode = CaveHost.Mode.ADD;
+
+    @EqualsAndHashCode.Exclude
+    private transient CaveHost.Bindings caveBindings = CaveHost.Bindings.EMPTY;
+
+    @Override
+    public void bindCaves(ResourceLoader<IrisCave> loader) {
+        caveBindings = CaveHost.Bindings.resolve(caves, loader);
+    }
+
+    public IrisCaveProfile getCaveProfile() {
+        return caveBindings.noise() == null ? caveProfile : caveBindings.noise();
+    }
+
+    @Description("Inline noise profile. Leave disabled when using a named noise profile.")
     private IrisCaveProfile caveProfile = new IrisCaveProfile();
     @Description("Water settings for this region: rainfall, pond density, where streams and ponds may form, and the fluid that fills them. A value left unset comes from the dimension.")
     private IrisHydrologyPolicy hydrologyPolicy = null;

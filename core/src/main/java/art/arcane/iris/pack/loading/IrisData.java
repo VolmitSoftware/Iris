@@ -18,6 +18,8 @@
 
 package art.arcane.iris.pack.loading;
 
+import art.arcane.iris.generation.cave.CaveHost;
+import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.world.history.GenerationPackRepository;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
@@ -158,6 +160,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private ResourceLoader<IrisStructure> structureLoader;
     private ResourceLoader<IrisJigsawPool> jigsawPoolLoader;
     private ResourceLoader<IrisJigsawPiece> jigsawPieceLoader;
+    private ResourceLoader<IrisCave> caveLoader;
     private ResourceLoader<ProceduralObject> proceduralObjectLoader;
     private KMap<String, KList<String>> possibleSnippets;
     private Gson gson;
@@ -722,6 +725,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             return;
         }
         try {
+            if (t instanceof CaveHost host) host.bindCaves(caveLoader);
             t.setCompat(t.evaluateCompat(getContentGate()));
         } catch (Throwable e) {
             IrisLogging.reportError(e);
@@ -866,6 +870,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         this.structureLoader = registerLoader(IrisStructure.class, replacement);
         this.jigsawPoolLoader = registerLoader(IrisJigsawPool.class, replacement);
         this.jigsawPieceLoader = registerLoader(IrisJigsawPiece.class, replacement);
+        this.caveLoader = registerLoader(IrisCave.class, replacement);
         this.proceduralObjectLoader = registerLoader(ProceduralObject.class, replacement);
         builder.registerTypeAdapterFactory(KeyedType::createTypeAdapter);
 
@@ -918,6 +923,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
 
     public synchronized void invalidateStructureResources() {
         StructureGraphCatalog.invalidate(this);
+        invalidateLoader(caveLoader);
         invalidateLoader(proceduralObjectLoader);
         invalidateLoader(objectLoader);
         invalidateLoader(structureLoader);

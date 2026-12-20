@@ -82,7 +82,7 @@ final class PackCaveProfileValidator {
         return blockingErrors;
     }
 
-    private static void validateFields(String location, String replacementPrefix, JSONObject caveProfile,
+    static void validateFields(String location, String replacementPrefix, JSONObject caveProfile,
                                        List<String> blockingErrors) {
         for (LegacyField field : LEGACY_FIELDS) {
             if (caveProfile.has(field.oldName())) {

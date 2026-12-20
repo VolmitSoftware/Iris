@@ -104,7 +104,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
         if (cavern == null) {
             return CaveVoxel.SOLID;
         }
-        return cavern.isWater() || cavern.isLava() || y <= caveLavaHeight ? CaveVoxel.FOREIGN : CaveVoxel.AIR;
+        return cavern.isWater() || cavern.isLava() || cavern.getLiquid() >= NamedCaveFluid.WATER || y <= caveLavaHeight ? CaveVoxel.FOREIGN : CaveVoxel.AIR;
     }
 
     @Override

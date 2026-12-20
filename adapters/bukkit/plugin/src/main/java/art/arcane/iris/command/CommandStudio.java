@@ -47,6 +47,7 @@ import art.arcane.iris.generation.noise.IrisNoiseGenerator;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.studio.RegionSamples;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
@@ -366,10 +367,10 @@ public class CommandStudio implements DirectorExecutor {
         }
         var sender = sender();
         var player = player();
+        var loc = player.getLocation();
         Thread.ofVirtual()
                 .start(() -> {
                     int d = radius * 2;
-                    KMap<String, AtomicInteger> data = new KMap<>();
                     // Everything acquired below is released in the finally: a throw mid-scan
                     // previously leaked the whole sampler ForkJoinPool, the self-rescheduling
                     // progress task and both HUD claims for the rest of the server's uptime.
@@ -377,11 +378,10 @@ public class CommandStudio implements DirectorExecutor {
                     boolean progressShown = false;
                     int c = -1;
                     try {
-                    engine.getDimension().getRegions().forEach(key -> data.put(key, new AtomicInteger(0)));
+                    RegionSamples samples = new RegionSamples(engine);
                     multiBurst = new MultiBurst("Region Sampler");
                     var executor = multiBurst.burst(Math.min(radius * radius, 1 << 20));
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_GENERATING_DATA));
-                    var loc = player.getLocation();
                     int totalTasks = d * d;
                     AtomicInteger completedTasks = new AtomicInteger(0);
                     progressShown = true;
@@ -391,16 +391,27 @@ public class CommandStudio implements DirectorExecutor {
                         BukkitPlatform.showProgressLane(player, "iris:job", IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS) + " " + Form.pc(jobProgress, 0), jobProgress, 4000L);
                     }, 0);
                     new Spiraler(d, d, (x, z) -> executor.queue(() -> {
-                        var region = engine.getRegion((x << 4) + 8, (z << 4) + 8);
-                        data.computeIfAbsent(region.getLoadKey(), (k) -> new AtomicInteger(0))
-                                .incrementAndGet();
+                        samples.sample(x, z);
                         completedTasks.incrementAndGet();
-                    })).setOffset(loc.getBlockX(), loc.getBlockZ()).drain();
+                    })).setOffset(loc.getBlockX() >> 4, loc.getBlockZ() >> 4).drain();
                     executor.complete();
 
+                    var rows = samples.rows(totalTasks);
                     sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_DONE));
                     var loader = engine.getData().getRegionLoader();
-                    data.forEach((k, v) -> sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_MESSAGE, MessageArgument.untrusted("k", k), MessageArgument.untrusted("value", loader.load(k).getRarity()), MessageArgument.untrusted("value2", Form.f((double) v.get() / totalTasks * 100, 2)))));
+                    for (var row : rows) {
+                        if (samples.weighted()) {
+                            sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.STUDIO_WEIGHTED_REGION,
+                                    MessageArgument.untrusted("key", row.key()), MessageArgument.untrusted("weight", row.weight()),
+                                    MessageArgument.untrusted("band", Form.f(row.bandPercent(), 2)),
+                                    MessageArgument.untrusted("observed", Form.f(row.observedPercent(), 2))));
+                        } else {
+                            IrisRegion region = loader.load(row.key());
+                            sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_MESSAGE,
+                                    MessageArgument.untrusted("k", row.key()), MessageArgument.untrusted("value", region == null ? "?" : region.getRarity()),
+                                    MessageArgument.untrusted("value2", Form.f(row.observedPercent(), 2))));
+                        }
+                    }
                     } catch (Throwable e) {
                         Iris.reportError(e);
                         sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_REGIONS_SCAN_FAILED,

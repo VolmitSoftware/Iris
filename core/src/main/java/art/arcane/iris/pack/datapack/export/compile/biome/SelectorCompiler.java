@@ -126,6 +126,10 @@ public final class SelectorCompiler {
         }
 
         IndexedField partition(List<Double> irisCuts, List<Integer> leaves) {
+            return partition(irisCuts, leaves, false);
+        }
+
+        IndexedField partition(List<Double> irisCuts, List<Integer> leaves, boolean includeUpperEdge) {
             if (leaves.size() != irisCuts.size() + 1) {
                 throw new IllegalArgumentException("Selector partition needs " + (irisCuts.size() + 1) + " leaves, got " + leaves.size());
             }
@@ -133,7 +137,13 @@ public final class SelectorCompiler {
             List<Integer> kept = new ArrayList<>(leaves.size());
             double lower = 0.0;
             for (int index = 0; index < leaves.size(); index++) {
-                double bound = index == irisCuts.size() ? 1.0 : Math.max(lower, calibration.cumulative(irisCuts.get(index)));
+                double bound = 1.0;
+                if (index < irisCuts.size()) {
+                    // Calibration counts samples strictly below the cut. Weighted
+                    // regions and biome pools include an exact tie in the earlier band.
+                    double cut = irisCuts.get(index);
+                    bound = Math.max(lower, calibration.cumulative(includeUpperEdge ? Math.nextUp(cut) : cut));
+                }
                 if (bound > lower) {
                     upper.add(bound);
                     kept.add(leaves.get(index));

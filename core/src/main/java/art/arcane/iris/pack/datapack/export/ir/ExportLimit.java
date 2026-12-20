@@ -20,6 +20,7 @@ public enum ExportLimit {
     DEPOSIT_SCOPE,
     DEPOSIT_SIZE,
     TILE_ENTITY,
+    OBJECT_PLACEMENT,
     OBJECT_VARIANT,
     WIDE_OBJECT,
     OBJECT_VACUUM,

@@ -1064,6 +1064,10 @@ public final class ModdedCommandMessages {
             "iris.modded.moddedstudiocommands.sampling_region_distribution_x_chunks_around_you",
             "Sampling region distribution in " + "{value}" + "x" + "{value2}" + " chunks around you..."
     );
+    public static final TextKey STUDIO_WEIGHTED_REGION = TextKey.of(
+            "iris.modded.studio.weighted_region",
+            "{key}  Weight {weight}  Band {band}%  Sampled {observed}%"
+    );
     public static final TextKey MODDED_STUDIO_COMMANDS_RARITY = TextKey.of(
             "iris.modded.moddedstudiocommands.rarity",
             "{key}" + ": rarity=" + "{rarity}" + " / " + "{value}" + "%"
@@ -1498,6 +1502,7 @@ public final class ModdedCommandMessages {
             MODDED_STUDIO_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_SAMPLING_IS,
             MODDED_STUDIO_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS,
             MODDED_STUDIO_COMMANDS_SAMPLING_REGION_DISTRIBUTION_X_CHUNKS_AROUND_YOU,
+            STUDIO_WEIGHTED_REGION,
             MODDED_STUDIO_COMMANDS_RARITY,
             MODDED_STUDIO_COMMANDS_REGION_SAMPLING_FAILED,
             MODDED_WORLD_COMMANDS_REQUIRED_PACK_IS_NOT_INSTALLED_INSTALL_THEN_RESTART,

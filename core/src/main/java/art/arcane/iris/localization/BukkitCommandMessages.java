@@ -178,6 +178,10 @@ public final class BukkitCommandMessages {
             "iris.bukkit.commandstudio.done",
             C.GREEN + "Done!"
     );
+    public static final TextKey STUDIO_WEIGHTED_REGION = TextKey.of(
+            "iris.bukkit.studio.weighted_region",
+            "{key}  Weight {weight}  Band {band}%  Sampled {observed}%"
+    );
     public static final TextKey COMMAND_STUDIO_MESSAGE = TextKey.of(
             "iris.bukkit.commandstudio.message",
             C.GREEN + "{k}" + ": " + "{value}" + " / " + "{value2}" + "%"
@@ -323,6 +327,7 @@ public final class BukkitCommandMessages {
             COMMAND_STUDIO_OPENED_INVENTORY,
             COMMAND_STUDIO_GENERATING_DATA,
             COMMAND_STUDIO_DONE,
+            STUDIO_WEIGHTED_REGION,
             COMMAND_STUDIO_MESSAGE,
             IRIS_ENGINE_STATUS_MESSAGE,
             IRIS_ENGINE_STATUS_STATUS,

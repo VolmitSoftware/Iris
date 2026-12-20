@@ -81,11 +81,11 @@ public class EngineReleaseProbeTest {
 
     private static void retainPackObjects(IrisData data, IrisDimension dimension, List<Object> survivors) {
         survivors.add(dimension);
-        for (String regionKey : dimension.getRegions()) {
+        for (String regionKey : dimension.getRegionKeys()) {
             IrisRegion region = data.getRegionLoader().load(regionKey);
             assertNotNull("Fixture region " + regionKey, region);
             survivors.add(region);
-            for (String biomeKey : region.getLandBiomes()) {
+            for (String biomeKey : region.getLandBiomeKeys()) {
                 IrisBiome biome = data.getBiomeLoader().load(biomeKey);
                 assertNotNull("Fixture biome " + biomeKey, biome);
                 survivors.add(biome);

@@ -81,7 +81,7 @@ public class IrisCaveCarver3DCellKernelTest {
 
     @Test
     public void floorFluidProfilesSharingChunksMatchGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.FLOOR_FLUID_LAYERED, 0xb4c0fb23e071617dL, 68747);
+        assertScenario(Scenario.FLOOR_FLUID_LAYERED, 0x3cddfc5eaf0d1dbdL, 69491);
     }
 
     @Test

@@ -44,6 +44,17 @@ public class PlacementCompilerTest {
             "minecraft:stone", "minecraft:water", new JsonObject());
 
     @Test
+    public void unsupportedSurfaceRulesProduceAnExplicitExportError() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 1, 3);
+        placement.setSeparation(40);
+        List<ExportDiagnostic> diagnostics = new ArrayList<>();
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(5, 9), List.of()), diagnostics);
+        assertTrue(compiled.placedFeatures().isEmpty());
+        assertEquals(ExportLimit.OBJECT_PLACEMENT, diagnostics.getFirst().limit());
+        assertEquals(ExportDiagnostic.Severity.ERROR, diagnostics.getFirst().severity());
+    }
+
+    @Test
     public void narrowObjectUsesTemplateFeature() {
         IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 0.5, 3);
         placement.setTranslate(new IrisObjectTranslate().setY(2));

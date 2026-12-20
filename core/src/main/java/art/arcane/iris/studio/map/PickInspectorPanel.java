@@ -110,13 +110,13 @@ final class PickInspectorPanel extends JPanel {
     }
 
     void showRegionPicks(NoisePickSpread spread) {
-        showHeader("Regions", "Region noise, split by rarity");
+        showHeader("Regions", "Region noise, split by rarity or list weights");
         nameFirstDisplay("Regions");
         showDetails(List.of(noiseChart(spread, "Regions", "regions")));
     }
 
     void showBiomePicks(String regionName, List<NoisePickSpread> spreads) {
-        showHeader(regionName, "Biome noise, split by rarity");
+        showHeader(regionName, "Biome noise, split by rarity or list weights");
         nameFirstDisplay("Biomes");
         showDetails(spreads.stream().map(spread -> (JComponent) noiseChart(spread, "Biomes", spread.title())).toList());
     }

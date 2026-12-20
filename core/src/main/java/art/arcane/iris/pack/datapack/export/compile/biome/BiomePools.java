@@ -6,10 +6,12 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisRaritySelection;
+import art.arcane.iris.pack.value.Weighted;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.Rarity;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,13 +25,15 @@ final class BiomePools {
     static final int MAX_CHILD_HOPS = 4;
     static final List<InferredType> SURFACE_TYPES = List.of(InferredType.LAND, InferredType.SEA, InferredType.SHORE);
 
+    final List<Double> regionCuts;
     private final List<RegionPools> regions;
     private final SortedMap<String, IrisBiome> biomes;
     private final SortedSet<String> surface;
     private final SortedSet<String> cave;
     private final Map<String, ChildPlan> plans;
 
-    private BiomePools(List<RegionPools> regions, SortedMap<String, IrisBiome> biomes, SortedSet<String> surface, SortedSet<String> cave, Map<String, ChildPlan> plans) {
+    private BiomePools(List<Double> regionCuts, List<RegionPools> regions, SortedMap<String, IrisBiome> biomes, SortedSet<String> surface, SortedSet<String> cave, Map<String, ChildPlan> plans) {
+        this.regionCuts = regionCuts;
         this.regions = regions;
         this.biomes = biomes;
         this.surface = surface;
@@ -40,16 +44,19 @@ final class BiomePools {
     static BiomePools load(IrisDimension dimension, IrisData data) {
         List<RegionPools> regions = new ArrayList<>();
         SortedMap<String, IrisBiome> biomes = new TreeMap<>();
-        for (IrisRegion region : data.getRegionLoader().loadAll(dimension.getRegions())) {
+        List<Weighted<IrisRegion>> weighted = dimension.hasWeightedRegions() ? dimension.getWeightedRegions(data) : null;
+        List<IrisRegion> loaded = weighted == null ? data.getRegionLoader().loadAll(dimension.getRegionKeys())
+                : weighted.stream().map(Weighted::value).toList();
+        for (IrisRegion region : loaded) {
             if (region.isCompatExcluded()) {
                 continue;
             }
-            RegionPools pools = new RegionPools(
-                    region,
-                    pool(data, region.getLandBiomes(), biomes),
-                    pool(data, region.getSeaBiomes(), biomes),
-                    pool(data, region.getShoreBiomes(), biomes),
-                    pool(data, region.getCaveBiomes(), biomes));
+            Map<InferredType, List<Double>> cuts = new EnumMap<>(InferredType.class);
+            RegionPools pools = new RegionPools(region, cuts,
+                    pool(data, region, InferredType.LAND, biomes, cuts),
+                    pool(data, region, InferredType.SEA, biomes, cuts),
+                    pool(data, region, InferredType.SHORE, biomes, cuts),
+                    pool(data, region, InferredType.CAVE, biomes, cuts));
             if (pools.land().isEmpty() && pools.sea().isEmpty()) {
                 throw new IllegalStateException("Region '" + region.getLoadKey() + "' has no land or sea biome to export");
             }
@@ -84,7 +91,19 @@ final class BiomePools {
             }
             frontier = next;
         }
-        return new BiomePools(List.copyOf(regions), biomes, surface, cave, plans);
+        List<Double> regionCuts = weighted == null ? rarityCuts(regions.stream().map(RegionPools::region).toList()) : weightedCuts(weighted);
+        return new BiomePools(regionCuts, List.copyOf(regions), biomes, surface, cave, plans);
+    }
+
+    private static List<Double> weightedCuts(List<? extends Weighted<?>> options) {
+        long total = Weighted.totalWeight(options);
+        long cumulative = 0;
+        List<Double> cuts = new ArrayList<>();
+        for (int i = 0; i + 1 < options.size(); i++) {
+            cumulative += options.get(i).weight();
+            cuts.add((double) cumulative / total);
+        }
+        return List.copyOf(cuts);
     }
 
     static List<Double> rarityCuts(List<? extends Rarity> options) {
@@ -130,7 +149,16 @@ final class BiomePools {
         return plans.get(loadKey);
     }
 
-    private static List<IrisBiome> pool(IrisData data, KList<String> keys, SortedMap<String, IrisBiome> biomes) {
+    private static List<IrisBiome> pool(IrisData data, IrisRegion region, InferredType type,
+                                        SortedMap<String, IrisBiome> biomes, Map<InferredType, List<Double>> cuts) {
+        if (region.hasWeightedBiomes(type)) {
+            List<Weighted<IrisBiome>> weighted = region.getWeightedBiomes(data, type);
+            cuts.put(type, weightedCuts(weighted));
+            List<IrisBiome> values = weighted.stream().map(Weighted::value).toList();
+            values.forEach(biome -> biomes.putIfAbsent(biome.getLoadKey(), biome));
+            return values;
+        }
+        KList<String> keys = region.getBiomeKeys(type);
         List<IrisBiome> pool = new ArrayList<>();
         for (IrisBiome biome : data.getBiomeLoader().loadAll(keys)) {
             if (biome.isCompatExcluded()) {
@@ -139,10 +167,11 @@ final class BiomePools {
             biomes.putIfAbsent(biome.getLoadKey(), biome);
             pool.add(biome);
         }
+        cuts.put(type, rarityCuts(pool));
         return List.copyOf(pool);
     }
 
-    record RegionPools(IrisRegion region, List<IrisBiome> land, List<IrisBiome> sea, List<IrisBiome> shore, List<IrisBiome> cave) {
+    record RegionPools(IrisRegion region, Map<InferredType, List<Double>> cuts, List<IrisBiome> land, List<IrisBiome> sea, List<IrisBiome> shore, List<IrisBiome> cave) {
         List<IrisBiome> of(InferredType type) {
             return switch (type) {
                 case LAND -> land;
@@ -153,10 +182,27 @@ final class BiomePools {
         }
     }
 
-    record ChildPlan(String parent, List<String> choiceByIndex) {
+    record ChildPlan(String parent, List<String> choiceByIndex, List<Double> cuts) {
+        ChildPlan(String parent, List<String> choices) {
+            this(parent, choices, selectionCuts(choices.size()));
+        }
+
         static ChildPlan of(IrisBiome parent, IrisData data, SortedMap<String, IrisBiome> biomes) {
             if (parent.getChildren().isEmpty()) {
                 return new ChildPlan(parent.getLoadKey(), List.of(parent.getLoadKey()));
+            }
+            if (parent.hasWeightedChildren()) {
+                List<Weighted<IrisBiome>> weighted = parent.getWeightedChildren(() -> data);
+                if (weighted.isEmpty()) {
+                    return new ChildPlan(parent.getLoadKey(), List.of(parent.getLoadKey()));
+                }
+                List<String> keys = new ArrayList<>();
+                for (Weighted<IrisBiome> entry : weighted) {
+                    IrisBiome child = entry.value();
+                    biomes.putIfAbsent(child.getLoadKey(), child);
+                    keys.add(child.getLoadKey());
+                }
+                return new ChildPlan(parent.getLoadKey(), List.copyOf(keys), weightedCuts(weighted));
             }
             KList<IrisBiome> options = new KList<>();
             for (IrisBiome child : parent.getRealChildren(() -> data)) {

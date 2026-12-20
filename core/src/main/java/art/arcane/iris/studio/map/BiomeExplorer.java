@@ -92,7 +92,7 @@ final class BiomeExplorer {
             sections.add(new PickInspectorPanel.Section(region.key(), region.name(), region.color(), region.share(),
                     biomeCountText(region.biomeCount()), charts));
         }
-        inspector.showRegionSections("Each region splits its own biome noise by rarity", sections);
+        inspector.showRegionSections("Each region splits its biome noise by rarity or list weights", sections);
     }
 
     private static String biomeCountText(int count) {

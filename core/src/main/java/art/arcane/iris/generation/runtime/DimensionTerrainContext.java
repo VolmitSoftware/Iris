@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.stream.GenerationStreams;
+import art.arcane.iris.generation.stream.WeightedStream;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
@@ -220,14 +221,8 @@ public final class DimensionTerrainContext implements DataProvider {
         ProceduralStream<Double> regionStyleStream = dimension.getRegionStyle()
                 .create(rng.nextParallelRNG(883), dimensionRuntime).stream()
                 .zoom(dimension.getRegionZoom());
-        KList<IrisRegion> regionPool = new KList<>();
-        for (IrisRegion region : dimensionData.getRegionLoader().loadAll(dimension.getRegions())) {
-            if (!region.isCompatExcluded()) {
-                regionPool.add(region);
-            }
-        }
         ProceduralStream<IrisRegion> proceduralRegionStream = focusRegion == null
-                ? regionStyleStream.selectRarity(regionPool)
+                ? selectRegions(dimension, dimensionData, regionStyleStream)
                 : ProceduralStream.of(
                         (x, z) -> focusRegion,
                         Interpolated.of(value -> 0D, value -> focusRegion)
@@ -507,6 +502,37 @@ public final class DimensionTerrainContext implements DataProvider {
         return mappedBlock == null ? proceduralBlock : mappedBlock;
     }
 
+    static ProceduralStream<IrisRegion> selectRegions(
+            IrisDimension dimension,
+            IrisData data,
+            ProceduralStream<Double> regionStyleStream
+    ) {
+        if (dimension.hasWeightedRegions()) {
+            return new WeightedStream<>(regionStyleStream, dimension.getWeightedRegions(data));
+        }
+        KList<IrisRegion> regionPool = new KList<>();
+        for (IrisRegion region : data.getRegionLoader().loadAll(dimension.getRegionKeys())) {
+            if (!region.isCompatExcluded()) {
+                regionPool.add(region);
+            }
+        }
+        return regionStyleStream.selectRarity(regionPool);
+    }
+
+    static ProceduralStream<IrisBiome> selectBiomes(
+            ProceduralStream<Double> pickNoise,
+            IrisData data,
+            IrisRegion region,
+            InferredType type
+    ) {
+        if (region.hasWeightedBiomes(type)) {
+            var entries = region.getWeightedBiomes(data, type);
+            return new WeightedStream<>(pickNoise, type == InferredType.LAND ? IrisComplex.requireLandBiomes(region, entries) : entries);
+        }
+        KList<IrisBiome> biomes = loadInferredBiomes(data, region.getBiomeKeys(type), type);
+        return pickNoise.selectRarity(type == InferredType.LAND ? IrisComplex.requireLandBiomes(region, biomes) : biomes);
+    }
+
     private static Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> compileInferredBiomeStreams(
             IrisDimension dimension,
             PackRuntime runtime,
@@ -542,30 +568,26 @@ public final class DimensionTerrainContext implements DataProvider {
             return IrisComplex.NO_BIOMES;
         }
         return switch (type) {
-            case LAND -> dimension.getLandBiomeStyle()
+            case LAND -> selectBiomes(dimension.getLandBiomeStyle()
                     .create(rng.nextParallelRNG(InferredType.LAND.ordinal()), runtime).stream()
                     .zoom(dimension.getBiomeZoom())
                     .zoom(dimension.getLandZoom())
-                    .zoom(region.getLandBiomeZoom())
-                    .selectRarity(IrisComplex.requireLandBiomes(region,
-                            loadInferredBiomes(runtime.data(), region.getLandBiomes(), InferredType.LAND)));
-            case SEA -> dimension.getSeaBiomeStyle()
+                    .zoom(region.getLandBiomeZoom()), runtime.data(), region, InferredType.LAND);
+            case SEA -> selectBiomes(dimension.getSeaBiomeStyle()
                     .create(rng.nextParallelRNG(InferredType.SEA.ordinal()), runtime).stream()
                     .zoom(dimension.getBiomeZoom())
                     .zoom(dimension.getSeaZoom())
-                    .zoom(region.getSeaBiomeZoom())
-                    .selectRarity(loadInferredBiomes(runtime.data(), region.getSeaBiomes(), InferredType.SEA));
-            case SHORE -> dimension.getShoreBiomeStyle()
+                    .zoom(region.getSeaBiomeZoom()), runtime.data(), region, InferredType.SEA);
+            case SHORE -> selectBiomes(dimension.getShoreBiomeStyle()
                     .create(rng.nextParallelRNG(InferredType.SHORE.ordinal()), runtime).stream()
                     .zoom(dimension.getBiomeZoom())
-                    .zoom(region.getShoreBiomeZoom())
-                    .selectRarity(loadInferredBiomes(runtime.data(), region.getShoreBiomes(), InferredType.SHORE));
+                    .zoom(region.getShoreBiomeZoom()), runtime.data(), region, InferredType.SHORE);
             default -> throw new IllegalArgumentException("Unsupported stacked terrain biome type: " + type);
         };
     }
 
     private static KList<String> biomeKeys(IrisRegion region, InferredType type) {
-        return type == InferredType.SEA ? region.getSeaBiomes() : region.getShoreBiomes();
+        return region.getBiomeKeys(type);
     }
 
     private static KList<IrisBiome> loadInferredBiomes(
@@ -620,14 +642,7 @@ public final class DimensionTerrainContext implements DataProvider {
             synchronized (childSelectionPlans) {
                 selectionPlan = childSelectionPlans.get(biome);
                 if (selectionPlan == null) {
-                    KList<IrisBiome> options = new KList<>();
-                    for (IrisBiome child : biome.getRealChildren(dataProvider)) {
-                        if (child != null) {
-                            options.add(child);
-                        }
-                    }
-                    options.add(biome);
-                    selectionPlan = IrisComplex.ChildSelectionPlan.create(options);
+                    selectionPlan = IrisComplex.ChildSelectionPlan.of(biome, dataProvider);
                     childSelectionPlans.put(biome, selectionPlan);
                 }
             }

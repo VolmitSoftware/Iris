@@ -84,7 +84,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "ba16c5940653d06510139e18028937575484ecc86d8e36f485c505e06617429d";
+    private static final String EXPECTED_SCHEMA_DIGEST = "0ae57f4a3b6274aa1f8608d15c3ec162df72172d8cd8eafed222611d4e503425";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -158,6 +158,26 @@ public class SchemaBuilderIdentityTest {
         IrisDimension restored = gson.fromJson(gson.toJson(dimension), IrisDimension.class);
         assertEquals(feature, restored.getSubterrainFeatures().get(0));
         assertTrue(new IrisDimension().getSubterrainFeatures().isEmpty());
+    }
+
+    @Test
+    public void selectionSchemasOfferKeysAndBoundedWeights() {
+        for (Class<?> type : List.of(IrisDimension.class, IrisRegion.class, IrisBiome.class)) {
+            JSONObject schema = new SchemaBuilder(type, schemaData()).construct();
+            String field = type == IrisDimension.class ? "regions" : type == IrisRegion.class ? "landBiomes" : "children";
+            JSONArray alternatives = schema.getJSONObject("properties").getJSONObject(field)
+                    .getJSONObject("items").getJSONArray("anyOf");
+            assertEquals("string", alternatives.getJSONObject(0).getString("type"));
+            String reference = alternatives.getJSONObject(1).getString("$ref");
+            JSONObject entry = schema.getJSONObject("definitions").getJSONObject(reference.substring("#/definitions/".length()));
+            JSONObject properties = entry.getJSONObject("properties");
+            assertTrue(properties.has(type == IrisDimension.class ? "region" : "biome"));
+            assertEquals(1, properties.getJSONObject("weight").getInt("minimum"));
+            assertEquals(1000, properties.getJSONObject("weight").getInt("maximum"));
+        }
+        JSONObject placement = new SchemaBuilder(IrisObjectPlacement.class, schemaData()).construct().getJSONArray("anyOf").getJSONObject(0).getJSONObject("properties");
+        assertTrue(placement.has("chanceStyle"));
+        assertEquals(128, placement.getJSONObject("separation").getInt("maximum"));
     }
 
     @Test

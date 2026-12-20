@@ -43,6 +43,7 @@ import art.arcane.iris.pack.PackExportClosure;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.studio.RegionSamples;
 import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.modded.ModdedDimensionManager;
@@ -52,7 +53,6 @@ import art.arcane.iris.modded.ModdedWorkspaceGenerator;
 import art.arcane.iris.modded.service.ModdedStudioHotloadService;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -84,7 +84,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -1145,25 +1144,31 @@ public final class ModdedStudioCommands {
             try {
                 int diameter = radius * 2;
                 int totalTasks = diameter * diameter;
-                KMap<String, AtomicInteger> counts = new KMap<>();
-                engine.getDimension().getRegions().forEach((String key) -> counts.put(key, new AtomicInteger(0)));
+                RegionSamples samples = new RegionSamples(engine);
                 // finally-scoped: a throw mid-scan previously leaked the sampler's whole
                 // ForkJoinPool (close() is the only thing that shuts it down).
                 MultiBurst burst = new MultiBurst("Region Sampler");
                 try {
                     BurstExecutor executor = burst.burst(totalTasks);
-                    new Spiraler(diameter, diameter, (int x, int z) -> executor.queue(() -> {
-                        IrisRegion region = engine.getRegion((x << 4) + 8, (z << 4) + 8);
-                        counts.computeIfAbsent(region.getLoadKey(), (String key) -> new AtomicInteger(0)).incrementAndGet();
-                    })).setOffset(blockX >> 4, blockZ >> 4).drain();
+                    new Spiraler(diameter, diameter, (x, z) -> executor.queue(() -> samples.sample(x, z)))
+                            .setOffset(blockX >> 4, blockZ >> 4).drain();
                     executor.complete();
                 } finally {
                     burst.close();
                 }
-                server.execute(() -> counts.forEach((String key, AtomicInteger count) -> {
-                    IrisRegion region = engine.getData().getRegionLoader().load(key);
-                    String rarity = region == null ? "?" : String.valueOf(region.getRarity());
-                    IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_RARITY, MessageArgument.untrusted("key", key), MessageArgument.untrusted("rarity", rarity), MessageArgument.untrusted("value", Form.f((double) count.get() / totalTasks * 100, 2))));
+                var rows = samples.rows(totalTasks);
+                server.execute(() -> rows.forEach(row -> {
+                    if (samples.weighted()) {
+                        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.STUDIO_WEIGHTED_REGION,
+                                MessageArgument.untrusted("key", row.key()), MessageArgument.untrusted("weight", row.weight()),
+                                MessageArgument.untrusted("band", Form.f(row.bandPercent(), 2)),
+                                MessageArgument.untrusted("observed", Form.f(row.observedPercent(), 2))));
+                    } else {
+                        IrisRegion region = engine.getData().getRegionLoader().load(row.key());
+                        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_RARITY,
+                                MessageArgument.untrusted("key", row.key()), MessageArgument.untrusted("rarity", region == null ? "?" : region.getRarity()),
+                                MessageArgument.untrusted("value", Form.f(row.observedPercent(), 2))));
+                    }
                 }));
             } catch (Throwable e) {
                 ModdedIrisLog.error("Iris region sampling failed", e);

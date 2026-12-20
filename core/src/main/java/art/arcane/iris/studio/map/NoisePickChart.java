@@ -227,11 +227,13 @@ final class NoisePickChart extends JComponent {
         int columnGap = StudioTheme.scale(10);
         int actualRight = x + width;
         int weightRight = actualRight - textMetrics().stringWidth(WIDEST_SHARE) - columnGap;
-        int nameRight = weightRight - textMetrics().stringWidth(WIDEST_SHARE) - columnGap;
+        int unitsRight = weightRight - textMetrics().stringWidth("100.0%") - columnGap;
+        int nameRight = unitsRight - textMetrics().stringWidth("0.0000") - columnGap;
         int titleBaseline = top + sectionMetrics().getAscent();
         drawSectionTitle(canvas, optionNoun, x, titleBaseline);
         canvas.setFont(StudioTheme.sectionFont());
-        drawRightAligned(canvas, "WEIGHT", weightRight, titleBaseline);
+        drawRightAligned(canvas, "WEIGHT", unitsRight, titleBaseline);
+        drawRightAligned(canvas, "BAND", weightRight, titleBaseline);
         drawRightAligned(canvas, "IN VIEW", actualRight, titleBaseline);
 
         int rowHeight = rowHeight();
@@ -239,6 +241,9 @@ final class NoisePickChart extends JComponent {
         for (NoisePickSpread.Row row : shownRows()) {
             int baseline = drawOptionName(canvas, row, x, rowTop, nameRight);
             canvas.setColor(StudioTheme.SECONDARY_TEXT);
+            double weight = row.option().weight();
+            String units = weight == Math.rint(weight) ? Long.toString((long) weight) : String.format(Locale.ROOT, "%.4f", weight);
+            drawRightAligned(canvas, units, unitsRight, baseline);
             drawRightAligned(canvas, percent(row.weightShare()), weightRight, baseline);
             boolean farFromWeight = row.isFarBelowWeight() || row.isFarAboveWeight();
             canvas.setColor(farFromWeight ? StudioTheme.WARNING : StudioTheme.TEXT);

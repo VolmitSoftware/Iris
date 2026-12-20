@@ -144,9 +144,7 @@ final class RegionExplorer {
     }
 
     private static RegionPicks measureRegionPicks(Engine engine, IrisComplex complex, MapCensus.ViewArea area) {
-        List<NoisePickSpread.Option> options = complex.noisePickedRegions().stream()
-                .map(region -> PickMeasuring.regionOption(engine, region))
-                .toList();
+        List<NoisePickSpread.Option> options = PickMeasuring.regionOptions(engine);
         NoisePickSpread spread = NoisePickSpread.of("Region noise in view", options);
         PickMeasuring.forEachSample(area, (x, z) -> spread.add(complex.getRegionStyleStream().get(x, z)));
         return new RegionPicks(spread);

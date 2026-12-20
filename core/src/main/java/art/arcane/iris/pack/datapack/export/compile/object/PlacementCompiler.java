@@ -88,6 +88,11 @@ public final class PlacementCompiler {
         if (total == 0) {
             return new CompiledPlacement(step, placed, structures, resources);
         }
+        if (input.anchor() == PlacementInput.Anchor.SURFACE && (placement.isSeparated() || placement.getChanceStyle() != null)) {
+            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.ERROR, ExportLimit.OBJECT_PLACEMENT, input.name(),
+                    "Vanilla surface features cannot reproduce Iris chanceStyle or separation."));
+            return new CompiledPlacement(step, placed, structures, resources);
+        }
         boolean filterGround = input.anchor() == PlacementInput.Anchor.SURFACE && placement.groundFilterApplies();
         List<String> whitelist = filterGround
                 ? exportGround(input, placement.getGroundWhitelist(), "groundWhitelist", diagnostics) : List.of();

@@ -190,17 +190,15 @@ public final class BiomeDecisionCompiler {
         }
 
         private IndexedField region(IrisDimension dimension) {
-            List<IrisRegion> regions = new ArrayList<>(pools.regions().size());
             List<Integer> leaves = new ArrayList<>(pools.regions().size());
-            for (BiomePools.RegionPools regionPools : pools.regions()) {
-                leaves.add(regions.size());
-                regions.add(regionPools.region());
+            for (int index = 0; index < pools.regions().size(); index++) {
+                leaves.add(index);
             }
-            if (regions.size() == 1) {
+            if (leaves.size() == 1) {
                 return IndexedField.constant(0);
             }
             return selectors.zoomed(dimension.getRegionStyle(), dimension.getRegionZoom(), REGION_SALT)
-                    .partition(BiomePools.rarityCuts(regions), leaves)
+                    .partition(pools.regionCuts, leaves, dimension.hasWeightedRegions())
                     .shared("biome/region");
         }
 
@@ -259,7 +257,7 @@ public final class BiomeDecisionCompiler {
                 case SHORE -> dimension.getShoreBiomeStyle();
                 case CAVE -> dimension.getCaveBiomeStyle();
             };
-            return selectors.zoomed(style, zoom, PICK_SALT + type.ordinal()).partition(BiomePools.rarityCuts(pool), leaves);
+            return selectors.zoomed(style, zoom, PICK_SALT + type.ordinal()).partition(regionPools.cuts().get(type), leaves, region.hasWeightedBiomes(type));
         }
 
         private Field shoreHeight(IrisRegion region, int position) {
@@ -323,7 +321,7 @@ public final class BiomeDecisionCompiler {
                 leaves.add(surfaceIndex.get(choice));
             }
             return selectors.scaled(biome.getChildStyle(), biome.getChildShrinkFactor(), CHILD_SALT)
-                    .partition(BiomePools.selectionCuts(plan.choiceByIndex().size()), leaves);
+                    .partition(plan.cuts(), leaves);
         }
     }
 

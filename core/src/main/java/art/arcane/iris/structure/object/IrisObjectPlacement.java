@@ -88,6 +88,8 @@ import java.util.function.Function;
 @Description("Represents an iris object placer. It places objects.")
 @Data
 public class IrisObjectPlacement {
+    public static final int MAX_SEPARATION = 128;
+
     private static final String LOOT_TABLE_KEY_KIND = "missing-loot-table";
     @RegistryListResource(IrisObject.class)
     @Required
@@ -113,8 +115,14 @@ public class IrisObjectPlacement {
     @MaxNumber(1)
     @Description("The chance for this to place in a chunk. If you need multiple per chunk, set this to 1 and use density.")
     private double chance = 1;
+    @Description("If set, chance is multiplied by this noise (0 to 1) at the chunk, so objects gather in some areas and thin out in others.")
+    private IrisGeneratorStyle chanceStyle = null;
+    @MinNumber(0)
+    @MaxNumber(MAX_SEPARATION)
+    @Description("Minimum distance in blocks between surface origins with the same ordered place list. The larger distance wins across borders. Positive values replace density and densityStyle with one candidate per chunk. Zero disables spacing.")
+    private int separation = 0;
     @MinNumber(1)
-    @Description("If the chance check passes, place this many in a single chunk")
+    @Description("If the chance check passes, place this many in a single chunk. Ignored when separation is set.")
     private int density = 1;
     @Description("If the chance check passes, and you specify this, it picks a number in the range based on noise, and 'density' is ignored.")
     private IrisStyledRange densityStyle = null;
@@ -430,6 +438,8 @@ public class IrisObjectPlacement {
         p.setDensity(density);
         p.setDensityStyle(densityStyle);
         p.setChance(chance);
+        p.setChanceStyle(chanceStyle);
+        p.setSeparation(separation);
         p.setSnow(snow);
         p.setClamp(clamp);
         p.setRotation(rotation);
@@ -494,6 +504,10 @@ public class IrisObjectPlacement {
         }
 
         return false;
+    }
+
+    public boolean isSeparated() {
+        return separation > 0;
     }
 
     public int getDensity() {

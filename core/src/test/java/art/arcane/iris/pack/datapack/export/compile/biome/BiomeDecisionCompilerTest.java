@@ -1,6 +1,9 @@
 package art.arcane.iris.pack.datapack.export.compile.biome;
 
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.generation.terrain.InferredType;
+import art.arcane.iris.testsupport.CompatTestPlatform;
+import art.arcane.iris.testsupport.PackCompatFixtures;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.ExportTestStyles;
@@ -52,6 +55,46 @@ public class BiomeDecisionCompilerTest {
 
     @Rule
     public ExportTestPacks.BoundPlatform platform = new ExportTestPacks.BoundPlatform();
+
+    @Test
+    public void weightedExportUsesSurvivingEntriesInOrderAndOnlyExplicitParents() throws Exception {
+        File pack = SelectionTestPacks.threeRegions(temporaryFolder.newFolder("pack"));
+        CompatTestPlatform.write(pack, "dimensions/" + ExportTestPacks.DIMENSION + ".json", """
+                {"regions":[{"region":"cold","weight":3},"warm",{"region":"temperate","weight":900}]}
+                """);
+        CompatTestPlatform.write(pack, "regions/cold.json", """
+                {"landBiomes":["tundra",{"biome":"taiga","weight":4},{"biome":"mesa","weight":5}],
+                 "seaBiomes":[{"biome":"ocean","weight":3},"frozen_ocean"],
+                 "shoreBiomes":["snowy_beach",{"biome":"beach","weight":1}],
+                 "caveBiomes":[{"biome":"ice_cave","weight":9},"lush_cave"]}
+                """);
+        CompatTestPlatform.write(pack, "biomes/tundra.json", """
+                {"children":[{"biome":"forest","weight":2},"plains",{"biome":"mesa","weight":3}]}
+                """);
+        CompatTestPlatform.write(pack, "biomes/taiga.json", """
+                {"children":[{"biome":"taiga","weight":7},"plains"]}
+                """);
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = context(data);
+            PackCompatFixtures.excludeBlock(data.getRegionLoader().load("temperate"));
+            PackCompatFixtures.excludeBlock(data.getBiomeLoader().load("mesa"));
+            BiomePools pools = BiomePools.load(context.dimension(), data);
+            assertEquals(List.of(0.75), pools.regionCuts);
+            var cold = pools.regions().getFirst();
+            assertEquals(List.of(0.2), cold.cuts().get(InferredType.LAND));
+            assertEquals(List.of(0.75), cold.cuts().get(InferredType.SEA));
+            assertEquals(List.of(0.5), cold.cuts().get(InferredType.SHORE));
+            assertEquals(List.of(0.9), cold.cuts().get(InferredType.CAVE));
+            assertEquals(List.of("forest", "plains"), pools.plan("tundra").choiceByIndex());
+            assertEquals(List.of(2D / 3), pools.plan("tundra").cuts());
+            assertEquals(List.of("taiga", "plains"), pools.plan("taiga").choiceByIndex());
+            assertEquals(List.of(0.875), pools.plan("taiga").cuts());
+            new BiomeDecisionCompiler(context.styles()).compile(context);
+        } finally {
+            data.close();
+        }
+    }
 
     @Test
     public void childrenAppliedUpToFourHops() throws Exception {

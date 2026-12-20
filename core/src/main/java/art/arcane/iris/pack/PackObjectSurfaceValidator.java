@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack;
 
+import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 
@@ -180,6 +181,7 @@ final class PackObjectSurfaceValidator {
             return blockingErrors;
         }
 
+        PackSelectionValidator selections = new PackSelectionValidator();
         for (String folderName : PackValidator.STRUCTURE_HOST_FOLDERS) {
             File resourceFolder = new File(packFolder, folderName);
             if (!resourceFolder.isDirectory()) {
@@ -193,7 +195,9 @@ final class PackObjectSurfaceValidator {
                 if (resource == null) {
                     continue;
                 }
-                String path = resourceType + " '" + PackValidationIo.deriveKey(resourceFolder, resourceFile) + "'";
+                String key = PackValidationIo.deriveKey(resourceFolder, resourceFile);
+                String path = resourceType + " '" + key + "'";
+                selections.inspect(folderName, key, resource, blockingErrors);
                 if ("dimensions".equals(folderName)) {
                     PackJsonFieldChecks.validateOptionalIntegerRange(
                             path, resource, "objectSurfaceSupportBuffer", 0, 16, blockingErrors);
@@ -203,6 +207,7 @@ final class PackObjectSurfaceValidator {
                 validateObjectPlacementSurfaceSupport(path, resource.optJSONArray("objects"), blockingErrors);
             }
         }
+        selections.checkCycles(blockingErrors);
         return blockingErrors;
     }
 
@@ -217,6 +222,8 @@ final class PackObjectSurfaceValidator {
                 continue;
             }
             String placementPath = path + ".objects[" + i + "]";
+            PackJsonFieldChecks.validateOptionalIntegerRange(
+                    placementPath, placement, "separation", 0, IrisObjectPlacement.MAX_SEPARATION, blockingErrors);
             if (placement.has("surfaceOpeningClearance")) {
                 blockingErrors.add(placementPath + " declares removed field 'surfaceOpeningClearance'. "
                         + "Use surfaceSupportBuffer instead.");

@@ -28,6 +28,7 @@ import art.arcane.iris.modded.ModdedSavedTerrainCapture;
 
 import java.util.concurrent.CompletableFuture;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
+import art.arcane.iris.generation.runtime.StudioRestartRequirement;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.modded.api.ModdedCustomContentRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
@@ -46,13 +47,12 @@ import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.iris.modded.command.ModdedPregenJob;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.io.ReactiveFolder;
-import art.arcane.volmlib.util.scheduling.ChronoLatch;
+import art.arcane.iris.generation.runtime.StudioPackWatcher;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldBoundary;
 
-import java.io.File;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -66,8 +66,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ModdedStudioHotloadService implements ModdedTickableService, EnginePlatformHooks {
     private static final String STUDIO_DIMENSION_PREFIX = "irisworldgen:studio_";
-    private static final long POLL_MILLIS = 250L;
-    private static final long CHECK_LATCH_MILLIS = 1_000L;
+    private static final long POLL_MILLIS = StudioPackWatcher.POLL_MILLIS;
     private static final long RECENT_GENERATION_HOLDOFF_MILLIS = 2_000L;
     private static final long SHUTDOWN_TIMEOUT_SECONDS = 30L;
     private static final long INTERRUPT_DRAIN_TIMEOUT_SECONDS = 5L;
@@ -272,9 +271,6 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
             if (throttled(generator, engine, now)) {
                 continue;
             }
-            if (!watch.latch.flip()) {
-                continue;
-            }
             if (!watch.busy.compareAndSet(false, true)) {
                 continue;
             }
@@ -364,12 +360,7 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
             if (watch.engine != engine) {
                 watch.close();
                 watch.engine = engine;
-                watch.folder = new ReactiveFolder(
-                        engine.getData().getDataFolder(),
-                        (KList<File> created, KList<File> changed, KList<File> deleted) -> hotload(dimensionId, engine),
-                        new KList<>(".iob", ".json"),
-                        new KList<>(".iris"),
-                        new KList<>());
+                watch.folder = new StudioPackWatcher(engine.getPackSource().toFile(), () -> hotload(dimensionId, engine));
                 return;
             }
             ReactiveFolder folder = watch.folder;
@@ -388,11 +379,16 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
                 throw new IllegalStateException("The Studio world is closing or closed.");
             }
             engine.hotloadSilently();
-            ModdedIrisLog.info("Iris studio hotload {} pack={} {}ms", dimensionId, engine.getDimension().getLoadKey(), System.currentTimeMillis() - start);
+            ModdedIrisLog.info("Iris studio hotload {} pack={} {}ms{}", dimensionId, engine.getDimension().getLoadKey(),
+                    System.currentTimeMillis() - start, restartSuffix(engine.getStudioRestartRequirement()));
         } catch (Throwable e) {
             ModdedIrisLog.error("Iris studio hotload failed for {}", dimensionId, e);
             throw new IllegalStateException("Iris studio hotload failed for " + dimensionId, e);
         }
+    }
+
+    private static String restartSuffix(StudioRestartRequirement requirement) {
+        return requirement.isPending() ? " restart needed: " + requirement.biomeSummary() : "";
     }
 
     static boolean hasDatapackImports(Iterable<IrisDimension> dimensions) {
@@ -449,14 +445,13 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
     private void writeWorkspace(Engine engine, String operation) {
         try {
             IrisData data = engine.getData();
-            ModdedWorkspaceGenerator.writeWorkspace(data, data.getDataFolder());
+            ModdedWorkspaceGenerator.writeWorkspace(data, engine.getPackSource().toFile());
         } catch (Throwable e) {
             ModdedIrisLog.error("Iris {} failed for {}", operation, engine.getDimension().getLoadKey(), e);
         }
     }
 
     private static final class Watch {
-        private final ChronoLatch latch = new ChronoLatch(CHECK_LATCH_MILLIS, false);
         private final AtomicBoolean busy = new AtomicBoolean(false);
         private volatile Engine engine;
         private volatile ReactiveFolder folder;

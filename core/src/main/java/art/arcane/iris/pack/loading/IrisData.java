@@ -18,6 +18,8 @@
 
 package art.arcane.iris.pack.loading;
 
+import art.arcane.iris.world.history.GenerationPackRepository;
+import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.validation.PackCompatReport;
@@ -168,6 +170,14 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
+    private transient volatile Path ownedStudioCopy;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    private transient volatile boolean generationPackFingerprintVerifiedByCaller;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
     private transient volatile GenerationRegistryContract generationRegistryContract;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
@@ -207,6 +217,29 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
 
     public static IrisData openRuntime(File dataFolder) {
         return new IrisData(dataFolder);
+    }
+
+    /** Transient Studio also needs immutable files for lazy reads after a rejected edit. */
+    public static IrisData openStudioCopy(Path authoring, String fingerprint) throws IOException {
+        Path source = authoring.toRealPath();
+        Path staging = java.nio.file.Files.createTempDirectory("iris-studio-");
+        try {
+            Path copy = staging.resolve(source.getFileName());
+            GenerationPackRepository.copyPackTree(source, copy);
+            String actual = GenerationPackFingerprint.compute(copy, GenerationPackFingerprint.CURRENT_VERSION);
+            if (!actual.equals(fingerprint)) throw new IOException("Studio pack changed while capturing the snapshot.");
+            IrisData data = openRuntime(copy.toFile());
+            data.useVerifiedGenerationPackFingerprint(actual);
+            data.ownedStudioCopy = staging;
+            return data;
+        } catch (Throwable failure) {
+            AtomicDirectoryPublisher.deleteTree(staging);
+            throw failure;
+        }
+    }
+
+    public GenerationRegistryContract studioRegistryContract() {
+        return Objects.requireNonNull(generationRegistryContract, "Studio registry has not been captured");
     }
 
     public static IrisData openDatapackCompiler(File dataFolder) {
@@ -265,6 +298,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         dump();
         clearLists();
         generationPackFingerprint = null;
+        generationPackFingerprintVerifiedByCaller = false;
         contentGate = null;
         dimensionCustomBiomeResourceKeys.clear();
     }
@@ -362,6 +396,23 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             generationPackFingerprint = fingerprint;
             return fingerprint;
         }
+    }
+
+    /**
+     * Supplies the current-version fingerprint the caller already computed or verified for this data folder, so
+     * {@link #generationPackFingerprint()} does not hash the pack again.
+     */
+    public synchronized void useVerifiedGenerationPackFingerprint(String fingerprint) {
+        String required = Objects.requireNonNull(fingerprint, "fingerprint");
+        if (generationPackFingerprint != null && !generationPackFingerprint.equals(required)) {
+            throw new IllegalStateException("Iris data already has a different generation pack fingerprint.");
+        }
+        generationPackFingerprint = required;
+        generationPackFingerprintVerifiedByCaller = true;
+    }
+
+    public boolean hasCallerVerifiedGenerationPackFingerprint() {
+        return generationPackFingerprintVerifiedByCaller;
     }
 
     public boolean hasGenerationRegistryContract() {
@@ -687,6 +738,15 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         }
         ENGINE_HOLDERS.remove(this);
         dataLoaders.remove(dataFolder, this);
+        Path copy = ownedStudioCopy;
+        if (copy != null) {
+            try {
+                AtomicDirectoryPublisher.deleteTree(copy);
+                ownedStudioCopy = null;
+            } catch (IOException failure) {
+                IrisLogging.reportError("Unable to remove the temporary Studio pack " + copy, failure);
+            }
+        }
     }
 
     /**
@@ -750,6 +810,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         IrisObjectScale.invalidate(this);
         contentGate = null;
         generationPackFingerprint = null;
+        generationPackFingerprintVerifiedByCaller = false;
         synchronized (dimensionCustomBiomeResourceKeys) {
             dimensionCustomBiomeResourceKeys.clear();
         }

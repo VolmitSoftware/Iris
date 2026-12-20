@@ -55,6 +55,7 @@
 #   {befb}  החלק המעוצב בתווית זמני המנוע שלפני הסוגריים המרובעים.
 #   {before}  הערך לפני השינוי, או בלוקי העץ הבלתי נגישים לפני תיקון.
 #   {biome}  שם הביומה או המזהה שלה.
+#   {biomes}  ביומים שהשינויים בהם יחולו רק לאחר הפעלה מחדש של השרת.
 #   {block}  סוג הבלוק הנבדק או תיאורו.
 #   {blockX}  קואורדינטת X של הבלוק או יעד השיגור.
 #   {blockY}  קואורדינטת Y של הבלוק או יעד השיגור.
@@ -1614,6 +1615,8 @@ failed_fragment = "  נכשל {failed}"
 
 [iris.runtime.studio]
 opening = "§6Studio §bנפתח"
+restart_needed = "נדרשת הפעלה מחדש: {value}"
+hotloaded_restart_needed = "§eStudio נטען מחדש · נדרשת הפעלה מחדש: {value}"
 opening_progress = "§6Studio §bנפתח§7 {percent}%"
 failed_progress = "§6Studio §cנכשל§7 {percent}%"
 ready_progress = "§6Studio §aמוכן§7 100%"

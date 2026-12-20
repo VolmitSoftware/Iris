@@ -18,6 +18,7 @@
 
 package art.arcane.iris.studio;
 
+import art.arcane.iris.world.history.StudioBiomeRestarts;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.pack.PackFingerprints;
 
@@ -157,6 +158,7 @@ public class StudioSVC implements IrisService {
             downloadAdmissionOpen = true;
         }
         MultiBurst.ioBurst.completeValueAsync(() -> {
+            StudioBiomeRestarts.verifyAtStartup();
             String configuredPack = IrisSettings.get().getGenerator().getDefaultWorldType();
             if (!PackDownloader.isPackPresent(getWorkspaceFolder(), configuredPack)) {
                 IrisLogging.warn("Default pack '" + configuredPack

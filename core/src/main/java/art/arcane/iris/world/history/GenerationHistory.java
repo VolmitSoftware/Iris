@@ -372,6 +372,14 @@ public final class GenerationHistory {
         );
     }
 
+    public synchronized GenerationActivation stageStudioSnapshot(
+            Path snapshot, String fingerprint, GenerationEpoch.DimensionContract dimension,
+            GenerationRegistryContract registry, int transitionWidthBlocks
+    ) throws IOException {
+        return stageUpdate(snapshot, fingerprint, GenerationPackFingerprint.CURRENT_VERSION, dimension,
+                registry, transitionWidthBlocks, kernels.current(), StalePendingUpdate.REPLACE_FROM_SNAPSHOT);
+    }
+
     synchronized GenerationActivation stageUpdate(
             Path packSource,
             String packFingerprint,
@@ -459,12 +467,11 @@ public final class GenerationHistory {
                 candidate.packFingerprint(),
                 candidate.packFingerprintVersion()
         );
-        packs.publish(
-                candidate.epochId(),
-                candidate.packFingerprint(),
-                candidate.packFingerprintVersion(),
-                packSource
-        );
+        if (stalePending == StalePendingUpdate.REPLACE_FROM_SNAPSHOT) {
+            packs.publishStudioSnapshot(candidate.epochId(), candidate.packFingerprint(), packSource);
+        } else {
+            packs.publish(candidate.epochId(), candidate.packFingerprint(), candidate.packFingerprintVersion(), packSource);
+        }
         forceEpochPublication(paths, candidate.epochId());
         return store.preparePendingActivation(candidate, transitionWidthBlocks);
     }
@@ -489,7 +496,8 @@ public final class GenerationHistory {
 
     private enum StalePendingUpdate {
         REJECT,
-        REPLACE
+        REPLACE,
+        REPLACE_FROM_SNAPSHOT
     }
 
     GenerationActivation promotePending(

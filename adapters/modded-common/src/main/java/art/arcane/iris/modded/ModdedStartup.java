@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.world.history.StudioBiomeRestarts;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.pack.BrokenPackException;
@@ -120,6 +121,7 @@ public final class ModdedStartup {
             return;
         }
         ModdedForcedDatapack.verifyInjected();
+        StudioBiomeRestarts.verifyAtStartup();
         ModdedMixinAudit.runOnce();
 
         ModdedScheduler scheduler = ModdedEngineBootstrap.schedulerOrNull();

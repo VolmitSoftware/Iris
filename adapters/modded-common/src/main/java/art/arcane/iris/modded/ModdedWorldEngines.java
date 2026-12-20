@@ -18,6 +18,8 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.world.history.GenerationRegistryContractFactory;
+import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeDimensionRuntime;
@@ -382,6 +384,17 @@ public final class ModdedWorldEngines {
         }
     }
 
+    private static IrisData studioCopy(File folder) {
+        try {
+            var source = folder.toPath().toRealPath();
+            var fingerprint = GenerationPackFingerprint.compute(source,
+                    GenerationPackFingerprint.CURRENT_VERSION);
+            return IrisData.openStudioCopy(source, fingerprint);
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("Cannot capture Studio pack " + folder, failure);
+        }
+    }
+
     private static IrisEngine createTransientStudioEngine(
             NativeWorld level,
             String pack,
@@ -390,7 +403,7 @@ public final class ModdedWorldEngines {
     ) {
         File packDir = resolvePack(pack, dimensionKey);
         PackValidationRegistry.requireLoadable(packDir.toPath());
-        IrisData data = IrisData.openRuntime(packDir);
+        IrisData data = studioCopy(packDir);
         boolean runtimeOwnsData = false;
         boolean ready = false;
         IrisEngine engine = null;
@@ -402,11 +415,19 @@ public final class ModdedWorldEngines {
             }
             File worldFolder = NativeModdedServer.forWorld(level).dimensionFolder(level.name()).toFile();
             IrisWorld world = buildWorld(level, seed, dimension, worldFolder);
+            try {
+                var registry = GenerationRegistryContractFactory.create(
+                        data, dimension, data.generationPackFingerprint());
+                data.bindGenerationRegistryContract(registry);
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot capture Studio registry " + packDir, failure);
+            }
             engine = new IrisEngine(
                     new EngineTarget(world, dimension, data),
                     IrisEngine.InitializationMode.STUDIO
             );
             runtimeOwnsData = true;
+            engine.configureStudioGenerationSource(packDir.toPath());
             requireReady(engine, level, ModdedGenerationMode.TRANSIENT_STUDIO);
             ready = true;
             ModdedIrisLog.info("Iris transient Studio engine up for {}: pack={} dim={} seed={} height={}..{}",

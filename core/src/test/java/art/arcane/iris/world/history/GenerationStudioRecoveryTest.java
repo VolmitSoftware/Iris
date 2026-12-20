@@ -161,6 +161,52 @@ public class GenerationStudioRecoveryTest extends GenerationHistorySupport {
         assertEquals(1, history.manifest().activations().size());
     }
 
+    @Test
+    public void studioConsumesTheCheckedDirectoryAndPreservesOlderFiles() throws Exception {
+        Path world = temporaryFolder.newFolder("studio-move").toPath();
+        Path pack = createPack("studio-rename", "plains");
+        GenerationHistory history = createHistory(world, pack);
+        Path previous = history.activePackRoot().resolve("dimensions/main.json");
+        Path authoring = pack.resolve("dimensions/main.json");
+        var time = Files.getLastModifiedTime(authoring);
+        Files.writeString(authoring, "desert");
+        Files.setLastModifiedTime(authoring, time);
+        Path snapshot = Files.createTempDirectory(history.paths().generationRoot(), ".studio-").resolve("pack");
+        GenerationPackRepository.copyPackTree(pack, snapshot);
+        String checked = fingerprint(snapshot);
+        Object identity = Files.readAttributes(snapshot, java.nio.file.attribute.BasicFileAttributes.class).fileKey();
+        history.stageStudioSnapshot(snapshot, checked, contract(), GenerationRegistryContract.empty(), 32);
+        assertFalse(Files.exists(snapshot));
+        assertEquals("plains", Files.readString(previous));
+        assertEquals(1, GenerationHistory.open(world).activeActivation().activationId());
+        promoteLive(history);
+        Path published = GenerationHistory.open(world).activePackRoot();
+        assertEquals(identity, Files.readAttributes(published, java.nio.file.attribute.BasicFileAttributes.class).fileKey());
+        Files.writeString(authoring, "forest");
+        assertEquals("desert", Files.readString(published.resolve("dimensions/main.json")));
+        assertEquals("plains", Files.readString(previous));
+    }
+
+    @Test
+    public void studioRejectsAnAlteredSnapshotAndNeverMovesAnAuthoringFolder() throws Exception {
+        Path world = temporaryFolder.newFolder("reject-snapshot").toPath();
+        Path pack = createPack("authoring-pack", "plains");
+        GenerationHistory history = createHistory(world, pack);
+        Path staged = Files.createTempDirectory(history.paths().generationRoot(), ".studio-").resolve("pack");
+        GenerationPackRepository.copyPackTree(pack, staged);
+        Files.writeString(staged.resolve("dimensions/main.json"), "desert");
+        String checked = fingerprint(staged);
+        Files.writeString(staged.resolve("dimensions/main.json"), "forest");
+        assertThrows(IOException.class, () -> history.stageStudioSnapshot(staged, checked, contract(),
+                GenerationRegistryContract.empty(), 32));
+        Files.writeString(pack.resolve("dimensions/main.json"), "desert");
+        assertThrows(IOException.class, () -> history.stageStudioSnapshot(pack, checked, contract(),
+                GenerationRegistryContract.empty(), 32));
+        assertTrue(Files.isDirectory(pack));
+        assertTrue(history.pendingActivation().isEmpty());
+        assertEquals(1, GenerationHistory.open(world).activeActivation().activationId());
+    }
+
     private static void promoteLive(GenerationHistory history) throws IOException {
         try (GenerationHistory.LiveCutover cutover = history.beginLiveCutover()) {
             cutover.promote(boundary -> (blockX, blockZ) -> signature(blockX, blockZ));

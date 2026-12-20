@@ -714,7 +714,20 @@ public final class ModdedStudioCommands {
             throw new IllegalStateException("The Studio engine or hotload service is unavailable.");
         }
         return service.requestHotload(dimensionId, engine)
-                .thenAcceptAsync(completed -> sendHotloadResult(source, completed), feedback);
+                .thenAcceptAsync(completed -> {
+                    sendHotloadResult(source, completed);
+                    if (completed) reportPendingBiomes(source, engine);
+                }, feedback);
+    }
+
+    private static void reportPendingBiomes(NativeCommandSource source, Engine engine) {
+        if (engine == null) return;
+        var requirement = engine.getStudioRestartRequirement();
+        if (requirement.isPending()) {
+            IrisModdedCommands.ok(source, IrisLanguage.plain(
+                    RuntimeUiMessages.STUDIO_RESTART_NEEDED,
+                    MessageArgument.untrusted("value", String.join(", ", requirement.biomes()))));
+        }
     }
 
     private static void sendHotloadResult(NativeCommandSource source, boolean completed) {
@@ -745,6 +758,8 @@ public final class ModdedStudioCommands {
             UUID owner = ownerOf(handle.dimensionId());
             String ownerName = owner == null ? "unclaimed" : ownerName(server, owner);
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PACK_SEED_OWNER, MessageArgument.untrusted("value", handle.dimensionId()), MessageArgument.untrusted("value2", handle.pack()), MessageArgument.untrusted("value3", handle.seed()), MessageArgument.untrusted("ownerName", ownerName)));
+            NativeWorld level = ModdedDimensionManager.level(server, handle.dimensionId());
+            if (level != null) reportPendingBiomes(source, IrisModdedCommands.engineFor(level));
         }
         return 1;
     }

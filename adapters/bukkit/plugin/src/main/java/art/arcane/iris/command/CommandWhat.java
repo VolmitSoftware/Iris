@@ -18,6 +18,8 @@
 
 package art.arcane.iris.command;
 
+import art.arcane.iris.world.history.GenerationHistory;
+import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.command.specialhandlers.MarkerHandler;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 
@@ -94,6 +96,21 @@ public class CommandWhat implements DirectorExecutor {
             Engine engine = IrisToolbelt.access(location.getWorld()).getEngine();
             IrisBiome b = engine.getBiome(location.getBlockX(), location.getBlockY() - location.getWorld().getMinHeight(), location.getBlockZ());
             Biome derivative = b.getDerivative();
+            if (engine instanceof IrisEngine runtime && runtime.isStudio()) {
+                runtime.getGenerationHistoryRuntimeRouter().ifPresent(router -> {
+                    var source = router.history().packSource(location.getBlockX() >> 4, location.getBlockZ() >> 4,
+                            GenerationHistory.PackUse.SAVED);
+                    var bindings = source.epoch().registryContract().studioBiomeBindings();
+                    if (bindings.isEmpty() || !b.isCustom()) return;
+                    for (var custom : b.getCustomDerivitives()) {
+                        String logical = (source.epoch().dimensionContract().dimensionKey() + ":" + custom.getId())
+                                .toLowerCase(java.util.Locale.ROOT);
+                        String used = bindings.get(logical);
+                        if (used != null) commandSender.sendMessage(logical + " → " + used
+                                + " · /iris studio regen radius=0");
+                    }
+                });
+            }
             NamespacedKey derivativeKey = resolveBiomeKey(derivative);
             commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_WHAT_IBIOME, MessageArgument.untrusted("value", b.getLoadKey()), MessageArgument.untrusted("value2", derivativeKey == null ? IrisLanguage.plain(RuntimeUiMessages.STATUS_UNREGISTERED) : derivativeKey.getKey())));
 

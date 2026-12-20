@@ -66,6 +66,25 @@ public class GenerationRegistryContractTest {
     }
 
     @Test
+    public void studioBiomeBindingsArePersistedAndFingerprintProtectedOnlyWhenPresent() {
+        GenerationRegistryContract base = GenerationRegistryContract.fromDefinitions(
+                Map.of(key("minecraft:worldgen/biome", "minecraft:plains"), DEFINITION_A));
+        GenerationRegistryContract unchanged = base.withStudioBiomeBindings(Map.of());
+        assertEquals(base.fingerprint(), unchanged.fingerprint());
+        assertEquals(false, unchanged.toJson().has("studioBiomeBindings"));
+
+        GenerationRegistryContract standIn = base.withStudioBiomeBindings(Map.of("overworld:ash", "minecraft:plains"));
+        assertEquals(Map.of("overworld:ash", "minecraft:plains"), standIn.studioBiomeBindings());
+        assertNotEquals(base.fingerprint(), standIn.fingerprint());
+        assertEquals(standIn, GenerationRegistryContract.fromJson(standIn.toJson()));
+        JsonObject tampered = standIn.toJson();
+        tampered.getAsJsonObject("studioBiomeBindings").addProperty("overworld:ash", "minecraft:desert");
+        assertThrows(IllegalArgumentException.class, () -> GenerationRegistryContract.fromJson(tampered));
+        assertThrows(IllegalArgumentException.class,
+                () -> base.withStudioBiomeBindings(Map.of("overworld:ash", "minecraft:desert")));
+    }
+
+    @Test
     public void derivesStableFingerprintIndependentOfMapIterationOrder() {
         GenerationRegistryContract.PhysicalResourceKey plains = key(
                 "minecraft:worldgen/biome",

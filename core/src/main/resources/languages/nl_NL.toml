@@ -50,6 +50,7 @@
 #   {befb}  Opgemaakt deel van een motortijdmetingslabel vóór het gedeelte tussen vierkante haken.
 #   {before}  Waarde vóór de wijziging, of onbereikbare boomblokken vóór reparatie.
 #   {biome}  Naam of identificatie van het getoonde bioom.
+#   {biomes}  Biomen waarvan de wijzigingen pas na een serverherstart gelden.
 #   {block}  Type of beschrijving van het onderzochte blok.
 #   {blockX}  X-coördinaat van het blok of de teleportbestemming.
 #   {blockY}  Y-coördinaat van het blok of de teleportbestemming.
@@ -1609,6 +1610,8 @@ failed_fragment = "  mislukt {failed}"
 
 [iris.runtime.studio]
 opening = "§6Studio §bOPENEN"
+restart_needed = "herstart nodig: {value}"
+hotloaded_restart_needed = "§eStudio opnieuw geladen · herstart nodig: {value}"
 opening_progress = "§6Studio §bOPENEN§7 {percent}%"
 failed_progress = "§6Studio §cMISLUKT§7 {percent}%"
 ready_progress = "§6Studio §aGEREED§7 100%"

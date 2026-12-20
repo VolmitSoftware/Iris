@@ -7,6 +7,7 @@ import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.biome.IrisBiomeCustomCategory;
 import art.arcane.iris.generation.biome.IrisBiomeCustomParticle;
@@ -977,6 +978,211 @@ public class GenerationRegistryContractFactoryTest {
     }
 
     @SuppressWarnings("unchecked")
+    @Test
+    public void studioUpdateKeepsTheLoadedDefinitionOfAnEditedBiomeUntilTheServerLoadsTheEdit() throws Exception {
+        StudioPackFixture fixture = new StudioPackFixture(temporary.newFolder("studio-edit"));
+        IrisBiomeCustom loaded = new IrisBiomeCustom().setId("mist").setTemperature(0.5D);
+        GenerationRegistryContract active = fixture.capture(loaded);
+        fixture.loadIntoServer(active);
+        String loadedKey = fixture.resolve(active, loaded);
+        IrisBiomeCustom edited = new IrisBiomeCustom().setId("mist").setTemperature(0.7D);
+
+        StudioRegistryCapture deferred = fixture.captureStudioUpdate(active, edited);
+
+        assertEquals(List.of("overworld:mist"), deferred.pendingBiomes());
+        assertTrue(deferred.contract().definitions().containsKey(
+                key(GenerationRegistryContractFactory.BIOME_REGISTRY, loadedKey)));
+        assertEquals(loadedKey, fixture.resolve(deferred.contract(), edited));
+        deferred.contract().requireDefinitionsAvailableIn(GenerationRegistryContractFactory.captureRequiredDefinitions(
+                Set.of(deferred.contract()), fixture.fixer, fixture.registry));
+
+        fixture.loadIntoServer(fixture.capture(edited));
+        StudioRegistryCapture current = fixture.captureStudioUpdate(active, edited);
+
+        assertEquals(List.of(), current.pendingBiomes());
+        assertNotEquals(loadedKey, fixture.resolve(current.contract(), edited));
+    }
+
+    @Test
+    public void studioUpdateGeneratesABiomeTheServerNeverLoadedAsItsVanillaDerivative() throws Exception {
+        StudioPackFixture fixture = new StudioPackFixture(temporary.newFolder("studio-new-biome"));
+        IrisBiomeCustom mist = new IrisBiomeCustom().setId("mist").setTemperature(0.5D);
+        GenerationRegistryContract active = fixture.capture(mist);
+        fixture.loadIntoServer(active);
+        IrisBiomeCustom editedMist = new IrisBiomeCustom().setId("mist").setTemperature(0.7D);
+        IrisBiomeCustom ash = new IrisBiomeCustom().setId("ash").setTemperature(1.5D);
+        String vanillaDerivative = fixture.vanillaDerivativeKey();
+
+        StudioRegistryCapture update = fixture.captureStudioUpdate(active, editedMist, ash);
+
+        assertEquals(List.of("overworld:ash → " + vanillaDerivative, "overworld:mist"), update.pendingBiomes());
+        assertEquals(Map.of("overworld:ash", vanillaDerivative, "overworld:mist", fixture.resolve(active, mist)),
+                update.contract().studioBiomeBindings());
+        assertTrue(update.contract().definitions().containsKey(
+                key(GenerationRegistryContractFactory.BIOME_REGISTRY, vanillaDerivative)));
+        assertEquals(vanillaDerivative, fixture.resolve(update.contract(), ash));
+        assertEquals(fixture.resolve(active, mist), fixture.resolve(update.contract(), editedMist));
+    }
+
+    @Test
+    public void retainedDatapackEmitsTheCurrentDefinitionOfAStandInBiome() throws Exception {
+        StudioPackFixture fixture = new StudioPackFixture(temporary.newFolder("studio-stand-in-datapack"));
+        GenerationRegistryContract active = fixture.capture(new IrisBiomeCustom().setId("mist").setTemperature(0.5D));
+        fixture.loadIntoServer(active);
+        GenerationRegistryContract update = fixture.captureStudioUpdate(active,
+                new IrisBiomeCustom().setId("mist").setTemperature(0.5D),
+                new IrisBiomeCustom().setId("ash").setTemperature(1.5D)).contract();
+        var recorded = update.generatedSources().keySet().stream()
+                .filter(key -> key.registryKey().equals(GenerationRegistryContractFactory.BIOME_REGISTRY))
+                .findFirst().orElseThrow();
+
+        record Retained(GenerationRegistryContract retainedContract) implements IrisCustomBiomeAliasResolver {
+            @Override
+            public List<String> aliases(IrisDimension dimension, IrisBiome biome, IrisBiomeCustom custom, String key) {
+                return List.of();
+            }
+        }
+        var resolver = new Retained(update);
+        var ash = new IrisBiomeCustom().setId("ash");
+        var mist = new IrisBiomeCustom().setId("mist");
+        String current = "test:biomes/ash-current";
+        assertEquals("current", resolver.generatedBiomeSource(fixture.dimension, ash, current, current,
+                "current", fixture.fixer));
+        assertEquals(GenerationRegistryContractFactory.renderGeneratedSource(update, recorded, fixture.fixer),
+                resolver.generatedBiomeSource(fixture.dimension, mist, recorded.resourceKey(), recorded.resourceKey(),
+                        "current", fixture.fixer));
+        assertThrows(IOException.class, () -> resolver.generatedBiomeSource(
+                fixture.dimension, ash, current, "test:alias", "current", fixture.fixer));
+        assertThrows(IOException.class, () -> resolver.generatedBiomeSource(
+                fixture.dimension, mist, current, current, "current", fixture.fixer));
+        assertThrows(IOException.class, () -> new Retained(active).generatedBiomeSource(
+                fixture.dimension, ash, current, current, "current", fixture.fixer));
+    }
+
+    @Test
+    public void resolverWithoutAnEditedBiomeOrItsSoleRecordedDefinitionStaysStrict() throws Exception {
+        StudioPackFixture fixture = new StudioPackFixture(temporary.newFolder("studio-strict"));
+        GenerationRegistryContract active = fixture.capture(new IrisBiomeCustom().setId("mist").setTemperature(0.5D));
+
+        assertThrows(IOException.class,
+                () -> fixture.resolve(active, new IrisBiomeCustom().setId("fog").setTemperature(0.5D)));
+    }
+
+    @Test
+    public void studioRejectsMixedLoadedAndPendingDefinitionsForOneIdInEitherOrder() throws Exception {
+        var fixture = new StudioPackFixture(temporary.newFolder("mixed-definitions"));
+        var original = new IrisBiomeCustom().setId("mist").setTemperature(0.5D);
+        var edited = new IrisBiomeCustom().setId("mist").setTemperature(0.6D);
+        var active = fixture.capture(original);
+        fixture.loadIntoServer(active);
+        assertThrows(IOException.class, () -> fixture.captureStudioUpdate(active, original, edited));
+        assertThrows(IOException.class, () -> fixture.captureStudioUpdate(active, edited, original));
+    }
+
+    @Test
+    public void previewsRequireOptInAndRevertsClearTheNotice() throws Exception {
+        StudioPackFixture fixture = new StudioPackFixture(temporary.newFolder("preview-policy"));
+        var mist = new IrisBiomeCustom().setId("mist").setTemperature(0.5D);
+        var active = fixture.capture(mist);
+        fixture.loadIntoServer(active);
+        var edited = new IrisBiomeCustom().setId("mist").setTemperature(0.6D);
+        assertThrows(IOException.class, () -> fixture.resolve(active, edited));
+        var pending = fixture.captureStudioUpdate(active, edited);
+        assertEquals(fixture.resolve(active, mist), fixture.resolve(
+                GenerationRegistryContract.fromJson(pending.contract().toJson()), edited));
+        assertTrue(fixture.captureStudioUpdate(pending.contract(), mist).expected().isEmpty());
+        var ash = new IrisBiomeCustom().setId("ash");
+        fixture.biome.setCustomDerivitives(new KList<>(ash));
+        var rejected = assertThrows(IOException.class, () -> GenerationRegistryContractFactory.createRetainingLoadedBiomes(
+                fixture.data, fixture.dimension, fixture.packFingerprint(), active, false,
+                fixture.fixer, fixture.registries, fixture.registry));
+        assertTrue(rejected.getMessage().contains("previewUnregisteredBiomes"));
+    }
+
+    @Test
+    public void missingAndMismatchedRegistrationsSurviveUntilExactDefinitionsLoad() throws Exception {
+        StudioPackFixture fixture = new StudioPackFixture(temporary.newFolder("preview-restart"));
+        var original = new IrisBiomeCustom().setId("mist").setTemperature(0.5D);
+        var active = fixture.capture(original);
+        fixture.loadIntoServer(active);
+        var edited = new IrisBiomeCustom().setId("mist").setTemperature(0.7D);
+        var added = new IrisBiomeCustom().setId("ash");
+        var update = fixture.captureStudioUpdate(active, edited, added);
+        Path notices = temporary.newFolder("notices").toPath();
+        StudioBiomeRestarts.save(notices, "pack", update.expected());
+        Path notice;
+        try (var files = Files.list(notices)) {
+            notice = files.findFirst().orElseThrow();
+        }
+        assertEquals(2, StudioBiomeRestarts.verify(notice, fixture.registry).size());
+        fixture.loadIntoServer(fixture.capture(edited));
+        String expected = update.expected().get("overworld:ash").key();
+        fixture.registry.put(key(GenerationRegistryContractFactory.BIOME_REGISTRY, expected),
+                PlatformGenerationRegistry.Definition.exactJson("{}"));
+        assertEquals(Map.of("overworld:ash", expected), StudioBiomeRestarts.verify(notice, fixture.registry));
+        assertTrue(Files.exists(notice));
+        fixture.loadIntoServer(fixture.capture(edited, added));
+        assertTrue(StudioBiomeRestarts.verify(notice, fixture.registry).isEmpty());
+        assertFalse(Files.exists(notice));
+    }
+
+    private static final class StudioPackFixture {
+        private final File pack;
+        private final IrisData data = mock(IrisData.class);
+        private final IrisBiome biome = new IrisBiome();
+        private final IrisDimension dimension = spy(new IrisDimension());
+        private final PlatformRegistries registries = mock(PlatformRegistries.class);
+        private final FakeGenerationRegistry registry = new FakeGenerationRegistry("studio-runtime");
+        private final IDataFixer fixer = new TaggedBiomeFixer("studio");
+
+        private StudioPackFixture(File pack) {
+            this.pack = pack;
+            when(data.getDataFolder()).thenReturn(pack);
+            when(data.getContentGate()).thenReturn(new ContentGate(null, Map.of(), null));
+            dimension.setLoadKey("overworld");
+            stubDimensions(data, dimension);
+            doReturn(new KList<>(biome)).when(dimension).getAllBiomes(any());
+            doReturn(new KList<>(biome)).when(dimension).getReachableBiomes(any());
+            doReturn(new KList<>()).when(dimension).getAllRegions(any());
+            when(registries.blockTypeKeys()).thenReturn(List.of());
+            when(registries.entityKeys()).thenReturn(List.of());
+        }
+
+        private GenerationRegistryContract capture(IrisBiomeCustom... customBiomes) throws IOException {
+            biome.setCustomDerivitives(new KList<>(customBiomes));
+            return GenerationRegistryContractFactory.create(data, dimension, packFingerprint(), fixer, registries, registry);
+        }
+
+        private StudioRegistryCapture captureStudioUpdate(
+                GenerationRegistryContract active,
+                IrisBiomeCustom... customBiomes
+        ) throws IOException {
+            biome.setCustomDerivitives(new KList<>(customBiomes));
+            return GenerationRegistryContractFactory.createRetainingLoadedBiomes(
+                    data, dimension, packFingerprint(), active, true, fixer, registries, registry);
+        }
+
+        private void loadIntoServer(GenerationRegistryContract contract) throws IOException {
+            for (GenerationRegistryContract.PhysicalResourceKey generated : contract.generatedSources().keySet()) {
+                registry.put(generated, PlatformGenerationRegistry.Definition.exactJson(
+                        GenerationRegistryContractFactory.renderGeneratedSource(contract, generated, fixer)));
+            }
+        }
+
+        private String resolve(GenerationRegistryContract contract, IrisBiomeCustom customBiome) throws IOException {
+            return new GenerationRegistryContractFactory.CustomBiomeResourceResolver(
+                    contract, registry::customBiomeResourceKey).resolve("overworld", customBiome);
+        }
+
+        private String packFingerprint() throws IOException {
+            return GenerationPackFingerprint.compute(pack.toPath(), GenerationPackFingerprint.CURRENT_VERSION);
+        }
+
+        private String vanillaDerivativeKey() {
+            return biome.getVanillaDerivativeKey();
+        }
+    }
+
     private static ResourceLoader<IrisDimension> stubDimensions(IrisData data, IrisDimension dimension) {
         ResourceLoader<IrisDimension> loader = mock(ResourceLoader.class);
         String dimensionKey = dimension.getLoadKey();

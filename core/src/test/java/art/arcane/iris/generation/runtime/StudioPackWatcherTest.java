@@ -1,0 +1,58 @@
+package art.arcane.iris.generation.runtime;
+
+import art.arcane.iris.world.history.GenerationPackFingerprint;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+
+public class StudioPackWatcherTest {
+    @Rule public final TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test
+    public void timestampPreservingWriteAndEditorRenameAreDetectedAndBatched() throws Exception {
+        Path pack = temporary.newFolder("watch").toPath();
+        Path file = Files.writeString(pack.resolve("biome.json"), "plains");
+        var timestamp = Files.getLastModifiedTime(file);
+        String original = fingerprint(pack);
+        AtomicInteger reloads = new AtomicInteger();
+        var watcher = new StudioPackWatcher(pack.toFile(), reloads::incrementAndGet);
+        try {
+            watcher.check();
+            Files.writeString(file, "desert");
+            Files.setLastModifiedTime(file, timestamp);
+            await(watcher, reloads, 1);
+            assertNotEquals(original, fingerprint(pack));
+            Files.writeString(pack.resolve("biome.tmp"), "forest");
+            Files.move(pack.resolve("biome.tmp"), file, StandardCopyOption.REPLACE_EXISTING);
+            Files.writeString(pack.resolve("nearby.json"), "{}");
+            await(watcher, reloads, 2);
+        } finally {
+            watcher.clear();
+        }
+        Files.writeString(file, "plains");
+        watcher.check();
+        assertEquals(2, reloads.get());
+    }
+
+    private static String fingerprint(Path pack) throws Exception {
+        return GenerationPackFingerprint.compute(pack, GenerationPackFingerprint.CURRENT_VERSION);
+    }
+
+    private static void await(StudioPackWatcher watcher, AtomicInteger reloads, int count) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline && reloads.get() < count) {
+            watcher.check();
+            Thread.sleep(50L);
+        }
+        assertEquals(count, reloads.get());
+    }
+}

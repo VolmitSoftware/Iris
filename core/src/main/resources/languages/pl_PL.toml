@@ -55,6 +55,7 @@
 #   {befb}  Sformatowana część etykiety czasu silnika przed fragmentem w nawiasach kwadratowych.
 #   {before}  Wartość przed zmianą albo niedostępne bloki drzewa przed naprawą.
 #   {biome}  Nazwa lub identyfikator wyświetlanego biomu.
+#   {biomes}  Biomy, których zmiany zaczną działać dopiero po restarcie serwera.
 #   {block}  Typ lub opis sprawdzanego bloku.
 #   {blockX}  Współrzędna X bloku lub celu teleportacji.
 #   {blockY}  Współrzędna Y bloku lub celu teleportacji.
@@ -1614,6 +1615,8 @@ failed_fragment = "  nieudane {failed}"
 
 [iris.runtime.studio]
 opening = "§6Studio §bOTWIERANIE"
+restart_needed = "wymagany restart: {value}"
+hotloaded_restart_needed = "§eStudio ponownie wczytane · wymagany restart: {value}"
 opening_progress = "§6Studio §bOTWIERANIE§7 {percent}%"
 failed_progress = "§6Studio §cNIEPOWODZENIE§7 {percent}%"
 ready_progress = "§6Studio §aGOTOWE§7 100%"

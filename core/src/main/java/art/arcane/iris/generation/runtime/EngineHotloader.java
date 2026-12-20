@@ -18,7 +18,16 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.world.history.StudioBiomeRestarts;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.PackValidator;
+import art.arcane.iris.world.history.GenerationPackFingerprint;
+import art.arcane.iris.localization.IrisLanguage;
+import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.volmlib.util.localization.MessageArgument;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
 import art.arcane.iris.generation.runtime.GenerationRuntime.BiomeMaxes;
@@ -142,18 +151,45 @@ final class EngineHotloader {
             return;
         }
         if (engine.isStudio()) {
-            // Transient Studio worlds also have to drain regeneration before replacing the runtime.
-            try (var preparation = engine.getGenerationSessions().reserveStudioPreparation();
-                 var ignored = engine.getGenerationSessions().transitionGate()
-                    .beginTransition(IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS)) {
-                hotloadMutable();
+            try (var preparation = engine.getGenerationSessions().reserveStudioPreparation()) {
+                hotloadTransient();
+            } catch (IOException failure) {
+                throw new IllegalStateException(failure.getMessage(), failure);
             }
         } else {
-            hotloadMutable();
+            hotloadMutable(null);
         }
     }
 
-    private void hotloadMutable() {
+    private void hotloadTransient() throws IOException {
+        Path source = engine.getPackSource().toRealPath();
+        String fingerprint = GenerationPackFingerprint.compute(source, GenerationPackFingerprint.CURRENT_VERSION);
+        if (fingerprint.equals(engine.getData().generationPackFingerprint())) return;
+        IrisData candidate = IrisData.openStudioCopy(source, fingerprint);
+        try {
+            // A trial runtime owns its loader. Give it a separate view of the same immutable files.
+            IrisData trial = IrisData.openRuntime(candidate.getDataFolder());
+            StudioGenerationUpdate update;
+            try {
+                trial.useVerifiedGenerationPackFingerprint(fingerprint);
+                update = StudioGenerationUpdate.check(engine, trial, null, candidate.getDataFolder().toPath().getParent());
+            } finally {
+                if (!trial.isClosed()) trial.close();
+            }
+            candidate.bindGenerationRegistryContract(update.registryContract());
+            try (var ignored = engine.getGenerationSessions().transitionGate()
+                    .beginTransition(IrisEngine.SESSION_DRAIN_TIMEOUT_MILLIS)) {
+                hotloadMutable(candidate);
+            }
+            reportStudioUpdate(update);
+        } finally {
+            if (engine.getData() != candidate && !candidate.isClosed() && !engine.shutdownSequence.retainsData(candidate)) {
+                candidate.close();
+            }
+        }
+    }
+
+    private void hotloadMutable(IrisData prepared) {
         engine.awaitNativeStructureBootstrap("hotload");
         synchronized (engine.lifecycleLock) {
             engine.requireRunning("hotload");
@@ -168,7 +204,7 @@ final class EngineHotloader {
             try {
                 engine.sealForTransition("hotload", false);
                 engine.prepareRuntimeHotload();
-                replacementData = IrisData.openRuntime(previousData.getDataFolder());
+                replacementData = prepared == null ? IrisData.openRuntime(previousData.getDataFolder()) : prepared;
                 IrisDimension replacement = replacementData.getDimensionLoader().load(previousDimension.getLoadKey());
                 if (replacement == null) {
                     throw new IllegalStateException("Studio hotload could not reload Iris dimension '" + previousDimension.getLoadKey() + "'");
@@ -198,7 +234,7 @@ final class EngineHotloader {
                     }
                 }
                 engine.getPlatformHooks().applyWorldBoundary(engine);
-                broadcastStudioHotload(false, "");
+                if (prepared == null) broadcastStudioHotload(false, "");
             } catch (Throwable e) {
                 if (!published) {
                     if (replacementData != null && !engine.shutdownSequence.retainsData(replacementData)) {
@@ -274,7 +310,7 @@ final class EngineHotloader {
                     IrisSettings settings = IrisSettings.get();
                     int transitionWidth = settings.getStudio().isBlendChanges()
                             ? settings.getGenerator().getGenerationTransitionWidthBlocks() : 0;
-                    history.stageUpdateReplacingStalePending(update.source(), update.fingerprint(), update.dimensionContract(),
+                    history.stageStudioSnapshot(update.source(), update.fingerprint(), update.dimensionContract(),
                             update.registryContract(), transitionWidth);
                 }
                 long stagedAt = System.nanoTime();
@@ -297,7 +333,7 @@ final class EngineHotloader {
                         elapsedMillis(startedAt, preparedAt), elapsedMillis(preparedAt, drainedAt),
                         elapsedMillis(drainedAt, checkpointedAt), elapsedMillis(checkpointedAt, stagedAt),
                         elapsedMillis(stagedAt, promotedAt), elapsedMillis(promotedAt, completedAt));
-                broadcastStudioHotload(false, "");
+                reportStudioUpdate(update);
             } catch (Throwable failure) {
                 if (previous != null) {
                     synchronized (engine.lifecycleLock) {
@@ -342,6 +378,38 @@ final class EngineHotloader {
                     }
                 }
             }
+        }
+    }
+
+    private void reportStudioUpdate(StudioGenerationUpdate update) {
+        // Reporting is best effort. A notification failure must never roll back an accepted pack.
+        try {
+            var requirement = StudioRestartRequirement.pending(update.capture().pendingBiomes());
+            engine.studioRestartRequirement = requirement;
+            StudioBiomeRestarts.record(engine.getPackSource(), update.capture());
+            String note = "";
+            if (requirement.isPending()) {
+                note = IrisLanguage.plain(RuntimeUiMessages.STUDIO_RESTART_NEEDED,
+                        MessageArgument.untrusted("value", requirement.biomeSummary()));
+                IrisLogging.warn("Studio " + engine.getPackSource() + " restart needed: " + String.join(", ", requirement.biomes()));
+                engine.getPlatformHooks().announceStudioRestartRequirement(engine, requirement);
+            }
+            broadcastStudioHotload(false, note);
+            Path snapshot = engine.getData().getDataFolder().toPath();
+            long session = engine.getGenerationSessionId();
+            reportAdvice(session, update.warnings());
+            engine.backgroundTasks.scheduleTrackedTask(() ->
+                    reportAdvice(session, PackValidator.studioAdvice(snapshot.toFile())));
+        } catch (RuntimeException failure) {
+            IrisLogging.reportError("Failed to report Studio pack diagnostics.", failure);
+        }
+    }
+
+    private void reportAdvice(long session, List<String> warnings) {
+        if (!engine.isClosing() && !engine.isClosed() && session == engine.getGenerationSessionId()
+                && !warnings.isEmpty()) {
+            IrisLogging.warn("Studio " + engine.getPackSource() + " (" + warnings.size() + "): "
+                    + String.join("; ", warnings.subList(0, Math.min(warnings.size(), 5))));
         }
     }
 

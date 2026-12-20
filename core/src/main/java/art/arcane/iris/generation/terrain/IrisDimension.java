@@ -925,8 +925,8 @@ public class IrisDimension extends IrisRegistrant {
                     if (normalizedKey == null) {
                         throw new IOException("Invalid custom biome resource key '" + resourceKey + "'.");
                     }
-                    String emittedJson = aliasResolver.generatedSource(
-                            GenerationRegistryContractFactory.BIOME_REGISTRY,
+                    String emittedJson = aliasResolver.generatedBiomeSource(
+                            this, customBiome, currentPhysicalKey,
                             normalizedKey,
                             json,
                             fixer

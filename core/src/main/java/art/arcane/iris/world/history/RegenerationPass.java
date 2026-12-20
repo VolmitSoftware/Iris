@@ -76,6 +76,9 @@ public final class RegenerationPass<B> implements RegenerationService.Pass {
         IrisData data = IrisData.openRuntime(source.toFile());
         try {
             if (pack != null) data.bindGenerationRegistryContract(pack.epoch().registryContract());
+            else if (active.target().getData().hasGenerationRegistryContract()) {
+                data.bindGenerationRegistryContract(active.target().getData().studioRegistryContract());
+            }
             var dimension = data.getDimensionLoader().load(active.target().getDimension().getLoadKey());
             if (dimension == null) throw new IOException("Missing dimension in regeneration pack " + source);
             return engine.buildDetachedGenerationRuntime(new EngineTarget(engine.getWorld(), dimension, data),

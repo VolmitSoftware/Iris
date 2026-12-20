@@ -55,6 +55,7 @@
 #   {befb}  Moottorin ajoitusotsikon muotoiltu osa ennen hakasulkuosaa.
 #   {before}  Arvo ennen muutosta tai saavuttamattomat puulohkot ennen korjausta.
 #   {biome}  Näytettävän biomin nimi tai tunniste.
+#   {biomes}  Biomit, joiden muutokset tulevat voimaan vasta palvelimen uudelleenkäynnistyksen jälkeen.
 #   {block}  Tarkasteltavan lohkon tyyppi tai kuvaus.
 #   {blockX}  Lohkon tai teleporttikohteen X-koordinaatti.
 #   {blockY}  Lohkon tai teleporttikohteen Y-koordinaatti.
@@ -1614,6 +1615,8 @@ failed_fragment = "  epäonnistui {failed}"
 
 [iris.runtime.studio]
 opening = "§6Studio §bAVATAAN"
+restart_needed = "uudelleenkäynnistys tarvitaan: {value}"
+hotloaded_restart_needed = "§eStudio ladattu uudelleen · uudelleenkäynnistys tarvitaan: {value}"
 opening_progress = "§6Studio §bAVATAAN§7 {percent}%"
 failed_progress = "§6Studio §cEPÄONNISTUI§7 {percent}%"
 ready_progress = "§6Studio §aVALMIS§7 100%"

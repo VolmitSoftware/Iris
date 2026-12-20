@@ -79,6 +79,33 @@ public final class GenerationPackRepository {
         }
     }
 
+    /** Consumes only the private Studio copy. The caller syncs the epoch before publishing its manifest. */
+    synchronized Path publishStudioSnapshot(String epochId, String fingerprint, Path snapshot) throws IOException {
+        requireDigest(epochId, "epochId");
+        requireDigest(fingerprint, "packFingerprint");
+        Path source = snapshot.toAbsolutePath().normalize();
+        Path stage = source.getParent();
+        if (stage == null || stage.getParent() == null || !stage.getFileName().toString().startsWith(".studio-")
+                || !Files.isSameFile(stage.getParent(), generationRoot) || Files.isSymbolicLink(stage)) {
+            throw new IOException("Expected a private Studio snapshot inside " + generationRoot);
+        }
+        requireSafeDirectory(source, "Missing Studio snapshot");
+        ensureEpochsRoot();
+        try (GenerationPublicationLock ignored = GenerationPublicationLock.acquire(
+                epochsRoot, ".epoch-" + epochId + ".lock")) {
+            Path epoch = ensureChildDirectory(epochsRoot, epochId);
+            Path target = epoch.resolve("pack");
+            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                return requireExactPack(epochId, fingerprint, GenerationPackFingerprint.CURRENT_VERSION);
+            }
+            // Both directories live under generation/. Never fall back to a partially visible copy.
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+            forceDirectory(epoch);
+            forceDirectory(stage);
+            return target;
+        }
+    }
+
     private Path publishLocked(
             String epochId,
             String packFingerprint,

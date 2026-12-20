@@ -50,6 +50,7 @@
 #   {befb}  Parte formatada de uma etiqueta de tempos do motor antes do trecho entre parênteses retos.
 #   {before}  Valor anterior à alteração ou blocos de árvore inacessíveis antes da reparação.
 #   {biome}  Nome ou identificador do bioma apresentado.
+#   {biomes}  Biomas cujas alterações só se aplicam após reiniciar o servidor.
 #   {block}  Tipo ou descrição do bloco inspecionado.
 #   {blockX}  Coordenada X do bloco ou do destino de teletransporte.
 #   {blockY}  Coordenada Y do bloco ou do destino de teletransporte.
@@ -1609,6 +1610,8 @@ failed_fragment = "  falhou {failed}"
 
 [iris.runtime.studio]
 opening = "§6Studio §bA ABRIR"
+restart_needed = "reinício necessário: {value}"
+hotloaded_restart_needed = "§eStudio recarregado · reinício necessário: {value}"
 opening_progress = "§6Studio §bA ABRIR§7 {percent}%"
 failed_progress = "§6Studio §cFALHOU§7 {percent}%"
 ready_progress = "§6Studio §aPRONTO§7 100%"

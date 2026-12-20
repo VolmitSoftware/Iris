@@ -55,6 +55,7 @@
 #   {befb}  Motor zamanlama etiketinin köşeli parantezli bölümünden önceki biçimlendirilmiş kısmı.
 #   {before}  Değişiklikten önceki değer veya onarım öncesi erişilemeyen ağaç blokları.
 #   {biome}  Gösterilen biyomun adı veya kimliği.
+#   {biomes}  Değişiklikleri yalnızca sunucu yeniden başlatıldıktan sonra geçerli olan biyomlar.
 #   {block}  İncelenen bloğun türü veya açıklaması.
 #   {blockX}  Bloğun veya ışınlanma hedefinin X koordinatı.
 #   {blockY}  Bloğun veya ışınlanma hedefinin Y koordinatı.
@@ -1614,6 +1615,8 @@ failed_fragment = "  başarısız {failed}"
 
 [iris.runtime.studio]
 opening = "§6Studio §bAÇILIYOR"
+restart_needed = "yeniden başlatma gerekli: {value}"
+hotloaded_restart_needed = "§eStudio yeniden yüklendi · yeniden başlatma gerekli: {value}"
 opening_progress = "§6Studio §bAÇILIYOR§7 {percent}%"
 failed_progress = "§6Studio §cBAŞARISIZ§7 {percent}%"
 ready_progress = "§6Studio §aHAZIR§7 100%"

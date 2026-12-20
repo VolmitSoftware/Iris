@@ -232,7 +232,15 @@ public class CommandStudio implements DirectorExecutor {
         UUID audience = LanguageAudience.current();
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_HOTLOADING));
         generator.hotloadAsync().whenComplete((ignored, failure) ->
-                LanguageAudience.run(audience, () -> sendHotloadResult(commandSender, failure)));
+                LanguageAudience.run(audience, () -> {
+                    sendHotloadResult(commandSender, failure);
+                    if (failure == null && generator.getEngine() != null) {
+                        var pending = generator.getEngine().getStudioRestartRequirement();
+                        if (pending.isPending()) commandSender.sendMessage(IrisLanguage.text(
+                                RuntimeUiMessages.STUDIO_RESTART_NEEDED,
+                                MessageArgument.untrusted("value", String.join(", ", pending.biomes()))));
+                    }
+                }));
     }
 
     @Director(description = "Toggle your Studio debug scoreboard", descriptionKey = "iris.director.commandstudio.director.toggle_your_studio_debug_scoreboard", aliases = {"board", "sidebar", "sb"}, origin = DirectorOrigin.PLAYER)

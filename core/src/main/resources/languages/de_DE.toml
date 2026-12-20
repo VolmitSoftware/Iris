@@ -50,6 +50,7 @@
 #   {befb}  Formatierter Teil einer Engine-Zeitmessungsbezeichnung vor dem Klammerteil.
 #   {before}  Wert vor der Änderung oder unerreichbare Baumblöcke vor der Reparatur.
 #   {biome}  Name oder Kennung des angezeigten Bioms.
+#   {biomes}  Biome, deren Änderungen erst nach einem Serverneustart gelten.
 #   {block}  Typ oder Beschreibung des untersuchten Blocks.
 #   {blockX}  X-Koordinate des Blocks oder Teleportationsziels.
 #   {blockY}  Y-Koordinate des Blocks oder Teleportationsziels.
@@ -1609,6 +1610,8 @@ failed_fragment = "  fehlgeschlagen {failed}"
 
 [iris.runtime.studio]
 opening = "§6Studio §bÖFFNET"
+restart_needed = "Neustart nötig: {value}"
+hotloaded_restart_needed = "§eStudio neu geladen · Neustart nötig: {value}"
 opening_progress = "§6Studio §bÖFFNET§7 {percent}%"
 failed_progress = "§6Studio §cFEHLGESCHLAGEN§7 {percent}%"
 ready_progress = "§6Studio §aBEREIT§7 100%"

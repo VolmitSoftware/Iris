@@ -355,8 +355,8 @@ public final class IrisDatapackCompiler {
                     }
                 }
                 for (String resourceKey : resourceKeys) {
-                    String emittedJson = aliasContext.generatedSource(
-                            GenerationRegistryContractFactory.BIOME_REGISTRY,
+                    String emittedJson = aliasContext.generatedBiomeSource(
+                            dimension, customBiome, currentPhysicalKey,
                             resourceKey,
                             json,
                             fixer
@@ -1082,19 +1082,6 @@ public final class IrisDatapackCompiler {
         }
 
         @Override
-        public String physicalResourceKey(
-                IrisDimension dimension,
-                IrisBiome biome,
-                IrisBiomeCustom customBiome,
-                String currentPhysicalResourceKey
-        ) throws IOException {
-            if (retainedContract == null) {
-                return currentPhysicalResourceKey;
-            }
-            return dimension.getLoader().customBiomeResourceKey(dimension, customBiome);
-        }
-
-        @Override
         public Collection<String> aliases(
                 IrisDimension dimension,
                 IrisBiome biome,
@@ -1114,20 +1101,6 @@ public final class IrisDatapackCompiler {
                     alias
             );
             return retainedContract.definitions().containsKey(key) ? List.of(alias) : List.of();
-        }
-
-        @Override
-        public String generatedSource(
-                String registryKey,
-                String resourceKey,
-                String currentSource,
-                IDataFixer fixer
-        ) throws IOException {
-            if (retainedContract == null) {
-                return currentSource;
-            }
-            PhysicalResourceKey key = new PhysicalResourceKey(registryKey, resourceKey);
-            return GenerationRegistryContractFactory.renderGeneratedSource(retainedContract, key, fixer);
         }
     }
 

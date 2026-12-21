@@ -212,6 +212,10 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     @MaxNumber(256)
     @Description("Minimum depth below terrain surface required before this cave biome can be selected.")
     private int caveMinDepthBelowSurface = 0;
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("Chance per exposed brittle ice floor block to start a sealed, water-filled crevasse. Nearby ice and snow form its roof. Zero disables crevasses.")
+    private double iceCrevasseChance;
     @Description("The default slab if iris decides to place a slab in this biome. Default is no slab.")
     private IrisBiomePaletteLayer slab = new IrisBiomePaletteLayer().zero();
     @Description("The default wall if iris decides to place a wall higher than 2 blocks (steep hills or possibly cliffs)")

@@ -225,6 +225,13 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
                     );
                 }
 
+                if (resolverState.crevasses != null) {
+                    resolverState.crevasses.carve(output, AIR, WATER, (lx, y, lz) ->
+                            terrain.hydrology(lx, y, lz) != null
+                                    || resolverState.cells.cell(chunkBlockX + lx, y, chunkBlockZ + lz).owned()
+                                    || stackLayouts != null && stackLayouts[PowerOfTwoCoordinates.packLocal16(lx, lz)].isHostFeatureProtectedY(y));
+                }
+
                 // Surface-break carving must not leave an ore cap suspended across the opening.
                 clearUnsupportedSurfaceOres(output, surfaceHeights, columnMasks, boundaryMasks,
                         CaveCeilingMask.ready(context.waterRaster(), x, z), AIR);
@@ -1017,6 +1024,15 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             }
         }
 
+        if (floorBiome != null && floorBiome.getIceCrevasseChance() > 0 && zone.floor > 12
+                && terrain.hydrology(rx, zone.floor, rz) == null && B.isAir(output.getRaw(rx, zone.floor, rz))) {
+            if (resolverState.crevasses == null) {
+                resolverState.crevasses = new IceCrevasses(caveBlendSeed, xx >> 4, zz >> 4);
+            }
+            resolverState.crevasses.floor(rx, zone.floor - 1, rz, output.getRaw(rx, zone.floor - 1, rz),
+                    floorBiome.getIceCrevasseChance());
+        }
+
         if (ceilingBiome != null) {
             KList<NativeBlockState> ceilingBlocks = ceilingLayers(layers, ceilingBiome, xx, zz, zone.ceiling, resolverState);
             for (int i = 0; i < ceilingBlocks.size(); i++) {
@@ -1392,6 +1408,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         private final IrisDimensionCarvingResolver.State state = new IrisDimensionCarvingResolver.State();
         private final IrisDimensionCarvingResolver.Snapshot snapshot;
         private final SubterrainChunkCells cells;
+        private IceCrevasses crevasses;
         private final boolean subterrainFirst;
         private final int minimumY;
         private final DimensionStackContext stack;

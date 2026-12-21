@@ -44,7 +44,7 @@ public final class SubterrainSurfaceMaterials {
 
     public NativeBlockState state(int x, int worldY, int z, SubterrainCell cell) {
         NativeBlockState fallback = SubterrainRasterizer.state(cell);
-        if (!cell.solid() || cell.room().biome().isEmpty()) {
+        if (!cell.solid() || cell.fixedMaterial() || cell.room().biome().isEmpty()) {
             return fallback;
         }
         Surface surface = surface(x, worldY, z, cell);
@@ -68,7 +68,7 @@ public final class SubterrainSurfaceMaterials {
     }
 
     public boolean retainsFloorSupport(int x, int worldY, int z, SubterrainCell cell, NativeBlockState existing) {
-        if (!cell.solid() || cell.room().biome().isEmpty() || !SubterrainRasterizer.isRetainedSolid(existing)) {
+        if (!cell.solid() || cell.fixedMaterial() || cell.room().biome().isEmpty() || !SubterrainRasterizer.isRetainedSolid(existing)) {
             return false;
         }
         String key = cell.room().biome();

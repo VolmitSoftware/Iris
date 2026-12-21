@@ -737,6 +737,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             for (IrisSubterrainFeature feature : getSubterrainFeatures()) {
                 if (feature != null && feature.isEnabled()) {
                     addReachableBiomeKey(pending, feature.getBiome());
+                    addReachableBiomeKey(pending, feature.getChildBiome());
                 }
             }
         }

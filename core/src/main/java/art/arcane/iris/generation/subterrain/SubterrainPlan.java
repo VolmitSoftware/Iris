@@ -13,6 +13,7 @@ public final class SubterrainPlan {
     private final SubterrainBounds bounds;
     private final double shapePhase;
     private final long shapeSeed;
+    private final GalleryPlan gallery;
     private final ThreadSlots<ColumnCache> columnCache = new ThreadSlots<>(ColumnCache::new);
 
     SubterrainPlan(Options options) {
@@ -24,6 +25,8 @@ public final class SubterrainPlan {
         id = options.id();
         shapePhase = (SubterrainPlanner.mix(id.hashCode() ^ definition.seedSalt()) >>> 11) * 0x1.0p-53 * Math.PI * 2;
         shapeSeed = SubterrainPlanner.mix(id.hashCode() ^ definition.seedSalt());
+        gallery = family() == IrisSubterrainFamily.GALLERY && definition.layout() != IrisGalleryLayout.OPEN
+                ? new GalleryPlan(options, shapeSeed, shapePhase, this::noise) : null;
         int along = family() == IrisSubterrainFamily.CENOTE ? definition.radius() : definition.length() / 2;
         int across = definition.radius();
         int extentX = (rotated ? across : along) + 2;
@@ -66,6 +69,9 @@ public final class SubterrainPlan {
     }
 
     public SubterrainPosition anchor() {
+        if (gallery != null) {
+            return gallery.anchor();
+        }
         int y = family() == IrisSubterrainFamily.LAVA_TUBE ? centerY : baseY() + definition.fluidDepth() + 2;
         SubterrainPosition anchor = occupiedAnchor(centerX, y, centerZ);
         if (anchor != null) {
@@ -103,6 +109,9 @@ public final class SubterrainPlan {
     public SubterrainPosition dryLandingAt(int x, int z) {
         int u = rotated ? z - centerZ : x - centerX;
         int v = rotated ? x - centerX : z - centerZ;
+        if (gallery != null) {
+            return gallery.landing(u, v);
+        }
         Column column = family() == IrisSubterrainFamily.LAVA_TUBE ? tube(u, v, centerY) : cachedColumn(u, v);
         if (column == null) {
             return null;
@@ -124,6 +133,9 @@ public final class SubterrainPlan {
         }
         int u = rotated ? z - centerZ : x - centerX;
         int v = rotated ? x - centerX : z - centerZ;
+        if (gallery != null) {
+            return gallery.sample(u, y, v);
+        }
         Column column = family() == IrisSubterrainFamily.LAVA_TUBE ? tube(u, v, y) : cachedColumn(u, v);
         if (column == null) {
             return SubterrainCell.OUTSIDE;
@@ -170,7 +182,7 @@ public final class SubterrainPlan {
             case CENOTE -> cenote(u, v);
             case TECTONIC_FAULT -> fault(u, v);
             case TRAVERTINE_TERRACES -> terraces(u, v);
-            case LAVA_TUBE -> erodedTube(u, v);
+            case LAVA_TUBE, GALLERY -> erodedTube(u, v);
         };
         int slot = cache.next;
         cache.keys[slot] = key;

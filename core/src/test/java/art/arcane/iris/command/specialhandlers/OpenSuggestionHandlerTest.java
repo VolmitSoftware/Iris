@@ -21,7 +21,7 @@ public class OpenSuggestionHandlerTest {
     @Test
     public void subterrainSuggestsFamiliesButAcceptsFeatureIds() throws Exception {
         SubterrainFeatureHandler handler = new SubterrainFeatureHandler();
-        assertEquals(List.of("tectonic_fault", "cenote", "lava_tube", "travertine_terraces"), handler.getPossibilities());
+        assertEquals(List.of("tectonic_fault", "cenote", "lava_tube", "travertine_terraces", "gallery"), handler.getPossibilities());
         assertEquals("my_feature:room", handler.parse(" my_feature:room ", false));
         assertEquals("", handler.parse(null, false));
     }

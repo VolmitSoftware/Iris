@@ -26,6 +26,15 @@ public class IrisSubterrainFeature {
     private boolean enabled = true;
     @Description("Deliberate underground geometry family.")
     private IrisSubterrainFamily family = IrisSubterrainFamily.CENOTE;
+    @Description("Interior layout for GALLERY features.")
+    private IrisGalleryLayout layout = IrisGalleryLayout.OPEN;
+    @RegistryListResource(IrisBiome.class)
+    @Description("Optional biome for the secondary passages and pockets of a gallery.")
+    private String childBiome = "";
+    @Description("Optional dry full block for the gallery's highlights, veins and retained formations.")
+    private String accent = "";
+    @Description("Grow inward-facing amethyst clusters on GEODE shells.")
+    private boolean crystals = false;
     @RegistryListResource(IrisBiome.class)
     @Description("Biome that owns occupied cells in this feature. Solid rims and surrounding terrain retain their biome.")
     private String biome = "";

@@ -337,9 +337,10 @@ public final class SubterrainPlanner {
     record Definition(String id, IrisSubterrainFamily family, IrisSubterrainFluid fluid, String biome, int spacing, double probability,
                       int length, int radius, int height, double shapeWarp, int fluidDepth, int chimneyHeight, int terraceCount,
                       int pillarSpacing, double formationFraction, String solid, int priority,
-                      int minY, int maxY, long seedSalt, Set<String> allowedRegions) {
+                      int minY, int maxY, long seedSalt, Set<String> allowedRegions,
+                      IrisGalleryLayout layout, String childBiome, String accent, boolean crystals) {
         int baseDepth() {
-            return family == IrisSubterrainFamily.TECTONIC_FAULT || fluidDepth == 0 ? 0
+            return family == IrisSubterrainFamily.TECTONIC_FAULT || family == IrisSubterrainFamily.GALLERY || fluidDepth == 0 ? 0
                     : (int) Math.ceil(Math.min(24, radius * 0.45) * shapeWarp);
         }
 
@@ -391,6 +392,20 @@ public final class SubterrainPlanner {
                     throw new IllegalArgumentException("Invalid subterrain region key: " + id);
                 }
             }
+            IrisGalleryLayout layout = Objects.requireNonNull(feature.getLayout(), "Gallery layout");
+            String child = Objects.requireNonNullElse(feature.getChildBiome(), "").trim();
+            String accent = Objects.requireNonNullElse(feature.getAccent(), "").trim();
+            if (!child.isEmpty() && !child.matches("[a-zA-Z0-9_/-]+")
+                    || !accent.isEmpty() && !accent.matches("(?:[a-z0-9_.-]+:)?[a-z0-9_/.-]+")
+                    || feature.isCrystals() && layout != IrisGalleryLayout.GEODE
+                    || family != IrisSubterrainFamily.GALLERY
+                    && (layout != IrisGalleryLayout.OPEN || !child.isEmpty() || !accent.isEmpty())) {
+                throw new IllegalArgumentException("Invalid gallery settings: " + id);
+            }
+            if (layout != IrisGalleryLayout.OPEN && (length < 48 || radius < 12 || height < 16
+                    && layout != IrisGalleryLayout.STILLWATER)) {
+                throw new IllegalArgumentException("Gallery requires length >= 48, radius >= 12 and height >= 16 (8 for STILLWATER): " + id);
+            }
             long salt = 0xcbf29ce484222325L;
             for (int i = 0; i < id.length(); i++) {
                 salt = (salt ^ id.charAt(i)) * 0x100000001b3L;
@@ -399,7 +414,7 @@ public final class SubterrainPlanner {
                     feature.getSpacing(), feature.getProbability(), length, radius, height, feature.getShapeWarp(), feature.getFluidDepth(),
                     chimney, feature.getTerraceCount(), feature.getPillarSpacing(), feature.getFormationFraction(),
                     solid, feature.getPriority(), (int) Math.ceil(feature.getWorldYRange().getMin()),
-                    (int) Math.floor(feature.getWorldYRange().getMax()), salt, allowedRegions);
+                    (int) Math.floor(feature.getWorldYRange().getMax()), salt, allowedRegions, layout, child.isEmpty() ? biome : child, accent, feature.isCrystals());
         }
     }
 }

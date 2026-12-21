@@ -127,6 +127,7 @@ public final class SubterrainBaker {
     }
 
     private NativeBlockState painted(int x, int y, int z, SubterrainCell cell, SubterrainSurfaceMaterials surfaces, RNG random) {
+        if (cell.fixedMaterial()) return null;
         String biomeKey = cell.room().biome();
         if (biomeKey.isEmpty()) {
             return null;

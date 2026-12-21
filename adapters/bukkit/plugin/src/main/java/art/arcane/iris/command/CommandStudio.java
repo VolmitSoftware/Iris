@@ -21,6 +21,7 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.studio.editor.StudioLaunch;
 import art.arcane.iris.studio.map.MapWindow;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.studio.view.GuiHost;
@@ -459,7 +460,8 @@ public class CommandStudio implements DirectorExecutor {
     public void editor(
             @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
             @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop,
-            @Param(name = "apply", description = "Allow reviewed writes to an idle authoring pack", defaultValue = "false") boolean apply
+            @Param(name = "apply", description = "Allow reviewed writes to an idle authoring pack", defaultValue = "false") boolean apply,
+            @Param(name = "launch", description = "Local console shortcut: manual, web or desktop", defaultValue = "manual") String launch
     ) {
         VolmitSender user = sender();
         if (!(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)
@@ -474,6 +476,17 @@ public class CommandStudio implements DirectorExecutor {
         }
         if (apply && !(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)) {
             user.sendMessage("Only the local console can grant Apply.");
+            return;
+        }
+        StudioLaunch action;
+        try {
+            action = StudioLaunch.parse(launch);
+        } catch (IllegalArgumentException invalid) {
+            user.sendMessage("Choose launch=manual, launch=web or launch=desktop.");
+            return;
+        }
+        if (action != StudioLaunch.MANUAL && user.isPlayer()) {
+            user.sendMessage("Only the local console can launch Studio on the server computer.");
             return;
         }
         try {
@@ -491,6 +504,20 @@ public class CommandStudio implements DirectorExecutor {
             } catch (Exception failure) {
                 Iris.instance.disconnectStudio();
                 user.sendMessage("Could not deliver a private Studio code.");
+                return;
+            }
+            if (action != StudioLaunch.MANUAL && !noGUI()) {
+                var data = Iris.instance.getDataFolder().toPath();
+                J.a(() -> {
+                    try {
+                        action.open(data);
+                    } catch (IOException | RuntimeException unavailable) {
+                        String hint = action == StudioLaunch.WEB
+                                ? "Extract the web build to plugins/Iris/studio/ or open it manually."
+                                : "Open the installed Iris Studio application manually.";
+                        J.s(() -> user.sendMessage("Could not launch Studio. " + hint + " The .pair file is still valid."));
+                    }
+                });
             }
         } catch (IOException | IllegalStateException failure) {
             user.sendMessage("Cannot pair Studio. Check the installed pack key and local listener.");

@@ -103,7 +103,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
         }
         return switch (role) {
             case NONE -> null;
-            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET -> materials.getBed();
+            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SILL -> materials.getBed();
             case SHORE, POND_SHORE, DAM -> materials.getShore();
             case BANK -> materials.getBank();
         };
@@ -112,7 +112,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
     private static int roleDepth(WaterRole role, IrisHydrologyMaterials materials) {
         return switch (role) {
             case SHORE, POND_SHORE, DAM -> materials.getShoreDepth();
-            case NONE, BANK, CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET -> 1;
+            case NONE, BANK, CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SILL -> 1;
         };
     }
 
@@ -242,6 +242,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
                 rolePalette = null;
             }
             int paintDepth = rolePalette == null ? 0 : roleDepth(role, materials);
+            boolean coverCut = materials != null && complex.coversCut(realX, realZ, he);
             NativeBlockState fluid = wet
                     ? complex.resolveWaterFluid(realX, realZ)
                     : transitionDisplaced
@@ -311,8 +312,10 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
                         continue;
                     }
                     if (blocks == null) {
-                        blocks = biome.generateLayers(dimension, realX, realZ, rng,
-                                layerSurfaceY + 1 - bedrockFloor, layerSurfaceY, runtime, complex);
+                        blocks = coverCut
+                                ? biome.generateLayersWithSlope(dimension, realX, realZ, rng, layerSurfaceY + 1 - bedrockFloor, layerSurfaceY, runtime,
+                                complex.getNaturalSlopeStream())
+                                : biome.generateLayers(dimension, realX, realZ, rng, layerSurfaceY + 1 - bedrockFloor, layerSurfaceY, runtime, complex);
                     }
 
                     int deepFloor = Math.max(Math.max(bedrockFloor, floorY), layerCeilingY > 0 ? layerCeilingY + 2 : 0);

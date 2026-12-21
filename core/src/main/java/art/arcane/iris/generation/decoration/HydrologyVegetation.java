@@ -66,7 +66,7 @@ public final class HydrologyVegetation {
             case CHANNEL, POND -> Placement.STILL;
             case CASCADE, WATERFALL -> Placement.FLOOR;
             case BANK, SHORE, POND_SHORE -> Placement.SHORE;
-            case NONE, DAM, MOUTH, INLET -> Placement.NONE;
+            case NONE, DAM, MOUTH, INLET, SILL -> Placement.NONE;
         };
     }
 

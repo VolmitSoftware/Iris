@@ -137,7 +137,7 @@ public final class HydrologyWaterFixture {
 
     private static boolean waterOrShore(WaterRole role) {
         return switch (role) {
-            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SHORE, POND_SHORE, DAM -> true;
+            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SHORE, POND_SHORE, DAM, SILL -> true;
             case NONE, BANK -> false;
         };
     }

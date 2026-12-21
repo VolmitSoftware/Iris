@@ -10,7 +10,10 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyClimate;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyDeformation;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyDelta;
+import art.arcane.iris.generation.hydrology.config.IrisHydrologyBed;
+import art.arcane.iris.generation.hydrology.config.IrisHydrologyContour;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyDrainage;
+import art.arcane.iris.generation.hydrology.config.IrisHydrologyMeander;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyEstuary;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyLakes;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
@@ -314,8 +317,8 @@ public final class HydrologySettings {
                 estuary(config.getEstuary(), field + ".estuary"), delta(config, halfWidth.max(), field + ".delta"),
                 materials(config.getMaterials(), field + ".materials"), config.getFluid(), decorators(config.getDecorators(), field + ".decorators"),
                 form(config, field));
-        if (tier.bankReach() > MAX_BANK_BAND) {
-            throw new IllegalArgumentException("Hydrology " + field + " reaches " + tier.bankReach() + " blocks from the water with bankBand, floodplain and bendAsymmetry; at most "
+        if (tier.bandReach() > MAX_BANK_BAND) {
+            throw new IllegalArgumentException("Hydrology " + field + " reaches " + tier.bandReach() + " blocks from the water with bankBand, floodplain and bendAsymmetry; at most "
                     + MAX_BANK_BAND + " are allowed");
         }
         return tier;
@@ -325,7 +328,46 @@ public final class HydrologySettings {
         requireScalarWithin(config.getWidthVariation(), 0D, MAX_WIDTH_VARIATION, field + ".widthVariation");
         requireScalarWithin(config.getBendAsymmetry(), 0D, 1D, field + ".bendAsymmetry");
         requireWithin(config.getFloodplain(), 0, MAX_FLOODPLAIN, field + ".floodplain");
-        return new HydrologyTier.Form((float) config.getWidthVariation(), (float) config.getBendAsymmetry(), config.getFloodplain());
+        return new HydrologyTier.Form((float) config.getWidthVariation(), (float) config.getBendAsymmetry(), config.getFloodplain(),
+                required(config.getEdge(), field + ".edge"), contour(config.getContour(), field + ".contour"), bed(config.getBed(), field + ".bed"),
+                config.isCoverCuts(), meander(config.getMeander(), field + ".meander"));
+    }
+
+    private static HydrologyTier.Contour contour(IrisHydrologyContour config, String field) {
+        required(config, field);
+        requireScalarWithin(config.getSpread(), 1D, 3D, field + ".spread");
+        requireScalarWithin(config.getCore(), 0.1D, 1D, field + ".core");
+        requireScalarWithin(config.getWobble(), 0D, 1D, field + ".wobble");
+        requireScalarWithin(config.getJag(), 0D, 4D, field + ".jag");
+        requireScalarWithin(config.getCutReach(), 0D, 32D, field + ".cutReach");
+        requireScalarWithin(config.getCutReachPerWidth(), 0D, 8D, field + ".cutReachPerWidth");
+        return new HydrologyTier.Contour((float) config.getSpread(), (float) config.getCore(), (float) config.getWobble(), (float) config.getJag(),
+                (float) config.getCutReach(), (float) config.getCutReachPerWidth());
+    }
+
+    private static HydrologyTier.Bed bed(IrisHydrologyBed config, String field) {
+        required(config, field);
+        requireScalarWithin(config.getNoise(), 0D, 4D, field + ".noise");
+        return new HydrologyTier.Bed(required(config.getShape(), field + ".shape"), (float) config.getNoise());
+    }
+
+    private static HydrologyTier.Meander meander(IrisHydrologyMeander config, String field) {
+        required(config, field);
+        requireScalarWithin(config.getAngle(), 10D, 110D, field + ".angle");
+        requireScalarWithin(config.getWavelength(), 4D, 40D, field + ".wavelength");
+        requireScalarWithin(config.getIrregularity(), 0D, 1D, field + ".irregularity");
+        requireScalarWithin(config.getSkew(), -0.2D, 0.2D, field + ".skew");
+        requireScalarWithin(config.getFatness(), -0.2D, 0.2D, field + ".fatness");
+        requireScalarWithin(config.getSteepSlope(), 0.001D, 0.5D, field + ".steepSlope");
+        return new HydrologyTier.Meander(required(config.getShape(), field + ".shape"), (float) config.getAngle(), (float) config.getWavelength(),
+                (float) config.getIrregularity(), (float) config.getSkew(), (float) config.getFatness(), (float) config.getSteepSlope());
+    }
+
+    private static <T> T required(T value, String field) {
+        if (value == null) {
+            throw new IllegalArgumentException("Hydrology " + field + " must be set");
+        }
+        return value;
     }
 
     private static HydrologyTier.Delta delta(IrisHydrologyTier tier, float maxHalfWidth, String field) {
@@ -815,8 +857,21 @@ public final class HydrologySettings {
     }
 
     private static void addForm(Fingerprint hash, HydrologyTier.Form form) {
-        if (!form.equals(HydrologyTier.Form.PLAIN)) {
+        if (form.widthVariation() != 0f || form.bendAsymmetry() != 0f || form.floodplain() != 0) {
             hash.add(form.widthVariation()).add(form.bendAsymmetry()).add(form.floodplain());
+        }
+        if (form.contoured()) {
+            HydrologyTier.Contour contour = form.contour();
+            hash.add(form.edge()).add(contour.spread()).add(contour.core()).add(contour.wobble()).add(contour.jag()).add(contour.cutReach())
+                    .add(contour.cutReachPerWidth());
+        }
+        if (!form.bed().equals(HydrologyTier.Bed.DEFAULT) || form.coverCuts()) {
+            hash.add(form.bed().shape()).add(form.bed().noise()).add(form.coverCuts());
+        }
+        HydrologyTier.Meander meander = form.meander();
+        if (!meander.equals(HydrologyTier.Meander.DEFAULT)) {
+            hash.add(meander.shape()).add(meander.angleDegrees()).add(meander.wavelength()).add(meander.irregularity()).add(meander.skew())
+                    .add(meander.fatness()).add(meander.steepSlope());
         }
     }
 

@@ -29,7 +29,7 @@ final class ChunkFeatures {
     private final List<Pond> ponds;
     private final List<Pond> lakes;
     private final int[] lakeBoxes;
-    private final ReachSegments segments = new ReachSegments(SEGMENT_CAPACITY);
+    private final ReachSegments segments = new ReachSegments(SEGMENT_CAPACITY, true);
     private final ReachGeometry.Lookup brinks;
     private final MaskEdges pondShores = new MaskEdges(MaskEdges.Kind.WATER);
     private final MaskEdges pondBanks = new MaskEdges(MaskEdges.Kind.BANK);

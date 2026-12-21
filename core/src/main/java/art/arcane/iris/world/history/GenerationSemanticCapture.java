@@ -213,7 +213,7 @@ public final class GenerationSemanticCapture {
             case CASCADE -> Set.of(HydrologyFeatureType.CASCADE, runtime.channelType(tier));
             case WATERFALL -> Set.of(HydrologyFeatureType.WATERFALL, runtime.channelType(tier));
             case MOUTH -> Set.of(HydrologyFeatureType.MOUTH, runtime.channelType(tier));
-            case NONE, BANK, SHORE, POND, POND_SHORE, DAM, INLET ->
+            case NONE, BANK, SHORE, POND, POND_SHORE, DAM, INLET, SILL ->
                     throw new IllegalArgumentException("Water role " + role + " is not flowing water");
         };
     }

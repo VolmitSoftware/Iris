@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
+import art.arcane.iris.generation.hydrology.config.IrisBedShape;
 import art.arcane.iris.generation.hydrology.grid.ValueNoise;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
@@ -50,6 +51,7 @@ final class RasterComposer {
     private final ReachGeometry.Lookup brinks;
     private final ReachCursor cursor;
     private final ReachCursor.Choice other = new ReachCursor.Choice();
+    private final ContourProfile contour;
     private final Map<Long, String> reachFluids = new HashMap<>();
     private NaturalHeights naturalHeight;
 
@@ -59,6 +61,7 @@ final class RasterComposer {
         this.channelFluids = channelFluids;
         this.brinks = features.brinks();
         this.cursor = new ReachCursor(brinks);
+        this.contour = new ContourProfile(settings.seed());
         this.originX = chunkX * CHUNK - 1;
         this.originZ = chunkZ * CHUNK - 1;
         Arrays.fill(head, Integer.MIN_VALUE);
@@ -99,6 +102,8 @@ final class RasterComposer {
         int pondIndex = lake >= 0 ? -1 : features.pondAt(x, z);
         boolean shore = interior(cell) && lake < 0 && pondIndex < 0;
         features.segments().nearest(x, z, shore ? ReachSegments.Scope.SHORE : ReachSegments.Scope.CHANNEL, cursor);
+        double exactGround = exact[cell];
+        cursor.keepWet(water -> holdsWater(water, x, z, exactGround));
         double variation = BedProfile.variation(settings.seed(), x, z);
         if (lake >= 0) {
             Pond water = features.lake(lake);
@@ -149,6 +154,18 @@ final class RasterComposer {
         fluid[cell] = role[cell] == WaterRole.MOUTH || role[cell] == WaterRole.INLET ? HydrologyCaveCell.SEA_FLUID : reachFluid(reach);
     }
 
+    private boolean holdsWater(ReachCursor.Choice water, int x, int z, double exactGround) {
+        return !water.reach.tier().form().contoured() || contourColumn(water, x, z, exactGround).wet();
+    }
+
+    private ContourProfile.Column contourColumn(ReachCursor.Choice water, int x, int z, double exactGround) {
+        HydrologyTier waterTier = water.reach.tier();
+        HydrologyTier.Form form = waterTier.form();
+        double inside = form.bendAsymmetry() == 0f ? 0D : Bends.inside(water, x, z);
+        ContourProfile.Site site = new ContourProfile.Site(waterTier, water.halfWidth(), water.distance, brinks.head(water), exactGround, x, z);
+        return contour.column(site, slopeAt(x, z), floodplainWidth(form, inside, x, z), settings.deformation().maxFill());
+    }
+
     private String reachFluid(Reach reach) {
         return reachFluids.computeIfAbsent(reach.id(), id -> channelFluids.reachFluid(reach));
     }
@@ -159,7 +176,7 @@ final class RasterComposer {
         for (int entry = 0; entry < waters.size(); entry++) {
             ReachCursor.Choice water = waters.get(entry);
             if (brinks.head(water) == ownerHead) {
-                deepest = Math.min(deepest, bed(water, surface, ground, variation, detail, ratio(water, x, z)));
+                deepest = Math.min(deepest, bed(water, x, z, surface, ground, variation, detail, ratio(water, x, z)));
             }
         }
         return deepest;
@@ -175,8 +192,11 @@ final class RasterComposer {
         return Bends.thalwegRatio(ratio, Bends.inside(hit, x, z), asymmetry);
     }
 
-    private static int bed(ReachCursor.Choice hit, int surface, int ground, double variation, double detail, double ratio) {
-        long cut = BedProfile.channelDepth(hit.depth(), ratio, variation, detail);
+    private int bed(ReachCursor.Choice hit, int x, int z, int surface, int ground, double variation, double detail, double ratio) {
+        HydrologyTier hitTier = hit.reach.tier();
+        long cut = hitTier.form().contoured() || hitTier.form().bed().shape() == IrisBedShape.SHALLOW
+                ? contour.bedCut(hitTier, hit.halfWidth(), hit.depth(), ratio * hit.halfWidth(), x, z)
+                : contour.roughen(hitTier, BedProfile.channelDepth(hit.depth(), ratio, variation, detail), x, z);
         return (int) Math.min(ground, surface - cut);
     }
 
@@ -202,7 +222,15 @@ final class RasterComposer {
             } else {
                 HydrologyTier bankTier = bank.reach.tier();
                 int surface = brinks.head(bank);
-                if (ground >= surface) {
+                if (bankTier.form().contoured()) {
+                    double lowered = contourColumn(bank, x, z, exact[cell]).lowered();
+                    if (lowered > ground) {
+                        raise = (int) Math.ceil(lowered);
+                    } else {
+                        cut = (int) Math.floor(lowered);
+                        exactCut = lowered;
+                    }
+                } else if (ground >= surface) {
                     BankCut valley = valleyBank(bank, bankTier, x, z, surface, ground, exact[cell], variation, bankEdge);
                     cut = valley.cut();
                     exactCut = valley.exact();
@@ -426,7 +454,7 @@ final class RasterComposer {
                 terrain[cell] = head[cell] + 1;
                 head[cell] = Integer.MIN_VALUE;
                 distance[cell] = 1D;
-                mark(cell, WaterRole.SHORE, feature[cell], tier[cell]);
+                mark(cell, WaterRole.SILL, feature[cell], tier[cell]);
             }
         }
     }
@@ -563,7 +591,8 @@ final class RasterComposer {
 
     private void nameShores() {
         for (int cell = 0; cell < CELLS; cell++) {
-            if (!interior(cell) || head[cell] != Integer.MIN_VALUE || role[cell] == WaterRole.DAM || shore(cell) > SHORE_WIDTH) {
+            if (!interior(cell) || head[cell] != Integer.MIN_VALUE || role[cell] == WaterRole.DAM || role[cell] == WaterRole.SILL
+                    || shore(cell) > SHORE_WIDTH) {
                 continue;
             }
             int wet = wettestNear(cell);

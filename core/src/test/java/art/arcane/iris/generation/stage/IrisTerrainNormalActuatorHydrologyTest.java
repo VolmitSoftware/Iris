@@ -277,7 +277,7 @@ public class IrisTerrainNormalActuatorHydrologyTest {
 
             NativeBlockState expectedTop = switch (role) {
                 case NONE -> painter.grass;
-                case CHANNEL, POND, MOUTH, CASCADE, WATERFALL -> painter.bed;
+                case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, SILL -> painter.bed;
                 case INLET -> submergedDirt;
                 case SHORE, POND_SHORE, DAM -> painter.shore;
                 case BANK -> painter.bank;

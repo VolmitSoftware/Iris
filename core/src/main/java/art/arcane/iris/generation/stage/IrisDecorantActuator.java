@@ -76,13 +76,13 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         return switch (role) {
             case NONE -> height == fluidHeight ? ShorelineDecorationMode.LEGACY : ShorelineDecorationMode.NONE;
             case SHORE, POND_SHORE -> ShorelineDecorationMode.ACCEPTED;
-            case CHANNEL, BANK, POND, DAM, MOUTH, CASCADE, WATERFALL, INLET -> ShorelineDecorationMode.NONE;
+            case CHANNEL, BANK, POND, DAM, MOUTH, CASCADE, WATERFALL, INLET, SILL -> ShorelineDecorationMode.NONE;
         };
     }
 
     static boolean skipsDecoration(WaterRole role) {
         return switch (role) {
-            case CHANNEL, POND, CASCADE, WATERFALL -> true;
+            case CHANNEL, POND, CASCADE, WATERFALL, SILL -> true;
             case NONE, BANK, SHORE, POND_SHORE, DAM, MOUTH, INLET -> false;
         };
     }

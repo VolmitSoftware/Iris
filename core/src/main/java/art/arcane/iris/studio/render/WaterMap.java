@@ -182,7 +182,7 @@ final class WaterMap {
             case POND -> lakes.contains(raster.featureId(localX, localZ)) ? HydrologyFeatureType.LAKE : HydrologyFeatureType.POND;
             case DAM -> HydrologyFeatureType.DAM;
             case INLET -> HydrologyFeatureType.SEA_INLET;
-            case NONE, BANK, SHORE, POND_SHORE -> null;
+            case NONE, BANK, SHORE, POND_SHORE, SILL -> null;
         };
     }
 

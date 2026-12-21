@@ -3,6 +3,7 @@ package art.arcane.iris.generation.hydrology.raster;
 import art.arcane.iris.generation.hydrology.water.Reach;
 
 import java.util.Arrays;
+import java.util.function.Predicate;
 
 final class ReachCursor {
     final Choice channel = new Choice();
@@ -22,6 +23,12 @@ final class ReachCursor {
 
     void resolveChannel() {
         waters.resolve(channel, brinks);
+    }
+
+    /** Keeps the waters that hold water at this column; the others become bank candidates, and the channel is chosen again. */
+    void keepWet(Predicate<Choice> wet) {
+        waters.keep(wet, bank);
+        resolveChannel();
     }
 
     void reset() {
@@ -129,6 +136,20 @@ final class ReachCursor {
                 grow();
             }
             entries[size++].set(reach, segment, index, t, distance);
+        }
+
+        private void keep(Predicate<Choice> wet, Choice bank) {
+            int kept = 0;
+            for (int entry = 0; entry < size; entry++) {
+                Choice held = entries[entry];
+                if (!wet.test(held)) {
+                    bank.offer(held.reach, held.segment, held.index, held.t, held.distance);
+                    continue;
+                }
+                entries[entry] = entries[kept];
+                entries[kept++] = held;
+            }
+            size = kept;
         }
 
         private void resolve(Choice channel, ReachGeometry.Lookup brinks) {

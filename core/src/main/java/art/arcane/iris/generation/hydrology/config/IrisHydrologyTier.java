@@ -54,7 +54,7 @@ public class IrisHydrologyTier {
 
     @MinNumber(1)
     @MaxNumber(2)
-    @Description("Smallest step in blocks between this tier's water surfaces. 2 keeps channel surfaces on every second height above the sea. 1 is experimental: it lets a channel fall one block at a time, and works best with cascades false, which spreads drops into a gentle slope, but on slanted steps the water at inner corners converts to source blocks, so terraces can rise a block and water can reach dry banks. Falls and plunge pools are unchanged. Ponds and lakes always use 2. A tier cannot use a larger step than the next larger tier.")
+    @Description("Smallest step in blocks between this tier's water surfaces. 2 keeps channel surfaces on every second height above the sea. 1 lets a channel fall one block at a time and works best with cascades false, which spreads drops into a gentle slope. Where a one-block step runs diagonally, a dry sill of bed blocks holds the upper water, since Minecraft would otherwise turn the water at its inner corners into sources and lift the pool below. Falls and plunge pools are unchanged. Ponds and lakes always use 2. A tier cannot use a larger step than the next larger tier.")
     private int stepHeight = 2;
 
     @MinNumber(0)
@@ -79,6 +79,21 @@ public class IrisHydrologyTier {
     @MaxNumber(32)
     @Description("Width in blocks of the flat ground one block above the water between the channel and its bank band. bendAsymmetry widens it on the inside of bends and narrows it on the outside. The bank band, the floodplain and their widening on bends together reach at most 64 blocks. 0 means no floodplain.")
     private int floodplain = 0;
+
+    @Description("How the channel finds the edge of its water. LINE keeps the half-width strip, CONTOUR lets the water spread over low ground beside it so the shoreline follows the land. With CONTOUR the ground beside the water is shaped by contour, not by bankBand and bankStyle.")
+    private IrisChannelEdge edge = IrisChannelEdge.LINE;
+
+    @Description("How far the water spreads and the ground is lowered beside a channel with edge CONTOUR.")
+    private IrisHydrologyContour contour = new IrisHydrologyContour();
+
+    @Description("The shape of the bed under the water.")
+    private IrisHydrologyBed bed = new IrisHydrologyBed();
+
+    @Description("Paints the ground this tier's channels cut away with the layers the uncut slope would have had, so a lowered bank keeps its grass instead of turning to the steep-slope layers the cut exposes.")
+    private boolean coverCuts = false;
+
+    @Description("How the channel bends along its course.")
+    private IrisHydrologyMeander meander = new IrisHydrologyMeander();
 
     @Description("How the channel widens into an estuary where it reaches the sea.")
     private IrisHydrologyEstuary estuary = new IrisHydrologyEstuary();

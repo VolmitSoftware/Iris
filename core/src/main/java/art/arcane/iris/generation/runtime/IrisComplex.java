@@ -1491,6 +1491,16 @@ public class IrisComplex implements DataProvider {
         return childLineage(biome, x, z);
     }
 
+    /** Whether a channel whose tier covers its cuts lowered this dry column, so its layers read the slope the ground had before the cut. */
+    public boolean coversCut(int x, int z, int surfaceY) {
+        WaterRole role = resolveWaterRole(x, z);
+        if (role == WaterRole.NONE || role.wet()) {
+            return false;
+        }
+        HydrologyTier tier = chunkRasterAt(x, z).tier(x & 15, z & 15);
+        return tier != null && tier.form().coverCuts() && surfaceY < naturalTrueHeight(x, z);
+    }
+
     private ChunkWaterRaster chunkRasterAt(int blockX, int blockZ) {
         EffectiveWater.Chunk chunk = effectiveChunk(blockX >> 4, blockZ >> 4);
         return chunk != null && chunk.raster() != null ? chunk.raster() : hydrologyRasterAt(blockX, blockZ);
@@ -1839,7 +1849,7 @@ public class IrisComplex implements DataProvider {
             return false;
         }
         return switch (resolveWaterRole(x, z)) {
-            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SHORE, POND_SHORE, DAM -> true;
+            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SHORE, POND_SHORE, DAM, SILL -> true;
             case NONE, BANK -> false;
         };
     }

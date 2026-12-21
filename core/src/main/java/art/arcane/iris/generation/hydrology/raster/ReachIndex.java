@@ -185,13 +185,13 @@ public final class ReachIndex {
     private static float[] corridor(Reach reach) {
         int segments = reach.xs().length - 1;
         float[] boxes = new float[segments * 4];
-        int bank = reach.tier().bankReach();
         for (int segment = 0; segment < segments; segment++) {
             float x0 = reach.xs()[segment];
             float x1 = reach.xs()[segment + 1];
             float z0 = reach.zs()[segment];
             float z1 = reach.zs()[segment + 1];
-            float radius = Math.max(reach.halfWidth()[segment], reach.halfWidth()[segment + 1]) + bank;
+            float widest = Math.max(reach.halfWidth()[segment], reach.halfWidth()[segment + 1]);
+            float radius = widest + reach.tier().bankReach(widest);
             boxes[segment * 4] = Math.min(x0, x1) - radius;
             boxes[segment * 4 + 1] = Math.min(z0, z1) - radius;
             boxes[segment * 4 + 2] = Math.max(x0, x1) + radius;

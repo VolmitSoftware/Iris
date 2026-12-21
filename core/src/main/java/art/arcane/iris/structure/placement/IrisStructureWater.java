@@ -45,7 +45,7 @@ public final class IrisStructureWater implements StructureWater {
     static boolean river(WaterRole role) {
         return switch (role) {
             case CHANNEL, POND, CASCADE, WATERFALL, INLET -> true;
-            case NONE, BANK, SHORE, POND_SHORE, DAM, MOUTH -> false;
+            case NONE, BANK, SHORE, POND_SHORE, DAM, MOUTH, SILL -> false;
         };
     }
 }

@@ -26,6 +26,7 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
+import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.image.IrisImage;
 import art.arcane.iris.structure.object.IrisObject;
@@ -286,6 +287,7 @@ public final class PackValidator {
                 if (dimension.allowsSubterrainFeatures() && dimension.getSubterrainFeatures() != null) {
                     try {
                         SubterrainPlanner.validateFeatures(dimension.getSubterrainFeatures());
+                        SubterrainRasterizer.validateMaterials(dimension.getSubterrainFeatures());
                     } catch (IllegalArgumentException | NullPointerException invalid) {
                         blockingErrors.add("Dimension '" + dimension.getLoadKey() + "' subterrainFeatures: "
                                 + invalid.getMessage());

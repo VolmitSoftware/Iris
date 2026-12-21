@@ -458,7 +458,8 @@ public class CommandStudio implements DirectorExecutor {
     @Director(description = "Pair an installed authoring pack with the local Iris Studio editor", sync = true)
     public void editor(
             @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
-            @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop
+            @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop,
+            @Param(name = "apply", description = "Allow reviewed writes to an idle authoring pack", defaultValue = "false") boolean apply
     ) {
         VolmitSender user = sender();
         if (!(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)
@@ -471,8 +472,12 @@ public class CommandStudio implements DirectorExecutor {
             user.sendMessage("Studio link closed.");
             return;
         }
+        if (apply && !(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)) {
+            user.sendMessage("Only the local console can grant Apply.");
+            return;
+        }
         try {
-            var link = Iris.instance.pairStudio(pack);
+            var link = Iris.instance.pairStudio(pack, apply);
             try {
                 if (user.isPlayer()) {
                     user.player().sendMessage(net.kyori.adventure.text.Component.text(
@@ -481,7 +486,7 @@ public class CommandStudio implements DirectorExecutor {
                 } else {
                     String file = link.saveCode(Iris.instance.getDataFolder().toPath());
                     user.sendMessage("Studio code for " + pack + " saved to Iris/" + file
-                            + " (read only, expires in 10 minutes). Local port " + link.port() + ".");
+                            + (apply ? " (Apply enabled" : " (read only") + ", expires in 10 minutes). Local port " + link.port() + ".");
                 }
             } catch (Exception failure) {
                 Iris.instance.disconnectStudio();

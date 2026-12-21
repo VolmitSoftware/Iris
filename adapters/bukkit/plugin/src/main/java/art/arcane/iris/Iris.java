@@ -41,9 +41,9 @@ public class Iris extends VolmitPlugin implements Listener, ReloadAware {
     private final IrisPluginRuntime runtime;
     private StudioLink studioLink;
 
-    public synchronized StudioLink pairStudio(String pack) throws java.io.IOException {
+    public synchronized StudioLink pairStudio(String pack, boolean apply) throws java.io.IOException {
         if (!isEnabled()) throw new java.io.IOException("Iris is stopping.");
-        var next = StudioLink.start(getDataFolder().toPath().resolve("packs"), pack, message -> getLogger().info(message));
+        var next = StudioLink.start(getDataFolder().toPath().resolve("packs"), pack, apply, message -> getLogger().info(message));
         disconnectStudio();
         studioLink = next;
         return next;

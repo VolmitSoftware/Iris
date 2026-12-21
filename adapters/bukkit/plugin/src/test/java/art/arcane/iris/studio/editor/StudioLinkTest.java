@@ -124,4 +124,55 @@ public class StudioLinkTest {
         Files.createSymbolicLink(snapshot.root().resolve("dimensions/other.json"),workspace.resolve("outside"));
         assertThrows(IOException.class, snapshot::read);
     }
+
+    @Test public void readGrantCannotApplyAndAnonymousStatusIsRefused() {
+        var response = call("POST","/v1/pair",Map.of(),code());
+        var token = response.body().orElseThrow().getAsJsonObject().get("token").getAsString();
+        var auth = Map.of("authorization", "Bearer " + token);
+        assertEquals(403, call("POST","/v1/apply",auth,new JsonObject()).status());
+        assertEquals(401, call("GET","/v1/status",Map.of(),null).status());
+        assertFalse(link.admit(new EditorRequest(EditorRequest.Transport.DIRECT, "POST",
+                "/v1/apply", auth, Optional.empty())).authenticated());
+    }
+
+    @Test public void onlyExplicitGrantAdmitsLargerChangeSets() {
+        link = new StudioLink(snapshot, Clock.systemUTC(), true);
+        assertEquals(java.util.List.of("read","apply"),link.pairing(1234).scopes());
+        var doc = call("POST","/v1/pair",Map.of(),code()).body().orElseThrow().getAsJsonObject();
+        assertTrue(doc.get("apply").getAsBoolean());
+        var auth = Map.of("authorization", "Bearer " + doc.get("token").getAsString());
+        var head = new EditorRequest(EditorRequest.Transport.DIRECT, "POST","/v1/apply",auth,Optional.empty());
+        assertTrue(link.admit(head).authenticated());
+        link.close();
+        assertFalse(link.admit(head).authenticated());
+    }
+
+    @Test public void draftChangesNeverWriteToSourceDuringStaging() throws IOException {
+        write("regions/old.json","{}");
+        write(".git/config","keep");
+        var staged = temporary.newFolder().toPath();
+        var changes = new JsonObject();
+        changes.addProperty("biomes/highlands/field.json", "e30=");
+        changes.add("regions/old.json", com.google.gson.JsonNull.INSTANCE);
+        EditorApply.stage(snapshot,staged,changes);
+        assertEquals("keep",Files.readString(staged.resolve(".git/config")));
+        assertEquals("{}",Files.readString(staged.resolve("biomes/highlands/field.json")));
+        assertFalse(Files.exists(staged.resolve("regions/old.json")));
+        assertTrue(Files.exists(snapshot.root().resolve("regions/old.json")));
+        assertFalse(Files.exists(snapshot.root().resolve("biomes/highlands/field.json")));
+    }
+
+    @Test public void rejectsNonAuthoringTargetsAndInvalidDocuments() throws IOException {
+        for (String name : java.util.List.of("../biomes/cold.json", "biomes/../x.json", ".git/config",
+                "dimensions/second.json", "biomes/service-account.json", "objects/file.json", "plugins/test.json")) {
+            var change = new JsonObject();
+            change.addProperty(name, "e30=");
+            assertThrows(EditorApply.Invalid.class, () -> EditorApply.stage(snapshot,temporary.newFolder().toPath(),change));
+        }
+        var edit = new JsonObject();
+        edit.add("dimensions/demo.json", com.google.gson.JsonNull.INSTANCE);
+        assertThrows(EditorApply.Invalid.class, () -> EditorApply.stage(snapshot,temporary.newFolder().toPath(),edit));
+        edit.addProperty("dimensions/demo.json", "W10=");
+        assertThrows(EditorApply.Invalid.class, () -> EditorApply.stage(snapshot,temporary.newFolder().toPath(),edit));
+    }
 }

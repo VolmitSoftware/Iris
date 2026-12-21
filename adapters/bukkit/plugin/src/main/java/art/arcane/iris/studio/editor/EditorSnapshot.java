@@ -38,7 +38,7 @@ record EditorSnapshot(Path root, String key) {
         return new EditorSnapshot(root, key);
     }
 
-    private boolean include(Path path) {
+    boolean include(Path path) {
         if (PackDirectoryResolver.containsHiddenPathSegment(root, path)) return false;
         Path relative = root.relativize(path);
         if (relative.getNameCount() < 2) return false;

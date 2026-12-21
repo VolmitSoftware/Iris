@@ -1,5 +1,11 @@
 package art.arcane.iris.studio.editor;
 
+import art.arcane.iris.Iris;
+import art.arcane.iris.pack.PackValidationRegistry;
+import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.volmlib.util.editor.EditorIdentity;
 import art.arcane.volmlib.util.editor.EditorListener;
 import art.arcane.volmlib.util.editor.EditorProduct;
@@ -30,13 +36,14 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
-/** One short-lived, direct editor session. The client cannot supply a file or pack path. */
+/** One short-lived, direct editor session. The server selects the pack root and grant. */
 public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private static final EditorProduct PRODUCT = new EditorProduct("Iris", "irs_", "IRS1.", "/iris studio editor", true);
     private static final Set<String> ORIGINS = Set.of("null", "https://iris.volmitsoftware.com",
             "https://iris-dimension-studio.web.app", "https://iris-dimension-studio.firebaseapp.com");
     private static final SecureRandom RANDOM = new SecureRandom();
     private final EditorSnapshot snapshot;
+    private final boolean writable;
     private final EditorIdentity identity = EditorIdentity.generate();
     private final Clock clock;
     private final PairingRate attempts;
@@ -51,6 +58,11 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private Thread timer;
 
     StudioLink(EditorSnapshot snapshot, Clock clock) {
+        this(snapshot, clock, false);
+    }
+
+    StudioLink(EditorSnapshot snapshot, Clock clock, boolean writable) {
+        this.writable = writable;
         this.snapshot = snapshot;
         this.clock = clock;
         this.attempts = new PairingRate(clock, () -> 12);
@@ -63,9 +75,9 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(data);
     }
 
-    public static StudioLink start(Path workspace, String pack, Consumer<String> log) throws IOException {
-        var link = new StudioLink(EditorSnapshot.select(workspace, pack), Clock.systemUTC());
-        var settings = new ListenerSettings("127.0.0.1", 0, "", "", 16, List.of(), 4096, "", 0);
+    public static StudioLink start(Path workspace, String pack, boolean writable, Consumer<String> log) throws IOException {
+        var link = new StudioLink(EditorSnapshot.select(workspace, pack), Clock.systemUTC(), writable);
+        var settings = new ListenerSettings("127.0.0.1", 0, "", "", 16, List.of(), 16 << 20, "", 0);
         link.listener = new EditorListener(PRODUCT, settings, workspace, link, log);
         try {
             link.listener.start();
@@ -99,7 +111,7 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         if (expired() || secret == null) throw new IllegalStateException("This code is no longer available.");
         return new PairingCode(PRODUCT, Optional.of("http://127.0.0.1:" + port), Optional.empty(),
                 identity.fingerprint(), identity.serverKey(), id, secret, expires, Optional.of(snapshot.key()),
-                Optional.of("Iris Studio"), List.of("read"), List.of(snapshot.key()));
+                Optional.of("Iris Studio"), writable ? List.of("read", "apply") : List.of("read"), List.of(snapshot.key()));
     }
 
     /** Console sessions never echo a bearer or pairing code into a log. */
@@ -168,6 +180,7 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         bearerHash = EditorSnapshot.digest(("Bearer " + token).getBytes(StandardCharsets.UTF_8));
         expires = clock.instant().plus(Duration.ofHours(1));
         var response = new JsonObject();
+        response.addProperty("apply", writable);
         response.addProperty("token", token);
         response.addProperty("expiresAt", expires.toString());
         response.addProperty("fingerprint", identity.fingerprint());
@@ -180,6 +193,46 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         return !expired() && equal(bearerHash, EditorSnapshot.digest(authorization.getBytes(StandardCharsets.UTF_8)));
     }
 
+    // Return aggregate progress only. A pack grant carries no player or world identifiers.
+    private JsonObject status() {
+        var result = new JsonObject();
+        result.addProperty("pack", snapshot.key());
+        result.addProperty("version", Iris.instance.getDescription().getVersion());
+        result.addProperty("busy", !LifecycleOperationCoordinator.get().isIdle());
+        var studio = Iris.service(StudioSVC.class);
+        result.addProperty("studio", studio != null && studio.getActiveProject() != null);
+        result.addProperty("active", IrisData.hasActiveEngines(snapshot.root().toFile()));
+        var validation = PackValidationRegistry.get(snapshot.root());
+        if (validation != null) {
+            result.addProperty("validated", validation.getValidatedAtMillis());
+            result.addProperty("errors", validation.getBlockingErrors().size());
+            result.addProperty("warnings", validation.getWarnings().size());
+        }
+        var job = PregeneratorJob.progressSnapshot();
+        if (job != null) {
+            var progress = new JsonObject();
+            progress.addProperty("generated", job.generated());
+            progress.addProperty("total", job.totalChunks());
+            progress.addProperty("pending", job.chunksInFlight());
+            progress.addProperty("rate", Double.isFinite(job.chunksPerSecond()) ? job.chunksPerSecond() : 0);
+            progress.addProperty("eta", job.eta());
+            progress.addProperty("paused", job.paused());
+            progress.addProperty("failed", job.failed());
+            result.add("pregen", progress);
+        }
+        return result;
+    }
+
+    private boolean canApply(EditorRequest request) {
+        return writable && request.method().equals("POST") && request.path().equals("/v1/apply")
+                && request.transport() == EditorRequest.Transport.DIRECT
+                && request.header("Origin").map(ORIGINS::contains).orElse(true) && valid(request);
+    }
+
+    @Override public Admission admit(EditorRequest head) {
+        return canApply(head) ? Admission.AUTHENTICATED : Admission.OPEN;
+    }
+
     @Override public CompletionStage<EditorResponse> handle(EditorRequest request) {
         if (request.transport() != EditorRequest.Transport.DIRECT ||
                 request.header("Origin").filter(o -> !ORIGINS.contains(o)).isPresent()) {
@@ -190,6 +243,32 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
             response = new EditorResponse(204, Map.of(), Optional.empty());
         } else if (request.method().equals("POST") && request.path().equals("/v1/pair")) {
             response = exchange(request);
+        } else if (request.method().equals("GET") && request.path().equals("/v1/status")) {
+            response = valid(request) ? EditorResponse.json(200, status())
+                    : EditorResponse.error(401, "unauthorized", "Pair with Iris again.");
+        } else if (request.method().equals("POST") && request.path().equals("/v1/apply")) {
+            if (!canApply(request)) {
+                response = EditorResponse.error(403, "permission", "Request an Apply grant from the server console.");
+            } else if (!(request.body().orElse(null) instanceof JsonObject doc)) {
+                response = EditorResponse.error(422, "invalid", "Missing change set.");
+            } else if (!reading.compareAndSet(false, true)) {
+                response = EditorResponse.error(409, "busy", "A transfer is in progress.");
+            } else {
+                return CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return cors(request, EditorResponse.json(200,
+                                EditorApply.apply(snapshot, doc, () -> valid(request))));
+                    } catch (EditorApply.Invalid invalid) {
+                        return cors(request, EditorResponse.error(422, "invalid", "Pack validation failed."));
+                    } catch (EditorApply.Active active) {
+                        return cors(request, EditorResponse.error(423, "active", "Close the active Studio first."));
+                    } catch (IOException | RuntimeException failure) {
+                        return cors(request, EditorResponse.error(409, "conflict", "Review the server revision again."));
+                    } finally {
+                        reading.set(false);
+                    }
+                }, task -> Thread.ofVirtual().name("Iris-Studio-apply").start(task));
+            }
         } else if (request.method().equals("GET") && request.path().equals("/v1/project")) {
             if (!valid(request)) {
                 response = EditorResponse.error(401, "unauthorized", "Pair with Iris again.");

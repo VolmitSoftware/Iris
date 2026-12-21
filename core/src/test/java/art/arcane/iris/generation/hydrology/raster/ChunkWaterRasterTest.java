@@ -1199,7 +1199,7 @@ public class ChunkWaterRasterTest {
                         levee >= ground && levee <= ground + settings.deformation().maxFill());
             }
             assertEquals(style + " meets natural at the band edge", natural.applyAsInt(8, 26), cut[15]);
-            assertTrue(style + " levee holds the water", scene.terrain(8, 5) >= 69);
+            assertEquals(style + " levee meets the water", scene.head(8, 6), scene.terrain(8, 5));
             assertEquals(style + " levee meets natural at the band edge", natural.applyAsInt(8, -10), scene.terrain(8, -10));
             assertEquals(style + " leaks", 0, scene.leaks(-16, -16, 32, 32));
             cuts.put(style, cut);
@@ -1251,7 +1251,7 @@ public class ChunkWaterRasterTest {
             assertTrue("channel water at x=" + x, scene.water(x, 9));
             assertFalse("dry downhill column at x=" + x, scene.water(x, 10));
             assertEquals("natural sits below the water at x=" + x, 77, slope.applyAsInt(x, 10));
-            assertEquals("berm one block above the water at x=" + x, 79, scene.terrain(x, 10));
+            assertEquals("berm meets the water at x=" + x, scene.head(x, 9), scene.terrain(x, 10));
             assertEquals(WaterRole.SHORE, scene.role(x, 10));
             assertEquals(perchedReach.id(), scene.feature(x, 10));
             assertEquals(stream, scene.tier(x, 10));

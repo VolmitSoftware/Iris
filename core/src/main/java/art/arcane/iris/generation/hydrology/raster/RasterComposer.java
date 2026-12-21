@@ -434,7 +434,6 @@ final class RasterComposer {
 
     private void bermEdges() {
         int sea = settings.seaLevel();
-        int maxFill = settings.deformation().maxFill();
         for (int cell = 0; cell < CELLS; cell++) {
             if (!interior(cell) || head[cell] != Integer.MIN_VALUE) {
                 continue;
@@ -446,7 +445,8 @@ final class RasterComposer {
             if (terrain[cell] >= surface || surface <= sea && terrain[cell] < sea) {
                 continue;
             }
-            terrain[cell] = Math.max(terrain[cell], Math.max(surface, Math.min(surface + 1, natural[cell] + maxFill)));
+            // A solid block alongside the top source already contains it.
+            terrain[cell] = surface;
         }
     }
 

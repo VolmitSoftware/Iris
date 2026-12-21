@@ -9,6 +9,14 @@ public class BankProfileTest {
     private static final int SURFACE = 62;
 
     @Test
+    public void lowBanksDoNotGainAnExtraLipFromRoundingOrNoise() {
+        for (IrisBankStyle style : IrisBankStyle.values()) {
+            assertEquals(SURFACE, BankProfile.levee(style, SURFACE, SURFACE - 3, 0, 0.2, 6));
+            assertEquals(SURFACE - 1, BankProfile.levee(style, SURFACE, SURFACE - 3, 0, 0.2, 2));
+        }
+    }
+
+    @Test
     public void exactCutFloorsToTheBlockCut() {
         for (IrisBankStyle style : IrisBankStyle.values()) {
             for (int ground = SURFACE; ground <= SURFACE + 20; ground += 4) {

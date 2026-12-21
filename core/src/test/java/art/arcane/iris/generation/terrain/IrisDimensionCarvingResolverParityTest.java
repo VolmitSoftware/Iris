@@ -66,6 +66,36 @@ public class IrisDimensionCarvingResolverParityTest {
     }
 
     @Test
+    public void ceilingVariesBySeedAndPositionWithoutMovingTheFloorOrDivergingFromSnapshots() {
+        var fixture = createFixture();
+        var engine = fixture.engine;
+        var dimension = engine.getDimension();
+        doReturn(26).when(dimension).getCarvingCeilingVariation();
+        var state = new IrisDimensionCarvingResolver.State();
+        var snapshot = IrisDimensionCarvingResolver.snapshot(engine);
+        var edge = state.ceiling(engine);
+        var other = new CarvingCeiling(320, 26, 91);
+        boolean higher = false, lower = false, changed = false, interleaved = false;
+        for (int x = -96; x <= 96; x += 3) {
+            boolean outside = false;
+            for (int y = 293; y <= 347; y++) {
+                int lookup = edge.lookupY(x, y, -17);
+                changed |= lookup != other.lookupY(x, y, -17);
+                higher |= y > 320 && lookup <= 320;
+                lower |= y < 320 && lookup > 320;
+                interleaved |= outside && lookup <= 320;
+                outside |= lookup > 320;
+                if (y % 5 != 0) continue;
+                var actual = IrisDimensionCarvingResolver.resolveBiome(engine, x, y, -17, state);
+                assertSame(actual, snapshot.resolveBiome(x, y, -17));
+                assertTrue((actual != null) == (lookup <= 320));
+            }
+            assertTrue(edge.lookupY(x, -65, -17) == -65);
+        }
+        assertTrue(higher && lower && changed && interleaved);
+    }
+
+    @Test
     public void scopedSnapshotMatchesScalarRootsAndReadsRuntimeIdentityOnce() {
         Fixture fixture = createFixture();
         Map<String, IrisBiome> expected = new HashMap<>();

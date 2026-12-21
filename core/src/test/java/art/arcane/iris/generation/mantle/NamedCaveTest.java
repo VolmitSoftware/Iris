@@ -32,6 +32,24 @@ public class NamedCaveTest {
     }
 
     @Test
+    public void localRoomsTaperAcrossTheChunkHaloAndSharedShapesStayOpen() {
+        var local = cave("local", 0);
+        var shared = cave("shared", 1);
+        var field = new java.util.ArrayList<List<IrisCave>>();
+        for (int x = 0; x < 22; x++) {
+            for (int z = 0; z < 22; z++) field.add(x >= 19 ? List.of(shared) : List.of(local, shared));
+        }
+        double last = 1;
+        for (int x = 16; x < 19; x++) {
+            int index = x * 22 + 8;
+            double weight = NamedCaveCarving.edgeWeight(field, index, 3, local);
+            assertTrue(weight > 0 && weight < last);
+            assertEquals(1, NamedCaveCarving.edgeWeight(field, index, 3, shared), 0);
+            last = weight;
+        }
+    }
+
+    @Test
     public void priorityAndLocalOrderAreIndependentOfNeighboringLists() {
         var a = cave("a", 0);
         var b = cave("b", 0);

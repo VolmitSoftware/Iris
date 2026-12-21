@@ -67,19 +67,27 @@ public interface Job {
     default CompletableFuture<Void> execute(VolmitSender sender, boolean silentMsg, Runnable whenComplete) {
         PrecisionStopwatch p = PrecisionStopwatch.start();
         CompletableFuture<Void> f = J.afut(this::execute);
+        var player = sender.isPlayer() ? sender.player() : null;
+        String lane = "iris:job:" + java.util.UUID.randomUUID();
         int c = J.ar(() -> {
-            if (sender.isPlayer()) {
-                sender.sendProgress(getProgress(), getName());
-                BukkitPlatform.showProgressLane(sender.player(), "iris:job", getName() + " " + getProgressString(), getProgress(), 4000L);
-            } else {
+            if (player != null) {
+                J.runEntity(player, () -> {
+                    // Cancellation cannot recall a tick already queued on the player.
+                    if (f.isDone() || !player.isOnline()) return;
+                    sender.sendProgress(getProgress(), getName());
+                    BukkitPlatform.showProgressLane(player, lane, getName() + " " + getProgressString(), getProgress(), 4000L);
+                });
+            } else if (!f.isDone()) {
                 sender.sendMessage(getName() + ": " + getProgressString());
             }
         }, sender.isPlayer() ? 0 : 20);
         f.whenComplete((fs, ff) -> {
             J.car(c);
-            if (sender.isPlayer()) {
-                sender.sendAction(" ");
-                BukkitPlatform.hudLanes().hide(sender.player(), "iris:job");
+            if (player != null) {
+                J.runEntity(player, () -> {
+                    BukkitPlatform.hudLanes().hide(player, lane);
+                    sender.sendAction(" ");
+                });
             }
             if (!silentMsg) {
                 sender.sendMessage(C.AQUA + IrisLanguage.text(

@@ -169,7 +169,15 @@ final class BlockTextures {
         }
     }
 
+    Optional<BlockTexture> sideTexture(String blockState) {
+        return resolveFace(blockState, "north").map(ResolvedTexture::texture);
+    }
+
     private Optional<ResolvedTexture> resolveTopTexture(String blockState) {
+        return resolveFace(blockState, null);
+    }
+
+    private Optional<ResolvedTexture> resolveFace(String blockState, String direction) {
         try {
             BlockStateId state = BlockStateId.parse(blockState);
             JsonObject definition = readJson(assetPath(state.namespace() + ":" + state.name(), "blockstates", ".json"));
@@ -180,7 +188,7 @@ final class BlockTextures {
             if (variant == null || !variant.has("model")) {
                 return Optional.empty();
             }
-            ModelFace face = readModel(variant.get("model").getAsString()).visibleFace(faceSeenFromAbove(variant));
+            ModelFace face = readModel(variant.get("model").getAsString()).visibleFace(direction == null ? faceSeenFromAbove(variant) : direction);
             if (face == null) {
                 return Optional.empty();
             }

@@ -43,6 +43,13 @@ final class PregenMapPanel extends JPanel {
     private double zoom = 1D;
     private int coveredLeftWidth;
     private boolean gridVisible;
+    private boolean showBlocks = true;
+    private long blockRevision;
+
+    void showBlocks(boolean show) {
+        showBlocks = show;
+        repaint();
+    }
     private boolean helpVisible;
 
     PregenMapPanel(PregenMapState state) {
@@ -66,7 +73,12 @@ final class PregenMapPanel extends JPanel {
     }
 
     boolean flush() {
-        return !disposed && view.flush();
+        if (disposed) return false;
+        var blocks = state.blocks();
+        long revision = blocks == null ? 0 : blocks.revision();
+        boolean changed = blockRevision != revision;
+        blockRevision = revision;
+        return view.flush() || (showBlocks && changed);
     }
 
     void disposeMap() {
@@ -160,6 +172,8 @@ final class PregenMapPanel extends JPanel {
             AffineTransform transform = AffineTransform.getTranslateInstance(area.x, area.y);
             transform.scale(area.width / image.getWidth(), area.height / image.getHeight());
             canvas.drawImage(image, transform, null);
+            var blocks = state.blocks();
+            if (showBlocks && blocks != null) blocks.paint(canvas, area, getWidth(), getHeight());
             if (gridVisible) {
                 paintGrid(canvas, area);
             }

@@ -388,7 +388,7 @@ final class WorldExplorer {
 
     private static String subjectsAt(Engine engine, double x, double z) {
         List<String> names = new ArrayList<>();
-        for (WorldColoring each : WorldColoring.values()) {
+        for (WorldColoring each : List.of(WorldColoring.BIOMES, WorldColoring.REGIONS)) {
             WorldColoring.WorldSubject subject = each.subjectAt(engine, x, z);
             if (subject != null) {
                 names.add(subject.name());
@@ -429,7 +429,7 @@ final class WorldExplorer {
     // A count of a view the camera has since left still beats an empty legend, as long as it counts what the ground shows.
     private void showCensus(WorldColoring counted, List<MapCensus.Share> shares) {
         if (!closed && counted == coloring) {
-            legend.show(counted.label() + " in view", shares, null);
+            legend.show((counted == WorldColoring.BLOCKS ? "Biomes" : counted.label()) + " in view", shares, null);
         }
     }
 

@@ -20,6 +20,8 @@ package art.arcane.iris.studio.view;
 
 import art.arcane.iris.localization.DesktopUiMessages;
 import art.arcane.iris.studio.map.MapWindow;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.spi.IrisLogging;
@@ -619,13 +621,30 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
                 monitor.getUsedBytes(), monitor.getUsagePercent(), monitor.getPressure(), failure);
     }
 
+    public static void captureSurface(Engine engine, int x, int z, Hunk<NativeBlockState> blocks) {
+        PregeneratorJob job = instance.get();
+        if (job == null || !job.belongsTo(engine)) return;
+        var renderer = job.renderer;
+        if (renderer == null || !renderer.isVisibleFrame()) return;
+        var map = job.mapState.blocks();
+        if (map == null) return;
+        try {
+            map.capture(x, z, blocks);
+        } catch (RuntimeException error) {
+            IrisLogging.reportError("Unable to preview generated surface at " + x + "," + z, error);
+        }
+    }
+
     private void drawChunkPreview(int x, int z, Color statusColor) {
         draw(x, z, statusColor);
         PregenRenderer activeRenderer = renderer;
         if (activeRenderer == null || !activeRenderer.isVisibleFrame() || service.isShutdown()) {
             return;
         }
-        if (engine != null) {
+        var blocks = mapState.blocks();
+        if (blocks != null) {
+            if (statusColor == PregenRenderer.GENERATED) service.execute(() -> blocks.completed(x, z));
+        } else if (engine != null) {
             service.execute(() -> renderChunkPreview(x, z));
         }
     }

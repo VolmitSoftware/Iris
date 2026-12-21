@@ -76,26 +76,37 @@ final class NamedCaveCarving {
             sealed[c] = SurfaceFluidBoundaryPlan.startY(terrain.wet[c]) != SurfaceFluidBoundaryPlan.NO_BOUNDARY;
         }
         var combinations = new HashMap<Hosts, List<IrisCave>>();
+        var edge = state.ceiling(engine);
         for (int i = 1; i < boundaries.length; i++) {
             int y = boundaries[i - 1];
             var root = IrisDimensionCarvingResolver.resolveRootEntry(engine, y, state);
             var ranks = new ArrayList<Map<String, Mask>>();
-            for (int c = 0; c < 256; c++) {
-                int dx = c >> 4, dz = c & 15;
-                int index = (dx + terrain.margin) * (16 + 2 * terrain.margin) + dz + terrain.margin;
+            // Include the same halo that supplies the profile blend. A shape tapers only
+            // where its key disappears, even when its rank or biome changes next door.
+            int side = 16 + 2 * terrain.margin;
+            List<List<IrisCave>> field = new ArrayList<>(side * side);
+            IrisBiome[] hosts = new IrisBiome[256];
+            for (int index = 0; index < side * side; index++) {
+                int dx = index / side - terrain.margin, dz = index % side - terrain.margin;
                 IrisBiome underground = terrain.underground[index];
                 if (root != null) {
                     var entry = IrisDimensionCarvingResolver.resolveFromRoot(engine, root, x + dx, y, z + dz, state);
                     var resolved = IrisDimensionCarvingResolver.resolveEntryBiome(engine, entry, state);
                     if (resolved != null) underground = resolved;
                 }
-                Hosts hosts = new Hosts(terrain.regions[index], terrain.biomes[index], underground);
-                var ordered = combinations.computeIfAbsent(hosts, h -> select(engine.getDimension(), h.region, h.surface, h.underground));
+                if (dx >= 0 && dz >= 0 && dx < 16 && dz < 16) hosts[dx * 16 + dz] = underground;
+                Hosts key = new Hosts(terrain.regions[index], terrain.biomes[index], underground);
+                field.add(combinations.computeIfAbsent(key, h -> select(engine.getDimension(), h.region, h.surface, h.underground)));
+            }
+            for (int c = 0; c < 256; c++) {
+                int index = ((c >> 4) + terrain.margin) * side + (c & 15) + terrain.margin;
+                var ordered = field.get(index);
+                var underground = hosts[c];
                 for (int rank = 0; rank < ordered.size(); rank++) {
                     IrisCave cave = ordered.get(rank);
                     if (rank == ranks.size()) ranks.add(new LinkedHashMap<>());
                     Mask mask = ranks.get(rank).computeIfAbsent(cave.getLoadKey(), k -> new Mask(cave));
-                    mask.weights[c] = 1;
+                    mask.weights[c] = edgeWeight(field, index, terrain.margin, cave);
                     if (underground != null) {
                         for (var local : underground.getCaveBindings().shapes()) {
                             if (local == cave) mask.cover[c] = underground.getCaveMinDepthBelowSurface();
@@ -104,16 +115,46 @@ final class NamedCaveCarving {
                 }
             }
             if (ranks.isEmpty()) continue;
-            HeightBand band = new HeightBand(y - bottom, boundaries[i] - bottom - 1);
+            boolean below = edge != null && boundaries[i] - 1 == edge.level();
+            boolean above = edge != null && y == edge.level() + 1;
+            int[] roof = below ? edge.limits(x, z, bottom, true) : null;
+            int[] floor = above ? edge.limits(x, z, bottom, false) : null;
+            HeightBand band = new HeightBand(y - bottom - (above ? edge.variation() : 0),
+                    boundaries[i] - bottom - 1 + (below ? edge.variation() : 0));
             // Each rank has disjoint columns. Write the strongest rank last, without a full chunk of ownership data.
             for (var masks : ranks.reversed()) {
                 for (Mask mask : masks.values()) {
                     Shape shape = shapes.computeIfAbsent(mask.cave.getLoadKey(), k -> new Shape(mask.cave));
+                    mask.floor = floor;
+                    mask.roof = roof;
                     shape.carve(x, z, mask, terrain, band, sealed, sink, false);
                     if (terrain.upper != null) shape.carve(x, z, mask, terrain, band, sealed, sink, true);
                 }
             }
         }
+    }
+
+    static double edgeWeight(List<List<IrisCave>> field, int index, int margin, IrisCave cave) {
+        int side = 16 + 2 * margin;
+        var center = field.get(index);
+        for (int distance = 1; distance <= margin; distance++) {
+            for (int dx = -distance; dx <= distance; dx++) {
+                for (int dz = -distance; dz <= distance; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != distance) continue;
+                    var adjacent = field.get(index + dx * side + dz);
+                    if (adjacent == center) continue;
+                    boolean shared = false;
+                    for (var other : adjacent) {
+                        if (other == cave || other.getLoadKey().equals(cave.getLoadKey())) {
+                            shared = true;
+                            break;
+                        }
+                    }
+                    if (!shared) return (distance - 0.5) / margin;
+                }
+            }
+        }
+        return 1;
     }
 
     // Biome and region equality can traverse whole pack graphs. Compare loaded instances by identity.
@@ -130,6 +171,7 @@ final class NamedCaveCarving {
         final IrisCave cave;
         final double[] weights = new double[256];
         final int[] cover = new int[256];
+        int[] floor, roof;
         Mask(IrisCave cave) { this.cave = cave; }
     }
 
@@ -177,7 +219,7 @@ final class NamedCaveCarving {
                 closed = new boolean[256];
                 Arrays.fill(closed, true);
             }
-            var columns = new CaveCarver.ChunkColumns(surface, mask.weights, closed, upper ? null : terrain.caps);
+            var columns = new CaveCarver.ChunkColumns(surface, mask.weights, closed, upper ? null : terrain.caps, mask.floor, mask.roof);
             carver.carve(x, z, columns, band, (dx, y, dz) -> {
                 int c = dx * 16 + dz;
                 if (upper ? y < terrain.upper[c] + Math.max(mask.cover[c], carver.surfaceClearanceAt(x + dx, z + dz)) : y > terrain.surface[c] - mask.cover[c]

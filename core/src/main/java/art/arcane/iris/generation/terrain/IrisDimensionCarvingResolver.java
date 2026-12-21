@@ -35,6 +35,7 @@ public final class IrisDimensionCarvingResolver {
     public static IrisBiome resolveBiome(Engine engine, int worldX, int worldY, int worldZ, State state) {
         State resolvedState = state == null ? threadState(engine) : state;
         IrisData data = resolvedState.bind(engine);
+        worldY = resolvedState.lookupY(worldX, worldY, worldZ);
         IrisDimensionCarvingEntry root = resolveBoundRootEntry(engine, worldY, data, resolvedState);
         if (root == null) {
             return null;
@@ -329,9 +330,11 @@ public final class IrisDimensionCarvingResolver {
             this.dimension = engine.getDimension();
             this.data = engine.getData();
             state.entryIndex = dimension.getCarvingEntryIndex();
+            state.ceiling = CarvingCeiling.create(engine, dimension);
         }
 
         public IrisBiome resolveBiome(int worldX, int worldY, int worldZ) {
+            worldY = state.lookupY(worldX, worldY, worldZ);
             int slot = state.rootSlot(worldY);
             IrisDimensionCarvingEntry root = slot >= 0
                     ? state.roots[slot]
@@ -358,6 +361,16 @@ public final class IrisDimensionCarvingResolver {
         private Map<String, IrisDimensionCarvingEntry> entryIndex;
         private Long childSeed;
         private ColumnResolutions columns;
+        private CarvingCeiling ceiling;
+
+        public CarvingCeiling ceiling(Engine engine) {
+            bind(engine);
+            return ceiling;
+        }
+
+        private int lookupY(int x, int y, int z) {
+            return ceiling == null ? y : ceiling.lookupY(x, y, z);
+        }
 
         private IrisData bind(Engine engine) {
             IrisDimension dimension = engine.getDimension();
@@ -379,6 +392,7 @@ public final class IrisDimensionCarvingResolver {
             entryIndex = null;
             childSeed = null;
             columns = null;
+            ceiling = CarvingCeiling.create(engine, dimension);
             return data;
         }
 

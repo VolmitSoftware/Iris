@@ -89,7 +89,11 @@ public final class CaveCarver {
      * @param topLimitY    the highest height the cave may carve in each column, where something else caps it, such as the
      *                     ceiling of a cave pool; the cave closes under the cap like it does under the rock it keeps. Null for no caps
      */
-    public record ChunkColumns(int[] surfaceY, double[] weight, boolean[] sealed, int[] topLimitY) {}
+    public record ChunkColumns(int[] surfaceY, double[] weight, boolean[] sealed, int[] topLimitY, int[] bandFloorY, int[] bandRoofY) {
+        public ChunkColumns(int[] surfaceY, double[] weight, boolean[] sealed, int[] topLimitY) {
+            this(surfaceY, weight, sealed, topLimitY, null, null);
+        }
+    }
 
     /**
      * Carves the chunk whose first block is {@code originX}, {@code originZ}. Columns are indexed as
@@ -131,6 +135,8 @@ public final class CaveCarver {
             double z = originZ + (column & 15);
             columns.depthMinY()[column] = depthVaries ? depthMinYAt(x, z) : constantDepthMinY;
             columns.depthMaxY()[column] = depthVaries ? depthMaxYAt(x, z) : constantDepthMaxY;
+            if (chunk.bandFloorY() != null) columns.depthMinY()[column] = Math.max(columns.depthMinY()[column], chunk.bandFloorY()[column]);
+            if (chunk.bandRoofY() != null) columns.depthMaxY()[column] = Math.min(columns.depthMaxY()[column], chunk.bandRoofY()[column]);
             int clearance = surfaceClearance.varies() ? surfaceClearanceAt(x, z) : constantClearance;
             boolean opens = opensToSurface && !chunk.sealed()[column];
             int topY = opens ? chunk.surfaceY()[column] : chunk.surfaceY()[column] - clearance;

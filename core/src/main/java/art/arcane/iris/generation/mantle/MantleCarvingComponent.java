@@ -180,8 +180,21 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         int[] caveCeilings = CaveCeilingMask.fill(x, z, complex.getHydrologyRuntime()::raster,
                 blendScratch.caveCeilingField, blendScratch.caveCeilings) ? blendScratch.caveCeilings : null;
         CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
+        int[] bandCaps = null;
         for (WeightedProfile weightedProfile : weightedProfiles) {
-            carveProfile(weightedProfile, writer, x, z, chunkSurfaceHeights, surfaceFluidBoundaries, caveCeilings, fluidSupportPlan);
+            int[] caps = caveCeilings;
+            if (weightedProfile.roof != null) {
+                if (caveCeilings == null) {
+                    caps = weightedProfile.roof;
+                } else {
+                    if (bandCaps == null) {
+                        bandCaps = new int[CHUNK_AREA];
+                        for (int c = 0; c < CHUNK_AREA; c++) bandCaps[c] = Math.min(caveCeilings[c], weightedProfile.roof[c]);
+                    }
+                    caps = bandCaps;
+                }
+            }
+            carveProfile(weightedProfile, writer, x, z, chunkSurfaceHeights, surfaceFluidBoundaries, caps, fluidSupportPlan);
         }
 
         UpperDimensionContext upperCtx = getEngineMantle().getEngine().getUpperContext();
@@ -321,7 +334,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             }
             IrisCaveCarver3D carver = getCarver(weightedProfile.profile);
             carver.carve(writer, cx, cz, weightedProfile.columnWeights, MIN_WEIGHT, THRESHOLD_PENALTY,
-                    constrainedRange, ceilingSurfaceHeights, null, null, fullVerticalRange, fluidSupportPlan);
+                    constrainedRange, ceilingSurfaceHeights, null, weightedProfile.roof, fullVerticalRange, fluidSupportPlan);
         }
     }
 
@@ -464,9 +477,13 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                     }
                     columnWeights[columnIndex] = 1D;
                 }
-                IrisRange worldYRange = new IrisRange(previous, boundary - 1);
+                var edge = resolverState.ceiling(engine);
+                boolean rolling = edge != null && edge.level() == boundary - 1;
+                int[] roof = rolling ? edge.limits(baseX, baseZ, minimumY, true) : null;
+                IrisRange worldYRange = new IrisRange(previous, boundary - 1 + (rolling ? edge.variation() : 0));
                 for (IrisCaveProfile profile : rootProfileOrder) {
-                    weightedProfiles.add(new WeightedProfile(profile, rootProfileColumnWeights.get(profile), -1D, worldYRange, weightedProfiles.size()));
+                    weightedProfiles.add(new WeightedProfile(profile, rootProfileColumnWeights.get(profile), -1D,
+                            worldYRange, weightedProfiles.size(), roof));
                 }
             }
             previous = boundary;
@@ -540,15 +557,9 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         int roundedSurfaceY = (int) Math.round(surfaceHeight);
         int sampleY = Math.max(1, roundedSurfaceY - 56);
         int worldY = sampleY + getEngineMantle().getEngine().getWorld().minHeight();
-        IrisDimensionCarvingEntry rootCarvingEntry = IrisDimensionCarvingResolver.resolveRootEntry(getEngineMantle().getEngine(), worldY, resolverState);
-        IrisBiome resolvedCarvingBiome = null;
-        if (rootCarvingEntry != null) {
-            IrisDimensionCarvingEntry resolvedCarvingEntry = IrisDimensionCarvingResolver.resolveFromRoot(getEngineMantle().getEngine(), rootCarvingEntry, worldX, worldY, worldZ, resolverState);
-            resolvedCarvingBiome = IrisDimensionCarvingResolver.resolveEntryBiome(getEngineMantle().getEngine(), resolvedCarvingEntry, resolverState);
-            if (resolvedCarvingBiome != null) {
-                caveBiome = resolvedCarvingBiome;
-            }
-        }
+        IrisBiome resolvedCarvingBiome = IrisDimensionCarvingResolver.resolveBiome(
+                getEngineMantle().getEngine(), worldX, worldY, worldZ, resolverState);
+        if (resolvedCarvingBiome != null) caveBiome = resolvedCarvingBiome;
         if (caveBiome != null) {
             IrisBiome effectiveCaveBiome = caveBiome;
             if (resolvedCarvingBiome == null && surfaceBiome != null) {
@@ -772,8 +783,15 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         private final double averageWeight;
         private final IrisRange worldYRange;
         private final int sequence;
+        private final int[] roof;
 
         private WeightedProfile(IrisCaveProfile profile, double[] columnWeights, double averageWeight, IrisRange worldYRange, int sequence) {
+            this(profile, columnWeights, averageWeight, worldYRange, sequence, null);
+        }
+
+        private WeightedProfile(IrisCaveProfile profile, double[] columnWeights, double averageWeight,
+                                IrisRange worldYRange, int sequence, int[] roof) {
+            this.roof = roof;
             this.profile = profile;
             this.columnWeights = columnWeights;
             this.averageWeight = averageWeight;

@@ -65,6 +65,7 @@ final class NoiseTerrainRenderer {
     private final int bandTop;
     private final int bandBottom;
     private final int[] runColors;
+    private final int[] materialIndices;
 
     private NoiseTerrainRenderer(Frame frame, TerrainLayer layer, FaceRows faceRows, int bandTop, int bandBottom) {
         this.layer = layer;
@@ -77,6 +78,7 @@ final class NoiseTerrainRenderer {
         this.bandTop = bandTop;
         this.bandBottom = bandBottom;
         this.runColors = new int[Math.max(terrain.columns(), terrain.rows())];
+        materialIndices = terrain.materials() == null ? null : new int[runColors.length];
     }
 
     static OrbitPicture render(NoiseTerrainScene scene, OrbitCamera camera, int width, int height, int coveredLeftWidth) {
@@ -143,11 +145,12 @@ final class NoiseTerrainRenderer {
         for (int along = 0; along < columns; along++) {
             int column = faces.firstColumn(face) + (facing.runsAlongX() ? along : 0);
             int row = faces.firstRow(face) + (facing.runsAlongX() ? 0 : along);
+            if (materialIndices != null) materialIndices[along] = row * terrain.columns() + column;
             runColors[along] = shade(terrain.color(column, row), shade);
         }
         fillQuad(faces.originX(face), faces.originY(face), faces.originZ(face), faces.runX(face), 0D, faces.runZ(face),
                 0D, faces.reachY(face), faces.reachZ(face), facing.normalX, facing.normalY, facing.normalZ,
-                runColors, columns, faces.height(face));
+                runColors, columns, faces.height(face), shade);
     }
 
     // How much a face's colour is darkened, with blocks drawn {@code pixelsPerBlock} wide.
@@ -198,7 +201,7 @@ final class NoiseTerrainRenderer {
      */
     private void fillQuad(double originX, double originY, double originZ, double uX, double uY, double uZ,
                           double vX, double vY, double vZ, int normalX, int normalY, int normalZ,
-                          int[] colorsAlongU, int unitsU, int unitsV) {
+                          int[] colorsAlongU, int unitsU, int unitsV, double shade) {
         if (!projection.facesCamera(normalX, normalY, normalZ)) {
             return;
         }
@@ -225,7 +228,15 @@ final class NoiseTerrainRenderer {
                     continue;
                 }
                 depths[index] = depth;
-                int color = colorsAlongU[Math.max(0, Math.min(lastUnitU, (int) (alongU * unitsU)))];
+                int unit = Math.max(0, Math.min(lastUnitU, (int) (alongU * unitsU)));
+                int color = colorsAlongU[unit];
+                if (materialIndices != null) {
+                    boolean top = normalY != 0;
+                    double v = (top ? alongV : 1D - alongV) * unitsV;
+                    int depthBelow = top ? 0 : Math.clamp((int) v, 0, unitsV - 1);
+                    var material = terrain.materials().at(materialIndices[unit], depthBelow);
+                    color = shade(material.pixel(top, alongU * unitsU, v, terrain.step() == 1 && pixelsPerUnitU >= 5), shade);
+                }
                 if (isOnLine(alongU, unitsU, pixelsPerUnitU)) {
                     pixels[index] = blend(outlineOf(color), color, outlineStrengthU);
                 } else if (isOnLine(alongV, unitsV, pixelsPerUnitV)) {

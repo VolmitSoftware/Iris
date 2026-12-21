@@ -125,6 +125,7 @@ public final class PregenRenderer extends JPanel {
         this.onPause = onPause;
         failureLabel.setFocusable(true);
         PregenRenderSnapshot initial = source.renderSnapshot();
+        if (embedded) source.renderMapState().enableBlocks();
         map = new PregenMapPanel(source.renderMapState());
         setLayout(new BorderLayout());
         setBackground(BACKGROUND);
@@ -210,6 +211,12 @@ public final class PregenRenderer extends JPanel {
         toolbar.add(StudioToolbar.button("+", text(DesktopUiMessages.PREGEN_ZOOM_IN), map::zoomIn));
         gridToggle.addActionListener(event -> toggleGrid());
         toolbar.add(gridToggle);
+        if (embedded) {
+            var blocks = StudioToolbar.toggle("Blocks", "Show generated surfaces where captured. Zoom in for block textures.");
+            blocks.setSelected(true);
+            blocks.addActionListener(event -> map.showBlocks(blocks.isSelected()));
+            toolbar.add(blocks);
+        }
         toolbar.add(Box.createHorizontalGlue());
         if (!embedded) toolbar.add(StudioToolbar.themeButton());
         toolbar.add(StudioToolbar.button(text(DesktopUiMessages.PREGEN_SHORTCUTS),

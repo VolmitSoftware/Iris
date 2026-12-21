@@ -69,8 +69,13 @@ record NoiseTerrainScene(List<HoledLayer> layers, Vec3 anchor, int floorY, int t
                 .orElseGet(() -> NoiseTerrainRenderer.render(this, camera, width, height, coveredLeftWidth));
     }
 
+    // The GPU height-map shader takes a single RGB per column. Textured strata use the face rasterizer.
+    private boolean textured() {
+        return layers.stream().anyMatch(layer -> layer.terrain().materials() != null);
+    }
+
     private Optional<OrbitPicture> renderOnCard(OrbitCamera camera, int width, int height, int coveredLeftWidth) {
-        if (!GpuLibrary.isLoaded()) {
+        if (textured() || !GpuLibrary.isLoaded()) {
             return Optional.empty();
         }
         return GpuTerrainRenderer.render(this, camera, width, height, coveredLeftWidth);
@@ -78,11 +83,12 @@ record NoiseTerrainScene(List<HoledLayer> layers, Vec3 anchor, int floorY, int t
 
     @Override
     public boolean canRenderOnScreen() {
-        return GpuLibrary.isLoaded() && GpuFrames.canDrawOnScreen();
+        return !textured() && GpuLibrary.isLoaded() && GpuFrames.canDrawOnScreen();
     }
 
     @Override
     public Optional<OrbitPicture> renderOnScreen(ScreenTarget screen, OrbitCamera camera, int width, int height, int coveredLeftWidth) {
+        if (textured()) return Optional.empty();
         return GpuTerrainRenderer.renderOnScreen(this, screen, camera, width, height, coveredLeftWidth);
     }
 

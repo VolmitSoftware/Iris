@@ -25,26 +25,31 @@ import java.util.Arrays;
  * {@code step} blocks wide and deep. Columns without a valid value are left out.
  */
 record NoiseTerrain(int originX, int originZ, int columns, int rows, int step, float[] heights, int[] colors,
-                    double lowest, double highest) {
+                    double lowest, double highest, WorldMaterials materials) {
     /**
      * Samples every column of the grid.
      */
     static NoiseTerrain sample(TerrainSampling sampling, TerrainGrid grid) {
         float[] heights = new float[grid.columns() * grid.rows()];
         int[] colors = new int[heights.length];
+        if (sampling.columns() instanceof WorldColumns world && world.coloring() == WorldColoring.BLOCKS) {
+            WorldMaterials materials = new WorldMaterials(heights.length, grid.step() == 1);
+            materials.sample(world.engine(), grid, heights, colors);
+            return of(grid, heights, colors, materials);
+        }
         for (int row = 0; row < grid.rows(); row++) {
             sampling.columns().sampleRow(grid, row, heights, colors);
         }
-        return of(grid, heights, colors);
+        return of(grid, heights, colors, null);
     }
 
     static NoiseTerrain empty(TerrainGrid grid) {
         float[] heights = new float[grid.columns() * grid.rows()];
         Arrays.fill(heights, Float.NaN);
-        return of(grid, heights, new int[heights.length]);
+        return of(grid, heights, new int[heights.length], null);
     }
 
-    private static NoiseTerrain of(TerrainGrid grid, float[] heights, int[] colors) {
+    private static NoiseTerrain of(TerrainGrid grid, float[] heights, int[] colors, WorldMaterials materials) {
         double lowest = Double.NaN;
         double highest = Double.NaN;
         for (float height : heights) {
@@ -55,7 +60,7 @@ record NoiseTerrain(int originX, int originZ, int columns, int rows, int step, f
             highest = Double.isNaN(highest) ? height : Math.max(highest, height);
         }
         return new NoiseTerrain(grid.originX(), grid.originZ(), grid.columns(), grid.rows(), grid.step(), heights, colors,
-                lowest, highest);
+                lowest, highest, materials);
     }
 
     boolean hasHeight(int column, int row) {

@@ -16,6 +16,15 @@ public final class PregenMapState {
     private final int width;
     private final int height;
     private final int[] pixels;
+    private volatile PregenBlockMap blocks;
+
+    synchronized void enableBlocks() {
+        if (blocks == null) blocks = new PregenBlockMap(this);
+    }
+
+    PregenBlockMap blocks() {
+        return blocks;
+    }
     private final List<View> views = new ArrayList<>(1);
     private final ReentrantLock lock = new ReentrantLock();
 

@@ -96,7 +96,7 @@ public class CommandFind implements DirectorExecutor {
         EngineBukkitOps.gotoBiome(e, biome, player(), teleport);
     }
 
-    @Director(description = "Find the open part of a named cave shape or noise profile", sync = true)
+    @Director(description = "Find a cave by geometry (named shape or noise profile)", sync = true)
     public void cave(
             @Param(description = "Cave design key", customHandler = CaveDesignHandler.class) String cave,
             @Param(description = "Teleport to the cave", defaultValue = "true") boolean teleport
@@ -115,7 +115,7 @@ public class CommandFind implements DirectorExecutor {
         EngineBukkitOps.gotoCave(active, designs.get(key), player(), teleport);
     }
 
-    @Director(name = "cave-biome", aliases = "cavebiome", description = "Find a cave by its underground biome", sync = true)
+    @Director(name = "cave-biome", aliases = "cavebiome", description = "Find an underground environment by its biome (any cave shape)", sync = true)
     public void caveBiome(
             @Param(description = "Cave biome key", customHandler = CaveBiomeHandler.class) IrisBiome biome,
             @Param(description = "Teleport to the cave biome", defaultValue = "true") boolean teleport

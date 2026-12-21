@@ -678,7 +678,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
         SimdSupport.install();
         timings.mark("bootstrap");
         services = new KMap<>();
-        BukkitPlatform.hostHud(new HudActionBar(plugin), new HudBossBarLane());
+        BukkitPlatform.hostHud(new HudActionBar(plugin), new HudBossBarLane(plugin));
+        BukkitPlatform.hudLanes().startSweeper(20L);
         // Explicit, ordered service list: the previous reflective jar scan gave hash-ordered
         // enable/disable and paid a full-jar class sweep at boot. Infrastructure first,
         // engine/world services next, commands last.

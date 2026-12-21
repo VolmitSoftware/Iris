@@ -223,6 +223,11 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @ArrayType(type = IrisDimensionCarvingEntry.class, min = 1)
     @Description("Dimension-level cave biome carving overrides with absolute world Y ranges")
     private KList<IrisDimensionCarvingEntry> carving = new KList<>();
+
+    @MinNumber(0)
+    @MaxNumber(128)
+    @Description("Maximum variation in blocks at the top of the highest carving band. Seeded noise rolls the ceiling and blends patches of adjoining biomes. Zero keeps absolute bounds.")
+    private int carvingCeilingVariation = 0;
     @ArrayType(type = IrisSubterrainFeature.class, min = 1)
     @Description("Deterministic bounded underground features with owned geometry, biome, fluids and room formations.")
     private KList<IrisSubterrainFeature> subterrainFeatures = new KList<>();

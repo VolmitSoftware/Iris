@@ -54,6 +54,7 @@ import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
+import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.noise.FractalBillowSimplexNoise;
@@ -1686,6 +1687,7 @@ public class IrisEngine implements Engine {
             } finally {
                 chunk.release();
             }
+            PregeneratorJob.captureSurface(this, x >> 4, z >> 4, vblocks);
             getMetrics().getTotal().put(p.getMilliseconds());
             generated.incrementAndGet();
 

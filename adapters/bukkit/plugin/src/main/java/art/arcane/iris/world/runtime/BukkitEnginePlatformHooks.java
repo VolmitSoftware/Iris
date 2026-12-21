@@ -23,6 +23,8 @@ import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
@@ -61,6 +63,11 @@ import org.bukkit.World;
 import org.bukkit.WorldBorder;
 
 public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
+    @Override
+    public void capturePregenSurface(Engine engine, int chunkX, int chunkZ, Hunk<NativeBlockState> blocks) {
+        PregeneratorJob.captureSurface(engine, chunkX, chunkZ, blocks);
+    }
+
     @Override
     public boolean removeCustomBlock(Engine engine, NativeBlockPoint position, CustomBlockOwnership.Entry entry) {
         ExternalDataSVC service = IrisServices.getOrNull(ExternalDataSVC.class);

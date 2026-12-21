@@ -182,7 +182,7 @@ final class GalleryPlan {
             if (river()) {
                 double warp = spec.shapeWarp();
                 double basin = warp * noise.at(u / 16., 0, 247);
-                double bank = 3.4 + basin + .65 * relief;
+                double bank = max(1.9, 3.55 + 1.5 * basin + .82 * relief);
                 double span = (layout == ARCHES ? .69 : .56) * radius;
                 double width = max(7.5, span * (1 + basin * .28) + relief);
                 // Narrow the outside bank on tight turns instead of clipping it at the box.
@@ -534,13 +534,15 @@ final class GalleryPlan {
                 if (abs(u) >= length && abs(v - path) <= 2 && y > walk && y <= walk + 3) return SubterrainCell.OUTSIDE;
                 solid = !inside || !passage && (shoulder(y) || formation(y));
             }
-            boolean accent = solid && !spec.accent().isEmpty() && highlight(y, inside);
+            // Keep magma and other hazardous biome layers off the walkable bank.
+            boolean footing = river() && y == floor && abs(v - path) <= 1;
+            boolean accent = solid && !footing && !spec.accent().isEmpty() && highlight(y, inside);
             boolean structure = switch (layout) {
                 case COMPASS, ICE_FOREST, WAVE, GILLS, FALLEN_COLUMN -> inside && edge > 2;
                 case GEODE -> true;
                 default -> false;
             };
-            boolean fixed = solid && (crystal != null || accent || structure);
+            boolean fixed = solid && (footing || crystal != null || accent || structure);
             SubterrainCell.Kind kind = solid ? SubterrainCell.Kind.SOLID : y > head ? SubterrainCell.Kind.AIR
                     : spec.fluid() == IrisSubterrainFluid.LAVA ? SubterrainCell.Kind.LAVA : SubterrainCell.Kind.WATER;
             String material = switch (kind) {

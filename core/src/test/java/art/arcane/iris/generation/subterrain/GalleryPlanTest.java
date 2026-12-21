@@ -103,14 +103,16 @@ public class GalleryPlanTest {
         for (var layout : List.of(ARCHES, GORGE)) {
             Set<List<Integer>> courses = new HashSet<>();
             for (int seed = 0; seed < 8; seed++) {
-                var p = plan(feature(layout).setLength(184).setRadius(16).setFluidDepth(2), false, seed);
+                var p = plan(feature(layout).setLength(184).setRadius(16).setFluidDepth(2)
+                        .setSolid("minecraft:basalt").setAccent("minecraft:magma_block"), false, seed);
                 List<Integer> course = new java.util.ArrayList<>();
                 int previous = 0;
                 for (int u = -91; u <= 91; u++) {
                     int bank = p.sample(u, 3, previous).room().pathZ();
                     if (u > -91) assertTrue(Math.abs(previous - bank) <= 1);
                     for (int y = 3; y <= 5; y++) assertEquals(AIR, p.sample(u, y, bank).kind());
-                    assertTrue(p.sample(u, 2, bank).solid());
+                    assertTrue(p.sample(u, 2, bank).fixedMaterial());
+                    assertEquals("minecraft:basalt", p.sample(u, 2, bank).material());
                     assertTrue(p.sample(u, 2, bank + 5).fluid());
                     course.add(bank);
                     previous = bank;

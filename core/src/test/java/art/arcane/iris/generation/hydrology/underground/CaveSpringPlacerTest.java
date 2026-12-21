@@ -352,6 +352,57 @@ public class CaveSpringPlacerTest {
         assertFalse("the scene puts a spring in a pool wall", replaced.isEmpty());
     }
 
+    @Test
+    public void runoffFollowsExistingShelvesAndStopsAtForeignTerrain() {
+        World world = new World();
+        world.carve(5, 13, 8, 8, 50, 56);
+        world.carve(14, 22, 8, 8, 48, 56);
+        world.historicMinX = 20;
+        Recorder result = new Recorder();
+        assertTrue(CaveRunoff.stream(world, result.writer, 5, 49, 8, SEED, 15, (t,x,y,z) -> "lava"));
+        assertEquals(14, result.cells.size());
+        for (int x = 5; x < 19; x++) {
+            long spot = key(x, x < 14 ? 49 : 47, 8);
+            assertEquals("lava", result.cells.get(spot).fluidProfileKey());
+            assertSame(UpdateMatter.ON, result.updates.get(spot));
+        }
+        world.structures = (x,y,z) -> true;
+        assertFalse(CaveRunoff.stream(world, result.writer, 5, 49, 8, SEED, 15, (t,x,y,z) -> "lava"));
+    }
+
+    @Test
+    public void inletRequiresAClosedShaftEndingOverAnExistingCave() {
+        World world = new World();
+        Recorder result = new Recorder();
+        assertFalse(CaveRunoff.openInlet(world, result.writer, 7, 62, 8, "water"));
+        world.carve(7, 7, 8, 8, 44, 52);
+        world.foreign(6, 55, 8);
+        assertFalse(CaveRunoff.openInlet(world, result.writer, 7, 62, 8, "water"));
+        world.foreign.clear();
+        world.policyFluid = x -> "lava";
+        assertFalse(CaveRunoff.openInlet(world, result.writer, 7, 62, 8, "water"));
+        world.policyFluid = x -> null;
+        assertTrue(result.cells.isEmpty());
+        assertTrue(CaveRunoff.openInlet(world, result.writer, 7, 62, 8, "water"));
+        assertEquals(10, result.cells.size());
+        for (int y = 53; y <= 62; y++) assertSame(UpdateMatter.ON, result.updates.get(key(7, y, 8)));
+    }
+
+    @Test
+    public void runoffProbabilitiesAreBoundedAndAffectThePlanKey() {
+        var config = config(s -> {});
+        long original = compile(config).fingerprint();
+        var pools = config.getUnderground().getCavePools();
+        pools.setStreamChance(.25);
+        assertTrue(original != compile(config).fingerprint());
+        pools.setStreamChance(0).setInletChance(.1);
+        assertTrue(original != compile(config).fingerprint());
+        pools.setInletChance(-.1);
+        assertThrows(IllegalArgumentException.class, () -> compile(config));
+        pools.setInletChance(0).setStreamChance(1.1);
+        assertThrows(IllegalArgumentException.class, () -> compile(config));
+    }
+
     private static CaveSpringPlacer placer(Consumer<IrisCaveSprings> springs) {
         return new CaveSpringPlacer(compile(config(springs)));
     }

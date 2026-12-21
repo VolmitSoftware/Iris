@@ -66,6 +66,10 @@ public final class CavePoolFiller {
             int z = (chunkZ << 4) + (int) ((column >>> 4) & 15);
             int y = floor(x, z, carved, seed);
             if (y >= 0) {
+                if (pools.streamChance() > 0 && CellHash.unit(CellHash.mix(seed, 0x53545245414dL + attempt, x, z)) < pools.streamChance()
+                        && CaveRunoff.stream(carved, writer, x, y - 1, z, seed, pools.radius(), this::siteFluid)) {
+                    continue;
+                }
                 long site = settle(carved, x, y, z, seed);
                 Pool pool = new Search(carved, x, z, unpackX(site), unpackY(site), unpackZ(site), seed).pool();
                 if (pool != null) {

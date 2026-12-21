@@ -473,10 +473,13 @@ public final class HydrologySettings {
         if (config.isEnabled() && config.getMaxDepth() < 1) {
             throw new IllegalArgumentException("Hydrology underground.cavePools.maxDepth must be at least 1, got " + config.getMaxDepth());
         }
+        requireScalarWithin(config.getStreamChance(), 0, 1, "underground.cavePools.streamChance");
+        requireScalarWithin(config.getInletChance(), 0, 1, "underground.cavePools.inletChance");
         return new CavePools(config.isEnabled(), (float) config.getDensity(), config.getMinArea(), config.getMaxArea(),
                 config.getMaxDepth(), config.getRadius(),
                 intRange(config.getFreeboard(), "underground.cavePools.freeboard", RangeFloor.NON_NEGATIVE),
-                config.getFluid(), blankToNull(config.getDeepFluid()), config.getDeepFluidMaxY());
+                config.getFluid(), blankToNull(config.getDeepFluid()), config.getDeepFluidMaxY(),
+                config.getStreamChance(), config.getInletChance());
     }
 
     private static CaveSprings caveSprings(IrisCaveSprings config) {
@@ -832,6 +835,9 @@ public final class HydrologySettings {
                 .add(pools.maxDepth()).add(pools.radius()).add(pools.freeboard()).add(pools.fluid())
                 .add(pools.deepFluid()).add(pools.deepFluidMaxY())
                 .add(springs.enabled()).add(springs.density()).add(springs.fluid()).add(springs.minDepthBelowSurface());
+        if (pools.streamChance() != 0 || pools.inletChance() != 0) {
+            hash.add(Double.doubleToLongBits(pools.streamChance())).add(Double.doubleToLongBits(pools.inletChance()));
+        }
     }
 
     private void addFluids(Fingerprint hash) {
@@ -901,7 +907,7 @@ public final class HydrologySettings {
     }
 
     public record CavePools(boolean enabled, float density, int minArea, int maxArea, int maxDepth, int radius,
-                            IntRange freeboard, String fluid, String deepFluid, int deepFluidMaxY) {
+                            IntRange freeboard, String fluid, String deepFluid, int deepFluidMaxY, double streamChance, double inletChance) {
     }
 
     public record CaveSprings(boolean enabled, float density, String fluid, int minDepthBelowSurface) {

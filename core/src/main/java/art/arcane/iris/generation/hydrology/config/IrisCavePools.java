@@ -23,6 +23,16 @@ public class IrisCavePools {
     @Description("Candidate pool sites per chunk.")
     private double density = 0.15D;
 
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("Chance per pool site to cut a shallow stream along an existing cave floor. It follows level or descending rock and may spill over a ledge.")
+    private double streamChance;
+
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("Chance per chunk to look for a short inlet from a surface channel or pond through rock into an existing cave. Uses the surface fluid.")
+    private double inletChance;
+
     @MinNumber(1)
     @MaxNumber(961)
     @Description("Smallest pool surface in square blocks.")

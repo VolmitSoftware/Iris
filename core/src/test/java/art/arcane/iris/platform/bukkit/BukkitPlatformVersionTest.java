@@ -24,9 +24,9 @@ public class BukkitPlatformVersionTest {
     @Test
     public void reports26_4FromPaperBuildVersion() {
         PaperLikeServer server = mock(PaperLikeServer.class);
-        doReturn("26.4").when(server).getMinecraftVersion();
-        doReturn("26.4.build.12-alpha").when(server).getBukkitVersion();
+        doReturn("26.4.1").when(server).getMinecraftVersion();
+        doReturn("26.4.1.build.12-alpha").when(server).getBukkitVersion();
 
-        assertEquals("26.4", BukkitPlatform.minecraftVersion(server));
+        assertEquals("26.4.1", BukkitPlatform.minecraftVersion(server));
     }
 }

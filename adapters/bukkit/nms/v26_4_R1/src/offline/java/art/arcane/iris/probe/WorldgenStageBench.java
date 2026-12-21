@@ -129,7 +129,7 @@ final class WorldgenStageBench {
                     long filled = System.nanoTime();
                     long filledCpu = THREADS.getCurrentThreadCpuTime();
                     new ChunkTerrainBuilder(randomState, noiseChunk.cachingSamplers(), noiseChunk.volumeWithBlocks(), materialRule,
-                            chunk, possible, surfaceLevel).fillChunk(chunk, noiseChunk, null);
+                            chunk, possible, surfaceLevel).fillChunk(chunk, noiseChunk, null, surfaceLevel, null);
                     samples.surface.add(System.nanoTime() - filled, THREADS.getCurrentThreadCpuTime() - filledCpu);
                     samples.noise.add(filled - started, filledCpu - startedCpu);
                     ChunkPos position = chunk.getPos();

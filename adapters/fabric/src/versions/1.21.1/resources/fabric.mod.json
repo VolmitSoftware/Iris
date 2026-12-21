@@ -37,38 +37,6 @@
       "art.arcane.iris.fabric.IrisFabricClient"
     ]
   },
-  "jars": [
-    {
-      "file": "META-INF/jars/fabric-api-base.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-registry-sync-v0.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-resource-loader-v0.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-lifecycle-events-v1.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-command-api-v2.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-events-interaction-v0.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-networking-api-v1.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-rendering-v1.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-key-binding-api-v1.jar"
-    },
-    {
-      "file": "META-INF/jars/fabric-permissions-api.jar"
-    }
-  ],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "${minecraftVersion}",

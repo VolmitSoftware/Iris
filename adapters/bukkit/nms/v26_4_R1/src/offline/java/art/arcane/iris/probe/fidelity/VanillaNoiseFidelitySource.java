@@ -41,7 +41,7 @@ public final class VanillaNoiseFidelitySource implements FidelitySource {
 
     @Override
     public String label() {
-        return "vanilla:26.4";
+        return "vanilla:26.4.1";
     }
 
     @Override

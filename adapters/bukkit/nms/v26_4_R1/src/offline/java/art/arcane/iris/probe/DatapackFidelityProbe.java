@@ -45,7 +45,7 @@ import java.util.TreeMap;
 public final class DatapackFidelityProbe {
     private static final String LOG_PREFIX = "[datapack-fidelity]";
     private static final String USAGE = "Usage: datapackFidelityProbe pack dimension seed radiusChunks stride output surveyBlocks surveyStride surveySeeds mode";
-    private static final String TARGET_VERSION = "26.4";
+    private static final String TARGET_VERSION = "26.4.1";
     private static final String EXPORT_FORMAT = "directory";
     private static final String EXPORT_OUTPUT = "export";
     private static final int MAX_STRIDE = 16;

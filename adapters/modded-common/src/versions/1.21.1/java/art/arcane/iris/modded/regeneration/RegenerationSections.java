@@ -1,12 +1,11 @@
-package art.arcane.iris.modded.command;
+package art.arcane.iris.modded.regeneration;
 
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedPlatformWorld;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 final class RegenerationSections {
     private RegenerationSections() {}
 
-    static Runnable capture(ModdedPlatformWorld world, int x, int z) {
-        var chunk = world.level().getChunk(x, z);
+    static Runnable capture(LevelChunk chunk) {
         // This version has no section copy constructor. Save the block palette and
         // the biome container that fillBiomesFromNoise replaces during the write.
         var restores = new java.util.ArrayList<Runnable>();

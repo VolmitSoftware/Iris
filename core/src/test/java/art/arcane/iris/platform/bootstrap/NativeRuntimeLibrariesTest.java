@@ -80,7 +80,7 @@ public class NativeRuntimeLibrariesTest {
     @Test
     public void embeddedProvidersSelectThe26_4Provider() throws Exception {
         EmbeddedFixture fixture = embeddedFixture();
-        NativeRuntimeLibraries libraries = NativeRuntimeLibraries.from(fixture.manifest(), "26.4");
+        NativeRuntimeLibraries libraries = NativeRuntimeLibraries.from(fixture.manifest(), "26.4.1");
         Path downloads = temporary.newFolder("downloads").toPath();
         try (URLClassLoader resources = new URLClassLoader(new URL[]{fixture.resources().toUri().toURL()}, null)) {
             assertEquals(List.of("native-common", "native-v26_4_R1"), libraries.providerUrls(downloads, resources).stream()

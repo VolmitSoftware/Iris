@@ -150,7 +150,7 @@ public final class WorldgenExportSampler implements AutoCloseable {
                 chunk.getPos().getMinBlockZ());
         try (NoiseChunk noiseChunk = (NoiseChunk) invoke(CREATE_NOISE_CHUNK, randomState, volume, ContextMap.EMPTY)) {
             new ChunkTerrainBuilder(randomState, noiseChunk.cachingSamplers(), noiseChunk.volumeWithBlocks(), settings.materialRule().value(),
-                    chunk, null, null).fillChunk(chunk, noiseChunk, null);
+                    chunk, null, null).fillChunk(chunk, noiseChunk, null, null, null);
         }
         return chunk;
     }

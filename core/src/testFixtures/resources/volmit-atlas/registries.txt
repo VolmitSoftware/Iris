@@ -1,4 +1,4 @@
-[1.21.1 26.1.2 26.2 26.3 26.4]
+[1.21.1 26.1.2 26.2 26.3 26.4.1]
 acacia_button
 acacia_door
 acacia_fence
@@ -1062,7 +1062,7 @@ zombie_wall_head
 [1.21.1]
 chain
 
-[26.1.2 26.2 26.3 26.4]
+[26.1.2 26.2 26.3 26.4.1]
 acacia_shelf
 bamboo_shelf
 birch_shelf
@@ -1173,7 +1173,7 @@ weathered_copper_lantern
 weathered_lightning_rod
 wildflowers
 
-[26.2 26.3 26.4]
+[26.2 26.3 26.4.1]
 chiseled_cinnabar
 chiseled_sulfur
 cinnabar
@@ -1203,7 +1203,7 @@ sulfur_spike
 sulfur_stairs
 sulfur_wall
 
-[26.3 26.4]
+[26.3 26.4.1]
 black_concrete_slab
 black_concrete_stairs
 black_wool_slab
@@ -1295,7 +1295,7 @@ yellow_poplar_leaves
 yellow_wool_slab
 yellow_wool_stairs
 
-[26.4]
+[26.4.1]
 brittle_ice
 calcite_pillar
 calcite_slab

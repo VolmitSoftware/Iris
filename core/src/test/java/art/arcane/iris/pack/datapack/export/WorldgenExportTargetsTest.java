@@ -28,20 +28,21 @@ public class WorldgenExportTargetsTest {
         assertSame(DataVersion.V26_3, WorldgenExportTargets.resolve(" 26.3 "));
         assertSame(DataVersion.V26_4, WorldgenExportTargets.resolve("26.4.0"));
         assertSame(DataVersion.V26_4, WorldgenExportTargets.resolve("26.4"));
+        assertSame(DataVersion.V26_4, WorldgenExportTargets.resolve("26.4.1"));
     }
 
     @Test
     public void olderVersionsAreRefused() {
         for (String older : List.of("26.2", "26.2.0", "26.1.2", "1.21.1")) {
             IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> WorldgenExportTargets.resolve(older));
-            assertEquals("Unsupported datapack export version '" + older + "'. Supported: 26.3, 26.4", error.getMessage());
+            assertEquals("Unsupported datapack export version '" + older + "'. Supported: 26.3, 26.4.1", error.getMessage());
         }
     }
 
     @Test
     public void unknownVersionListsSupported() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> WorldgenExportTargets.resolve("27.0"));
-        assertEquals("Unsupported datapack export version '27.0'. Supported: 26.3, 26.4", error.getMessage());
+        assertEquals("Unsupported datapack export version '27.0'. Supported: 26.3, 26.4.1", error.getMessage());
     }
 
     @Test

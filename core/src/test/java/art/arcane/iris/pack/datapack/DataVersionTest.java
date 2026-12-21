@@ -19,6 +19,8 @@ public class DataVersionTest {
         assertSame(DataVersion.V26_3, DataVersion.forMinecraftVersion("26.3.0"));
         assertSame(DataVersion.V26_4, DataVersion.forMinecraftVersion("26.4"));
         assertSame(DataVersion.V26_4, DataVersion.forMinecraftVersion("26.4.0"));
+        assertSame(DataVersion.V26_4, DataVersion.forMinecraftVersion("26.4.1"));
+        assertSame(DataVersion.UNSUPPORTED, DataVersion.forMinecraftVersion("26.4.2"));
         assertSame(DataVersion.UNSUPPORTED, DataVersion.forMinecraftVersion("26.5"));
     }
 
@@ -39,7 +41,7 @@ public class DataVersionTest {
     @Test
     public void exportMetadataMatchesServerVersionJson() {
         assertEquals(0, DataVersion.V26_4.getPackFormatMinor());
-        assertEquals(5136, DataVersion.V26_4.getWorldDataVersion());
+        assertEquals(5141, DataVersion.V26_4.getWorldDataVersion());
         assertEquals(0, DataVersion.V26_3.getPackFormatMinor());
         assertEquals(5023, DataVersion.V26_3.getWorldDataVersion());
         assertEquals(1, DataVersion.V26_2.getPackFormatMinor());

@@ -20,6 +20,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeWorldLifecycleFactory;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
+import io.papermc.lib.PaperLib;
 import lombok.experimental.Delegate;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -42,7 +43,8 @@ public final class BukkitBinding implements INMSBinding {
 
     public BukkitBinding() {
         this(new Capabilities(NativeAdapters.require(NativeTerrainAccess.class),
-                NativeAdapters.require(NativeWorldGeneration.class), NativeAdapters.require(NativeTerrainSnapshots.class),
+                NativeAdapters.require(NativeWorldGeneration.class),
+                PaperLib.isPaper() ? NativeAdapters.require(NativeTerrainSnapshots.class) : new CraftBukkitTerrainSnapshots(),
                 NativeAdapters.require(NativeGenerationRegistry.class)));
     }
 

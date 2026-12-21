@@ -26,8 +26,9 @@ import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.localization.C;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
+import art.arcane.iris.configuration.IrisSettings;
+import io.papermc.lib.PaperLib;
 import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -93,11 +94,27 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
 
     @EventHandler
     public void on(IrisEngineHotloadEvent e) {
+        if (e.getEngine() != getEngine()) {
+            return;
+        }
         runManagerTask("bukkit_world_manager_hotload_event", () -> {
-            for (Player i : BukkitWorldBinding.players(e.getEngine().getWorld())) {
-                i.playSound(i.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1f, 1.8f);
-                VolmitSender s = new VolmitSender(i);
-                s.sendAction(C.IRIS + IrisLanguage.text(RuntimeUiMessages.ENGINE_HOTLOADED));
+            for (Player player : BukkitWorldBinding.players(e.getEngine().getWorld())) {
+                J.runEntity(player, () -> {
+                    if (!player.isOnline() || !player.getWorld().equals(BukkitWorldBinding.world(e.getEngine().getWorld()))) {
+                        return;
+                    }
+                    if (IrisSettings.get().getGeneral().isCommandSounds()) {
+                        player.playSound(player.getLocation(), "minecraft:block.note_block.chime", 0.35f, 1.35f);
+                    }
+                    VolmitSender sender = new VolmitSender(player);
+                    String message = C.IRIS + IrisLanguage.text(RuntimeUiMessages.ENGINE_HOTLOADED);
+                    if (PaperLib.isSpigot()) {
+                        sender.sendAction(message);
+                    } else {
+                        // CraftBukkit lacks the Spigot action bar API.
+                        sender.sendMessage(message);
+                    }
+                });
             }
         });
     }

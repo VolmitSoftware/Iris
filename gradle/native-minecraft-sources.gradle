@@ -2,6 +2,10 @@ import groovy.json.JsonSlurper
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
+pluginPackaging {
+    nativeImplementationPackages.add('art.arcane.iris.modded.regeneration')
+}
+
 Configuration nativeMinecraftSources = configurations.create('nativeMinecraftSources') {
     canBeConsumed = false
     canBeResolved = true

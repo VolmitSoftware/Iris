@@ -447,8 +447,19 @@ public enum C {
     }
 
     public static String compress(String c) {
-        LegacyComponentSerializer serializer = LegacyComponentSerializer.legacySection();
-        return serializer.serialize(serializer.deserialize(c));
+        return AdventureText.compress(c);
+    }
+
+    // Mod loaders initialize the shared message catalog without Adventure on the classpath.
+    private static final class AdventureText {
+        static String compress(String text) {
+            LegacyComponentSerializer serializer = LegacyComponentSerializer.legacySection();
+            return serializer.serialize(serializer.deserialize(text));
+        }
+
+        static String stripTags(String text) {
+            return MiniMessage.miniMessage().stripTags(text);
+        }
     }
 
     /**
@@ -506,7 +517,7 @@ public enum C {
             return null;
         }
 
-        return MiniMessage.miniMessage().stripTags(stripColor(input));
+        return AdventureText.stripTags(stripColor(input));
     }
 
     /**

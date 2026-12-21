@@ -30,7 +30,7 @@ final class HeadlessStructureConfiguration {
     private static final char PATH_SEPARATOR = '\u0000';
     private static final int RENAMED_WORLDS_VERSION = 12;
     private static final Constructor<WorldConfiguration> CONSTRUCTOR = constructor();
-    private static final Method POST_PROCESS = postProcess();
+    private static final Method POST_LOAD = postLoad();
 
     private HeadlessStructureConfiguration() {
     }
@@ -74,7 +74,7 @@ final class HeadlessStructureConfiguration {
                     .orElseThrow(() -> new IllegalArgumentException("Unknown structure set " + key.identifier()));
             seeds.structureSets.put(holder, seed(key, entry.getValue()));
         }
-        POST_PROCESS.invoke(seeds);
+        POST_LOAD.invoke(seeds);
         configuration.structureSeeds = seeds;
         return configuration;
     }
@@ -109,9 +109,9 @@ final class HeadlessStructureConfiguration {
         }
     }
 
-    private static Method postProcess() {
+    private static Method postLoad() {
         try {
-            Method method = WorldConfiguration.StructureSeeds.class.getDeclaredMethod("postProcess");
+            Method method = WorldConfiguration.StructureSeeds.class.getDeclaredMethod("postLoad");
             method.setAccessible(true);
             return method;
         } catch (ReflectiveOperationException failure) {

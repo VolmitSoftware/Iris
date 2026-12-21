@@ -23,7 +23,7 @@ public final class VanillaNoiseColumnSource implements ColumnSource {
 
     @Override
     public String label() {
-        return "vanilla:26.4";
+        return "vanilla:26.4.1";
     }
 
     @Override

@@ -24,16 +24,15 @@ import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.iris.modded.ModdedBlockBuffer;
 import art.arcane.iris.modded.ModdedIrisLog;
+import art.arcane.iris.modded.regeneration.RegenerationSnapshot;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.history.RegenerationPass;
 import art.arcane.iris.world.pregen.PregenSavedChunkStatus;
 import art.arcane.iris.world.runtime.RegenerationProgress;
 import art.arcane.iris.world.runtime.RegenerationService;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedPlatformWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeChunkRegeneration;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeTerrainReceipts;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.hunk.Hunk;
 
@@ -100,10 +99,7 @@ final class ModdedRegen implements RegenerationPass.Platform<ModdedBlockBuffer> 
     public boolean apply(int x, int z, ModdedBlockBuffer blocks, RegenerationPass.Receipt receipt, Runnable install,
                          IrisEngine.GenerationRuntimeBinding scratch) {
         if (!level.isChunkLoaded(x, z) && !saved.isFull(x, z)) return false;
-        var world = ((ModdedPlatformWorld) level).level();
-        var chunk = world.getChunk(x, z);
-        Runnable restoreSections = RegenerationSections.capture((ModdedPlatformWorld) level, x, z);
-        var tiles = new java.util.ArrayList<>(chunk.getBlockEntities().values());
+        var snapshot = new RegenerationSnapshot(level, x, z);
         var live = engine.getActiveGenerationRuntimeBinding();
         try (var scope = engine.openGenerationRuntimeScope(scratch)) {
             new NativeChunkRegeneration(level).apply(new NativeChunkRegeneration.Replacement(x, z,
@@ -114,17 +110,11 @@ final class ModdedRegen implements RegenerationPass.Platform<ModdedBlockBuffer> 
                 }
             });
             if (receipt != null) {
-                NativeTerrainReceipts.persistStructureActivation(chunk, receipt.activation());
-                NativeTerrainReceipts.persist(chunk, receipt.bytes());
+                snapshot.persist(receipt.activation(), receipt.bytes());
             }
             return true;
         } catch (Throwable failure) {
-            restoreSections.run();
-            for (var pos : new java.util.ArrayList<>(chunk.getBlockEntities().keySet())) chunk.removeBlockEntity(pos);
-            for (var tile : tiles) {
-                tile.clearRemoved();
-                chunk.setBlockEntity(tile);
-            }
+            snapshot.restore();
             throw failure;
         }
     }

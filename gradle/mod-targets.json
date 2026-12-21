@@ -104,18 +104,20 @@
       "fabric-networking-api-v1": "6.4.3+c58129785d",
       "fabric-rendering-v1": "27.3.3+934dc7515d",
       "fabric-key-mapping-api-v1": "2.1.1+eef706a05d",
+      "fabric-screen-api-v1": "5.2.6+48607d035d",
       "fabric-permission-api-v1": "1.0.10+fcdff87f5d"
     },
     "slf4j": "2.0.17"
   },
-  "26.4": {
+  "26.4.1": {
+    "overlays": ["26.4"],
     "java": 25,
     "fabricRemap": false,
     "fabricLoader": "0.20.1",
-    "forge": "26.4-67.0.0",
-    "forgeRange": "[67,68)",
-    "neoForge": "26.4.0.4-beta",
-    "neoForgeRange": "[26.4.0.0-beta,27.1)",
+    "forge": "26.4.1-68.0.1",
+    "forgeRange": "[68,69)",
+    "neoForge": "26.4.1.4-beta",
+    "neoForgeRange": "[26.4.1.0-beta,27.1)",
     "nativeAccess": "minecraft26_4",
     "slf4j": "2.0.17"
   }

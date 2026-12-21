@@ -69,9 +69,9 @@ public class ModdedDatapackExportArgumentsTest {
 
     @Test
     public void unsupportedValuesFailWithSharedMessages() {
-        assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3, 26.4",
+        assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3, 26.4.1",
                 reason("overworld version=1.21.1"));
-        assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3, 26.4",
+        assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3, 26.4.1",
                 reason("overworld version=26.2"));
         assertEquals("Unknown export mode 'nether'. Expected: preset, dimension, overworld",
                 reason("overworld mode=nether"));

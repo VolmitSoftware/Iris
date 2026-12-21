@@ -86,7 +86,7 @@ public final class VanillaNoiseModelParity264Test {
                 report.add(noise.id() + "@" + seed + "=" + assertParity(noise, seed, real, TOLERANCE));
             }
         }
-        System.out.println("26.4 vanilla-precision parity " + report);
+        System.out.println("26.4.1 vanilla-precision parity " + report);
     }
 
     @Test
@@ -99,7 +99,7 @@ public final class VanillaNoiseModelParity264Test {
                 report.add(noise.id() + "@" + seed + "=" + assertParity(noise, seed, real, RUNTIME_TOLERANCE));
             }
         }
-        System.out.println("26.4 runtime parity " + report);
+        System.out.println("26.4.1 runtime parity " + report);
     }
 
     private static double assertParity(ParityNoise noise, long seed, Noise real, double tolerance) {

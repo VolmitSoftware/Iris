@@ -4,7 +4,7 @@ Iris is a world generation engine for Minecraft servers and mod loaders. It gene
 biomes, caves, structures, objects, and entities from editable JSON packs, with a full in-game
 studio authoring workflow. The same engine runs as a Bukkit-family plugin and as a Fabric, Forge,
 or NeoForge server mod. Cross-platform generation targets deterministic parity for identical
-artifacts, pack bytes, seeds, and test areas. The master branch targets Minecraft 26.4.
+artifacts, pack bytes, seeds, and test areas. The master branch targets Minecraft 26.4.1.
 
 # [Support](https://discord.gg/3xxPTpT) **|** [Documentation](https://github.com/VolmitSoftware/docs/blob/master/iris/00-overview.md) **|** [Git](https://github.com/IrisDimensions)
 
@@ -20,12 +20,12 @@ Canonical English is defined in the typed Java catalogs under `core/src/main/jav
 
 | Platform | Artifact | Minecraft | Notes |
 |---|---|---|---|
-| Paper / Purpur / Leaf / Canvas | plugin jar | 26.1.2 - 26.4 | Full feature set |
-| Folia | plugin jar | 26.1.2 - 26.3 | Region-safe scheduling throughout; Folia has no 26.4 build yet, and the same jar covers it once one exists |
-| Spigot / CraftBukkit | plugin jar | 26.1.2 - 26.4 | Managed `iris:*` creation and generation; exact vanilla-slot `/iris replace` is unavailable |
-| Fabric | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4 | Server worldgen + client HUD; requires Fabric Loader 0.20.1+; the 26.4 target uses Fabric API 0.169.3+26.4 |
-| Forge | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4 | Server worldgen + client HUD; current targets are Forge 26.3-66.1.11 and Forge 26.4-67.0.0 |
-| NeoForge | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4 | Server worldgen + client HUD; current targets are NeoForge 26.3.0.119 and NeoForge 26.4.0.4-beta |
+| Paper / Purpur / Leaf / Canvas | plugin jar | 26.1.2 - 26.4.1 | Full feature set |
+| Folia | plugin jar | 26.1.2 - 26.3 | Region-safe scheduling throughout; Folia has no 26.4.1 build yet, and the same jar covers it once one exists |
+| Spigot / CraftBukkit | plugin jar | 26.1.2 - 26.4.1 | Managed `iris:*` creation and generation; exact vanilla-slot `/iris replace` is unavailable |
+| Fabric | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4.1 | Server worldgen + client HUD; requires Fabric Loader 0.20.1+; the 26.4.1 target uses Fabric API 0.170.0+26.4.1 |
+| Forge | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4.1 | Server worldgen + client HUD; current targets are Forge 26.3-66.1.11 and Forge 26.4.1-68.0.1 |
+| NeoForge | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4.1 | Server worldgen + client HUD; current targets are NeoForge 26.3.0.119 and NeoForge 26.4.1.4-beta |
 
 Java 25 is required on every 26.x target. The 1.21.1 mod jars run on Java 21.
 

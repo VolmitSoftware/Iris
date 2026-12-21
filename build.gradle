@@ -63,9 +63,9 @@ project(':core') {
 }
 apply from: file('gradle/mod-target.gradle')
 
-String minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.4')
-// The Bukkit jar retains 26.1.2, 26.2 and 26.3 alongside 26.4.
-String bukkitMinecraftRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.4')
+String minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse('26.4.1')
+// The Bukkit jar retains 26.1.2, 26.2 and 26.3 alongside 26.4.1.
+String bukkitMinecraftRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.4.1')
 String fabricLoaderVersion = providers.gradleProperty('fabricLoaderVersion').getOrElse(irisModTarget.fabricLoader.toString())
 String forgeVersion = providers.gradleProperty('forgeVersion').getOrElse(irisModTarget.forge.toString())
 String neoForgeVersion = providers.gradleProperty('neoForgeVersion').getOrElse(irisModTarget.neoForge.toString())
@@ -885,7 +885,7 @@ project(':adapters:bukkit:nms:v26_4_R1') {
 
     tasks.register('datapackCostProbe', JavaExec) {
         group = 'verification'
-        description = 'Exports an Iris dimension as a 26.4 worldgen datapack and measures its load, chunk and density function cost against vanilla.'
+        description = 'Exports an Iris dimension as a 26.4.1 worldgen datapack and measures its load, chunk and density function cost against vanilla.'
         dependsOn(offlineClasses)
         mainClass = 'art.arcane.iris.probe.DatapackCostProbe'
         classpath = sourceSets.offline.runtimeClasspath
@@ -938,7 +938,7 @@ project(':adapters:bukkit:nms:v26_4_R1') {
 
     tasks.register('datapackFidelityProbe', JavaExec) {
         group = 'verification'
-        description = 'Exports an Iris dimension as a 26.4 worldgen datapack and compares both generators on the same seed.'
+        description = 'Exports an Iris dimension as a 26.4.1 worldgen datapack and compares both generators on the same seed.'
         dependsOn(offlineClasses)
         mainClass = 'art.arcane.iris.probe.DatapackFidelityProbe'
         classpath = sourceSets.offline.runtimeClasspath

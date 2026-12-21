@@ -77,9 +77,9 @@ public class CommandDatapackExportContractTest {
 
     @Test
     public void unsupportedArgumentsAreRejectedWithSharedMessages() {
-        assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3, 26.4",
+        assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3, 26.4.1",
                 reason(request().version("1.21.1").build()));
-        assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3, 26.4",
+        assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3, 26.4.1",
                 reason(request().version("26.2").build()));
         assertEquals("Unknown export mode 'nether'. Expected: preset, dimension, overworld",
                 reason(request().mode("nether").build()));

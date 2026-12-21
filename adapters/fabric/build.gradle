@@ -183,6 +183,7 @@ dependencies {
         libs.fabricApi.networking,
         libs.fabricApi.rendering,
         libs.fabricApi.keyMapping,
+        libs.fabricApi.screen,
         libs.fabricApi.permission
     ]
     if (irisModTarget.fabricModules != null) {
@@ -296,14 +297,6 @@ loom {
     }
 }
 
-processResources {
-    inputs.property('version', irisVersion)
-    inputs.property('minecraftVersion', minecraftVersion)
-    filesMatching('fabric.mod.json') {
-        expand('version': irisVersion, 'minecraftVersion': minecraftVersion)
-    }
-}
-
 // META-INF/jars filenames are declared verbatim in the fabric.mod.json `jars[]` array, and Fabric
 // loader resolves them by that exact string. Map every bundled module to its declared filename
 // instead of stripping the version with a regex: a version containing a '-' silently defeats the
@@ -318,6 +311,7 @@ Map<String, String> nestedFabricApiJars = [
     'fabric-networking-api-v1'   : 'fabric-networking-api-v1.jar',
     'fabric-rendering-v1'        : 'fabric-rendering-v1.jar',
     'fabric-key-mapping-api-v1'  : 'fabric-key-mapping-api-v1.jar',
+    'fabric-screen-api-v1'       : 'fabric-screen-api-v1.jar',
     'fabric-permission-api-v1'   : 'fabric-permission-api-v1.jar'
 ]
 
@@ -328,6 +322,23 @@ if (irisModTarget.fabricModules != null) {
 }
 if (irisModTarget.fabricPermissions != null) {
     nestedFabricApiJars.put('fabric-permissions-api', 'fabric-permissions-api.jar')
+}
+
+// Generate the loader declarations from the same filenames used by shadowJar.
+// Fabric's key mapping module requires the screen API on 26.3 and 26.4.1.
+processResources {
+    inputs.property('version', irisVersion)
+    inputs.property('minecraftVersion', minecraftVersion)
+    inputs.property('nestedJars', nestedFabricApiJars)
+    filesMatching('fabric.mod.json') {
+        expand('version': irisVersion, 'minecraftVersion': minecraftVersion)
+    }
+    doLast {
+        File metadata = new File(destinationDir, 'fabric.mod.json')
+        Map manifest = new groovy.json.JsonSlurper().parse(metadata, 'UTF-8') as Map
+        manifest.jars = nestedFabricApiJars.values().collect { String name -> [file: "META-INF/jars/${name}"] }
+        metadata.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifest)) + '\n', 'UTF-8')
+    }
 }
 
 FileTree staleLoaderJars = fileTree(layout.buildDirectory.dir('libs')) {
@@ -401,7 +412,7 @@ tasks.named('shadowJar', ShadowJar).configure {
                 .find { String key -> fileName.startsWith(key + '-') }
             if (module == null) {
                 throw new GradleException("Undeclared Fabric API nested jar: ${fileName}. Add it to "
-                    + 'nestedFabricApiJars and to the jars[] array in fabric.mod.json.')
+                    + 'nestedFabricApiJars.')
             }
 
             return nestedFabricApiJars.get(module)

@@ -37,9 +37,14 @@ public final class BukkitWorldBinding {
     }
 
     public static IrisWorld bind(IrisWorld target, WorldInfo worldInfo) {
-        target.platformIdentity(WorldIdentity.key(worldInfo).toString())
+        String identity = WorldIdentity.key(worldInfo).toString();
+        // The creator or history resolver already chose this dimension's storage. CraftBukkit
+        // reports the enclosing level folder when the live World becomes available.
+        if (target.worldFolder() == null || !identity.equals(target.identity())) {
+            target.worldFolder(IrisWorldStorage.dimensionRoot(worldInfo));
+        }
+        target.platformIdentity(identity)
                 .name(worldInfo.getName())
-                .worldFolder(IrisWorldStorage.dimensionRoot(worldInfo))
                 .minHeight(worldInfo.getMinHeight())
                 .maxHeight(worldInfo.getMaxHeight());
         if (worldInfo instanceof World world) {

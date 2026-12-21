@@ -106,9 +106,8 @@ public final class BukkitStructureStagePolicy implements StructureStagePolicy<
 
     @Override
     public NativeBlockPositionPredicate protectedPositions(Engine context) {
-        return GenerationWritePolicy.protectedPositions(context.getDimension().getStaticObjectLayer(context.getData())
-                        .forTransition(context),
-                context.getDimensionStackContext(), context.getMinHeight());
+        return GenerationWritePolicy.protectedPositions(context,
+                context.getDimension().getStaticObjectLayer(context.getData()).forTransition(context));
     }
 
     @Override

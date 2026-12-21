@@ -40,6 +40,22 @@ public final class GenerationWritePolicy {
         return StructureSeaSurface.NONE;
     }
 
+    public static NativeBlockPositionPredicate protectedPositions(Engine engine, IrisStaticObjectLayer objects) {
+        int minY = engine.getMinHeight();
+        var fixed = protectedPositions(objects, engine.getDimensionStackContext(), minY);
+        if (engine.getDimension().getLandmarks().isEmpty()) {
+            return fixed;
+        }
+        var maps = engine.getComplex().getImageMapRuntime();
+        return (x, y, z) -> {
+            if (fixed.test(x, y, z)) {
+                return true;
+            }
+            var site = maps.landmarkAt(x, z);
+            return site != null && site.objects().contains(x, y - minY, z);
+        };
+    }
+
     public static NativeBlockPositionPredicate protectedPositions(
             IrisStaticObjectLayer staticObjects,
             DimensionStackContext stackContext,

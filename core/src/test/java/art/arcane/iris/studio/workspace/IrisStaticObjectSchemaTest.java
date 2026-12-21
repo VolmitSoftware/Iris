@@ -1,6 +1,7 @@
 package art.arcane.iris.studio.workspace;
 
 import art.arcane.iris.pack.schema.SchemaBuilder;
+import art.arcane.iris.generation.image.IrisLandmark;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
@@ -57,6 +58,15 @@ public class IrisStaticObjectSchemaTest {
         IrisPlatforms.unbind();
         if (previousPlatform != null) {
             IrisPlatforms.bind(previousPlatform);
+        }
+    }
+
+    @Test
+    public void landmarkSchemaIncludesAttachmentAndPlacementFields() {
+        IrisData data = schemaData();
+        JSONObject landmark = new SchemaBuilder(IrisLandmark.class, data).construct().getJSONObject("properties");
+        for (String key : new String[]{"id", "radius", "spacing", "attempts", "variants", "probes", "rotations"}) {
+            assertTrue(key, landmark.has(key));
         }
     }
 

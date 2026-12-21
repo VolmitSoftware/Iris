@@ -1,6 +1,7 @@
 package art.arcane.iris.studio.workspace;
 
 import art.arcane.iris.pack.schema.SchemaBuilder;
+import art.arcane.iris.generation.image.IrisLandmark;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.when;
 public class IrisImageMapSchemaTest {
     @Test
     public void dimensionAndGeneratorExposeResourceReferences() throws Exception {
+        assertEquals(IrisLandmark.class, IrisDimension.class.getDeclaredField("landmarks").getAnnotation(ArrayType.class).type());
         Field bindings = IrisDimension.class.getDeclaredField("imageMaps");
         Field generatorMap = IrisGeneratorStyle.class.getDeclaredField("imageMap");
 

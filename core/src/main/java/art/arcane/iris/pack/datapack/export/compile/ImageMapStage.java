@@ -34,10 +34,11 @@ public final class ImageMapStage implements CompileStage {
         IrisDimension dimension = context.dimension();
         IrisData data = context.data();
         Gson gson = data.getGson();
-        if (usesImageMaps(gson.toJsonTree(dimension))) {
+        if (!dimension.getLandmarks().isEmpty() || usesImageMaps(gson.toJsonTree(dimension))) {
             report(context, "dimensions/" + dimension.getLoadKey(), DIMENSION_MESSAGE);
         }
         dimension.setImageMaps(new KList<>());
+        dimension.setLandmarks(new KList<>());
         SortedMap<String, IrisRegion> regions = new TreeMap<>();
         for (IrisRegion region : dimension.getAllRegions(() -> data)) {
             regions.put(region.getLoadKey(), region);

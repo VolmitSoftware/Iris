@@ -24,7 +24,10 @@ final class PackStaticObjectValidator {
             return;
         }
         String path = "Dimension '" + dimensionKey + "'.staticObjects";
-        JSONArray entries = dimension.optJSONArray("staticObjects");
+        validateEntries(packFolder, path, dimension.optJSONArray("staticObjects"), minY, maxY, errors);
+    }
+
+    static void validateEntries(File packFolder, String path, JSONArray entries, int minY, int maxY, List<String> errors) {
         if (entries == null) {
             errors.add(path + " must be an array.");
             return;

@@ -1,6 +1,7 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.block.TileData;
+import art.arcane.iris.generation.image.LandmarkTransform;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.generation.mantle.ObjectContinuationPersistence;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
@@ -63,12 +64,17 @@ public final class IrisStaticObjectLayer {
 
     public static IrisStaticObjectLayer compile(IrisDimension dimension, IrisData data) {
         Objects.requireNonNull(dimension.getStaticObjects(), "staticObjects must be a list");
-        if (dimension.getStaticObjects().isEmpty()) {
+        return compile(dimension, data, dimension.getStaticObjects(), null);
+    }
+
+    public static IrisStaticObjectLayer compile(IrisDimension dimension, IrisData data,
+                                                List<IrisStaticObject> objects, LandmarkTransform transform) {
+        if (objects.isEmpty()) {
             return EMPTY;
         }
-        List<Placement> placements = new ArrayList<>(dimension.getStaticObjects().size());
-        for (int index = 0; index < dimension.getStaticObjects().size(); index++) {
-            IrisStaticObject entry = dimension.getStaticObjects().get(index);
+        List<Placement> placements = new ArrayList<>(objects.size());
+        for (int index = 0; index < objects.size(); index++) {
+            IrisStaticObject entry = objects.get(index);
             try {
                 Objects.requireNonNull(entry, "entry must not be null");
                 entry.validate(dimension.getMinHeight(), dimension.getMaxHeight());
@@ -88,8 +94,13 @@ public final class IrisStaticObjectLayer {
                 }
                 Compilation compilation = new Compilation(dimension.getMaxHeight() - dimension.getMinHeight());
                 IrisPosition position = entry.getPosition();
+                IrisObjectPlacement placement = entry.toPlacement();
+                if (transform != null) {
+                    position = transform.position(position);
+                    placement.setRotation(transform.orientation(entry.getRotation()));
+                }
                 object.place(position.getX(), position.getY() - dimension.getMinHeight(),
-                        position.getZ(), compilation, entry.toPlacement(), new RNG(entry.getSeed()), data);
+                        position.getZ(), compilation, placement, new RNG(entry.getSeed()), data);
                 placements.add(compilation.freeze(new ObjectContinuationBundle.PlacementKey(
                         ObjectContinuationBundle.Kind.STATIC, position.getX() >> 4, position.getZ() >> 4, index)));
             } catch (RuntimeException failure) {
@@ -98,6 +109,42 @@ public final class IrisStaticObjectLayer {
             }
         }
         return merge(placements);
+    }
+
+    public void requireWithin(int radius) {
+        for (Placement placement : placements) {
+            Footprint bounds = placement.footprint();
+            if (bounds != null && (bounds.minimumX() < -radius || bounds.maximumX() > radius
+                    || bounds.minimumZ() < -radius || bounds.maximumZ() > radius)) {
+                throw new IllegalArgumentException("Attached object extends outside the landmark radius " + radius);
+            }
+        }
+    }
+
+    /** A landmark origin is chunk aligned. Share the compiled cells and translate only the index and history. */
+    public IrisStaticObjectLayer atLandmark(int chunkX, int chunkZ) {
+        if (placements.isEmpty()) {
+            return EMPTY;
+        }
+        List<Placement> moved = new ArrayList<>(placements.size());
+        for (Placement placement : placements) {
+            Footprint f = placement.footprint();
+            if (f == null) {
+                continue;
+            }
+            Footprint bounds = new Footprint(f.minimumX() + chunkX * 16, f.minimumZ() + chunkZ * 16,
+                    f.maximumX() + chunkX * 16, f.maximumZ() + chunkZ * 16);
+            var key = new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.LANDMARK,
+                    chunkX, chunkZ, placement.key().ordinal());
+            moved.add(new Placement(key, translate(placement.chunks(), chunkX, chunkZ), bounds));
+        }
+        return new IrisStaticObjectLayer(translate(chunks, chunkX, chunkZ), moved);
+    }
+
+    private static Map<Long, Chunk> translate(Map<Long, Chunk> source, int chunkX, int chunkZ) {
+        Map<Long, Chunk> result = new HashMap<>();
+        source.forEach((key, chunk) -> result.put(chunkKey((int) (key >> 32) + chunkX, key.intValue() + chunkZ), chunk));
+        return Map.copyOf(result);
     }
 
     public IrisStaticObjectLayer forTransition(Engine engine) {

@@ -60,6 +60,7 @@ import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
+import art.arcane.iris.generation.terrain.BiomeSelection;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
@@ -293,6 +294,7 @@ public class IrisComplex implements DataProvider {
     @Setter(AccessLevel.NONE)
     private final transient SubterrainPlanner subterrainPlanner;
     private transient IrisImageMapRuntime imageMapRuntime;
+    private final transient Map<IrisRegion, Map<InferredType, ProceduralStream<Double>>> preparedPickNoise = new IdentityHashMap<>();
     // Copy-on-write: reads happen per column on every burst thread; the synchronizedMap
     // monitor was taken on every HIT. Writes are once per biome and bounded, so a fresh map
     // per insert is cheap. Identity keying is load-bearing (IrisBiome is mutable/value-hashed).
@@ -1187,6 +1189,8 @@ public class IrisComplex implements DataProvider {
             IrisBiome emptyBiome
     ) {
         ProceduralStream<Double> noise = biomePickNoiseStream(engine.getDimension(), region, inferredType);
+        noise = BiomeSelection.prepare(region, inferredType, noise);
+        preparedPickNoise.computeIfAbsent(region, ignored -> new EnumMap<>(InferredType.class)).put(inferredType, noise);
         if (region.hasWeightedBiomes(inferredType)) {
             var entries = region.getWeightedBiomes(data, inferredType);
             if (inferredType == InferredType.LAND) {
@@ -1277,7 +1281,11 @@ public class IrisComplex implements DataProvider {
      * studio biome buffet bypass it.
      */
     public ProceduralStream<Double> biomePickNoiseStream(IrisRegion region, InferredType inferredType) {
-        return biomePickNoiseStream(terrainEngine.getDimension(), region, inferredType);
+        var streams = preparedPickNoise.get(region);
+        if (streams != null && streams.containsKey(inferredType)) {
+            return streams.get(inferredType);
+        }
+        return BiomeSelection.prepare(region, inferredType, biomePickNoiseStream(terrainEngine.getDimension(), region, inferredType));
     }
 
     public double biomePickNoise(IrisRegion region, InferredType inferredType, double x, double z) {

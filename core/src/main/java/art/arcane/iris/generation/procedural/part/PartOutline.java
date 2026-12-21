@@ -43,7 +43,7 @@ public final class PartOutline {
     private final List<Node> roots;
     private final List<String> paths = new ArrayList<>();
 
-    String pathOf(int id) {
+    public String pathOf(int id) {
         return paths.get(id);
     }
 

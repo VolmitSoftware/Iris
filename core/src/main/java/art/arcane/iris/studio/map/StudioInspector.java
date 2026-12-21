@@ -43,7 +43,7 @@ abstract class StudioInspector extends JPanel {
         });
     }
 
-    private void cancel() {
+    protected final void cancel() {
         revision++;
         if (pending != null) pending.cancel(true);
     }

@@ -54,7 +54,8 @@ final class MapViewIcon {
         MapView artwork = switch (view) {
             case CAVES -> MapView.CAVE_BIOMES;
             case COMPARE -> MapView.OBJECTS;
-            case JIGSAW -> MapView.PROCEDURAL;
+            case REPLAY -> MapView.OBJECTS;
+            case JIGSAW, DESIGNER -> MapView.PROCEDURAL;
             case REFERENCES -> MapView.REGIONS;
             case PREGEN -> MapView.HEIGHT;
             default -> view;

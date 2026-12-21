@@ -513,7 +513,7 @@ final class ObjectExplorer {
         return new LoadedObject(blocks, mesh, summary, trace, System.nanoTime() - start);
     }
 
-    private static Map<IrisBlockVector, NativeBlockState> visibleBlocks(IrisObject object) {
+    static Map<IrisBlockVector, NativeBlockState> visibleBlocks(IrisObject object) {
         Map<IrisBlockVector, NativeBlockState> blocks = new HashMap<>();
         object.getBlocks().forEach((position, block) -> {
             if (!block.isAir()) {

@@ -105,17 +105,26 @@ public abstract class ProceduralVariants {
     private List<IrisObject> bake(ObjectBuilder blocks, BakeProfile profile) {
         List<IrisObject> all = new ArrayList<>();
         for (int i = 0; i < variantCount; i++) {
-            profile.startVariant();
-            ProceduralShape generated = generate(i, variantRng(i), blocks, profile);
-            if (generated == null || generated.blocks().isEmpty()) {
-                continue;
-            }
-            IrisObject object = blocks.build(variantKey(i), generated);
-            object.setRecipe(this);
-            all.add(object);
-            profile.lap(BakeProfile.Stage.BUILD);
+            IrisObject variant = bakeVariant(i, blocks, profile);
+            if (variant != null) all.add(variant);
         }
         return all;
+    }
+
+    /** Bake just the requested variant for an interactive preview, leaving the pool untouched. */
+    public final Optional<IrisObject> previewVariant(int index) {
+        if (index < 0 || index >= variantCount) throw new IllegalArgumentException("Invalid variant " + index);
+        return Optional.ofNullable(bakeVariant(index, newBuilder(), BakeProfile.NONE));
+    }
+
+    private IrisObject bakeVariant(int index, ObjectBuilder blocks, BakeProfile profile) {
+        profile.startVariant();
+        ProceduralShape generated = generate(index, variantRng(index), blocks, profile);
+        if (generated == null || generated.blocks().isEmpty()) return null;
+        IrisObject object = blocks.build(variantKey(index), generated);
+        object.setRecipe(this);
+        profile.lap(BakeProfile.Stage.BUILD);
+        return object;
     }
 
     protected final RNG variantRng(int index) {

@@ -20,6 +20,7 @@ package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.graph.StructureAssemblyResult;
+import art.arcane.iris.structure.graph.StructureGraphCatalog;
 import art.arcane.iris.structure.graph.StructureAssemblyStatus;
 import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.structure.jigsaw.IrisJigsawBranchFailurePolicy;
@@ -106,6 +107,18 @@ public class StructureAssemblerTest {
 
         assertEquals(2, placed.size());
         assertSame(fallbackPiece, placed.get(1).getPiece());
+
+        var graph = StructureGraphCatalog.compile(fixture.data, structure("start", 2));
+        var replay = StructureAssembler.replay(graph, 29L);
+        assertEquals(replay, StructureAssembler.replay(graph, 29L));
+        assertEquals(placed.stream().map(AssemblyReplay.Footprint::of).toList(),
+                replay.steps().stream().filter(s -> s.action() == AssemblyReplay.Action.PLACE)
+                        .map(AssemblyReplay.Step::bounds).toList());
+        assertTrue(replay.steps().stream().anyMatch(s -> s.action() == AssemblyReplay.Action.REJECT
+                && s.key().equals("incompatible-piece") && s.reason().contains("door")
+                && s.socket().pool().equals("branch")));
+        assertTrue(replay.steps().stream().anyMatch(s -> s.action() == AssemblyReplay.Action.FALLBACK
+                && s.key().equals("fallback")));
 
         List<PlacedStructurePiece> vanillaPolicyPlaced = completedPieces(
                 fixture.assembler(structure("start", 2)

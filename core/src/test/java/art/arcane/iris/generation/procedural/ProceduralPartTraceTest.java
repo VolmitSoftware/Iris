@@ -70,6 +70,21 @@ public class ProceduralPartTraceTest {
     }
 
     @Test
+    public void previewingOneVariantMatchesTheFullBakeIncludingItsBlockSources() throws IOException {
+        for (String path : OBJECTS) {
+            var recipe = fixture.resolved(path);
+            int index = recipe.variantCount() - 1;
+            var preview = recipe.previewVariant(index).orElseThrow();
+            var actual = recipe.variant(index).orElseThrow();
+            assertEquals(actual.getLoadKey(), preview.getLoadKey());
+            assertEquals(actual.getBlocks().size(), preview.getBlocks().size());
+            actual.getBlocks().forEach((pos, block) ->
+                    assertEquals(path + " at " + pos, block.key(), preview.getBlocks().get(pos).key()));
+            assertEquals(recipe.parts(actual), recipe.parts(preview));
+        }
+    }
+
+    @Test
     public void aVariantBakedFromAnotherObjectHasNoParts() throws IOException {
         ResolvedProceduralObject object = fixture.resolved(OBJECTS[0]);
         IrisObject foreign = fixture.resolved(OBJECTS[1]).variants().get(0);

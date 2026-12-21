@@ -1,5 +1,6 @@
 package art.arcane.iris.pack;
 
+import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 import org.junit.Rule;
 import org.junit.Test;
@@ -44,6 +45,21 @@ public class PackValidatorImportedFeatureHeightTest {
         assertTrue(warning, warning.contains("importedFeatures.disabled"));
         assertTrue(warning, warning.contains("disabledSteps"));
         assertTrue(warning, !warning.contains("importedFeatures.steps"));
+    }
+
+    @Test
+    public void geodesOnlyAndExcludedOreStepsDoNotTriggerTheOreWarning() {
+        JSONObject dimension = featuresEnabled(true).put("dimensionHeight", height(-256, 512));
+        JSONObject features = dimension.optJSONObject("importedFeatures");
+        JSONArray steps = new JSONArray().put("LOCAL_MODIFICATIONS");
+        features.put("steps", steps);
+        assertTrue(validate(dimension).isEmpty());
+        steps.put("UNDERGROUND_ORES");
+        assertEquals(1, validate(dimension).size());
+        features.put("disabledSteps", new JSONArray().put("UNDERGROUND_ORES"));
+        assertTrue(validate(dimension).isEmpty());
+        features.put("steps", new JSONArray());
+        assertTrue(validate(dimension).isEmpty());
     }
 
     @Test

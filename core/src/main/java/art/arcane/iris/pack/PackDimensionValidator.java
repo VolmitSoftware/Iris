@@ -280,10 +280,23 @@ final class PackDimensionValidator {
         }
     }
 
+    private static boolean includesOreStep(JSONArray steps) {
+        if (steps == null) return false;
+        for (Object step : steps) {
+            if ("UNDERGROUND_ORES".equalsIgnoreCase(String.valueOf(step).trim())) return true;
+        }
+        return false;
+    }
+
     static void validateImportedFeatureHeight(File packFolder, String dimensionKey, JSONObject dimension,
                                               List<String> warnings) {
         JSONObject importedFeatures = dimension.optJSONObject("importedFeatures");
         if (importedFeatures == null || !importedFeatures.optBoolean("enabled", false)) {
+            return;
+        }
+        JSONArray allowed = importedFeatures.optJSONArray("steps");
+        if ((allowed != null && allowed.length() > 0 && !includesOreStep(allowed))
+                || includesOreStep(importedFeatures.optJSONArray("disabledSteps"))) {
             return;
         }
         JSONObject height = resolveDimensionHeight(packFolder, dimension);

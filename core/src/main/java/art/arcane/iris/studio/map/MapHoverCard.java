@@ -76,9 +76,10 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
      * @param region   the region the drawn tile shows
      * @param details  the probed facts about the spot, or null until they arrive
      * @param detailed whether Shift is held, which adds the terrain, location and pack files
+     * @param hasOverlay whether the map can send teleport requests to the live world
      */
     static MapHoverCard of(MapLabels.Label subject, MapLabels.Label region, MapHoverProbe.Details details,
-                           TileType type, boolean detailed, double worldX, double worldZ) {
+                           TileType type, boolean detailed, boolean hasOverlay, double worldX, double worldZ) {
         List<PickStep> path = details == null ? List.of() : details.pickPath();
         IrisBiome biome = cardBiome(subject, details, type);
         List<Group> groups = new ArrayList<>();
@@ -88,7 +89,7 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
             addFilesGroup(groups, biome, details != null ? details.region() : region == null ? null : region.subject());
         }
         return new MapHoverCard(header(subject, region, biome, path), subtitle(details, path), noiseRows(path), groups,
-                hints(detailed));
+                hints(detailed, hasOverlay));
     }
 
     /**
@@ -491,12 +492,15 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
         return registrant.getFolderName() + "/" + registrant.getLoadKey() + extension;
     }
 
-    private static List<Hint> hints(boolean detailed) {
+    private static List<Hint> hints(boolean detailed, boolean hasOverlay) {
         List<Hint> hints = new ArrayList<>();
         if (!detailed) {
             hints.add(new Hint("Shift", "More"));
         }
         hints.add(new Hint("H", "Highlight"));
+        if (hasOverlay) {
+            hints.add(new Hint("Ctrl+Click", "Teleport"));
+        }
         hints.add(new Hint("Alt+Click", "Open file"));
         return hints;
     }

@@ -6,6 +6,7 @@ import art.arcane.iris.generation.stream.WeightedStream;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.terrain.ContinentGenerator;
+import art.arcane.iris.generation.terrain.BiomeSelection;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -525,6 +526,7 @@ public final class DimensionTerrainContext implements DataProvider {
             IrisRegion region,
             InferredType type
     ) {
+        pickNoise = BiomeSelection.prepare(region, type, pickNoise);
         if (region.hasWeightedBiomes(type)) {
             var entries = region.getWeightedBiomes(data, type);
             return new WeightedStream<>(pickNoise, type == InferredType.LAND ? IrisComplex.requireLandBiomes(region, entries) : entries);

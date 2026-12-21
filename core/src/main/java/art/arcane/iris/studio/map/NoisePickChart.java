@@ -315,6 +315,9 @@ final class NoisePickChart extends JComponent {
     }
 
     private static String actualText(NoisePickSpread.Row row) {
+        if (row.actualShare() == 0D) {
+            return "No hits";
+        }
         if (row.isFarBelowWeight()) {
             return "▼ " + percent(row.actualShare());
         }

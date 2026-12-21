@@ -22,6 +22,7 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.localization.C;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
@@ -298,7 +299,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
             }
             DirectorExecutionResult result = getDirector().execute(invocation);
             // Studio reports the actual outcome after loading and teleporting the player.
-            if (result.isSuccess() && !(route.invocable() && route.node().getInstance() instanceof CommandStudio
+            if (result.isSuccess() && IrisPlatforms.isBound() && !(route.invocable() && route.node().getInstance() instanceof CommandStudio
                     && "open".equals(route.node().getDescriptor().getName()))) {
                 playSuccessSound(sender);
             }

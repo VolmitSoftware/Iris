@@ -228,6 +228,10 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @MaxNumber(128)
     @Description("Maximum variation in blocks at the top of the highest carving band. Seeded noise rolls the ceiling and blends patches of adjoining biomes. Zero keeps absolute bounds.")
     private int carvingCeilingVariation = 0;
+
+    @Description("Blend adjoining cave profiles in dimension bands and use seeded 3D noise to vary walls where cave designs meet.")
+    private boolean varyCaveWalls = false;
+
     @ArrayType(type = IrisSubterrainFeature.class, min = 1)
     @Description("Deterministic bounded underground features with owned geometry, biome, fluids and room formations.")
     private KList<IrisSubterrainFeature> subterrainFeatures = new KList<>();

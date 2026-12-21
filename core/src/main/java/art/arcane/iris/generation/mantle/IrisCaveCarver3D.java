@@ -28,6 +28,7 @@ import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisStyledRange;
 import art.arcane.volmlib.util.noise.CNG;
+import art.arcane.iris.generation.cave.field.CaveWallRelief;
 import art.arcane.volmlib.util.noise.program.NoiseProgram;
 import art.arcane.volmlib.util.noise.program.NoiseScratch;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -111,6 +112,7 @@ public class IrisCaveCarver3D {
     private final int densityMaximumY;
     private final boolean recordMetrics;
     private final CaveProbe probe;
+    private final CaveWallRelief wallRelief;
     private final CaveDensityGrid densityGrid;
     private final CaveDensityGrid.Owner densityOwner;
     private final CaveDensityGrid.Owner warpOwner;
@@ -142,6 +144,8 @@ public class IrisCaveCarver3D {
         List<CaveFieldModuleState> moduleStates = new ArrayList<>();
 
         RNG baseRng = new RNG(engine.getSeedManager().getCarve());
+        wallRelief = engine.getDimension().isVaryCaveWalls()
+                ? new CaveWallRelief(engine.getSeedManager().getCarve()) : null;
         this.baseDensity = NoiseProgram.compileSigned3D(profile.getBaseDensityStyle().create(baseRng.nextParallelRNG(934_447), runtime));
         this.detailDensity = NoiseProgram.compileSigned3D(profile.getDetailDensityStyle().create(baseRng.nextParallelRNG(612_991), runtime));
         this.warpDensity = NoiseProgram.compileSigned3D(profile.getWarpStyle().create(baseRng.nextParallelRNG(770_713), runtime));
@@ -313,6 +317,8 @@ public class IrisCaveCarver3D {
 
             int x0 = PowerOfTwoCoordinates.chunkToBlock(chunkX);
             int z0 = PowerOfTwoCoordinates.chunkToBlock(chunkZ);
+            scratch.originX = x0;
+            scratch.originZ = z0;
             int[] columnMaxY = scratch.columnMaxY;
             int[] fluidMaxY = scratch.fluidMaxY;
             int[] surfaceBreakFloorY = scratch.surfaceBreakFloorY;
@@ -352,6 +358,8 @@ public class IrisCaveCarver3D {
                         columnMaxY[index] = minY - 1;
                         continue;
                     }
+                    double edge = wallRelief == null ? 0D : 1D - clampedWeights[index];
+                    scratch.wallRelief[index] = resolvedThresholdPenalty * edge * 1.45;
                     int columnSurfaceY;
                     if (precomputedSurfaceHeights != null && precomputedSurfaceHeights.length > index) {
                         columnSurfaceY = precomputedSurfaceHeights[index];
@@ -377,6 +385,11 @@ public class IrisCaveCarver3D {
                     columnThreshold[index] = (thresholdDensity == null
                             ? constantThreshold
                             : thresholdDensity.fitDouble(thresholdMin, thresholdMax, x, z)) - thresholdBias;
+                    // Close the last sliver of a profile before it runs out of sampled neighbours.
+                    if (edge > 0.6) {
+                        double outer = (edge - 0.6) / 0.4;
+                        columnThreshold[index] -= resolvedThresholdPenalty * 3D * outer * outer;
+                    }
                 }
             }
 
@@ -568,7 +581,7 @@ public class IrisCaveCarver3D {
                     threshold += pass.surfaceBreakBoost();
                 }
                 threshold -= pass.verticalFade()[y - pass.minimumY()];
-                threshold = applySurfaceCeilingFade(pass.sourceScratch(), threshold, column, y, pass.minimumY());
+                threshold = applyBoundaryFade(pass.sourceScratch(), threshold, column, y, pass.minimumY());
                 scratch.planeColumnIndices[count] = column;
                 scratch.planeThresholdLimit[count++] = threshold * normalizationFactor;
             }
@@ -861,7 +874,7 @@ public class IrisCaveCarver3D {
                         localThreshold += surfaceBreakThresholdBoost;
                     }
                     localThreshold -= verticalEdgeFade[y - minY];
-                    localThreshold = applySurfaceCeilingFade(scratch, localThreshold, columnIndex, y, minY);
+                    localThreshold = applyBoundaryFade(scratch, localThreshold, columnIndex, y, minY);
                     planeThresholdLimit[planeCount] = localThreshold * normalizationFactor;
                     planeCount++;
                 }
@@ -1029,7 +1042,7 @@ public class IrisCaveCarver3D {
                         localThreshold += surfaceBreakThresholdBoost;
                     }
                     localThreshold -= verticalEdgeFade[y - minY];
-                    localThreshold = applySurfaceCeilingFade(scratch, localThreshold, columnIndex, y, minY);
+                    localThreshold = applyBoundaryFade(scratch, localThreshold, columnIndex, y, minY);
                     planeThresholdLimit[planeCount] = localThreshold * normalizationFactor;
                     planeCount++;
                 }
@@ -1154,9 +1167,11 @@ public class IrisCaveCarver3D {
             int column = activeColumnIndices[activeIndex];
             int cell = ((column >> 7) << 1) | ((column >> 3) & 1);
             int top = plan.columnMaxY[column];
-            double threshold = passThreshold[column];
+            // A cell may skip per-block checks only if every wall displacement gives the same result.
+            double relief = plan.wallRelief[column];
+            double threshold = passThreshold[column] + relief;
             plan.cellPassBits[column >> 6] |= 1L << column;
-            plan.cellThresholdMin[cell] = Math.min(plan.cellThresholdMin[cell], threshold);
+            plan.cellThresholdMin[cell] = Math.min(plan.cellThresholdMin[cell], passThreshold[column] - relief);
             plan.cellThresholdMax[cell] = Math.max(plan.cellThresholdMax[cell], threshold);
             if (plan.surfaceBreakColumn[column]) {
                 plan.cellThresholdMaxBoost[cell] = Math.max(plan.cellThresholdMaxBoost[cell], threshold + surfaceBreakThresholdBoost);
@@ -1164,6 +1179,7 @@ public class IrisCaveCarver3D {
             } else {
                 plan.cellThresholdMaxBoost[cell] = Math.max(plan.cellThresholdMaxBoost[cell], threshold);
             }
+            if (relief > 0D) plan.cellProtected[cell] = true;
             if (plan.surfaceCeilingColumn[column]) {
                 plan.cellCeilingFadeStart[cell] = Math.min(plan.cellCeilingFadeStart[cell], top - SURFACE_CEILING_FADE_DEPTH + 1);
             }
@@ -1852,7 +1868,7 @@ public class IrisCaveCarver3D {
             localThreshold += surfaceBreakThresholdBoost;
         }
         localThreshold -= verticalEdgeFade[y - minY];
-        return applySurfaceCeilingFade(plan, localThreshold, column, y, minY);
+        return applyBoundaryFade(plan, localThreshold, column, y, minY);
     }
 
     private static void flushCellCounters(CaveCarveScratch scratch) {
@@ -1999,7 +2015,7 @@ public class IrisCaveCarver3D {
                                 localThreshold += surfaceBreakThresholdBoost;
                             }
                             localThreshold -= verticalEdgeFade[fadeIndex];
-                            localThreshold = applySurfaceCeilingFade(scratch, localThreshold, index, yy, minY);
+                            localThreshold = applyBoundaryFade(scratch, localThreshold, index, yy, minY);
                             if (density > localThreshold) {
                                 continue;
                             }
@@ -2086,7 +2102,7 @@ public class IrisCaveCarver3D {
                             localThreshold += surfaceBreakThresholdBoost;
                         }
                         localThreshold -= verticalEdgeFade[yy - minY];
-                        localThreshold = applySurfaceCeilingFade(scratch, localThreshold, index, yy, minY);
+                        localThreshold = applyBoundaryFade(scratch, localThreshold, index, yy, minY);
                         if (density > localThreshold) {
                             continue;
                         }
@@ -3639,13 +3655,19 @@ public class IrisCaveCarver3D {
         return weight;
     }
 
-    private double applySurfaceCeilingFade(
+    private double applyBoundaryFade(
             CaveCarveScratch scratch,
             double threshold,
             int columnIndex,
             int y,
             int minY
     ) {
+        double relief = scratch.wallRelief[columnIndex];
+        if (relief > 0D) {
+            int x = scratch.originX + (columnIndex >> 4);
+            int z = scratch.originZ + (columnIndex & 15);
+            threshold += relief * wallRelief.sample(x, y, z);
+        }
         if (!scratch.surfaceCeilingColumn[columnIndex]) {
             return threshold;
         }

@@ -398,12 +398,38 @@ public class IrisCaveCarver3DNearParityTest {
     }
 
     @Test
+    public void uniformDensityHasVerticalReliefOnlyInTheProfileTransition() throws Exception {
+        Engine engine = createEngine(128, 110);
+        org.mockito.Mockito.when(engine.getDimension().isVaryCaveWalls()).thenReturn(true);
+        IrisCaveProfile profile = createProfile(false, false)
+                .setBaseDensityStyle(new IrisGeneratorStyle(NoiseStyle.FLAT))
+                .setDetailWeight(0D)
+                .setAllowSurfaceBreak(false)
+                .setDensityThreshold(new IrisStyledRange(1.12, 1.12, new IrisGeneratorStyle(NoiseStyle.FLAT)));
+        IrisCaveCarver3D carver = new IrisCaveCarver3D(engine, profile);
+        double[] weights = fullWeights();
+        weights[0] = 0.5;
+        weights[2] = 0;
+        WriterCapture capture = createWriterCapture(128);
+        carver.carve(capture.writer, -3, 7, weights, 0.08, 0.24, null, filledHeights(110));
+        int changes = 0;
+        for (int y = 24; y <= 90; y++) {
+            assertTrue(capture.carvedCells.contains(cellKey(0, y, 1)));
+            assertFalse(capture.carvedCells.contains(cellKey(0, y, 2)));
+            if (capture.carvedCells.contains(cellKey(0, y, 0))
+                    != capture.carvedCells.contains(cellKey(0, y - 1, 0))) changes++;
+        }
+        assertTrue("A straight border should have several ledges", changes >= 3);
+    }
+
+    @Test
     public void parallelDensityPreservesExactAndAdaptiveCavernsAndLiquids() throws Exception {
         try (ForkJoinPool pool = new ForkJoinPool(4)) {
             for (boolean adaptive : new boolean[]{false, true}) {
                 for (boolean warp : new boolean[]{false, true}) {
                     for (boolean modules : new boolean[]{false, true}) {
                         Engine engine = createEngine(128, 110);
+                        org.mockito.Mockito.when(engine.getDimension().isVaryCaveWalls()).thenReturn(true);
                         IrisCaveProfile profile = createProfile(warp, modules).setAdaptiveSampling(adaptive)
                                 .setDensityThreshold(new IrisStyledRange(0.08D, 0.08D, new IrisGeneratorStyle(NoiseStyle.FLAT)))
                                 .setFluidRequiresFloor(true);

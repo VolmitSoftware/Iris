@@ -36,6 +36,8 @@ final class CaveCarveScratch {
     final double[] columnThreshold = new double[256];
     final double[] passThreshold = new double[256];
     final double[] fullWeights = new double[256];
+    int originX, originZ;
+    final double[] wallRelief = new double[256];
     final double[] clampedColumnWeights = new double[256];
     final int[] activeColumnIndices = new int[256];
     final int[] activeColumnTopY = new int[256];

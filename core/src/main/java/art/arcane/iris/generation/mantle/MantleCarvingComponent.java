@@ -341,24 +341,40 @@ public class MantleCarvingComponent extends IrisMantleComponent {
     private List<WeightedProfile> resolveWeightedProfiles(int chunkX, int chunkZ, IrisComplex complex,
                                                           IrisDimensionCarvingResolver.State resolverState,
                                                           BlendScratch blendScratch) {
+        blendScratch.nextWeightBuffer = 0;
+        fillProfileField(blendScratch.profileField, chunkX, chunkZ, complex, resolverState, blendScratch);
+        List<WeightedProfile> ordinary = blendProfiles(blendScratch, null, null);
+        ordinary.sort(MantleCarvingComponent::compareByCarveOrder);
+        List<WeightedProfile> resolvedProfiles = resolveDimensionCarvingProfiles(chunkX, chunkZ, resolverState, blendScratch);
+        resolvedProfiles.addAll(ordinary);
+        return resolvedProfiles;
+    }
+
+    // Blend each band independently. A single hard child choice for an entire column
+    // cuts a vertical face through every chamber intersecting the biome boundary.
+    private List<WeightedProfile> blendProfiles(BlendScratch blendScratch, IrisRange band, int[] roof) {
         IrisCaveProfile[] profileField = blendScratch.profileField;
         Map<IrisCaveProfile, double[]> columnProfileWeights = blendScratch.columnProfileWeights;
         List<IrisCaveProfile> profileOrder = blendScratch.profileOrder;
         IrisCaveProfile[] kernelProfiles = blendScratch.kernelProfiles;
         double[] kernelProfileWeights = blendScratch.kernelProfileWeights;
+        boolean blend = band == null || getDimension().isVaryCaveWalls();
         columnProfileWeights.clear();
         profileOrder.clear();
-        blendScratch.nextWeightBuffer = 0;
-        fillProfileField(profileField, chunkX, chunkZ, complex, resolverState, blendScratch);
 
         for (int localX = 0; localX < CHUNK_SIZE; localX++) {
             for (int localZ = 0; localZ < CHUNK_SIZE; localZ++) {
                 int profileCount = 0;
                 int centerX = localX + BLEND_RADIUS;
                 int centerZ = localZ + BLEND_RADIUS;
+                // A disabled band must stay sealed even if its neighbours have profiles.
+                if (band != null && !isProfileEnabled(profileField[centerX * FIELD_SIZE + centerZ])) continue;
                 double totalKernelWeight = 0D;
 
-                for (int kernelIndex = 0; kernelIndex < KERNEL_SIZE; kernelIndex++) {
+                // Without blending the center alone owns this column, as in existing packs.
+                int start = blend ? 0 : KERNEL_SIZE / 2;
+                int end = blend ? KERNEL_SIZE : start + 1;
+                for (int kernelIndex = start; kernelIndex < end; kernelIndex++) {
                     int sampleX = centerX + KERNEL_DX[kernelIndex];
                     int sampleZ = centerZ + KERNEL_DZ[kernelIndex];
                     IrisCaveProfile profile = profileField[(sampleX * FIELD_SIZE) + sampleZ];
@@ -422,13 +438,10 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             }
 
             double averageWeight = computeAverageWeight(weights);
-            columnWeightedProfiles.add(new WeightedProfile(profile, weights, averageWeight, null, columnWeightedProfiles.size()));
+            columnWeightedProfiles.add(new WeightedProfile(profile, weights, averageWeight, band, columnWeightedProfiles.size(), roof));
         }
 
-        columnWeightedProfiles.sort(MantleCarvingComponent::compareByCarveOrder);
-        List<WeightedProfile> resolvedProfiles = resolveDimensionCarvingProfiles(chunkX, chunkZ, resolverState, blendScratch);
-        resolvedProfiles.addAll(columnWeightedProfiles);
-        return resolvedProfiles;
+        return columnWeightedProfiles;
     }
 
     private List<WeightedProfile> resolveDimensionCarvingProfiles(int chunkX, int chunkZ, IrisDimensionCarvingResolver.State resolverState, BlendScratch blendScratch) {
@@ -459,32 +472,18 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             // contribute noise, just as for the biome and the named shape in this column.
             var entry = previous == null ? null : IrisDimensionCarvingResolver.resolveRootEntry(engine, previous, resolverState);
             if (entry != null) {
-                Map<IrisCaveProfile, double[]> rootProfileColumnWeights = new IdentityHashMap<>();
-                List<IrisCaveProfile> rootProfileOrder = new ArrayList<>();
-                for (int columnIndex = 0; columnIndex < CHUNK_AREA; columnIndex++) {
-                    IrisDimensionCarvingEntry resolvedEntry = IrisDimensionCarvingResolver.resolveFromRoot(
-                            engine, entry, baseX + (columnIndex >> 4), previous, baseZ + (columnIndex & 15), resolverState);
-                    IrisBiome resolvedBiome = IrisDimensionCarvingResolver.resolveEntryBiome(engine, resolvedEntry, resolverState);
-                    IrisCaveProfile profile = resolvedBiome == null ? null : resolvedBiome.getCaveProfile();
-                    if (!isProfileEnabled(profile)) {
-                        continue;
-                    }
-                    double[] columnWeights = rootProfileColumnWeights.get(profile);
-                    if (columnWeights == null) {
-                        columnWeights = blendScratch.acquireWeights();
-                        rootProfileColumnWeights.put(profile, columnWeights);
-                        rootProfileOrder.add(profile);
-                    }
-                    columnWeights[columnIndex] = 1D;
+                for (int i = 0; i < blendScratch.profileField.length; i++) {
+                    int x = baseX + i / FIELD_SIZE - BLEND_RADIUS;
+                    int z = baseZ + i % FIELD_SIZE - BLEND_RADIUS;
+                    var child = IrisDimensionCarvingResolver.resolveFromRoot(engine, entry, x, previous, z, resolverState);
+                    IrisBiome biome = IrisDimensionCarvingResolver.resolveEntryBiome(engine, child, resolverState);
+                    blendScratch.profileField[i] = biome == null ? null : biome.getCaveProfile();
                 }
                 var edge = resolverState.ceiling(engine);
                 boolean rolling = edge != null && edge.level() == boundary - 1;
                 int[] roof = rolling ? edge.limits(baseX, baseZ, minimumY, true) : null;
                 IrisRange worldYRange = new IrisRange(previous, boundary - 1 + (rolling ? edge.variation() : 0));
-                for (IrisCaveProfile profile : rootProfileOrder) {
-                    weightedProfiles.add(new WeightedProfile(profile, rootProfileColumnWeights.get(profile), -1D,
-                            worldYRange, weightedProfiles.size(), roof));
-                }
+                weightedProfiles.addAll(blendProfiles(blendScratch, worldYRange, roof));
             }
             previous = boundary;
         }
@@ -784,10 +783,6 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         private final IrisRange worldYRange;
         private final int sequence;
         private final int[] roof;
-
-        private WeightedProfile(IrisCaveProfile profile, double[] columnWeights, double averageWeight, IrisRange worldYRange, int sequence) {
-            this(profile, columnWeights, averageWeight, worldYRange, sequence, null);
-        }
 
         private WeightedProfile(IrisCaveProfile profile, double[] columnWeights, double averageWeight,
                                 IrisRange worldYRange, int sequence, int[] roof) {

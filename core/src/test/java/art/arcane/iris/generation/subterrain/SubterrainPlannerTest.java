@@ -623,6 +623,18 @@ public class SubterrainPlannerTest {
     }
 
     @Test
+    public void packValidationAndRuntimeAgreeOnMinimumFaultLength() {
+        var fault = feature(IrisSubterrainFamily.TECTONIC_FAULT).setId("crystal-faults").setLength(185);
+        var invalid = org.junit.Assert.assertThrows(IllegalArgumentException.class,
+                () -> SubterrainPlanner.validateFeatures(List.of(fault)));
+        assertTrue(invalid.getMessage().contains("crystal-faults"));
+        assertTrue(invalid.getMessage().contains("200"));
+        fault.setLength(200);
+        SubterrainPlanner.validateFeatures(List.of(fault));
+        planner(fault);
+    }
+
+    @Test
     public void footprintAdmissionRejectsTheEntireFeatureAcrossSavedOwnership() {
         SubterrainPlanner original = planner(feature(IrisSubterrainFamily.CENOTE));
         SubterrainPlan plan = first(original);

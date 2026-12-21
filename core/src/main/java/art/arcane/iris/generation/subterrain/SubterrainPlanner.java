@@ -39,12 +39,20 @@ public final class SubterrainPlanner {
         if (minY >= maxYExclusive) {
             throw new IllegalArgumentException("Subterrain world height is empty");
         }
-        if (options.features().size() > 64) {
+        definitions = compileDefinitions(options.features());
+    }
+
+    public static void validateFeatures(List<IrisSubterrainFeature> features) {
+        compileDefinitions(features);
+    }
+
+    private static List<Definition> compileDefinitions(List<IrisSubterrainFeature> features) {
+        if (features.size() > 64) {
             throw new IllegalArgumentException("Subterrain supports at most 64 feature definitions");
         }
         List<Definition> loaded = new ArrayList<>();
         Set<String> identifiers = new HashSet<>();
-        for (IrisSubterrainFeature feature : options.features()) {
+        for (IrisSubterrainFeature feature : features) {
             if (feature == null || !feature.isEnabled()) {
                 continue;
             }
@@ -54,7 +62,7 @@ public final class SubterrainPlanner {
             }
             loaded.add(definition);
         }
-        definitions = List.copyOf(loaded);
+        return List.copyOf(loaded);
     }
 
     private SubterrainPlanner(SubterrainPlanner source, Predicate<SubterrainBounds> allowedBounds) {
@@ -345,6 +353,10 @@ public final class SubterrainPlanner {
             int height = feature.getHeight();
             int chimney = feature.getChimneyHeight();
             int horizontalReach = family == IrisSubterrainFamily.CENOTE ? radius : Math.max(length / 2, radius);
+            if (family == IrisSubterrainFamily.TECTONIC_FAULT && length < 200) {
+                throw new IllegalArgumentException("Subterrain feature '" + id
+                        + "' has length " + length + ". TECTONIC_FAULT requires at least 200 blocks.");
+            }
             if (!id.matches("[a-zA-Z0-9_/-]+") || length < 16 || length > 2048 || radius < 6 || radius > 256
                     || height < 8 || height > 192 || chimney < 0 || chimney > 96
                     || !Double.isFinite(feature.getShapeWarp()) || feature.getShapeWarp() < 0 || feature.getShapeWarp() > 1
@@ -354,7 +366,7 @@ public final class SubterrainPlanner {
                     || feature.getTerraceCount() < 2 || feature.getTerraceCount() > 16
                     || feature.getPillarSpacing() < 0 || feature.getPillarSpacing() > 128
                     || !Double.isFinite(feature.getFormationFraction()) || feature.getFormationFraction() < 0
-                    || feature.getFormationFraction() > 0.4 || (family == IrisSubterrainFamily.TECTONIC_FAULT && length < 200)) {
+                    || feature.getFormationFraction() > 0.4) {
                 throw new IllegalArgumentException("Invalid subterrain dimensions or placement settings: " + id);
             }
             if (feature.getWorldYRange() == null || !Double.isFinite(feature.getWorldYRange().getMin())

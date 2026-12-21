@@ -25,6 +25,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.image.IrisImage;
 import art.arcane.iris.structure.object.IrisObject;
@@ -234,7 +235,7 @@ public final class PackValidator {
             if (!data.getContentGate().ready()) {
                 return List.of();
             }
-            GatedDimensions dimensions = loadEverything(packFolder, data, dimensionFiles);
+            GatedDimensions dimensions = loadEverything(packFolder, data, dimensionFiles, blockingErrors);
             List<CompatFinding> findings = data.getCompatReport().findings();
             applyCompatFindings(minecraftVersion, dimensions.anyExcluded(), findings, blockingErrors, warnings);
             applyRequireAllContent(packFolder.getName(), dimensions.reachedByRequiringDimension(),
@@ -265,7 +266,8 @@ public final class PackValidator {
      * @return whether any dimension in the pack cannot generate on this server, and what each dimension that opted
      * into requiring all content can reach
      */
-    private static GatedDimensions loadEverything(File packFolder, IrisData data, File[] dimensionFiles) {
+    private static GatedDimensions loadEverything(File packFolder, IrisData data, File[] dimensionFiles,
+                                                  List<String> blockingErrors) {
         boolean dimensionExcluded = false;
         Map<String, Set<String>> reachedByRequiringDimension = new LinkedHashMap<>();
         Set<String> regionKeys = new LinkedHashSet<>();
@@ -281,6 +283,14 @@ public final class PackValidator {
                 dimensionExcluded = true;
             } else {
                 regionKeys.addAll(dimension.getRegionKeys());
+                if (dimension.allowsSubterrainFeatures() && dimension.getSubterrainFeatures() != null) {
+                    try {
+                        SubterrainPlanner.validateFeatures(dimension.getSubterrainFeatures());
+                    } catch (IllegalArgumentException | NullPointerException invalid) {
+                        blockingErrors.add("Dimension '" + dimension.getLoadKey() + "' subterrainFeatures: "
+                                + invalid.getMessage());
+                    }
+                }
             }
             if (dimension.isRequireAllContent()) {
                 reachedByRequiringDimension.put(dimension.getLoadKey(), PackContentReach.referencedFrom(

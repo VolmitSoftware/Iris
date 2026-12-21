@@ -763,7 +763,8 @@ public final class HydrologySettings {
     }
 
     private long computeFingerprint() {
-        Fingerprint hash = new Fingerprint().add(seed).add(seaLevel).add(minY).add(maxY).add(enabled).add(density);
+        // Cached drainage plans depend on the shape of the seeded basins and shores.
+        Fingerprint hash = new Fingerprint().add(2).add(seed).add(seaLevel).add(minY).add(maxY).add(enabled).add(density);
         addClimate(hash);
         addDrainage(hash);
         addTiers(hash);

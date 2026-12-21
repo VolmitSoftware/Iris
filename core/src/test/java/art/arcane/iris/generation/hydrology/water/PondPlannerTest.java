@@ -411,8 +411,33 @@ public class PondPlannerTest {
         return east;
     }
 
+    @Test
+    public void seededShoreVariesWithinTheSurveyedRadiusAndKeepsTheBowlConnected() {
+        var cup = new CupSet.Cup(-17, 15, 24, 100f, 6, false, 874302041207L, 0.5f);
+        var other = new CupSet.Cup(-17, 15, 24, 100f, 6, false, 3529225719L, 0.5f);
+        var round = new CupSet.Cup(-17, 15, 24, 100f, 6, false, 874302041207L, 0);
+        int changed = 0;
+        int distinct = 0;
+        for (int x = -25; x <= 25; x++) {
+            for (int z = -25; z <= 25; z++) {
+                int px = x + cup.x(), pz = z + cup.z();
+                boolean wet = Float.isFinite(cup.floorAt(px, pz));
+                boolean original = Float.isFinite(round.floorAt(px, pz));
+                assertEquals(round.floorAt(px, pz), cup.drainageFloorAt(px, pz), 0f);
+                assertEquals(x * x + z * z < 24 * 24, original);
+                if (wet) assertTrue(original);
+                if (x * x + z * z <= 18 * 18) assertTrue(wet);
+                if (wet != original) changed++;
+                if (wet != Float.isFinite(other.floorAt(px, pz))) distinct++;
+            }
+        }
+        assertTrue(changed > 100 && changed < 600);
+        assertTrue(distinct > 50);
+        assertEquals(94f, cup.floorAt(cup.x(), cup.z()), 0f);
+    }
+
     private static CupSet.Cup chainedCup(DemGrid grid, int cell) {
-        return new CupSet.Cup(grid.blockX(cell), grid.blockZ(cell), 16, 100f, 6, true);
+        return new CupSet.Cup(grid.blockX(cell), grid.blockZ(cell), 16, 100f, 6, true, 123L, 0.5f);
     }
 
     @Test

@@ -59,17 +59,42 @@ public final class CupSet {
         return j * raw.width() + i;
     }
 
-    record Cup(int x, int z, int radius, float rim, int depth, boolean chained) {
+    record Cup(int x, int z, int radius, float rim, int depth, boolean chained, long seed, float roundness) {
         private static final int WALL = 4;
 
+        private double phase(int shift) {
+            return ((seed >>> shift) & 0xffffL) * (Math.TAU / 65536D);
+        }
+
+        // Route channels against the unmodified catchment. Shape the bank when the finer
+        // pond survey resolves the spill, water level and connected wet footprint.
+        float drainageFloorAt(int px, int pz) {
+            return floorAt(px, pz, 0f);
+        }
+
         float floorAt(int px, int pz) {
+            return floorAt(px, pz, roundness);
+        }
+
+        private float floorAt(int px, int pz, float strength) {
             long dx = px - x;
             long dz = pz - z;
             long squared = dx * dx + dz * dz;
             if (squared >= (long) radius * radius) {
                 return Float.POSITIVE_INFINITY;
             }
-            double bowl = Math.min(1D, (radius - Math.sqrt(squared)) / Math.min(WALL, radius));
+            double distance = Math.sqrt(squared);
+            double edge = radius;
+            if (strength > 0 && distance > 0) {
+                double angle = Math.atan2(dz, dx);
+                double oval = Math.cos(2 * angle + phase(0));
+                double cove = Math.sin(3 * angle + phase(16));
+                double detail = Math.cos(5 * angle + phase(32));
+                double inset = 0.5 + 0.24 * oval + 0.17 * cove + 0.09 * detail;
+                edge -= Math.min(0.28, 0.46 * strength) * radius * inset;
+                if (distance >= edge) return Float.POSITIVE_INFINITY;
+            }
+            double bowl = Math.min(1D, (edge - distance) / Math.min(WALL, edge));
             return (float) (rim - depth * bowl);
         }
     }

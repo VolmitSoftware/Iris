@@ -148,7 +148,8 @@ final class CupCarver {
             return;
         }
         float rim = samples.height()[cell] - slope * radius;
-        out.add(new CupSet.Cup(raw.blockX(cell), raw.blockZ(cell), radius, rim, depth, chained));
+        out.add(new CupSet.Cup(raw.blockX(cell), raw.blockZ(cell), radius, rim, depth, chained,
+                CellHash.mix(settings.seed(), SALT_SITE, keyX, keyZ), settings.ponds().shore().roundness()));
     }
 
     private boolean suitable(HydrologySampleBuffer samples, int cell, float slope) {
@@ -177,7 +178,7 @@ final class CupCarver {
         for (int j = j0; j <= j1; j++) {
             for (int i = i0; i <= i1; i++) {
                 int index = raw.index(i, j);
-                values[index] = Math.min(values[index], cup.floorAt(raw.originX() + i * cell, raw.originZ() + j * cell));
+                values[index] = Math.min(values[index], cup.drainageFloorAt(raw.originX() + i * cell, raw.originZ() + j * cell));
             }
         }
     }

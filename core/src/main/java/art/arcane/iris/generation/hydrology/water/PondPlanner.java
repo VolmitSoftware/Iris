@@ -524,7 +524,8 @@ public final class PondPlanner {
 
     private float shoreLift(int x, int z) {
         double scale = SIMPLEX_FEATURE_SIZE / SHORE_WAVELENGTH;
-        double signed = shore.noiseSigned(x * scale, z * scale);
+        double signed = 0.7D * shore.noiseSigned(x * scale, z * scale)
+                + 0.3D * shore.noiseSigned(x * scale / 3D, z * scale / 3D);
         return (float) (settings.ponds().shore().roundness() * 0.5D * (1D + Math.clamp(signed, -1D, 1D)));
     }
 

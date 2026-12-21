@@ -20,7 +20,8 @@ final class BedProfile {
     }
 
     static double roughness(long seed, int x, int z) {
-        return noise(seed, SALT_ROUGHNESS, x, z, 4) - 0.5D;
+        return 0.7D * noise(seed, SALT_ROUGHNESS, x, z, 4)
+                + 0.3D * noise(seed, SALT_ROUGHNESS, x, z, 19) - 0.5D;
     }
 
     static double position(double u, double variation) {

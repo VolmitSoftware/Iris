@@ -99,7 +99,7 @@ final class NoiseTerrainRenderer {
         if (scene.hasWater() && !scene.layers().isEmpty()) {
             NoiseTerrainScene.Extent extent = scene.extent();
             new NoiseTerrainRenderer(frame, scene.layers().get(0).layer(), FaceRows.NONE, bandTop, bandBottom)
-                    .drawWater(extent.minX(), extent.minZ(), extent.sizeX(), extent.sizeZ(), BlockFaces.blockTop(scene.waterLevel()));
+                    .drawWater(extent.minX(), extent.minZ(), extent.sizeX(), extent.sizeZ(), scene.waterSurfaceY());
         }
     }
 

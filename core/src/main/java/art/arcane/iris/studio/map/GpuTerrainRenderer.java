@@ -29,7 +29,6 @@ import static org.lwjgl.opengl.GL33.GL_BLEND;
 import static org.lwjgl.opengl.GL33.GL_MAX_TEXTURE_BUFFER_SIZE;
 import static org.lwjgl.opengl.GL33.GL_MAX_TEXTURE_SIZE;
 import static org.lwjgl.opengl.GL33.GL_ONE_MINUS_SRC_ALPHA;
-import static org.lwjgl.opengl.GL33.GL_POLYGON_OFFSET_FILL;
 import static org.lwjgl.opengl.GL33.GL_SRC_ALPHA;
 import static org.lwjgl.opengl.GL33.GL_TEXTURE0;
 import static org.lwjgl.opengl.GL33.GL_TEXTURE1;
@@ -43,7 +42,6 @@ import static org.lwjgl.opengl.GL33.glDrawArrays;
 import static org.lwjgl.opengl.GL33.glEnable;
 import static org.lwjgl.opengl.GL33.glGenVertexArrays;
 import static org.lwjgl.opengl.GL33.glGetInteger;
-import static org.lwjgl.opengl.GL33.glPolygonOffset;
 
 /**
  * Draws noise terrain as block columns on the graphics card, looking the way {@link NoiseTerrainRenderer} draws them.
@@ -245,7 +243,7 @@ final class GpuTerrainRenderer {
             drawFaces(layer, projection, toClip);
         }
         if (scene.hasWater()) {
-            drawWater(extent, BlockFaces.blockTop(scene.waterLevel()), projection, toClip);
+            drawWater(extent, scene.waterSurfaceY(), projection, toClip);
         }
         GpuFrames.failOnError();
         return target.finish(projection, depthRange);
@@ -367,12 +365,10 @@ final class GpuTerrainRenderer {
 
     // Water is blended over what lies below its surface, and hides nothing behind it. Ground level with the water's
     // surface stays dry rather than flickering between the two.
-    private void drawWater(NoiseTerrainScene.Extent extent, int level, OrbitProjection projection, float[] toClip) {
+    private void drawWater(NoiseTerrainScene.Extent extent, double level, OrbitProjection projection, float[] toClip) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(false);
-        glEnable(GL_POLYGON_OFFSET_FILL);
-        glPolygonOffset(1F, 1F);
         Vec3 center = projection.center();
         flatProgram.use();
         flatProgram.setMatrix("toClip", toClip);

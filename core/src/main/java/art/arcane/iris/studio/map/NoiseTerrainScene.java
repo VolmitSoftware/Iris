@@ -91,6 +91,11 @@ record NoiseTerrainScene(List<HoledLayer> layers, Vec3 anchor, int floorY, int t
         return projectionFrom(anchor, camera, width, height, coveredLeftWidth);
     }
 
+    // A source block sits slightly below the rim. Equal-height shore faces must never share its plane.
+    double waterSurfaceY() {
+        return BlockFaces.blockTop(waterLevel) - 0.125D;
+    }
+
     boolean hasWater() {
         return Double.isFinite(waterLevel) && waterLevel > floorY;
     }

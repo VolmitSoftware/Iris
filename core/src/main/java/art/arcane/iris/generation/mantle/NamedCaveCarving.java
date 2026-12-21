@@ -32,7 +32,14 @@ final class NamedCaveCarving {
     private final int[] boundaries;
     private final Map<String, Shape> shapes = new ConcurrentHashMap<>();
 
+    private final CaveProbe probe;
+
     NamedCaveCarving(Engine engine) {
+        this(engine, null);
+    }
+
+    NamedCaveCarving(Engine engine, CaveProbe probe) {
+        this.probe = probe;
         this.engine = engine;
         this.noise = new CngNoiseFactory(PackRuntime.of(engine, engine.getData()));
         this.bottom = engine.getWorld().minHeight();
@@ -180,6 +187,7 @@ final class NamedCaveCarving {
                 else if (!upper && pockets != null && y <= fluidY && terrain.surface[c] - y >= cave.fluidMinDepthBelowSurface()
                         && pockets.holdsFluidAt(x + dx, y, z + dz, fluidY)) cell = fluid;
                 sink.set(dx, y, dz, cell);
+                if (probe != null) probe.record(cave, dx, y, dz);
             });
         }
     }

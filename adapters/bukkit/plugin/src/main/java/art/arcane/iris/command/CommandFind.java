@@ -19,6 +19,10 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.command.specialhandlers.SubterrainFeatureHandler;
+import art.arcane.iris.command.specialhandlers.CaveBiomeHandler;
+import art.arcane.iris.command.specialhandlers.CaveDesignHandler;
+import art.arcane.iris.command.specialhandlers.SubterrainBiomeHandler;
+import art.arcane.iris.generation.locator.CaveCatalog;
 import art.arcane.iris.Iris;
 import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
@@ -92,6 +96,38 @@ public class CommandFind implements DirectorExecutor {
         EngineBukkitOps.gotoBiome(e, biome, player(), teleport);
     }
 
+    @Director(description = "Find the open part of a named cave shape or noise profile", sync = true)
+    public void cave(
+            @Param(description = "Cave design key", customHandler = CaveDesignHandler.class) String cave,
+            @Param(description = "Teleport to the cave", defaultValue = "true") boolean teleport
+    ) {
+        Engine active = engine();
+        if (active == null) {
+            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_FIND_NOT_IRIS_WORLD));
+            return;
+        }
+        var designs = CaveCatalog.designs(active);
+        String key = CaveCatalog.resolve(designs.keySet(), cave);
+        if (key == null) {
+            sender().sendMessage(C.RED + "Unknown or ambiguous cave design. Use a full key from /iris goto cave or try /iris goto cave-biome.");
+            return;
+        }
+        EngineBukkitOps.gotoCave(active, designs.get(key), player(), teleport);
+    }
+
+    @Director(name = "cave-biome", aliases = "cavebiome", description = "Find a cave by its underground biome", sync = true)
+    public void caveBiome(
+            @Param(description = "Cave biome key", customHandler = CaveBiomeHandler.class) IrisBiome biome,
+            @Param(description = "Teleport to the cave biome", defaultValue = "true") boolean teleport
+    ) {
+        Engine active = engine();
+        if (active == null) {
+            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_FIND_NOT_IRIS_WORLD));
+            return;
+        }
+        EngineBukkitOps.gotoCaveBiome(active, biome, player(), teleport);
+    }
+
     @Director(description = "Find an authored underground feature by id or geometry family", sync = true)
     public void subterrain(
             @Param(description = "Feature definition id or family: tectonic_fault, cenote, lava_tube, travertine_terraces", customHandler = SubterrainFeatureHandler.class)
@@ -112,7 +148,7 @@ public class CommandFind implements DirectorExecutor {
 
     @Director(name = "underground-biome", description = "Find a bounded authored underground biome", sync = true)
     public void undergroundBiome(
-            @Param(description = "The underground biome to look for", customHandler = ReachableBiomeHandler.class)
+            @Param(description = "The underground biome to look for", customHandler = SubterrainBiomeHandler.class)
             IrisBiome biome,
             @Param(description = "Search radius in blocks", defaultValue = "8192")
             int radius,

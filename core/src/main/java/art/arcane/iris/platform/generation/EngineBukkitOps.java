@@ -30,6 +30,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.locator.Locator;
 import art.arcane.iris.generation.locator.BiomeLocator;
+import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.subterrain.SubterrainPosition;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.structure.placement.LootResolver;
@@ -649,6 +650,15 @@ public final class EngineBukkitOps {
 
     public static IrisRegion getRegion(Engine engine, Chunk c) {
         return engine.getRegion((c.getX() << 4) + 8, (c.getZ() << 4) + 8);
+    }
+
+    public static void gotoCave(Engine engine, IrisCave cave, Player player, boolean teleport) {
+        find(engine, BiomeLocator.forDesign(cave), player, teleport, "Cave " + cave.getLoadKey());
+    }
+
+    public static void gotoCaveBiome(Engine engine, IrisBiome biome, Player player, boolean teleport) {
+        find(engine, BiomeLocator.forCaveBiome(engine, biome.getLoadKey(), player.getLocation().getBlockY()),
+                player, teleport, "Cave biome " + biome.getName());
     }
 
     public static void gotoBiome(Engine engine, IrisBiome biome, Player player, boolean teleport) {

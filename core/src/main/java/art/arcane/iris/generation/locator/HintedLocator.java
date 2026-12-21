@@ -348,7 +348,7 @@ public final class HintedLocator<T> implements Locator<T> {
         }
     }
 
-    private static Position2 ringPosition(Position2 origin, int ring, int stride, int index) {
+    static Position2 ringPosition(Position2 origin, int ring, int stride, int index) {
         if (ring == 0) {
             return origin;
         }

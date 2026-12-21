@@ -110,6 +110,7 @@ public class IrisCaveCarver3D {
     private final int worldMinimumY;
     private final int densityMaximumY;
     private final boolean recordMetrics;
+    private final CaveProbe probe;
     private final CaveDensityGrid densityGrid;
     private final CaveDensityGrid.Owner densityOwner;
     private final CaveDensityGrid.Owner warpOwner;
@@ -123,6 +124,11 @@ public class IrisCaveCarver3D {
     }
 
     IrisCaveCarver3D(Engine engine, IrisCaveProfile profile, CaveDensityGrid densityGrid, boolean recordMetrics) {
+        this(engine, profile, densityGrid, recordMetrics, null);
+    }
+
+    IrisCaveCarver3D(Engine engine, IrisCaveProfile profile, CaveDensityGrid densityGrid, boolean recordMetrics, CaveProbe probe) {
+        this.probe = probe;
         this.recordMetrics = recordMetrics;
         this.engine = engine;
         this.densityGrid = densityGrid;
@@ -3595,6 +3601,7 @@ public class IrisCaveCarver3D {
     private void writeCavern(MatterSlice<MatterCavern> cavernSlice, int localX, int y, int localZ,
                              MatterCavern matter, CaveFluidSupportPlan fluidSupportPlan) {
         cavernSlice.set(localX, y & 15, localZ, matter);
+        if (probe != null) probe.record(profile, localX, y, localZ);
         if (fluidSupportPlan != null && matter == carveFluid) {
             fluidSupportPlan.add(localX, y, localZ, carveFluid, carveAir);
         }

@@ -108,13 +108,19 @@ public class MantleCarvingComponent extends IrisMantleComponent {
     }
 
     private final boolean recordMetrics;
+    private final CaveProbe probe;
 
     public MantleCarvingComponent(EngineMantle engineMantle) {
         this(engineMantle, true);
     }
 
     MantleCarvingComponent(EngineMantle engineMantle, boolean recordMetrics) {
+        this(engineMantle, recordMetrics, null);
+    }
+
+    MantleCarvingComponent(EngineMantle engineMantle, boolean recordMetrics, CaveProbe probe) {
         super(engineMantle, ReservedFlag.CARVED, 0);
+        this.probe = probe;
         this.recordMetrics = recordMetrics;
     }
 
@@ -206,7 +212,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         NamedCaveCarving carving = namedCaves;
         if (carving == null) {
             synchronized (profileCarverLock) {
-                if (namedCaves == null) namedCaves = new NamedCaveCarving(engine);
+                if (namedCaves == null) namedCaves = new NamedCaveCarving(engine, probe);
                 carving = namedCaves;
             }
         }
@@ -423,56 +429,47 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         int baseX = PowerOfTwoCoordinates.chunkToBlock(chunkX);
         int baseZ = PowerOfTwoCoordinates.chunkToBlock(chunkZ);
 
-        for (IrisDimensionCarvingEntry entry : entries) {
-            if (entry == null || !entry.isEnabled()) {
-                continue;
+        TreeSet<Integer> boundaries = new TreeSet<>();
+        int minimumY = engine.getWorld().minHeight();
+        int maximumY = engine.getWorld().maxHeight();
+        boundaries.add(minimumY);
+        boundaries.add(maximumY);
+        for (IrisDimensionCarvingEntry candidate : entries) {
+            if (candidate != null && candidate.getWorldYRange() != null) {
+                boundaries.add(Math.max(minimumY, Math.min(maximumY, (int) Math.ceil(candidate.getWorldYRange().getMin()))));
+                boundaries.add(Math.max(minimumY, Math.min(maximumY, (int) Math.floor(candidate.getWorldYRange().getMax()) + 1)));
             }
-
-            IrisBiome rootBiome = IrisDimensionCarvingResolver.resolveEntryBiome(engine, entry, resolverState);
-            if (rootBiome == null) {
-                continue;
-            }
-
-            TreeSet<Integer> boundaries = new TreeSet<>();
-            int minimumY = engine.getWorld().minHeight();
-            int maximumY = engine.getWorld().maxHeight();
-            boundaries.add(minimumY);
-            boundaries.add(maximumY);
-            for (IrisDimensionCarvingEntry candidate : entries) {
-                if (candidate != null && candidate.getWorldYRange() != null) {
-                    boundaries.add(Math.max(minimumY, Math.min(maximumY, (int) Math.ceil(candidate.getWorldYRange().getMin()))));
-                    boundaries.add(Math.max(minimumY, Math.min(maximumY, (int) Math.floor(candidate.getWorldYRange().getMax()) + 1)));
+        }
+        Integer previous = null;
+        for (int boundary : boundaries) {
+            // A child entry can share its parent's band. Only the selected root may
+            // contribute noise, just as for the biome and the named shape in this column.
+            var entry = previous == null ? null : IrisDimensionCarvingResolver.resolveRootEntry(engine, previous, resolverState);
+            if (entry != null) {
+                Map<IrisCaveProfile, double[]> rootProfileColumnWeights = new IdentityHashMap<>();
+                List<IrisCaveProfile> rootProfileOrder = new ArrayList<>();
+                for (int columnIndex = 0; columnIndex < CHUNK_AREA; columnIndex++) {
+                    IrisDimensionCarvingEntry resolvedEntry = IrisDimensionCarvingResolver.resolveFromRoot(
+                            engine, entry, baseX + (columnIndex >> 4), previous, baseZ + (columnIndex & 15), resolverState);
+                    IrisBiome resolvedBiome = IrisDimensionCarvingResolver.resolveEntryBiome(engine, resolvedEntry, resolverState);
+                    IrisCaveProfile profile = resolvedBiome == null ? null : resolvedBiome.getCaveProfile();
+                    if (!isProfileEnabled(profile)) {
+                        continue;
+                    }
+                    double[] columnWeights = rootProfileColumnWeights.get(profile);
+                    if (columnWeights == null) {
+                        columnWeights = blendScratch.acquireWeights();
+                        rootProfileColumnWeights.put(profile, columnWeights);
+                        rootProfileOrder.add(profile);
+                    }
+                    columnWeights[columnIndex] = 1D;
+                }
+                IrisRange worldYRange = new IrisRange(previous, boundary - 1);
+                for (IrisCaveProfile profile : rootProfileOrder) {
+                    weightedProfiles.add(new WeightedProfile(profile, rootProfileColumnWeights.get(profile), -1D, worldYRange, weightedProfiles.size()));
                 }
             }
-            Integer previous = null;
-            for (int boundary : boundaries) {
-                if (previous != null && boundary > previous
-                        && (entry.getWorldYRange() == null || entry.getWorldYRange().contains(previous))) {
-                    Map<IrisCaveProfile, double[]> rootProfileColumnWeights = new IdentityHashMap<>();
-                    List<IrisCaveProfile> rootProfileOrder = new ArrayList<>();
-                    for (int columnIndex = 0; columnIndex < CHUNK_AREA; columnIndex++) {
-                        IrisDimensionCarvingEntry resolvedEntry = IrisDimensionCarvingResolver.resolveFromRoot(
-                                engine, entry, baseX + (columnIndex >> 4), previous, baseZ + (columnIndex & 15), resolverState);
-                        IrisBiome resolvedBiome = IrisDimensionCarvingResolver.resolveEntryBiome(engine, resolvedEntry, resolverState);
-                        IrisCaveProfile profile = resolvedBiome == null ? null : resolvedBiome.getCaveProfile();
-                        if (!isProfileEnabled(profile)) {
-                            continue;
-                        }
-                        double[] columnWeights = rootProfileColumnWeights.get(profile);
-                        if (columnWeights == null) {
-                            columnWeights = blendScratch.acquireWeights();
-                            rootProfileColumnWeights.put(profile, columnWeights);
-                            rootProfileOrder.add(profile);
-                        }
-                        columnWeights[columnIndex] = 1D;
-                    }
-                    IrisRange worldYRange = new IrisRange(previous, boundary - 1);
-                    for (IrisCaveProfile profile : rootProfileOrder) {
-                        weightedProfiles.add(new WeightedProfile(profile, rootProfileColumnWeights.get(profile), -1D, worldYRange, weightedProfiles.size()));
-                    }
-                }
-                previous = boundary;
-            }
+            previous = boundary;
         }
 
         return weightedProfiles;
@@ -684,7 +681,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         }
 
         Engine engine = getEngineMantle().getEngine();
-        IrisCaveCarver3D createdCarver = new IrisCaveCarver3D(engine, profile, densityGrid(engine), recordMetrics);
+        IrisCaveCarver3D createdCarver = new IrisCaveCarver3D(engine, profile, densityGrid(engine), recordMetrics, probe);
         synchronized (profileCarverLock) {
             IrisCaveCarver3D published = profileCarvers.get(profile);
             if (published != null) {

@@ -3,7 +3,6 @@ package art.arcane.iris.pack.datapack.export.compile.biome;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
-import art.arcane.iris.generation.terrain.BiomeSelection;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -210,10 +209,6 @@ public final class BiomeDecisionCompiler {
             for (int position = 0; position < count; position++) {
                 BiomePools.RegionPools regionPools = pools.regions().get(position);
                 IrisRegion region = regionPools.region();
-                if (region.getBiomeSelection() == BiomeSelection.QUANTILE_V1) {
-                    diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.NOISE_STYLE,
-                            "regions/" + region.getLoadKey(), "Biome selection uses uncalibrated noise in vanilla datapacks"));
-                }
                 IndexedField landPick = pick(dimension, regionPools, InferredType.LAND, surfaceIndex::get, 0);
                 IndexedField seaPick = pick(dimension, regionPools, InferredType.SEA, surfaceIndex::get, 0);
                 IndexedField land = landPick == null ? seaPick : landPick;
@@ -262,7 +257,7 @@ public final class BiomeDecisionCompiler {
                 case SHORE -> dimension.getShoreBiomeStyle();
                 case CAVE -> dimension.getCaveBiomeStyle();
             };
-            return selectors.zoomed(style, zoom, PICK_SALT + type.ordinal()).partition(regionPools.cuts().get(type), leaves, region.hasWeightedBiomes(type));
+            return selectors.zoomed(style, zoom, PICK_SALT + type.ordinal()).biomePartition(regionPools.cuts().get(type), leaves);
         }
 
         private Field shoreHeight(IrisRegion region, int position) {

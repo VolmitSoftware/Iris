@@ -1,12 +1,12 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.stream.GenerationStreams;
+import art.arcane.iris.generation.stream.RarityStream;
 import art.arcane.iris.generation.stream.WeightedStream;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.terrain.ContinentGenerator;
-import art.arcane.iris.generation.terrain.BiomeSelection;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -526,13 +526,12 @@ public final class DimensionTerrainContext implements DataProvider {
             IrisRegion region,
             InferredType type
     ) {
-        pickNoise = BiomeSelection.prepare(region, type, pickNoise);
         if (region.hasWeightedBiomes(type)) {
             var entries = region.getWeightedBiomes(data, type);
             return new WeightedStream<>(pickNoise, type == InferredType.LAND ? IrisComplex.requireLandBiomes(region, entries) : entries);
         }
         KList<IrisBiome> biomes = loadInferredBiomes(data, region.getBiomeKeys(type), type);
-        return pickNoise.selectRarity(type == InferredType.LAND ? IrisComplex.requireLandBiomes(region, biomes) : biomes);
+        return new RarityStream<>(pickNoise, type == InferredType.LAND ? IrisComplex.requireLandBiomes(region, biomes) : biomes);
     }
 
     private static Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> compileInferredBiomeStreams(
@@ -543,49 +542,33 @@ public final class DimensionTerrainContext implements DataProvider {
     ) {
         IdentityHashMap<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> compiled =
                 new IdentityHashMap<>();
+        BiomePickFields fields = new BiomePickFields(dimension, runtime, rng);
         for (IrisRegion region : regions) {
             if (compiled.containsKey(region)) {
                 continue;
             }
             EnumMap<InferredType, ProceduralStream<IrisBiome>> streams = new EnumMap<>(InferredType.class);
             streams.put(InferredType.LAND, createInferredBiomeStream(
-                    dimension, runtime, rng, region, InferredType.LAND));
+                    fields, runtime.data(), region, InferredType.LAND));
             streams.put(InferredType.SEA, createInferredBiomeStream(
-                    dimension, runtime, rng, region, InferredType.SEA));
+                    fields, runtime.data(), region, InferredType.SEA));
             streams.put(InferredType.SHORE, createInferredBiomeStream(
-                    dimension, runtime, rng, region, InferredType.SHORE));
+                    fields, runtime.data(), region, InferredType.SHORE));
             compiled.put(region, Collections.unmodifiableMap(streams));
         }
         return Collections.unmodifiableMap(compiled);
     }
 
     private static ProceduralStream<IrisBiome> createInferredBiomeStream(
-            IrisDimension dimension,
-            PackRuntime runtime,
-            RNG rng,
+            BiomePickFields fields,
+            IrisData data,
             IrisRegion region,
             InferredType type
     ) {
-        if ((type == InferredType.SEA || type == InferredType.SHORE) && loadInferredBiomes(runtime.data(), biomeKeys(region, type), type).isEmpty()) {
+        if ((type == InferredType.SEA || type == InferredType.SHORE) && loadInferredBiomes(data, biomeKeys(region, type), type).isEmpty()) {
             return IrisComplex.NO_BIOMES;
         }
-        return switch (type) {
-            case LAND -> selectBiomes(dimension.getLandBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.LAND.ordinal()), runtime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(dimension.getLandZoom())
-                    .zoom(region.getLandBiomeZoom()), runtime.data(), region, InferredType.LAND);
-            case SEA -> selectBiomes(dimension.getSeaBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.SEA.ordinal()), runtime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(dimension.getSeaZoom())
-                    .zoom(region.getSeaBiomeZoom()), runtime.data(), region, InferredType.SEA);
-            case SHORE -> selectBiomes(dimension.getShoreBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.SHORE.ordinal()), runtime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(region.getShoreBiomeZoom()), runtime.data(), region, InferredType.SHORE);
-            default -> throw new IllegalArgumentException("Unsupported stacked terrain biome type: " + type);
-        };
+        return selectBiomes(fields.get(region, type), data, region, type);
     }
 
     private static KList<String> biomeKeys(IrisRegion region, InferredType type) {

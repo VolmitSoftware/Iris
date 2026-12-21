@@ -97,6 +97,31 @@ public class BiomeDecisionCompilerTest {
     }
 
     @Test
+    public void simplexExportReachesAllSevenEqualBiomes() throws Exception {
+        File pack = SelectionTestPacks.threeRegions(temporaryFolder.newFolder("pack"));
+        CompatTestPlatform.write(pack, "dimensions/" + ExportTestPacks.DIMENSION + ".json", """
+                {"regions":["cold"], "landChance":1.5, "landBiomeStyle":{"style":"SIMPLEX","zoom":2.6}}
+                """);
+        CompatTestPlatform.write(pack, "regions/cold.json", """
+                {"landBiomeZoom":3.3, "landBiomes":["tundra","desert","savanna","plains","beach","ocean","warm_ocean"]}
+                """);
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = context(data);
+            BiomeCodes codes = new BiomeDecisionCompiler(context.styles()).compile(context).base();
+            // Sample across 96 features. The usual 24-block stride spans only four at this zoom.
+            int featureBlocks = (int) Math.ceil(64 * 2.6 * 3.3);
+            var shares = shares(context, codes, featureBlocks);
+            assertEquals(shares.toString(), 7, shares.size());
+            for (double share : shares.values()) {
+                assertEquals(shares.toString(), 1.0 / 7, share, 0.05);
+            }
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
     public void childrenAppliedUpToFourHops() throws Exception {
         File pack = SelectionTestPacks.childChain(temporaryFolder.newFolder("pack"));
         IrisData data = IrisData.openRuntime(pack);
@@ -354,12 +379,16 @@ public class BiomeDecisionCompilerTest {
     }
 
     private static Map<String, Double> shares(PackCompileContext context, BiomeCodes codes) {
+        return shares(context, codes, STRIDE);
+    }
+
+    private static Map<String, Double> shares(PackCompileContext context, BiomeCodes codes, int stride) {
         Map<String, NoiseDef> noises = noises(context);
         Map<String, Double> shares = new TreeMap<>();
         double weight = 1.0 / (GRID * GRID);
         for (int x = 0; x < GRID; x++) {
             for (int z = 0; z < GRID; z++) {
-                shares.merge(biomeAt(codes, noises, x * STRIDE, 100, z * STRIDE), weight, Double::sum);
+                shares.merge(biomeAt(codes, noises, x * stride, 100, z * stride), weight, Double::sum);
             }
         }
         return shares;

@@ -36,6 +36,14 @@ public class WorldMaterialsTest {
         assertEquals(terrain.color(0, 0), log.average());
     }
 
+    @Test
+    public void grassFringeLeavesTheDirtFaceVisibleAtTheBottom() {
+        var grass = SurfaceAtlas.shared().material(block("grass_block"));
+        var base = BlockTextures.shared().join().faceTexture(BlockTextures.BlockStateId.parse("minecraft:grass_block"),
+                "minecraft:block/grass_block_side", -1).orElseThrow();
+        assertEquals(base.texelAt(0.5, 0.99), grass.pixel(false, 0.5, 0.99, true));
+    }
+
     private static NativeBlockState block(String name) {
         var block = mock(NativeBlockState.class);
         when(block.key()).thenReturn("minecraft:" + name);

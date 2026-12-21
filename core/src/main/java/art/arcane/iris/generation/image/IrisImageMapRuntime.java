@@ -19,6 +19,8 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class IrisImageMapRuntime {
+    private final LandmarkPlanner landmarks;
+    private final Set<IrisImageMapApplication> roles;
     private final int minimumWorldHeight;
     private final Map<String, RuntimeBinding> bindings;
     private final Map<IrisImageMapApplication, RuntimeBinding> applications;
@@ -30,8 +32,19 @@ public final class IrisImageMapRuntime {
             Map<String, RuntimeBinding> bindings,
             Map<IrisImageMapApplication, RuntimeBinding> applications,
             Set<IrisRegion> mappedRegions,
-            Set<IrisBiome> mappedBiomes
+            Set<IrisBiome> mappedBiomes,
+            LandmarkPlanner landmarks
     ) {
+        this.landmarks = landmarks;
+        var roles = new LinkedHashSet<>(applications.keySet());
+        if (landmarks != null) {
+            for (var maps : landmarks.maps()) {
+                roles.addAll(maps.roles);
+                mappedRegions.addAll(maps.mappedRegions);
+                mappedBiomes.addAll(maps.mappedBiomes);
+            }
+        }
+        this.roles = Set.copyOf(roles);
         this.minimumWorldHeight = minimumWorldHeight;
         this.bindings = Map.copyOf(bindings);
         this.applications = Map.copyOf(applications);
@@ -47,12 +60,17 @@ public final class IrisImageMapRuntime {
     public static IrisImageMapRuntime compile(IrisData data, IrisDimension dimension, int minimumWorldHeight) {
         Objects.requireNonNull(data, "Image-map runtime requires Iris data");
         Objects.requireNonNull(dimension, "Image-map runtime requires a dimension");
+        return compileBindings(data, dimension, minimumWorldHeight, dimension.getImageMaps());
+    }
+
+    static IrisImageMapRuntime compileBindings(IrisData data, IrisDimension dimension, int minimumWorldHeight,
+                                               List<IrisImageMapBinding> definitions) {
         Map<String, RuntimeBinding> bindings = new LinkedHashMap<>();
         Map<IrisImageMapApplication, RuntimeBinding> applications = new EnumMap<>(IrisImageMapApplication.class);
         Set<IrisRegion> mappedRegions = new LinkedHashSet<>();
         Set<IrisBiome> mappedBiomes = new LinkedHashSet<>();
 
-        for (IrisImageMapBinding binding : dimension.getImageMaps()) {
+        for (IrisImageMapBinding binding : definitions) {
             RuntimeBinding runtimeBinding = compileBinding(binding, data, dimension, mappedRegions, mappedBiomes);
             RuntimeBinding duplicate = bindings.putIfAbsent(runtimeBinding.key, runtimeBinding);
             if (duplicate != null) {
@@ -72,12 +90,54 @@ public final class IrisImageMapRuntime {
         }
 
         return new IrisImageMapRuntime(
-                minimumWorldHeight, bindings, applications, mappedRegions, mappedBiomes
+                minimumWorldHeight, bindings, applications, mappedRegions, mappedBiomes, null
         );
     }
 
     public boolean has(IrisImageMapApplication application) {
-        return applications.containsKey(application);
+        return roles.contains(application);
+    }
+
+    void checkFootprint(int radius) {
+        for (var binding : bindings.values()) {
+            var map = binding.compiled;
+            checkCoverage(map, binding.key, radius);
+        }
+    }
+
+    public static void checkCoverage(CompiledIrisImageMap map, String key, int radius) {
+        if (map.getDefinition().getOutOfBounds() != IrisImageMapOutOfBounds.ERROR) {
+            return;
+        }
+        for (int x : new int[]{-radius, radius}) {
+            for (int z : new int[]{-radius, radius}) {
+                if (!map.containsWorldForSampling(x, z)) {
+                    throw validation("Map '" + key + "' does not cover the landmark footprint");
+                }
+            }
+        }
+    }
+
+    public IrisImageMapRuntime withLandmarks(LandmarkPlanner planner) {
+        return new IrisImageMapRuntime(minimumWorldHeight, bindings, applications,
+                new LinkedHashSet<>(mappedRegions), new LinkedHashSet<>(mappedBiomes), planner);
+    }
+
+    public List<LandmarkPlanner.Site> landmarksInChunk(int chunkX, int chunkZ) {
+        return landmarks == null ? List.of() : landmarks.inChunk(chunkX, chunkZ);
+    }
+
+    public LandmarkPlanner.Site landmarkAt(double x, double z) {
+        return landmarks == null ? null : landmarks.at(x, z);
+    }
+
+    private double fixedHeight(double worldX, double worldZ, double proceduralLocalHeight) {
+        RuntimeBinding binding = applications.get(IrisImageMapApplication.TERRAIN_HEIGHT);
+        if (binding == null) {
+            return proceduralLocalHeight;
+        }
+        double mappedLocalHeight = binding.compiled.sampleHeight(worldX, worldZ) - minimumWorldHeight;
+        return blendTerrainHeight(mappedLocalHeight, proceduralLocalHeight, binding.maskWeight(worldX, worldZ));
     }
 
     public Set<IrisRegion> getMappedRegions() {
@@ -89,16 +149,24 @@ public final class IrisImageMapRuntime {
     }
 
     public double sampleTerrainHeight(double worldX, double worldZ, double proceduralLocalHeight) {
-        RuntimeBinding binding = applications.get(IrisImageMapApplication.TERRAIN_HEIGHT);
-        if (binding == null) {
-            return proceduralLocalHeight;
+        double height = fixedHeight(worldX, worldZ, proceduralLocalHeight);
+        var site = landmarkAt(worldX, worldZ);
+        if (site == null) {
+            return height;
         }
-        double mappedLocalHeight = binding.compiled.sampleHeight(worldX, worldZ) - minimumWorldHeight;
-        double weight = binding.maskWeight(worldX, worldZ);
-        return blendTerrainHeight(mappedLocalHeight, proceduralLocalHeight, weight);
+        var transform = site.transform();
+        return site.maps().fixedHeight(transform.localX(worldX, worldZ), transform.localZ(worldX, worldZ), height);
     }
 
     public IrisRegion sampleRegion(double worldX, double worldZ) {
+        var site = landmarkAt(worldX, worldZ);
+        if (site != null) {
+            var transform = site.transform();
+            var mapped = site.maps().sampleRegion(transform.localX(worldX, worldZ), transform.localZ(worldX, worldZ));
+            if (mapped != null) {
+                return mapped;
+            }
+        }
         RuntimeBinding binding = applications.get(IrisImageMapApplication.REGION);
         if (binding == null || !selectCategorical(binding.maskWeight(worldX, worldZ))) {
             return null;
@@ -108,6 +176,14 @@ public final class IrisImageMapRuntime {
     }
 
     public IrisBiome sampleBiome(double worldX, double worldZ) {
+        var site = landmarkAt(worldX, worldZ);
+        if (site != null) {
+            var transform = site.transform();
+            var mapped = site.maps().sampleBiome(transform.localX(worldX, worldZ), transform.localZ(worldX, worldZ));
+            if (mapped != null) {
+                return mapped;
+            }
+        }
         RuntimeBinding binding = applications.get(IrisImageMapApplication.BIOME);
         if (binding == null || !selectCategorical(binding.maskWeight(worldX, worldZ))) {
             return null;
@@ -117,6 +193,14 @@ public final class IrisImageMapRuntime {
     }
 
     public NativeBlockState sampleSurfaceBlock(double worldX, double worldZ) {
+        var site = landmarkAt(worldX, worldZ);
+        if (site != null) {
+            var transform = site.transform();
+            var mapped = site.maps().sampleSurfaceBlock(transform.localX(worldX, worldZ), transform.localZ(worldX, worldZ));
+            if (mapped != null) {
+                return mapped;
+            }
+        }
         RuntimeBinding binding = applications.get(IrisImageMapApplication.SURFACE_BLOCK);
         if (binding == null || !selectCategorical(binding.maskWeight(worldX, worldZ))) {
             return null;

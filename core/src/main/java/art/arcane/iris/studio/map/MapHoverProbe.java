@@ -53,6 +53,11 @@ final class MapHoverProbe {
         IrisComplex.BiomePick surfacePick = previewRegion != null
                 ? complex.surfacePickAsIfIn(region, worldX, worldZ)
                 : complex.basePickIn(region, worldX, worldZ);
+        var images = complex.getImageMapRuntime();
+        var site = previewRegion == null && images != null ? images.landmarkAt(worldX, worldZ) : null;
+        if (site != null) {
+            surfacePick = new IrisComplex.BiomePick(complex.getBaseBiomeStream().get(worldX, worldZ), null);
+        }
         String vanillaBiomeKey = complex.getTrueBiomeStream().get(worldX, worldZ).getDerivativeKey();
         double slope = complex.getSlopeStream().getDouble(worldX, worldZ);
         IrisDimension dimension = engine.getDimension();
@@ -66,7 +71,10 @@ final class MapHoverProbe {
                 complex.getHeightStream().getDouble(worldX, worldZ),
                 dimension == null ? 0D : dimension.getFluidHeight(),
                 Math.toDegrees(Math.atan(slope / SLOPE_STREAM_RANGE_BLOCKS)),
-                pickPath(engine, region, previewRegion != null, explainBiomePick ? surfacePick : null, worldX, worldZ)
+                site == null ? pickPath(engine, region, previewRegion != null, explainBiomePick ? surfacePick : null, worldX, worldZ)
+                        : List.of(new PickStep(StepKind.LANDMARK, PickMeasuring.regionOption(engine, region), site.id(),
+                        site.transform().x() + ", " + site.transform().z() + " · " + site.transform().rotation().ordinal() * 90 + "°",
+                        List.of(), Double.NaN))
         );
     }
 
@@ -136,6 +144,7 @@ final class MapHoverProbe {
     enum StepKind {
         REGION_NOISE,
         PREVIEWED_REGION,
+        LANDMARK,
         BIOME_NOISE,
         CHILD
     }

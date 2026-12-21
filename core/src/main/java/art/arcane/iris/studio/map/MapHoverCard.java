@@ -387,7 +387,7 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
 
     private static Header header(MapLabels.Label subject, MapLabels.Label region, IrisBiome biome, List<PickStep> path) {
         String regionName = path.stream()
-                .filter(step -> step.kind() == StepKind.REGION_NOISE || step.kind() == StepKind.PREVIEWED_REGION)
+                .filter(step -> step.kind() == StepKind.REGION_NOISE || step.kind() == StepKind.PREVIEWED_REGION || step.kind() == StepKind.LANDMARK)
                 .map(step -> step.picked().name())
                 .findFirst()
                 .orElse(region == null ? null : region.name());
@@ -414,6 +414,9 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
         }
         String ground = Math.round(details.height()) + " · " + signedHeight(details.height() - details.fluidHeight())
                 + " · " + Math.round(details.slopeDegrees()) + "°";
+        if (!path.isEmpty() && path.getFirst().kind() == StepKind.LANDMARK) {
+            return path.getFirst().detail() + " · " + ground;
+        }
         return parentOfChild(path).map(parent -> "child of " + parent + " · " + ground).orElse(ground);
     }
 
@@ -434,7 +437,7 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
                 case REGION_NOISE -> rows.add(new NoiseRow("Region", step.bands(), step.noise(), null, step.value()));
                 case BIOME_NOISE -> rows.add(new NoiseRow(capitalize(step.detail()), step.bands(), step.noise(), null,
                         step.value()));
-                case PREVIEWED_REGION, CHILD -> {
+                case PREVIEWED_REGION, LANDMARK, CHILD -> {
                 }
             }
         }
@@ -446,6 +449,12 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
             return;
         }
         List<Row> rows = new ArrayList<>();
+        for (PickStep step : details.pickPath()) {
+            if (step.kind() == StepKind.LANDMARK) {
+                rows.add(new Row("Landmark", step.detail(), false));
+                rows.add(new Row("Origin", step.value(), false));
+            }
+        }
         IrisBiome surface = details.surfaceBiome();
         IrisBiome cave = details.caveBiome();
         if (type == TileType.CAVE_LAND && surface != null) {

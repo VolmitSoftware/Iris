@@ -3,6 +3,8 @@ package art.arcane.iris.pack;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.image.CompiledIrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapCompiler;
+import art.arcane.iris.generation.image.IrisImageMapRuntime;
+import art.arcane.iris.generation.image.LandmarkPlanner;
 import art.arcane.iris.generation.image.IrisImageMapValidationException;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
@@ -135,7 +137,7 @@ final class PackImageMapValidator {
             return false;
         }
         JsonObject object = element.getAsJsonObject();
-        if (object.has("imageMap") || object.has("imageMaps")) {
+        if (object.has("imageMap") || object.has("imageMaps") || object.has("landmarks")) {
             return true;
         }
         for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
@@ -232,6 +234,34 @@ final class PackImageMapValidator {
             if (dimension == null) {
                 continue;
             }
+            if (raw.has("landmarks")) {
+                try {
+                    LandmarkPlanner.validateRules(dimension, data);
+                    JSONArray groups = raw.optJSONArray("landmarks");
+                    if (groups == null || groups.length() != dimension.getLandmarks().size()) {
+                        throw new IrisImageMapValidationException("landmarks must be an array of groups");
+                    }
+                    for (int i = 0; i < groups.length(); i++) {
+                        var group = dimension.getLandmarks().get(i);
+                        var variants = groups.getJSONObject(i).getJSONArray("variants");
+                        for (int j = 0; j < group.getVariants().size(); j++) {
+                            String path = "Dimension '" + dimensionKey + "' landmarks[" + i + "].variants[" + j + "]";
+                            var rawVariant = variants.getJSONObject(j);
+                            if (rawVariant.has("objects")) {
+                                List<String> errors = new ArrayList<>();
+                                PackStaticObjectValidator.validateEntries(packFolder, path + ".objects", rawVariant.optJSONArray("objects"),
+                                        dimension.getMinHeight(), dimension.getMaxHeight(), errors);
+                                blockingErrors.addAll(errors);
+                            }
+                            validateBindings(packFolder, path, dimension, null, data, resources, registries,
+                                    blockingErrors, warnings, group.getVariants().get(j).getImageMaps(), group.getRadius());
+                        }
+                    }
+                } catch (RuntimeException error) {
+                    blockingErrors.add("Dimension '" + dimensionKey + "' invalid landmarks: " + failureMessage(error));
+                    continue;
+                }
+            }
             dimensions.put(dimensionKey, dimension);
             if (raw.has("imageMaps")) {
                 JSONArray rawBindings = raw.optJSONArray("imageMaps");
@@ -277,6 +307,9 @@ final class PackImageMapValidator {
             List<Map.Entry<String, IrisDimension>> stackHosts = stackParents.get(entry.getKey());
             boolean hasUpperParents = parents != null && !parents.isEmpty();
             boolean hasStackHosts = stackHosts != null && !stackHosts.isEmpty();
+            if ((hasUpperParents || hasStackHosts) && !entry.getValue().getLandmarks().isEmpty()) {
+                blockingErrors.add("Dimension '" + entry.getKey() + "' can only declare landmarks as a host dimension.");
+            }
             if (!hasUpperParents && !hasStackHosts) {
                 validateBindings(packFolder, "Dimension '" + entry.getKey() + "'", entry.getValue(),
                         entry.getValue().getWorldBoundary(), data, resources, registries, blockingErrors, warnings);
@@ -318,9 +351,25 @@ final class PackImageMapValidator {
             Set<String> blockingErrors,
             Set<String> warnings
     ) {
+        validateBindings(packFolder, dimensionContext, dimension, enforcedBoundary, data, resources, registries,
+                blockingErrors, warnings, dimension.getImageMaps(), 0);
+    }
+
+    private static void validateBindings(
+            File packFolder,
+            String dimensionContext,
+            IrisDimension dimension,
+            IrisWorldBoundary enforcedBoundary,
+            IrisData data,
+            Map<String, MapResource> resources,
+            PlatformRegistries registries,
+            Set<String> blockingErrors,
+            Set<String> warnings,
+            List<IrisImageMapBinding> declared,
+            int radius
+    ) {
         Map<String, IrisImageMapBinding> bindings = new LinkedHashMap<>();
         Map<IrisImageMapApplication, String> applications = new EnumMap<>(IrisImageMapApplication.class);
-        List<IrisImageMapBinding> declared = dimension.getImageMaps();
         Set<String> regionKeys = allRegionKeys(dimension, resources);
         for (int index = 0; index < declared.size(); index++) {
             IrisImageMapBinding binding = declared.get(index);
@@ -348,7 +397,7 @@ final class PackImageMapValidator {
                 }
             }
             validateMapReference(dimensionContext, indexContext, binding, key, dimension, enforcedBoundary, data,
-                    regionKeys, resources, registries, packFolder, blockingErrors, warnings);
+                    regionKeys, resources, registries, packFolder, blockingErrors, warnings, radius);
         }
         for (int index = 0; index < declared.size(); index++) {
             IrisImageMapBinding binding = declared.get(index);
@@ -371,7 +420,8 @@ final class PackImageMapValidator {
             PlatformRegistries registries,
             File packFolder,
             Set<String> blockingErrors,
-            Set<String> warnings
+            Set<String> warnings,
+            int radius
     ) {
         String mapKey = normalized(binding.getMap());
         if (mapKey == null) {
@@ -403,7 +453,9 @@ final class PackImageMapValidator {
         if (application == IrisImageMapApplication.TERRAIN_HEIGHT) {
             validateTerrainHeightRange(context, dimension, definition, blockingErrors);
         }
-        if (resource.compiled() != null && isGenerationApplication(application)) {
+        if (radius > 0 && resource.compiled() != null) {
+            IrisImageMapRuntime.checkCoverage(resource.compiled(), bindingKey, radius);
+        } else if (resource.compiled() != null && isGenerationApplication(application)) {
             validateBoundaryCoverage(context, enforcedBoundary, definition,
                     resource.compiled(), blockingErrors, warnings);
         }
@@ -568,7 +620,7 @@ final class PackImageMapValidator {
                 }
             }
         }
-        for (IrisImageMapBinding binding : dimension.getImageMaps()) {
+        for (IrisImageMapBinding binding : dimension.allImageMapBindings()) {
             if (binding == null || binding.getApplication() != IrisImageMapApplication.REGION) {
                 continue;
             }

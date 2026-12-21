@@ -41,6 +41,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapBinding;
+import art.arcane.iris.generation.image.IrisLandmark;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisShapedGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
@@ -295,6 +296,9 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @ArrayType(type = IrisImageMapBinding.class)
     @Description("Bind reusable image-map resources to typed world-generation inputs")
     private KList<IrisImageMapBinding> imageMaps = new KList<>();
+    @ArrayType(type = IrisLandmark.class)
+    @Description("Seeded image-map templates and their attached objects for the host dimension")
+    private KList<IrisLandmark> landmarks = new KList<>();
     @ArrayType(type = IrisStaticObject.class)
     @Description("Static objects placed at absolute world coordinates in newly generated chunks. Each entry transforms its own copy; later entries win where objects overlap. Reloading does not rewrite existing chunks or repair player edits.")
     private KList<IrisStaticObject> staticObjects = new KList<>();
@@ -653,7 +657,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             }
             regions.put(key, region);
         }
-        for (IrisImageMapBinding binding : getImageMaps()) {
+        for (IrisImageMapBinding binding : allImageMapBindings()) {
             if (binding == null || binding.getApplication() != IrisImageMapApplication.REGION) {
                 continue;
             }
@@ -810,13 +814,36 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         return new KList<>(biomes.values());
     }
 
+    public KList<IrisImageMapBinding> allImageMapBindings() {
+        if (landmarks.isEmpty()) {
+            return imageMaps;
+        }
+        KList<IrisImageMapBinding> all = new KList<>(imageMaps);
+        for (IrisLandmark group : landmarks) {
+            for (IrisLandmark.Variant variant : group.getVariants()) {
+                all.addAll(variant.getImageMaps());
+            }
+        }
+        return all;
+    }
+
+    public KList<IrisStaticObject> allStaticObjectReferences() {
+        KList<IrisStaticObject> all = new KList<>(staticObjects);
+        for (IrisLandmark group : landmarks) {
+            for (IrisLandmark.Variant variant : group.getVariants()) {
+                all.addAll(variant.getObjects());
+            }
+        }
+        return all;
+    }
+
     public Set<String> getImageMapBiomeKeys(DataProvider g) {
         Set<String> keys = new LinkedHashSet<>();
         IrisData data = g == null ? null : g.getData();
         if (data == null) {
             return keys;
         }
-        for (IrisImageMapBinding binding : getImageMaps()) {
+        for (IrisImageMapBinding binding : allImageMapBindings()) {
             if (binding == null || binding.getApplication() != IrisImageMapApplication.BIOME) {
                 continue;
             }

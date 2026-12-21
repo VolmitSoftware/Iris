@@ -249,7 +249,6 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         DirectorExecutionResult result = runDirector(sender, label, args);
 
         if (result.isSuccess()) {
-            playSuccessSound(sender);
             return;
         }
 
@@ -298,6 +297,11 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
                 }
             }
             DirectorExecutionResult result = getDirector().execute(invocation);
+            // Studio reports the actual outcome after loading and teleporting the player.
+            if (result.isSuccess() && !(route.invocable() && route.node().getInstance() instanceof CommandStudio
+                    && "open".equals(route.node().getDescriptor().getName()))) {
+                playSuccessSound(sender);
+            }
             if (result.isHandled() && !result.isSuccess()) {
                 if (route.invocable() && !route.node().getParameters().isEmpty()) {
                     ComponentMessenger.sendLiteral(sender, IrisLanguage.plain(RuntimeUiMessages.COMMAND_USAGE,

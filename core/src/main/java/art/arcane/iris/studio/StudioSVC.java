@@ -899,39 +899,42 @@ public class StudioSVC implements IrisService {
             Consumer<World> onDone
     ) throws IrisException {
         long requestedAtNanos = System.nanoTime();
-        waitForProviders(sender, dimm, openKind).thenRun(() -> {
+        CompletableFuture<Boolean> opening = waitForProviders(sender, dimm, openKind).thenCompose(ignored -> {
             if (!closing && reportPackAdmissionFailure(sender, dimm, openKind) == null) {
-                submitOpen(sender, seed, dimm, openKind, onDone, requestedAtNanos);
+                return submitOpen(sender, seed, dimm, openKind, onDone, requestedAtNanos);
             }
+            return CompletableFuture.completedFuture(false);
         }).exceptionally(error -> {
             if (!closing && !(error.getCause() instanceof BrokenPackException)) {
                 IrisLogging.reportError("Failed to admit Studio project " + dimm, error);
             }
-            return null;
+            return false;
         });
+        StudioOpenSounds.follow(sender, opening);
     }
 
-    private void submitOpen(VolmitSender sender, long seed, String dimm,
+    private CompletableFuture<Boolean> submitOpen(VolmitSender sender, long seed, String dimm,
                             StudioOpenCoordinator.StudioOpenKind openKind, Consumer<World> onDone,
                             long requestedAtNanos) {
         StudioOpenCoordinator.StudioOpenKind requiredOpenKind = Objects.requireNonNull(
                 openKind,
                 "Studio open kind");
-        studioTransitions.submit(() -> replaceActiveProject(
+        return studioTransitions.submit(() -> replaceActiveProject(
                         sender,
                         seed,
                         dimm,
                         requiredOpenKind,
                         onDone,
                         requestedAtNanos))
-                .whenComplete((ignored, throwable) -> {
+                .handle((opened, throwable) -> {
                     if (throwable == null) {
-                        return;
+                        return opened;
                     }
                     IrisLogging.reportError("Failed to replace the active studio project with \"" + dimm + "\".", throwable);
                     J.s(() -> sender.sendMessage(IrisLanguage.text(
                             BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD_2,
                             MessageArgument.untrusted("error", String.valueOf(errorDetail(throwable))))));
+                    return false;
                 });
     }
 
@@ -1025,7 +1028,7 @@ public class StudioSVC implements IrisService {
                 });
     }
 
-    private CompletableFuture<Void> replaceActiveProject(
+    private CompletableFuture<Boolean> replaceActiveProject(
             VolmitSender sender,
             long seed,
             String dimension,
@@ -1066,10 +1069,10 @@ public class StudioSVC implements IrisService {
                         openKind,
                         onDone,
                         requestedAtNanos)
-                : CompletableFuture.completedFuture(null));
+                : CompletableFuture.completedFuture(false));
     }
 
-    private CompletableFuture<Void> beginStudioOpen(
+    private CompletableFuture<Boolean> beginStudioOpen(
             VolmitSender sender,
             long seed,
             String dimension,
@@ -1094,7 +1097,7 @@ public class StudioSVC implements IrisService {
             J.s(() -> sender.sendMessage(IrisLanguage.text(
                     BukkitRuntimeMessages.STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD_2,
                     MessageArgument.untrusted("error", String.valueOf(errorDetail(e))))));
-            return CompletableFuture.completedFuture(null);
+            return CompletableFuture.completedFuture(false);
         }
 
         activeOpen = opening;
@@ -1105,7 +1108,7 @@ public class StudioSVC implements IrisService {
             if (throwable != null && activeProject == project && !project.isOpen()) {
                 activeProject = null;
             }
-            return null;
+            return throwable == null && result != null;
         });
     }
 

@@ -16,7 +16,7 @@ public class IrisHydrologyMeander {
     private IrisMeanderShape shape = IrisMeanderShape.SINE;
 
     @MinNumber(10)
-    @MaxNumber(110)
+    @MaxNumber(85)
     @Description("Largest angle in degrees between the channel and its valley. Higher makes tighter loops.")
     private double angle = 72D;
 
@@ -43,5 +43,5 @@ public class IrisHydrologyMeander {
     @MinNumber(0.001)
     @MaxNumber(0.5)
     @Description("Valley gradient, in blocks of drop per block, at which the bends shrink to 30% of their size. Steeper channels run straighter.")
-    private double steepSlope = 0.03D;
+    private double steepSlope = 0.08D;
 }

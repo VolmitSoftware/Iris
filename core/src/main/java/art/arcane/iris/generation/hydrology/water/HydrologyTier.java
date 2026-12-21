@@ -111,6 +111,6 @@ public record HydrologyTier(
 
     public record Meander(IrisMeanderShape shape, float angleDegrees, float wavelength, float irregularity, float skew, float fatness,
                           float steepSlope) {
-        public static final Meander DEFAULT = new Meander(IrisMeanderShape.SINE, 72f, 11f, 0.45f, 0.03f, 0.06f, 0.03f);
+        public static final Meander DEFAULT = new Meander(IrisMeanderShape.SINE, 72f, 11f, 0.45f, 0.03f, 0.06f, 0.08f);
     }
 }

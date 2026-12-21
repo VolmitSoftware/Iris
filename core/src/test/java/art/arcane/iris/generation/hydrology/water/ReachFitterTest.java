@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.water;
 
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
+import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
@@ -38,6 +39,19 @@ public class ReachFitterTest {
             String metric = "seed " + shapeSeed + " steep " + steep + " gentle " + gentle;
             assertTrue(metric, steep >= 1f);
             assertTrue(metric, gentle > steep);
+        }
+    }
+
+    @Test
+    public void kinoshitaBendsWindALongLowlandReach() {
+        IrisHydrology hydrology = new IrisHydrology();
+        hydrology.getTiers().get(0).getMeander().setShape(IrisMeanderShape.KINOSHITA);
+        HydrologyTier stream = HydrologySettings.compile(hydrology, SEED, SEA_LEVEL, MIN_Y, MAX_Y).tiers().get(0);
+        for (long shapeSeed = 11L; shapeSeed < 15L; shapeSeed++) {
+            ReachFitter.Fitted fitted = longFit((x, z) -> 200D - 0.005D * x, stream, shapeSeed);
+            double sinuosity = sinuosity(fitted);
+            System.out.println("seed " + shapeSeed + " sinuosity " + sinuosity + " points " + fitted.xs().length);
+            assertTrue("seed " + shapeSeed + " sinuosity " + sinuosity, sinuosity > 1.15D);
         }
     }
 
@@ -148,6 +162,34 @@ public class ReachFitterTest {
         Arrays.fill(catchment, catchmentSize);
         HeightLattice fine = new HeightLattice(new Terrain(height), FINE, false);
         return new ReachFitter(fine, new PondLookup(List.of())).fit(grid, cells, catchment, tier, shapeSeed, false);
+    }
+
+    private static ReachFitter.Fitted longFit(DoubleBinaryOperator height, HydrologyTier tier, long shapeSeed) {
+        int length = 6 * CHAIN;
+        int row = 2 * CHAIN;
+        DemGrid grid = new DemGrid(0, 0, CELL, length, 2 * row + 1);
+        for (int j = 0; j < grid.depth(); j++) {
+            for (int i = 0; i < grid.width(); i++) {
+                grid.values()[grid.index(i, j)] = (float) height.applyAsDouble(i * CELL, j * CELL);
+            }
+        }
+        int[] cells = new int[length];
+        for (int i = 0; i < length; i++) {
+            cells[i] = grid.index(i, row);
+        }
+        float[] catchment = new float[length];
+        Arrays.fill(catchment, CATCHMENT);
+        HeightLattice fine = new HeightLattice(new Terrain(height), FINE, false);
+        return new ReachFitter(fine, new PondLookup(List.of())).fit(grid, cells, catchment, tier, shapeSeed, false);
+    }
+
+    private static double sinuosity(ReachFitter.Fitted fitted) {
+        double walked = 0D;
+        int last = fitted.xs().length - 1;
+        for (int point = 1; point <= last; point++) {
+            walked += Math.hypot(fitted.xs()[point] - fitted.xs()[point - 1], fitted.zs()[point] - fitted.zs()[point - 1]);
+        }
+        return walked / Math.hypot(fitted.xs()[last] - fitted.xs()[0], fitted.zs()[last] - fitted.zs()[0]);
     }
 
     private static float deviation(ReachFitter.Fitted fitted, float chainZ) {

@@ -22,7 +22,7 @@ final class ContourProfile {
     private static final double SHOULDER_REACH = 3D;
     private static final double NOISE_PEAK = HydrologyTier.Contour.WOBBLE_PEAK;
     private static final int WOBBLE_SCALE = 40;
-    private static final int JAG_SCALE = 8;
+    private static final int JAG_SCALE = 4;
     private static final int BED_SCALE = 6;
     private static final long SALT_WOBBLE = 0x434f4e574f42L;
     private static final long SALT_JAG = 0x434f4e4a4147L;

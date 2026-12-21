@@ -353,7 +353,7 @@ public final class HydrologySettings {
 
     private static HydrologyTier.Meander meander(IrisHydrologyMeander config, String field) {
         required(config, field);
-        requireScalarWithin(config.getAngle(), 10D, 110D, field + ".angle");
+        requireScalarWithin(config.getAngle(), 10D, 85D, field + ".angle");
         requireScalarWithin(config.getWavelength(), 4D, 40D, field + ".wavelength");
         requireScalarWithin(config.getIrregularity(), 0D, 1D, field + ".irregularity");
         requireScalarWithin(config.getSkew(), -0.2D, 0.2D, field + ".skew");

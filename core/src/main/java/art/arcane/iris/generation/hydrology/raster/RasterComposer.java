@@ -85,6 +85,7 @@ final class RasterComposer {
         gradeRiffles();
         raiseDams();
         bermEdges();
+        sillInnerCorners();
         measureLakeShores();
         nameShores();
         return pack();
@@ -411,6 +412,21 @@ final class RasterComposer {
             }
             if (drop > 0) {
                 role[cell] = drop >= waterfallMinDrop ? WaterRole.WATERFALL : WaterRole.CASCADE;
+            }
+        }
+    }
+
+    private void sillInnerCorners() {
+        boolean[] sill = new boolean[CELLS];
+        for (int cell = 0; cell < CELLS; cell++) {
+            sill[cell] = interior(cell) && StepSills.innerCorner(head, SIDES, cell);
+        }
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (sill[cell]) {
+                terrain[cell] = head[cell] + 1;
+                head[cell] = Integer.MIN_VALUE;
+                distance[cell] = 1D;
+                mark(cell, WaterRole.SHORE, feature[cell], tier[cell]);
             }
         }
     }

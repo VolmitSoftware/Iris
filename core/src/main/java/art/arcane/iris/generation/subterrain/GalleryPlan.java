@@ -118,6 +118,18 @@ final class GalleryPlan {
         return sqrt(max(0, 1 - d * d));
     }
 
+    private boolean river() {
+        return depth > 0 && (layout == ARCHES || layout == GORGE);
+    }
+
+    // All columns across a section share one centerline, including its dry bank.
+    private double riverBend(int u, double warp) {
+        double scale = max(20, radius * 1.55);
+        double reach = min(radius * .56, radius - 9);
+        return reach * warp * (.76 * noise.at(u / scale, 0, 241)
+                + .24 * noise.at(u / (scale * .43), 0, 243));
+    }
+
     private final class Column {
         final int u, v;
         final double along, relief, bend, cross, distance, ripple, radial;
@@ -135,7 +147,7 @@ final class GalleryPlan {
             double warp = spec.shapeWarp();
             relief = warp * (noise.at(u / 13., v / 11., 223) + .45 * noise.at(u / 4., v / 5., 227));
             ripple = sin(u * .19 + phase);
-            bend = layout == GEODE ? 0 : radius * warp * (.13 * sin(u / 17. + phase) + .04 * ripple);
+            bend = river() ? riverBend(u, warp) : layout == GEODE ? 0 : radius * warp * (.13 * sin(u / 17. + phase) + .04 * ripple);
             cross = v - bend;
             distance = abs(cross);
             radial = hypot(u, v);
@@ -167,6 +179,24 @@ final class GalleryPlan {
         }
 
         private void shape() {
+            if (river()) {
+                double warp = spec.shapeWarp();
+                double basin = warp * noise.at(u / 16., 0, 247);
+                double bank = 3.4 + basin + .65 * relief;
+                double span = (layout == ARCHES ? .69 : .56) * radius;
+                double width = max(7.5, span * (1 + basin * .28) + relief);
+                // Narrow the outside bank on tight turns instead of clipping it at the box.
+                width = min(width, radius - signum(cross) * bend - .55);
+                edge = width - distance;
+                path = (int) round(bend - 5.5);
+                child = distance > bank;
+                double rise = max(0, distance - bank);
+                floor = distance < bank ? 0 : head + (int) max(0, (rise - 3) * 1.15 + relief);
+                if (abs(v - path) <= 1) floor = head;
+                roof = (int) round(height * (.29 + .49 * dome(distance / width)
+                        + warp * .14 * noise.at(u / 22., 0, 251) + .11 * relief));
+                return;
+            }
             switch (layout) {
                 case STILLWATER -> {
                     path = (int) round(bend - radius * .55 * dome(pow(min(1, abs(along)), 4)));
@@ -429,6 +459,15 @@ final class GalleryPlan {
                     yield tube > 2 && tube < 4 && abs(repeat(y + u * .1, 8)) > 1.8;
                 }
                 case ARCHES -> {
+                    if (river()) {
+                        double warp = spec.shapeWarp();
+                        double station = u + warp * (7 * noise.at(u / 28., 0, 257)
+                                + cross * .42 * noise.at(u / 24., 0, 259)) + phase * 3;
+                        double arch = dome(cross / (radius * .50));
+                        double soffit = (height - head) * (.12 + .39 * arch + .06 * relief);
+                        yield abs(repeat(station, 21)) < 1.7 + .7 * relief + 1.6 * (1 - arch)
+                                && y > head + soffit && y < head + soffit + 3.5 + 2 * (1 - arch);
+                    }
                     double arch = dome(repeat(u, 15) / 7.5);
                     yield abs(skew) < 3 && t > arch * .59 && t < .74
                             && !(child && abs(skew) < 1.5 && t < .27);

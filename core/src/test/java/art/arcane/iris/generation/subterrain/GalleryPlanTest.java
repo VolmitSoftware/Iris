@@ -70,9 +70,10 @@ public class GalleryPlanTest {
     @Test
     public void waterAndLavaStayBehindTheirSealsAcrossChunkEdges() {
         int[][] sides = {{1,0,0},{-1,0,0},{0,0,1},{0,0,-1},{0,-1,0}};
-        for (var layout : List.of(STILLWATER, WINDOWS, OASIS, RIMSTONE)) {
+        for (var layout : List.of(STILLWATER, WINDOWS, OASIS, RIMSTONE, ARCHES, GORGE)) {
             for (var fluid : IrisSubterrainFluid.values()) {
                 var f = feature(layout).setFluid(fluid).setProbability(1);
+                if (layout == ARCHES || layout == GORGE) f.setFluidDepth(2);
                 var planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(f), 91, -64, 128, (x,z) -> ""));
                 var p = planner.plansForBounds(-512, -512, 512, 512).getFirst();
                 var b = p.bounds();
@@ -93,6 +94,28 @@ public class GalleryPlanTest {
                     }
                 }
                 assertTrue(wet > 100);
+            }
+        }
+    }
+
+    @Test
+    public void riversWindWithoutBreakingTheDryBankOrCuttingOffTheChannel() {
+        for (var layout : List.of(ARCHES, GORGE)) {
+            Set<List<Integer>> courses = new HashSet<>();
+            for (int seed = 0; seed < 8; seed++) {
+                var p = plan(feature(layout).setLength(184).setRadius(16).setFluidDepth(2), false, seed);
+                List<Integer> course = new java.util.ArrayList<>();
+                int previous = 0;
+                for (int u = -91; u <= 91; u++) {
+                    int bank = p.sample(u, 3, previous).room().pathZ();
+                    if (u > -91) assertTrue(Math.abs(previous - bank) <= 1);
+                    for (int y = 3; y <= 5; y++) assertEquals(AIR, p.sample(u, y, bank).kind());
+                    assertTrue(p.sample(u, 2, bank).solid());
+                    assertTrue(p.sample(u, 2, bank + 5).fluid());
+                    course.add(bank);
+                    previous = bank;
+                }
+                assertTrue(courses.add(course));
             }
         }
     }

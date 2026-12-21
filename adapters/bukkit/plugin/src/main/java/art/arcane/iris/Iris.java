@@ -18,6 +18,7 @@
 
 package art.arcane.iris;
 
+import art.arcane.iris.studio.editor.StudioLink;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.integration.ReloadAware;
@@ -38,6 +39,20 @@ import java.util.concurrent.CompletionStage;
 public class Iris extends VolmitPlugin implements Listener, ReloadAware {
     public static Iris instance;
     private final IrisPluginRuntime runtime;
+    private StudioLink studioLink;
+
+    public synchronized StudioLink pairStudio(String pack) throws java.io.IOException {
+        if (!isEnabled()) throw new java.io.IOException("Iris is stopping.");
+        var next = StudioLink.start(getDataFolder().toPath().resolve("packs"), pack, message -> getLogger().info(message));
+        disconnectStudio();
+        studioLink = next;
+        return next;
+    }
+
+    public synchronized void disconnectStudio() {
+        if (studioLink != null) studioLink.close();
+        studioLink = null;
+    }
 
     public Iris() {
         runtime = IrisPluginRuntime.create(this);
@@ -131,11 +146,13 @@ public class Iris extends VolmitPlugin implements Listener, ReloadAware {
 
     @Override
     public void onDisable() {
+        disconnectStudio();
         runtime.onDisable();
     }
 
     @Override
     public CompletionStage<Void> commitReload(ReloadAware.PreUnloadReason reason) {
+        disconnectStudio();
         return runtime.commitReload(reason);
     }
 

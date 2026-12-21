@@ -455,6 +455,43 @@ public class CommandStudio implements DirectorExecutor {
                 });
     }
 
+    @Director(description = "Pair an installed authoring pack with the local Iris Studio editor", sync = true)
+    public void editor(
+            @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
+            @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop
+    ) {
+        VolmitSender user = sender();
+        if (!(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)
+                && !(user.isPlayer() && user.hasPermission("iris.all"))) {
+            user.sendMessage("Use the local console or a player with iris.all.");
+            return;
+        }
+        if (stop) {
+            Iris.instance.disconnectStudio();
+            user.sendMessage("Studio link closed.");
+            return;
+        }
+        try {
+            var link = Iris.instance.pairStudio(pack);
+            try {
+                if (user.isPlayer()) {
+                    user.player().sendMessage(net.kyori.adventure.text.Component.text(
+                            "Copy the Studio code for " + pack + " (read only, expires in 10 minutes)")
+                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.copyToClipboard(link.code())));
+                } else {
+                    String file = link.saveCode(Iris.instance.getDataFolder().toPath());
+                    user.sendMessage("Studio code for " + pack + " saved to Iris/" + file
+                            + " (read only, expires in 10 minutes). Local port " + link.port() + ".");
+                }
+            } catch (Exception failure) {
+                Iris.instance.disconnectStudio();
+                user.sendMessage("Could not deliver a private Studio code.");
+            }
+        } catch (IOException | IllegalStateException failure) {
+            user.sendMessage("Cannot pair Studio. Check the installed pack key and local listener.");
+        }
+    }
+
     @Director(description = "Open Iris Studio with maps, generators, inspectors and pregeneration", aliases = {"map", "render"})
     public void ui(
             @Param(name = "world", description = "Iris world to inspect", contextual = true, contextualOverride = true)

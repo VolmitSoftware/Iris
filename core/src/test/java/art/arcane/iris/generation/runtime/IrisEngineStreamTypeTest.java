@@ -133,6 +133,7 @@ public class IrisEngineStreamTypeTest {
         codes.put(WaterRole.CASCADE, 8);
         codes.put(WaterRole.WATERFALL, 9);
         codes.put(WaterRole.INLET, 10);
+        codes.put(WaterRole.SILL, 11);
         return codes;
     }
 
@@ -149,6 +150,7 @@ public class IrisEngineStreamTypeTest {
         labels.put(WaterRole.CASCADE, "cascade");
         labels.put(WaterRole.WATERFALL, "waterfall");
         labels.put(WaterRole.INLET, "sea inlet");
+        labels.put(WaterRole.SILL, "sill");
         return labels;
     }
 }

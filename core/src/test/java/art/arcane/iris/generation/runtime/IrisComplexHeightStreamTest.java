@@ -274,7 +274,7 @@ public class IrisComplexHeightStreamTest {
     @Test(timeout = 120_000L)
     public void objectsStayOffWaterShoresAndDamsButMayStandOnBanks() throws Exception {
         Set<WaterRole> blocked = EnumSet.of(WaterRole.CHANNEL, WaterRole.POND, WaterRole.MOUTH, WaterRole.CASCADE,
-                WaterRole.WATERFALL, WaterRole.INLET, WaterRole.SHORE, WaterRole.POND_SHORE, WaterRole.DAM);
+                WaterRole.WATERFALL, WaterRole.INLET, WaterRole.SHORE, WaterRole.POND_SHORE, WaterRole.DAM, WaterRole.SILL);
         Set<WaterRole> allowed = EnumSet.of(WaterRole.NONE, WaterRole.BANK);
         assertEquals(EnumSet.allOf(WaterRole.class), union(blocked, allowed));
         assertTrue(Collections.disjoint(blocked, allowed));

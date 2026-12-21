@@ -46,7 +46,7 @@ import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.Chunk;
-import org.bukkit.GameRules;
+import art.arcane.iris.platform.bukkit.BukkitGameRules;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -344,7 +344,7 @@ final class WorldEntitySpawner {
     void spawnInitially(Chunk chunk) {
         if (manager.getEngine().isClosed() || !isEntitySpawningEnabledForCurrentWorld()
                 || manager.chunkMaintenance.isInitialSpawnComplete(chunk.getX(), chunk.getZ())
-                || !Boolean.TRUE.equals(chunk.getWorld().getGameRuleValue(GameRules.SPAWN_MOBS))) {
+                || !Boolean.TRUE.equals(chunk.getWorld().getGameRuleValue(BukkitGameRules.SPAWN_MOBS))) {
             return;
         }
         if (IrisSettings.get().getWorld().isMarkerEntitySpawningSystem()) {
@@ -511,7 +511,7 @@ final class WorldEntitySpawner {
     }
 
     static boolean ambientAllowed(Chunk chunk, boolean initial) {
-        return Boolean.TRUE.equals(chunk.getWorld().getGameRuleValue(GameRules.SPAWN_MOBS))
+        return Boolean.TRUE.equals(chunk.getWorld().getGameRuleValue(BukkitGameRules.SPAWN_MOBS))
                 && (initial || chunk.getLoadLevel() == Chunk.LoadLevel.ENTITY_TICKING);
     }
 

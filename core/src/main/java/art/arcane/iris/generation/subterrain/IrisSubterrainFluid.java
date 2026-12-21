@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.subterrain;
 
+import art.arcane.volmlib.util.documentation.Description;
+
 import com.google.gson.JsonParseException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.annotations.JsonAdapter;
@@ -10,6 +12,7 @@ import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 
 @JsonAdapter(IrisSubterrainFluid.Adapter.class)
+@Description("Liquid retained inside a sealed underground feature.")
 public enum IrisSubterrainFluid {
     WATER,
     LAVA;

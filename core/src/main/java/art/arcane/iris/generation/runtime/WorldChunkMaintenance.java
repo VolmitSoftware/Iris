@@ -36,7 +36,7 @@ import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.matter.Matter;
 import org.bukkit.Chunk;
-import org.bukkit.GameRules;
+import art.arcane.iris.platform.bukkit.BukkitGameRules;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 
@@ -438,7 +438,7 @@ final class WorldChunkMaintenance {
         GenerationSessionLease completionLease = null;
         try {
             if (closed || !world.isChunkLoaded(chunkX, chunkZ) || !Chunks.isSafe(world, chunkX, chunkZ)
-                    || !Boolean.TRUE.equals(world.getGameRuleValue(GameRules.SPAWN_MOBS))) {
+                    || !Boolean.TRUE.equals(world.getGameRuleValue(BukkitGameRules.SPAWN_MOBS))) {
                 markerFlagQueue.remove(key);
                 return;
             }

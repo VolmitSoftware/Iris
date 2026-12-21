@@ -17,7 +17,7 @@ import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
-import org.bukkit.GameRules;
+import art.arcane.iris.platform.bukkit.BukkitGameRules;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -325,7 +325,7 @@ public final class JigsawStudioService implements IrisService, JigsawStudioMenuA
     }
 
     static void disableNaturalStudioSpawning(World world) {
-        Objects.requireNonNull(world, "world").setGameRule(GameRules.SPAWN_MOBS, false);
+        Objects.requireNonNull(world, "world").setGameRule(BukkitGameRules.SPAWN_MOBS, false);
     }
 
     static boolean sameBlockPosition(Location first, Location second) {

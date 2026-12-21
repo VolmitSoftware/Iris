@@ -3,6 +3,7 @@ package art.arcane.iris.generation.subterrain;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -29,6 +30,7 @@ public class IrisSubterrainFeature {
     @Description("Biome that owns occupied cells in this feature. Solid rims and surrounding terrain retain their biome.")
     private String biome = "";
     @RegistryListResource(IrisRegion.class)
+    @ArrayType(type = String.class)
     @Description("Allowed region keys at the feature placement center. Empty allows all regions.")
     private KList<String> allowedRegions = new KList<>();
     @Description("Inclusive absolute world Y bounds. The entire feature including seals must fit inside this band.")

@@ -830,7 +830,7 @@ public final class EngineBukkitOps {
 
     static void teleportToCave(Player player, Location location, String message) {
         try {
-            player.teleportAsync(location).whenComplete((teleported, error) -> {
+            PaperLib.teleportAsync(player, location).whenComplete((teleported, error) -> {
                 if (error != null) {
                     IrisLogging.reportError(error);
                 }

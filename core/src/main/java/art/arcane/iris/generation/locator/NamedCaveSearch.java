@@ -31,7 +31,7 @@ final class NamedCaveSearch {
                 && bindings.shapes().stream().anyMatch(cave -> cave == design);
     }
 
-    CompletableFuture<Position2> find(Engine engine, Position2 origin, long deadline, Consumer<Integer> checks) {
+    CompletableFuture<Position2> find(Engine engine, Position2 origin, long deadline, Consumer<Integer> checks, CaveRange range) {
         CompletableFuture<Position2> result = new CompletableFuture<>();
         CompletableFuture.runAsync(() -> {
             try (var lease = engine.acquireGenerationLease("named_cave_locator");
@@ -41,7 +41,7 @@ final class NamedCaveSearch {
                         .anyMatch(entry -> entry.isEnabled() && hosts(entry.getRealBiome(engine.getData())));
                 var probe = new CaveProbe(engine, design);
                 int checked = 0;
-                for (int radius = 0; radius <= 2048; ) {
+                for (int radius = 0; radius <= (range == null ? 2048 : range.chunkRadius()); ) {
                     int stride = radius < 4 ? 1 : radius < 32 ? 4 : 8;
                     int ring = radius / stride;
                     for (int i = 0; i < Math.max(1, ring * 8); i++) {
@@ -54,13 +54,14 @@ final class NamedCaveSearch {
                         if (chunk == null) continue;
                         checks.accept(++checked);
                         int x = (chunk.getX() << 4) + 8, z = (chunk.getZ() << 4) + 8;
-                        if (!global && !hosts(engine.getRegion(x, z))
+                        // Designs describe active generation only. Avoid requesting saved data for owned chunks.
+                        if (!GenerationLocatorPolicy.allowsActivePrediction(engine, chunk)) continue;
+                        if (!global && !hosts(engine.getComplex().getRegionStream().get(x, z))
                                 && !hosts(engine.getComplex().getCaveBiomeStream().get(x, z))
                                 && !hosts(engine.getComplex().getNaturalTrueBiomeStream().get(x, z))) continue;
-                        if (!GenerationLocatorPolicy.allowsActivePrediction(engine, chunk)) continue;
                         match = GenerationLocatorPolicy.evaluateValueScoped(engine, chunk,
                                 () -> probe.sample(engine, lease.sessionId(), chunk.getX(), chunk.getZ()));
-                        if (match != null) {
+                        if (match != null && (range == null || range.contains(match.position()))) {
                             result.complete(chunk);
                             return;
                         }

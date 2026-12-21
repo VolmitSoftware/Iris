@@ -79,7 +79,7 @@ public final class SubterrainLocator {
                     }
                     for (SubterrainPlan plan : planner.plansForBounds(
                             (int) Math.max(Integer.MIN_VALUE, tileX), (int) Math.max(Integer.MIN_VALUE, tileZ),
-                            (int) Math.min(Integer.MAX_VALUE, tileMaxX), (int) Math.min(Integer.MAX_VALUE, tileMaxZ))) {
+                            (int) Math.min(Integer.MAX_VALUE, tileMaxX), (int) Math.min(Integer.MAX_VALUE, tileMaxZ), query::mayMatch)) {
                         if (!visited.add(plan.id()) || !query.matches(plan)) {
                             continue;
                         }
@@ -183,6 +183,12 @@ public final class SubterrainLocator {
         public Query {
             featureId = Objects.requireNonNullElse(featureId, "").trim();
             biome = Objects.requireNonNullElse(biome, "").trim();
+        }
+
+        boolean mayMatch(String id, IrisSubterrainFamily candidateFamily, String candidateBiome) {
+            return (featureId.isEmpty() || id.equals(featureId) || featureId.startsWith(id + ":") || id.startsWith(featureId + ":"))
+                    && (family == null || family == candidateFamily)
+                    && (biome.isEmpty() || biome.equals(candidateBiome));
         }
 
         public boolean matches(SubterrainPlan plan) {

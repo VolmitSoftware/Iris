@@ -83,12 +83,23 @@ public final class SubterrainPlanner {
     }
 
     public List<SubterrainPlan> plansForBounds(int minX, int minZ, int maxX, int maxZ) {
+        return plansForBounds(minX, minZ, maxX, maxZ, (id, family, biome) -> true);
+    }
+
+    @FunctionalInterface
+    public interface DefinitionFilter {
+        boolean accepts(String id, IrisSubterrainFamily family, String biome);
+    }
+
+    /** Filter before planning grid cells. Ownership still uses the full set of overlapping features. */
+    public List<SubterrainPlan> plansForBounds(int minX, int minZ, int maxX, int maxZ, DefinitionFilter filter) {
         if (minX > maxX || minZ > maxZ) {
             throw new IllegalArgumentException("Subterrain query bounds are inverted");
         }
         List<SubterrainPlan> result = null;
         for (int definitionIndex = 0; definitionIndex < definitions.size(); definitionIndex++) {
             Definition definition = definitions.get(definitionIndex);
+            if (!filter.accepts(definition.id(), definition.family(), definition.biome())) continue;
             long firstX = Math.floorDiv(minX, definition.spacing()) - 1L;
             long lastX = Math.floorDiv(maxX, definition.spacing()) + 1L;
             long firstZ = Math.floorDiv(minZ, definition.spacing()) - 1L;

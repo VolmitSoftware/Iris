@@ -30,6 +30,8 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.locator.Locator;
 import art.arcane.iris.generation.locator.BiomeLocator;
+import art.arcane.iris.generation.locator.CaveRange;
+import art.arcane.iris.generation.locator.CaveTargets;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.subterrain.SubterrainPosition;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -98,7 +100,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
@@ -106,7 +107,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 public final class EngineBukkitOps {
-    private static final ConcurrentHashMap<UUID, CompletableFuture<Position2>> ACTIVE_LOCATE_REQUESTS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, LocateRequest> ACTIVE_LOCATE_REQUESTS = new ConcurrentHashMap<>();
 
     private EngineBukkitOps() {
     }
@@ -652,6 +653,24 @@ public final class EngineBukkitOps {
         return engine.getRegion((c.getX() << 4) + 8, (c.getZ() << 4) + 8);
     }
 
+    public static void gotoCave(Engine engine, CaveTargets.Selection target, String name, Player player,
+                                int radius, boolean teleport) {
+        var origin = player.getLocation();
+        var range = new CaveRange(origin.getBlockX(), origin.getBlockY(), origin.getBlockZ(), radius);
+        List<BiomeLocator> locators = new ArrayList<>();
+        for (var room : target.rooms()) {
+            locators.add(BiomeLocator.forRoom(room, range, teleport));
+        }
+        if (target.biome() != null) {
+            var biome = (BiomeLocator) BiomeLocator.forCaveBiome(engine, target.biome(), range.y());
+            if (!biome.isRoomSearch() || target.rooms().isEmpty()) {
+                locators.add(biome.within(range));
+            }
+        }
+        if (target.design() != null) locators.add(BiomeLocator.forDesign(target.design()).within(range));
+        find(engine, locators, player, teleport, "Cave " + name);
+    }
+
     public static void gotoCave(Engine engine, IrisCave cave, Player player, boolean teleport) {
         find(engine, BiomeLocator.forDesign(cave), player, teleport, "Cave " + cave.getLoadKey());
     }
@@ -687,12 +706,17 @@ public final class EngineBukkitOps {
     }
 
     private static void find(Engine engine, Locator<?> locator, Player player, boolean teleport, String message) {
-        find(engine, locator, player, 120_000, teleport, location -> {
+        find(engine, List.of(locator), player, teleport, message);
+    }
+
+    private static void find(Engine engine, List<? extends Locator<?>> locators, Player player, boolean teleport, String message) {
+        boolean caveSearch = locators.getFirst() instanceof BiomeLocator;
+        find(engine, locators, player, 120_000, teleport, caveSearch ? message : null, location -> {
             if (location == null) {
                 ComponentMessenger.sendSection(player, IrisLanguage.text(BukkitRuntimeMessages.ENGINE_BUKKIT_OPS_COULD_NOT_FIND_WITHIN_SEARCH_RANGE, MessageArgument.untrusted("message", String.valueOf(message))));
                 return;
             }
-            if (teleport && locator instanceof BiomeLocator) {
+            if (teleport && caveSearch) {
                 teleportToCave(player, location, message);
             } else if (teleport) {
                 J.runEntity(player, () -> teleportAsyncSafely(player, location));
@@ -703,71 +727,57 @@ public final class EngineBukkitOps {
         });
     }
 
-    private static void find(Engine engine, Locator<?> locator, Player player, long timeout, boolean resolveLanding, Consumer<Location> consumer) {
-        AtomicLong checks = new AtomicLong();
+    private static void find(Engine engine, List<? extends Locator<?>> locators, Player player, long timeout,
+                             boolean resolveLanding, String caveName, Consumer<Location> consumer) {
         long ms = M.ms();
         World world = player.getWorld();
         Location origin = player.getLocation();
-        int originChunkX = origin.getBlockX() >> 4;
-        int originChunkZ = origin.getBlockZ() >> 4;
+        Position2 start = new Position2(origin.getBlockX() >> 4, origin.getBlockZ() >> 4);
+        UUID playerId = player.getUniqueId();
+        LocateRequest request = new LocateRequest();
+        LocateRequest previous = ACTIVE_LOCATE_REQUESTS.put(playerId, request);
+        if (previous != null) previous.cancel();
         new SingleJob(IrisLanguage.text(RuntimeUiMessages.JOB_SEARCHED_CHUNKS, MessageArgument.trusted("chunks", 0)), () -> {
-            CompletableFuture<Position2> search = null;
             boolean resultDispatched = false;
-            UUID playerId = player.getUniqueId();
             try {
-                search = locator.find(engine, new Position2(originChunkX, originChunkZ), timeout, checks::set);
-                CompletableFuture<Position2> previous = ACTIVE_LOCATE_REQUESTS.put(playerId, search);
-                if (previous != null && previous != search) {
-                    previous.cancel(true);
-                }
-                Position2 at = search.get();
-                if (ACTIVE_LOCATE_REQUESTS.get(playerId) != search) {
-                    return;
-                }
-
-                if (at != null) {
-                    int bx = (at.getX() << 4) + 8;
-                    int bz = (at.getZ() << 4) + 8;
+                request.start(engine, start, locators, timeout);
+                Location destination = null;
+                for (var match = request.next(); match != null; match = request.next()) {
+                    if (ACTIVE_LOCATE_REQUESTS.get(playerId) != request) return;
+                    Position2 at = match.chunk();
                     try (GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_locator_result");
                          IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-                        int by = engine.getMinHeight() + engine.getHeight(bx, bz, false) + 2;
-                        Location destination = new Location(world, bx, by, bz);
-                        if (locator instanceof BiomeLocator caveLocator) {
-                            SubterrainPosition target = caveLocator.position(engine, at);
-                            destination = target == null ? null : resolveLanding
-                                    ? caveDestination(engine, caveLocator, world, target).get()
+                        if (match.locator() instanceof BiomeLocator cave) {
+                            SubterrainPosition target = cave.position(engine, at);
+                            if (target == null) continue;
+                            destination = resolveLanding ? caveDestination(engine, cave, world, target).get()
                                     : new Location(world, target.x(), target.y(), target.z());
+                        } else {
+                            int x = (at.getX() << 4) + 8;
+                            int z = (at.getZ() << 4) + 8;
+                            destination = new Location(world, x, engine.getMinHeight() + engine.getHeight(x, z, false) + 2, z);
                         }
-                        resultDispatched = dispatchLocateResult(
-                                player, world, consumer, destination, playerId, search);
                     }
-                } else {
-                    resultDispatched = dispatchLocateResult(player, world, consumer, null, playerId, search);
+                    if (destination != null) break;
                 }
+                resultDispatched = dispatchLocateResult(player, world, consumer, destination, playerId, request);
             } catch (CancellationException ignored) {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-            } catch (WrongEngineBroException | ExecutionException e) {
+            } catch (WrongEngineBroException | ExecutionException | RuntimeException e) {
                 IrisLogging.reportError(e);
-                if (search != null) {
-                    resultDispatched = dispatchLocateFailure(player, world, playerId, search);
-                }
-            } catch (RuntimeException e) {
-                IrisLogging.reportError(e);
-                if (search != null) {
-                    resultDispatched = dispatchLocateFailure(player, world, playerId, search);
-                }
+                resultDispatched = dispatchLocateFailure(player, world, playerId, request);
             } finally {
-                if (search != null && !resultDispatched) {
-                    ACTIVE_LOCATE_REQUESTS.remove(playerId, search);
-                }
+                request.cancel();
+                if (!resultDispatched) ACTIVE_LOCATE_REQUESTS.remove(playerId, request);
             }
         }) {
             @Override
             public String getName() {
+                if (caveName != null) return caveName;
                 return IrisLanguage.text(
                         RuntimeUiMessages.JOB_SEARCHED_CHUNKS,
-                        MessageArgument.trusted("chunks", Form.f(checks.get()))
+                        MessageArgument.trusted("chunks", Form.f(request.checked()))
                 );
             }
 
@@ -780,7 +790,7 @@ public final class EngineBukkitOps {
             public int getWorkCompleted() {
                 return (int) Math.min(M.ms() - ms, timeout - 1);
             }
-        }.execute(new VolmitSender(player));
+        }.execute(new VolmitSender(player), caveName != null, () -> {});
     }
 
     static CompletableFuture<Location> caveDestination(Engine engine, BiomeLocator locator, World world,
@@ -811,7 +821,7 @@ public final class EngineBukkitOps {
     }
 
     private static boolean dispatchLocateFailure(Player player, World world, UUID playerId,
-                                                  CompletableFuture<Position2> search) {
+                                                  LocateRequest search) {
         return J.runEntity(player, () -> {
             if (!ACTIVE_LOCATE_REQUESTS.remove(playerId, search) || !player.isOnline() || !world.equals(player.getWorld())) {
                 return;
@@ -822,7 +832,7 @@ public final class EngineBukkitOps {
 
     private static boolean dispatchLocateResult(Player player, World world, Consumer<Location> consumer,
                                                 Location location, UUID playerId,
-                                                CompletableFuture<Position2> search) {
+                                                LocateRequest search) {
         boolean scheduled = J.runEntity(player, () -> {
             if (!ACTIVE_LOCATE_REQUESTS.remove(playerId, search)) {
                 return;

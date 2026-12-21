@@ -49,6 +49,10 @@ public final class CaveCatalog {
     }
 
     public static KList<IrisBiome> biomes(Engine engine, boolean underground) {
+        return biomes(engine, underground, underground && engine.getDimension() != null ? designs(engine) : Map.of());
+    }
+
+    static KList<IrisBiome> biomes(Engine engine, boolean underground, Map<String, IrisCave> designs) {
         var all = GenerationFindCatalog.biomes(engine);
         var dimension = engine.getDimension();
         if (dimension == null) return all;
@@ -57,7 +61,7 @@ public final class CaveCatalog {
             if (dimension.allowsSubterrainFeatures()) {
                 for (var feature : dimension.getSubterrainFeatures()) if (feature.isEnabled()) roots.add(feature.getBiome());
             }
-            for (var cave : designs(engine).values()) roots.add(cave.biome());
+            for (var cave : designs.values()) roots.add(cave.biome());
         }
         all.removeIf(b -> !roots.contains(b.getLoadKey()) && !(underground
                 ? GenerationFindCatalog.hasRetainedCaveBiome(engine, b.getLoadKey())

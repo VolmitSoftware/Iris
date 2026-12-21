@@ -29,6 +29,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 public class PregenRendererTest {
     @Test
@@ -186,6 +190,46 @@ public class PregenRendererTest {
                 assertFalse(details.getText().contains("scheduler refused pause"));
             } finally {
                 renderer.close();
+            }
+        });
+    }
+
+    @Test
+    public void studioPageFollowsOnlyTheCurrentWorldAndNeverClosesTheJob() throws Exception {
+        onEdt(() -> {
+            var engine = mock(art.arcane.iris.generation.runtime.Engine.class);
+            var job = mock(PregeneratorJob.class);
+            var source = new Source();
+            when(job.renderSnapshot()).thenAnswer(call -> source.snapshot);
+            when(job.renderMapState()).thenReturn(source.map);
+            var page = new PregenStudioPage(() -> engine);
+            try (var jobs = mockStatic(PregeneratorJob.class)) {
+                jobs.when(PregeneratorJob::getInstance).thenReturn(job);
+                page.setActive(true);
+                assertTrue(page.getComponent(0) instanceof JLabel);
+                when(job.belongsTo(engine)).thenReturn(true);
+                page.setActive(true);
+                var renderer = (PregenRenderer) page.getComponent(0);
+                verify(job).attach(renderer);
+                assertTrue(renderer.isVisibleFrame());
+                assertTrue(page.handleShortcut(KeyStroke.getKeyStroke(KeyEvent.VK_G, 0)));
+                assertTrue(field(renderer, "map", PregenMapPanel.class).isGridVisible());
+                page.setActive(false);
+                assertFalse(renderer.isVisibleFrame());
+                page.setActive(true);
+                assertEquals(renderer, page.getComponent(0));
+                assertTrue(renderer.isVisibleFrame());
+                source.snapshot = snapshot(PregenRenderSnapshot.Phase.COMPLETED, null, 0);
+                jobs.when(PregeneratorJob::getInstance).thenReturn(null);
+                page.setActive(true);
+                assertFalse(renderer.isVisibleFrame());
+                assertEquals(source.snapshot, field(renderer, "displayedSnapshot", PregenRenderSnapshot.class));
+                page.close();
+                verify(job).detach(renderer);
+                verify(job, never()).stop();
+                verify(job, never()).close();
+            } finally {
+                page.close();
             }
         });
     }

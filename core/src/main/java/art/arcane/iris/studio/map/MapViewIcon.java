@@ -51,7 +51,15 @@ final class MapViewIcon {
         if (view.group() == MapView.Group.DIAGNOSTICS) {
             return new FlatSVGIcon("iris/icons/profiler.svg", size, size, MapViewIcon.class.getClassLoader());
         }
-        String fileName = view.name().toLowerCase(Locale.ROOT).replace('_', '-') + ".svg";
+        MapView artwork = switch (view) {
+            case CAVES -> MapView.CAVE_BIOMES;
+            case COMPARE -> MapView.OBJECTS;
+            case JIGSAW -> MapView.PROCEDURAL;
+            case REFERENCES -> MapView.REGIONS;
+            case PREGEN -> MapView.HEIGHT;
+            default -> view;
+        };
+        String fileName = artwork.name().toLowerCase(Locale.ROOT).replace('_', '-') + ".svg";
         return new FlatSVGIcon(ICON_FOLDER + fileName, size, size, MapViewIcon.class.getClassLoader());
     }
 }

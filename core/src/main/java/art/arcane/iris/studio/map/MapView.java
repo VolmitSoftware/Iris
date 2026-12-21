@@ -48,6 +48,11 @@ enum MapView {
             Group.GENERATORS, null, KeyEvent.VK_N),
     IMAGE_MAPS("Image maps", "Terrain height, biomes or masks painted from a PNG, previewed and exported into the pack",
             Group.GENERATORS, null, KeyEvent.VK_I),
+    CAVES("Cave explorer", "Slice a cave design or inspect combined carving", Group.INSPECT, null, KeyEvent.VK_F1),
+    COMPARE("Compare objects", "Compare a pack object with a procedural object", Group.INSPECT, null, KeyEvent.VK_F2),
+    JIGSAW("Jigsaw connections", "Check which pieces can connect", Group.INSPECT, null, KeyEvent.VK_F4),
+    REFERENCES("Pack references", "Trace where a resource is used", Group.INSPECT, null, KeyEvent.VK_F5),
+    PREGEN("Pregeneration", "Follow chunk progress for this world", Group.GENERATION, null, KeyEvent.VK_F9),
     OBJECT_LOAD("Object Load", "Configuration estimate of object density and chance, not measured performance",
             Group.DIAGNOSTICS, TileType.OBJECT_LOAD, KeyEvent.VK_F6),
     DECORATOR_LOAD("Decorator Load", "Configuration estimate of decorator chance and stacks, not measured performance",
@@ -115,6 +120,8 @@ enum MapView {
         BIOME_STREAMS("Biome layers"),
         BLOCKS("Blocks"),
         GENERATORS("Generators"),
+        INSPECT("Inspect"),
+        GENERATION("Generation"),
         DIAGNOSTICS("Diagnostics");
 
         private final String label;

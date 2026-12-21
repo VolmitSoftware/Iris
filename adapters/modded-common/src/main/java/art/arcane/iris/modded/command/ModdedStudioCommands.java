@@ -168,6 +168,7 @@ public final class ModdedStudioCommands {
         root.then(message("iv", "Vanilla tree/object/structure capture generates features in throwaway Bukkit worlds via NMS; run /iris studio importvanilla on a Bukkit server against this pack, then copy the pack folder over."));
         root.then(noiseTree("noise"));
         root.then(noiseTree("nmap"));
+        root.then(mapTree("ui"));
         root.then(mapTree("map"));
         root.then(mapTree("render"));
         root.then(imageMapTree("imagemap"));
@@ -289,7 +290,7 @@ public final class ModdedStudioCommands {
         }
         NativeProtocolPlayer player = source.player();
         ModdedGuiHost.bindContext(worldView(source.server(), level), engine, player == null ? null : player.id());
-        MapWindow.openMap(mapStart(engine, player));
+        MapWindow.openStudio(mapStart(engine, player));
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_OPENING_VISION_MAP_ON_SERVER_DISPLAY, MessageArgument.untrusted("value", level.name())));
         return 1;
     }

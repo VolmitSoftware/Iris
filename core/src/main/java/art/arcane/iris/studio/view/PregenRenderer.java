@@ -117,6 +117,10 @@ public final class PregenRenderer extends JPanel {
     private PregenRenderSnapshot displayedSnapshot;
 
     private PregenRenderer(PregenRenderSource source, Runnable onPause) {
+        this(source, onPause, false);
+    }
+
+    PregenRenderer(PregenRenderSource source, Runnable onPause, boolean embedded) {
         this.source = Objects.requireNonNull(source, "Generation view source");
         this.onPause = onPause;
         failureLabel.setFocusable(true);
@@ -126,16 +130,23 @@ public final class PregenRenderer extends JPanel {
         setBackground(BACKGROUND);
         map.getAccessibleContext().setAccessibleName(text(DesktopUiMessages.PREGEN_MAP));
         map.setViewListener(this::updateMapStatus);
-        IslandPanel sidebar = new IslandPanel(statusArea(initial.bounds()));
-        sidebar.addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentResized(ComponentEvent event) {
-                map.setCoveredLeftWidth(sidebar.getWidth());
-            }
-        });
-        add(toolbar(), BorderLayout.NORTH);
-        add(new IslandOverlay(sidebar, map, StudioTheme.scale(300), StudioTheme.scale(260),
-                StudioTheme.scale(300)), BorderLayout.CENTER);
+        if (embedded) {
+            var metrics = statusArea(initial.bounds());
+            metrics.setPreferredSize(StudioTheme.scaledSize(268, 1));
+            add(metrics, BorderLayout.EAST);
+            add(map, BorderLayout.CENTER);
+        } else {
+            IslandPanel sidebar = new IslandPanel(statusArea(initial.bounds()));
+            sidebar.addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent event) {
+                    map.setCoveredLeftWidth(sidebar.getWidth());
+                }
+            });
+            add(new IslandOverlay(sidebar, map, StudioTheme.scale(300), StudioTheme.scale(260),
+                    StudioTheme.scale(300)), BorderLayout.CENTER);
+        }
+        add(toolbar(embedded), BorderLayout.NORTH);
         add(statusBar(), BorderLayout.SOUTH);
         installControls();
         updateMapStatus();
@@ -185,7 +196,7 @@ public final class PregenRenderer extends JPanel {
         }
     }
 
-    private JToolBar toolbar() {
+    private JToolBar toolbar(boolean embedded) {
         JToolBar toolbar = StudioToolbar.create();
         worldLabel.setBorder(StudioTheme.emptyBorder(0, 6, 0, 14));
         worldLabel.setMaximumSize(StudioTheme.scaledSize(220, 36));
@@ -200,7 +211,7 @@ public final class PregenRenderer extends JPanel {
         gridToggle.addActionListener(event -> toggleGrid());
         toolbar.add(gridToggle);
         toolbar.add(Box.createHorizontalGlue());
-        toolbar.add(StudioToolbar.themeButton());
+        if (!embedded) toolbar.add(StudioToolbar.themeButton());
         toolbar.add(StudioToolbar.button(text(DesktopUiMessages.PREGEN_SHORTCUTS),
                 text(DesktopUiMessages.PREGEN_SHORTCUTS_HINT), map::toggleHelp));
         for (Component control : toolbar.getComponents()) {
@@ -384,7 +395,7 @@ public final class PregenRenderer extends JPanel {
         }
     }
 
-    private void refresh() {
+    void refresh() {
         if (disposed) {
             return;
         }
@@ -464,7 +475,7 @@ public final class PregenRenderer extends JPanel {
         failureLabel.setVisible(!failureSummary.isEmpty());
     }
 
-    private void setRenderingEnabled(boolean enabled) {
+    void setRenderingEnabled(boolean enabled) {
         renderingEnabled = enabled && !disposed;
         if (renderingEnabled) {
             refresh();

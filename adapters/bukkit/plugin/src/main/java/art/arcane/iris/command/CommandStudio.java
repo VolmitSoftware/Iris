@@ -288,7 +288,7 @@ public class CommandStudio implements DirectorExecutor {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_PACK_HAS_VERSION, MessageArgument.untrusted("value", dimension.getName()), MessageArgument.untrusted("value2", dimension.getVersion())));
     }
 
-    @Director(description = "Open the noise explorer (External GUI)", descriptionKey = "iris.director.commandstudio.director.open_noise_explorer_external_gui", aliases = {"nmap"})
+    @Director(hidden = true, description = "Open the noise explorer (External GUI)", descriptionKey = "iris.director.commandstudio.director.open_noise_explorer_external_gui", aliases = {"nmap"})
     public void noise(
             @Param(description = "Optional pack generator to preview", descriptionKey = "iris.director.commandstudio.param.optional_pack_generator_preview", defaultValue = "null", contextual = true, contextualOverride = true)
             IrisGenerator generator,
@@ -302,7 +302,7 @@ public class CommandStudio implements DirectorExecutor {
         withPlayerContext(opener -> openNoiseAtPlayer(commandSender, openerId, opener, selection));
     }
 
-    @Director(description = "Open the image-map studio (External GUI)", descriptionKey = "iris.director.commandstudio.director.open_image_map_studio_external_gui", aliases = {"imap"})
+    @Director(hidden = true, description = "Open the image-map studio (External GUI)", descriptionKey = "iris.director.commandstudio.director.open_image_map_studio_external_gui", aliases = {"imap"})
     public void imagemap(
             @Param(name = "world", description = "The Iris world whose active pack receives image-map exports", descriptionKey = "iris.director.commandstudio.param.world_open_image_map_studio", contextual = true, contextualOverride = true)
             World world
@@ -455,9 +455,9 @@ public class CommandStudio implements DirectorExecutor {
                 });
     }
 
-    @Director(description = "Render a world map (External GUI)", descriptionKey = "iris.director.commandstudio.director.render_world_map_external_gui", aliases = "render")
-    public void map(
-            @Param(name = "world", description = "The world to open the generator for", descriptionKey = "iris.director.commandstudio.param.world_open_generator", contextual = true, contextualOverride = true)
+    @Director(description = "Open Iris Studio with maps, generators, inspectors and pregeneration", aliases = {"map", "render"})
+    public void ui(
+            @Param(name = "world", description = "Iris world to inspect", contextual = true, contextualOverride = true)
             World world
     ) {
         if (noGUI()) return;
@@ -467,7 +467,7 @@ public class CommandStudio implements DirectorExecutor {
             return;
         }
 
-        requestMapStart(world, MapWindow::openMap);
+        requestMapStart(world, MapWindow::openStudio);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_MAP));
     }
 

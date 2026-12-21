@@ -19,18 +19,16 @@
 package art.arcane.iris.studio.map;
 
 import art.arcane.iris.generation.noise.IrisGenerator;
+import art.arcane.iris.studio.view.PregenStudioPage;
 import art.arcane.iris.studio.map.components.MapStyle;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JMenuItem;
 import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
 import javax.swing.JRootPane;
 import javax.swing.JSplitPane;
 import javax.swing.JToggleButton;
@@ -52,11 +50,9 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
-import java.util.function.Supplier;
 
 /**
  * The studio map: one window showing the world as tiles in several views, with the palette, object, noise and image map
@@ -78,7 +74,7 @@ public final class MapWindow implements MapCanvas.Listener {
 
     private final JFrame frame;
     private final PaletteExplorerStart start;
-    private final NoiseSelection noiseSelection;
+    private NoiseSelection noiseSelection;
     private final MapCanvas canvas;
     private final MapViewList viewList;
     private final JLabel viewTitle = new JLabel();
@@ -113,7 +109,10 @@ public final class MapWindow implements MapCanvas.Listener {
     private final BiomeExplorer biomeExplorer;
 
     private NoiseExplorerGUI paletteExplorer;
-    private final Map<String, StudioInspector> inspectors = new LinkedHashMap<>();
+    // Created, searched and removed exclusively on the Swing event thread.
+    private static final List<MapWindow> windows = new ArrayList<>();
+    private final Map<MapView, StudioInspector> inspectors = new EnumMap<>(MapView.class);
+    private PregenStudioPage pregen;
     private final Map<MapView, ObjectExplorer> objectExplorers = new EnumMap<>(MapView.class);
     private NoiseExplorerGUI noiseExplorer;
     private JComponent noiseSidebar;
@@ -129,7 +128,7 @@ public final class MapWindow implements MapCanvas.Listener {
     private MapWindow(PaletteExplorerStart start, NoiseSelection noiseSelection) {
         this.start = start;
         this.noiseSelection = noiseSelection;
-        this.frame = MapHost.createFrame("Iris Map");
+        this.frame = MapHost.createFrame("Iris Studio");
         this.canvas = new MapCanvas(start.engine(), start.worldId(), start.playerId(), this);
         this.viewList = new MapViewList(this::showView);
         this.viewListScroll = StudioToolbar.scroll(viewList);
@@ -138,6 +137,14 @@ public final class MapWindow implements MapCanvas.Listener {
         this.biomeExplorer = new BiomeExplorer(canvas::engine, canvas::showPicksAs);
         canvas.centerOn(start.centerX(), start.centerZ());
         buildFrame();
+    }
+
+    public static void openStudio(PaletteExplorerStart start) {
+        openLater(start, null);
+    }
+
+    public static void openPregeneration(PaletteExplorerStart start) {
+        openLater(start, MapView.PREGEN);
     }
 
     public static void openMap(PaletteExplorerStart start) {
@@ -175,11 +182,22 @@ public final class MapWindow implements MapCanvas.Listener {
             return;
         }
         StudioTheme.install();
+        for (MapWindow existing : windows) {
+            if (existing.frame.isDisplayable() && existing.canvas.engine() == start.engine()) {
+                if (selection != null) existing.selectNoise(selection);
+                if (initialView != null) existing.showView(initialView);
+                existing.frame.setExtendedState(existing.frame.getExtendedState() & ~JFrame.ICONIFIED);
+                existing.frame.toFront();
+                existing.frame.requestFocus();
+                return;
+            }
+        }
         MapWindow window = new MapWindow(start, selection);
+        windows.add(window);
         window.frame.setVisible(true);
         window.canvas.start();
         window.resourceUsage.start();
-        window.showView(initialView);
+        window.showView(initialView == null ? MapView.BIOMES : initialView);
     }
 
     private void buildFrame() {
@@ -256,6 +274,7 @@ public final class MapWindow implements MapCanvas.Listener {
                 worldExplorer.hide();
             }
         }
+        if (pregen != null) pregen.setActive(visible && currentView == MapView.PREGEN);
         if (visible) {
             resourceUsage.start();
         } else {
@@ -265,34 +284,6 @@ public final class MapWindow implements MapCanvas.Listener {
 
     private boolean isWindowVisible() {
         return frame.isShowing() && (frame.getExtendedState() & JFrame.ICONIFIED) == 0;
-    }
-
-    private void offer(JPopupMenu menu, String name, Supplier<StudioInspector> factory) {
-        JMenuItem item = new JMenuItem(name);
-        menu.add(item);
-        item.addActionListener(event -> {
-            var current = inspectors.get(name);
-            if (current != null) {
-                javax.swing.SwingUtilities.getWindowAncestor(current).toFront();
-                current.refresh();
-                return;
-            }
-            StudioInspector inspector = factory.get();
-            JDialog dialog = new JDialog(frame, name);
-            inspectors.put(name, inspector);
-            dialog.setContentPane(StudioTheme.matchTheme(inspector));
-            dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-            dialog.setSize(MapHost.fitToScreen(StudioTheme.scaledSize(1120, 760)));
-            dialog.setLocationRelativeTo(frame);
-            dialog.addWindowListener(new WindowAdapter() {
-                @Override public void windowClosed(WindowEvent e) {
-                    inspectors.remove(name, inspector);
-                    inspector.close();
-                }
-            });
-            dialog.setVisible(true);
-            inspector.refresh();
-        });
     }
 
     private JToolBar buildToolbar() {
@@ -321,14 +312,6 @@ public final class MapWindow implements MapCanvas.Listener {
         explorerControls.forEach(toolbar::add);
 
         toolbar.add(Box.createHorizontalGlue());
-        JPopupMenu tools = new JPopupMenu();
-        offer(tools, "Cave explorer", () -> new CaveInspector(canvas::engine, canvas::inspectionPoint));
-        offer(tools, "Compare objects", () -> new ObjectComparison(canvas::engine, start.worldId()));
-        offer(tools, "Jigsaw connections", () -> new JigsawInspector(canvas::engine));
-        offer(tools, "Pack references", () -> new ReferenceInspector(canvas::engine));
-        var inspect = StudioToolbar.toolbarButton("Inspect", "Explore the current pack");
-        inspect.addActionListener(e -> tools.show(inspect, 0, inspect.getHeight()));
-        toolbar.add(inspect);
         toolbar.add(resourceUsage);
         toolbar.add(StudioToolbar.themeButton());
         JComponent help = StudioToolbar.button("Shortcuts", "Show every mouse and key shortcut (/)", canvas::toggleHelp);
@@ -345,6 +328,9 @@ public final class MapWindow implements MapCanvas.Listener {
     }
 
     private void showView(MapView view) {
+        if (view == MapView.PREGEN && view == currentView && pregen != null) {
+            pregen.setActive(isWindowVisible());
+        }
         if (view == null || view == currentView) {
             return;
         }
@@ -364,6 +350,8 @@ public final class MapWindow implements MapCanvas.Listener {
             showPalettes(previousView);
         } else if (view == MapView.OBJECTS || view == MapView.PROCEDURAL) {
             showObjectExplorer(view);
+        } else if (view.group() == MapView.Group.INSPECT || view == MapView.PREGEN) {
+            showTool(view);
         } else if (view == MapView.IMAGE_MAPS) {
             showImageMaps();
         } else {
@@ -372,6 +360,45 @@ public final class MapWindow implements MapCanvas.Listener {
         frame.getRootPane().revalidate();
         frame.getRootPane().repaint();
         updateWindowVisibility();
+    }
+
+    private void showTool(MapView view) {
+        canvas.setActive(false);
+        showControls();
+        useSidebar(viewListScroll);
+        inspectorSlot.removeAll();
+        if (view == MapView.PREGEN) {
+            if (pregen == null) {
+                pregen = new PregenStudioPage(canvas::engine);
+                addTool(view, pregen);
+            }
+        } else if (!inspectors.containsKey(view)) {
+            StudioInspector inspector = switch (view) {
+                case CAVES -> new CaveInspector(canvas::engine, canvas::inspectionPoint);
+                case COMPARE -> new ObjectComparison(canvas::engine, start.worldId());
+                case JIGSAW -> new JigsawInspector(canvas::engine);
+                case REFERENCES -> new ReferenceInspector(canvas::engine);
+                default -> throw new IllegalArgumentException(view.name());
+            };
+            inspectors.put(view, inspector);
+            addTool(view, inspector);
+            inspector.refresh();
+        }
+        showCard(view.name());
+    }
+
+    private void addTool(MapView view, JComponent tool) {
+        JPanel panel = new JPanel(new BorderLayout());
+        keepClearOfIsland(width -> panel.setBorder(BorderFactory.createEmptyBorder(0, width, 0, 0)));
+        if (view.group() == MapView.Group.INSPECT) {
+            // Long selectors and side-by-side previews must remain reachable on smaller screens.
+            tool.setPreferredSize(StudioTheme.scaledSize(1080, 660));
+            panel.add(StudioToolbar.scroll(StudioTheme.matchTheme(tool)));
+        } else {
+            panel.add(StudioTheme.matchTheme(tool));
+        }
+        content.add(panel, view.name());
+        statusBars.add(new JPanel(), view.name());
     }
 
     private void showMap(MapView previousView, MapView view) {
@@ -505,6 +532,19 @@ public final class MapWindow implements MapCanvas.Listener {
         return explorer;
     }
 
+    private void selectNoise(NoiseSelection selection) {
+        if (selection.equals(noiseSelection)) return;
+        noiseSelection = selection;
+        if (noiseExplorer == null) return;
+        content.remove(noiseExplorer);
+        statusBars.remove(noiseExplorer.statusBar());
+        noiseControls.forEach(toolbar::remove);
+        noiseControls.clear();
+        noiseExplorer.close();
+        noiseExplorer = null;
+        if (currentView == MapView.NOISE) showNoise();
+    }
+
     private void showNoise() {
         boolean firstOpen = noiseExplorer == null;
         if (firstOpen) {
@@ -566,19 +606,23 @@ public final class MapWindow implements MapCanvas.Listener {
         explorerSplit.putClientProperty("FlatLaf.style", "style: grip");
     }
 
-    // Every view stays in sight, so the divider starts below the last one and can only be dragged further down. Measured
-    // once the sidebar is laid out, since the list's rows are taller before they know their width.
+    // Leave room for the source picker on shorter displays. The view list scrolls.
     private void fitViewListAboveExplorer() {
         int fullHeight = viewList.getPreferredSize().height + VIEW_LIST_SCROLL_INSETS;
-        viewListScroll.setMinimumSize(new Dimension(0, fullHeight));
-        explorerSplit.setDividerLocation(fullHeight);
+        viewListScroll.setMinimumSize(StudioTheme.scaledSize(0, 96));
+        explorerSplit.setDividerLocation(Math.min(fullHeight, explorerSplit.getHeight() / 2));
     }
 
     private void createNoiseExplorer() {
         noiseExplorer = noiseSelection == null
                 ? NoiseExplorerGUI.createNoiseExplorer(start)
                 : NoiseExplorerGUI.createGeneratorExplorer(start, noiseSelection);
-        keepClearOfIsland(noiseExplorer::setCoveredLeftWidth);
+        if (noiseSidebar == null) {
+            keepClearOfIsland(width -> {
+                if (noiseExplorer != null) noiseExplorer.setCoveredLeftWidth(width);
+            });
+        }
+        noiseExplorer.setCoveredLeftWidth(sidebarIsland.getWidth());
         noiseSidebar = noiseExplorer.noiseSidebar();
         noiseControls.addAll(noiseExplorer.noiseControls());
         noiseControls.forEach(control -> toolbar.add(control, toolbar.getComponentIndex(resetViewButton)));
@@ -695,6 +739,7 @@ public final class MapWindow implements MapCanvas.Listener {
             case WORLD_3D -> worldExplorer.resetCamera();
             case OBJECTS, PROCEDURAL -> objectExplorers.get(currentView).resetCamera();
             case NOISE -> noiseExplorer.resetViewport();
+            case CAVES, COMPARE, JIGSAW, REFERENCES -> inspectors.get(currentView).refresh();
             case PALETTES -> paletteExplorer.resetViewport();
             default -> {
             }
@@ -763,12 +808,13 @@ public final class MapWindow implements MapCanvas.Listener {
     }
 
     // Keys typed into a search box belong to that box, not to the window's shortcuts.
-    private static void bind(JRootPane rootPane, KeyStroke keyStroke, String name, Runnable action) {
+    private void bind(JRootPane rootPane, KeyStroke keyStroke, String name, Runnable action) {
         rootPane.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(keyStroke, name);
         rootPane.getActionMap().put(name, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent event) {
                 if (!(KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() instanceof JTextComponent)) {
+                    if (currentView == MapView.PREGEN && pregen != null && pregen.handleShortcut(keyStroke)) return;
                     action.run();
                 }
             }
@@ -789,6 +835,9 @@ public final class MapWindow implements MapCanvas.Listener {
     }
 
     private void close() {
+        windows.remove(this);
+        if (pregen != null) pregen.close();
+        inspectors.values().forEach(StudioInspector::close);
         resourceUsage.stop();
         pinProbe.discardPending();
         pinProbe.close();

@@ -37,8 +37,8 @@ public class CommandStudioDesktopTest {
     }
 
     @Test
-    public void mapReportsMissingDisplayBeforeAccessingWorld() {
-        command.map(null);
+    public void uiReportsMissingDisplayBeforeAccessingWorld() {
+        command.ui(null);
 
         assertDisplayMessage();
     }
@@ -48,6 +48,19 @@ public class CommandStudioDesktopTest {
         command.imagemap(null);
 
         assertDisplayMessage();
+    }
+
+    @Test
+    public void desktopLaunchersShareOneVisibleCommand() throws Exception {
+        var director = art.arcane.volmlib.util.director.annotations.Director.class;
+        var ui = CommandStudio.class.getMethod("ui", org.bukkit.World.class).getAnnotation(director);
+        assertTrue(!ui.hidden());
+        assertEquals(List.of("map", "render"), List.of(ui.aliases()));
+        for (var method : CommandStudio.class.getDeclaredMethods()) {
+            if (List.of("noise", "imagemap").contains(method.getName())) {
+                assertTrue(method.getAnnotation(director).hidden());
+            }
+        }
     }
 
     private void assertDisplayMessage() {

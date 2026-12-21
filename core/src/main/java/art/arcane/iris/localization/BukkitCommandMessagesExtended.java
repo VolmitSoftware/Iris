@@ -584,7 +584,7 @@ public final class BukkitCommandMessagesExtended {
     );
     public static final TextKey COMMAND_STUDIO_OPENING_MAP = TextKey.of(
             "iris.bukkit.commandstudio.opening_map",
-            C.GREEN + "Opening map!"
+            C.GREEN + "Opening Iris Studio"
     );
     public static final TextKey COMMAND_STUDIO_CALCULATING_PERFORMANCE_METRICS_NOISE_GENERATORS = TextKey.of(
             "iris.bukkit.commandstudio.calculating_performance_metrics_noise_generators",

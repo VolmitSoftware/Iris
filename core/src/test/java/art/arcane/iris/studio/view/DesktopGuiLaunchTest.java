@@ -39,6 +39,8 @@ public class DesktopGuiLaunchTest {
 
     @Test
     public void mapLaunchDoesNotCreateAWindowWithoutDesktop() throws Exception {
+        MapWindow.openStudio(null);
+        MapWindow.openPregeneration(null);
         MapWindow.openMap(null);
 
         assertNoDesktopFailure();

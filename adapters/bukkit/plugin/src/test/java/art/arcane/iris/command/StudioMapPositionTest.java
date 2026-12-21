@@ -77,12 +77,12 @@ public class StudioMapPositionTest {
                         task.set(invocation.getArgument(1));
                         return true;
                     });
-            windows.when(() -> MapWindow.openMap(any(PaletteExplorerStart.class))).thenAnswer(invocation -> {
+            windows.when(() -> MapWindow.openStudio(any(PaletteExplorerStart.class))).thenAnswer(invocation -> {
                 start.set(invocation.getArgument(0));
                 return null;
             });
 
-            command.map(world);
+            command.ui(world);
             assertNull(start.get());
             owned.set(true);
             task.get().run();

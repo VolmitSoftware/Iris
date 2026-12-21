@@ -19,6 +19,8 @@
 package art.arcane.iris.studio.view;
 
 import art.arcane.iris.localization.DesktopUiMessages;
+import art.arcane.iris.studio.map.MapWindow;
+import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
@@ -121,13 +123,6 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
                 },
                 new ThreadPoolExecutor.DiscardOldestPolicy());
 
-        switch (GuiHost.serverGuiLaunch(task.isGui())) {
-            case OPEN -> open();
-            case UNAVAILABLE -> IrisLogging.info("Pregen GUI unavailable (headless), continuing");
-            case DISABLED -> {
-            }
-        }
-
         worker = new Thread(() -> runWorker(configuration.preparation()), "Iris Pregenerator");
         worker.setPriority(Thread.MIN_PRIORITY);
         worker.setDaemon(true);
@@ -154,6 +149,12 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
             close();
             service.shutdown();
             throw startFailure;
+        }
+        switch (GuiHost.serverGuiLaunch(task.isGui())) {
+            case OPEN -> open();
+            case UNAVAILABLE -> IrisLogging.info("Pregen GUI unavailable (headless), continuing");
+            case DISABLED -> {
+            }
         }
     }
 
@@ -404,7 +405,7 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
         try {
             monitor.close();
             PregenRenderer activeRenderer = renderer;
-            if (activeRenderer != null) {
+            if (activeRenderer != null && engine == null) {
                 activeRenderer.close();
             }
         } catch (Throwable error) {
@@ -413,12 +414,30 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
         }
     }
 
+    boolean belongsTo(Engine current) {
+        return current != null && current == engine;
+    }
+
+    void attach(PregenRenderer page) {
+        renderer = page;
+    }
+
+    void detach(PregenRenderer page) {
+        if (renderer == page) renderer = null;
+    }
+
     public void open() {
         EventQueue.invokeLater(() -> {
             if (closed) {
                 return;
             }
             try {
+                if (engine != null) {
+                    MapWindow.openPregeneration(new PaletteExplorerStart(engine, null, null, null,
+                            task.getCenter().getX(), task.getCenter().getZ()));
+                    return;
+                }
+                // Vanilla pregeneration has no Iris engine to supply the Studio views.
                 PregenRenderer opened = PregenRenderer.open(IrisLanguage.plain(DesktopUiMessages.PREGEN_TITLE), this, this::togglePause);
                 renderer = opened;
                 if (closed) {

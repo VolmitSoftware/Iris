@@ -29,7 +29,7 @@ record OrbitCamera(double yaw, double pitch, double zoom, Vec3 pivot) {
 
     OrbitCamera orbitedBy(double draggedX, double draggedY, OrbitLimits limits) {
         double nextPitch = limits.pitchWithin(pitch + draggedY * RADIANS_PER_DRAGGED_PIXEL);
-        return new OrbitCamera(yaw + draggedX * RADIANS_PER_DRAGGED_PIXEL, nextPitch, zoom, pivot);
+        return new OrbitCamera(yaw - draggedX * RADIANS_PER_DRAGGED_PIXEL, nextPitch, zoom, pivot);
     }
 
     /**

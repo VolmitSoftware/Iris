@@ -10,6 +10,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyClimate;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyDeformation;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyDelta;
+import art.arcane.iris.generation.hydrology.config.IrisHydrologyBars;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyBed;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyContour;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyDrainage;
@@ -330,7 +331,14 @@ public final class HydrologySettings {
         requireWithin(config.getFloodplain(), 0, MAX_FLOODPLAIN, field + ".floodplain");
         return new HydrologyTier.Form((float) config.getWidthVariation(), (float) config.getBendAsymmetry(), config.getFloodplain(),
                 required(config.getEdge(), field + ".edge"), contour(config.getContour(), field + ".contour"), bed(config.getBed(), field + ".bed"),
-                config.isCoverCuts(), meander(config.getMeander(), field + ".meander"));
+                config.isCoverCuts(), meander(config.getMeander(), field + ".meander"), bars(config.getBars(), field + ".bars"));
+    }
+
+    private static HydrologyTier.Bars bars(IrisHydrologyBars config, String field) {
+        required(config, field);
+        requireScalarWithin(config.getMinHalfWidth(), 1D, 32D, field + ".minHalfWidth");
+        requireScalarWithin(config.getReach(), 0D, 1D, field + ".reach");
+        return new HydrologyTier.Bars(config.isEnabled(), (float) config.getMinHalfWidth(), (float) config.getReach());
     }
 
     private static HydrologyTier.Contour contour(IrisHydrologyContour config, String field) {
@@ -872,6 +880,10 @@ public final class HydrologySettings {
         if (!meander.equals(HydrologyTier.Meander.DEFAULT)) {
             hash.add(meander.shape()).add(meander.angleDegrees()).add(meander.wavelength()).add(meander.irregularity()).add(meander.skew())
                     .add(meander.fatness()).add(meander.steepSlope());
+        }
+        HydrologyTier.Bars bars = form.bars();
+        if (bars.enabled()) {
+            hash.add(bars.enabled()).add(bars.minHalfWidth()).add(bars.reach());
         }
     }
 

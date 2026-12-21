@@ -152,6 +152,17 @@ final class RasterComposer {
         feature[cell] = reach.id();
         tier[cell] = reach.tier();
         fluid[cell] = role[cell] == WaterRole.MOUTH || role[cell] == WaterRole.INLET ? HydrologyCaveCell.SEA_FLUID : reachFluid(reach);
+        if (role[cell] == WaterRole.CHANNEL && reach.tier().form().contoured() && pointBar(hit, x, z, exact[cell])) {
+            terrain[cell] = head[cell];
+            head[cell] = Integer.MIN_VALUE;
+            distance[cell] = 1D;
+            role[cell] = WaterRole.SILL;
+        }
+    }
+
+    private boolean pointBar(ReachCursor.Choice water, int x, int z, double exactGround) {
+        ContourProfile.Site site = new ContourProfile.Site(water.reach.tier(), water.halfWidth(), water.distance, brinks.head(water), exactGround, x, z);
+        return contour.pointBar(site, Bends.inside(water, x, z));
     }
 
     private boolean holdsWater(ReachCursor.Choice water, int x, int z, double exactGround) {

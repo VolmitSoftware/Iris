@@ -92,6 +92,9 @@ public class IrisHydrologyTier {
     @Description("Paints the ground this tier's channels cut away with the layers the uncut slope would have had, so a lowered bank keeps its grass instead of turning to the steep-slope layers the cut exposes.")
     private boolean coverCuts = false;
 
+    @Description("Gravel bars on the inner bank of bends. Needs edge CONTOUR.")
+    private IrisHydrologyBars bars = new IrisHydrologyBars();
+
     @Description("How the channel bends along its course.")
     private IrisHydrologyMeander meander = new IrisHydrologyMeander();
 

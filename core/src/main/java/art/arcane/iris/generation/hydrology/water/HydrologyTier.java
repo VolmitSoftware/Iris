@@ -82,11 +82,11 @@ public record HydrologyTier(
     }
 
     public record Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
-                       Meander meander) {
+                       Meander meander, Bars bars) {
         public static final Form PLAIN = new Form(0f, 0f, 0);
 
         public Form(float widthVariation, float bendAsymmetry, int floodplain) {
-            this(widthVariation, bendAsymmetry, floodplain, IrisChannelEdge.LINE, Contour.DEFAULT, Bed.DEFAULT, false, Meander.DEFAULT);
+            this(widthVariation, bendAsymmetry, floodplain, IrisChannelEdge.LINE, Contour.DEFAULT, Bed.DEFAULT, false, Meander.DEFAULT, Bars.DEFAULT);
         }
 
         public boolean contoured() {
@@ -107,6 +107,10 @@ public record HydrologyTier(
 
     public record Bed(IrisBedShape shape, float noise) {
         public static final Bed DEFAULT = new Bed(IrisBedShape.BOWL, 0f);
+    }
+
+    public record Bars(boolean enabled, float minHalfWidth, float reach) {
+        public static final Bars DEFAULT = new Bars(false, 4f, 0.7f);
     }
 
     public record Meander(IrisMeanderShape shape, float angleDegrees, float wavelength, float irregularity, float skew, float fatness,

@@ -24,6 +24,10 @@ final class ContourProfile {
     private static final int WOBBLE_SCALE = 40;
     private static final int JAG_SCALE = 4;
     private static final int BED_SCALE = 6;
+    private static final double BAR_MIN_INSIDE = 0.35D;
+    private static final double BAR_EDGE_JAG = 1.2D;
+    private static final int BAR_SCALE = 5;
+    private static final long SALT_BAR = 0x434f4e424152L;
     private static final long SALT_WOBBLE = 0x434f4e574f42L;
     private static final long SALT_JAG = 0x434f4e4a4147L;
     private static final long SALT_BED = 0x434f4e424544L;
@@ -63,6 +67,18 @@ final class ContourProfile {
             lowered = Math.max(lowered, Math.min(bank + 1D, site.ground() + maxFill));
         }
         return new Column(lowered, wet);
+    }
+
+    /** A gravel bar on the inner bank of a bend: the sharper the bend, the further it reaches into the channel. */
+    boolean pointBar(Site site, double inside) {
+        HydrologyTier.Bars bars = site.tier().form().bars();
+        if (!bars.enabled() || site.halfWidth() < bars.minHalfWidth() || inside < BAR_MIN_INSIDE) {
+            return false;
+        }
+        double core = core(site.tier().form().contour(), site.halfWidth());
+        double reach = bars.reach() * (inside - BAR_MIN_INSIDE) / (1D - BAR_MIN_INSIDE);
+        double edge = Math.max(0.5D * core, site.halfWidth() * (1D - reach)) + BAR_EDGE_JAG * noise(SALT_BAR, site.x(), site.z(), BAR_SCALE);
+        return site.distance() >= edge;
     }
 
     /** Blocks of bed under the water, for tiers with a contour edge or a shallow bed. */

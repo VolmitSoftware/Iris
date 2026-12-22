@@ -216,10 +216,11 @@ final class ContourBanks {
             HydrologyTier tier = bank.reach.tier();
             double edge = braided(bank) ? bank.distance - channelGap(bank) : profile.edge(site, land.height());
             double gap = Math.max(0D, bank.distance - edge);
-            double reach = tier.bankReach((float) site.halfWidth()) - (edge - site.halfWidth());
+            double width = tier.form().hasValley() ? brinks.trend(bank.reach).valleyWidth(bank) : site.halfWidth();
+            double reach = tier.bankReach((float) width) - (edge - width);
             double floodplain;
             if (tier.form().hasValley()) {
-                floodplain = profile.valleyPlain(site, land);
+                floodplain = profile.valleyPlain(site, land, width);
                 reach = profile.valleyReach(site, land, reach);
             } else {
                 floodplain = Math.max(0D, Floodplain.width(seed, tier.form(), site.inside(), site.x(), site.z()));

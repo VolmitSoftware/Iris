@@ -13,6 +13,7 @@ final class ReachTrend {
     private static final double AVERAGE_PER_SPAN = 0.4D;
     private static final double LEVEL_AVERAGE = 14D;
     private static final double VALLEY_LEVEL_AVERAGE = 45D;
+    private static final double VALLEY_WIDTH_AVERAGE = 45D;
     private static final double FALL_SPAN = 40D;
 
     private final Reach reach;
@@ -21,6 +22,8 @@ final class ReachTrend {
     private final double[] bends;
     private final double[] levels;
     private final double[] falls;
+    private final double[] narrowest;
+    private final double[] valleyWidths;
 
     ReachTrend(Reach reach) {
         this.reach = reach;
@@ -29,6 +32,8 @@ final class ReachTrend {
         this.bends = unknown(along.length);
         this.levels = unknown(along.length);
         this.falls = unknown(along.length);
+        this.narrowest = unknown(along.length);
+        this.valleyWidths = unknown(along.length);
     }
 
     /** 1 where the column lies inside a sharp bend, -1 outside one, 0 beside a straight stretch. */
@@ -50,6 +55,38 @@ final class ReachTrend {
     /** Blocks the channel falls per block beside the column. */
     double fall(ReachCursor.Choice choice) {
         return between(choice, fall(choice.segment), fall(choice.segment + 1));
+    }
+
+    /** The half-width that sets the size of the valley: the pools below falls left out, and never above the channel's own half-width. */
+    double valleyWidth(ReachCursor.Choice choice) {
+        return between(choice, valleyWidth(choice.segment), valleyWidth(choice.segment + 1));
+    }
+
+    private double valleyWidth(int point) {
+        if (Double.isNaN(valleyWidths[point])) {
+            double total = 0D;
+            double weights = 0D;
+            int last = last(point, VALLEY_WIDTH_AVERAGE);
+            for (int near = first(point, VALLEY_WIDTH_AVERAGE); near <= last; near++) {
+                double weight = 1D - Math.abs(along[near] - along[point]) / (VALLEY_WIDTH_AVERAGE + 1D);
+                total += weight * narrowest(near);
+                weights += weight;
+            }
+            valleyWidths[point] = total / weights;
+        }
+        return valleyWidths[point];
+    }
+
+    private double narrowest(int point) {
+        if (Double.isNaN(narrowest[point])) {
+            double width = reach.halfWidth()[point];
+            int last = last(point, VALLEY_WIDTH_AVERAGE);
+            for (int near = first(point, VALLEY_WIDTH_AVERAGE); near <= last; near++) {
+                width = Math.min(width, reach.halfWidth()[near]);
+            }
+            narrowest[point] = width;
+        }
+        return narrowest[point];
     }
 
     private double fall(int point) {

@@ -220,11 +220,11 @@ final class ContourProfile {
         return level(site, gap) + foot + PLAIN_RISE * Math.min(gap, floodplain) + rise * pastPlain * pastPlain / (pastPlain + toe) + bumps(site, gap);
     }
 
-    /** Blocks of flat valley floor beside the channel. */
-    double valleyPlain(Site site, Land land) {
+    /** Blocks of flat valley floor beside a channel whose valley is sized for this half-width. */
+    double valleyPlain(Site site, Land land, double width) {
         HydrologyTier.Valley valley = site.tier().form().valley();
         double drawn = Math.exp(PLAIN_VARIETY * valley.variation() * ValueNoise.at(seed, SALT_PLAIN, site.x(), site.z(), PLAIN_SCALE));
-        return (valley.plain() + valley.plainPerWidth() * site.halfWidth()) * drawn * (1D - PLAIN_LOST_ON_STEEP * steepness(site, land));
+        return (valley.plain() + valley.plainPerWidth() * width) * drawn * (1D - PLAIN_LOST_ON_STEEP * steepness(site, land));
     }
 
     /** 0 in flat land, 1 where the channel or the land around it is steep and a valley has no room to open. */

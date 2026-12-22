@@ -134,7 +134,7 @@ public class ContourProfileTest {
     public void aValleyHasAFlatFloorAndSidesThatClimbAwayFromIt() {
         ContourProfile.Site site = site(valleyTier(), 0D);
         ContourProfile.Land land = new ContourProfile.Land(HEAD + 40D, 0D, HEAD + 40D);
-        double floor = profile.valleyPlain(site, land);
+        double floor = profile.valleyPlain(site, land, HALF_WIDTH);
         assertEquals(4D + 1.2D * HALF_WIDTH, floor, 1e-5D);
         double shore = profile.valley(site, 0D, land, floor);
         double edge = profile.valley(site, floor, land, floor);
@@ -148,7 +148,7 @@ public class ContourProfileTest {
         ContourProfile.Site calm = site(valleyTier(), 0D);
         ContourProfile.Site steep = site(valleyTier(), 0D, 0.5D, 0);
         ContourProfile.Land land = new ContourProfile.Land(HEAD + 40D, 0D, HEAD + 40D);
-        assertTrue(profile.valleyPlain(steep, land) < 0.5D * profile.valleyPlain(calm, land));
+        assertTrue(profile.valleyPlain(steep, land, HALF_WIDTH) < 0.5D * profile.valleyPlain(calm, land, HALF_WIDTH));
         assertTrue(profile.valleyReach(steep, land, 60D) < 0.5D * profile.valleyReach(calm, land, 60D));
         assertTrue(profile.valley(steep, 20D, land, 0D) > profile.valley(calm, 20D, land, 0D) + 4D);
     }

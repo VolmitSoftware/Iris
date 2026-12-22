@@ -102,6 +102,7 @@ final class RasterComposer {
         liftMidstreamCorners();
         bermEdges();
         sillInnerCorners();
+        dryLoneColumns();
         measureLakeShores();
         nameShores();
         return pack();
@@ -607,6 +608,29 @@ final class RasterComposer {
         water.set(Integer.MIN_VALUE, 0L, WaterRole.NONE);
         sample(x, z, water);
         return water.head();
+    }
+
+    /** Fills single columns of water that touch no other water, left where a ragged shoreline, fall rocks or sills cut them from their river. */
+    private void dryLoneColumns() {
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (interior(cell) && !midstream[cell] && inContouredRiver(cell) && standsAlone(cell)) {
+                terrain[cell] = head[cell];
+                dryRock(cell);
+            }
+        }
+    }
+
+    private boolean inContouredRiver(int cell) {
+        return head[cell] != Integer.MIN_VALUE && tier[cell] != null && tier[cell].form().contoured();
+    }
+
+    private boolean standsAlone(int cell) {
+        for (int side : SIDES) {
+            if (head[cell + side] != Integer.MIN_VALUE) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void sillInnerCorners() {

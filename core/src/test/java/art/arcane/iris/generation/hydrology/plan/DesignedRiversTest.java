@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -50,7 +52,7 @@ public class DesignedRiversTest {
         assertHoldsItsWater(scene(1L, 2, DesignedRiversTest::designed));
     }
 
-    static void assertHoldsItsWater(PlannedScene scene) {
+    private static void assertHoldsItsWater(PlannedScene scene) {
         int size = 2 * WindowKey.SIZE;
         List<String> leaks = new ArrayList<>();
         int shores = 0;
@@ -82,9 +84,26 @@ public class DesignedRiversTest {
         PlannedScene scene = rockyScene(1L);
         assertNeverBreaksOff(scene);
         assertHoldsItsWater(scene);
+        assertLeavesNoLoneColumns(scene);
     }
 
-    static void assertNeverBreaksOff(PlannedScene scene) {
+    private static void assertLeavesNoLoneColumns(PlannedScene scene) {
+        List<String> alone = new ArrayList<>();
+        for (int x = 1; x < scene.maxX(); x++) {
+            for (int z = 1; z < scene.maxZ(); z++) {
+                if (scene.role(x, z).flowing() && Stream.of(SIDES).noneMatch(besideOf(scene, x, z))) {
+                    alone.add(x + "," + z);
+                }
+            }
+        }
+        assertEquals("river water that touches no other water", List.of(), alone);
+    }
+
+    private static Predicate<int[]> besideOf(PlannedScene scene, int x, int z) {
+        return side -> wet(scene, x + side[0], z + side[1]);
+    }
+
+    private static void assertNeverBreaksOff(PlannedScene scene) {
         int size = 2 * WindowKey.SIZE;
         int[][] bodies = bodiesOfWater(scene, size);
         List<String> broken = new ArrayList<>();
@@ -106,7 +125,7 @@ public class DesignedRiversTest {
         assertEquals("rivers that break off", List.of(), broken);
     }
 
-    static PlannedScene rockyScene(long terrain) {
+    private static PlannedScene rockyScene(long terrain) {
         return scene(terrain, 2, config -> {
             designed(config);
             config.getTiers().forEach(tier -> {

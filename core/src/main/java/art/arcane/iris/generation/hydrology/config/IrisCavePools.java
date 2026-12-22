@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.config;
 
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
@@ -58,9 +59,11 @@ public class IrisCavePools {
     private KList<Integer> freeboard = new KList<>(0, 1);
 
     @Required
+    @LocalReference("hydrology.fluids[].name")
     @Description("Name of the fluid profile that fills cave pools. The hydrology policy fluid of the cave biome at the pool replaces it, then that of its region, then that of the dimension. A surface biome's policy never fills cave pools.")
     private String fluid = "water";
 
+    @LocalReference("hydrology.fluids[].name")
     @Description("Name of the fluid profile that fills pools at or below deepFluidMaxY. Unset keeps the same fluid at every depth. A hydrology policy that names a fluid still replaces it.")
     private String deepFluid;
 

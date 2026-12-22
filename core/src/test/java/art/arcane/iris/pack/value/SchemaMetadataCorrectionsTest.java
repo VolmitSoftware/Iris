@@ -16,6 +16,7 @@ import org.junit.Test;
 
 import java.lang.reflect.Field;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
@@ -46,6 +47,6 @@ public class SchemaMetadataCorrectionsTest {
         Field objectReplace = IrisModObjectReplacer.class.getDeclaredField("replace");
 
         assertFalse(noiseFind.isAnnotationPresent(ArrayType.class));
-        assertEquals(IrisObject.class, objectReplace.getAnnotation(RegistryListResource.class).value());
+        assertArrayEquals(new Class<?>[]{IrisObject.class}, objectReplace.getAnnotation(RegistryListResource.class).value());
     }
 }

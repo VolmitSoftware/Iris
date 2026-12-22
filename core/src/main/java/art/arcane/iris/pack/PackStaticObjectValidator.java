@@ -3,6 +3,7 @@ package art.arcane.iris.pack;
 import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.structure.object.IrisObjectPlacementScaleInterpolator;
 import art.arcane.iris.structure.object.IrisStaticObject;
+import art.arcane.iris.structure.object.IrisStaticObjectRotation;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 
@@ -89,9 +90,12 @@ final class PackStaticObjectValidator {
             errors.add(path + ".rotation must be an object.");
             return;
         }
-        validateNumber(path + ".rotation", rotation, "x", -360, 360, errors);
-        validateNumber(path + ".rotation", rotation, "y", -360, 360, errors);
-        validateNumber(path + ".rotation", rotation, "z", -360, 360, errors);
+        validateNumber(path + ".rotation", rotation, "x", -IrisStaticObjectRotation.MAXIMUM_ANGLE,
+                IrisStaticObjectRotation.MAXIMUM_ANGLE, errors);
+        validateNumber(path + ".rotation", rotation, "y", -IrisStaticObjectRotation.MAXIMUM_ANGLE,
+                IrisStaticObjectRotation.MAXIMUM_ANGLE, errors);
+        validateNumber(path + ".rotation", rotation, "z", -IrisStaticObjectRotation.MAXIMUM_ANGLE,
+                IrisStaticObjectRotation.MAXIMUM_ANGLE, errors);
     }
 
     private static void validateInterpolation(String path, JSONObject entry, List<String> errors) {

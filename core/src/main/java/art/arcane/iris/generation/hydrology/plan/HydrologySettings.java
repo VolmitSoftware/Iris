@@ -41,56 +41,58 @@ import java.util.Objects;
 
 public final class HydrologySettings {
     private static final Gson PALETTE_JSON = new Gson();
-    private static final int MAX_BANK_BAND = 64;
-    private static final int MAX_ESTUARY_LENGTH = 256;
-    private static final double MAX_ESTUARY_FLARE = 4D;
-    private static final int MIN_DELTA_CHANNELS = 2;
-    private static final int MAX_DELTA_CHANNELS = 4;
-    private static final double MIN_DELTA_SPREAD = 10D;
-    private static final double MAX_DELTA_SPREAD = 80D;
-    private static final int MIN_DELTA_LENGTH = 8;
-    private static final int MAX_DELTA_LENGTH = 384;
+    public static final int MAX_BANK_BAND = 64;
+    public static final int MAX_ESTUARY_LENGTH = 256;
+    public static final double MAX_ESTUARY_FLARE = 4D;
+    public static final int MIN_DELTA_CHANNELS = 2;
+    public static final int MAX_DELTA_CHANNELS = 4;
+    public static final double MIN_DELTA_SPREAD = 10D;
+    public static final double MAX_DELTA_SPREAD = 80D;
+    public static final int MIN_DELTA_LENGTH = 8;
+    public static final int MAX_DELTA_LENGTH = 384;
     public static final float MAX_HALF_WIDTH = 64f;
     public static final int DELTA_STEP = 2;
     private static final int TIDAL_BASE_TIER = 1;
     private static final String TIDAL_TIER_NAME = "tidal";
-    private static final double MIN_INLET_MOUTH = 2D;
-    private static final double MAX_INLET_MOUTH = 32D;
-    private static final double MIN_INLET_HEAD = 1D;
-    private static final double MAX_INLET_HEAD = 8D;
-    private static final int MIN_INLET_DEPTH = 2;
-    private static final int MAX_INLET_DEPTH = 16;
-    private static final int MIN_INLET_BANK_HEIGHT = 2;
-    private static final int MAX_INLET_BANK_HEIGHT = 128;
-    private static final double MIN_INLET_TAPER = 0.5D;
-    private static final double MAX_INLET_TAPER = 4D;
-    private static final double MAX_INLET_WIDTH_VARIATION = 0.5D;
-    private static final double MIN_INLET_MEANDER_WIDTH = 1D;
-    private static final double MAX_INLET_MEANDER_WIDTH = 16D;
-    private static final int MIN_INLET_BANK_BAND = 4;
-    private static final int MAX_INLET_BANK_BAND = 64;
-    private static final int MIN_GROTTO_SPACING = 64;
-    private static final double MIN_GROTTO_RADIUS = 2D;
-    private static final double MAX_GROTTO_RADIUS = 16D;
-    private static final int MIN_GROTTO_HEADROOM = 3;
-    private static final int MAX_GROTTO_HEADROOM = 32;
-    private static final double MIN_GROTTO_MOUTH = 3D;
-    private static final double MAX_GROTTO_MOUTH = 24D;
-    private static final int MAX_GROTTO_LENGTH = 384;
+    public static final double MIN_INLET_MOUTH = 2D;
+    public static final double MAX_INLET_MOUTH = 32D;
+    public static final double MIN_INLET_HEAD = 1D;
+    public static final double MAX_INLET_HEAD = 8D;
+    public static final int MIN_INLET_DEPTH = 2;
+    public static final int MAX_INLET_DEPTH = 16;
+    public static final int MIN_INLET_BANK_HEIGHT = 2;
+    public static final int MAX_INLET_BANK_HEIGHT = 128;
+    public static final double MIN_INLET_TAPER = 0.5D;
+    public static final double MAX_INLET_TAPER = 4D;
+    public static final double MAX_INLET_WIDTH_VARIATION = 0.5D;
+    public static final double MIN_INLET_MEANDER_WIDTH = 1D;
+    public static final double MAX_INLET_MEANDER_WIDTH = 16D;
+    public static final int MIN_INLET_BANK_BAND = 4;
+    public static final int MAX_INLET_BANK_BAND = 64;
+    public static final int MIN_GROTTO_SPACING = 64;
+    public static final double MIN_GROTTO_RADIUS = 2D;
+    public static final double MAX_GROTTO_RADIUS = 16D;
+    public static final int MIN_GROTTO_HEADROOM = 3;
+    public static final int MAX_GROTTO_HEADROOM = 32;
+    public static final double MIN_GROTTO_MOUTH = 3D;
+    public static final double MAX_GROTTO_MOUTH = 24D;
+    public static final int MAX_GROTTO_LENGTH = 384;
     private static final int INLET_LAST_STEP = (int) Math.ceil(WindowPlanner.CELL * Math.sqrt(2D));
     private static final double INLET_MEANDER_SCALE = 2.5D;
     private static final double INLET_MEANDER_MAX = 16D;
     public static final int MAX_CAVE_POOL_RADIUS = 15;
     private static final int CAVE_POOL_SPAN = 2 * MAX_CAVE_POOL_RADIUS + 1;
-    private static final int MAX_CAVE_POOL_AREA = CAVE_POOL_SPAN * CAVE_POOL_SPAN;
-    private static final int MIN_DEEP_FLUID_Y = -2032;
-    private static final int MAX_DEEP_FLUID_Y = 2031;
-    private static final double MAX_SPRING_DENSITY = 2D;
-    private static final int MAX_SPRING_DEPTH = 256;
-    private static final int MAX_LAKE_AREA = LakeCandidate.MAX_EXTENT * LakeCandidate.MAX_EXTENT;
-    private static final int MAX_PREFETCH_RINGS = 4;
-    private static final int MAX_SEEDED_DENSITY = 64;
-    private static final int MIN_WATERFALL_DROP = 2;
+    public static final int MAX_CAVE_POOL_AREA = CAVE_POOL_SPAN * CAVE_POOL_SPAN;
+    public static final int MIN_DEEP_FLUID_Y = -2032;
+    public static final int MAX_DEEP_FLUID_Y = 2031;
+    public static final double MAX_SPRING_DENSITY = 2D;
+    public static final int MAX_SPRING_DEPTH = 256;
+    public static final int MAX_REACH_EXTENT = WindowKey.SIZE;
+    public static final int MAX_LAKE_SPAN = LakeCandidate.MAX_EXTENT;
+    public static final int MAX_LAKE_AREA = MAX_LAKE_SPAN * MAX_LAKE_SPAN;
+    public static final int MAX_PREFETCH_RINGS = 4;
+    public static final int MAX_SEEDED_DENSITY = 64;
+    public static final int MIN_WATERFALL_DROP = 2;
 
     private final long seed;
     private final int seaLevel;
@@ -332,10 +334,10 @@ public final class HydrologySettings {
                     + MIN_DELTA_LENGTH + ".." + MAX_DELTA_LENGTH);
         }
         long extent = (long) config.getLength() + DELTA_STEP + (long) Math.ceil(maxHalfWidth) + tier.getBankBand() + 1L;
-        if (config.getChannels() > 0 && extent > WindowKey.SIZE) {
+        if (config.getChannels() > 0 && extent > MAX_REACH_EXTENT) {
             throw new IllegalArgumentException(named + " reaches " + extent + " blocks from its sea end (length " + config.getLength()
                     + " + " + DELTA_STEP + " for the last step + halfWidth max " + maxHalfWidth + " + bankBand " + tier.getBankBand()
-                    + " + 1); a delta channel and its banks must stay within " + WindowKey.SIZE + " blocks");
+                    + " + 1); a delta channel and its banks must stay within " + MAX_REACH_EXTENT + " blocks");
         }
         return new HydrologyTier.Delta(config.getChannels(), (float) config.getSpreadDegrees(), config.getLength());
     }
@@ -444,10 +446,10 @@ public final class HydrologySettings {
         }
         long meander = (long) Math.ceil(Math.min(INLET_MEANDER_MAX, INLET_MEANDER_SCALE * (inlets.meanderWidth() + 1f)));
         long extent = (long) inlets.length().max() + INLET_LAST_STEP + meander + (long) Math.ceil(inlets.mouthHalfWidth().max()) + inlets.bankBand();
-        if (extent > WindowKey.SIZE) {
+        if (extent > MAX_REACH_EXTENT) {
             throw new IllegalArgumentException("Hydrology underground.seaInlets reach " + extent + " blocks from the coast (length max "
                     + inlets.length().max() + " + " + INLET_LAST_STEP + " for the last step + " + meander + " for the meander + mouthHalfWidth max "
-                    + inlets.mouthHalfWidth().max() + " + bankBand " + inlets.bankBand() + "); an inlet must stay within " + WindowKey.SIZE + " blocks");
+                    + inlets.mouthHalfWidth().max() + " + bankBand " + inlets.bankBand() + "); an inlet must stay within " + MAX_REACH_EXTENT + " blocks");
         }
         return inlets;
     }
@@ -668,8 +670,8 @@ public final class HydrologySettings {
         requireShoreDepth(ponds.materials(), "ponds.materials");
         requireAtLeast(deformation.maxFill(), 0, "deformation.maxFill");
         if (lakes.maxArea() > MAX_LAKE_AREA) {
-            throw new IllegalArgumentException("Hydrology lakes.maxArea must not go above " + MAX_LAKE_AREA + " (" + LakeCandidate.MAX_EXTENT
-                    + " by " + LakeCandidate.MAX_EXTENT + " blocks, the widest a lake can span), got " + lakes.maxArea());
+            throw new IllegalArgumentException("Hydrology lakes.maxArea must not go above " + MAX_LAKE_AREA + " (" + MAX_LAKE_SPAN
+                    + " by " + MAX_LAKE_SPAN + " blocks, the widest a lake can span), got " + lakes.maxArea());
         }
         requireAtLeast(underground.seaInlets().spacing(), 1, "underground.seaInlets.spacing");
         requireCavePoolBounds(underground.cavePools());

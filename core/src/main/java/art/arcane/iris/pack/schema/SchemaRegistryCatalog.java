@@ -18,13 +18,11 @@
 
 package art.arcane.iris.pack.schema;
 
-import art.arcane.iris.spi.CapabilityProbe;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 
-import java.awt.GraphicsEnvironment;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,29 +34,12 @@ final class SchemaRegistryCatalog {
     static final String BLOCK_FILTER_PATTERN = "^(#[a-z0-9_.-]+(:[a-z0-9_./-]+)?|[a-z0-9_.-]+(:[a-z0-9_./-]+)?\\[[a-z0-9_=,]+\\])$";
     static final String VANILLA_STRUCTURE_PREFIX_PATTERN = "^[a-z0-9_.-]+:[a-z0-9_./-]*$";
     private static final String MINECRAFT_NAMESPACE = "minecraft:";
-    private static volatile JSONArray fontTypes;
     private final SchemaBuilder builder;
     private JSONArray potionTypes;
     private JSONArray enchantTypes;
 
     SchemaRegistryCatalog(SchemaBuilder builder) {
         this.builder = builder;
-    }
-
-    /**
-     * Font families are only used for schema completion. Enumerating them touches AWT, which can fail outright on a
-     * headless or mod-loader JVM - a failure degrades to no completion, never to a broken schema.
-     */
-    static JSONArray fontTypes() {
-        JSONArray cached = fontTypes;
-        if (cached != null) {
-            return cached;
-        }
-        JSONArray built = CapabilityProbe.attempt("java.awt font families",
-                () -> new JSONArray(GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()),
-                new JSONArray());
-        fontTypes = built;
-        return built;
     }
 
     JSONArray potionTypes() {
@@ -220,11 +201,7 @@ final class SchemaRegistryCatalog {
     }
 
     JSONArray itemTypes() {
-        JSONArray a = new JSONArray();
-        for (String key : IrisPlatforms.get().registries().itemKeys()) {
-            a.put(key.startsWith(MINECRAFT_NAMESPACE) ? key.substring(MINECRAFT_NAMESPACE.length()) : key);
-        }
-        return a;
+        return registryKeyForms(IrisPlatforms.get().registries().itemKeys(), false);
     }
 
     JSONArray blockTypes() {

@@ -1,6 +1,7 @@
 package art.arcane.iris.structure.jigsaw;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
 import lombok.AllArgsConstructor;
@@ -15,6 +16,7 @@ import lombok.experimental.Accessors;
 @Data
 public class IrisJigsawThemeSet {
     @Required
+    @FreeText
     @Description("The exact theme key referenced by jigsaw pieces.")
     private String key = "";
 

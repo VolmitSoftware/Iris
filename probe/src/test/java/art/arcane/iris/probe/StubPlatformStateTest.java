@@ -1,5 +1,6 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.BuildConstants;
 import art.arcane.iris.generation.decoration.IrisSpeleothems;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -29,6 +30,12 @@ public final class StubPlatformStateTest {
     @AfterClass
     public static void unbindPlatform() {
         IrisPlatforms.unbind();
+    }
+
+    @Test
+    public void reportsTheBuildVersion() {
+        assertEquals(BuildConstants.VERSION, IrisPlatforms.get().irisVersion());
+        assertTrue(BuildConstants.VERSION, IrisPlatforms.get().irisVersionNumber() > 0);
     }
 
     @Test

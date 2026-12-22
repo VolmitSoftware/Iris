@@ -30,6 +30,7 @@ enum NoisePalette implements NoiseColorScale {
     private final String label;
     private final double minimum;
     private final double maximum;
+    private final int[] stops;
     private final int[] lookup;
     private final Color[] displayColors;
 
@@ -37,8 +38,13 @@ enum NoisePalette implements NoiseColorScale {
         this.label = label;
         this.minimum = minimum;
         this.maximum = maximum;
+        this.stops = stops;
         this.lookup = buildLookup(stops);
         this.displayColors = buildDisplayColors(lookup);
+    }
+
+    int[] stops() {
+        return stops.clone();
     }
 
     int color(double value) {

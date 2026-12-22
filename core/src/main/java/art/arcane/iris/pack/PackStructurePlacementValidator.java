@@ -203,7 +203,8 @@ final class PackStructurePlacementValidator {
                                                        List<String> blockingErrors) {
         PackJsonFieldChecks.validateOptionalEnum(path, placement, "distribution",
                 Set.of("RANDOM_SPREAD", "DENSITY", "CONCENTRIC_RINGS"), blockingErrors);
-        PackJsonFieldChecks.validateOptionalIntegerRange(path, placement, "spacing", 1, 4096, blockingErrors);
+        PackJsonFieldChecks.validateOptionalIntegerRange(path, placement, "spacing",
+                PackLimits.MIN_STRUCTURE_SPACING, PackLimits.MAX_STRUCTURE_SPACING, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(
                 path, placement, "separation", 0, Integer.MAX_VALUE, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(
@@ -225,19 +226,19 @@ final class PackStructurePlacementValidator {
         PackJsonFieldChecks.validateOptionalEnum(path, placement, "nativeSuppression",
                 Set.of("NONE", "REPLACE_SOURCE"), blockingErrors);
 
-        Integer spacing = integerValue(placement, "spacing", 32);
-        Integer separation = integerValue(placement, "separation", 8);
+        Integer spacing = integerValue(placement, "spacing", PackLimits.DEFAULT_STRUCTURE_SPACING);
+        Integer separation = integerValue(placement, "separation", PackLimits.DEFAULT_STRUCTURE_SEPARATION);
         if (spacing != null && separation != null && separation >= spacing) {
             blockingErrors.add(path + ".separation must be smaller than spacing.");
         }
-        Integer minimumHeight = integerValue(placement, "minHeight", -2032);
-        Integer maximumHeight = integerValue(placement, "maxHeight", 2032);
+        Integer minimumHeight = integerValue(placement, "minHeight", PackLimits.DEFAULT_STRUCTURE_MIN_HEIGHT);
+        Integer maximumHeight = integerValue(placement, "maxHeight", PackLimits.DEFAULT_STRUCTURE_MAX_HEIGHT);
         if (minimumHeight != null && maximumHeight != null && minimumHeight > maximumHeight) {
             blockingErrors.add(path + " has an inverted height band: minHeight must not exceed maxHeight.");
         }
-        Integer ringCount = integerValue(placement, "ringCount", 128);
-        Integer ringDistance = integerValue(placement, "ringDistance", 32);
-        Integer ringSpread = integerValue(placement, "ringSpread", 3);
+        Integer ringCount = integerValue(placement, "ringCount", PackLimits.DEFAULT_RING_COUNT);
+        Integer ringDistance = integerValue(placement, "ringDistance", PackLimits.DEFAULT_RING_DISTANCE);
+        Integer ringSpread = integerValue(placement, "ringSpread", PackLimits.DEFAULT_RING_SPREAD);
         if (ringCount != null && ringDistance != null && ringSpread != null
                 && ringCount > 0 && ringDistance > 0 && ringSpread > 0) {
             long ringRadius = (long) Math.ceilDiv(ringCount, ringSpread) * ringDistance;
@@ -286,16 +287,16 @@ final class PackStructurePlacementValidator {
         StringBuilder identity = new StringBuilder();
         appendIdentity(identity, placement.optString("distribution", "RANDOM_SPREAD"));
         appendIdentity(identity, integerValue(placement, "salt", 165745296));
-        appendIdentity(identity, integerValue(placement, "spacing", 32));
-        appendIdentity(identity, integerValue(placement, "separation", 8));
+        appendIdentity(identity, integerValue(placement, "spacing", PackLimits.DEFAULT_STRUCTURE_SPACING));
+        appendIdentity(identity, integerValue(placement, "separation", PackLimits.DEFAULT_STRUCTURE_SEPARATION));
         Object rawDensity = placement.has("density") ? placement.opt("density") : 0.02D;
         appendIdentity(identity, rawDensity instanceof Number number
                 ? Double.doubleToLongBits(number.doubleValue()) : rawDensity);
-        appendIdentity(identity, integerValue(placement, "ringCount", 128));
-        appendIdentity(identity, integerValue(placement, "ringDistance", 32));
-        appendIdentity(identity, integerValue(placement, "ringSpread", 3));
-        appendIdentity(identity, integerValue(placement, "minHeight", -2032));
-        appendIdentity(identity, integerValue(placement, "maxHeight", 2032));
+        appendIdentity(identity, integerValue(placement, "ringCount", PackLimits.DEFAULT_RING_COUNT));
+        appendIdentity(identity, integerValue(placement, "ringDistance", PackLimits.DEFAULT_RING_DISTANCE));
+        appendIdentity(identity, integerValue(placement, "ringSpread", PackLimits.DEFAULT_RING_SPREAD));
+        appendIdentity(identity, integerValue(placement, "minHeight", PackLimits.DEFAULT_STRUCTURE_MIN_HEIGHT));
+        appendIdentity(identity, integerValue(placement, "maxHeight", PackLimits.DEFAULT_STRUCTURE_MAX_HEIGHT));
         appendIdentity(identity, placement.opt("underground") instanceof Boolean underground && underground);
         appendIdentity(identity, placement.opt("underwater") instanceof Boolean underwater && underwater);
         if (placement.opt("allowWater") instanceof Boolean allowWater && allowWater) {
@@ -347,9 +348,11 @@ final class PackStructurePlacementValidator {
             return;
         }
         PackJsonFieldChecks.validateOptionalIntegerRange(
-                path + ".stilt", stilt, "maxDepth", 1, 4064, blockingErrors);
+                path + ".stilt", stilt, "maxDepth",
+                PackLimits.MIN_STILT_DEPTH, PackLimits.MAX_STILT_DEPTH, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(
-                path + ".stilt", stilt, "spacing", 1, 64, blockingErrors);
+                path + ".stilt", stilt, "spacing",
+                PackLimits.MIN_STILT_SPACING, PackLimits.MAX_STILT_SPACING, blockingErrors);
         PackJsonFieldChecks.validateOptionalBoolean(
                 path + ".stilt", stilt, "supportNonOccluding", blockingErrors);
         if (stilt.has("palette") && stilt.opt("palette") != JSONObject.NULL
@@ -456,7 +459,7 @@ final class PackStructurePlacementValidator {
             return;
         }
         long assemblySpan = Math.max(maximumDistance, startElementSpan);
-        if (assemblySpan > 128L) {
+        if (assemblySpan > PackLimits.MAX_JIGSAW_HORIZONTAL_DISTANCE) {
             String distancePath = overriddenDistance
                     ? ".jigsaw.maxDistanceHorizontal" : " registered jigsaw source max-distance";
             blockingErrors.add(sourcePath + distancePath + " and its actual structure content"
@@ -605,9 +608,12 @@ final class PackStructurePlacementValidator {
                     + "' is not a registered template pool.");
         }
         PackJsonFieldChecks.validateOptionalResourceKey(path, assembly, "startJigsawName", true, blockingErrors);
-        PackJsonFieldChecks.validateOptionalIntegerRange(path, assembly, "maxDepth", 0, 20, blockingErrors);
-        PackJsonFieldChecks.validateOptionalIntegerRange(path, assembly, "maxDistanceHorizontal", 1, 128, blockingErrors);
-        PackJsonFieldChecks.validateOptionalIntegerRange(path, assembly, "maxDistanceVertical", 1, 4064, blockingErrors);
+        PackJsonFieldChecks.validateOptionalIntegerRange(
+                path, assembly, "maxDepth", 0, PackLimits.MAX_JIGSAW_DEPTH, blockingErrors);
+        PackJsonFieldChecks.validateOptionalIntegerRange(path, assembly, "maxDistanceHorizontal",
+                PackLimits.MIN_JIGSAW_DISTANCE, PackLimits.MAX_JIGSAW_HORIZONTAL_DISTANCE, blockingErrors);
+        PackJsonFieldChecks.validateOptionalIntegerRange(path, assembly, "maxDistanceVertical",
+                PackLimits.MIN_JIGSAW_DISTANCE, PackLimits.MAX_JIGSAW_VERTICAL_DISTANCE, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(
                 path, assembly, "dimensionPaddingBottom", 0, Integer.MAX_VALUE, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(
@@ -639,17 +645,17 @@ final class PackStructurePlacementValidator {
         PackJsonFieldChecks.validateOptionalEnum(path + ".terrain", terrain, "shape",
                 Set.of("BOX", "ROUNDED", "ERODED"), blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(path + ".terrain", terrain,
-                "horizontalPadding", 0, 128, blockingErrors);
+                "horizontalPadding", 0, PackLimits.MAX_TERRAIN_PADDING, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(path + ".terrain", terrain,
-                "flattenRange", 0, 128, blockingErrors);
+                "flattenRange", 0, PackLimits.MAX_TERRAIN_PADDING, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(path + ".terrain", terrain,
-                "ceilingPadding", 0, 128, blockingErrors);
+                "ceilingPadding", 0, PackLimits.MAX_TERRAIN_PADDING, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(path + ".terrain", terrain,
-                "floorPadding", 0, 64, blockingErrors);
+                "floorPadding", 0, PackLimits.MAX_TERRAIN_FLOOR_PADDING, blockingErrors);
         PackJsonFieldChecks.validateOptionalDoubleRange(path + ".terrain", terrain,
                 "erosionStrength", 0D, 1D, blockingErrors);
         PackJsonFieldChecks.validateOptionalDoubleRange(path + ".terrain", terrain,
-                "erosionFrequency", 0.001D, 1D, blockingErrors);
+                "erosionFrequency", PackLimits.MIN_TERRAIN_EROSION_FREQUENCY, 1D, blockingErrors);
         PackJsonFieldChecks.validateOptionalDoubleRange(path + ".terrain", terrain,
                 "lobeFrequency", 0D, 1D, blockingErrors);
         PackJsonFieldChecks.validateOptionalDoubleRange(path + ".terrain", terrain,

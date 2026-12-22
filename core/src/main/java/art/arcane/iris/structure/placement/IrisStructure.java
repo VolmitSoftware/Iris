@@ -40,6 +40,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -86,6 +87,7 @@ public class IrisStructure extends IrisRegistrant {
     @Description("Default Studio cell dimensions. Legacy planar structures use this value for every workcell when planarWorkcells is empty.")
     private IrisPosition cellSize = new IrisPosition(15, 15, 15);
 
+    @FreeText
     @Description("Optional author-facing name for the single spatial Jigsaw Studio workcell. Spatial is shown when this is blank.")
     private String spatialWorkcellDisplayName = "";
 

@@ -27,6 +27,7 @@ import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -52,6 +53,7 @@ public class IrisStructurePlacement {
     @Description("Live registered vanilla, datapack, and modded structures offered by this placement. Minecraft runs their native generator directly, independent of normal biome or dimension eligibility.")
     private KList<IrisNativeStructure> nativeStructures = new KList<>();
 
+    @FreeText
     @Description("Stable authored identity for this placement. Set this when multiple placements use the same structure and settings. When empty, Iris derives identity from the placement content so list reordering does not move generated structures.")
     private String placementId = "";
 

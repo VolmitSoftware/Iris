@@ -59,7 +59,7 @@ public final class PackValidationCache {
             IrisPlatform platform = IrisPlatforms.get();
             update(digest, platform.platformName());
             update(digest, platform.minecraftVersion());
-            update(digest, Integer.toString(platform.irisVersionNumber()));
+            update(digest, platform.irisVersion());
             update(digest, implementationFingerprint);
             update(digest, Boolean.toString(ContentKeyValidator.strictContent()));
 

@@ -19,6 +19,7 @@ package art.arcane.iris.generation.procedural.part;
 
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 
@@ -27,6 +28,7 @@ import java.util.List;
 
 @Description("One piece of a procedural object. Set exactly one of stem, blob, branches or cluster; children grow from this part.")
 public final class ProceduralPart {
+    @LocalReference("materials[].role")
     @Description("The role of the blocks this part places, matching a material's role, such as wood or leaves. Unset, it takes its parent's role.")
     private String role;
 

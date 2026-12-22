@@ -1,15 +1,23 @@
 package art.arcane.iris.modded;
 
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeRegistryAccess;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockProperty;
+import com.mojang.serialization.Lifecycle;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tags.TagKey;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -61,7 +69,43 @@ public class NativeRegistryAccessTest {
         assertTrue(access.structureKeys().isEmpty());
         assertTrue(access.enchantmentKeys().isEmpty());
         assertTrue(access.lootTableKeys().isEmpty());
-        assertEquals(List.of("biome", "structure", "enchantment", "loot table"), warnings);
+        assertTrue(access.registryKeys("worldgen/placed_feature").isEmpty());
+        assertTrue(access.tagKeys("worldgen/biome").isEmpty());
+        assertEquals(List.of("biome", "structure", "enchantment", "loot table", "worldgen/placed_feature", "worldgen/biome tag"), warnings);
+    }
+
+    @Test
+    public void platformListsKeysAndTagsByRegistryName() {
+        List<Registry<?>> registries = List.of(
+                registry("worldgen/placed_feature", "example:meadow", "example:unused"),
+                registry("dimension_type", "example:deep", "example:unused"),
+                registry("worldgen/biome", "example:ridge", "example:highlands"),
+                registry("block", "example:brick", "example:masonry"),
+                registry("attribute", "example:reach", "example:unused"),
+                registry("particle_type", "example:mote", "example:unused"),
+                registry("sound_event", "example:chime", "example:unused"));
+        HolderLookup.Provider access = new RegistryAccess.ImmutableRegistryAccess(registries);
+        PlatformRegistries platform = new ModdedRegistries(new NativeRegistryAccess(
+                new NativeRegistryAccess.Configuration(() -> access, () -> null, message -> {
+                    throw new AssertionError(message);
+                })), () -> null);
+
+        assertEquals(List.of("example:meadow"), platform.placedFeatureKeys());
+        assertEquals(List.of("example:deep"), platform.dimensionTypeKeys());
+        assertEquals(List.of("example:highlands"), platform.biomeTagKeys());
+        assertEquals(List.of("example:masonry"), platform.blockTagKeys());
+        assertEquals(List.of("example:reach"), platform.attributeKeys());
+        assertEquals(List.of("example:mote"), platform.particleKeys());
+        assertEquals(List.of("example:chime"), platform.soundKeys());
+    }
+
+    private static MappedRegistry<String> registry(String name, String key, String tag) {
+        ResourceKey<Registry<String>> id = ResourceKey.createRegistryKey(Identifier.parse(name));
+        MappedRegistry<String> registry = new MappedRegistry<>(id, Lifecycle.stable());
+        Holder<String> entry = registry.register(ResourceKey.create(id, Identifier.parse(key)), key, RegistrationInfo.BUILT_IN);
+        registry.bindTags(Map.of(TagKey.create(id, Identifier.parse(tag)), List.of(entry)));
+        registry.freeze();
+        return registry;
     }
 
     @Test

@@ -2,6 +2,7 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.SnippetFolder;
+import art.arcane.iris.pack.schema.SchemaOptions;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Snippet;
@@ -28,6 +29,7 @@ public final class PackReferences {
     private final Map<Class<?>, Map<String, Field>> fields = new HashMap<>();
     private final Map<String, List<Link>> outgoing = new TreeMap<>();
     private final Map<String, List<Link>> incoming = new HashMap<>();
+    private final Map<String, List<Link>> optional = new HashMap<>();
     private final Map<String, String> problems = new TreeMap<>();
 
     public static PackReferences scan(IrisData data) throws IOException {
@@ -66,6 +68,9 @@ public final class PackReferences {
                 }
             }
         }
+        // These settings also take values that are not files, so only an existing file makes a link.
+        optional.forEach((key, links) -> links.stream().filter(link -> outgoing.containsKey(link.target))
+                .forEach(outgoing.get(key)::add));
         outgoing.forEach((key, links) -> {
             for (Link link : links) {
                 incoming.computeIfAbsent(link.target, ignored -> new ArrayList<>()).add(link);
@@ -115,10 +120,15 @@ public final class PackReferences {
                         .findFirst().orElse(field);
             }
             var ref = field == null ? null : field.getAnnotation(RegistryListResource.class);
-            String folder = ref == null ? null : folders.get(ref.value());
-            if (folder == null) return;
-            String target = folder.equals("objects") && key.startsWith("procedural/") ? key : folder + "/" + key;
-            outgoing.get(source).add(new Link(source, path, target));
+            if (ref == null) return;
+            boolean required = SchemaOptions.namesOneResourceType(field);
+            for (var resource : ref.value()) {
+                String folder = folders.get(resource);
+                if (folder == null) continue;
+                String target = folder.equals("objects") && key.startsWith("procedural/") ? key : folder + "/" + key;
+                (required ? outgoing : optional).computeIfAbsent(source, ignored -> new ArrayList<>())
+                        .add(new Link(source, path, target));
+            }
         }
     }
 

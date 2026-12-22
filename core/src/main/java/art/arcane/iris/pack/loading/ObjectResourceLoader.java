@@ -47,6 +47,11 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
         return procedural;
     }
 
+    @Override
+    public String fileExtension() {
+        return ".iob";
+    }
+
     public boolean supportsSchemas() {
         return false;
     }
@@ -89,7 +94,7 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
         KSet<String> m = new KSet<>();
         HashSet<String> visitedDirectories = new HashSet<>();
         for (File i : getFolders()) {
-            m.addAll(getFiles(i, ".iob", true, visitedDirectories));
+            m.addAll(getFiles(i, fileExtension(), true, visitedDirectories));
         }
         m.addAll(procedural.definitionKeys());
         possibleKeys = m.toArray(new String[0]);
@@ -139,32 +144,12 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
         }
     }
 
-    public File findFile(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            return null;
-        }
-        if (name.equals("null")) {
-            warnLiteralNullOnce("lookup");
-            return null;
-        }
-
-        File file = resolveFile(name, ".iob");
-
-        if (file != null) {
-            return file;
-        }
-
-        warnMissingOnce(name);
-
-        return null;
-    }
-
     public IrisObject load(String name) {
         return load(name, true);
     }
 
     private IrisObject loadRaw(String name) {
-        File file = resolveFile(name, ".iob");
+        File file = resolveFile(name, fileExtension());
         return file == null ? null : loadFile(file, name);
     }
 

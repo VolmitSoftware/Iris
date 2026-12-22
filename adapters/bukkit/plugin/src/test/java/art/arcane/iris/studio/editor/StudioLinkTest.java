@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.editor;
 
+import art.arcane.iris.BuildConstants;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.editor.transport.EditorRequest;
 import art.arcane.volmlib.util.editor.transport.EditorResponse;
@@ -19,8 +20,10 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.zip.ZipInputStream;
 
 import static org.junit.Assert.*;
@@ -32,16 +35,19 @@ public class StudioLinkTest {
     private EditorSnapshot snapshot;
     private StudioLink link;
     private Instant now = Instant.EPOCH;
+    private final Clock clock = new Clock() {
+        public ZoneId getZone() { return ZoneOffset.UTC; }
+        public Clock withZone(ZoneId zone) { return Clock.fixed(now, zone); }
+        public Instant instant() { return now; }
+    };
+    private final CatalogPlatform server = new CatalogPlatform();
+    private final StudioCatalog catalog = new StudioCatalog(() -> server.platform, clock);
 
     @Before public void prepare() throws IOException {
         workspace = temporary.getRoot().toPath();
         write("dimensions/demo.json", "{}");
         snapshot = EditorSnapshot.select(workspace, "demo");
-        link = new StudioLink(snapshot, new Clock() {
-            public ZoneId getZone() { return ZoneOffset.UTC; }
-            public Clock withZone(ZoneId zone) { return Clock.fixed(now, zone); }
-            public Instant instant() { return now; }
-        }, StudioLink.Access.READ, LOOPBACK);
+        link = new StudioLink(snapshot, clock, StudioLink.Access.READ, LOOPBACK, catalog);
     }
 
     private void write(String name, String text) throws IOException {
@@ -74,6 +80,7 @@ public class StudioLinkTest {
         var response = call("POST","/v1/pair",origin,body);
         assertEquals(200, response.status());
         assertEquals("null",response.headers().get("Access-Control-Allow-Origin"));
+        assertEquals(BuildConstants.VERSION, response.body().orElseThrow().getAsJsonObject().get("version").getAsString());
         assertEquals(410, call("POST","/v1/pair",origin,body).status());
         var token = response.body().orElseThrow().getAsJsonObject().get("token").getAsString();
         var auth = Map.of("authorization", "Bearer " + token);
@@ -138,7 +145,7 @@ public class StudioLinkTest {
     }
 
     @Test public void onlyExplicitGrantAdmitsLargerChangeSets() {
-        link = new StudioLink(snapshot, Clock.systemUTC(), new StudioLink.Access(true, false), LOOPBACK);
+        link = new StudioLink(snapshot, Clock.systemUTC(), new StudioLink.Access(true, false), LOOPBACK, catalog);
         assertEquals(java.util.List.of("read","apply"),link.pairing(1234).scopes());
         var doc = call("POST","/v1/pair",Map.of(),code()).body().orElseThrow().getAsJsonObject();
         assertTrue(doc.get("apply").getAsBoolean());
@@ -179,7 +186,7 @@ public class StudioLinkTest {
     }
 
     private Map<String,String> pair(StudioLink.Access access) {
-        link = new StudioLink(snapshot, Clock.systemUTC(), access, LOOPBACK);
+        link = new StudioLink(snapshot, Clock.systemUTC(), access, LOOPBACK, catalog);
         var doc = call("POST","/v1/pair",Map.of(),code()).body().orElseThrow().getAsJsonObject();
         assertEquals(access.pregen(),doc.get("pregen").getAsBoolean());
         return Map.of("authorization", "Bearer " + doc.get("token").getAsString());
@@ -210,7 +217,81 @@ public class StudioLinkTest {
         var settings = new IrisSettings.IrisSettingsStudioEditor();
         settings.advertisedUrl = "https://studio.example.net/";
         settings.port = 9797;
-        link = new StudioLink(snapshot, Clock.systemUTC(), StudioLink.Access.READ, StudioAddress.from(settings));
+        link = new StudioLink(snapshot, Clock.systemUTC(), StudioLink.Access.READ, StudioAddress.from(settings), catalog);
         assertEquals("https://studio.example.net",link.pairing(9797).directUrl().orElseThrow());
+    }
+
+    private Map<String,String> with(Map<String,String> auth, String name, String value) {
+        Map<String,String> headers = new HashMap<>(auth);
+        headers.put(name, value);
+        return headers;
+    }
+
+    @Test public void catalogNeedsTheBearerOfThisPairing() {
+        assertEquals(401, call("GET","/v1/catalog",Map.of(),null).status());
+        assertEquals(401, call("GET","/v1/catalog",Map.of("Authorization","Bearer irs_other"),null).status());
+        assertEquals(0, server.reads.get());
+        Map<String,String> auth = pair(StudioLink.Access.READ);
+        assertEquals(200, call("GET","/v1/catalog",auth,null).status());
+        assertEquals(404, call("POST","/v1/catalog",auth,new JsonObject()).status());
+        link.close();
+        assertEquals(401, call("GET","/v1/catalog",auth,null).status());
+    }
+
+    @Test public void catalogIsWithheldWhenThePairingEndsDuringTheRead() {
+        Map<String,String> auth = pair(StudioLink.Access.READ);
+        server.hold = true;
+        CompletableFuture<EditorResponse> answer = link.handle(new EditorRequest(EditorRequest.Transport.DIRECT,"GET","/v1/catalog",
+                auth,Optional.empty())).toCompletableFuture();
+        assertFalse(answer.isDone());
+        link.close();
+        server.run(server.held);
+        EditorResponse refused = answer.join();
+        assertEquals(401, refused.status());
+        assertFalse(refused.body().orElseThrow().toString().contains("minecraft:stick"));
+    }
+
+    @Test public void readGrantReceivesTheIdsOfTheServerAndNothingElse() {
+        EditorResponse response = call("GET","/v1/catalog",pair(StudioLink.Access.READ),null);
+        JsonObject catalog = response.body().orElseThrow().getAsJsonObject();
+        assertEquals(java.util.List.of("version","minecraft","digest","registries","providers"),java.util.List.copyOf(catalog.keySet()));
+        assertEquals(BuildConstants.VERSION,catalog.get("version").getAsString());
+        assertEquals("26.4.1",catalog.get("minecraft").getAsString());
+        assertEquals(java.util.List.of("block","item","entity_type","mob_effect","attribute","particle_type","sound_event",
+                "enchantment","loot_table","dimension_type","worldgen/biome","worldgen/structure","worldgen/structure_set",
+                "worldgen/template_pool","worldgen/placed_feature","tags/block","tags/worldgen/biome"),
+                java.util.List.copyOf(catalog.getAsJsonObject("registries").keySet()));
+        assertEquals("[\"craft:ruby\",\"minecraft:stick\"]",catalog.getAsJsonObject("registries").get("item").toString());
+        assertEquals("{\"special-entity\":[\"mobs:king\",\"mobs:queen\"],\"terrain-transform\":{\"test:ridge\":[\"1\",\"2\"]}}",catalog.get("providers").toString());
+    }
+
+    @Test public void catalogAnswersAllowedOriginsOnly() {
+        Map<String,String> auth = pair(StudioLink.Access.READ);
+        EditorResponse response = call("GET","/v1/catalog",with(auth,"Origin","https://iris.volmitsoftware.com"),null);
+        assertEquals(200, response.status());
+        assertEquals("https://iris.volmitsoftware.com",response.headers().get("Access-Control-Allow-Origin"));
+        assertEquals("true",call("OPTIONS","/v1/catalog",Map.of("Origin","null"),null).headers().get("Access-Control-Allow-Private-Network"));
+        assertEquals("null",call("GET","/v1/catalog",Map.of("Origin","null"),null).headers().get("Access-Control-Allow-Origin"));
+        assertEquals(403, call("GET","/v1/catalog",with(auth,"Origin","https://other.invalid"),null).status());
+    }
+
+    @Test public void catalogIsCompressedOnlyForClientsThatAcceptIt() {
+        Map<String,String> auth = pair(StudioLink.Access.READ);
+        Map<String,String> browser = with(with(auth,"Origin","null"),"Accept-Encoding","br;q=1.0, gzip, deflate");
+        assertEquals("gzip",call("GET","/v1/catalog",browser,null).headers().get("Content-Encoding"));
+        assertEquals("null",call("GET","/v1/catalog",browser,null).headers().get("Access-Control-Allow-Origin"));
+        assertFalse(call("GET","/v1/catalog",auth,null).headers().containsKey("Content-Encoding"));
+        assertFalse(call("GET","/v1/catalog",with(auth,"Accept-Encoding","gzip;q=0, br"),null).headers().containsKey("Content-Encoding"));
+        assertFalse(call("GET","/v1/status",Map.of("Accept-Encoding","gzip"),null).headers().containsKey("Content-Encoding"));
+    }
+
+    @Test public void unreadableRegistriesAnswerUnavailableAndRecover() {
+        Map<String,String> auth = pair(StudioLink.Access.READ);
+        server.failure = new IllegalStateException("registries are not loaded");
+        EditorResponse refused = call("GET","/v1/catalog",auth,null);
+        assertEquals(503, refused.status());
+        assertFalse(refused.body().orElseThrow().toString().contains("not loaded"));
+        server.failure = null;
+        assertEquals(200, call("GET","/v1/catalog",auth,null).status());
     }
 }

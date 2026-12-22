@@ -17,6 +17,7 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
@@ -62,9 +63,11 @@ public final class ProceduralObject extends IrisRegistrant {
     @Description("Sinks the object into the ground by this fraction of its height.")
     private double sink = 0;
 
+    @LocalReference("materials[].role")
     @Description("When set, ground the lowest layer of this material role on the terrain.")
     private String rootRole;
 
+    @LocalReference("materials[].role")
     @Description("Role that yields to existing wood and structures during tree placement.")
     private String canopyRole;
 

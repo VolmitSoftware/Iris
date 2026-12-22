@@ -98,15 +98,16 @@ public class IrisTerrain3D {
     }
 
     private static void validateStyle(IrisGeneratorStyle style, String path, int depth) {
-        if (depth > 32 || style.getStyle() == null) {
-            throw new IllegalArgumentException("terrain3D." + path + " must use a known style with at most 32 nested fractures");
+        if (depth > IrisGeneratorStyle.MAX_FRACTURE_DEPTH || style.getStyle() == null) {
+            throw new IllegalArgumentException("terrain3D." + path + " must use a known style with at most "
+                    + IrisGeneratorStyle.MAX_FRACTURE_DEPTH + " nested fractures");
         }
-        requireRange(path + ".zoom", style.getZoom(), 0.00001D, Double.MAX_VALUE);
+        requireRange(path + ".zoom", style.getZoom(), IrisGeneratorStyle.MIN_SCALE, Double.MAX_VALUE);
         requireRange(path + ".cellularFrequency", style.getCellularFrequency(), 0D, Double.MAX_VALUE);
-        requireRange(path + ".cellularZoom", style.getCellularZoom(), 0.00001D, Double.MAX_VALUE);
-        requireRange(path + ".multiplier", style.getMultiplier(), 0.00001D, Double.MAX_VALUE);
-        requireRange(path + ".exponent", style.getExponent(), 0.01562D, 64D);
-        requireRange(path + ".cacheSize", style.getCacheSize(), 0D, 8192D);
+        requireRange(path + ".cellularZoom", style.getCellularZoom(), IrisGeneratorStyle.MIN_SCALE, Double.MAX_VALUE);
+        requireRange(path + ".multiplier", style.getMultiplier(), IrisGeneratorStyle.MIN_SCALE, Double.MAX_VALUE);
+        requireRange(path + ".exponent", style.getExponent(), IrisGeneratorStyle.MIN_EXPONENT, IrisGeneratorStyle.MAX_EXPONENT);
+        requireRange(path + ".cacheSize", style.getCacheSize(), 0D, IrisGeneratorStyle.MAX_CACHE_SIZE);
         if (style.getFracture() != null) {
             validateStyle(style.getFracture(), path + ".fracture", depth + 1);
         }

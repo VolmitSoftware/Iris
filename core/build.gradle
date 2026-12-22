@@ -258,6 +258,7 @@ def gitOutput = { String... arguments ->
 }
 def generateTemplates = tasks.register('generateTemplates', Copy) {
     inputs.properties([
+        version: rootProject.version.toString(),
         environment: providers.provider {
             if (project.hasProperty('release')) {
                 return 'production'

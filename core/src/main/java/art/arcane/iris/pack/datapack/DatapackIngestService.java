@@ -75,7 +75,7 @@ public final class DatapackIngestService {
         boolean autoIngest = IrisSettings.get().getGeneral().autoIngestDatapacks;
         boolean stripOverrides = DatapackPackMetadata.resolveStripOverrides();
         String mcVersion = serverMcVersion();
-        int irisVersion = IrisPlatforms.get().irisVersionNumber();
+        String irisVersion = IrisPlatforms.get().irisVersion();
         File root = IrisPlatforms.get().dataFolder("datapacks");
         KList<File> worldFolders = ServerConfigurator.getDatapacksFolder();
         Path cacheFile = new File(root, DatapackStartupValidation.STARTUP_VALIDATION_CACHE).toPath();

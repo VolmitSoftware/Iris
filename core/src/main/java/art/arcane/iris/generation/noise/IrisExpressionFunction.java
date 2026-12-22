@@ -3,6 +3,7 @@ package art.arcane.iris.generation.noise;
 import art.arcane.iris.generation.runtime.IrisEngineStreamType;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
@@ -21,6 +22,7 @@ import lombok.experimental.Accessors;
 @EqualsAndHashCode(callSuper = false)
 public class IrisExpressionFunction {
     @Required
+    @FreeText
     @Description("The function to assign this value to. Do not set the name to x, y, or z")
     private String name;
 

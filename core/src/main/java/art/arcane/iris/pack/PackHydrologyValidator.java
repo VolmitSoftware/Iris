@@ -52,7 +52,7 @@ final class PackHydrologyValidator {
     private static final String POLICY = "hydrologyPolicy";
     private static final String DEFAULT_FLUID = "water";
     private static final String SNIPPET_ROOT = "snippet/";
-    private static final List<RangeField> RANGES = List.of(
+    static final List<RangeField> RANGES = List.of(
             new RangeField("ponds.freeboard", Floor.NON_NEGATIVE, true),
             new RangeField("ponds.seeded.radius", Floor.POSITIVE, true),
             new RangeField("ponds.seeded.depth", Floor.POSITIVE, true),
@@ -602,12 +602,12 @@ final class PackHydrologyValidator {
         return current;
     }
 
-    private enum Floor {
+    enum Floor {
         NON_NEGATIVE,
         POSITIVE
     }
 
-    private record RangeField(String path, Floor floor, boolean whole) {
+    record RangeField(String path, Floor floor, boolean whole) {
     }
 
     record Validation(List<String> errors, List<String> warnings) {

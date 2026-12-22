@@ -1,0 +1,113 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.probe.studio;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import org.junit.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public final class StudioGoldenTest {
+    @Test
+    public void everyNoiseStyleHasFiniteValuesForEverySeedAndPoint() {
+        JsonObject noise = StudioDataFixture.json("golden/noise.json").getAsJsonObject();
+        int seeds = noise.getAsJsonArray("seeds").size();
+        int points = noise.getAsJsonArray("points").size();
+        JsonObject values = noise.getAsJsonObject("values");
+        assertEquals(StudioDataFixture.json("options.json").getAsJsonObject().getAsJsonArray("noiseStyles").size(), values.size());
+        for (Map.Entry<String, JsonElement> style : values.entrySet()) {
+            JsonArray rows = style.getValue().getAsJsonArray();
+            assertEquals(style.getKey(), seeds, rows.size());
+            for (JsonElement row : rows) {
+                assertEquals(style.getKey(), points, row.getAsJsonArray().size());
+                for (JsonElement value : row.getAsJsonArray()) {
+                    assertTrue(style.getKey() + " " + value, Double.isFinite(value.getAsDouble()));
+                }
+            }
+        }
+        assertEquals("a flat style is one everywhere", "[1.0,1.0,1.0,1.0]", values.getAsJsonArray("FLAT").get(0).toString());
+    }
+
+    @Test
+    public void expressionsCoverEveryFunctionAndTheSyntax() {
+        JsonArray cases = StudioDataFixture.json("golden/expressions.json").getAsJsonArray();
+        Set<String> sources = new HashSet<>();
+        for (JsonElement element : cases) {
+            JsonObject expression = element.getAsJsonObject();
+            sources.add(expression.get("expression").getAsString());
+            assertTrue(expression.toString(), expression.has("value") != expression.has("error"));
+        }
+        for (JsonElement function : StudioDataFixture.json("options.json").getAsJsonObject().getAsJsonArray("expressionFunctions")) {
+            String name = function.getAsJsonObject().get("name").getAsString();
+            assertTrue(name, sources.stream().anyMatch(source -> source.startsWith(name + "(")));
+        }
+        assertEquals(14D, value(cases, "2 + 3 * 4"), 0D);
+        assertEquals(64D, value(cases, "2 ^ 3 ^ 2"), 0D);
+        assertEquals(2500D, value(cases, "2.5k"), 0D);
+        assertTrue(find(cases, "1 +").get("error").getAsBoolean());
+        assertTrue(find(cases, "missing + 1").get("error").getAsBoolean());
+        assertTrue("Iris leaves let bindings off", find(cases, "let a := 3 in a * a").get("error").getAsBoolean());
+    }
+
+    @Test
+    public void validationCasesHoldBothVerdictsForEveryCheck() {
+        JsonArray cases = StudioDataFixture.json("golden/validation.json").getAsJsonArray();
+        Set<String> names = new HashSet<>();
+        Set<String> verdicts = new HashSet<>();
+        for (JsonElement element : cases) {
+            JsonObject verdict = element.getAsJsonObject();
+            String name = verdict.get("name").getAsString();
+            assertTrue(name, names.add(name));
+            boolean valid = verdict.get("valid").getAsBoolean();
+            assertEquals(name, valid, verdict.getAsJsonArray("errors").isEmpty());
+            assertEquals(name, name.startsWith("valid "), valid);
+            verdicts.add(verdict.get("check").getAsString() + " " + valid);
+        }
+        assertEquals(Set.of("height true", "height false", "hydrology true", "hydrology false"), verdicts);
+    }
+
+    @Test
+    public void validationErrorsNameTheSettingAndNoLocalPath() {
+        List<JsonElement> cases = StudioDataFixture.json("golden/validation.json").getAsJsonArray().asList();
+        for (JsonElement element : cases) {
+            for (JsonElement error : element.getAsJsonObject().getAsJsonArray("errors")) {
+                assertFalse(error.getAsString(), error.getAsString().contains(System.getProperty("java.io.tmpdir")));
+                assertTrue(error.getAsString(), error.getAsString().contains("Dimension 'golden'"));
+            }
+        }
+    }
+
+    private static double value(JsonArray cases, String expression) {
+        return find(cases, expression).get("value").getAsDouble();
+    }
+
+    private static JsonObject find(JsonArray cases, String expression) {
+        return cases.asList().stream().map(JsonElement::getAsJsonObject)
+                .filter(entry -> entry.get("expression").getAsString().equals(expression)).findFirst().orElseThrow();
+    }
+}

@@ -126,7 +126,7 @@ public class DatapackIngestServiceTest {
         StartupValidationCache cache = new StartupValidationCache();
         cache.schemaVersion = 1;
         cache.minecraftVersion = "26.2";
-        cache.irisVersion = 4000;
+        cache.irisVersion = "4.0.0";
         cache.autoIngest = true;
         cache.stripOverrides = false;
         cache.urls = List.of("https://modrinth.com/datapack/example");
@@ -135,15 +135,23 @@ public class DatapackIngestServiceTest {
         assertTrue(DatapackStartupValidation.startupValidationCacheMatches(
                 cache,
                 "26.2",
-                4000,
+                "4.0.0",
                 true,
                 false,
                 List.of("https://modrinth.com/datapack/example"),
                 "fingerprint"));
         assertFalse(DatapackStartupValidation.startupValidationCacheMatches(
                 cache,
+                "26.2",
+                "40.0",
+                true,
+                false,
+                cache.urls,
+                "fingerprint"));
+        assertFalse(DatapackStartupValidation.startupValidationCacheMatches(
+                cache,
                 "26.3",
-                4000,
+                "4.0.0",
                 true,
                 false,
                 cache.urls,
@@ -151,7 +159,7 @@ public class DatapackIngestServiceTest {
         assertFalse(DatapackStartupValidation.startupValidationCacheMatches(
                 cache,
                 "26.2",
-                4000,
+                "4.0.0",
                 true,
                 true,
                 cache.urls,
@@ -159,7 +167,7 @@ public class DatapackIngestServiceTest {
         assertFalse(DatapackStartupValidation.startupValidationCacheMatches(
                 cache,
                 "26.2",
-                4000,
+                "4.0.0",
                 true,
                 false,
                 List.of("https://modrinth.com/datapack/changed"),
@@ -167,7 +175,7 @@ public class DatapackIngestServiceTest {
         assertFalse(DatapackStartupValidation.startupValidationCacheMatches(
                 cache,
                 "26.2",
-                4000,
+                "4.0.0",
                 true,
                 false,
                 cache.urls,
@@ -202,7 +210,7 @@ public class DatapackIngestServiceTest {
         StartupValidationCache validated = new StartupValidationCache();
         validated.schemaVersion = 1;
         validated.minecraftVersion = "26.2";
-        validated.irisVersion = 4000;
+        validated.irisVersion = "4.0.0";
         validated.autoIngest = true;
         validated.stripOverrides = false;
         validated.urls = List.of("https://modrinth.com/datapack/example");
@@ -212,7 +220,7 @@ public class DatapackIngestServiceTest {
         assertFalse(DatapackStartupValidation.startupValidationCacheMatches(
                 validated,
                 "26.2",
-                4000,
+                "4.0.0",
                 true,
                 false,
                 validated.urls,
@@ -224,7 +232,7 @@ public class DatapackIngestServiceTest {
         assertTrue(DatapackStartupValidation.startupValidationCacheMatches(
                 refreshed,
                 "26.2",
-                4000,
+                "4.0.0",
                 true,
                 false,
                 validated.urls,
@@ -237,18 +245,18 @@ public class DatapackIngestServiceTest {
         StartupValidationCache validated = new StartupValidationCache();
         validated.schemaVersion = 1;
         validated.minecraftVersion = "26.2";
-        validated.irisVersion = 4000;
+        validated.irisVersion = "4.0.0";
         validated.autoIngest = true;
         validated.stripOverrides = false;
         validated.urls = List.of("https://modrinth.com/datapack/example");
 
         assertTrue(DatapackStartupValidation.startupValidationContextMatches(
-                validated, "26.2", 4000, true, false, validated.urls));
+                validated, "26.2", "4.0.0", true, false, validated.urls));
         assertFalse(DatapackStartupValidation.startupValidationContextMatches(
-                validated, "26.2", 4000, true, false,
+                validated, "26.2", "4.0.0", true, false,
                 List.of("https://modrinth.com/datapack/changed")));
         assertFalse(DatapackStartupValidation.startupValidationContextMatches(
-                validated, "26.2", 4000, true, true, validated.urls));
+                validated, "26.2", "4.0.0", true, true, validated.urls));
     }
 
     @Test

@@ -254,7 +254,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 plugin::getDataFolder,
                 plugin::getDataFile,
                 plugin::getJarFile,
-                () -> irisVersion(plugin.getDescription().getVersion()),
                 IrisRuntime::minecraftVersion));
         SlimJar.load();
         restoreAttachSignal();
@@ -617,19 +616,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private static String logPrefix(Iris plugin) {
         return plugin == null ? ComponentLog.discriminator("Iris", "&a") : plugin.getTag();
-    }
-
-    static int irisVersion(String input) {
-        int hyphenIndex = input.indexOf('-');
-        String release = hyphenIndex < 0 ? input : input.substring(0, hyphenIndex);
-        if (!release.matches("[0-9]+(?:\\.[0-9]+)*")) {
-            return -1;
-        }
-        try {
-            return Integer.parseInt(release.replace(".", ""));
-        } catch (NumberFormatException invalid) {
-            return -1;
-        }
     }
 
     static int minecraftVersion() {

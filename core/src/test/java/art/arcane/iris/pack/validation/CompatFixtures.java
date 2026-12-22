@@ -184,6 +184,41 @@ final class CompatFixtures {
         }
 
         @Override
+        public List<String> placedFeatureKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> dimensionTypeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> biomeTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> blockTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> attributeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> particleKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> soundKeys() {
+            return List.of();
+        }
+
+        @Override
         public Map<String, List<NativeBlockProperty>> blockStateProperties() {
             return Map.of();
         }
@@ -390,8 +425,8 @@ final class CompatFixtures {
         }
 
         @Override
-        public int irisVersionNumber() {
-            return 0;
+        public String irisVersion() {
+            return "0.0.0";
         }
 
         @Override

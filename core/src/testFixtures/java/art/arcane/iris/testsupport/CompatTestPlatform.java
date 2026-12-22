@@ -246,6 +246,41 @@ public final class CompatTestPlatform {
         }
 
         @Override
+        public List<String> placedFeatureKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> dimensionTypeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> biomeTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> blockTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> attributeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> particleKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> soundKeys() {
+            return List.of();
+        }
+
+        @Override
         public Map<String, List<NativeBlockProperty>> blockStateProperties() {
             return Map.of();
         }

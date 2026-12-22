@@ -33,6 +33,7 @@ import art.arcane.iris.structure.object.ObjectPlaceMode;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
@@ -57,6 +58,7 @@ import lombok.experimental.Accessors;
 public class IrisFormation implements IrisProceduralPlacement {
     private final transient ProceduralVariants variantCache = new ProceduralVariants();
 
+    @FreeText
     @Description("A human readable name used in logs and as the variant load key.")
     private String name = "formation";
 

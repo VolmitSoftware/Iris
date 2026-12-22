@@ -20,6 +20,7 @@ package art.arcane.iris.generation.procedural;
 
 import art.arcane.iris.generation.procedural.part.PartTrace;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.math.RNG;
@@ -45,7 +46,9 @@ public abstract class ProceduralVariants {
     protected ProceduralVariants(String path, long seed, int variantCount, IrisData data) {
         this.path = path;
         this.seed = seed;
-        if (variantCount < 1 || variantCount > 64) throw new IllegalArgumentException("Expected 1 to 64 variants for " + path);
+        if (variantCount < 1 || variantCount > PackLimits.MAX_PROCEDURAL_VARIANTS) {
+            throw new IllegalArgumentException("Expected 1 to " + PackLimits.MAX_PROCEDURAL_VARIANTS + " variants for " + path);
+        }
         this.variantCount = variantCount;
         this.data = data;
     }

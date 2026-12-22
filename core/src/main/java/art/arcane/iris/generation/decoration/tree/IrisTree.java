@@ -22,6 +22,7 @@ import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.volmlib.util.collection.KList;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -37,6 +38,12 @@ import org.bukkit.TreeType;
 @Data
 public class IrisTree {
     @Required
+    @StringOptions({
+            "TREE", "BIG_TREE", "REDWOOD", "TALL_REDWOOD", "BIRCH", "JUNGLE", "SMALL_JUNGLE", "COCOA_TREE", "JUNGLE_BUSH", "RED_MUSHROOM",
+            "BROWN_MUSHROOM", "SWAMP", "ACACIA", "DARK_OAK", "MEGA_REDWOOD", "MEGA_PINE", "TALL_BIRCH", "CHORUS_PLANT", "CRIMSON_FUNGUS",
+            "WARPED_FUNGUS", "AZALEA", "MANGROVE", "TALL_MANGROVE", "CHERRY", "PALE_OAK", "PALE_OAK_CREAKING", "RED_POPLAR", "ORANGE_POPLAR",
+            "YELLOW_POPLAR"
+    })
     @Description("The types of trees overwritten by this object")
     @ArrayType(min = 1, type = String.class)
     private KList<String> treeTypes = new KList<>();

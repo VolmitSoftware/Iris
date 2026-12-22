@@ -19,6 +19,7 @@ public final class IrisImageMapCompiler {
     public static final int MINIMUM_DIMENSION = 1;
     public static final int MAXIMUM_DIMENSION = 16_384;
     public static final long MAXIMUM_PIXELS = 16_777_216L;
+    public static final int MAXIMUM_SMOOTHING_RADIUS = 32;
 
     private static final Pattern COLOR_PATTERN = Pattern.compile("#[0-9a-fA-F]{6}");
 
@@ -186,8 +187,8 @@ public final class IrisImageMapCompiler {
         if (!finiteAtLeast(definition.getCurveExponent(), IrisImageMap.MINIMUM_SCALE)) {
             diagnostics.add("curveExponent must be finite and at least " + IrisImageMap.MINIMUM_SCALE);
         }
-        if (definition.getSmoothingRadius() < 0 || definition.getSmoothingRadius() > 32) {
-            diagnostics.add("smoothingRadius must be within 0..32");
+        if (definition.getSmoothingRadius() < 0 || definition.getSmoothingRadius() > MAXIMUM_SMOOTHING_RADIUS) {
+            diagnostics.add("smoothingRadius must be within 0.." + MAXIMUM_SMOOTHING_RADIUS);
         }
         if (!range(definition.getThreshold(), 0D, 1D)) {
             diagnostics.add("threshold must be finite and within 0..1");

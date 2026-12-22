@@ -14,7 +14,9 @@ import java.io.IOException;
 @JsonAdapter(IrisSubterrainFluid.Adapter.class)
 @Description("Liquid retained inside a sealed underground feature.")
 public enum IrisSubterrainFluid {
+    @Description("Fill the basin with water.")
     WATER,
+    @Description("Fill the basin with lava.")
     LAVA;
 
     public static final class Adapter extends TypeAdapter<IrisSubterrainFluid> {

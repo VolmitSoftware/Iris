@@ -39,7 +39,6 @@ import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.spi.IrisLogging;
 import com.google.common.util.concurrent.AtomicDouble;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.structure.StructureIndexService;
 import art.arcane.iris.generation.mantle.EngineMantle;
@@ -1870,21 +1869,6 @@ public class IrisEngine implements Engine {
             return;
         }
         requireRunning(operation);
-    }
-
-    private boolean EngineSafe() {
-        // Todo: this has potential if done right
-        int EngineMCVersion = getEngineData().getStatistics().getMCVersion();
-        int EngineIrisVersion = getEngineData().getStatistics().getVersion();
-        int MinecraftVersion = IrisPlatforms.get().minecraftVersionNumber();
-        int IrisVersion = IrisPlatforms.get().irisVersionNumber();
-        if (EngineIrisVersion != IrisVersion) {
-            return false;
-        }
-        if (EngineMCVersion != MinecraftVersion) {
-            return false;
-        }
-        return true;
     }
 
     enum LifecycleState {

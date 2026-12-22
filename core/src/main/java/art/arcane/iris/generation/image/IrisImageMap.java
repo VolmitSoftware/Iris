@@ -1,9 +1,13 @@
 package art.arcane.iris.generation.image;
 
+import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.MapKeys;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.volmlib.util.collection.KMap;
 import lombok.Data;
@@ -57,6 +61,8 @@ public class IrisImageMap extends IrisRegistrant {
     @Description("Normalized scalar used by FALLBACK coordinates")
     private double fallbackValue = 0D;
 
+    @RegistryListResource({IrisBiome.class, IrisRegion.class})
+    @RegistryKey("block")
     @Description("Legend target used by FALLBACK or unknown color-map pixels")
     private String fallbackTarget = "";
 
@@ -105,6 +111,9 @@ public class IrisImageMap extends IrisRegistrant {
     @Description("How colors absent from the legend are handled")
     private IrisImageMapUnknownColor unknownColor = IrisImageMapUnknownColor.ERROR;
 
+    @MapKeys(MapKeys.Kind.COLOR)
+    @RegistryListResource({IrisBiome.class, IrisRegion.class})
+    @RegistryKey("block")
     @Description("Exact #RRGGBB colors mapped to Iris resource or Minecraft block keys")
     private KMap<String, String> colors = new KMap<>();
 

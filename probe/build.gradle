@@ -15,11 +15,13 @@ configurations {
 
 dependencies {
     implementation(project(':core'))
+    implementation(libs.gson)
+    implementation(libs.paralithic)
+    implementation(libs.zip)
     compileOnly(libs.spigot)
     compileOnly(libs.lz4)
     testImplementation('junit:junit:4.13.2')
     testImplementation(libs.mockito.core)
-    testImplementation(libs.gson)
     testImplementation(testFixtures(project(':core')))
     testImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
         transitive = false
@@ -27,8 +29,6 @@ dependencies {
     compileOnly('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
         transitive = false
     }
-    runtimeOnly(libs.paralithic)
-    runtimeOnly(libs.gson)
     runtimeOnly(libs.lru)
     runtimeOnly(libs.commons.io)
     runtimeOnly(libs.commons.lang3)
@@ -36,8 +36,10 @@ dependencies {
     runtimeOnly(libs.caffeine)
     runtimeOnly(libs.lz4)
     runtimeOnly('com.fulcrumgenomics:jlibdeflate:0.2.0')
-    runtimeOnly(libs.zip)
     runtimeOnly(libs.guava)
+    runtimeOnly(libs.flatlaf)
+    runtimeOnly(libs.flatlaf.extras)
+    runtimeOnly(libs.jsvg)
     runtimeOnly(libs.oshi)
     runtimeOnly(libs.byteBuddy.core)
     runtimeOnly(libs.byteBuddy.agent)
@@ -58,8 +60,28 @@ tasks.named('run', JavaExec).configure {
     dependsOn(':core:compileJava')
 }
 
+TaskProvider<Test> studioDataTest = tasks.register('studioDataTest', Test) {
+    group = 'verification'
+    description = 'Builds the Studio data archive in memory and checks its contents.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath + configurations.studioProbeApi
+    jvmArgs('--add-modules', 'jdk.incubator.vector', '-Djava.awt.headless=true')
+    // Studio starts the engine with the installed libraries alone, which leave the Bukkit API out.
+    FileCollection engine = sourceSets.main.runtimeClasspath
+    jvmArgumentProviders.add({ ["-Diris.studio.engineClasspath=${engine.asPath}".toString()] } as CommandLineArgumentProvider)
+    filter {
+        includeTestsMatching('art.arcane.iris.probe.studio.*')
+    }
+}
+
 tasks.named('test').configure {
     dependsOn(':core:compileJava')
+    // These need the Bukkit API, which the other probe tests must not see.
+    exclude('art/arcane/iris/probe/studio/**')
+}
+
+tasks.named('check').configure {
+    dependsOn(studioDataTest)
 }
 
 Provider<String> probePack = providers.gradleProperty('probePack')
@@ -84,6 +106,24 @@ Provider<String> probeJfr = providers.gradleProperty('probeJfr')
 Provider<String> probeOutput = providers.gradleProperty('probeOutput')
 Provider<String> probeStrictGeometry = providers.gradleProperty('probeStrictGeometry').orElse('false')
 Provider<String> probeWindows = providers.gradleProperty('probeWindows')
+
+Provider<RegularFile> studioDataArchive = layout.buildDirectory.file('studio-data/iris.zip')
+
+tasks.register('studioData', JavaExec) {
+    group = 'build'
+    description = 'Writes iris.zip, the schemas, options, defaults, limits, registries and samples Iris Studio is built from.'
+    FileCollection registries = files(project(':adapters:bukkit:nms:v26_4_R1').tasks.named('studioRegistries'))
+    mainClass = 'art.arcane.iris.probe.studio.StudioDataExport'
+    classpath = sourceSets.main.runtimeClasspath + configurations.studioProbeApi
+    jvmArgs('--add-modules', 'jdk.incubator.vector', '--enable-native-access=ALL-UNNAMED', '-Djava.awt.headless=true')
+    workingDir = temporaryDir
+    inputs.files(registries)
+    inputs.property('irisVersion', rootProject.version.toString())
+    outputs.file(studioDataArchive)
+    argumentProviders.add({
+        [studioDataArchive.get().asFile.absolutePath, registries.singleFile.absolutePath, rootProject.version.toString()]
+    } as CommandLineArgumentProvider)
+}
 
 tasks.register('hydrologyProbe', JavaExec) {
     group = 'verification'

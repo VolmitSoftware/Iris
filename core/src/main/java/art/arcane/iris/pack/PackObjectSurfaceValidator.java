@@ -200,7 +200,7 @@ final class PackObjectSurfaceValidator {
                 selections.inspect(folderName, key, resource, blockingErrors);
                 if ("dimensions".equals(folderName)) {
                     PackJsonFieldChecks.validateOptionalIntegerRange(
-                            path, resource, "objectSurfaceSupportBuffer", 0, 16, blockingErrors);
+                            path, resource, "objectSurfaceSupportBuffer", 0, PackLimits.MAX_SURFACE_SUPPORT_BUFFER, blockingErrors);
                     PackJsonFieldChecks.validateOptionalBoolean(
                             path, resource, "requireObjectSurfaceSupport", blockingErrors);
                 }
@@ -229,9 +229,10 @@ final class PackObjectSurfaceValidator {
                         + "Use surfaceSupportBuffer instead.");
             }
             PackJsonFieldChecks.validateOptionalIntegerRange(
-                    placementPath, placement, "surfaceSupportBuffer", 0, 16, blockingErrors);
+                    placementPath, placement, "surfaceSupportBuffer", 0, PackLimits.MAX_SURFACE_SUPPORT_BUFFER, blockingErrors);
             PackJsonFieldChecks.validateOptionalIntegerRange(
-                    placementPath, placement, "surfaceSupportDepth", 1, 16, blockingErrors);
+                    placementPath, placement, "surfaceSupportDepth",
+                    PackLimits.MIN_SURFACE_SUPPORT_DEPTH, PackLimits.MAX_SURFACE_SUPPORT_DEPTH, blockingErrors);
             PackJsonFieldChecks.validateOptionalBoolean(
                     placementPath, placement, "requireSurfaceSupport", blockingErrors);
         }

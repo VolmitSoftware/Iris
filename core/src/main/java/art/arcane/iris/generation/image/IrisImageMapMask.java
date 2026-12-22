@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.image;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import lombok.Data;
@@ -12,6 +13,7 @@ import lombok.experimental.Accessors;
 @Description("A composable reference to a named MASK image map")
 @Data
 public class IrisImageMapMask {
+    @LocalReference("imageMaps[].key")
     @Description("The key of a named imageMaps entry whose application is MASK")
     private String map = "";
 

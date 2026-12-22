@@ -1,6 +1,7 @@
 package art.arcane.iris.structure.jigsaw;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import lombok.AllArgsConstructor;
@@ -14,6 +15,7 @@ import lombok.experimental.Accessors;
 @Data
 @Description("Persistent authoring bounds and runtime availability for one planar jigsaw workcell.")
 public class IrisJigsawWorkcell {
+    @FreeText
     @Description("Optional author-facing name shown by Jigsaw Studio. The canonical archetype name is shown when this is blank.")
     private String displayName = "";
 

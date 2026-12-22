@@ -26,9 +26,11 @@ import art.arcane.iris.pack.schema.annotation.DependsOn;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListPotionEffect;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.generation.runtime.PackRuntime;
@@ -71,6 +73,7 @@ public class IrisEffect {
     @RegistryListPotionEffect
     @Description("The potion effect to apply in this area")
     private String potionEffect = "";
+    @RegistryKey("particle_type")
     @Description("The particle effect to apply in the area")
     private String particleEffect = null;
     @DependsOn({"particleEffect"})
@@ -102,6 +105,7 @@ public class IrisEffect {
     @DependsOn({"particleEffect"})
     @Description("Randomize the altZ by -altZ to altZ")
     private boolean randomAltZ = true;
+    @RegistryKey("sound_event")
     @Description("The sound to play")
     private String sound = null;
     @DependsOn({"sound"})
@@ -125,6 +129,7 @@ public class IrisEffect {
     @Description("The sound volume.")
     private double volume = 1.5D;
     @DependsOn({"sound"})
+    @StringOptions({"master", "music", "record", "weather", "block", "hostile", "neutral", "player", "ambient", "voice", "ui"})
     @Description("The sound category the sound plays in, which picks the client volume slider that controls it: master, music, record, weather, block, hostile, neutral, player, ambient, voice or ui.")
     private String soundCategory = MASTER_SOUND_CATEGORY;
     @DependsOn({"particleEffect"})

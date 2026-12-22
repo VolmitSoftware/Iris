@@ -202,7 +202,7 @@ final class PackDimensionValidator {
             blockingErrors.add(context + ".dimensions must be an array.");
         } else {
             int hostOccurrences = 0;
-            if (dimensions.length() < 2) {
+            if (dimensions.length() < PackLimits.MIN_STACK_DIMENSIONS) {
                 blockingErrors.add(context + ".dimensions must contain at least two dimension keys.");
             }
             for (int index = 0; index < dimensions.length(); index++) {
@@ -232,7 +232,7 @@ final class PackDimensionValidator {
             }
         }
 
-        validateInteger(stack, "spacer", 0, 256, context, blockingErrors);
+        validateInteger(stack, "spacer", 0, PackLimits.MAX_STACK_SPACER, context, blockingErrors);
         validateDimensionStackBlend(packFolder, context, stack, blockingErrors);
     }
 
@@ -247,7 +247,7 @@ final class PackDimensionValidator {
             return;
         }
         if (blend.has("amplitude")) {
-            validateInteger(blend, "amplitude", 0, 256, context + ".blend", blockingErrors);
+            validateInteger(blend, "amplitude", 0, PackLimits.MAX_STACK_BLEND_AMPLITUDE, context + ".blend", blockingErrors);
         }
         if (blend.has("style")) {
             Object rawStyle = blend.opt("style");
@@ -300,8 +300,8 @@ final class PackDimensionValidator {
             return;
         }
         JSONObject height = resolveDimensionHeight(packFolder, dimension);
-        int minY = height == null ? VANILLA_OVERWORLD_MIN_Y : (int) height.optDouble("min", 16D);
-        int maxY = height == null ? VANILLA_OVERWORLD_MAX_Y : (int) height.optDouble("max", 32D);
+        int minY = height == null ? PackLimits.DEFAULT_MIN_Y : (int) height.optDouble("min", PackLimits.DEFAULT_RANGE_MIN);
+        int maxY = height == null ? PackLimits.DEFAULT_MAX_Y : (int) height.optDouble("max", PackLimits.DEFAULT_RANGE_MAX);
         // Vanilla anchors ore bands to the world bottom and top, so any height other than -64..320 moves them.
         if (minY == VANILLA_OVERWORLD_MIN_Y && maxY == VANILLA_OVERWORLD_MAX_Y) {
             return;
@@ -317,8 +317,8 @@ final class PackDimensionValidator {
             return;
         }
         JSONObject height = resolveDimensionHeight(packFolder, dimension);
-        int minY = height == null ? -64 : (int) height.optDouble("min", 16D);
-        int maxY = height == null ? 320 : (int) height.optDouble("max", 32D);
+        int minY = height == null ? PackLimits.DEFAULT_MIN_Y : (int) height.optDouble("min", PackLimits.DEFAULT_RANGE_MIN);
+        int maxY = height == null ? PackLimits.DEFAULT_MAX_Y : (int) height.optDouble("max", PackLimits.DEFAULT_RANGE_MAX);
         PackStaticObjectValidator.validate(packFolder, dimensionKey, dimension, minY, maxY, blockingErrors);
     }
 
@@ -399,7 +399,8 @@ final class PackDimensionValidator {
                 blockingErrors.add(path + ".structureSet must be a namespaced registry key.");
             }
             PackJsonFieldChecks.validateOptionalDoubleRange(
-                    path, override, "multiplier", 0.01D, 16D, blockingErrors);
+                    path, override, "multiplier",
+                    PackLimits.MIN_STRUCTURE_FREQUENCY, PackLimits.MAX_STRUCTURE_FREQUENCY, blockingErrors);
         }
     }
 
@@ -415,8 +416,10 @@ final class PackDimensionValidator {
             blockingErrors.add(path + " must be an object.");
             return;
         }
-        PackJsonFieldChecks.validateOptionalIntegerRange(path, band, "min", -4064, 4064, blockingErrors);
-        PackJsonFieldChecks.validateOptionalIntegerRange(path, band, "max", -4064, 4064, blockingErrors);
+        PackJsonFieldChecks.validateOptionalIntegerRange(path, band, "min",
+                -PackLimits.MAX_STRUCTURE_Y_BAND, PackLimits.MAX_STRUCTURE_Y_BAND, blockingErrors);
+        PackJsonFieldChecks.validateOptionalIntegerRange(path, band, "max",
+                -PackLimits.MAX_STRUCTURE_Y_BAND, PackLimits.MAX_STRUCTURE_Y_BAND, blockingErrors);
     }
 
     private static void validateStructureKeyList(String dimensionKey, JSONObject owner, String field,
@@ -495,14 +498,14 @@ final class PackDimensionValidator {
         int minY;
         int maxY;
         if (range == null) {
-            minY = -64;
-            maxY = 320;
+            minY = PackLimits.DEFAULT_MIN_Y;
+            maxY = PackLimits.DEFAULT_MAX_Y;
         } else {
-            minY = (int) range.optDouble("min", 16D);
-            maxY = (int) range.optDouble("max", 32D);
+            minY = (int) numberOr(range, "min", PackLimits.DEFAULT_RANGE_MIN);
+            maxY = (int) numberOr(range, "max", PackLimits.DEFAULT_RANGE_MAX);
         }
         int height = maxY - minY;
-        int logicalHeight = (int) dimJson.optDouble("logicalHeight", 256D);
+        int logicalHeight = (int) numberOr(dimJson, "logicalHeight", PackLimits.DEFAULT_LOGICAL_HEIGHT);
 
         if (height < IrisDimensionType.MIN_HEIGHT || height > IrisDimensionType.MAX_HEIGHT) {
             blockingErrors.add("Dimension '" + dimensionKey + "' dimensionHeight span (max - min) is " + height
@@ -526,6 +529,11 @@ final class PackDimensionValidator {
         }
     }
 
+    // JSONObject.optDouble prints a stack trace for a key that is left out.
+    private static double numberOr(JSONObject object, String key, double fallback) {
+        return object.isNull(key) ? fallback : object.optDouble(key, fallback);
+    }
+
     static void validateWorldBoundary(String dimensionKey, JSONObject dimension, List<String> blockingErrors) {
         if (!dimension.has("worldBoundary")) {
             return;
@@ -541,7 +549,7 @@ final class PackDimensionValidator {
         }
 
         String context = "Dimension '" + dimensionKey + "' worldBoundary";
-        validateFiniteNumber(boundary, "size", 1D, IrisWorldBoundary.MAXIMUM_SIZE, context, blockingErrors);
+        validateFiniteNumber(boundary, "size", PackLimits.MIN_WORLD_BOUNDARY_SIZE, IrisWorldBoundary.MAXIMUM_SIZE, context, blockingErrors);
         validateInteger(boundary, "warningDistance", 0, Integer.MAX_VALUE, context, blockingErrors);
         validateFiniteNumber(boundary, "damageBuffer", 0D, Double.MAX_VALUE, context, blockingErrors);
         validateFiniteNumber(boundary, "damageAmount", 0D, Double.MAX_VALUE, context, blockingErrors);

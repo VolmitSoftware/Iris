@@ -30,6 +30,8 @@ import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
+import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -128,17 +130,23 @@ public class IrisDepositGenerator {
     @Description("Ore varience is how many different objects clumps iris will create")
     private int varience = 3;
     @ArrayType(min = 1, type = String.class)
+    @RegistryKey("block")
     @Description("Optional block ids this deposit may replace. An empty list retains Iris's any-solid behavior.")
     private KList<String> replaceableBlocks = new KList<>();
     @ArrayType(min = 1, type = String.class)
+    @RegistryKey("block")
     @Description("Optional exact host block ids required when an ore candidate occupies an exterior terrain surface. Cave-air walls are unaffected. An empty list retains the normal replaceableBlocks behavior.")
     private KList<String> surfaceReplaceableBlocks = new KList<>();
     @Description("Chooses whether includedBiomes and excludedBiomes inspect the surface biome or the cave biome at the deposit origin.")
     private IrisDepositBiomeScope biomeScope = IrisDepositBiomeScope.CAVE;
     @ArrayType(min = 1, type = String.class)
+    @RegistryListResource(IrisBiome.class)
+    @RegistryKey("worldgen/biome")
     @Description("Optional Iris biome keys or vanilla derivative ids allowed for this deposit.")
     private KList<String> includedBiomes = new KList<>();
     @ArrayType(min = 1, type = String.class)
+    @RegistryListResource(IrisBiome.class)
+    @RegistryKey("worldgen/biome")
     @Description("Optional Iris biome keys or vanilla derivative ids denied for this deposit.")
     private KList<String> excludedBiomes = new KList<>();
     @Description("If set to true, this deposit will replace bedrock")

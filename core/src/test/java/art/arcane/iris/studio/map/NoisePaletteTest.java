@@ -20,6 +20,17 @@ public final class NoisePaletteTest {
     }
 
     @Test
+    public void stopsMatchTheEndsOfThePalette() {
+        for (NoisePalette palette : NoisePalette.values()) {
+            int[] stops = palette.stops();
+            assertEquals(palette.color(palette.minimum()), stops[0]);
+            assertEquals(palette.color(palette.maximum()), stops[stops.length - 1]);
+            stops[0] = NoisePalette.INVALID_COLOR;
+            assertNotEquals(NoisePalette.INVALID_COLOR, palette.stops()[0]);
+        }
+    }
+
+    @Test
     public void finiteHotPathAndCachedDisplayColorsMatchCanonicalLookup() {
         for (NoisePalette palette : NoisePalette.values()) {
             for (int index = -200; index <= 200; index++) {

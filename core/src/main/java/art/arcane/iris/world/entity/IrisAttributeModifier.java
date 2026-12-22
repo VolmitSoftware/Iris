@@ -19,10 +19,13 @@
 package art.arcane.iris.world.entity;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.math.RNG;
 import lombok.AllArgsConstructor;
@@ -52,14 +55,17 @@ public class IrisAttributeModifier {
     private static final Set<String> WARNED_ATTRIBUTES = ConcurrentHashMap.newKeySet();
 
     @Required
+    @RegistryKey("attribute")
     @Description("The Attribute type key such as max_health or minecraft:armor. This type is pulled from the game attributes. Zombie & Horse attributes will not work on non-zombie/horse entities.\nUsing an attribute on an item will have affects when held, or worn. There is no way to specify further granularity as the game picks this depending on the item type.")
     private String attribute = null;
 
     @MinNumber(2)
     @Required
+    @FreeText
     @Description("The Attribute Name is used internally only for the game. This value should be unique to all other attributes applied to this item/entity. It is not shown in game.")
     private String name = "";
 
+    @StringOptions({"ADD_NUMBER", "ADD_SCALAR", "MULTIPLY_SCALAR_1"})
     @Description("The application operation: ADD_NUMBER (default), ADD_SCALAR or MULTIPLY_SCALAR_1. Add Number adds to the default value. \nAdd scalar_1 will multiply by 1 for example if the health is 20 and you multiply_scalar_1 by 0.5, the health will result in 30, not 10. Use negative values to achieve that.")
     private String operation = "ADD_NUMBER";
 

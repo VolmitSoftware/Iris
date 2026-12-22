@@ -1,0 +1,224 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.probe.studio;
+
+import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.pack.PackExportClosure;
+import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.pack.PackValidator;
+import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
+import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
+import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
+import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
+import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.volmlib.util.io.IO;
+import com.google.gson.Gson;
+import com.google.gson.JsonParser;
+import org.zeroturnaround.zip.ZipUtil;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * Validates, packages or converts the pack in {@code input} for Iris Studio. One process per export.
+ */
+public final class StudioExport {
+    private static final int COMPRESSION_LEVEL = 9;
+
+    private final Path root = Path.of(".").toAbsolutePath().normalize();
+    private final Path output = root.resolve("product");
+    private final List<String> errors = new ArrayList<>();
+    private final List<String> warnings = new ArrayList<>();
+    private final Map<String, Object> report = new LinkedHashMap<>();
+
+    private StudioExport() {
+    }
+
+    public static void main(String[] args) {
+        StudioExport job = new StudioExport();
+        try {
+            StudioPlatform.bind(job.root);
+            job.run(args);
+        } catch (Throwable error) {
+            error.printStackTrace();
+            job.errors.add(error.toString());
+        }
+        try {
+            job.report.put("errors", job.errors);
+            job.report.put("warnings", job.warnings);
+            Files.writeString(job.root.resolve("preview.bin"), new Gson().toJson(job.report));
+        } catch (IOException error) {
+            error.printStackTrace();
+            System.exit(1);
+        }
+        System.exit(0);
+    }
+
+    private static void progress(String text) {
+        System.out.println("STUDIO_PROGRESS " + text);
+    }
+
+    private void run(String[] args) throws IOException {
+        String key = args[0];
+        if (!key.matches("[a-z0-9_-]{1,64}")) {
+            throw new IllegalArgumentException("Invalid dimension key");
+        }
+        Path source = root.resolve("input");
+        progress("Checking files and references with Iris");
+        PackValidationResult validation = PackValidator.validateForPackaging(source.toFile());
+        warnings.addAll(validation.getWarnings());
+        errors.addAll(validation.getBlockingErrors());
+        report.put("version", validation.getMinecraftVersion());
+        if (!validation.isLoadable()) {
+            return;
+        }
+        switch (args[1]) {
+            case "validate" -> {
+            }
+            case "package" -> {
+                progress("Compiling " + key + ".iris");
+                compile(source, key, Boolean.parseBoolean(args[2]));
+                verifyPackage(key);
+            }
+            case "datapack" -> exportDatapack(source, key, args);
+            default -> throw new IllegalArgumentException("Unknown export operation");
+        }
+    }
+
+    private void exportDatapack(Path source, String key, String[] args) throws IOException {
+        WorldgenExportRequest request = WorldgenExportRequest.builder()
+                .pack(source).dimension(key).version(args[2]).mode(args[3])
+                .namespace(args[4]).objects(Boolean.parseBoolean(args[5]))
+                .exportRoot(root.resolve("datapacks")).build();
+        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, new WorldgenExportProgress() {
+            @Override
+            public void stage(String stage) {
+                progress("Datapack   •   " + stage);
+            }
+
+            @Override
+            public void resources(int done, int total) {
+                if (done == total || done % 100 == 0) {
+                    progress("Writing " + done + " of " + total);
+                }
+            }
+        });
+        report.put("diagnostics", result.diagnostics());
+        if (!result.isSuccess()) {
+            errors.add(result.message());
+            return;
+        }
+        Files.move(result.output(), output);
+        try (ZipFile zip = new ZipFile(output.toFile())) {
+            if (zip.getEntry("pack.mcmeta") == null) {
+                throw new IOException("Missing pack.mcmeta");
+            }
+            report.put("entries", zip.size());
+        }
+    }
+
+    // The root layout and snippet references must match the modded packager.
+    private void compile(Path source, String key, boolean minify) throws IOException {
+        Path stage = Files.createDirectory(root.resolve("stage"));
+        StringBuilder hashes = new StringBuilder();
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("version", checkedDimensionVersion(source, key));
+        try (Stream<Path> files = Files.walk(source)) {
+            for (Path input : files.filter(Files::isRegularFile).sorted().toList()) {
+                Path relative = source.relativize(input);
+                if (relative.getNameCount() < 2 || relative.startsWith("snippet") || relative.toString().startsWith(".")) {
+                    continue;
+                }
+                Path target = stage.resolve(relative);
+                Files.createDirectories(target.getParent());
+                if (minify && input.toString().endsWith(".json")) {
+                    String json = JsonParser.parseString(Files.readString(input)).toString();
+                    Files.writeString(target, json);
+                    hashes.append(IO.hash(json));
+                } else {
+                    Files.copy(input, target);
+                    hashes.append(IO.hash(target.toFile()));
+                }
+            }
+        }
+        hashes.append(PackExportClosure.copySnippets(source.toFile(), stage.toFile()));
+        metadata.put("hash", IO.hash(hashes.toString()));
+        metadata.put("time", System.currentTimeMillis());
+        Files.writeString(stage.resolve("package.json"), new Gson().toJson(metadata));
+        ZipUtil.pack(stage.toFile(), output.toFile(), COMPRESSION_LEVEL);
+    }
+
+    private static int checkedDimensionVersion(Path source, String key) throws IOException {
+        IrisData data = IrisData.openRuntime(source.toFile());
+        try {
+            IrisDimension dimension = data.getDimensionLoader().load(key, false);
+            if (dimension == null) {
+                throw new IOException("Could not load " + key);
+            }
+            for (String id : PackExportClosure.collectDimensionKeys(dimension)) {
+                if (data.getDimensionLoader().load(id, false) == null) {
+                    throw new IOException("Missing dimension " + id);
+                }
+            }
+            return dimension.getVersion();
+        } finally {
+            data.close();
+        }
+    }
+
+    private void verifyPackage(String key) throws IOException {
+        progress("Validating the compiled archive");
+        Path folder = Files.createDirectories(root.resolve("verify").resolve(key));
+        try (ZipFile zip = new ZipFile(output.toFile())) {
+            for (ZipEntry member : zip.stream().toList()) {
+                if (member.isDirectory()) {
+                    continue;
+                }
+                Path file = folder.resolve(member.getName()).normalize();
+                if (!file.startsWith(folder)) {
+                    throw new IOException("Unexpected path in package");
+                }
+                Files.createDirectories(file.getParent());
+                try (InputStream input = zip.getInputStream(member)) {
+                    Files.copy(input, file);
+                }
+            }
+            report.put("entries", zip.size());
+        }
+        if (!Files.exists(folder.resolve("dimensions/" + key + ".json")) || !Files.exists(folder.resolve("package.json"))) {
+            throw new IOException("Incomplete Iris package");
+        }
+        PackValidationResult validation = PackValidator.validateForPackaging(folder.toFile());
+        for (String message : validation.getBlockingErrors()) {
+            errors.add("Compiled pack   •   " + message);
+        }
+        for (String message : validation.getWarnings()) {
+            warnings.add("Compiled pack   •   " + message);
+        }
+    }
+}

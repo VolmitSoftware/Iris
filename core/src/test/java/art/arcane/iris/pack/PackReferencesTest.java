@@ -1,6 +1,7 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -46,6 +47,19 @@ public class PackReferencesTest {
         assertEquals("objects[0].place[1]", index.users("procedural/tree").getFirst().field());
         assertEquals("Missing biomes/missing", index.problem("regions/wet"));
         assertEquals(List.of("caves/room","biomes/moss","caves/room"), index.cycle("caves/room"));
+        assertNull(index.problem("biomes/moss"));
+    }
+
+    @Test public void settingsThatAlsoTakeOtherValuesOnlyLinkFilesThatExist() throws Exception {
+        file("biomes/moss.json", """
+                {"deposits":[{"includedBiomes":["moss","minecraft:plains"],"palette":[{"block":"stone"},{"block":"ore"}]}]}
+                """);
+        file("biomes/ridge.json", "{\"deposits\":[{\"includedBiomes\":[\"moss\"]}]}");
+        file("blocks/ore.json", "{}");
+        var index = new PackReferences(root.getRoot().toPath(), Map.of(IrisBiome.class, "biomes", IrisBlockData.class, "blocks"));
+        assertEquals(List.of("deposits[0].includedBiomes[0]", "deposits[0].palette[1].block"),
+                index.uses("biomes/moss").stream().map(PackReferences.Link::field).toList());
+        assertEquals(2, index.users("biomes/moss").size());
         assertNull(index.problem("biomes/moss"));
     }
 }

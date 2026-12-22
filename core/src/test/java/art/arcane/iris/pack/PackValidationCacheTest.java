@@ -19,8 +19,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -270,6 +272,19 @@ public class PackValidationCacheTest {
     }
 
     @Test
+    public void everyIrisVersionHasItsOwnContext() {
+        Set<String> contexts = new HashSet<>();
+        for (String version : List.of("4.1.10", "4.11.0", "4.11.0-SNAPSHOT", "41.10")) {
+            bindValidationPlatform(version);
+            try {
+                assertTrue(version, contexts.add(PackValidationCache.contextFingerprint("a".repeat(64))));
+            } finally {
+                IrisPlatforms.unbind();
+            }
+        }
+    }
+
+    @Test
     public void currentBuildIdentityPreservesCacheHits() throws Exception {
         bindValidationPlatform();
         try {
@@ -308,10 +323,14 @@ public class PackValidationCacheTest {
     }
 
     private static void bindValidationPlatform() {
+        bindValidationPlatform("4.1.0");
+    }
+
+    private static void bindValidationPlatform(String irisVersion) {
         IrisPlatform platform = mock(IrisPlatform.class);
         when(platform.platformName()).thenReturn("Paper");
         when(platform.minecraftVersion()).thenReturn("26.2");
-        when(platform.irisVersionNumber()).thenReturn(40100);
+        when(platform.irisVersion()).thenReturn(irisVersion);
         when(platform.registries()).thenReturn(mock(PlatformRegistries.class));
         when(platform.structureHooks()).thenReturn(mock(PlatformStructureHooks.class));
         IrisPlatforms.bind(platform);

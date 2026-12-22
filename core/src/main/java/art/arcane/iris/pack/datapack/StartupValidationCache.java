@@ -23,7 +23,7 @@ import java.util.List;
 final class StartupValidationCache {
     int schemaVersion;
     String minecraftVersion;
-    int irisVersion;
+    String irisVersion;
     boolean autoIngest;
     boolean stripOverrides;
     List<String> urls;

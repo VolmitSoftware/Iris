@@ -37,6 +37,8 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.ColorValue;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
@@ -265,6 +267,8 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("Optional 3D noise that swiss-cheeses the island interior by marking individual blocks as air when the noise exceeds carveThreshold. Leave null to keep the island solid. Good defaults: {\"style\":\"CELLULAR\",\"zoom\":0.3} for bubble pockets, {\"style\":\"VASCULAR\",\"zoom\":0.25} for wormy tunnels.")
     private IrisGeneratorStyle carveStyle = null;
 
+    @RegistryListResource(IrisBiome.class)
+    @LocalReference("dimensions/carving[].id")
     @Description("Optional carving biome key or dimension carving entry id whose caveProfile drives floating-island internal air pockets. Dimension carving ids resolve first; biome keys such as carving/mushroom resolve second. When set, this overrides carveStyle while carveThreshold remains a final tuning bias.")
     private String carving = "";
 
@@ -299,6 +303,7 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("Additional object placements that float freely in air, independent of the island. Forced to ObjectPlaceMode.FLOATING.")
     private KList<IrisObjectPlacement> floatingObjects = new KList<>();
 
+    @ColorValue
     @Description("Visualization color for this floating child in Iris Studio.")
     private String color = null;
 

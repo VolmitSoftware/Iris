@@ -1,9 +1,12 @@
 package art.arcane.iris.studio.editor;
 
+import art.arcane.iris.BuildConstants;
 import art.arcane.iris.Iris;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
@@ -28,6 +31,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -65,6 +69,7 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private final EditorSnapshot snapshot;
     private final Access access;
     private final StudioAddress address;
+    private final StudioCatalog catalog;
     private final EditorIdentity identity = EditorIdentity.generate();
     private final Clock clock;
     private final PairingRate attempts;
@@ -78,9 +83,10 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private Path codeFile;
     private Thread timer;
 
-    StudioLink(EditorSnapshot snapshot, Clock clock, Access access, StudioAddress address) {
+    StudioLink(EditorSnapshot snapshot, Clock clock, Access access, StudioAddress address, StudioCatalog catalog) {
         this.access = access;
         this.address = address;
+        this.catalog = catalog;
         this.snapshot = snapshot;
         this.clock = clock;
         this.attempts = new PairingRate(clock, () -> 12);
@@ -97,7 +103,8 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     public static StudioLink start(Path data, String pack, Access access, IrisSettings.IrisSettingsStudioEditor settings,
                                    Consumer<String> log) throws IOException {
         var address = StudioAddress.from(settings);
-        var link = new StudioLink(EditorSnapshot.select(data.resolve("packs"), pack), Clock.systemUTC(), access, address);
+        StudioLink link = new StudioLink(EditorSnapshot.select(data.resolve("packs"), pack), Clock.systemUTC(), access, address,
+                new StudioCatalog(IrisPlatforms::get, Clock.systemUTC()));
         link.listener = new EditorListener(PRODUCT, address.listener(), data, link, log);
         try {
             link.listener.start();
@@ -176,11 +183,29 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private static EditorResponse cors(EditorRequest request, EditorResponse response) {
         String origin = request.header("Origin").orElse("");
         if (!ORIGINS.contains(origin)) return response;
-        return new EditorResponse(response.status(), Map.of(
+        Map<String, String> headers = new HashMap<>(response.headers());
+        headers.putAll(Map.of(
                 "Access-Control-Allow-Origin", origin, "Vary", "Origin",
                 "Access-Control-Allow-Methods", "GET, POST, OPTIONS",
                 "Access-Control-Allow-Headers", "Authorization, Content-Type",
-                "Access-Control-Allow-Private-Network", "true"), response.body());
+                "Access-Control-Allow-Private-Network", "true"));
+        return new EditorResponse(response.status(), headers, response.body());
+    }
+
+    private static boolean acceptsGzip(EditorRequest request) {
+        for (String coding : request.header("Accept-Encoding").orElse("").toLowerCase(Locale.ROOT).split(",")) {
+            if (coding.strip().matches("gzip(\\s*;\\s*q=(1(\\.0*)?|0\\.0*[1-9]\\d*))?")) return true;
+        }
+        return false;
+    }
+
+    private EditorResponse catalog(EditorRequest request, JsonObject body, Throwable failure) {
+        if (failure != null) {
+            IrisLogging.reportError("Iris Studio could not read the server registries.", failure);
+            return EditorResponse.error(503, "unavailable", "The server registries cannot be read.");
+        }
+        if (!valid(request)) return EditorResponse.error(401, "expired", "Pair with Iris again.");
+        return new EditorResponse(200, acceptsGzip(request) ? Map.of("Content-Encoding", "gzip") : Map.of(), Optional.of(body));
     }
 
     private synchronized EditorResponse exchange(EditorRequest request) {
@@ -208,6 +233,7 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         response.addProperty("expiresAt", expires.toString());
         response.addProperty("fingerprint", identity.fingerprint());
         response.addProperty("pack", snapshot.key());
+        response.addProperty("version", BuildConstants.VERSION);
         return EditorResponse.json(200, response);
     }
 
@@ -220,7 +246,7 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private JsonObject status() {
         var result = new JsonObject();
         result.addProperty("pack", snapshot.key());
-        result.addProperty("version", Iris.instance.getDescription().getVersion());
+        result.addProperty("version", BuildConstants.VERSION);
         result.addProperty("busy", !LifecycleOperationCoordinator.get().isIdle());
         var studio = Iris.service(StudioSVC.class);
         result.addProperty("studio", studio != null && studio.getActiveProject() != null);
@@ -301,6 +327,11 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         } else if (request.method().equals("GET") && request.path().equals("/v1/status")) {
             response = valid(request) ? EditorResponse.json(200, status())
                     : EditorResponse.error(401, "unauthorized", "Pair with Iris again.");
+        } else if (request.method().equals("GET") && request.path().equals("/v1/catalog")) {
+            if (valid(request)) {
+                return catalog.current().handle((body, failure) -> cors(request, catalog(request, body, failure)));
+            }
+            response = EditorResponse.error(401, "unauthorized", "Pair with Iris again.");
         } else if (request.method().equals("POST") && request.path().equals("/v1/pregen")) {
             response = pregen(request);
         } else if (request.method().equals("POST") && request.path().equals("/v1/apply")) {

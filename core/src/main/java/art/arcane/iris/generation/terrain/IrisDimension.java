@@ -79,13 +79,15 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
+import art.arcane.iris.pack.schema.annotation.MapKeys;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.IntegerOptions;
-import art.arcane.iris.pack.schema.annotation.RegistryListFunction;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
-import art.arcane.iris.pack.schema.annotation.functions.ComponentFlagFunction;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
@@ -151,6 +153,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private final transient AtomicCache<IrisOreBands> undergroundOreBandsCache = new AtomicCache<>();
     @MinNumber(2)
     @Required
+    @FreeText
     @Description("The human readable name of this dimension")
     private String name = "A Dimension";
     @MinNumber(1)
@@ -182,6 +185,8 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @MinNumber(0)
     @Description("The version of this dimension. Changing this will stop users from accidentally upgrading (and breaking their worlds).")
     private int version = 1;
+    @MapKeys(MapKeys.Kind.BLOCK)
+    @RegistryKey("block")
     @Description("When a block key does not exist on the running Minecraft version, generate this block state instead. Keys are base block keys such as minecraft:sulfur; values are full block states. Applies to every palette, decorator, deposit, replace rule and object in this pack. Content that uses a missing block with no fallback here (and no per-entry backup) is excluded from generation on that version and listed at startup.")
     private KMap<String, String> blockFallbacks = new KMap<>();
     @Description("When true, the pack refuses to load if this Minecraft version lacks content it uses and no fallback covers it, instead of generating without that content. Declared fallbacks (blockFallbacks, block backup) still apply.")
@@ -289,6 +294,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private IrisRange dimensionHeight = new IrisRange(-64, 320);
     @Description("Define options for this dimension")
     private IrisDimensionTypeOptions dimensionOptions = new IrisDimensionTypeOptions();
+    @RegistryKey("dimension_type")
     @Description("Borrow an existing registered dimension type, such as minecraft:the_end or a mod's aether:the_aether, instead of generating one from dimensionOptions. Sky, fog, lighting, and client effects then come from that type, and dimensionOptions and fullbright are ignored. dimensionHeight.min must equal the type's min_y and dimensionHeight.max must not exceed its top; a mismatch is refused when the world loads. Leave empty to generate a dimension type. Modded servers only.")
     private String borrowedDimensionType = "";
     @Description("Configure and enforce the native Minecraft world border. When omitted, Iris leaves the native border unchanged.")
@@ -405,14 +411,15 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @Description("Controls native vanilla, mod, and ingested datapack PLACED FEATURE generation (ores, trees, plants, springs, geodes) for this dimension. Disabled by default: leaving this out generates exactly the terrain Iris always has. Set 'enabled' true to run the vanilla decoration feature pass over Iris terrain. Carvers are never imported.")
     private IrisImportedFeatureControl importedFeatures = new IrisImportedFeatureControl();
     @ArrayType(type = String.class, min = 1)
+    @FreeText
     @Description("External HTTP(S) or file URL datapack sources owned by this dimension. Bukkit registers their resources server-wide, but Iris excludes their structure sets and definitions from generation and locate state in vanilla worlds and Iris dimensions that do not declare the same source. Local ZIPs under Iris/datapacks/imports are discovered automatically and enabled for every Iris dimension. Editable auto-import is limited to resources supplied by configured or discovered sources. Any registered datapack structure can be placed directly through nativeStructures without conversion. Replacing native generation requires a dimension-level structure placement with nativeSuppression set to REPLACE_SOURCE; provenance alone never disables native structures.")
     private KList<String> datapackImports = new KList<>();
     @MinNumber(0)
     @MaxNumber(318)
     @Description("The subterranean fluid (cave lava) layer height, in engine-local Y where 0 is the bottom of the dimension, not world Y. With the default -64..320 height, 8 means world Y -56.")
     private int caveLavaHeight = 8;
-    @RegistryListFunction(ComponentFlagFunction.class)
     @ArrayType(type = String.class)
+    @StringOptions({"CARVED", "FLOATING_OBJECT", "JIGSAW", "OBJECT", "RIVER_HYDROLOGY"})
     @Description("Collection of disabled components")
     private KList<MantleFlag> disabledComponents = new KList<>();
 

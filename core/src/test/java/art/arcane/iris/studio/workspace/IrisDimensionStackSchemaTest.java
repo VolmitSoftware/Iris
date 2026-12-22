@@ -19,6 +19,7 @@ import org.junit.Test;
 
 import java.lang.reflect.Field;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -40,7 +41,7 @@ public class IrisDimensionStackSchemaTest {
         assertTrue(dimension.hasDimensionStack());
         assertEquals(IrisDimensionStack.class, stackField.getType());
         assertEquals(2, dimensionsField.getAnnotation(ArrayType.class).min());
-        assertEquals(IrisDimension.class,
+        assertArrayEquals(new Class<?>[]{IrisDimension.class},
                 dimensionsField.getAnnotation(RegistryListResource.class).value());
     }
 

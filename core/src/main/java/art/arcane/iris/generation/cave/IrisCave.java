@@ -108,7 +108,14 @@ public final class IrisCave extends IrisRegistrant {
     private CaveFluid fluid = CaveFluid.DIMENSION;
 
     @Description("Use the dimension palette or select water or lava for pockets.")
-    public enum CaveFluid { DIMENSION, WATER, LAVA }
+    public enum CaveFluid {
+        @Description("The fluid palette of the dimension.")
+        DIMENSION,
+        @Description("Water, whatever the dimension uses.")
+        WATER,
+        @Description("Lava, whatever the dimension uses.")
+        LAVA
+    }
 
     public IrisCaveProfile noise() { return noise; }
     public boolean shaped() { return tunnel != null || cavern != null; }

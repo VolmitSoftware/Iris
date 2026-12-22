@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack.schema;
 
+import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.ResourceLoader;
@@ -28,7 +29,6 @@ import art.arcane.iris.pack.schema.annotation.RegistryListBlockFilter;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 import art.arcane.iris.pack.schema.annotation.RegistryListEnchantment;
 import art.arcane.iris.pack.schema.annotation.RegistryListEntityType;
-import art.arcane.iris.pack.schema.annotation.RegistryListFont;
 import art.arcane.iris.pack.schema.annotation.RegistryListFunction;
 import art.arcane.iris.pack.schema.annotation.RegistryListItemType;
 import art.arcane.iris.pack.schema.annotation.RegistryListNativeJigsawPool;
@@ -56,7 +56,7 @@ final class SchemaRegistryProperties {
     }
 
     String stringRegistryType(Field k, JSONObject prop, KList<String> description) {
-        if (k.isAnnotationPresent(RegistryListResource.class)) {
+        if (SchemaOptions.namesOneResourceType(k)) {
             return resourceReference(k, prop, description);
         }
         if (k.isAnnotationPresent(RegistryListStructure.class)) {
@@ -111,11 +111,6 @@ final class SchemaRegistryProperties {
             description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid Custom Mob Type (use ctrl+space for auto complete!)");
             return "Custom Mob Type";
         }
-        if (k.isAnnotationPresent(RegistryListFont.class)) {
-            catalog.putRegistryEnumRef(prop, "enum-font", SchemaRegistryCatalog::fontTypes);
-            description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid Font Family (use ctrl+space for auto complete!)");
-            return "Font Family";
-        }
         if (k.isAnnotationPresent(RegistryListEnchantment.class)) {
             catalog.putRegistryEnumRef(prop, "enum-enchantment", catalog::enchantTypes);
             description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid Enchantment Type (use ctrl+space for auto complete!)");
@@ -133,7 +128,7 @@ final class SchemaRegistryProperties {
     }
 
     String stringArrayRegistryType(Field k, JSONObject prop, KList<String> description) {
-        if (k.isAnnotationPresent(RegistryListResource.class)) {
+        if (SchemaOptions.namesOneResourceType(k)) {
             return resourceItems(k, prop, description);
         }
         if (k.isAnnotationPresent(RegistryListStructure.class)) {
@@ -189,11 +184,6 @@ final class SchemaRegistryProperties {
             description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid vanilla, datapack, or mod biome key (use ctrl+space for auto complete!)");
             return "List of Biome Types";
         }
-        if (k.isAnnotationPresent(RegistryListFont.class)) {
-            catalog.putRegistryEnumItems(prop, "enum-font", SchemaRegistryCatalog::fontTypes);
-            description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid Font Family (use ctrl+space for auto complete!)");
-            return "List of Font Families";
-        }
         if (k.isAnnotationPresent(RegistryListEnchantment.class)) {
             catalog.putRegistryEnumItems(prop, "enum-enchantment", catalog::enchantTypes);
             description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid Enchantment Type (use ctrl+space for auto complete!)");
@@ -211,11 +201,11 @@ final class SchemaRegistryProperties {
     }
 
     private String resourceReference(Field k, JSONObject prop, KList<String> description) {
-        RegistryListResource rr = k.getDeclaredAnnotation(RegistryListResource.class);
-        ResourceLoader<?> loader = builder.data.getLoaders().get(rr.value());
+        Class<? extends IrisRegistrant> type = k.getDeclaredAnnotation(RegistryListResource.class).value()[0];
+        ResourceLoader<?> loader = builder.data.getLoaders().get(type);
 
         if (loader == null) {
-            IrisLogging.error("Cannot find Registry Loader for type " + rr.value() + " used in " + k.getDeclaringClass().getCanonicalName() + " in field " + k.getName());
+            IrisLogging.error("Cannot find Registry Loader for type " + type + " used in " + k.getDeclaringClass().getCanonicalName() + " in field " + k.getName());
             return "Text";
         }
 
@@ -227,11 +217,11 @@ final class SchemaRegistryProperties {
     }
 
     private String resourceItems(Field k, JSONObject prop, KList<String> description) {
-        RegistryListResource rr = k.getDeclaredAnnotation(RegistryListResource.class);
-        ResourceLoader<?> loader = builder.data.getLoaders().get(rr.value());
+        Class<? extends IrisRegistrant> type = k.getDeclaredAnnotation(RegistryListResource.class).value()[0];
+        ResourceLoader<?> loader = builder.data.getLoaders().get(type);
 
         if (loader == null) {
-            IrisLogging.error("Cannot find Registry Loader for type (list schema) " + rr.value() + " used in " + k.getDeclaringClass().getCanonicalName() + " in field " + k.getName());
+            IrisLogging.error("Cannot find Registry Loader for type (list schema) " + type + " used in " + k.getDeclaringClass().getCanonicalName() + " in field " + k.getName());
             return "List of Text";
         }
 

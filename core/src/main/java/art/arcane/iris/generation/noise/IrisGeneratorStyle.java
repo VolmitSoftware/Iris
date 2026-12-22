@@ -55,6 +55,11 @@ import java.util.concurrent.ConcurrentHashMap;
 @Description("A gen style")
 @Data
 public class IrisGeneratorStyle {
+    public static final int MAX_FRACTURE_DEPTH = 32;
+    public static final double MIN_SCALE = 0.00001D;
+    public static final double MIN_EXPONENT = 0.01562D;
+    public static final double MAX_EXPONENT = 64D;
+    public static final int MAX_CACHE_SIZE = 8192;
     private static final ConcurrentHashMap<String, String> ACTIVE_CACHE_KEYS = new ConcurrentHashMap<>();
     @Description("The base noise style. Used when neither expression nor imageMap is set; a failed expression also falls back to this style, except one that names an unknown engine stream, which fails the pack load.")
     private NoiseStyle style = NoiseStyle.FLAT;
@@ -64,7 +69,7 @@ public class IrisGeneratorStyle {
 
     @Description("Cell zooms")
     private double cellularZoom = 1;
-    @MinNumber(0.00001)
+    @MinNumber(MIN_SCALE)
     @Description("Feature size multiplier. Built-in coherent noise uses a 64-block base scale; 2 doubles feature size.")
     private double zoom = 1;
     @Description("Instead of using the style property, use a custom expression to represent this style.")
@@ -73,17 +78,17 @@ public class IrisGeneratorStyle {
     @Description("Use an Image map instead of a generated value")
     @RegistryListResource(IrisImageMap.class)
     private String imageMap = null;
-    @MinNumber(0.00001)
+    @MinNumber(MIN_SCALE)
     @Description("The Output multiplier. Only used if parent is fracture.")
     private double multiplier = 1;
     @Description("Apply a generator to the coordinate field fed into this parent generator. I.e. Distort your generator with another generator.")
     private IrisGeneratorStyle fracture = null;
-    @MinNumber(0.01562)
-    @MaxNumber(64)
+    @MinNumber(MIN_EXPONENT)
+    @MaxNumber(MAX_EXPONENT)
     @Description("The exponent")
     private double exponent = 1;
     @MinNumber(0)
-    @MaxNumber(8192)
+    @MaxNumber(MAX_CACHE_SIZE)
     @Description("If the cache size is set above 0, this generator will be cached")
     private int cacheSize = 0;
     @Description("Rolls this noise from the world seed and this number, so every style with the same seed shares one noise. Child biomes, palettes and decorator placement read a seeded style flat in blocks: zoom is its only scale, so a layer's zoom, childShrinkFactor and the decorator's extra zoom don't apply.")

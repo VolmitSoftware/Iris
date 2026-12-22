@@ -4,8 +4,10 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.pack.value.IrisRange;
@@ -20,6 +22,7 @@ import lombok.experimental.Accessors;
 @Snippet("subterrain-feature")
 @Description("Bounded, deterministic underground rooms, passages, retained fluids and formations.")
 public class IrisSubterrainFeature {
+    @FreeText
     @Description("Unique stable feature definition id. Placement is derived from this id and the world seed.")
     private String id = "";
     @Description("Enable this feature definition.")
@@ -31,6 +34,7 @@ public class IrisSubterrainFeature {
     @RegistryListResource(IrisBiome.class)
     @Description("Optional biome for the secondary passages and pockets of a gallery.")
     private String childBiome = "";
+    @RegistryKey("block")
     @Description("Optional dry full block for the gallery's highlights, veins and retained formations.")
     private String accent = "";
     @Description("Grow inward-facing amethyst clusters on GEODE shells.")
@@ -90,6 +94,7 @@ public class IrisSubterrainFeature {
     @MaxNumber(0.4)
     @Description("Fraction of available vault height occupied by each stalactite or stalagmite. Zero disables formations.")
     private double formationFraction = 0.15;
+    @RegistryKey("block")
     @Description("Block state used for seals, pillars, rims, walkways and formations.")
     private String solid = "minecraft:stone";
     @Description("Priority between authored features. Higher values win; stable feature ids break ties.")

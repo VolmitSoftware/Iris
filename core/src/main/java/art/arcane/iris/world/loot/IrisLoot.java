@@ -26,15 +26,18 @@ import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.ExternalDataSVC;
-import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.ColorValue;
+import art.arcane.iris.pack.schema.annotation.FreeText;
+import art.arcane.iris.pack.schema.annotation.MapKeys;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListItemType;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
@@ -43,9 +46,11 @@ import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.localization.C;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.math.RNG;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.Accessors;
@@ -56,11 +61,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.inventory.meta.ShieldMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
-import org.bukkit.material.Colorable;
 
 import java.awt.Color;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Snippet("loot")
@@ -74,8 +80,9 @@ import java.util.Optional;
 public class IrisLoot {
     public static final int MAX_AMOUNT = 64;
     private static final String UNKNOWN_MATERIAL_KEY_KIND = "unknown-loot-material";
+    private static final String UNKNOWN_DYE_COLOR_KEY_KIND = "unknown-loot-dye-color";
+    private static final String UNKNOWN_ITEM_FLAG_KEY_KIND = "unknown-loot-item-flag";
 
-    private final transient AtomicCache<DyeColor> dyeColorResolved = new AtomicCache<>();
     @Description("The target inventory slot types to fill this loot with. World generation only ever fills STORAGE; the other values are inert during worldgen.")
     private InventorySlotType slotTypes = InventorySlotType.STORAGE;
     @MinNumber(1)
@@ -90,6 +97,7 @@ public class IrisLoot {
     @Description("Maximum amount of this loot, from 1 to 64")
     private int maxAmount = 1;
     @MinNumber(1)
+    @FreeText
     @Description("The display name of this item")
     private String displayName = null;
     @MinNumber(0)
@@ -105,6 +113,10 @@ public class IrisLoot {
     @Description("Set this to true to prevent it from being broken")
     private boolean unbreakable = false;
     @ArrayType(min = 1, type = String.class)
+    @StringOptions(value = {
+            "HIDE_ENCHANTS", "HIDE_ATTRIBUTES", "HIDE_UNBREAKABLE", "HIDE_DESTROYS", "HIDE_PLACED_ON", "HIDE_ADDITIONAL_TOOLTIP", "HIDE_DYE",
+            "HIDE_ARMOR_TRIM", "HIDE_STORED_ENCHANTS"
+    }, open = true)
     @Description("The item flags to add")
     private KList<String> itemFlags = new KList<>();
     @Description("Apply enchantments to this item")
@@ -114,16 +126,25 @@ public class IrisLoot {
     @ArrayType(min = 1, type = IrisAttributeModifier.class)
     private KList<IrisAttributeModifier> attributes = new KList<>();
     @ArrayType(min = 1, type = String.class)
+    @FreeText
     @Description("Add lore to this item")
     private KList<String> lore = new KList<>();
     @RegistryListItemType
     @Required
-    @Description("This is the item or block type. Does not accept minecraft:*, only materials such as DIAMOND_SWORD or DIRT. The exception are modded materials, as they require a namespace.")
+    @Description("The item this entry gives, as a key such as minecraft:diamond_sword. DIAMOND_SWORD names the same item. Modded and custom items need their namespace.")
     private String type = "";
-    @Description("The dye color")
+    @StringOptions({
+            "WHITE", "ORANGE", "MAGENTA", "LIGHT_BLUE", "YELLOW", "LIME", "PINK", "GRAY", "LIGHT_GRAY", "CYAN", "PURPLE", "BLUE", "BROWN",
+            "GREEN", "RED", "BLACK"
+    })
+    @Getter(AccessLevel.NONE)
+    @Description("The base color of a shield")
     private String dyeColor = null;
+    @ColorValue
     @Description("The leather armor color")
     private String leatherColor = null;
+    @MapKeys(MapKeys.Kind.FREE_TEXT)
+    @FreeText
     @Description("Defines a custom NBT Tag for the item.")
     private KMap<String, Object> customNbt;
 
@@ -140,37 +161,39 @@ public class IrisLoot {
     }
 
     /**
-     * The authored dye colour name, or null when unset. Platform-neutral counterpart to {@link #getDyeColor()}.
+     * The authored dye colour name, or null when unset. Bukkit loot resolves it through {@link #resolveDyeColor(IrisData)}.
      */
     public String getDyeColorKey() {
         return dyeColor;
     }
 
-    public DyeColor getDyeColor() {
-        if (dyeColor == null) {
-            return null;
-        }
-        return dyeColorResolved.aquire(() -> {
-            try {
-                return DyeColor.valueOf(dyeColor);
-            } catch (IllegalArgumentException e) {
-                return null;
-            }
-        });
+    DyeColor resolveDyeColor(IrisData pack) {
+        return constant(DyeColor.class, dyeColor, pack, UNKNOWN_DYE_COLOR_KEY_KIND, "Unknown dye color");
     }
 
-    private KList<ItemFlag> getResolvedItemFlags() {
+    KList<ItemFlag> resolveItemFlags(IrisData pack) {
         KList<ItemFlag> resolved = new KList<>();
-        for (String flag : itemFlags) {
-            if (flag == null) {
-                continue;
-            }
-            try {
-                resolved.add(ItemFlag.valueOf(flag));
-            } catch (IllegalArgumentException ignored) {
+        for (String name : itemFlags) {
+            ItemFlag flag = constant(ItemFlag.class, name, pack, UNKNOWN_ITEM_FLAG_KEY_KIND, "Unknown item flag");
+            if (flag != null) {
+                resolved.add(flag);
             }
         }
         return resolved;
+    }
+
+    private static <E extends Enum<E>> E constant(Class<E> type, String name, IrisData pack, String keyKind, String unknown) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        String key = name.trim().toUpperCase(Locale.ROOT);
+        for (E constant : type.getEnumConstants()) {
+            if (constant.name().equals(key)) {
+                return constant;
+            }
+        }
+        IrisLogging.warnOnce(IrisData.onceKey(pack, keyKind, key), unknown + ": " + name);
+        return null;
     }
 
     public ItemStack get(boolean debug, RNG rng) {
@@ -210,8 +233,7 @@ public class IrisLoot {
         if (!type.startsWith("minecraft:") && type.contains(":")) {
             Optional<ItemStack> opt = IrisServices.get(ExternalDataSVC.class).getItemStack(Identifier.fromString(type), customNbt);
             if (opt.isEmpty()) {
-                IrisData pack = table == null ? null : table.getLoader();
-                IrisLogging.warnOnce(IrisData.onceKey(pack, UNKNOWN_MATERIAL_KEY_KIND, type), "Unknown Material: " + type);
+                IrisLogging.warnOnce(IrisData.onceKey(packOf(table), UNKNOWN_MATERIAL_KEY_KIND, type), "Unknown Material: " + type);
                 return new ItemStack(Material.AIR);
             }
             ItemStack is = opt.get();
@@ -219,6 +241,10 @@ public class IrisLoot {
             return is;
         }
         return new ItemStack(getType(), Math.max(1, LootResolver.inclusive(rng, getMinAmount(), getMaxAmount())));
+    }
+
+    private static IrisData packOf(IrisLootTable table) {
+        return table == null ? null : table.getLoader();
     }
 
     private ItemMeta applyProperties(ItemStack is, RNG rng, boolean debug, IrisLootTable table) {
@@ -236,7 +262,7 @@ public class IrisLoot {
         }
 
         m.setUnbreakable(isUnbreakable());
-        for (ItemFlag i : getResolvedItemFlags()) {
+        for (ItemFlag i : resolveItemFlags(packOf(table))) {
             m.addItemFlags(i);
         }
 
@@ -256,8 +282,9 @@ public class IrisLoot {
             leather.setColor(org.bukkit.Color.fromRGB(c.getRed(), c.getGreen(), c.getBlue()));
         }
 
-        if (getDyeColor() != null && m instanceof Colorable colorable) {
-            colorable.setColor(getDyeColor());
+        DyeColor dye = resolveDyeColor(packOf(table));
+        if (dye != null && m instanceof ShieldMeta shield) {
+            shield.setBaseColor(dye);
         }
 
         if (displayName != null) {

@@ -60,7 +60,7 @@ final class DatapackStartupValidation {
             KList<File> worldFolders,
             Path cacheFile,
             String mcVersion,
-            int irisVersion,
+            String irisVersion,
             boolean autoIngest,
             boolean stripOverrides,
             List<String> urls
@@ -95,7 +95,7 @@ final class DatapackStartupValidation {
         boolean autoIngest = IrisSettings.get().getGeneral().autoIngestDatapacks;
         boolean stripOverrides = DatapackPackMetadata.resolveStripOverrides();
         String mcVersion = DatapackIngestService.serverMcVersion();
-        int irisVersion = IrisPlatforms.get().irisVersionNumber();
+        String irisVersion = IrisPlatforms.get().irisVersion();
         if (!startupValidationContextMatches(
                 validated, mcVersion, irisVersion, autoIngest, stripOverrides, urls)) {
             return;
@@ -135,7 +135,7 @@ final class DatapackStartupValidation {
 
     static StartupValidationCache createStartupValidationCache(
             String mcVersion,
-            int irisVersion,
+            String irisVersion,
             boolean autoIngest,
             boolean stripOverrides,
             List<String> urls,
@@ -155,7 +155,7 @@ final class DatapackStartupValidation {
     static boolean startupValidationContextMatches(
             StartupValidationCache cache,
             String mcVersion,
-            int irisVersion,
+            String irisVersion,
             boolean autoIngest,
             boolean stripOverrides,
             List<String> urls
@@ -163,7 +163,7 @@ final class DatapackStartupValidation {
         return cache != null
                 && cache.schemaVersion == STARTUP_VALIDATION_SCHEMA
                 && Objects.equals(cache.minecraftVersion, Objects.requireNonNullElse(mcVersion, ""))
-                && cache.irisVersion == irisVersion
+                && Objects.equals(cache.irisVersion, irisVersion)
                 && cache.autoIngest == autoIngest
                 && cache.stripOverrides == stripOverrides
                 && Objects.equals(cache.urls, urls);
@@ -172,7 +172,7 @@ final class DatapackStartupValidation {
     static boolean startupValidationCacheMatches(
             StartupValidationCache cache,
             String mcVersion,
-            int irisVersion,
+            String irisVersion,
             boolean autoIngest,
             boolean stripOverrides,
             List<String> urls,

@@ -11,6 +11,11 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.Predicate;
 
 public final class SubterrainPlanner {
+    public static final int MAX_FEATURES = 64;
+    public static final int MIN_FAULT_LENGTH = 200;
+    public static final int MIN_GALLERY_LENGTH = 48;
+    public static final int MIN_GALLERY_RADIUS = 12;
+    public static final int MIN_GALLERY_HEIGHT = 16;
     private static final int PLAN_CACHE_SLOTS = 4096;
     private static final int TILE_CACHE_SLOTS = 1024;
     private static final Comparator<SubterrainPlan> PLAN_ORDER =
@@ -47,8 +52,8 @@ public final class SubterrainPlanner {
     }
 
     private static List<Definition> compileDefinitions(List<IrisSubterrainFeature> features) {
-        if (features.size() > 64) {
-            throw new IllegalArgumentException("Subterrain supports at most 64 feature definitions");
+        if (features.size() > MAX_FEATURES) {
+            throw new IllegalArgumentException("Subterrain supports at most " + MAX_FEATURES + " feature definitions");
         }
         List<Definition> loaded = new ArrayList<>();
         Set<String> identifiers = new HashSet<>();
@@ -365,9 +370,9 @@ public final class SubterrainPlanner {
             int height = feature.getHeight();
             int chimney = feature.getChimneyHeight();
             int horizontalReach = family == IrisSubterrainFamily.CENOTE ? radius : Math.max(length / 2, radius);
-            if (family == IrisSubterrainFamily.TECTONIC_FAULT && length < 200) {
+            if (family == IrisSubterrainFamily.TECTONIC_FAULT && length < MIN_FAULT_LENGTH) {
                 throw new IllegalArgumentException("Subterrain feature '" + id
-                        + "' has length " + length + ". TECTONIC_FAULT requires at least 200 blocks.");
+                        + "' has length " + length + ". TECTONIC_FAULT requires at least " + MIN_FAULT_LENGTH + " blocks.");
             }
             if (!id.matches("[a-zA-Z0-9_/-]+") || length < 16 || length > 2048 || radius < 6 || radius > 256
                     || height < 8 || height > 192 || chimney < 0 || chimney > 96
@@ -413,9 +418,10 @@ public final class SubterrainPlanner {
                     && (layout != IrisGalleryLayout.OPEN || !child.isEmpty() || !accent.isEmpty())) {
                 throw new IllegalArgumentException("Invalid gallery settings: " + id);
             }
-            if (layout != IrisGalleryLayout.OPEN && (length < 48 || radius < 12 || height < 16
+            if (layout != IrisGalleryLayout.OPEN && (length < MIN_GALLERY_LENGTH || radius < MIN_GALLERY_RADIUS || height < MIN_GALLERY_HEIGHT
                     && layout != IrisGalleryLayout.STILLWATER)) {
-                throw new IllegalArgumentException("Gallery requires length >= 48, radius >= 12 and height >= 16 (8 for STILLWATER): " + id);
+                throw new IllegalArgumentException("Gallery requires length >= " + MIN_GALLERY_LENGTH + ", radius >= " + MIN_GALLERY_RADIUS
+                        + " and height >= " + MIN_GALLERY_HEIGHT + " (8 for STILLWATER): " + id);
             }
             long salt = 0xcbf29ce484222325L;
             for (int i = 0; i < id.length(); i++) {

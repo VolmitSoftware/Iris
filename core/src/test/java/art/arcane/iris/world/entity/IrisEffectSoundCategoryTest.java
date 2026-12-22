@@ -1,9 +1,11 @@
 package art.arcane.iris.world.entity;
 
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import org.bukkit.SoundCategory;
 import org.junit.Test;
 
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -47,6 +49,13 @@ public class IrisEffectSoundCategoryTest {
             assertSame(entry.getKey(), entry.getValue(), IrisEffect.bukkitSoundCategory(entry.getKey()));
         }
         assertEquals(SoundCategory.values().length, VANILLA_CATEGORIES.size());
+    }
+
+    @Test
+    public void settingOffersEveryCategoryName() throws NoSuchFieldException {
+        StringOptions options = IrisEffect.class.getDeclaredField("soundCategory").getAnnotation(StringOptions.class);
+
+        assertEquals(VANILLA_CATEGORIES.keySet(), Set.of(options.value()));
     }
 
     @Test

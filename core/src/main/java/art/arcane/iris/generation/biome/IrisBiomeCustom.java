@@ -22,10 +22,13 @@ import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.validation.KeyStatus;
 import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.ColorValue;
 import art.arcane.iris.pack.schema.annotation.DependsOn;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.spi.IrisLogging;
@@ -49,6 +52,7 @@ import java.util.Locale;
 @Data
 public class IrisBiomeCustom {
     @Required
+    @FreeText
     @Description("The resource key of this biome. Just a simple id such as 'plains' or something.")
     private String id = "";
 
@@ -68,6 +72,7 @@ public class IrisBiomeCustom {
     private KList<IrisBiomeCustomSpawn> spawns = new KList<>();
 
     @ArrayType(min = 1, type = String.class)
+    @RegistryKey("tags/worldgen/biome")
     @Description("Biome tags to opt this custom biome into, such as minecraft:allows_surface_slime_spawns")
     private KList<String> tags = new KList<>();
 
@@ -86,21 +91,27 @@ public class IrisBiomeCustom {
     @Description("The spawn rarity of any defined spawners")
     private int spawnRarity = 0;
 
+    @ColorValue
     @Description("The color of the sky, top half of sky. (hex format)")
     private String skyColor = "#79a8e1";
 
+    @ColorValue
     @Description("The color of the fog, bottom half of sky. (hex format)")
     private String fogColor = "#c0d8e1";
 
+    @ColorValue
     @Description("The color of the water (hex format). Leave blank / don't define to not change")
     private String waterColor = "#3f76e4";
 
+    @ColorValue
     @Description("The color of water fog (hex format). Leave blank / don't define to not change")
     private String waterFogColor = "#050533";
 
+    @ColorValue
     @Description("The color of the grass (hex format). Leave blank / don't define to not change")
     private String grassColor = "";
 
+    @ColorValue
     @Description("The color of foliage (hex format). Leave blank / don't define to not change")
     private String foliageColor = "";
 

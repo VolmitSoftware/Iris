@@ -20,6 +20,7 @@ package art.arcane.iris.generation.procedural.part;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 import art.arcane.iris.pack.schema.annotation.Required;
@@ -30,6 +31,7 @@ import java.util.List;
 @Description("The blocks of one role. Logs are turned along the part they belong to, and leaves get decay distances.")
 public final class ProceduralMaterial {
     @Required
+    @FreeText
     @Description("The role the parts refer to, such as wood, leaves, rock or cap.")
     private String role = "main";
 

@@ -46,6 +46,11 @@ public class ImageResourceLoader extends ResourceLoader<IrisImage> {
         loadCache = new KCache<>(this::loadRaw, cacheSize);
     }
 
+    @Override
+    public String fileExtension() {
+        return ".png";
+    }
+
     public boolean supportsSchemas() {
         return false;
     }
@@ -140,8 +145,8 @@ public class ImageResourceLoader extends ResourceLoader<IrisImage> {
         }
 
         for (File file : listedFiles) {
-            if (file.isFile() && file.getName().endsWith(".png")) {
-                m.add(prefix + file.getName().substring(0, file.getName().length() - ".png".length()));
+            if (file.isFile() && file.getName().endsWith(fileExtension())) {
+                m.add(prefix + file.getName().substring(0, file.getName().length() - fileExtension().length()));
             } else if (file.isDirectory()) {
                 getPNGFiles(file, prefix + file.getName() + "/", m, visitedDirectories);
             }
@@ -174,32 +179,12 @@ public class ImageResourceLoader extends ResourceLoader<IrisImage> {
         }
     }
 
-    public File findFile(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            return null;
-        }
-        if (name.equals("null")) {
-            warnLiteralNullOnce("lookup");
-            return null;
-        }
-
-        File file = resolveFile(name, ".png");
-
-        if (file != null) {
-            return file;
-        }
-
-        warnMissingOnce(name);
-
-        return null;
-    }
-
     public IrisImage load(String name) {
         return load(name, true);
     }
 
     private IrisImage loadRaw(String name) {
-        File file = resolveFile(name, ".png");
+        File file = resolveFile(name, fileExtension());
 
         if (file != null) {
             return loadFile(file, name);

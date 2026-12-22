@@ -1,8 +1,11 @@
 package art.arcane.iris.generation.image;
 
+import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.structure.object.IrisStaticObject;
 import art.arcane.volmlib.util.collection.KList;
@@ -15,6 +18,7 @@ import lombok.experimental.Accessors;
 @Description("Seeded image-map group with a square footprint around a local origin")
 public class IrisLandmark {
     @Required
+    @FreeText
     @Description("Stable placement ID, unique within the dimension")
     private String id;
     @MinNumber(1)
@@ -83,6 +87,7 @@ public class IrisLandmark {
         @Description("Maximum rise per horizontal block")
         private double maxSlope = Double.MAX_VALUE;
         @ArrayType(type = String.class)
+        @RegistryListResource(IrisBiome.class)
         @Description("Allowed underlying biome keys. Empty accepts any biome.")
         private KList<String> biomes = new KList<>();
     }

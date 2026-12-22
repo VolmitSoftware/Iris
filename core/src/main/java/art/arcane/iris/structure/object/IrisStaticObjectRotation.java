@@ -12,16 +12,18 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @Description("Fixed object rotation in degrees around its saved origin")
 public class IrisStaticObjectRotation {
-    @MinNumber(-360)
-    @MaxNumber(360)
+    public static final double MAXIMUM_ANGLE = 360D;
+
+    @MinNumber(-MAXIMUM_ANGLE)
+    @MaxNumber(MAXIMUM_ANGLE)
     @Description("Fixed X-axis rotation in degrees, including negative and fractional angles")
     private double x = 0;
-    @MinNumber(-360)
-    @MaxNumber(360)
+    @MinNumber(-MAXIMUM_ANGLE)
+    @MaxNumber(MAXIMUM_ANGLE)
     @Description("Fixed Y-axis rotation in degrees, including negative and fractional angles")
     private double y = 0;
-    @MinNumber(-360)
-    @MaxNumber(360)
+    @MinNumber(-MAXIMUM_ANGLE)
+    @MaxNumber(MAXIMUM_ANGLE)
     @Description("Fixed Z-axis rotation in degrees, including negative and fractional angles")
     private double z = 0;
 
@@ -45,7 +47,7 @@ public class IrisStaticObjectRotation {
     }
 
     private static void validateAngle(String field, double angle) {
-        if (!Double.isFinite(angle) || angle < -360 || angle > 360) {
+        if (!Double.isFinite(angle) || angle < -MAXIMUM_ANGLE || angle > MAXIMUM_ANGLE) {
             throw new IllegalArgumentException(field + " must be finite and between -360 and 360 degrees.");
         }
     }

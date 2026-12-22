@@ -44,7 +44,6 @@ import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
-import org.bukkit.loot.LootTables;
 import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
@@ -238,11 +237,42 @@ public final class BukkitRegistries implements PlatformRegistries {
 
     @Override
     public List<String> lootTableKeys() {
-        List<String> keys = new ArrayList<>();
-        for (LootTables table : LootTables.values()) {
-            keys.add(table.getKey().toString());
-        }
-        return keys;
+        return new ArrayList<>(INMS.get().getRegistryKeys("loot_table"));
+    }
+
+    @Override
+    public List<String> placedFeatureKeys() {
+        return new ArrayList<>(INMS.get().getRegistryKeys("worldgen/placed_feature"));
+    }
+
+    @Override
+    public List<String> dimensionTypeKeys() {
+        return new ArrayList<>(INMS.get().getRegistryKeys("dimension_type"));
+    }
+
+    @Override
+    public List<String> biomeTagKeys() {
+        return new ArrayList<>(INMS.get().getTagKeys("worldgen/biome"));
+    }
+
+    @Override
+    public List<String> blockTagKeys() {
+        return new ArrayList<>(INMS.get().getTagKeys("block"));
+    }
+
+    @Override
+    public List<String> attributeKeys() {
+        return new ArrayList<>(INMS.get().getRegistryKeys("attribute"));
+    }
+
+    @Override
+    public List<String> particleKeys() {
+        return new ArrayList<>(INMS.get().getRegistryKeys("particle_type"));
+    }
+
+    @Override
+    public List<String> soundKeys() {
+        return new ArrayList<>(INMS.get().getRegistryKeys("sound_event"));
     }
 
     @Override

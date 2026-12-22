@@ -55,7 +55,7 @@ apply from: file('gradle/volmlib-stamp.gradle')
 apply from: file('gradle/language-source.gradle')
 
 group = 'art.arcane'
-version = providers.gradleProperty('irisVersion').getOrElse('4.4.0')
+version = providers.gradleProperty('irisVersion').get()
 
 project(':core') {
     group = 'art.arcane'
@@ -912,6 +912,19 @@ project(':adapters:bukkit:nms:v26_4_R1') {
                     rootProject.file(output).absolutePath,
                     layout.buildDirectory.dir('tmp/datapack-cost').get().asFile.absolutePath])
         }
+    }
+
+    Provider<RegularFile> studioRegistriesFile = layout.buildDirectory.file('studio-data/registries.json')
+    tasks.register('studioRegistries', JavaExec) {
+        group = 'build'
+        description = "Writes the Minecraft ${minecraftVersion} registry ids and block properties for the Studio data archive."
+        dependsOn(offlineClasses)
+        mainClass = 'art.arcane.iris.probe.StudioRegistries'
+        classpath = sourceSets.offline.runtimeClasspath
+        jvmArgs('--add-modules', 'jdk.incubator.vector', '--enable-native-access=ALL-UNNAMED', '-Djava.awt.headless=true')
+        args(studioRegistriesFile.get().asFile.absolutePath, minecraftVersion)
+        workingDir = temporaryDir
+        outputs.file(studioRegistriesFile)
     }
 
     tasks.register('regionMantleInspection', JavaExec) {

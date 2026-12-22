@@ -21,6 +21,8 @@ package art.arcane.iris.command;
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.studio.editor.StudioLaunch;
+import art.arcane.iris.studio.editor.StudioLink;
 import art.arcane.iris.studio.map.MapWindow;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.studio.view.GuiHost;
@@ -453,6 +455,85 @@ public class CommandStudio implements DirectorExecutor {
                         }
                     }
                 });
+    }
+
+    @Director(description = "Pair an installed authoring pack with the local Iris Studio editor", sync = true)
+    public void editor(
+            @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
+            @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop,
+            @Param(name = "apply", description = "Allow reviewed writes to an idle authoring pack", defaultValue = "false") boolean apply,
+            @Param(name = "pregen", description = "Allow pausing and cancelling pregeneration", defaultValue = "false") boolean pregen,
+            @Param(name = "launch", description = "Local console shortcut: manual, web or desktop", defaultValue = "manual") String launch
+    ) {
+        VolmitSender user = sender();
+        if (!(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)
+                && !(user.isPlayer() && user.hasPermission("iris.all"))) {
+            user.sendMessage("Use the local console or a player with iris.all.");
+            return;
+        }
+        if (stop) {
+            Iris.instance.disconnectStudio();
+            user.sendMessage("Studio link closed.");
+            return;
+        }
+        if (apply && !(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)) {
+            user.sendMessage("Only the local console can grant Apply.");
+            return;
+        }
+        StudioLaunch action;
+        try {
+            action = StudioLaunch.parse(launch);
+        } catch (IllegalArgumentException invalid) {
+            user.sendMessage("Choose launch=manual, launch=web or launch=desktop.");
+            return;
+        }
+        if (action != StudioLaunch.MANUAL && user.isPlayer()) {
+            user.sendMessage("Only the local console can launch Studio on the server computer.");
+            return;
+        }
+        try {
+            var access = new StudioLink.Access(apply, pregen);
+            // A fixed port must be free before the next listener can bind it.
+            Iris.instance.disconnectStudio();
+            var link = StudioLink.start(Iris.instance.getDataFolder().toPath(), pack, access,
+                    IrisSettings.get().getStudio().getEditor(), message -> Iris.instance.getLogger().info(message));
+            Iris.instance.connectStudio(link::close);
+            try {
+                if (user.isPlayer()) {
+                    user.player().sendMessage(net.kyori.adventure.text.Component.text(
+                            "Copy the Studio code for " + pack + " (" + access.describe() + ", expires in 10 minutes)")
+                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.copyToClipboard(link.code())));
+                    user.player().sendMessage(net.kyori.adventure.text.Component.text("Open " + StudioLaunch.SITE)
+                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(StudioLaunch.SITE.toString())));
+                } else {
+                    String file = link.saveCode(Iris.instance.getDataFolder().toPath());
+                    user.sendMessage("Studio code for " + pack + " saved to Iris/" + file
+                            + " (" + access.describe() + ", expires in 10 minutes). Address " + link.url() + ".");
+                }
+            } catch (Exception failure) {
+                Iris.instance.disconnectStudio();
+                user.sendMessage("Could not deliver a private Studio code.");
+                return;
+            }
+            if (action != StudioLaunch.MANUAL && !noGUI()) {
+                var data = Iris.instance.getDataFolder().toPath();
+                J.a(() -> {
+                    try {
+                        action.open(data);
+                    } catch (IOException | RuntimeException unavailable) {
+                        String hint = action == StudioLaunch.WEB
+                                ? "Open " + StudioLaunch.SITE + " in a browser."
+                                : "Open the installed Iris Studio application manually.";
+                        J.s(() -> user.sendMessage("Could not launch Studio. " + hint + " The .pair file is still valid."));
+                    }
+                });
+            }
+        } catch (IllegalArgumentException settings) {
+            user.sendMessage("Cannot pair Studio. " + settings.getMessage());
+        } catch (IOException | IllegalStateException failure) {
+            Iris.reportError(failure);
+            user.sendMessage("Cannot pair Studio. Check the pack folder, studio.editor.port and the console.");
+        }
     }
 
     @Director(description = "Open Iris Studio with maps, generators, inspectors and pregeneration", aliases = {"map", "render"})

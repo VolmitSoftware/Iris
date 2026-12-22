@@ -44,9 +44,11 @@ import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.RegistryListEntityType;
 import art.arcane.iris.pack.schema.annotation.RegistryListSpecialEntity;
 import art.arcane.iris.pack.schema.annotation.Required;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.platform.bukkit.BukkitWorld;
@@ -105,9 +107,18 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
     @Description("The namespaced key of the entity type to spawn, such as minecraft:zombie or alexsmobs:grizzly_bear. To spawn a mob from another plugin or provider, set this type to unknown and define the special type.")
     private String type = null;
 
+    @StringOptions({
+            "NATURAL", "JOCKEY", "CHUNK_GEN", "SPAWNER", "TRIAL_SPAWNER", "EGG", "SPAWNER_EGG", "LIGHTNING", "BUILD_SNOWMAN",
+            "BUILD_IRONGOLEM", "BUILD_COPPERGOLEM", "BUILD_WITHER", "VILLAGE_DEFENSE", "VILLAGE_INVASION", "BREEDING", "SLIME_SPLIT",
+            "REINFORCEMENTS", "NETHER_PORTAL", "DISPENSE_EGG", "INFECTION", "CURED", "OCELOT_BABY", "SILVERFISH_BLOCK", "MOUNT", "TRAP",
+            "ENDER_PEARL", "SHOULDER_ENTITY", "DROWNED", "SHEARED", "EXPLOSION", "RAID", "PATROL", "BEEHIVE", "PIGLIN_ZOMBIFIED", "SPELL",
+            "FROZEN", "METAMORPHOSIS", "DUPLICATION", "COMMAND", "ENCHANTMENT", "OMINOUS_ITEM_SPAWNER", "BUCKET", "POTION_EFFECT",
+            "REANIMATE", "REHYDRATION", "CUSTOM", "DEFAULT"
+    })
     @Description("The SpawnReason name to spawn the entity with, such as NATURAL or COMMAND.")
     private String reason = null;
 
+    @FreeText
     @Description("The custom name of this entity")
     private String customName = "";
 
@@ -176,9 +187,11 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
     @Description("Simply moves the entity from below the surface slowly out of the ground as a spawn-in effect")
     private boolean spawnEffectRiseOutOfGround = false;
 
+    @StringOptions({"NORMAL", "LAZY", "WORRIED", "PLAYFUL", "BROWN", "WEAK", "AGGRESSIVE"})
     @Description("The main gene for a panda if the entity type is a panda. One of NORMAL, LAZY, WORRIED, PLAYFUL, BROWN, WEAK or AGGRESSIVE.")
     private String pandaMainGene = null;
 
+    @StringOptions({"NORMAL", "LAZY", "WORRIED", "PLAYFUL", "BROWN", "WEAK", "AGGRESSIVE"})
     @Description("The hidden gene for a panda if the entity type is a panda. One of NORMAL, LAZY, WORRIED, PLAYFUL, BROWN, WEAK or AGGRESSIVE.")
     private String pandaHiddenGene = null;
 

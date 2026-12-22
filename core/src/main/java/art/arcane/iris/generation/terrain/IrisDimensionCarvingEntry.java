@@ -12,6 +12,8 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.DependsOn;
+import art.arcane.iris.pack.schema.annotation.FreeText;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.volmlib.util.noise.CNG;
@@ -34,6 +36,7 @@ public class IrisDimensionCarvingEntry {
     private static final double MINIMUM_CHILD_SHRINK_FACTOR = 0.0001D;
     private final transient AtomicCache<IrisBiome> realBiome = new AtomicCache<>(true);
 
+    @FreeText
     @Description("Stable id for this carving entry")
     private String id = "";
 
@@ -56,6 +59,7 @@ public class IrisDimensionCarvingEntry {
     private IrisGeneratorStyle childStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
 
     @ArrayType(min = 1, type = String.class)
+    @LocalReference("carving[].id")
     @Description("Child carving entry ids. Child ids can point back to parent ids to create cycles; recursion is bounded by childRecursionDepth.")
     private KList<String> children = new KList<>();
 

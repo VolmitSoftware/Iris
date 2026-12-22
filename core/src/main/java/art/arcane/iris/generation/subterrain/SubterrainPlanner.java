@@ -11,6 +11,35 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.Predicate;
 
 public final class SubterrainPlanner {
+    public static final int MAX_FEATURES = 64;
+    public static final int MIN_LENGTH = 16;
+    public static final int MAX_LENGTH = 2048;
+    public static final int MIN_RADIUS = 6;
+    public static final int MAX_RADIUS = 256;
+    public static final int MIN_HEIGHT = 8;
+    public static final int MAX_HEIGHT = 192;
+    public static final int MIN_CHIMNEY_HEIGHT = 0;
+    public static final int MAX_CHIMNEY_HEIGHT = 96;
+    public static final int MIN_SHAPE_WARP = 0;
+    public static final int MAX_SHAPE_WARP = 1;
+    public static final int MIN_SPACING = 32;
+    public static final int MAX_SPACING = 8192;
+    public static final int SPACING_CLEARANCE = 8;
+    public static final int MIN_PROBABILITY = 0;
+    public static final int MAX_PROBABILITY = 1;
+    public static final int MIN_FLUID_DEPTH = 0;
+    public static final int MAX_FLUID_DEPTH = 32;
+    public static final int MIN_HEIGHT_PER_FLUID_DEPTH = 3;
+    public static final int MIN_TERRACES = 2;
+    public static final int MAX_TERRACES = 16;
+    public static final int MIN_PILLAR_SPACING = 0;
+    public static final int MAX_PILLAR_SPACING = 128;
+    public static final double MIN_FORMATION_FRACTION = 0D;
+    public static final double MAX_FORMATION_FRACTION = 0.4D;
+    public static final int MIN_FAULT_LENGTH = 200;
+    public static final int MIN_GALLERY_LENGTH = 48;
+    public static final int MIN_GALLERY_RADIUS = 12;
+    public static final int MIN_GALLERY_HEIGHT = 16;
     private static final int PLAN_CACHE_SLOTS = 4096;
     private static final int TILE_CACHE_SLOTS = 1024;
     private static final Comparator<SubterrainPlan> PLAN_ORDER =
@@ -47,8 +76,8 @@ public final class SubterrainPlanner {
     }
 
     private static List<Definition> compileDefinitions(List<IrisSubterrainFeature> features) {
-        if (features.size() > 64) {
-            throw new IllegalArgumentException("Subterrain supports at most 64 feature definitions");
+        if (features.size() > MAX_FEATURES) {
+            throw new IllegalArgumentException("Subterrain supports at most " + MAX_FEATURES + " feature definitions");
         }
         List<Definition> loaded = new ArrayList<>();
         Set<String> identifiers = new HashSet<>();
@@ -83,12 +112,23 @@ public final class SubterrainPlanner {
     }
 
     public List<SubterrainPlan> plansForBounds(int minX, int minZ, int maxX, int maxZ) {
+        return plansForBounds(minX, minZ, maxX, maxZ, (id, family, biome) -> true);
+    }
+
+    @FunctionalInterface
+    public interface DefinitionFilter {
+        boolean accepts(String id, IrisSubterrainFamily family, String biome);
+    }
+
+    /** Filter before planning grid cells. Ownership still uses the full set of overlapping features. */
+    public List<SubterrainPlan> plansForBounds(int minX, int minZ, int maxX, int maxZ, DefinitionFilter filter) {
         if (minX > maxX || minZ > maxZ) {
             throw new IllegalArgumentException("Subterrain query bounds are inverted");
         }
         List<SubterrainPlan> result = null;
         for (int definitionIndex = 0; definitionIndex < definitions.size(); definitionIndex++) {
             Definition definition = definitions.get(definitionIndex);
+            if (!filter.accepts(definition.id(), definition.family(), definition.biome())) continue;
             long firstX = Math.floorDiv(minX, definition.spacing()) - 1L;
             long lastX = Math.floorDiv(maxX, definition.spacing()) + 1L;
             long firstZ = Math.floorDiv(minZ, definition.spacing()) - 1L;
@@ -337,9 +377,10 @@ public final class SubterrainPlanner {
     record Definition(String id, IrisSubterrainFamily family, IrisSubterrainFluid fluid, String biome, int spacing, double probability,
                       int length, int radius, int height, double shapeWarp, int fluidDepth, int chimneyHeight, int terraceCount,
                       int pillarSpacing, double formationFraction, String solid, int priority,
-                      int minY, int maxY, long seedSalt, Set<String> allowedRegions) {
+                      int minY, int maxY, long seedSalt, Set<String> allowedRegions,
+                      IrisGalleryLayout layout, String childBiome, String accent, boolean crystals) {
         int baseDepth() {
-            return family == IrisSubterrainFamily.TECTONIC_FAULT || fluidDepth == 0 ? 0
+            return family == IrisSubterrainFamily.TECTONIC_FAULT || family == IrisSubterrainFamily.GALLERY || fluidDepth == 0 ? 0
                     : (int) Math.ceil(Math.min(24, radius * 0.45) * shapeWarp);
         }
 
@@ -353,20 +394,20 @@ public final class SubterrainPlanner {
             int height = feature.getHeight();
             int chimney = feature.getChimneyHeight();
             int horizontalReach = family == IrisSubterrainFamily.CENOTE ? radius : Math.max(length / 2, radius);
-            if (family == IrisSubterrainFamily.TECTONIC_FAULT && length < 200) {
+            if (family == IrisSubterrainFamily.TECTONIC_FAULT && length < MIN_FAULT_LENGTH) {
                 throw new IllegalArgumentException("Subterrain feature '" + id
-                        + "' has length " + length + ". TECTONIC_FAULT requires at least 200 blocks.");
+                        + "' has length " + length + ". TECTONIC_FAULT requires at least " + MIN_FAULT_LENGTH + " blocks.");
             }
-            if (!id.matches("[a-zA-Z0-9_/-]+") || length < 16 || length > 2048 || radius < 6 || radius > 256
-                    || height < 8 || height > 192 || chimney < 0 || chimney > 96
-                    || !Double.isFinite(feature.getShapeWarp()) || feature.getShapeWarp() < 0 || feature.getShapeWarp() > 1
-                    || feature.getSpacing() < Math.max(32, 2 * horizontalReach + 8) || feature.getSpacing() > 8192
-                    || !Double.isFinite(feature.getProbability()) || feature.getProbability() < 0 || feature.getProbability() > 1
-                    || feature.getFluidDepth() < 0 || feature.getFluidDepth() > Math.min(32, height / 3)
-                    || feature.getTerraceCount() < 2 || feature.getTerraceCount() > 16
-                    || feature.getPillarSpacing() < 0 || feature.getPillarSpacing() > 128
-                    || !Double.isFinite(feature.getFormationFraction()) || feature.getFormationFraction() < 0
-                    || feature.getFormationFraction() > 0.4) {
+            if (!id.matches("[a-zA-Z0-9_/-]+") || length < MIN_LENGTH || length > MAX_LENGTH || radius < MIN_RADIUS || radius > MAX_RADIUS
+                    || height < MIN_HEIGHT || height > MAX_HEIGHT || chimney < MIN_CHIMNEY_HEIGHT || chimney > MAX_CHIMNEY_HEIGHT
+                    || !Double.isFinite(feature.getShapeWarp()) || feature.getShapeWarp() < MIN_SHAPE_WARP || feature.getShapeWarp() > MAX_SHAPE_WARP
+                    || feature.getSpacing() < Math.max(MIN_SPACING, 2 * horizontalReach + SPACING_CLEARANCE) || feature.getSpacing() > MAX_SPACING
+                    || !Double.isFinite(feature.getProbability()) || feature.getProbability() < MIN_PROBABILITY || feature.getProbability() > MAX_PROBABILITY
+                    || feature.getFluidDepth() < MIN_FLUID_DEPTH || feature.getFluidDepth() > Math.min(MAX_FLUID_DEPTH, height / MIN_HEIGHT_PER_FLUID_DEPTH)
+                    || feature.getTerraceCount() < MIN_TERRACES || feature.getTerraceCount() > MAX_TERRACES
+                    || feature.getPillarSpacing() < MIN_PILLAR_SPACING || feature.getPillarSpacing() > MAX_PILLAR_SPACING
+                    || !Double.isFinite(feature.getFormationFraction()) || feature.getFormationFraction() < MIN_FORMATION_FRACTION
+                    || feature.getFormationFraction() > MAX_FORMATION_FRACTION) {
                 throw new IllegalArgumentException("Invalid subterrain dimensions or placement settings: " + id);
             }
             if (feature.getWorldYRange() == null || !Double.isFinite(feature.getWorldYRange().getMin())
@@ -391,6 +432,21 @@ public final class SubterrainPlanner {
                     throw new IllegalArgumentException("Invalid subterrain region key: " + id);
                 }
             }
+            IrisGalleryLayout layout = Objects.requireNonNull(feature.getLayout(), "Gallery layout");
+            String child = Objects.requireNonNullElse(feature.getChildBiome(), "").trim();
+            String accent = Objects.requireNonNullElse(feature.getAccent(), "").trim();
+            if (!child.isEmpty() && !child.matches("[a-zA-Z0-9_/-]+")
+                    || !accent.isEmpty() && !accent.matches("(?:[a-z0-9_.-]+:)?[a-z0-9_/.-]+")
+                    || feature.isCrystals() && layout != IrisGalleryLayout.GEODE
+                    || family != IrisSubterrainFamily.GALLERY
+                    && (layout != IrisGalleryLayout.OPEN || !child.isEmpty() || !accent.isEmpty())) {
+                throw new IllegalArgumentException("Invalid gallery settings: " + id);
+            }
+            if (layout != IrisGalleryLayout.OPEN && (length < MIN_GALLERY_LENGTH || radius < MIN_GALLERY_RADIUS || height < MIN_GALLERY_HEIGHT
+                    && layout != IrisGalleryLayout.STILLWATER)) {
+                throw new IllegalArgumentException("Gallery requires length >= " + MIN_GALLERY_LENGTH + ", radius >= " + MIN_GALLERY_RADIUS
+                        + " and height >= " + MIN_GALLERY_HEIGHT + " (8 for STILLWATER): " + id);
+            }
             long salt = 0xcbf29ce484222325L;
             for (int i = 0; i < id.length(); i++) {
                 salt = (salt ^ id.charAt(i)) * 0x100000001b3L;
@@ -399,7 +455,7 @@ public final class SubterrainPlanner {
                     feature.getSpacing(), feature.getProbability(), length, radius, height, feature.getShapeWarp(), feature.getFluidDepth(),
                     chimney, feature.getTerraceCount(), feature.getPillarSpacing(), feature.getFormationFraction(),
                     solid, feature.getPriority(), (int) Math.ceil(feature.getWorldYRange().getMin()),
-                    (int) Math.floor(feature.getWorldYRange().getMax()), salt, allowedRegions);
+                    (int) Math.floor(feature.getWorldYRange().getMax()), salt, allowedRegions, layout, child.isEmpty() ? biome : child, accent, feature.isCrystals());
         }
     }
 }

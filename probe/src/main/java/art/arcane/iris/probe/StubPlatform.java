@@ -18,6 +18,7 @@
 
 package art.arcane.iris.probe;
 
+import art.arcane.iris.BuildConstants;
 import art.arcane.iris.generation.decoration.DecoratorPlatformHooks;
 import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.structure.object.IrisObjectRotation;
@@ -778,6 +779,41 @@ public final class StubPlatform implements IrisPlatform {
         }
 
         @Override
+        public List<String> placedFeatureKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> dimensionTypeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> biomeTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> blockTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> attributeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> particleKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> soundKeys() {
+            return List.of();
+        }
+
+        @Override
         public Map<String, List<NativeBlockProperty>> blockStateProperties() {
             return Map.of();
         }
@@ -834,8 +870,8 @@ public final class StubPlatform implements IrisPlatform {
     }
 
     @Override
-    public int irisVersionNumber() {
-        return 0;
+    public String irisVersion() {
+        return BuildConstants.VERSION;
     }
 
     @Override

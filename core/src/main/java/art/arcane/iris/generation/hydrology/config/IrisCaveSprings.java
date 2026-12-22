@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.config;
 
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
@@ -22,6 +23,7 @@ public class IrisCaveSprings {
     private double density = 0.05D;
 
     @Required
+    @LocalReference("hydrology.fluids[].name")
     @Description("Name of the fluid profile a spring runs with. The hydrology policy fluid of the cave biome at the seep replaces it, then that of its region, then that of the dimension.")
     private String fluid = "lava";
 

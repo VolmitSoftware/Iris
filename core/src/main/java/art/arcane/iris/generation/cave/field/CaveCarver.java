@@ -39,6 +39,7 @@ public final class CaveCarver {
     private final List<LatticeShape> shapes = new ArrayList<>();
     private final int worldBottomY;
     private final int worldHeight;
+    private final CaveWallRelief wallRelief;
     private final ValueField depthMin;
     private final ValueField depthMax;
     private final ValueField fade;
@@ -57,9 +58,15 @@ public final class CaveCarver {
 
     /** Studio can subtract the normal carve from a second pass without pillars to isolate the retained rock. */
     public CaveCarver(IrisCave cave, NoiseFactory noise, long seed, int worldBottomY, int worldHeight, boolean keepPillars) {
+        this(cave, noise, seed, worldBottomY, worldHeight, keepPillars, false);
+    }
+
+    public CaveCarver(IrisCave cave, NoiseFactory noise, long seed, int worldBottomY, int worldHeight,
+                      boolean keepPillars, boolean varyWalls) {
         CaveNoise caveNoise = new CaveNoise(noise, seed);
         this.worldBottomY = worldBottomY;
         this.worldHeight = worldHeight;
+        this.wallRelief = varyWalls ? new CaveWallRelief(seed) : null;
         CaveDepth depth = cave.depth().orElse(null);
         this.depthMin = depth == null ? ValueField.constant(worldBottomY) : caveValue(depth.min(), caveNoise, "depth.min");
         this.depthMax = depth == null ? ValueField.constant(worldBottomY + worldHeight - 1) : caveValue(depth.max(), caveNoise, "depth.max");
@@ -147,7 +154,7 @@ public final class CaveCarver {
             columns.opensToSurface()[column] = opens;
             columns.topY()[column] = topY;
         }
-        return new CaveLimits(columns, band);
+        return new CaveLimits(columns, band, wallRelief, originX, originZ);
     }
 
     /** Fills {@code blocks} with the value in each column of the chunk, at least 0. */

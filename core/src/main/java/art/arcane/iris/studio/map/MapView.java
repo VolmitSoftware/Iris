@@ -50,6 +50,8 @@ enum MapView {
             Group.GENERATORS, null, KeyEvent.VK_I),
     CAVES("Cave explorer", "Slice a cave design or inspect combined carving", Group.INSPECT, null, KeyEvent.VK_F1),
     COMPARE("Compare objects", "Compare a pack object with a procedural object", Group.INSPECT, null, KeyEvent.VK_F2),
+    DESIGNER("Object designer", "Edit a named recipe and preview its parts in 3D", Group.INSPECT, null, KeyEvent.VK_D),
+    REPLAY("Jigsaw replay", "Step through structure assembly for a seed", Group.INSPECT, null, KeyEvent.VK_J),
     JIGSAW("Jigsaw connections", "Check which pieces can connect", Group.INSPECT, null, KeyEvent.VK_F4),
     REFERENCES("Pack references", "Trace where a resource is used", Group.INSPECT, null, KeyEvent.VK_F5),
     PREGEN("Pregeneration", "Follow chunk progress for this world", Group.GENERATION, null, KeyEvent.VK_F9),

@@ -125,6 +125,14 @@ public final class SelectorCompiler {
             Objects.requireNonNull(calibration);
         }
 
+        IndexedField biomePartition(List<Double> shares, List<Integer> leaves) {
+            // Biome cuts already represent cumulative probabilities in the calibrated runtime.
+            if (calibration.irisQuantile(0) == calibration.irisQuantile(1)) {
+                return partition(shares, leaves, true);
+            }
+            return IndexedField.partition(field, shares.stream().map(calibration::threshold).toList(), leaves);
+        }
+
         IndexedField partition(List<Double> irisCuts, List<Integer> leaves) {
             return partition(irisCuts, leaves, false);
         }

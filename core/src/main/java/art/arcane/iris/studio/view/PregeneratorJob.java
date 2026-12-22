@@ -49,6 +49,7 @@ import java.awt.EventQueue;
 import java.io.File;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -64,6 +65,7 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
     // and aborts the engine shutdown sequence mid-teardown.
     private static final long WORLD_SHUTDOWN_TIMEOUT_MILLIS = 200_000L;
     private static final AtomicReference<PregeneratorJob> instance = new AtomicReference<>();
+    private final String id = UUID.randomUUID().toString();
     private final MemoryMonitor monitor;
     private final PregenTask task;
     private final AtomicBoolean saving;
@@ -182,20 +184,43 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
 
     public static boolean shutdownInstance() {
         PregeneratorJob inst = instance.get();
-        if (inst == null) {
-            return false;
-        }
+        return inst != null && inst.cancel();
+    }
 
-        if (!inst.worker.isAlive() && inst.worker.getState() != Thread.State.NEW) {
+    private boolean cancel() {
+        if (!worker.isAlive() && worker.getState() != Thread.State.NEW) {
             // The worker died without running onClose (early abort); clear the phantom job so
             // it stops suppressing entity spawns and blocking future pregens. A NEW worker is
             // a job mid-construction, not a dead one.
-            instance.compareAndSet(inst, null);
+            instance.compareAndSet(this, null);
             return false;
         }
 
-        inst.requestStop();
+        requestStop();
         return true;
+    }
+
+    public enum Control { PAUSE, RESUME, CANCEL }
+
+    /** Applies {@code action} only while the job with this id is the active one. */
+    public static boolean control(String id, Control action) {
+        PregeneratorJob inst = instance.get();
+        if (inst == null || id == null || !id.equals(inst.id)) {
+            return false;
+        }
+        return switch (action) {
+            case PAUSE -> inst.setPaused(true);
+            case RESUME -> inst.setPaused(false);
+            case CANCEL -> inst.cancel();
+        };
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public boolean stopping() {
+        return stopRequested.get();
     }
 
     public static boolean shutdownInstanceForWorld(String worldIdentity) {
@@ -276,14 +301,20 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
     }
 
     synchronized boolean togglePause() {
+        return !finished && setPaused(!paused());
+    }
+
+    private synchronized boolean setPaused(boolean pause) {
         if (finished || stopRequested.get() || failure != null) {
             return false;
         }
 
-        if (paused()) {
-            pregenerator.resume();
-        } else {
-            pregenerator.pause();
+        if (pause != paused()) {
+            if (pause) {
+                pregenerator.pause();
+            } else {
+                pregenerator.resume();
+            }
         }
         publishView(paused() ? PregenRenderSnapshot.Phase.PAUSED : PregenRenderSnapshot.Phase.GENERATING);
         return true;

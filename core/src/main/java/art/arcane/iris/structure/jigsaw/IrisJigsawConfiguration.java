@@ -6,6 +6,7 @@ import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListNativeJigsawPool;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -21,6 +22,7 @@ public class IrisJigsawConfiguration implements JigsawSettings {
     @RegistryListNativeJigsawPool
     private String startPool = "";
 
+    @StringOptions(value = {"NONE"}, open = true)
     @Description("Optional start connector name. Empty preserves the source value; the literal NONE removes the source constraint.")
     private String startJigsawName = "";
 

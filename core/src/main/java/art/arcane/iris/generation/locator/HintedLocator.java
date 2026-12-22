@@ -136,12 +136,17 @@ public final class HintedLocator<T> implements Locator<T> {
 
     @Override
     public CompletableFuture<Position2> find(Engine engine, Position2 pos, long timeout, Consumer<Integer> checks) throws WrongEngineBroException {
+        return find(engine, pos, timeout, checks, MAX_SAMPLE_RADIUS_CHUNKS);
+    }
+
+    CompletableFuture<Position2> find(Engine engine, Position2 pos, long timeout, Consumer<Integer> checks,
+                                      int maximumRadius) throws WrongEngineBroException {
         if (engine.isClosed()) {
             throw new WrongEngineBroException();
         }
 
-        SearchCandidate recorded = nearestRecordedCandidate(engine, pos, MAX_SAMPLE_RADIUS_CHUNKS);
-        int activeRadius = Locator.activeSearchRadius(pos, recorded, MAX_SAMPLE_RADIUS_CHUNKS);
+        SearchCandidate recorded = nearestRecordedCandidate(engine, pos, maximumRadius);
+        int activeRadius = Locator.activeSearchRadius(pos, recorded, maximumRadius);
 
         AtomicBoolean stop = new AtomicBoolean(false);
         CompletableFuture<Position2> search = MultiBurst.burst.completeValueAsync(() -> {

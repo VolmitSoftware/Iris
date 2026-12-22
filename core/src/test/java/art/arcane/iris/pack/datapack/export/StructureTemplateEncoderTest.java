@@ -67,7 +67,7 @@ public class StructureTemplateEncoderTest {
     public void dataVersionFollowsTarget() throws IOException {
         IrisObject object = singleBlock("minecraft:stone");
 
-        assertEquals(5136, encode(object, List.of(), DataVersion.V26_4).getInt("DataVersion"));
+        assertEquals(5141, encode(object, List.of(), DataVersion.V26_4).getInt("DataVersion"));
         assertEquals(5023, encode(object, List.of(), DataVersion.V26_3).getInt("DataVersion"));
         assertEquals(4903, encode(object, List.of(), DataVersion.V26_2).getInt("DataVersion"));
     }

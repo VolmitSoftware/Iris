@@ -17,6 +17,8 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.pack.PackLimits;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
@@ -29,8 +31,8 @@ import java.util.List;
 
 @Description("A procedural object built from parts: stems, blobs, branches and clusters, each placing blocks of a role. Anything from a tree to a rock arch to a crystal-studded boulder. Iris bakes a pool of variants from it once. Place it from any object placement as procedural/<path>, or a single variant as procedural/<path>#<index>.")
 public final class ProceduralObject extends IrisRegistrant {
-    @MinNumber(1)
-    @MaxNumber(64)
+    @MinNumber(PackLimits.MIN_PROCEDURAL_VARIANTS)
+    @MaxNumber(PackLimits.MAX_PROCEDURAL_VARIANTS)
     @Description("How many different variants to bake. More means more variety for a little memory.")
     private int variants = 6;
 
@@ -57,19 +59,21 @@ public final class ProceduralObject extends IrisRegistrant {
     @Description("If true every block that can hold water is waterlogged, so coral stays alive.")
     private boolean waterlogged = false;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(PackLimits.MIN_PROCEDURAL_SINK)
+    @MaxNumber(PackLimits.MAX_PROCEDURAL_SINK)
     @Description("Sinks the object into the ground by this fraction of its height.")
     private double sink = 0;
 
+    @LocalReference("materials[].role")
     @Description("When set, ground the lowest layer of this material role on the terrain.")
     private String rootRole;
 
+    @LocalReference("materials[].role")
     @Description("Role that yields to existing wood and structures during tree placement.")
     private String canopyRole;
 
-    @MinNumber(0)
-    @MaxNumber(16)
+    @MinNumber(PackLimits.MIN_PROCEDURAL_ROOT_EXTENSION)
+    @MaxNumber(PackLimits.MAX_PROCEDURAL_ROOT_EXTENSION)
     @Description("Maximum number of blocks roots may extend downward to reach solid ground.")
     private int rootExtension = 4;
 

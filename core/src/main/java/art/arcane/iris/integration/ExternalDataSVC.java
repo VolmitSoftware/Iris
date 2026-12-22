@@ -46,14 +46,16 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Collection;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.MissingResourceException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
@@ -79,6 +81,7 @@ public class ExternalDataSVC implements IrisService {
     private final List<ExternalDataProvider> activeProviders = new CopyOnWriteArrayList<>();
     private final ProviderWait providerWait = new ProviderWait();
     private final AtomicLong contentRevision = new AtomicLong();
+    private volatile Set<String> unreadBlockProviders = Set.of();
     private volatile Runnable contentChangeListener;
 
     public ProviderWait providerWait() {
@@ -208,9 +211,7 @@ public class ExternalDataSVC implements IrisService {
     public void registerProvider(ExternalDataProvider provider) {
         ExternalDataProvider registeredProvider = Objects.requireNonNull(provider);
         String pluginId = registeredProvider.getPluginId();
-        boolean builtIn = BUILT_IN_PROVIDERS.stream()
-                .anyMatch(definition -> definition.pluginId().equalsIgnoreCase(pluginId));
-        if (builtIn || findProvider(pluginId).isPresent()) {
+        if (isBuiltIn(pluginId) || findProvider(pluginId).isPresent()) {
             throw new IllegalArgumentException("A provider with the same plugin id already exists.");
         }
 
@@ -358,7 +359,7 @@ public class ExternalDataSVC implements IrisService {
         if (dataType == DataType.BLOCK) {
             Set<Identifier> identifiers = new LinkedHashSet<>();
             for (ExternalDataProvider provider : activeProviders) {
-                for (Identifier identifier : providerBlockTypes(provider)) {
+                for (Identifier identifier : providerBlockTypes(provider).orElse(List.of())) {
                     identifiers.add(identifier);
                     identifiers.add(qualifyBlockId(provider, identifier));
                 }
@@ -370,21 +371,47 @@ public class ExternalDataSVC implements IrisService {
                 .toList();
     }
 
-    private Collection<Identifier> providerBlockTypes(ExternalDataProvider provider) {
+    private Optional<Collection<Identifier>> providerBlockTypes(ExternalDataProvider provider) {
         try {
-            return provider.getTypes(DataType.BLOCK);
+            return Optional.of(provider.getTypes(DataType.BLOCK));
         } catch (RuntimeException | LinkageError error) {
             IrisLogging.reportError("Failed to enumerate blocks from " + provider.getPluginId() + ".", error);
-            return List.of();
+            return Optional.empty();
         }
     }
 
     public Collection<Pair<Identifier, List<BlockProperty>>> getAllBlockProperties() {
-        List<Pair<Identifier, List<BlockProperty>>> properties = new ArrayList<>();
-        for (Identifier identifier : getAllIdentifiers(DataType.BLOCK)) {
-            getBlockProperties(identifier).ifPresent(values -> properties.add(new Pair<>(identifier, values)));
+        Map<Identifier, List<BlockProperty>> properties = new LinkedHashMap<>();
+        Set<String> unread = new TreeSet<>();
+        for (ExternalDataProvider provider : activeProviders) {
+            Optional<Collection<Identifier>> blocks = providerBlockTypes(provider);
+            boolean complete = blocks.isPresent();
+            for (Identifier block : blocks.orElse(List.of())) {
+                Identifier qualified = qualifyBlockId(provider, block);
+                // Two providers may share a short id, which then names neither. The full id always has one owner.
+                getBlockProperties(block).ifPresent(values -> properties.putIfAbsent(block, values));
+                Optional<List<BlockProperty>> own = getBlockProperties(qualified);
+                own.ifPresent(values -> properties.putIfAbsent(qualified, values));
+                complete &= own.isPresent();
+            }
+            if (!complete) {
+                unread.add(blockNamespace(provider));
+            }
         }
-        return properties;
+        unreadBlockProviders = Set.copyOf(unread);
+        return properties.entrySet().stream().map(entry -> new Pair<>(entry.getKey(), entry.getValue())).toList();
+    }
+
+    /** The content plugins whose blocks {@link #getAllBlockProperties()} may lack, by the namespace of their full block ids. */
+    public List<String> incompleteBlockProviders() {
+        Set<String> incomplete = new TreeSet<>(unreadBlockProviders);
+        BLOCK_PROVIDER_PLUGINS.stream().filter(this::isInstalledProviderPending).forEach(incomplete::add);
+        providers.stream()
+                .filter(provider -> provider.getPlugin() != null && !isBuiltIn(provider.getPluginId()))
+                .filter(provider -> !provider.isReady() || !activeProviders.contains(provider))
+                .map(ExternalDataSVC::blockNamespace)
+                .forEach(incomplete::add);
+        return List.copyOf(incomplete);
     }
 
     public static Pair<Identifier, KMap<String, String>> parseState(Identifier key) {
@@ -445,8 +472,7 @@ public class ExternalDataSVC implements IrisService {
                 }
                 return provider.isValidProvider(identifier, DataType.BLOCK) ? new BlockProvider(provider, identifier) : null;
             }
-            if (BUILT_IN_PROVIDERS.stream().anyMatch(definition -> definition.pluginId().equalsIgnoreCase(identifier.namespace()))
-                    || findProvider(identifier.namespace()).isPresent()) {
+            if (isBuiltIn(identifier.namespace()) || findProvider(identifier.namespace()).isPresent()) {
                 return null;
             }
         }
@@ -468,7 +494,15 @@ public class ExternalDataSVC implements IrisService {
     }
 
     private static Identifier qualifyBlockId(ExternalDataProvider provider, Identifier identifier) {
-        return new Identifier(provider.getPluginId().toLowerCase(Locale.ROOT), identifier.namespace() + "/" + identifier.key());
+        return new Identifier(blockNamespace(provider), identifier.namespace() + "/" + identifier.key());
+    }
+
+    private static String blockNamespace(ExternalDataProvider provider) {
+        return provider.getPluginId().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isBuiltIn(String pluginId) {
+        return BUILT_IN_PROVIDERS.stream().anyMatch(definition -> definition.pluginId().equalsIgnoreCase(pluginId));
     }
 
     private void activateConfiguredProvider(ProviderDefinition definition) {

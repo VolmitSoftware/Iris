@@ -7,8 +7,8 @@ import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Test;
 
-import java.util.Map;
 import java.io.File;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -37,6 +37,20 @@ public final class HeadlessNativeRegistryTest {
         assertTrue(platform.biomeWriter().biomeIdFor("minecraft:plains") >= 0);
         assertThrows(IllegalStateException.class, () -> platform.biomeWriter().biomeIdFor("iris:unknown"));
         assertThrows(UnsupportedOperationException.class, platform::lootTableKeys);
+    }
+
+    @Test
+    public void listsVanillaKeysAndTags() throws Exception {
+        NativeRegionTerrainWriter writer = new NativeRegionTerrainWriter(HeadlessNativeTestRegistries.get());
+        HeadlessNativePlatform platform = new HeadlessNativePlatform(new File("unused-native-platform"), writer::registries);
+
+        assertTrue(platform.placedFeatureKeys().contains("minecraft:trees_plains"));
+        assertTrue(platform.dimensionTypeKeys().containsAll(List.of("minecraft:overworld", "iris:native_test")));
+        assertTrue(platform.biomeTagKeys().contains("minecraft:is_forest"));
+        assertTrue(platform.attributeKeys().contains("minecraft:max_health"));
+        assertTrue(platform.particleKeys().contains("minecraft:flame"));
+        assertTrue(platform.soundKeys().contains("minecraft:ambient.cave"));
+        assertTrue(platform.blockTagKeys().contains("minecraft:logs"));
     }
 
     @Test

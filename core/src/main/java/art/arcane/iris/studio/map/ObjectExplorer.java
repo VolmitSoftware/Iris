@@ -180,7 +180,7 @@ final class ObjectExplorer {
         if (closed) {
             return;
         }
-        viewport.showLoading("Loading VolmitAtlas");
+        viewport.showLoading("Loading block textures");
         loader.execute(() -> {
             if (!loadTextures() || closed) {
                 return;
@@ -223,7 +223,7 @@ final class ObjectExplorer {
             Thread.currentThread().interrupt();
             return false;
         } catch (ExecutionException | RuntimeException unavailable) {
-            publish(() -> viewport.showMessage("VolmitAtlas is unavailable"));
+            publish(() -> viewport.showMessage("Block textures are unavailable"));
             return false;
         }
         return !closed;
@@ -513,7 +513,7 @@ final class ObjectExplorer {
         return new LoadedObject(blocks, mesh, summary, trace, System.nanoTime() - start);
     }
 
-    private static Map<IrisBlockVector, NativeBlockState> visibleBlocks(IrisObject object) {
+    static Map<IrisBlockVector, NativeBlockState> visibleBlocks(IrisObject object) {
         Map<IrisBlockVector, NativeBlockState> blocks = new HashMap<>();
         object.getBlocks().forEach((position, block) -> {
             if (!block.isAir()) {

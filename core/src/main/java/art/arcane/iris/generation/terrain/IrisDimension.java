@@ -41,6 +41,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapBinding;
+import art.arcane.iris.generation.image.IrisLandmark;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisShapedGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
@@ -78,13 +79,15 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
+import art.arcane.iris.pack.schema.annotation.MapKeys;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.IntegerOptions;
-import art.arcane.iris.pack.schema.annotation.RegistryListFunction;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
-import art.arcane.iris.pack.schema.annotation.functions.ComponentFlagFunction;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
@@ -150,10 +153,11 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private final transient AtomicCache<IrisOreBands> undergroundOreBandsCache = new AtomicCache<>();
     @MinNumber(2)
     @Required
+    @FreeText
     @Description("The human readable name of this dimension")
     private String name = "A Dimension";
-    @MinNumber(1)
-    @MaxNumber(2032)
+    @MinNumber(IrisDimensionType.MIN_LOGICAL_HEIGHT)
+    @MaxNumber(IrisDimensionType.MAX_HEIGHT)
     @Description("Maximum height at which players can be teleported to through gameplay.")
     private int logicalHeight = 256;
     @Description("If set to true, Iris will remove chunks to allow visualizing cross sections of chunks easily")
@@ -181,6 +185,8 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @MinNumber(0)
     @Description("The version of this dimension. Changing this will stop users from accidentally upgrading (and breaking their worlds).")
     private int version = 1;
+    @MapKeys(MapKeys.Kind.BLOCK)
+    @RegistryKey("block")
     @Description("When a block key does not exist on the running Minecraft version, generate this block state instead. Keys are base block keys such as minecraft:sulfur; values are full block states. Applies to every palette, decorator, deposit, replace rule and object in this pack. Content that uses a missing block with no fallback here (and no per-entry backup) is excluded from generation on that version and listed at startup.")
     private KMap<String, String> blockFallbacks = new KMap<>();
     @Description("When true, the pack refuses to load if this Minecraft version lacks content it uses and no fallback covers it, instead of generating without that content. Declared fallbacks (blockFallbacks, block backup) still apply.")
@@ -228,6 +234,10 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @MaxNumber(128)
     @Description("Maximum variation in blocks at the top of the highest carving band. Seeded noise rolls the ceiling and blends patches of adjoining biomes. Zero keeps absolute bounds.")
     private int carvingCeilingVariation = 0;
+
+    @Description("Blend adjoining cave profiles in dimension bands and use seeded 3D noise to vary walls where cave designs meet.")
+    private boolean varyCaveWalls = false;
+
     @ArrayType(type = IrisSubterrainFeature.class, min = 1)
     @Description("Deterministic bounded underground features with owned geometry, biome, fluids and room formations.")
     private KList<IrisSubterrainFeature> subterrainFeatures = new KList<>();
@@ -284,6 +294,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private IrisRange dimensionHeight = new IrisRange(-64, 320);
     @Description("Define options for this dimension")
     private IrisDimensionTypeOptions dimensionOptions = new IrisDimensionTypeOptions();
+    @RegistryKey(value = "dimension_type", shortNames = false)
     @Description("Borrow an existing registered dimension type, such as minecraft:the_end or a mod's aether:the_aether, instead of generating one from dimensionOptions. Sky, fog, lighting, and client effects then come from that type, and dimensionOptions and fullbright are ignored. dimensionHeight.min must equal the type's min_y and dimensionHeight.max must not exceed its top; a mismatch is refused when the world loads. Leave empty to generate a dimension type. Modded servers only.")
     private String borrowedDimensionType = "";
     @Description("Configure and enforce the native Minecraft world border. When omitted, Iris leaves the native border unchanged.")
@@ -291,6 +302,9 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @ArrayType(type = IrisImageMapBinding.class)
     @Description("Bind reusable image-map resources to typed world-generation inputs")
     private KList<IrisImageMapBinding> imageMaps = new KList<>();
+    @ArrayType(type = IrisLandmark.class)
+    @Description("Seeded image-map templates and their attached objects for the host dimension")
+    private KList<IrisLandmark> landmarks = new KList<>();
     @ArrayType(type = IrisStaticObject.class)
     @Description("Static objects placed at absolute world coordinates in newly generated chunks. Each entry transforms its own copy; later entries win where objects overlap. Reloading does not rewrite existing chunks or repair player edits.")
     private KList<IrisStaticObject> staticObjects = new KList<>();
@@ -397,14 +411,15 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @Description("Controls native vanilla, mod, and ingested datapack PLACED FEATURE generation (ores, trees, plants, springs, geodes) for this dimension. Disabled by default: leaving this out generates exactly the terrain Iris always has. Set 'enabled' true to run the vanilla decoration feature pass over Iris terrain. Carvers are never imported.")
     private IrisImportedFeatureControl importedFeatures = new IrisImportedFeatureControl();
     @ArrayType(type = String.class, min = 1)
+    @FreeText
     @Description("External HTTP(S) or file URL datapack sources owned by this dimension. Bukkit registers their resources server-wide, but Iris excludes their structure sets and definitions from generation and locate state in vanilla worlds and Iris dimensions that do not declare the same source. Local ZIPs under Iris/datapacks/imports are discovered automatically and enabled for every Iris dimension. Editable auto-import is limited to resources supplied by configured or discovered sources. Any registered datapack structure can be placed directly through nativeStructures without conversion. Replacing native generation requires a dimension-level structure placement with nativeSuppression set to REPLACE_SOURCE; provenance alone never disables native structures.")
     private KList<String> datapackImports = new KList<>();
     @MinNumber(0)
     @MaxNumber(318)
     @Description("The subterranean fluid (cave lava) layer height, in engine-local Y where 0 is the bottom of the dimension, not world Y. With the default -64..320 height, 8 means world Y -56.")
     private int caveLavaHeight = 8;
-    @RegistryListFunction(ComponentFlagFunction.class)
     @ArrayType(type = String.class)
+    @StringOptions({"CARVED", "FLOATING_OBJECT", "JIGSAW", "OBJECT", "RIVER_HYDROLOGY"})
     @Description("Collection of disabled components")
     private KList<MantleFlag> disabledComponents = new KList<>();
 
@@ -649,7 +664,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             }
             regions.put(key, region);
         }
-        for (IrisImageMapBinding binding : getImageMaps()) {
+        for (IrisImageMapBinding binding : allImageMapBindings()) {
             if (binding == null || binding.getApplication() != IrisImageMapApplication.REGION) {
                 continue;
             }
@@ -733,6 +748,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             for (IrisSubterrainFeature feature : getSubterrainFeatures()) {
                 if (feature != null && feature.isEnabled()) {
                     addReachableBiomeKey(pending, feature.getBiome());
+                    addReachableBiomeKey(pending, feature.getChildBiome());
                 }
             }
         }
@@ -805,13 +821,36 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         return new KList<>(biomes.values());
     }
 
+    public KList<IrisImageMapBinding> allImageMapBindings() {
+        if (landmarks.isEmpty()) {
+            return imageMaps;
+        }
+        KList<IrisImageMapBinding> all = new KList<>(imageMaps);
+        for (IrisLandmark group : landmarks) {
+            for (IrisLandmark.Variant variant : group.getVariants()) {
+                all.addAll(variant.getImageMaps());
+            }
+        }
+        return all;
+    }
+
+    public KList<IrisStaticObject> allStaticObjectReferences() {
+        KList<IrisStaticObject> all = new KList<>(staticObjects);
+        for (IrisLandmark group : landmarks) {
+            for (IrisLandmark.Variant variant : group.getVariants()) {
+                all.addAll(variant.getObjects());
+            }
+        }
+        return all;
+    }
+
     public Set<String> getImageMapBiomeKeys(DataProvider g) {
         Set<String> keys = new LinkedHashSet<>();
         IrisData data = g == null ? null : g.getData();
         if (data == null) {
             return keys;
         }
-        for (IrisImageMapBinding binding : getImageMaps()) {
+        for (IrisImageMapBinding binding : allImageMapBindings()) {
             if (binding == null || binding.getApplication() != IrisImageMapApplication.BIOME) {
                 continue;
             }

@@ -43,6 +43,9 @@ import java.util.Map;
 @Description("A number, a [min, max] range rolled once per use, or a curve: [[t, value], ...] keyframes or {\"shape\": ..., \"from\": ..., \"to\": ...}.")
 @JsonAdapter(ProceduralValue.Adapter.class)
 public final class ProceduralValue {
+    /** Where a curve starts and ends unless it says so. */
+    public static final double DEFAULT_FROM = 0;
+    public static final double DEFAULT_TO = 1;
     private final Object written;
     private final Form form;
 
@@ -249,8 +252,6 @@ public final class ProceduralValue {
         private static final String MAX = "max";
         private static final String FROM = "from";
         private static final String TO = "to";
-        private static final double DEFAULT_FROM = 0;
-        private static final double DEFAULT_TO = 1;
 
         static ProceduralValue read(Object json) {
             return new ProceduralValue(json, formOf(json));

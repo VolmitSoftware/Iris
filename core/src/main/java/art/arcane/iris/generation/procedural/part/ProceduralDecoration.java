@@ -20,6 +20,7 @@ package art.arcane.iris.generation.procedural.part;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
@@ -36,6 +37,7 @@ public final class ProceduralDecoration {
     @Description("A noise palette to place.")
     private IrisMaterialPalette palette;
 
+    @LocalReference("materials[].role")
     @Description("The roles to decorate. Empty decorates every block.")
     @ArrayType(type = String.class)
     private List<String> on = List.of();

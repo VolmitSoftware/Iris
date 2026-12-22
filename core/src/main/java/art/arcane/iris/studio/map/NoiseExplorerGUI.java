@@ -108,26 +108,6 @@ public final class NoiseExplorerGUI extends JPanel {
     private static final int MOST_TERRAIN_WORKERS = 8;
     private static final String OVERLAY_NOISE_ID = "dimension:overlay";
     private static final String TERRAIN_CAMERA_HINT = "Drag to orbit · Right-drag to pan · Scroll to zoom · R resets";
-    private static final NoiseCategory[] CATEGORY_ORDER = {
-            NoiseCategory.CUSTOM,
-            NoiseCategory.PACK_GENERATORS,
-            NoiseCategory.PACK_PALETTES,
-            NoiseCategory.SIMPLEX,
-            NoiseCategory.PERLIN,
-            NoiseCategory.CELLULAR,
-            NoiseCategory.IRIS,
-            NoiseCategory.CLOVER,
-            NoiseCategory.HEXAGON,
-            NoiseCategory.VASCULAR,
-            NoiseCategory.GLOBE,
-            NoiseCategory.CUBIC,
-            NoiseCategory.FRACTAL,
-            NoiseCategory.STATIC,
-            NoiseCategory.NOWHERE,
-            NoiseCategory.SIERPINSKI,
-            NoiseCategory.UTILITY,
-            NoiseCategory.OTHER
-    };
 
     private final ExplorerMode mode;
     private final PaletteExplorerStart paletteStart;
@@ -523,7 +503,7 @@ public final class NoiseExplorerGUI extends JPanel {
                     "style:" + style.name(),
                     formatName(style.name()),
                     style.name(),
-                    categorize(style),
+                    NoiseCategory.of(style),
                     true,
                     (sourceSeed, depth) -> {
                         CNG noise = style.create(new RNG(sourceSeed));
@@ -569,10 +549,7 @@ public final class NoiseExplorerGUI extends JPanel {
                 generator = refreshedGenerator;
             }
         }
-        long mixedSeed = new RNG(sourceSeed).nextParallelRNG(3245).lmax();
-        IrisGenerator selectedGenerator = generator;
-        PackRuntime runtime = PackRuntime.of(engine, selectedGenerator.getLoader());
-        return (x, z) -> selectedGenerator.getHeight(runtime, x, z, mixedSeed);
+        return PackGeneratorSampler.of(generator, PackRuntime.of(engine, generator.getLoader()), sourceSeed);
     }
 
     private List<SourceItem> loadPackSources(Engine engine) {
@@ -609,9 +586,7 @@ public final class NoiseExplorerGUI extends JPanel {
                         if (generator == null) {
                             throw new IllegalStateException("Pack generator not found: " + key);
                         }
-                        long mixedSeed = new RNG(sourceSeed).nextParallelRNG(3245).lmax();
-                        PackRuntime runtime = data.standalonePackRuntime();
-                        return LoadedSource.of((x, z) -> generator.getHeight(runtime, x, z, mixedSeed));
+                        return LoadedSource.of(PackGeneratorSampler.of(generator, data.standalonePackRuntime(), sourceSeed));
                     }
             ));
         }
@@ -685,7 +660,7 @@ public final class NoiseExplorerGUI extends JPanel {
     }
 
     private void loadBlockTextures() {
-        statusBar.showActivity("Loading VolmitAtlas...");
+        statusBar.showActivity("Loading block textures...");
         BlockTextures.shared().whenComplete((textures, error) -> EventQueue.invokeLater(() -> applyBlockTextures(textures, error)));
     }
 
@@ -792,12 +767,12 @@ public final class NoiseExplorerGUI extends JPanel {
         String selectedId = selectedSource == null ? null : selectedSource.id();
         String filter = searchField.getText().trim().toLowerCase(Locale.ROOT);
         sourceModel.clear();
-        for (NoiseCategory category : CATEGORY_ORDER) {
+        for (NoiseCategory category : NoiseCategory.values()) {
             List<SourceItem> matching = matchingSources(category, filter);
             if (matching.isEmpty()) {
                 continue;
             }
-            sourceModel.addElement(new ListItem(categoryLabel(category), null));
+            sourceModel.addElement(new ListItem(category.label(), null));
             for (SourceItem source : matching) {
                 sourceModel.addElement(new ListItem(source.text(), source));
             }
@@ -1511,76 +1486,6 @@ public final class NoiseExplorerGUI extends JPanel {
         executor.execute(task);
     }
 
-    private static NoiseCategory categorize(NoiseStyle style) {
-        String name = style.name();
-        if (name.startsWith("STATIC")) {
-            return NoiseCategory.STATIC;
-        }
-        if (name.startsWith("IRIS")) {
-            return NoiseCategory.IRIS;
-        }
-        if (name.startsWith("CLOVER")) {
-            return NoiseCategory.CLOVER;
-        }
-        if (name.startsWith("VASCULAR")) {
-            return NoiseCategory.VASCULAR;
-        }
-        if (name.equals("FLAT")) {
-            return NoiseCategory.UTILITY;
-        }
-        if (name.startsWith("CELLULAR")) {
-            return NoiseCategory.CELLULAR;
-        }
-        if (name.startsWith("HEX") || name.equals("HEXAGON")) {
-            return NoiseCategory.HEXAGON;
-        }
-        if (name.startsWith("SIERPINSKI")) {
-            return NoiseCategory.SIERPINSKI;
-        }
-        if (name.startsWith("NOWHERE")) {
-            return NoiseCategory.NOWHERE;
-        }
-        if (name.startsWith("GLOB")) {
-            return NoiseCategory.GLOBE;
-        }
-        if (name.startsWith("PERLIN")) {
-            return NoiseCategory.PERLIN;
-        }
-        if (name.startsWith("CUBIC") || (name.startsWith("FRACTAL") && name.contains("CUBIC"))) {
-            return NoiseCategory.CUBIC;
-        }
-        if (name.contains("SIMPLEX") && !name.startsWith("FRACTAL")) {
-            return NoiseCategory.SIMPLEX;
-        }
-        if (name.startsWith("FRACTAL")) {
-            return NoiseCategory.FRACTAL;
-        }
-        return NoiseCategory.OTHER;
-    }
-
-    private static String categoryLabel(NoiseCategory category) {
-        return switch (category) {
-            case CUSTOM -> "Custom";
-            case PACK_GENERATORS -> "Pack Generators";
-            case PACK_PALETTES -> "Pack Palettes";
-            case SIMPLEX -> "Simplex";
-            case PERLIN -> "Perlin";
-            case CELLULAR -> "Cellular";
-            case IRIS -> "Iris";
-            case CLOVER -> "Clover";
-            case HEXAGON -> "Hexagon";
-            case VASCULAR -> "Vascular";
-            case GLOBE -> "Globe";
-            case CUBIC -> "Cubic";
-            case FRACTAL -> "Fractal";
-            case STATIC -> "Static";
-            case NOWHERE -> "Nowhere";
-            case SIERPINSKI -> "Sierpinski";
-            case UTILITY -> "Utility";
-            case OTHER -> "Other";
-        };
-    }
-
     private static String formatName(String rawName) {
         if (rawName == null || rawName.isEmpty()) {
             return "Unnamed";
@@ -1739,31 +1644,6 @@ public final class NoiseExplorerGUI extends JPanel {
 
         private boolean showsTerrain() {
             return this == TERRAIN;
-        }
-    }
-
-    private enum NoiseCategory {
-        CUSTOM,
-        PACK_GENERATORS,
-        PACK_PALETTES,
-        SIMPLEX,
-        PERLIN,
-        CELLULAR,
-        IRIS,
-        CLOVER,
-        HEXAGON,
-        VASCULAR,
-        GLOBE,
-        CUBIC,
-        FRACTAL,
-        STATIC,
-        NOWHERE,
-        SIERPINSKI,
-        UTILITY,
-        OTHER;
-
-        private boolean isFromPack() {
-            return this == PACK_GENERATORS || this == PACK_PALETTES;
         }
     }
 }

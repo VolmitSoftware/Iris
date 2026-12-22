@@ -20,6 +20,7 @@ package art.arcane.iris.generation.procedural;
 
 import art.arcane.iris.generation.procedural.part.PartTrace;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.math.RNG;
@@ -45,7 +46,9 @@ public abstract class ProceduralVariants {
     protected ProceduralVariants(String path, long seed, int variantCount, IrisData data) {
         this.path = path;
         this.seed = seed;
-        if (variantCount < 1 || variantCount > 64) throw new IllegalArgumentException("Expected 1 to 64 variants for " + path);
+        if (variantCount < PackLimits.MIN_PROCEDURAL_VARIANTS || variantCount > PackLimits.MAX_PROCEDURAL_VARIANTS) {
+            throw new IllegalArgumentException("Expected " + PackLimits.MIN_PROCEDURAL_VARIANTS + " to " + PackLimits.MAX_PROCEDURAL_VARIANTS + " variants for " + path);
+        }
         this.variantCount = variantCount;
         this.data = data;
     }
@@ -105,17 +108,26 @@ public abstract class ProceduralVariants {
     private List<IrisObject> bake(ObjectBuilder blocks, BakeProfile profile) {
         List<IrisObject> all = new ArrayList<>();
         for (int i = 0; i < variantCount; i++) {
-            profile.startVariant();
-            ProceduralShape generated = generate(i, variantRng(i), blocks, profile);
-            if (generated == null || generated.blocks().isEmpty()) {
-                continue;
-            }
-            IrisObject object = blocks.build(variantKey(i), generated);
-            object.setRecipe(this);
-            all.add(object);
-            profile.lap(BakeProfile.Stage.BUILD);
+            IrisObject variant = bakeVariant(i, blocks, profile);
+            if (variant != null) all.add(variant);
         }
         return all;
+    }
+
+    /** Bake just the requested variant for an interactive preview, leaving the pool untouched. */
+    public final Optional<IrisObject> previewVariant(int index) {
+        if (index < 0 || index >= variantCount) throw new IllegalArgumentException("Invalid variant " + index);
+        return Optional.ofNullable(bakeVariant(index, newBuilder(), BakeProfile.NONE));
+    }
+
+    private IrisObject bakeVariant(int index, ObjectBuilder blocks, BakeProfile profile) {
+        profile.startVariant();
+        ProceduralShape generated = generate(index, variantRng(index), blocks, profile);
+        if (generated == null || generated.blocks().isEmpty()) return null;
+        IrisObject object = blocks.build(variantKey(index), generated);
+        object.setRecipe(this);
+        profile.lap(BakeProfile.Stage.BUILD);
+        return object;
     }
 
     protected final RNG variantRng(int index) {

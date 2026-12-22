@@ -195,8 +195,8 @@ public final class ModdedPlatform implements IrisPlatform {
     }
 
     @Override
-    public int irisVersionNumber() {
-        return parseVersion(loader.modVersion());
+    public String irisVersion() {
+        return loader.modVersion();
     }
 
     @Override

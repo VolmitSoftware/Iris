@@ -7,7 +7,9 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
+import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -90,7 +92,38 @@ public class IrisPlatformsBindContractTest {
         assertTrue(IrisLogging.warnOnce("spi-contract-once", "third"));
     }
 
+    @Test
+    public void versionNumbersKeepReleaseOrder() {
+        List<String> releases = List.of("0.9.12", "4.1.10", "4.4.0", "4.4.1-SNAPSHOT", "4.10.0", "4.11.0",
+                "5.0.0-26.1.2-26.4", "5.0.1", "41.0.0");
+        int previous = 0;
+        for (String release : releases) {
+            int number = new StubPlatform(release).irisVersionNumber();
+            assertTrue(release + " gave " + number + " after " + previous, number > previous);
+            previous = number;
+        }
+        assertEquals(new StubPlatform("5").irisVersionNumber(), new StubPlatform("5.0.0-test").irisVersionNumber());
+    }
+
+    @Test
+    public void malformedVersionsHaveNoNumber() {
+        for (String version : List.of("", "development", "4..3", ".4.3.3", "4.3.3.", "4.3a.3-test", "4.3.3.1",
+                "2147483648", "4.1000.0", "-SNAPSHOT")) {
+            assertEquals(version, -1, new StubPlatform(version).irisVersionNumber());
+        }
+    }
+
     private static final class StubPlatform implements IrisPlatform {
+        private final String irisVersion;
+
+        private StubPlatform() {
+            this("4.4.0");
+        }
+
+        private StubPlatform(String irisVersion) {
+            this.irisVersion = irisVersion;
+        }
+
         @Override
         public String platformName() {
             return "stub";
@@ -142,8 +175,8 @@ public class IrisPlatformsBindContractTest {
         }
 
         @Override
-        public int irisVersionNumber() {
-            return 0;
+        public String irisVersion() {
+            return irisVersion;
         }
 
         @Override

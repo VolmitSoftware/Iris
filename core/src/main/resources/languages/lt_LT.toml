@@ -1336,6 +1336,9 @@ replace_installed_types = "Įdiegti paketai: {value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  Svoris {weight}  Intervalas {band}%  Imtis {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  Svoris {weight}  Intervalas {band}%  Imtis {observed}%"
+
 [iris.runtime]
 command_usage = "Bandykite {usage}"
 edit_resource = "Pasirinkta: {type} „{key}“"

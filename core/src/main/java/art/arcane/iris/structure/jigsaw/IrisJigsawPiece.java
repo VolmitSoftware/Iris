@@ -30,6 +30,8 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.volmlib.util.collection.KList;
@@ -46,6 +48,7 @@ import lombok.experimental.Accessors;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class IrisJigsawPiece extends IrisRegistrant {
+    @FreeText
     @Description("Optional author-facing name shown by Jigsaw Studio. The resource key is shown when this is blank.")
     private String displayName = "";
 
@@ -65,6 +68,7 @@ public class IrisJigsawPiece extends IrisRegistrant {
     private boolean collidable = true;
 
     @ArrayType(type = String.class, min = 1)
+    @LocalReference("structures/themeSets[].key")
     @Description("Theme keys that may select this piece. An empty list makes the piece available to every selected theme.")
     private KList<String> themes = new KList<>();
 

@@ -422,8 +422,8 @@ public class NativeStructureVolumeIndexTest {
             Thread thread = reference.get();
             if (thread != null && thread.getState() == Thread.State.WAITING) {
                 for (StackTraceElement frame : thread.getStackTrace()) {
-                    if (frame.getClassName().equals("art.arcane.volmlib.nativelib.terrain.NativeBuildFutures")
-                            && frame.getMethodName().equals("awaitBuild")) {
+                    if (frame.getClassName().equals("art.arcane.iris.generation.concurrent.GenerationWait")
+                            && frame.getMethodName().equals("beforeJoin")) {
                         return;
                     }
                 }

@@ -19,6 +19,7 @@
 package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.pack.value.IrisPosition;
+import art.arcane.iris.structure.graph.StructureGraphCompiler;
 import art.arcane.iris.structure.jigsaw.IrisJigsawBranchFailurePolicy;
 import art.arcane.iris.structure.jigsaw.IrisJigsawCompatibility;
 import art.arcane.iris.structure.jigsaw.IrisJigsawMode;
@@ -40,6 +41,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -64,13 +66,13 @@ public class IrisStructure extends IrisRegistrant {
     @Description("The pool the assembler draws the start piece from.")
     private String startPool = "";
 
-    @MinNumber(1)
-    @MaxNumber(30)
+    @MinNumber(StructureGraphCompiler.MIN_DEPTH)
+    @MaxNumber(StructureGraphCompiler.MAX_DEPTH)
     @Description("The maximum jigsaw recursion depth. Larger values allow larger structures (e.g. villages) at the cost of generation time.")
     private int maxDepth = 7;
 
-    @MinNumber(1)
-    @MaxNumber(32)
+    @MinNumber(StructureGraphCompiler.MIN_SIZE_CHUNKS)
+    @MaxNumber(StructureGraphCompiler.MAX_SIZE_CHUNKS)
     @Description("The maximum radius of the structure in chunks from its start piece. Acts as a hard bound on assembly size and collision checks.")
     private int maxSizeChunks = 8;
 
@@ -86,6 +88,7 @@ public class IrisStructure extends IrisRegistrant {
     @Description("Default Studio cell dimensions. Legacy planar structures use this value for every workcell when planarWorkcells is empty.")
     private IrisPosition cellSize = new IrisPosition(15, 15, 15);
 
+    @FreeText
     @Description("Optional author-facing name for the single spatial Jigsaw Studio workcell. Spatial is shown when this is blank.")
     private String spatialWorkcellDisplayName = "";
 

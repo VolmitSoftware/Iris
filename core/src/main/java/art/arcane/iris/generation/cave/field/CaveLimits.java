@@ -36,6 +36,9 @@ final class CaveLimits {
     private final int[] topY;
     private final boolean[] opensToSurface;
     private final double[] weight;
+    private final CaveWallRelief wallRelief;
+    private final int originX;
+    private final int originZ;
     /** Whether depth and fades are the same in every column, as they are for plain numbers; then they are read once. */
     private final boolean sameRangeInEveryColumn;
     private final int depthMinY;
@@ -66,7 +69,10 @@ final class CaveLimits {
         }
     }
 
-    CaveLimits(Columns columns, HeightBand band) {
+    CaveLimits(Columns columns, HeightBand band, CaveWallRelief wallRelief, int originX, int originZ) {
+        this.wallRelief = wallRelief;
+        this.originX = originX;
+        this.originZ = originZ;
         this.depthMinYs = columns.depthMinY();
         this.depthMaxYs = columns.depthMaxY();
         this.fadeBlocks = columns.fadeBlocks();
@@ -136,6 +142,11 @@ final class CaveLimits {
         int belowTop = topY[column] - y;
         if (belowTop < 0) {
             return 0D;
+        }
+        if (wallRelief != null && columnWeight < 1D) {
+            double relief = wallRelief.sample(originX + (column >> 4), y, originZ + (column & 15));
+            // A shared design stays continuous. Only move the wall inside its existing taper.
+            columnWeight += relief * Math.min(columnWeight, 1D - columnWeight);
         }
         double openness = columnWeight * easeIn(Math.min(y - columnDepthMinY, columnDepthMaxY - y), columnFade);
         if (!opensToSurface[column]) {

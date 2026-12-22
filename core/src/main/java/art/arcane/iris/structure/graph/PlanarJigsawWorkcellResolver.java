@@ -14,8 +14,11 @@ import java.util.Objects;
 
 public final class PlanarJigsawWorkcellResolver {
     public static final int DEFAULT_SIZE = 16;
+    public static final int MIN_WIDTH = 3;
     public static final int MAX_WIDTH = 128;
+    public static final int MIN_HEIGHT = 1;
     public static final int MAX_HEIGHT = 192;
+    public static final int MIN_DEPTH = 3;
     public static final int MAX_DEPTH = 128;
     public static final long MAX_VOLUME = 2_097_152L;
 
@@ -124,11 +127,12 @@ public final class PlanarJigsawWorkcellResolver {
     }
 
     private static void validate(ResolvedWorkcell workcell) {
-        if (workcell.width() < 3 || workcell.width() > MAX_WIDTH
-                || workcell.height() < 1 || workcell.height() > MAX_HEIGHT
-                || workcell.depth() < 3 || workcell.depth() > MAX_DEPTH) {
+        if (workcell.width() < MIN_WIDTH || workcell.width() > MAX_WIDTH
+                || workcell.height() < MIN_HEIGHT || workcell.height() > MAX_HEIGHT
+                || workcell.depth() < MIN_DEPTH || workcell.depth() > MAX_DEPTH) {
             throw new IllegalArgumentException("Planar jigsaw workcell " + workcell.archetype()
-                    + " dimensions must keep width/depth within 3..128 and height within 1..192");
+                    + " dimensions must keep width within " + MIN_WIDTH + ".." + MAX_WIDTH + ", height within " + MIN_HEIGHT + ".."
+                    + MAX_HEIGHT + " and depth within " + MIN_DEPTH + ".." + MAX_DEPTH);
         }
         long volume = (long) workcell.width() * workcell.height() * workcell.depth();
         if (volume > MAX_VOLUME) {

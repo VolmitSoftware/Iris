@@ -1,9 +1,13 @@
 package art.arcane.iris.generation.terrain.transform;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.ServiceLoader;
+import java.util.TreeMap;
 
 public final class TerrainTransformRegistry {
     private final Map<ProviderIdentity, TerrainTransformProvider> providers;
@@ -44,6 +48,16 @@ public final class TerrainTransformRegistry {
                     + " requires radius " + radius + "; the supported range is 0 through 16 blocks.");
         }
         return transformer;
+    }
+
+    /** The installed versions of every provider ID, both sorted. */
+    public Map<String, List<String>> versions() {
+        Map<String, List<String>> versions = new TreeMap<>();
+        for (ProviderIdentity identity : providers.keySet()) {
+            versions.computeIfAbsent(identity.id(), id -> new ArrayList<>()).add(identity.version());
+        }
+        versions.values().forEach(Collections::sort);
+        return versions;
     }
 
     private static String requireIdentity(String value, String label) {

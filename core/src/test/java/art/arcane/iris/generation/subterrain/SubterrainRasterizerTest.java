@@ -54,6 +54,29 @@ public class SubterrainRasterizerTest {
     }
 
     @Test
+    public void galleryAccentsMustOccludeEvenWhenTheyAreSolidLightSources() {
+        IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("prismatic-white")
+                .setFamily(IrisSubterrainFamily.GALLERY).setLayout(IrisGalleryLayout.WELLS)
+                .setSolid("minecraft:shroomlight").setAccent("minecraft:sea_lantern");
+        NativeBlockState lantern = mock(NativeBlockState.class);
+        when(lantern.isSolid()).thenReturn(true);
+        NativeBlockState light = mock(NativeBlockState.class);
+        when(light.key()).thenReturn("minecraft:shroomlight");
+        when(light.isSolid()).thenReturn(true);
+        when(light.isOccluding()).thenReturn(true);
+        try (MockedStatic<B> blocks = mockStatic(B.class)) {
+            blocks.when(() -> B.getStateOrNull("minecraft:sea_lantern", false)).thenReturn(lantern);
+            blocks.when(() -> B.getStateOrNull("minecraft:shroomlight", false)).thenReturn(light);
+            IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                    () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
+            assertTrue(error.getMessage().contains("prismatic-white"));
+            assertTrue(error.getMessage().contains("minecraft:sea_lantern"));
+            feature.setAccent("minecraft:shroomlight");
+            SubterrainRasterizer.validateMaterials(List.of(feature));
+        }
+    }
+
+    @Test
     public void sealingMaterialRejectsPartialAndUnresolvedBlocks() {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("sealed-room").setSolid("minecraft:oak_slab");
         NativeBlockState partial = mock(NativeBlockState.class);

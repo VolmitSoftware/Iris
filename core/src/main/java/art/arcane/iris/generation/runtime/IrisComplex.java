@@ -58,6 +58,7 @@ import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
+import art.arcane.iris.generation.image.LandmarkPlanner;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -295,6 +296,7 @@ public class IrisComplex implements DataProvider {
     @Setter(AccessLevel.NONE)
     private final transient SubterrainPlanner subterrainPlanner;
     private transient IrisImageMapRuntime imageMapRuntime;
+    private final transient BiomePickFields biomePickFields;
     // Copy-on-write: reads happen per column on every burst thread; the synchronizedMap
     // monitor was taken on every HIT. Writes are once per biome and bounded, so a fresh map
     // per insert is cheap. Identity keying is load-bearing (IrisBiome is mutable/value-hashed).
@@ -313,7 +315,14 @@ public class IrisComplex implements DataProvider {
         this(engine, false, transitionGenerationPlan);
     }
 
+    @Getter(AccessLevel.NONE)
+    private final transient IrisComplex landmarkTerrain;
+
     IrisComplex(Engine engine, boolean simple, TransitionGenerationPlan transitionGenerationPlan) {
+        this(engine, transitionGenerationPlan, null);
+    }
+
+    private IrisComplex(Engine engine, TransitionGenerationPlan transitionGenerationPlan, IrisImageMapRuntime fixedMaps) {
         terrainEngine = engine;
         if (engine.getDimension().allowsSubterrainFeatures()) {
             SubterrainRasterizer.validateMaterials(engine.getDimension().getSubterrainFeatures());
@@ -333,7 +342,22 @@ public class IrisComplex implements DataProvider {
         childStyleSeed = IrisBiome.childStyleSeed(rng, 123);
         this.data = engine.getData();
         this.packRuntime = PackRuntime.of(engine, data);
-        imageMapRuntime = IrisImageMapRuntime.compile(engine);
+        biomePickFields = new BiomePickFields(engine.getDimension(), packRuntime, rng);
+        imageMapRuntime = fixedMaps == null ? IrisImageMapRuntime.compile(engine) : fixedMaps;
+        if (fixedMaps == null && !engine.getDimension().getLandmarks().isEmpty()) {
+            // A separate terrain graph owns its own biome and height caches. It never observes a template
+            // or the host chunk's injected region, even while a template is being scored on that thread.
+            landmarkTerrain = new IrisComplex(engine, transitionGenerationPlan, imageMapRuntime);
+            try {
+                imageMapRuntime = imageMapRuntime.withLandmarks(new LandmarkPlanner(engine.getDimension(), data,
+                        engine.getSeedManager().getSeed(), landmarkTerrain.landmarkProbes(engine.getMinHeight())));
+            } catch (RuntimeException error) {
+                landmarkTerrain.close();
+                throw error;
+            }
+        } else {
+            landmarkTerrain = null;
+        }
         double height = engine.getMaxHeight();
         fluidHeight = engine.getDimension().getFluidHeight();
         generators = new HashMap<>();
@@ -393,7 +417,7 @@ public class IrisComplex implements DataProvider {
         reuseNaturalBaseBiome = hasFixedNaturalBiomeNoise(engine.getDimension(), generatorBiomes);
         inferredBiomeStreams = compileInferredBiomeStreams(
                 preparedRegions,
-                (region, inferredType) -> compileInferredBiomeStream(engine, region, inferredType, emptyBiome)
+                (region, inferredType) -> compileInferredBiomeStream(region, inferredType, emptyBiome)
         );
         GeneratorGroup[] generatorGroups = focusBiome == null && !buffetActive
                 ? contributingGroups(freezeGeneratorGroups(generators), baseCapableBiomes(preparedRegions))
@@ -440,7 +464,7 @@ public class IrisComplex implements DataProvider {
                 : RegionSelection.select(new RegionSelection.Options(
                         engine.getDimension(), data, regionStyleStream, imageMapRuntime, null));
         regionStream = focusedRegions != null ? focusedRegions : new BakedStream<>(bakeCache, BakePlane.REGION, regionSource);
-        contextRegionStream = GenerationStreams.contextInjecting(regionStream, engine, (c, x, z) -> c.getRegion().get(x, z));
+        contextRegionStream = fixedMaps != null ? regionStream : GenerationStreams.contextInjecting(regionStream, engine, (c, x, z) -> c.getRegion().get(x, z));
         caveSource = contextRegionStream
                 .convert((r) -> createInferredBiomeStream(r, InferredType.CAVE))
                 .convertAware2D(ProceduralStream::get);
@@ -1183,12 +1207,11 @@ public class IrisComplex implements DataProvider {
     }
 
     private ProceduralStream<IrisBiome> compileInferredBiomeStream(
-            Engine engine,
             IrisRegion region,
             InferredType inferredType,
             IrisBiome emptyBiome
     ) {
-        ProceduralStream<Double> noise = biomePickNoiseStream(engine.getDimension(), region, inferredType);
+        ProceduralStream<Double> noise = biomePickNoiseStream(region, inferredType);
         if (region.hasWeightedBiomes(inferredType)) {
             var entries = region.getWeightedBiomes(data, inferredType);
             if (inferredType == InferredType.LAND) {
@@ -1247,29 +1270,6 @@ public class IrisComplex implements DataProvider {
         return baseTypeStream == bridgeStream ? bridgeStream.get(x, z) : baseType(inferredBiomeStreams, region, bridgeStream.get(x, z));
     }
 
-    private ProceduralStream<Double> biomePickNoiseStream(IrisDimension dimension, IrisRegion region, InferredType inferredType) {
-        return switch (inferredType) {
-            case CAVE -> dimension.getCaveBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.CAVE.ordinal()), packRuntime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(region.getCaveBiomeZoom());
-            case LAND -> dimension.getLandBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.LAND.ordinal()), packRuntime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(dimension.getLandZoom())
-                    .zoom(region.getLandBiomeZoom());
-            case SEA -> dimension.getSeaBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.SEA.ordinal()), packRuntime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(dimension.getSeaZoom())
-                    .zoom(region.getSeaBiomeZoom());
-            case SHORE -> dimension.getShoreBiomeStyle()
-                    .create(rng.nextParallelRNG(InferredType.SHORE.ordinal()), packRuntime).stream()
-                    .zoom(dimension.getBiomeZoom())
-                    .zoom(region.getShoreBiomeZoom());
-        };
-    }
-
     private static KList<String> biomeKeys(IrisRegion region, InferredType inferredType) {
         return region.getBiomeKeys(inferredType);
     }
@@ -1279,7 +1279,7 @@ public class IrisComplex implements DataProvider {
      * studio biome buffet bypass it.
      */
     public ProceduralStream<Double> biomePickNoiseStream(IrisRegion region, InferredType inferredType) {
-        return biomePickNoiseStream(terrainEngine.getDimension(), region, inferredType);
+        return biomePickFields.get(region, inferredType);
     }
 
     public double biomePickNoise(IrisRegion region, InferredType inferredType, double x, double z) {
@@ -3176,7 +3176,29 @@ public class IrisComplex implements DataProvider {
     record GeneratorGroup(IrisInterpolator interpolator, IrisGenerator[] generators) {
     }
 
+    private LandmarkPlanner.Terrain landmarkProbes(int minimumY) {
+        return new LandmarkPlanner.Terrain() {
+            @Override
+            public double height(int x, int z) {
+                return minimumY + naturalHeightStream.getDouble(x, z);
+            }
+
+            @Override
+            public String biome(int x, int z) {
+                return naturalTrueBiomeStream.get(x, z).getLoadKey();
+            }
+
+            @Override
+            public boolean allows(int x, int z, int radius) {
+                return allowsNewGenerationFootprint(x - radius, z - radius, x + radius, z + radius);
+            }
+        };
+    }
+
     public void close() {
+        if (landmarkTerrain != null) {
+            landmarkTerrain.close();
+        }
         if (terrainTransform != null) {
             terrainTransform.close();
         }

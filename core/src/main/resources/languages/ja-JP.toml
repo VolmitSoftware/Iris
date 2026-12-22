@@ -1334,6 +1334,9 @@ replace_installed_types = "インストール済みのパック: {value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  重み {weight}  範囲 {band}%  実測値 {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  重み {weight}  範囲 {band}%  実測値 {observed}%"
+
 [iris.runtime]
 command_usage = "{usage} をお試しください"
 edit_resource = "選択した {type}：「{key}」"

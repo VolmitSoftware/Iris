@@ -200,7 +200,7 @@ final class NamedCaveCarving {
 
         Shape(IrisCave cave, long seed) {
             this.cave = cave;
-            this.carver = new CaveCarver(cave, noise, seed, bottom, height);
+            this.carver = new CaveCarver(cave, noise, seed, bottom, height, true, engine.getDimension().isVaryCaveWalls());
             this.pockets = cave.allowFluid() ? new AquiferPockets(noise, seed) : null;
             lavaY = cave.lavaLevel() == null ? engine.getDimension().getCaveLavaHeight() : cave.lavaLevel() - bottom;
             fluidY = cave.fluidLevel() == null ? engine.getDimension().getFluidHeight() : cave.fluidLevel() - bottom;

@@ -30,6 +30,9 @@ import java.util.List;
 import java.util.Map;
 
 final class SchemaBlockStates {
+    /** Marks what a property adds to the object that holds it. */
+    static final String CONDITION = "!condition";
+    private static final String STATES = "x-states";
     private final SchemaBuilder builder;
 
     SchemaBlockStates(SchemaBuilder builder) {
@@ -37,9 +40,8 @@ final class SchemaBlockStates {
     }
 
     void applyBlockStateMap(JSONObject prop, Field k, String blockType) {
-        prop.put("!top", true);
+        prop.put(STATES, true);
         JSONArray any = new JSONArray();
-        prop.put("anyOf", any);
 
         for (BlockStateGroup group : reconstructBlockStateGroups()) {
             List<String> blocks = group.blocks();
@@ -83,6 +85,9 @@ final class SchemaBlockStates {
                         .put("type", "object")
                         .put("properties", props));
             }
+        }
+        if (any.length() > 0) {
+            prop.put(CONDITION, new JSONObject().put("anyOf", any));
         }
     }
 

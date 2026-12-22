@@ -72,7 +72,7 @@ public final class JigsawPoolSelection {
         IrisJigsawPieceEntry activeEntry = Objects.requireNonNull(entry);
         RNG activeRng = Objects.requireNonNull(rng);
         double chance = activeEntry.getChance();
-        if (!Double.isFinite(chance) || chance < 0D || chance > 1D) {
+        if (!Double.isFinite(chance) || chance < StructureGraphCompiler.MIN_CHANCE || chance > StructureGraphCompiler.MAX_CHANCE) {
             throw new IllegalArgumentException("Jigsaw pool membership chance must be finite and within 0 and 1");
         }
         if (!activeEntry.requiresChanceRoll()) {

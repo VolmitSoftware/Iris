@@ -162,11 +162,54 @@ public interface PlatformRegistries {
      */
     List<String> potionEffectKeys();
 
+    /**
+     * Every registered loot table key, including those of datapacks. Never null.
+     */
     List<String> lootTableKeys();
+
+    /**
+     * Every registered placed feature key. Never null.
+     */
+    List<String> placedFeatureKeys();
+
+    /**
+     * Every registered dimension type key. Never null.
+     */
+    List<String> dimensionTypeKeys();
+
+    /**
+     * Every biome tag, without the leading {@code #}. Never null.
+     */
+    List<String> biomeTagKeys();
+
+    /**
+     * Every block tag, without the leading {@code #}. Never null.
+     */
+    List<String> blockTagKeys();
+
+    /**
+     * Every registered entity attribute key. Never null.
+     */
+    List<String> attributeKeys();
+
+    /**
+     * Every registered particle type key. Never null.
+     */
+    List<String> particleKeys();
+
+    /**
+     * Every registered sound event key. Never null.
+     */
+    List<String> soundKeys();
 
     /**
      * Block key to its declared state properties, used to generate pack schema enums and numeric ranges.
      * Keyed by material-level block key. Never null.
      */
     Map<String, List<NativeBlockProperty>> blockStateProperties();
+
+    /** Lower-case ids of the content plugins whose blocks the last {@link #blockStateProperties()} may lack. Never null. */
+    default List<String> incompleteBlockProviders() {
+        return List.of();
+    }
 }

@@ -11,7 +11,14 @@ import java.util.List;
 /** Load references once per pack snapshot. The original JSON remains serializable without inlining the resolved profiles. */
 public interface CaveHost {
     @Description("How the listed tunnel and cavern shapes combine with inherited shapes.")
-    enum Mode { ADD, REPLACE, DISABLE }
+    enum Mode {
+        @Description("Keep the inherited shapes and add this list.")
+        ADD,
+        @Description("Drop the inherited shapes and use only this list.")
+        REPLACE,
+        @Description("Drop the inherited shapes and ignore this list.")
+        DISABLE
+    }
 
     KList<String> getCaves();
     Mode getCaveMode();

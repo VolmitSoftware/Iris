@@ -19,6 +19,7 @@
 package art.arcane.iris.pack.mod;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.validation.CompatPools;
 import art.arcane.iris.structure.object.IrisObject;
@@ -30,6 +31,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -50,9 +52,11 @@ import lombok.experimental.Accessors;
 public class IrisMod extends IrisRegistrant {
     @MinNumber(2)
     @Required
+    @FreeText
     @Description("The human-readable name of this pack modification")
     private String name = "A Pack Modification";
 
+    @RegistryListResource(IrisDimension.class)
     @Description("The optional dimension load key this modification targets. An empty value does not restrict the target.")
     private String forDimension = "";
 

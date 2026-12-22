@@ -17,6 +17,7 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 
 /**
@@ -24,7 +25,6 @@ import art.arcane.volmlib.util.math.RNG;
  * an ellipsoid unless the pack shapes it, optionally hollowed into a shell.
  */
 final class BlobShape implements PartShape {
-    private static final double LARGEST_RADIUS_BLOCKS = 96;
     private static final double MINIMUM_RADIUS_BLOCKS = 0.05;
     private static final int[][] SHELL_DIRECTIONS = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
     private static final int[][] OPEN_SHELL_DIRECTIONS = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
@@ -58,7 +58,7 @@ final class BlobShape implements PartShape {
         double t = spot.parentT();
         double radius = clampRadius(blob.radius().sample(rng, t));
         double up = blob.height() == null ? radius : clampRadius(blob.height().sample(rng, t));
-        double down = blob.depth() == null ? up : Math.max(0, Math.min(LARGEST_RADIUS_BLOCKS, blob.depth().sample(rng, t)));
+        double down = blob.depth() == null ? up : Math.max(0, Math.min(PackLimits.MAX_PROCEDURAL_BLOB_RADIUS, blob.depth().sample(rng, t)));
         double shell = Math.max(0, blob.shell().sample(rng, t));
         double outward = spot.hasOutward() ? spot.outward() : rng.d(0, 360);
         return new BlobShape(spot.origin(), Math.max(MINIMUM_RADIUS_BLOCKS, radius * blob.stretchX()),
@@ -69,7 +69,7 @@ final class BlobShape implements PartShape {
     void draw(PartFill fill, double roughness, double jitter) {
         int reachX = (int) Math.ceil(radiusX * (1 + roughness) + 1);
         int reachZ = (int) Math.ceil(radiusZ * (1 + roughness) + 1);
-        if (reachX < 0 || reachZ < 0 || reachX > 256 || reachZ > 256) throw new IllegalArgumentException("Blob radius too large");
+        if (reachX < 0 || reachZ < 0 || Math.max(reachX, reachZ) > PackLimits.MAX_PROCEDURAL_REACH) throw new IllegalArgumentException("Blob radius too large");
         fill.canvas().sample((2L * reachX + 1) * (2L * reachZ + 1) * (3 + (int) Math.ceil(up) + (int) Math.ceil(down)));
         int cx = (int) Math.round(center[0]);
         int cy = (int) Math.round(center[1]);
@@ -153,7 +153,7 @@ final class BlobShape implements PartShape {
     }
 
     private static double clampRadius(double radius) {
-        return Math.max(0, Math.min(LARGEST_RADIUS_BLOCKS, radius));
+        return Math.max(0, Math.min(PackLimits.MAX_PROCEDURAL_BLOB_RADIUS, radius));
     }
 
     private static double sq(double value) {

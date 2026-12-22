@@ -14,7 +14,6 @@ import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.EngineWorldManager;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
-import art.arcane.iris.generation.runtime.MeteredCache;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.IrisWorld;
@@ -45,7 +44,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ForkJoinPool;
@@ -456,24 +454,6 @@ public final class RealPackProbeSupport {
                 Files.move(engine.getTarget().getWorld().worldFolder().toPath(), retainedWorld,
                         StandardCopyOption.ATOMIC_MOVE);
             }
-        }
-    }
-
-    private static final class InertPreservation implements PreservationRegistry {
-        @Override
-        public void register(Thread thread) {
-        }
-
-        @Override
-        public void register(ExecutorService service) {
-        }
-
-        @Override
-        public void registerCache(MeteredCache cache) {
-        }
-
-        @Override
-        public void dereference() {
         }
     }
 

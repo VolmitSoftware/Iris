@@ -19,6 +19,7 @@
 package art.arcane.iris.structure.nativegen;
 
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
 import lombok.AllArgsConstructor;
@@ -39,14 +40,17 @@ public class IrisImportedFeatureBiomeRule {
     private static final String TAG_PREFIX = "#";
 
     @ArrayType(type = String.class, min = 1)
+    @RegistryKey(value = "worldgen/biome", namespaces = true, tags = true, shortNames = false)
     @Description("Registry biomes this rule applies to: an exact key such as 'minecraft:forest', a namespace such as 'minecraft:', or a biome tag such as '#minecraft:is_forest'.")
     private KList<String> biomes = new KList<>();
 
     @ArrayType(type = String.class, min = 1)
+    @RegistryKey(value = "worldgen/placed_feature", prefixes = true, shortNames = false)
     @Description("Placed feature families denied in the matched biomes, matched like importedFeatures.disabled on namespace, slash, or underscore boundaries.")
     private KList<String> disabled = new KList<>();
 
     @ArrayType(type = String.class, min = 1)
+    @RegistryKey(value = "worldgen/placed_feature", shortNames = false)
     @Description("Exact placed feature keys denied in the matched biomes after trimming and case normalization.")
     private KList<String> disabledExact = new KList<>();
 

@@ -29,13 +29,17 @@ import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.RegistryMapBlockState;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.iris.pack.value.WeightedReference;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.volmlib.util.json.JSONArray;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 final class SchemaPropertyBuilder {
@@ -64,7 +68,7 @@ final class SchemaPropertyBuilder {
             case "integer" -> integerProperty(k, prop, description);
             case "number" -> numberProperty(k, prop, description);
             case "string" -> stringProperty(k, prop, description);
-            case "object" -> objectProperty(k, prop);
+            case "object" -> k.getType() == KMap.class ? mapProperty(k, prop) : objectProperty(k, prop);
             case "array" -> arrayProperty(k, cl, prop, description);
             default -> unexpectedType(type, k, cl);
         };
@@ -141,6 +145,11 @@ final class SchemaPropertyBuilder {
             description.add(SchemaBuilder.SYMBOL_LIMIT__N + " Maximum Length allowed is " + max);
         }
 
+        SchemaOptions.describe(prop, k, k.getType());
+        if (k.isAnnotationPresent(StringOptions.class)) {
+            putClosedValues(k, prop);
+            return "Text";
+        }
         String registryType = registryProperties.stringRegistryType(k, prop, description);
         if (registryType != null) {
             return registryType;
@@ -154,16 +163,39 @@ final class SchemaPropertyBuilder {
         return "Text";
     }
 
-    private String objectProperty(Field k, JSONObject prop) {
-        if (k.getType() == ProceduralValue.class) {
-            return "Number, range or curve";
+    private static void putClosedValues(Field k, JSONObject target) {
+        StringOptions options = k.getDeclaredAnnotation(StringOptions.class);
+        if (!options.open()) {
+            target.put("enum", new JSONArray(options.value()));
         }
+    }
+
+    private String mapProperty(Field k, JSONObject prop) {
         if (k.isAnnotationPresent(RegistryMapBlockState.class)) {
             blockStates.applyBlockStateMap(prop, k, k.getDeclaredAnnotation(RegistryMapBlockState.class).value());
             return "Block State";
         }
 
-        String key = "obj-" + k.getType().getCanonicalName().replaceAll("\\Q.\\E", "-").toLowerCase();
+        SchemaOptions.describeKeys(prop, k);
+        JSONObject values = new JSONObject();
+        if (((ParameterizedType) k.getGenericType()).getActualTypeArguments()[1] == String.class) {
+            values.put("type", "string");
+        }
+        SchemaOptions.describe(values, k, String.class);
+        prop.put("additionalProperties", values);
+        return "Map";
+    }
+
+    private String objectProperty(Field k, JSONObject prop) {
+        if (k.getType() == ProceduralValue.class) {
+            if (!builder.definitions.containsKey(SchemaProceduralValue.KEY)) {
+                builder.definitions.put(SchemaProceduralValue.KEY, SchemaProceduralValue.definition());
+            }
+            prop.put("$ref", "#/definitions/" + SchemaProceduralValue.KEY);
+            return "Number, range or curve";
+        }
+
+        String key = "obj-" + k.getType().getCanonicalName().replaceAll("\\Q.\\E", "-").toLowerCase(Locale.ROOT);
         if (!builder.definitions.containsKey(key)) {
             builder.definitions.put(key, new JSONObject());
             builder.definitions.put(key, builder.buildProperties(k.getType()));
@@ -189,16 +221,21 @@ final class SchemaPropertyBuilder {
         }
 
         return switch (builder.getType(t.type())) {
-            case "integer" -> "List of Integers";
-            case "number" -> "List of Numbers";
+            case "integer" -> plainArrayProperty(prop, "integer", "List of Integers");
+            case "number" -> plainArrayProperty(prop, "number", "List of Numbers");
             case "object" -> objectArrayProperty(t, prop, description);
             case "string" -> stringArrayProperty(k, t, prop, description);
             default -> "List of Something...?";
         };
     }
 
+    private static String plainArrayProperty(JSONObject prop, String itemType, String fancyType) {
+        prop.put("items", new JSONObject().put("type", itemType));
+        return fancyType;
+    }
+
     private String objectArrayProperty(ArrayType t, JSONObject prop, KList<String> description) {
-        String key = "obj-" + t.type().getCanonicalName().replaceAll("\\Q.\\E", "-").toLowerCase();
+        String key = "obj-" + t.type().getCanonicalName().replaceAll("\\Q.\\E", "-").toLowerCase(Locale.ROOT);
         if (!builder.definitions.containsKey(key)) {
             builder.definitions.put(key, new JSONObject());
             builder.definitions.put(key, builder.buildProperties(t.type()));
@@ -217,6 +254,7 @@ final class SchemaPropertyBuilder {
         keyItem.put("type", "string");
         for (Field field : entryType.getDeclaredFields()) {
             if (field.isAnnotationPresent(RegistryListResource.class)) {
+                SchemaOptions.describe(keyItem, field, field.getType());
                 registryProperties.stringRegistryType(field, keyItem, description);
             }
         }
@@ -230,6 +268,18 @@ final class SchemaPropertyBuilder {
     }
 
     private String stringArrayProperty(Field k, ArrayType t, JSONObject prop, KList<String> description) {
+        String fancyType = stringArrayType(k, t, prop, description);
+        JSONObject items = prop.has("items") ? prop.getJSONObject("items") : new JSONObject();
+        items.put("type", "string");
+        SchemaOptions.describe(items, k, t.type());
+        if (k.isAnnotationPresent(StringOptions.class)) {
+            putClosedValues(k, items);
+        }
+        prop.put("items", items);
+        return fancyType;
+    }
+
+    private String stringArrayType(Field k, ArrayType t, JSONObject prop, KList<String> description) {
         String registryType = registryProperties.stringArrayRegistryType(k, prop, description);
         if (registryType != null) {
             return registryType;
@@ -260,7 +310,7 @@ final class SchemaPropertyBuilder {
         }
 
         present = appendSnippetHint(k, d, present);
-        appendDefaultValue(k, cl, d, present);
+        putDefaultValue(k, cl, prop, d, present);
 
         description.forEach((g) -> d.add(g.trim()));
         String desc = d.toString("\n")
@@ -272,6 +322,7 @@ final class SchemaPropertyBuilder {
                 ? new JSONArray().put("number").put("array").put("object") : type);
         prop.put("description", desc);
         prop.put("x-intellij-html-description", hDesc);
+        prop.put("x-doc", builder.getFieldDescription(k));
         return builder.buildSnippet(prop, k.getType());
     }
 
@@ -296,7 +347,7 @@ final class SchemaPropertyBuilder {
         return false;
     }
 
-    private void appendDefaultValue(Field k, Class<?> cl, KList<String> d, boolean present) {
+    private void putDefaultValue(Field k, Class<?> cl, JSONObject prop, KList<String> d, boolean present) {
         Object instance;
         try {
             instance = cl.getDeclaredConstructor().newInstance();
@@ -321,6 +372,7 @@ final class SchemaPropertyBuilder {
                 } else {
                     d.add(SchemaBuilder.SYMBOL_LIMIT__N + " Default Value is " + value);
                 }
+                prop.put("default", SchemaDefaults.json(value));
             }
         } catch (Throwable e) {
             IrisLogging.reportError("Schema default value unavailable for "

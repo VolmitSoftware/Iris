@@ -3,6 +3,11 @@ def mainClass = 'art.arcane.iris.Iris'
 def bootstrapperClass = 'art.arcane.iris.IrisBootstrap'
 
 dependencies {
+    implementation('com.github.VolmitSoftware.VolmLib:volmlib-editor-link:master-SNAPSHOT') {
+        transitive = false
+    }
+    compileOnly(libs.gson)
+    testImplementation(libs.gson)
     compileOnly(project(':core'))
     compileOnly(libs.lombok)
     annotationProcessor(libs.lombok)

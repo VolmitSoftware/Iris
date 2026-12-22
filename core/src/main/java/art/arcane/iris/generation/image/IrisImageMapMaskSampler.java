@@ -23,7 +23,7 @@ public final class IrisImageMapMaskSampler {
         if (definition.getOperation() == null) {
             throw new IrisImageMapValidationException("Image-map mask operation is required");
         }
-        if (!unitRange(definition.getThreshold()) || !unitRange(definition.getFalloff())) {
+        if (!IrisImageMap.inSampleRange(definition.getThreshold()) || !IrisImageMap.inSampleRange(definition.getFalloff())) {
             throw new IrisImageMapValidationException("Image-map mask threshold and falloff must be within 0..1");
         }
         return new Layer(
@@ -69,10 +69,6 @@ public final class IrisImageMapMaskSampler {
         return weight;
     }
 
-    private static boolean unitRange(double value) {
-        return Double.isFinite(value) && value >= 0D && value <= 1D;
-    }
-
     private static double clamp01(double value) {
         return Math.max(0D, Math.min(1D, value));
     }
@@ -87,7 +83,7 @@ public final class IrisImageMapMaskSampler {
         public Layer {
             Objects.requireNonNull(compiled, "Compiled image-map mask");
             Objects.requireNonNull(operation, "Image-map mask operation");
-            if (!unitRange(threshold) || !unitRange(falloff)) {
+            if (!IrisImageMap.inSampleRange(threshold) || !IrisImageMap.inSampleRange(falloff)) {
                 throw new IrisImageMapValidationException(
                         "Image-map mask threshold and falloff must be within 0..1"
                 );

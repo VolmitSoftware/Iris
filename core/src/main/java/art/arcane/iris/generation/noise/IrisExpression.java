@@ -23,9 +23,11 @@ import com.dfsek.paralithic.Expression;
 import com.dfsek.paralithic.functions.dynamic.DynamicFunction;
 import com.dfsek.paralithic.eval.parser.Parser;
 import com.dfsek.paralithic.eval.parser.Scope;
+import com.dfsek.paralithic.eval.tokenizer.ParseException;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.volmlib.util.collection.KList;
 import lombok.AllArgsConstructor;
@@ -52,6 +54,7 @@ public class IrisExpression extends IrisRegistrant {
     private KList<IrisExpressionFunction> functions = new KList<>();
 
     @Required
+    @FreeText
     @Description("The expression. Inherited variables are x, y and z. Avoid using those variable names.")
     private String expression;
 
@@ -60,8 +63,27 @@ public class IrisExpression extends IrisRegistrant {
      * Returns null when the expression does not parse; the failure is reported.
      */
     public Expression parse(Function<IrisExpressionFunction, DynamicFunction> functionRuntime) {
-        Scope scope = new Scope(); // Create variable scope. This scope can hold both constants and invocation variables.
-        Parser parser = new Parser();
+        Scope scope = scope();
+        Parser parser = parser(functionRuntime);
+
+        try {
+            return parser.parse(getExpression(), scope);
+        } catch (Throwable e) {
+            IrisLogging.reportError("Script load failed in " + getLoadFile().getPath() + ".", e);
+        }
+
+        return null;
+    }
+
+    /** As {@link #parse}, but an expression that does not parse is thrown to the caller. */
+    public Expression parseStrictly(Function<IrisExpressionFunction, DynamicFunction> functionRuntime) throws ParseException {
+        Scope scope = scope();
+        return parser(functionRuntime).parse(getExpression(), scope);
+    }
+
+    // This scope can hold both constants and invocation variables.
+    private Scope scope() {
+        Scope scope = new Scope();
 
         try {
             for (IrisExpressionLoad i : variables) {
@@ -75,18 +97,18 @@ public class IrisExpression extends IrisRegistrant {
             IrisLogging.reportError("Script variable load failed in " + getLoadFile().getPath() + ".", e);
         }
 
+        return scope;
+    }
+
+    private Parser parser(Function<IrisExpressionFunction, DynamicFunction> functionRuntime) {
+        Parser parser = new Parser();
+
         for (IrisExpressionFunction f : functions) {
             if (!f.isValid()) continue;
             parser.registerFunction(f.getName(), functionRuntime.apply(f));
         }
 
-        try {
-            return parser.parse(getExpression(), scope);
-        } catch (Throwable e) {
-            IrisLogging.reportError("Script load failed in " + getLoadFile().getPath() + ".", e);
-        }
-
-        return null;
+        return parser;
     }
 
     @Override

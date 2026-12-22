@@ -2,7 +2,9 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.structure.object.IrisObjectPlacementScaleInterpolator;
+import art.arcane.iris.structure.object.IrisObjectReplace;
 import art.arcane.iris.structure.object.IrisStaticObject;
+import art.arcane.iris.structure.object.IrisStaticObjectRotation;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 
@@ -24,7 +26,10 @@ final class PackStaticObjectValidator {
             return;
         }
         String path = "Dimension '" + dimensionKey + "'.staticObjects";
-        JSONArray entries = dimension.optJSONArray("staticObjects");
+        validateEntries(packFolder, path, dimension.optJSONArray("staticObjects"), minY, maxY, errors);
+    }
+
+    static void validateEntries(File packFolder, String path, JSONArray entries, int minY, int maxY, List<String> errors) {
         if (entries == null) {
             errors.add(path + " must be an array.");
             return;
@@ -86,9 +91,12 @@ final class PackStaticObjectValidator {
             errors.add(path + ".rotation must be an object.");
             return;
         }
-        validateNumber(path + ".rotation", rotation, "x", -360, 360, errors);
-        validateNumber(path + ".rotation", rotation, "y", -360, 360, errors);
-        validateNumber(path + ".rotation", rotation, "z", -360, 360, errors);
+        validateNumber(path + ".rotation", rotation, "x", -IrisStaticObjectRotation.MAXIMUM_ANGLE,
+                IrisStaticObjectRotation.MAXIMUM_ANGLE, errors);
+        validateNumber(path + ".rotation", rotation, "y", -IrisStaticObjectRotation.MAXIMUM_ANGLE,
+                IrisStaticObjectRotation.MAXIMUM_ANGLE, errors);
+        validateNumber(path + ".rotation", rotation, "z", -IrisStaticObjectRotation.MAXIMUM_ANGLE,
+                IrisStaticObjectRotation.MAXIMUM_ANGLE, errors);
     }
 
     private static void validateInterpolation(String path, JSONObject entry, List<String> errors) {
@@ -141,7 +149,7 @@ final class PackStaticObjectValidator {
             if (replacement != null) {
                 validateBlockList(editPath + ".replace.palette", replacement.optJSONArray("palette"), errors);
             }
-            validateNumber(editPath, edit, "chance", 0, 1, errors);
+            validateNumber(editPath, edit, "chance", IrisObjectReplace.MIN_CHANCE, IrisObjectReplace.MAX_CHANCE, errors);
             validateBoolean(editPath, edit, "exact", errors);
         }
     }

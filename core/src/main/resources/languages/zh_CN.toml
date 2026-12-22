@@ -1334,6 +1334,9 @@ replace_installed_types = "已安装的包：{value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  权重 {weight}  区间 {band}%  采样比例 {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  权重 {weight}  区间 {band}%  采样比例 {observed}%"
+
 [iris.runtime]
 command_usage = "请尝试 {usage}"
 edit_resource = "已选择 {type}“{key}”"

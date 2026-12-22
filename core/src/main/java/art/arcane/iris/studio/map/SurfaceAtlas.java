@@ -20,6 +20,10 @@ public final class SurfaceAtlas {
     private static SurfaceAtlas shared;
     private static final Material ROCK = new Material("minecraft:stone", null, null, 0x827F79);
 
+    static synchronized void reset() {
+        shared = null;
+    }
+
     public static synchronized SurfaceAtlas shared() {
         if (shared == null) shared = new SurfaceAtlas(BlockTextures.shared().join());
         return shared;
@@ -29,11 +33,28 @@ public final class SurfaceAtlas {
         if (block == null || block.key() == null) return ROCK;
         return materials.computeIfAbsent(block.key(), key -> {
             BlockTexture top = textures.topTexture(block).orElse(null);
-            BlockTexture side = textures.sideTexture(key).orElse(top);
+            BlockTexture side = tint(textures.sideTexture(key).orElse(top));
+            // The raised grass fringe is a separate, cut-out face over the dirt.
+            if (side != null && (key.equals("minecraft:grass_block") || key.startsWith("minecraft:grass_block["))) {
+                var base = textures.faceTexture(BlockTextures.BlockStateId.parse(key), "minecraft:block/grass_block_side", -1);
+                if (base.isPresent()) side = over(side, base.get());
+            }
             int fallback = key.startsWith("minecraft:water") ? 0x3F76E4
                     : key.startsWith("minecraft:lava") ? 0xF56616 : 0x827F79;
-            return new Material(key, tint(top), tint(side), fallback);
+            return new Material(key, tint(top), side, fallback);
         });
+    }
+
+    private static BlockTexture over(BlockTexture front, BlockTexture base) {
+        var image = front.toImage();
+        for (int y = 0; y < front.height(); y++) {
+            for (int x = 0; x < front.width(); x++) {
+                if (!front.opaque()[y * front.width() + x]) {
+                    image.setRGB(x, y, base.texelAt((double) x / front.width(), (double) y / front.height()));
+                }
+            }
+        }
+        return BlockTexture.fromImage(image, 0xffffff, null);
     }
 
     private BlockTexture tint(BlockTexture texture) {

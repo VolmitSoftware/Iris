@@ -26,6 +26,7 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
@@ -47,29 +48,34 @@ import org.bukkit.inventory.ItemStack;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class IrisLootTable extends IrisRegistrant {
+    public static final int MIN_RARITY = 1;
+    public static final int MIN_MIN_PICKED = 0;
+    public static final int MIN_MAX_PICKED = 1;
     public static final int MAX_PICKED = 64;
+    public static final int MIN_TRIES = 1;
     public static final int MAX_TRIES = 256;
 
     @Required
+    @FreeText
     @Description("The name of this loot table")
     @MinNumber(2)
     private String name = "";
 
-    @MinNumber(1)
+    @MinNumber(MIN_RARITY)
     @Description("The rarity as in 1 in X chance")
     private int rarity = 1;
 
-    @MinNumber(1)
+    @MinNumber(MIN_MAX_PICKED)
     @MaxNumber(MAX_PICKED)
     @Description("The maximum amount of loot that can be picked in this table at a time, from 1 to 64")
     private int maxPicked = 5;
 
-    @MinNumber(0)
+    @MinNumber(MIN_MIN_PICKED)
     @MaxNumber(MAX_PICKED)
     @Description("The minimum amount of loot that can be picked in this table at a time, from 0 to 64")
     private int minPicked = 1;
 
-    @MinNumber(1)
+    @MinNumber(MIN_TRIES)
     @MaxNumber(MAX_TRIES)
     @Description("The maximum amount of tries to generate loot, from 1 to 256")
     private int maxTries = 10;

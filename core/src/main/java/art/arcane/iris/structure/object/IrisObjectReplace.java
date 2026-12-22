@@ -50,6 +50,9 @@ import java.util.Map;
 @Description("Find and replace object materials")
 @Data
 public class IrisObjectReplace {
+    public static final int MIN_CHANCE = 0;
+    public static final int MAX_CHANCE = 1;
+
     private final transient AtomicCache<KList<NativeBlockState>> findData = new AtomicCache<>();
     private final transient AtomicCache<KList<NativeBlockState>> replaceData = new AtomicCache<>();
     @ArrayType(min = 1, type = IrisBlockData.class)
@@ -61,8 +64,8 @@ public class IrisObjectReplace {
     private IrisMaterialPalette replace = new IrisMaterialPalette();
     @Description("Exactly match the block data or not")
     private boolean exact = false;
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MIN_CHANCE)
+    @MaxNumber(MAX_CHANCE)
     @Description("Modifies the chance the block is replaced")
     private float chance = 1;
 

@@ -55,10 +55,13 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.ColorValue;
 import art.arcane.iris.pack.schema.annotation.DependsOn;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListBiome;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
@@ -126,6 +129,7 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     private static final IrisDecorator[] EMPTY_BUCKET = new IrisDecorator[0];
     @MinNumber(2)
     @Required
+    @FreeText
     @Description("This is the human readable name for this biome. This can and should be different than the file name. This is not used for loading biomes in other objects.")
     private String name = "Subterranean Land";
     @ArrayType(min = 1, type = IrisBiomeCustom.class)
@@ -178,6 +182,7 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     @MaxNumber(512)
     @Description("The rarity of this biome (integer)")
     private int rarity = 1;
+    @ColorValue
     @Description("A color for visualizing this biome with a color. I.e. #F13AF5. This will show up on the map.")
     private String color = null;
     @Required
@@ -212,6 +217,10 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     @MaxNumber(256)
     @Description("Minimum depth below terrain surface required before this cave biome can be selected.")
     private int caveMinDepthBelowSurface = 0;
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("Chance per exposed brittle ice floor block to start a sealed, water-filled crevasse. Nearby ice and snow form its roof. Zero disables crevasses.")
+    private double iceCrevasseChance;
     @Description("The default slab if iris decides to place a slab in this biome. Default is no slab.")
     private IrisBiomePaletteLayer slab = new IrisBiomePaletteLayer().zero();
     @Description("The default wall if iris decides to place a wall higher than 2 blocks (steep hills or possibly cliffs)")
@@ -254,6 +263,7 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     @Description("Define biome deposit generators that add onto the existing regional and global deposit generators")
     private KList<IrisDepositGenerator> deposits = new KList<>();
     @ArrayType(type = String.class)
+    @RegistryKey("block")
     @Description("Optional exact host block ids that replace each ore deposit's surfaceReplaceableBlocks on exterior terrain inside this biome. Omit to inherit the deposit setting; an empty list forbids surface ore.")
     private KList<String> surfaceOreReplaceableBlocks = null;
     @MinNumber(0)

@@ -1,5 +1,6 @@
 package art.arcane.iris;
 
+import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.PluginDescriptionFile;
 import org.junit.Test;
@@ -9,33 +10,18 @@ import java.io.InputStream;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.mockito.Mockito.mockStatic;
 
 public class IrisVersionNumberTest {
     @Test
-    public void releaseAndQualifiedBuildsUseTheSameVersionNumber() {
-        for (String version : List.of("4.3.3", "4.3.3-SNAPSHOT", "4.3.3-test")) {
-            assertEquals(version, 433, IrisRuntime.irisVersion(version));
-        }
-    }
-
-    @Test
-    public void processedPluginMetadataProvidesAValidEngineVersion() throws Exception {
-        try (InputStream stream = getClass().getResourceAsStream("/plugin.yml")) {
-            assertNotNull(stream);
-            PluginDescriptionFile description = new PluginDescriptionFile(stream);
-
-            assertNotEquals(-1, IrisRuntime.irisVersion(description.getVersion()));
-        }
-    }
-
-    @Test
-    public void malformedAndOverflowingReleaseNumbersStayInvalid() {
-        for (String version : List.of("development", "4..3", ".4.3.3", "4.3.3.", "4.3a.3-test",
-                "2147483648", "999999999999999999999-SNAPSHOT", "-SNAPSHOT")) {
-            assertEquals(version, -1, IrisRuntime.irisVersion(version));
+    public void pluginMetadataAndThePlatformReportTheBuildVersion() throws Exception {
+        assertEquals(BuildConstants.VERSION, new BukkitPlatform().irisVersion());
+        for (String metadata : List.of("/plugin.yml", "/paper-plugin.yml")) {
+            try (InputStream stream = getClass().getResourceAsStream(metadata)) {
+                assertNotNull(metadata, stream);
+                assertEquals(metadata, BuildConstants.VERSION, new PluginDescriptionFile(stream).getVersion());
+            }
         }
     }
 

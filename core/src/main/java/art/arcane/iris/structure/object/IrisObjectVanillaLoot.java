@@ -7,6 +7,7 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListFunction;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
@@ -33,6 +34,7 @@ public class IrisObjectVanillaLoot implements IObjectLoot {
     private boolean exact = false;
     @Description("The vanilla loot table key")
     @Required
+    @RegistryKey("loot_table")
     @RegistryListFunction(LootTableKeyFunction.class)
     private String name;
     @Description("The weight of this loot table being chosen")

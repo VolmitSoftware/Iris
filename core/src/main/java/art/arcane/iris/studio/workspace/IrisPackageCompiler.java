@@ -148,7 +148,7 @@ public class IrisPackageCompiler {
         regions.forEach((r) -> allPlacements.addAll(r.getObjects()));
         biomes.forEach((i) -> allPlacements.addAll(i.getObjects()));
         for (IrisDimension exportedDimension : dimensions) {
-            for (IrisStaticObject placement : exportedDimension.getStaticObjects()) {
+            for (IrisStaticObject placement : exportedDimension.allStaticObjectReferences()) {
                 allPlacements.add(placement.toPlacement());
             }
         }
@@ -195,7 +195,7 @@ public class IrisPackageCompiler {
         }
 
         for (IrisDimension exportedDimension : dimensions) {
-            for (IrisStaticObject placement : exportedDimension.getStaticObjects()) {
+            for (IrisStaticObject placement : exportedDimension.allStaticObjectReferences()) {
                 placement.setObject(renameObjects.get(placement.getObject()));
             }
         }

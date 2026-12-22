@@ -101,7 +101,8 @@ public class SchemaBuilderParityTest {
     private static final List<String> EXPECTED_ENCHANTS = List.of(
             "minecraft:sharpness", "sharpness", "cool_mod:vorpal");
     private static final List<String> EXPECTED_BIOMES = List.of("minecraft:plains", "plains", "cool_mod:sky_meadow");
-    private static final List<String> EXPECTED_ITEMS = List.of("stone", "diamond_sword", "cool_mod:ruby");
+    private static final List<String> EXPECTED_ITEMS = List.of(
+            "minecraft:stone", "stone", "minecraft:diamond_sword", "diamond_sword", "cool_mod:ruby");
     private static final List<String> EXPECTED_ENTITIES = List.of("minecraft:zombie", "cool_mod:grizzly_bear");
 
     private static final String EXPECTED_COUNT_DESCRIPTION = "count\nThe count.\n\nInteger\n* Default Value is 5\n* Minimum allowed is 2\n* Maximum allowed is 9";
@@ -556,6 +557,41 @@ public class SchemaBuilderParityTest {
         }
 
         @Override
+        public List<String> placedFeatureKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> dimensionTypeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> biomeTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> blockTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> attributeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> particleKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> soundKeys() {
+            return List.of();
+        }
+
+        @Override
         public Map<String, List<NativeBlockProperty>> blockStateProperties() {
             return Map.of();
         }
@@ -615,8 +651,8 @@ public class SchemaBuilderParityTest {
         }
 
         @Override
-        public int irisVersionNumber() {
-            return 0;
+        public String irisVersion() {
+            return "0.0.0";
         }
 
         @Override

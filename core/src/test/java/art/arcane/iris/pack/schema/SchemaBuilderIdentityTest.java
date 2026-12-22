@@ -86,7 +86,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "b81cd760f33b5eaebb86c711cec5c78a69ad84cbf9ed3d2d3bf98524f45da377";
+    private static final String EXPECTED_SCHEMA_DIGEST = "9cffd6e0490cf9f9d89c6cfdf4644c01571dcea92e98615cc079bd34bfd83596";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -393,6 +393,41 @@ public class SchemaBuilderIdentityTest {
         }
 
         @Override
+        public List<String> placedFeatureKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> dimensionTypeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> biomeTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> blockTagKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> attributeKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> particleKeys() {
+            return List.of();
+        }
+
+        @Override
+        public List<String> soundKeys() {
+            return List.of();
+        }
+
+        @Override
         public Map<String, List<NativeBlockProperty>> blockStateProperties() {
             Map<String, List<NativeBlockProperty>> properties = new LinkedHashMap<>();
             properties.put("minecraft:stone", STONE_PROPERTIES);
@@ -456,8 +491,8 @@ public class SchemaBuilderIdentityTest {
         }
 
         @Override
-        public int irisVersionNumber() {
-            return 0;
+        public String irisVersion() {
+            return "0.0.0";
         }
 
         @Override

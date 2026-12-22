@@ -34,7 +34,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonParser;
-import com.google.gson.Strictness;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
@@ -1249,7 +1248,8 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         }
 
         try (JsonReader snippetReader = new JsonReader(new FileReader(lookup.file()))) {
-            snippetReader.setStrictness(Strictness.LENIENT);
+            // Minecraft 1.21.1 ships Gson 2.10.1, which predates Strictness.
+            snippetReader.setLenient(true);
             return JsonParser.parseReader(snippetReader);
         } catch (Throwable e) {
             IrisLogging.error("Couldn't read snippet " + lookup.key() + " in " + path + " (" + e.getMessage() + ")");

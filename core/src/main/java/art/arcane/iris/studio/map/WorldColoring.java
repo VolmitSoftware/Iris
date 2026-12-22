@@ -37,7 +37,7 @@ enum WorldColoring {
                     biome.getColor(engine, RenderType.BIOME).getRGB() & 0xFFFFFF);
         }
     },
-    BLOCKS("Blocks", "Preview surface and cliff materials with VolmitAtlas") {
+    BLOCKS("Blocks", "Preview surface and cliff materials with block textures") {
         @Override
         WorldSubject subjectAt(Engine engine, double x, double z) {
             // Keep the biome census available alongside the material preview.

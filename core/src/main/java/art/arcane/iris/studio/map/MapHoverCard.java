@@ -76,9 +76,10 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
      * @param region   the region the drawn tile shows
      * @param details  the probed facts about the spot, or null until they arrive
      * @param detailed whether Shift is held, which adds the terrain, location and pack files
+     * @param hasOverlay whether the map can send teleport requests to the live world
      */
     static MapHoverCard of(MapLabels.Label subject, MapLabels.Label region, MapHoverProbe.Details details,
-                           TileType type, boolean detailed, double worldX, double worldZ) {
+                           TileType type, boolean detailed, boolean hasOverlay, double worldX, double worldZ) {
         List<PickStep> path = details == null ? List.of() : details.pickPath();
         IrisBiome biome = cardBiome(subject, details, type);
         List<Group> groups = new ArrayList<>();
@@ -88,7 +89,7 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
             addFilesGroup(groups, biome, details != null ? details.region() : region == null ? null : region.subject());
         }
         return new MapHoverCard(header(subject, region, biome, path), subtitle(details, path), noiseRows(path), groups,
-                hints(detailed));
+                hints(detailed, hasOverlay));
     }
 
     /**
@@ -386,7 +387,7 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
 
     private static Header header(MapLabels.Label subject, MapLabels.Label region, IrisBiome biome, List<PickStep> path) {
         String regionName = path.stream()
-                .filter(step -> step.kind() == StepKind.REGION_NOISE || step.kind() == StepKind.PREVIEWED_REGION)
+                .filter(step -> step.kind() == StepKind.REGION_NOISE || step.kind() == StepKind.PREVIEWED_REGION || step.kind() == StepKind.LANDMARK)
                 .map(step -> step.picked().name())
                 .findFirst()
                 .orElse(region == null ? null : region.name());
@@ -413,6 +414,9 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
         }
         String ground = Math.round(details.height()) + " · " + signedHeight(details.height() - details.fluidHeight())
                 + " · " + Math.round(details.slopeDegrees()) + "°";
+        if (!path.isEmpty() && path.getFirst().kind() == StepKind.LANDMARK) {
+            return path.getFirst().detail() + " · " + ground;
+        }
         return parentOfChild(path).map(parent -> "child of " + parent + " · " + ground).orElse(ground);
     }
 
@@ -433,7 +437,7 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
                 case REGION_NOISE -> rows.add(new NoiseRow("Region", step.bands(), step.noise(), null, step.value()));
                 case BIOME_NOISE -> rows.add(new NoiseRow(capitalize(step.detail()), step.bands(), step.noise(), null,
                         step.value()));
-                case PREVIEWED_REGION, CHILD -> {
+                case PREVIEWED_REGION, LANDMARK, CHILD -> {
                 }
             }
         }
@@ -445,6 +449,12 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
             return;
         }
         List<Row> rows = new ArrayList<>();
+        for (PickStep step : details.pickPath()) {
+            if (step.kind() == StepKind.LANDMARK) {
+                rows.add(new Row("Landmark", step.detail(), false));
+                rows.add(new Row("Origin", step.value(), false));
+            }
+        }
         IrisBiome surface = details.surfaceBiome();
         IrisBiome cave = details.caveBiome();
         if (type == TileType.CAVE_LAND && surface != null) {
@@ -491,12 +501,15 @@ record MapHoverCard(Header header, String subtitle, List<NoiseRow> noiseRows, Li
         return registrant.getFolderName() + "/" + registrant.getLoadKey() + extension;
     }
 
-    private static List<Hint> hints(boolean detailed) {
+    private static List<Hint> hints(boolean detailed, boolean hasOverlay) {
         List<Hint> hints = new ArrayList<>();
         if (!detailed) {
             hints.add(new Hint("Shift", "More"));
         }
         hints.add(new Hint("H", "Highlight"));
+        if (hasOverlay) {
+            hints.add(new Hint("Ctrl+Click", "Teleport"));
+        }
         hints.add(new Hint("Alt+Click", "Open file"));
         return hints;
     }

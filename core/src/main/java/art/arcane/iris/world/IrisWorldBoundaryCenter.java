@@ -12,13 +12,13 @@ import lombok.experimental.Accessors;
 @Description("The world-border center in block coordinates")
 @Data
 public class IrisWorldBoundaryCenter {
-    @MinNumber(-29_999_984)
-    @MaxNumber(29_999_984)
+    @MinNumber(-IrisWorldBoundary.MAXIMUM_CENTER)
+    @MaxNumber(IrisWorldBoundary.MAXIMUM_CENTER)
     @Description("The world-border center X coordinate")
     private double x = 0D;
 
-    @MinNumber(-29_999_984)
-    @MaxNumber(29_999_984)
+    @MinNumber(-IrisWorldBoundary.MAXIMUM_CENTER)
+    @MaxNumber(IrisWorldBoundary.MAXIMUM_CENTER)
     @Description("The world-border center Z coordinate")
     private double z = 0D;
 

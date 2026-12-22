@@ -110,12 +110,12 @@ public class ImportedFeaturePolicy implements NativeImportedFeaturePolicy<IrisDi
                 .forTransition(engine);
         int minimumY = engine.getMinHeight();
         DimensionStackContext stack = engine.getDimensionStackContext();
-        if (staticObjects.isEmpty() && stack == null) {
+        if (staticObjects.isEmpty() && stack == null && engine.getDimension().getLandmarks().isEmpty()) {
             return UNGUARDED;
         }
         NativeBlockPositionPredicate protectedPosition =
-                GenerationWritePolicy.protectedPositions(staticObjects, stack, minimumY);
-        return new Placement(!staticObjects.isEmpty() || stack != null, stack != null,
+                GenerationWritePolicy.protectedPositions(engine, staticObjects);
+        return new Placement(true, stack != null,
                 (x, z) -> Engine.hostHeight(engine, x, z, false) + minimumY + 1,
                 (x, z) -> Engine.hostHeight(engine, x, z, true) + minimumY + 1,
                 protectedPosition,

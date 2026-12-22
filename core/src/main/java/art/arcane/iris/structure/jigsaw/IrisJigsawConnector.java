@@ -22,6 +22,9 @@ import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.pack.value.IrisPosition;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import lombok.AllArgsConstructor;
@@ -73,12 +76,15 @@ public class IrisJigsawConnector {
     @Description("The jigsaw pool to draw the connecting piece from.")
     private String pool = "";
 
+    @FreeText
     @Description("The identity exposed by this connector. Another connector can attach when its targetName equals this name, matching Minecraft's jigsaw target-to-name contract.")
     private String name = "";
 
+    @LocalReference(value = "jigsaw-pieces/connectors[].name", open = true)
     @Description("The name this connector wants to connect to on the other piece.")
     private String targetName = "";
 
+    @LocalReference(value = "jigsaw-pieces/connectors[].channel", open = true)
     @Description("Optional Iris-only connection channel. Matching is exact, case-sensitive, and whitespace-sensitive; empty channels match only other empty channels.")
     private String channel = "";
 
@@ -86,6 +92,7 @@ public class IrisJigsawConnector {
     private JigsawJoint joint = JigsawJoint.ROLLABLE;
 
     @Required
+    @RegistryKey("block")
     @Description("Block state placed where this jigsaw marker was authored after assembly. Used when exporting or capturing Mojang-style jigsaw templates.")
     private String finalState = "minecraft:air";
 

@@ -1,6 +1,10 @@
 package art.arcane.iris.generation.subterrain;
 
-public record SubterrainCell(Kind kind, String material, SubterrainRoom room) {
+public record SubterrainCell(Kind kind, String material, SubterrainRoom room, boolean fixedMaterial) {
+    public SubterrainCell(Kind kind, String material, SubterrainRoom room) {
+        this(kind, material, room, false);
+    }
+
     public static final SubterrainCell OUTSIDE = new SubterrainCell(Kind.OUTSIDE, "", null);
 
     public boolean owned() {

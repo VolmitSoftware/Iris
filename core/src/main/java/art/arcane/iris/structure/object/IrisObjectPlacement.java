@@ -89,6 +89,7 @@ import java.util.function.Function;
 @Description("Represents an iris object placer. It places objects.")
 @Data
 public class IrisObjectPlacement {
+    public static final int MIN_SEPARATION = 0;
     public static final int MAX_SEPARATION = 128;
 
     private static final String LOOT_TABLE_KEY_KIND = "missing-loot-table";
@@ -118,7 +119,7 @@ public class IrisObjectPlacement {
     private double chance = 1;
     @Description("If set, chance is multiplied by this noise (0 to 1) at the chunk, so objects gather in some areas and thin out in others.")
     private IrisGeneratorStyle chanceStyle = null;
-    @MinNumber(0)
+    @MinNumber(MIN_SEPARATION)
     @MaxNumber(MAX_SEPARATION)
     @Description("Minimum distance in blocks between surface origins with the same ordered place list. The larger distance wins across borders. Positive values replace density and densityStyle with one candidate per chunk. Zero disables spacing.")
     private int separation = 0;

@@ -1,0 +1,110 @@
+package art.arcane.iris.probe;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.Property;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+
+/**
+ * Writes the ids of the Minecraft registries a pack can refer to, for the Studio data archive.
+ */
+public final class StudioRegistries {
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    private static final List<ResourceKey<? extends Registry<?>>> REGISTRIES = List.of(
+            Registries.ITEM, Registries.ENTITY_TYPE, Registries.MOB_EFFECT, Registries.ATTRIBUTE, Registries.PARTICLE_TYPE,
+            Registries.SOUND_EVENT, Registries.ENCHANTMENT, Registries.DIMENSION_TYPE, Registries.BIOME, Registries.STRUCTURE,
+            Registries.STRUCTURE_SET, Registries.TEMPLATE_POOL, Registries.PLACED_FEATURE);
+    private static final List<String> RESOURCES = List.of("loot_table", "tags/block", "tags/worldgen/biome");
+
+    private StudioRegistries() {
+    }
+
+    public static void main(String[] args) throws IOException {
+        if (args.length != 2) {
+            throw new IllegalArgumentException("Expected output file and Minecraft version");
+        }
+        SharedConstants.tryDetectVersion();
+        requireVersion(args[1]);
+        Path output = Path.of(args[0]).toAbsolutePath();
+        Files.createDirectories(output.getParent());
+        try (HeadlessNativeRegistries registries = HeadlessNativeRegistries.load(Map.of())) {
+            Files.writeString(output, GSON.toJson(export(registries)), StandardCharsets.UTF_8);
+        }
+    }
+
+    static void requireVersion(String expected) {
+        String actual = SharedConstants.getCurrentVersion().name();
+        if (!actual.equals(expected)) {
+            throw new IllegalStateException("The registries come from Minecraft " + actual + ", but Iris is built for " + expected);
+        }
+    }
+
+    static JsonObject export(HeadlessNativeRegistries registries) {
+        JsonObject exported = new JsonObject();
+        exported.add("block", blocks(registries.registries().lookupOrThrow(Registries.BLOCK)));
+        for (ResourceKey<? extends Registry<?>> key : REGISTRIES) {
+            String name = key.identifier().getPath();
+            exported.add(name, sorted(name, registries.registries().lookupOrThrow(key).keySet()));
+        }
+        for (String folder : RESOURCES) {
+            FileToIdConverter files = FileToIdConverter.json(folder);
+            exported.add(folder, sorted(folder, files.listMatchingResources(registries.resources()).keySet().stream()
+                    .map(files::fileToId).toList()));
+        }
+        return exported;
+    }
+
+    private static JsonObject blocks(Registry<Block> registry) {
+        JsonObject blocks = new JsonObject();
+        for (String id : ids(registry.keySet())) {
+            JsonObject properties = new JsonObject();
+            for (Property<?> property : registry.getValue(Identifier.parse(id)).getStateDefinition().getProperties()) {
+                properties.add(property.getName(), values(property));
+            }
+            blocks.add(id, properties);
+        }
+        return blocks;
+    }
+
+    private static <T extends Comparable<T>> JsonArray values(Property<T> property) {
+        JsonArray values = new JsonArray();
+        for (T value : property.getPossibleValues()) {
+            values.add(property.getName(value));
+        }
+        return values;
+    }
+
+    private static JsonArray sorted(String name, Collection<Identifier> identifiers) {
+        if (identifiers.isEmpty()) {
+            throw new IllegalStateException("Minecraft registry " + name + " has no entries");
+        }
+        JsonArray ids = new JsonArray();
+        ids(identifiers).forEach(ids::add);
+        return ids;
+    }
+
+    private static TreeSet<String> ids(Collection<Identifier> identifiers) {
+        TreeSet<String> ids = new TreeSet<>();
+        for (Identifier identifier : identifiers) {
+            ids.add(identifier.toString());
+        }
+        return ids;
+    }
+}

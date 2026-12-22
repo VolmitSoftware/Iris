@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Validate recipe keys without loading block states or allocating variant pools. */
-final class ProceduralObjectValidator {
+public final class ProceduralObjectValidator {
     private ProceduralObjectValidator() {}
 
     static void validate(File pack, List<String> errors) {
@@ -46,23 +46,8 @@ final class ProceduralObjectValidator {
                 require(!new File(pack, "objects/procedural/" + path + ".iob").isFile(), "key already names an .iob");
                 JSONObject json = PackValidationIo.parseJson(file);
                 ProceduralObject recipe = gson.fromJson(json.toString(), ProceduralObject.class);
-                int count = recipe.variants();
-                require(count >= 1 && count <= 64, "variants must be between 1 and 64");
-                require(recipe.sink() >= 0 && recipe.sink() <= 1, "sink must be between 0 and 1");
-                require(recipe.rootExtension() >= 0 && recipe.rootExtension() <= 16, "rootExtension must be between 0 and 16");
-                require(!recipe.materials().isEmpty(), "materials is empty");
-                Set<String> roles = new HashSet<>();
-                for (var material : recipe.materials()) {
-                    require(material != null && !material.role().isBlank() && roles.add(material.role()), "invalid or duplicate material role");
-                }
-                require(recipe.rootRole() == null || roles.contains(recipe.rootRole()), "unknown rootRole");
-                require(recipe.canopyRole() == null || roles.contains(recipe.canopyRole()), "unknown canopyRole");
-                require(!recipe.parts().isEmpty(), "parts is empty");
-                for (var part : recipe.parts()) checkPart(part, roles, 0);
-                for (var decoration : recipe.decorations()) {
-                    require(decoration != null && roles.containsAll(decoration.on()), "invalid decoration role");
-                }
-                variants.put(path, count);
+                validateRecipe(recipe);
+                variants.put(path, recipe.variants());
             } catch (IOException | RuntimeException failure) {
                 errors.add("procedural/" + name + " — " + failure.getMessage());
             }
@@ -75,10 +60,34 @@ final class ProceduralObjectValidator {
         }
     }
 
+    public static void validateRecipe(ProceduralObject recipe) {
+        int count = recipe.variants();
+        require(count >= PackLimits.MIN_PROCEDURAL_VARIANTS && count <= PackLimits.MAX_PROCEDURAL_VARIANTS,
+                "variants must be between " + PackLimits.MIN_PROCEDURAL_VARIANTS + " and " + PackLimits.MAX_PROCEDURAL_VARIANTS);
+        require(recipe.sink() >= PackLimits.MIN_PROCEDURAL_SINK && recipe.sink() <= PackLimits.MAX_PROCEDURAL_SINK,
+                "sink must be between " + PackLimits.MIN_PROCEDURAL_SINK + " and " + PackLimits.MAX_PROCEDURAL_SINK);
+        require(recipe.rootExtension() >= PackLimits.MIN_PROCEDURAL_ROOT_EXTENSION && recipe.rootExtension() <= PackLimits.MAX_PROCEDURAL_ROOT_EXTENSION,
+                "rootExtension must be between " + PackLimits.MIN_PROCEDURAL_ROOT_EXTENSION + " and " + PackLimits.MAX_PROCEDURAL_ROOT_EXTENSION);
+        require(!recipe.materials().isEmpty(), "materials is empty");
+        Set<String> roles = new HashSet<>();
+        for (var material : recipe.materials()) {
+            require(material != null && !material.role().isBlank() && roles.add(material.role()), "invalid or duplicate material role");
+        }
+        require(recipe.rootRole() == null || roles.contains(recipe.rootRole()), "unknown rootRole");
+        require(recipe.canopyRole() == null || roles.contains(recipe.canopyRole()), "unknown canopyRole");
+        require(!recipe.parts().isEmpty(), "parts is empty");
+        for (var part : recipe.parts()) checkPart(part, roles, 0);
+        for (var decoration : recipe.decorations()) {
+            require(decoration != null && roles.containsAll(decoration.on()), "invalid decoration role");
+        }
+    }
+
     private static void checkPart(ProceduralPart part, Set<String> roles, int depth) {
-        require(part != null && depth <= 24, "invalid part or nesting deeper than 24");
+        require(part != null && depth <= PackLimits.MAX_PROCEDURAL_PART_DEPTH,
+                "invalid part or nesting deeper than " + PackLimits.MAX_PROCEDURAL_PART_DEPTH);
         require(part.role() == null || roles.contains(part.role()), "unknown role " + part.role());
-        require(part.density() >= 0 && part.density() <= 1, "density must be between 0 and 1");
+        require(part.density() >= PackLimits.MIN_PROCEDURAL_DENSITY && part.density() <= PackLimits.MAX_PROCEDURAL_DENSITY,
+                "density must be between " + PackLimits.MIN_PROCEDURAL_DENSITY + " and " + PackLimits.MAX_PROCEDURAL_DENSITY);
         int shapes = (part.stem() == null ? 0 : 1) + (part.blob() == null ? 0 : 1)
                 + (part.branches() == null ? 0 : 1) + (part.cluster() == null ? 0 : 1);
         require(shapes == 1, "each part needs exactly one stem, blob, branches or cluster");

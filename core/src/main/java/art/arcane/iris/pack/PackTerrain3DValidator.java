@@ -2,6 +2,7 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.generation.terrain.IrisTerrain3D;
+import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -108,8 +109,8 @@ final class PackTerrain3DValidator {
 
     private static JsonObject validateStyle(File packFolder, JsonElement raw, String location,
                                             int depth, List<String> errors) {
-        if (depth > 32) {
-            errors.add(location + " exceeds the maximum style nesting depth of 32.");
+        if (depth > IrisGeneratorStyle.MAX_FRACTURE_DEPTH) {
+            errors.add(location + " exceeds the maximum style nesting depth of " + IrisGeneratorStyle.MAX_FRACTURE_DEPTH + ".");
             return null;
         }
         JsonObject object = resolveObject(packFolder, raw, "style", location, errors);
@@ -147,12 +148,12 @@ final class PackTerrain3DValidator {
                 }
                 case "cacheSize" -> {
                     if (requireInteger(value, path, errors)) {
-                        requireRange(value, path, 0D, 8192D, errors);
+                        requireRange(value, path, IrisGeneratorStyle.MIN_CACHE_SIZE, IrisGeneratorStyle.MAX_CACHE_SIZE, errors);
                     }
                 }
-                case "exponent" -> requireRange(value, path, 0.01562D, 64D, errors);
-                case "cellularFrequency" -> requireRange(value, path, 0D, Double.MAX_VALUE, errors);
-                default -> requireRange(value, path, 0.00001D, Double.MAX_VALUE, errors);
+                case "exponent" -> requireRange(value, path, IrisGeneratorStyle.MIN_EXPONENT, IrisGeneratorStyle.MAX_EXPONENT, errors);
+                case "cellularFrequency" -> requireRange(value, path, IrisGeneratorStyle.MIN_CELLULAR_FREQUENCY, Double.MAX_VALUE, errors);
+                default -> requireRange(value, path, IrisGeneratorStyle.MIN_SCALE, Double.MAX_VALUE, errors);
             }
         }
         return normalized;

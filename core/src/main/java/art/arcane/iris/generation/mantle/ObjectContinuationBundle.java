@@ -96,7 +96,7 @@ public record ObjectContinuationBundle(List<Fragment> fragments) {
     }
 
     public enum Kind {
-        BIOME, FLOATING, STRUCTURE, STATIC
+        BIOME, FLOATING, STRUCTURE, STATIC, LANDMARK
     }
 
     public record PlacementKey(Kind kind, int sourceChunkX, int sourceChunkZ, int ordinal) {

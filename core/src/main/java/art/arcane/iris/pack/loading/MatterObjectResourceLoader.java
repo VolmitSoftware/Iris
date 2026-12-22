@@ -35,6 +35,11 @@ public class MatterObjectResourceLoader extends ResourceLoader<IrisMatterObject>
         loadCache = new KCache<>(this::loadRaw, IrisSettings.get().getPerformance().getObjectLoaderCacheSize());
     }
 
+    @Override
+    public String fileExtension() {
+        return ".mat";
+    }
+
     public boolean supportsSchemas() {
         return false;
     }
@@ -81,8 +86,8 @@ public class MatterObjectResourceLoader extends ResourceLoader<IrisMatterObject>
         }
 
         for (File file : listedFiles) {
-            if (file.isFile() && file.getName().endsWith(".mat")) {
-                m.add(prefix + file.getName().substring(0, file.getName().length() - ".mat".length()));
+            if (file.isFile() && file.getName().endsWith(fileExtension())) {
+                m.add(prefix + file.getName().substring(0, file.getName().length() - fileExtension().length()));
             } else if (file.isDirectory()) {
                 findMatFiles(file, prefix + file.getName() + "/", m, visitedDirectories);
             }
@@ -114,32 +119,12 @@ public class MatterObjectResourceLoader extends ResourceLoader<IrisMatterObject>
         }
     }
 
-    public File findFile(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            return null;
-        }
-        if (name.equals("null")) {
-            warnLiteralNullOnce("lookup");
-            return null;
-        }
-
-        File file = resolveFile(name, ".mat");
-
-        if (file != null) {
-            return file;
-        }
-
-        warnMissingOnce(name);
-
-        return null;
-    }
-
     public IrisMatterObject load(String name) {
         return load(name, true);
     }
 
     private IrisMatterObject loadRaw(String name) {
-        File file = resolveFile(name, ".mat");
+        File file = resolveFile(name, fileExtension());
 
         if (file != null) {
             return loadFile(file, name);

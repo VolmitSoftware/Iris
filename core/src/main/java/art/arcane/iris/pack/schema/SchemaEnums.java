@@ -28,6 +28,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.function.Function;
 
 final class SchemaEnums {
@@ -85,7 +86,7 @@ final class SchemaEnums {
             }
         }
 
-        String key = (advanced ? "oneof-" : "") + "enum-" + type.getCanonicalName().replaceAll("\\Q.\\E", "-").toLowerCase();
+        String key = (advanced ? "oneof-" : "") + "enum-" + type.getCanonicalName().replaceAll("\\Q.\\E", "-").toLowerCase(Locale.ROOT);
 
         if (!builder.definitions.containsKey(key)) {
             JSONObject j = new JSONObject();

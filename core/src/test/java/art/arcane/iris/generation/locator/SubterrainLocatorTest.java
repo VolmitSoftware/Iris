@@ -47,6 +47,18 @@ public class SubterrainLocatorTest {
     }
 
     @Test
+    public void definitionFilteringRetainsExactInstanceIds() {
+        var planner = planner();
+        var first = SubterrainLocator.nearest(planner, new SubterrainLocator.Query("basin", null, ""),
+                0, 0, 0, 8192, ignored -> true).orElseThrow();
+        var query = new SubterrainLocator.Query(first.featureId(), first.family(), first.biome());
+        assertTrue(query.mayMatch("basin", first.family(), first.biome()));
+        assertFalse(query.mayMatch("unrelated", first.family(), first.biome()));
+        assertFalse(query.mayMatch("basin", first.family(), "wrong"));
+        assertEquals(first, SubterrainLocator.nearest(planner, query, 0, 0, 0, 8192, ignored -> true).orElseThrow());
+    }
+
+    @Test
     public void wideDistanceSearchReturnsOwnedAbsolutePositionWithoutGenerating() {
         SubterrainPlanner planner = planner();
         Engine engine = engine(planner);

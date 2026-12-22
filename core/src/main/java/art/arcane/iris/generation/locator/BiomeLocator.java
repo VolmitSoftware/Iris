@@ -51,6 +51,10 @@ public final class BiomeLocator implements Locator<IrisBiome> {
     private volatile long searchDeadline = Long.MAX_VALUE;
     private final String key;
     private final boolean authored;
+    private SubterrainLocator.Query roomQuery;
+    private CaveRange range;
+    private boolean requireDryLanding = true;
+    private volatile String roomId;
     private final NamedCaveSearch design;
     private Set<String> caveHosts = Set.of();
     private boolean configured;
@@ -63,6 +67,22 @@ public final class BiomeLocator implements Locator<IrisBiome> {
 
     public BiomeLocator(String key, boolean authored) {
         this(key, authored, null);
+    }
+
+    public static BiomeLocator forRoom(SubterrainLocator.Query query, CaveRange range, boolean teleport) {
+        BiomeLocator locator = new BiomeLocator(query.biome(), true);
+        locator.roomQuery = query;
+        locator.requireDryLanding = teleport;
+        return locator.within(range);
+    }
+
+    public boolean isRoomSearch() {
+        return authored && !surfaceAllowed;
+    }
+
+    public BiomeLocator within(CaveRange range) {
+        this.range = range;
+        return this;
     }
 
     public static BiomeLocator forDesign(IrisCave cave) {
@@ -88,16 +108,18 @@ public final class BiomeLocator implements Locator<IrisBiome> {
         boolean authored = false;
         boolean configured = GenerationFindCatalog.hasRetainedCaveBiome(engine, key);
         Set<String> caveHosts = new HashSet<>();
-        boolean surfaceAllowed = GenerationFindCatalog.hasRetainedSurfaceBiome(engine, key);
+        boolean surfaceAllowed = !undergroundOnly && GenerationFindCatalog.hasRetainedSurfaceBiome(engine, key);
         for (IrisRegion region : engine.getDimension().getAllRegions(engine)) {
-            for (String root : region.getLandBiomeKeys()) {
-                surfaceAllowed |= caveBranch(engine, root).contains(key);
-            }
-            for (String root : region.getSeaBiomeKeys()) {
-                surfaceAllowed |= caveBranch(engine, root).contains(key);
-            }
-            for (String root : region.getShoreBiomeKeys()) {
-                surfaceAllowed |= caveBranch(engine, root).contains(key);
+            if (!undergroundOnly) {
+                for (String root : region.getLandBiomeKeys()) {
+                    surfaceAllowed |= caveBranch(engine, root).contains(key);
+                }
+                for (String root : region.getSeaBiomeKeys()) {
+                    surfaceAllowed |= caveBranch(engine, root).contains(key);
+                }
+                for (String root : region.getShoreBiomeKeys()) {
+                    surfaceAllowed |= caveBranch(engine, root).contains(key);
+                }
             }
             for (String root : region.getCaveBiomeKeys()) {
                 Set<String> branch = caveBranch(engine, root);
@@ -120,8 +142,7 @@ public final class BiomeLocator implements Locator<IrisBiome> {
             configured |= key.equals(biome.getCarvingBiome());
         }
         if (undergroundOnly) {
-            surfaceAllowed = false;
-            // Bounded rooms have their own command. A regional biome may also line a rare room.
+            // Mixed searches run a separate room query alongside the regional search.
             if (configured || !caveHosts.isEmpty()) authored = false;
             if (!authored && !configured && caveHosts.isEmpty()) {
                 for (var cave : CaveCatalog.designs(engine).values()) {
@@ -161,9 +182,11 @@ public final class BiomeLocator implements Locator<IrisBiome> {
     public CompletableFuture<Position2> find(Engine engine, Position2 origin, long timeout, Consumer<Integer> checks)
             throws WrongEngineBroException {
         searchDeadline = System.nanoTime() + timeout * 1_000_000L;
-        if (design != null) return design.find(engine, origin, searchDeadline, checks);
+        if (design != null) return design.find(engine, origin, searchDeadline, checks, range);
         if (!authored || surfaceAllowed) {
-            return Locator.super.find(engine, origin, timeout, checks);
+            if (range == null) return Locator.super.find(engine, origin, timeout, checks);
+            return new HintedLocator<>(this, ignored -> HintedLocator.SearchPlan.unpruned())
+                    .find(engine, origin, timeout, checks, range.chunkRadius());
         }
         CompletableFuture<Position2> result = new CompletableFuture<>();
         CompletableFuture.runAsync(() -> {
@@ -172,19 +195,24 @@ public final class BiomeLocator implements Locator<IrisBiome> {
                  IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
                 BooleanSupplier running = () -> !result.isCancelled() && !engine.isClosing() && System.nanoTime() < deadline;
                 Map<SubterrainLocator.Result, SubterrainLocator.Result> safeTargets = new HashMap<>();
+                CaveRange bounds = range == null
+                        ? new CaveRange((origin.getX() << 4) + 8, originWorldY, (origin.getZ() << 4) + 8, 32768)
+                        : range;
                 SubterrainLocator.Result found = GenerationSemanticQueries.nearestSubterrain(engine,
-                        new SubterrainLocator.Query("", null, key), (origin.getX() << 4) + 8,
-                        originWorldY, (origin.getZ() << 4) + 8, 32768,
+                        roomQuery == null ? new SubterrainLocator.Query("", null, key) : roomQuery,
+                        bounds.x(), bounds.y(), bounds.z(), bounds.radius(),
                         running, candidate -> {
+                            if (!requireDryLanding) return true;
                             SubterrainLocator.Result safe = dryAuthoredTarget(engine, candidate, running);
-                            if (safe == null) {
+                            if (safe == null || !bounds.contains(safe.x(), safe.z())) {
                                 return false;
                             }
                             safeTargets.put(candidate, safe);
                             return true;
                         }).orElse(null);
                 if (found != null) {
-                    found = safeTargets.get(found);
+                    if (requireDryLanding) found = safeTargets.get(found);
+                    roomId = found.featureId();
                     authoredTarget = new SubterrainPosition(found.x(), found.y(), found.z());
                 }
                 checks.accept(1);
@@ -215,7 +243,7 @@ public final class BiomeLocator implements Locator<IrisBiome> {
             }
             Position2 chunk = new Position2(match.chunk().chunkX(), match.chunk().chunkZ());
             SubterrainPosition target = position(engine, chunk);
-            if (target != null) {
+            if (target != null && (range == null || range.contains(target))) {
                 cavernTargets.put(chunk, target);
                 return new SearchCandidate(chunk, target.x(), target.z());
             }
@@ -248,6 +276,7 @@ public final class BiomeLocator implements Locator<IrisBiome> {
                     }
                     int blockX = (chunk.getX() << 4) + x;
                     int blockZ = (chunk.getZ() << 4) + z;
+                    if (range != null && !range.contains(blockX, blockZ)) return;
                     SubterrainPosition candidate = cavernPosition(engine, blockX, y, blockZ, cavern);
                     if (candidate != null) {
                         target.set(candidate);
@@ -400,6 +429,7 @@ public final class BiomeLocator implements Locator<IrisBiome> {
                     if (Math.max(Math.abs(x - target.x()), Math.abs(z - target.z())) != radius) {
                         continue;
                     }
+                    if (range != null && !range.contains(x, z)) continue;
                     int top = Math.min(world.maxHeight() - 2, engine.getMinHeight() + engine.getHeight(x, z) - 2);
                     for (int y = top; y > world.minHeight(); y--) {
                         if (design != null && !design.match().contains(x, y, z)) continue;
@@ -412,6 +442,11 @@ public final class BiomeLocator implements Locator<IrisBiome> {
                             continue;
                         }
                         if (design != null) return new SubterrainPosition(x, y, z);
+                        if (roomId != null) {
+                            var cell = engine.getSubterrainCell(x, y - engine.getMinHeight(), z);
+                            if (!cell.occupied() || !roomId.equals(cell.room().featureId())) continue;
+                            if (key.isEmpty()) return new SubterrainPosition(x, y, z);
+                        }
                         IrisBiome biome = biomeAt(engine, x, y, z, read);
                         if (biome != null && key.equals(biome.getLoadKey())) {
                             return new SubterrainPosition(x, y, z);

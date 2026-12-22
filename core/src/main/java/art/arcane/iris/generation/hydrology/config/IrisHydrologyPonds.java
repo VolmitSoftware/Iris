@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.config;
 
 import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
@@ -45,6 +46,7 @@ public class IrisHydrologyPonds {
     private KList<IrisDecorator> decorators = new KList<>();
 
     @Required
+    @LocalReference("hydrology.fluids[].name")
     @Description("Name of the fluid profile that fills ponds and lakes.")
     private String fluid = "water";
 }

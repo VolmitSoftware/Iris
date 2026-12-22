@@ -35,6 +35,7 @@ byte-buddy = "1.18.11" # https://central.sonatype.com/artifact/net.bytebuddy/byt
 dom4j = "2.2.0" # https://central.sonatype.com/artifact/org.dom4j/dom4j
 jaxen = "2.1.0" # https://central.sonatype.com/artifact/jaxen/jaxen
 flatlaf = "3.8" # https://central.sonatype.com/artifact/com.formdev/flatlaf
+jsvg = "2.2.0" # https://central.sonatype.com/artifact/com.github.weisj/jsvg
 lwjgl = "3.4.3" # https://central.sonatype.com/artifact/org.lwjgl/lwjgl
 
 # Third Party Integrations
@@ -102,6 +103,7 @@ dom4j = { module = "org.dom4j:dom4j", version.ref = "dom4j" }
 jaxen = { module = "jaxen:jaxen", version.ref = "jaxen" }
 flatlaf = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
 flatlaf-extras = { module = "com.formdev:flatlaf-extras", version.ref = "flatlaf" }
+jsvg = { module = "com.github.weisj:jsvg", version.ref = "jsvg" }
 lwjgl = { module = "org.lwjgl:lwjgl", version.ref = "lwjgl" }
 lwjgl-opengl = { module = "org.lwjgl:lwjgl-opengl", version.ref = "lwjgl" }
 lwjgl-egl = { module = "org.lwjgl:lwjgl-egl", version.ref = "lwjgl" }

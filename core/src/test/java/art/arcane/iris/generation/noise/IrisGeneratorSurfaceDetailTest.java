@@ -16,6 +16,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.ToDoubleFunction;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -223,9 +225,19 @@ public class IrisGeneratorSurfaceDetailTest {
         assertEquals(0.2D, generator.getHeight(first, 1, 1, 27L), 1e-12D);
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void rejectsNonfiniteDetail() {
-        generator((seed, x, z) -> 0D).setSurfaceDetail(Double.NaN).getHeight(runtime, 1, 1, 27L);
+    @Test
+    public void takesDetailWithinItsLimitsOnly() {
+        IrisGenerator generator = generator((seed, x, z) -> 0D);
+        for (double allowed : new double[]{IrisGenerator.MIN_SURFACE_DETAIL, 0.5D, IrisGenerator.MAX_SURFACE_DETAIL}) {
+            assertEquals(0D, generator.setSurfaceDetail(allowed).getHeight(runtime, 1, 1, 27L), 0D);
+        }
+        for (double refused : new double[]{Double.NaN, Double.POSITIVE_INFINITY, IrisGenerator.MIN_SURFACE_DETAIL - 0.001D,
+                IrisGenerator.MAX_SURFACE_DETAIL + 0.001D}) {
+            generator.setSurfaceDetail(refused);
+            assertThrows(IllegalArgumentException.class, () -> generator.getHeight(runtime, 1, 1, 27L));
+            assertThrows(IllegalArgumentException.class, () -> generator.compileProgram(runtime, 27L));
+            assertFalse(generator.supportsBatch());
+        }
     }
 
     private static IrisGenerator generator(Sampler sampler) {

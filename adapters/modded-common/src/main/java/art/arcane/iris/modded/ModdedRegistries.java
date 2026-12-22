@@ -139,6 +139,41 @@ public final class ModdedRegistries implements PlatformRegistries {
     }
 
     @Override
+    public List<String> placedFeatureKeys() {
+        return nativeAccess.registryKeys("worldgen/placed_feature");
+    }
+
+    @Override
+    public List<String> dimensionTypeKeys() {
+        return nativeAccess.registryKeys("dimension_type");
+    }
+
+    @Override
+    public List<String> biomeTagKeys() {
+        return nativeAccess.tagKeys("worldgen/biome");
+    }
+
+    @Override
+    public List<String> blockTagKeys() {
+        return nativeAccess.tagKeys("block");
+    }
+
+    @Override
+    public List<String> attributeKeys() {
+        return nativeAccess.registryKeys("attribute");
+    }
+
+    @Override
+    public List<String> particleKeys() {
+        return nativeAccess.registryKeys("particle_type");
+    }
+
+    @Override
+    public List<String> soundKeys() {
+        return nativeAccess.registryKeys("sound_event");
+    }
+
+    @Override
     public List<String> itemKeys() {
         List<String> keys = nativeAccess.itemKeys();
         keys.addAll(ModdedCustomContentRegistry.providerKeys(ModdedDataType.ITEM));

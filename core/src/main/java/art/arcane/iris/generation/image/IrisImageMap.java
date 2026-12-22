@@ -1,9 +1,13 @@
 package art.arcane.iris.generation.image;
 
+import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.MapKeys;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.volmlib.util.collection.KMap;
 import lombok.Data;
@@ -18,6 +22,9 @@ import lombok.experimental.Accessors;
 @EqualsAndHashCode(callSuper = false)
 public class IrisImageMap extends IrisRegistrant {
     public static final double MINIMUM_SCALE = 0.000001D;
+    public static final int MINIMUM_SAMPLE = 0;
+    public static final int MAXIMUM_SAMPLE = 1;
+    public static final double MINIMUM_COLOR_TOLERANCE = 0D;
     public static final double MAXIMUM_COLOR_TOLERANCE = 441.672956D;
 
     @RegistryListResource(IrisImage.class)
@@ -52,11 +59,13 @@ public class IrisImageMap extends IrisRegistrant {
     @Description("Behavior outside the source rectangle")
     private IrisImageMapOutOfBounds outOfBounds = IrisImageMapOutOfBounds.FALLBACK;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MINIMUM_SAMPLE)
+    @MaxNumber(MAXIMUM_SAMPLE)
     @Description("Normalized scalar used by FALLBACK coordinates")
     private double fallbackValue = 0D;
 
+    @RegistryListResource({IrisBiome.class, IrisRegion.class})
+    @RegistryKey("block")
     @Description("Legend target used by FALLBACK or unknown color-map pixels")
     private String fallbackTarget = "";
 
@@ -82,22 +91,22 @@ public class IrisImageMap extends IrisRegistrant {
     @Description("Power curve applied after optional inversion; 1 is linear")
     private double curveExponent = 1D;
 
-    @MinNumber(0)
-    @MaxNumber(32)
+    @MinNumber(IrisImageMapCompiler.MINIMUM_SMOOTHING_RADIUS)
+    @MaxNumber(IrisImageMapCompiler.MAXIMUM_SMOOTHING_RADIUS)
     @Description("Load-time box smoothing radius in source pixels")
     private int smoothingRadius = 0;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MINIMUM_SAMPLE)
+    @MaxNumber(MAXIMUM_SAMPLE)
     @Description("Binary mask threshold")
     private double threshold = 0.5D;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MINIMUM_SAMPLE)
+    @MaxNumber(MAXIMUM_SAMPLE)
     @Description("Mask transition width above threshold")
     private double falloff = 0D;
 
-    @MinNumber(0)
+    @MinNumber(MINIMUM_COLOR_TOLERANCE)
     @MaxNumber(MAXIMUM_COLOR_TOLERANCE)
     @Description("Euclidean raw sRGB distance accepted by tolerant color matching; zero is exact")
     private double colorTolerance = 0D;
@@ -105,8 +114,15 @@ public class IrisImageMap extends IrisRegistrant {
     @Description("How colors absent from the legend are handled")
     private IrisImageMapUnknownColor unknownColor = IrisImageMapUnknownColor.ERROR;
 
+    @MapKeys(MapKeys.Kind.COLOR)
+    @RegistryListResource({IrisBiome.class, IrisRegion.class})
+    @RegistryKey("block")
     @Description("Exact #RRGGBB colors mapped to Iris resource or Minecraft block keys")
     private KMap<String, String> colors = new KMap<>();
+
+    public static boolean inSampleRange(double value) {
+        return Double.isFinite(value) && value >= MINIMUM_SAMPLE && value <= MAXIMUM_SAMPLE;
+    }
 
     @Override
     public String getFolderName() {

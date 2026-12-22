@@ -235,8 +235,8 @@ final class PackNativeStructureValidator {
             String context,
             List<String> blockingErrors
     ) {
-        long dimensionMinimum = -64L;
-        long dimensionMaximum = 320L;
+        long dimensionMinimum = PackLimits.DEFAULT_MIN_Y;
+        long dimensionMaximum = PackLimits.DEFAULT_MAX_Y;
         if (dimension.has("dimensionHeight")) {
             JSONObject dimensionHeight = dimension.optJSONObject("dimensionHeight");
             if (dimensionHeight == null) {
@@ -244,8 +244,8 @@ final class PackNativeStructureValidator {
                         + " must be an object.");
                 return null;
             }
-            Long configuredMinimum = integralJsonNumber(dimensionHeight, "min", 16L);
-            Long configuredMaximum = integralJsonNumber(dimensionHeight, "max", 32L);
+            Long configuredMinimum = integralJsonNumber(dimensionHeight, "min", (long) PackLimits.DEFAULT_RANGE_MIN);
+            Long configuredMaximum = integralJsonNumber(dimensionHeight, "max", (long) PackLimits.DEFAULT_RANGE_MAX);
             if (configuredMinimum == null || configuredMaximum == null) {
                 blockingErrors.add(context + " cannot validate its vertical envelope because dimensionHeight"
                         + " min and max must be finite integer values.");
@@ -280,8 +280,8 @@ final class PackNativeStructureValidator {
             }
             underground = configuredUnderground;
         }
-        Long configuredMinimum = integralJsonNumber(placement, "minHeight", -2032L);
-        Long configuredMaximum = integralJsonNumber(placement, "maxHeight", 2032L);
+        Long configuredMinimum = integralJsonNumber(placement, "minHeight", PackLimits.DEFAULT_STRUCTURE_MIN_HEIGHT);
+        Long configuredMaximum = integralJsonNumber(placement, "maxHeight", PackLimits.DEFAULT_STRUCTURE_MAX_HEIGHT);
         if (configuredMinimum == null || configuredMaximum == null) {
             blockingErrors.add(context + " cannot validate its vertical envelope because minHeight and"
                     + " maxHeight must be finite integer values.");

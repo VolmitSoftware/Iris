@@ -2,9 +2,11 @@ package art.arcane.iris.generation.hydrology.config;
 
 import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
+import art.arcane.iris.pack.schema.annotation.StringOptions;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
 import lombok.Data;
@@ -17,6 +19,7 @@ import lombok.experimental.Accessors;
 @Data
 public class IrisHydrologyTier {
     @Required
+    @StringOptions(value = {"stream", "river", "major", "major_river"}, open = true)
     @Description("Channel type of this tier for locate, maps and history: stream, river or major (also major_river). Any other name takes the type of its rank by minCatchment instead: the lowest tier is a stream, the highest a major river and any between are rivers. Configuration error messages also use the name.")
     private String name = "stream";
 
@@ -130,6 +133,7 @@ public class IrisHydrologyTier {
     private KList<IrisDecorator> decorators = new KList<>();
 
     @Required
+    @LocalReference("hydrology.fluids[].name")
     @Description("Name of the fluid profile that fills this tier's channels.")
     private String fluid = "water";
 }

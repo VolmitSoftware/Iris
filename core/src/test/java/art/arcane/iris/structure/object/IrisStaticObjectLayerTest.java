@@ -41,6 +41,8 @@ import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
 
+import art.arcane.iris.generation.image.IrisImageMapRotation;
+import art.arcane.iris.generation.image.LandmarkTransform;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +94,30 @@ public class IrisStaticObjectLayerTest {
     public void cleanup() {
         IrisObjectRotation.restorePlatformRotator(previousRotator);
         IrisPlatforms.unbind();
+    }
+
+    @Test
+    public void landmarkRotatesBothAnchorAndBlocksAndReplaysAcrossChunks() {
+        IrisObject root = object("root", 5, 1, 1);
+        root.getBlocks().put(new IrisBlockVector(-2, 0, 0), state("minecraft:stone"));
+        root.getBlocks().put(new IrisBlockVector(2, 0, 0), state("minecraft:gold_block"));
+        for (var rotation : IrisImageMapRotation.values()) {
+            var local = new LandmarkTransform(0, 0, rotation);
+            var world = new LandmarkTransform(-32, 48, rotation);
+            var layer = IrisStaticObjectLayer.compile(new IrisDimension(), data,
+                    List.of(entry("root", 1, 70, 2)), local);
+            assertThrows(IllegalArgumentException.class, () -> layer.requireWithin(2));
+            layer.requireWithin(3);
+            var moved = layer.atLandmark(-2, 3);
+            for (int u : new int[]{3, -1, -1, 3}) {
+                int x = world.worldX(u, 2);
+                int z = world.worldZ(u, 2);
+                assertTrue(moved.contains(x, 134, z));
+                assertEquals(u, world.localX(x, z), 0);
+                assertEquals(2, world.localZ(x, z), 0);
+                assertEquals(1, moved.blocks(x >> 4, z >> 4).size());
+            }
+        }
     }
 
     @Test

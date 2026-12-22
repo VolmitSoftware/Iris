@@ -17,6 +17,7 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 
 /**
@@ -24,7 +25,6 @@ import art.arcane.volmlib.util.math.RNG;
  * blocks: one block per sample while it is thin, a slice of its cross-section once it is thicker.
  */
 final class StemShape implements PartShape {
-    static final double LONGEST_BLOCKS = 256;
     private static final double SAMPLE_SPACING_BLOCKS = 0.25;
     private static final double THIN_RADIUS_BLOCKS = 0.5;
     private static final double SWAY_FREQUENCY = 0.35;
@@ -100,7 +100,7 @@ final class StemShape implements PartShape {
         int squareWidth = Math.max(1, (int) Math.round(radius * 2));
         double squareShift = section == PartSection.SQUARE && squareWidth % 2 == 0 ? 0.5 : 0;
         int reach = (int) Math.ceil(radius * (1 + roughness) + 1.5);
-        if (reach < 0 || reach > 256) throw new IllegalArgumentException("Stem radius too large");
+        if (reach < 0 || reach > PackLimits.MAX_PROCEDURAL_REACH) throw new IllegalArgumentException("Stem radius too large");
         long side = 2L * reach + 1;
         fill.canvas().sample(side * side * side);
         int cx = round(center[0]);
@@ -163,7 +163,7 @@ final class StemShape implements PartShape {
         double length = stem.lengthScale() > 0 && spot.parentLength() > 0
                 ? spot.parentLength() * stem.lengthScale()
                 : stem.length().sample(rng, spot.parentT());
-        return Math.max(1, Math.min(LONGEST_BLOCKS, length));
+        return Math.max(1, Math.min(PackLimits.MAX_PROCEDURAL_STEM_LENGTH, length));
     }
 
     private static double[] startHeading(PartStem stem, PartSpot spot, double facing, RNG rng) {

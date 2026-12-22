@@ -22,6 +22,7 @@ import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.platform.registry.RegistryUtil;
@@ -41,6 +42,7 @@ import org.bukkit.Particle;
 public class IrisBiomeCustomParticle {
     private final transient AtomicCache<Particle> particleResolved = new AtomicCache<>();
     @Required
+    @RegistryKey("particle_type")
     @Description("The biome's particle type")
     private String particle = "minecraft:flash";
 

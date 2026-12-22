@@ -57,9 +57,6 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class StructureAssembler {
-    private static final int HARD_PIECE_CAP = 512;
-    private static final int MAX_DEPTH = 30;
-    private static final int MAX_SIZE_CHUNKS = 32;
     private static final int[] NO_ROTATION = {0};
     private static final int[] Y_DEGREES = {0, 90, 180, 270};
 
@@ -73,7 +70,10 @@ public final class StructureAssembler {
     private final Map<IrisJigsawWorkcellArchetype, PlanarJigsawWorkcellResolver.ResolvedWorkcell>
             planarWorkcells;
 
-    private StructureAssembler(AssemblyOptions options) {
+    private final AssemblyReplay.Recorder replay;
+
+    private StructureAssembler(AssemblyOptions options, AssemblyReplay.Recorder replay) {
+        this.replay = replay;
         this.resolver = options.resolver();
         this.graph = options.graph();
         this.structure = options.structure();
@@ -83,8 +83,8 @@ public final class StructureAssembler {
         this.planarWorkcells = this.structure.resolvedMode() == IrisJigsawMode.PLANAR_JIGSAW
                 ? PlanarJigsawWorkcellResolver.resolve(this.structure)
                 : Map.of();
-        this.radius = this.structure.getMaxSizeChunks() >= 1
-                && this.structure.getMaxSizeChunks() <= MAX_SIZE_CHUNKS
+        this.radius = this.structure.getMaxSizeChunks() >= StructureGraphCompiler.MIN_SIZE_CHUNKS
+                && this.structure.getMaxSizeChunks() <= StructureGraphCompiler.MAX_SIZE_CHUNKS
                 ? this.structure.getMaxSizeChunks() * 16 : 0;
     }
 
@@ -105,6 +105,17 @@ public final class StructureAssembler {
     }
 
     public static StructureAssembler forCompilation(StructureGraphCompilation compilation, IrisPosition origin) {
+        return forCompilation(compilation, origin, null);
+    }
+
+    public static AssemblyReplay replay(StructureGraphCompilation compilation, long seed) {
+        var recorder = new AssemblyReplay.Recorder();
+        var assembler = forCompilation(compilation, new IrisPosition(0, 0, 0), recorder);
+        return recorder.finish(assembler.assemble(new RNG(seed)));
+    }
+
+    private static StructureAssembler forCompilation(StructureGraphCompilation compilation, IrisPosition origin,
+                                                       AssemblyReplay.Recorder replay) {
         StructureGraphCompilation activeCompilation = Objects.requireNonNull(
                 compilation, "Structure graph compilation must not be null");
         if (activeCompilation.hasErrors()) {
@@ -112,18 +123,18 @@ public final class StructureAssembler {
         }
         return new StructureAssembler(new AssemblyOptions(
                 StructureGraphResolver.forCompiledGraph(activeCompilation.getGraph()),
-                activeCompilation.getGraph(), activeCompilation.getGraph().getStructure(), origin));
+                activeCompilation.getGraph(), activeCompilation.getGraph().getStructure(), origin), replay);
     }
 
     public StructureAssemblyResult assemble(RNG rng) {
         Objects.requireNonNull(rng, "Structure assembly RNG must not be null");
         if (radius == 0) {
             throw new IllegalStateException("Structure '" + structure.getLoadKey()
-                    + "' has maxSizeChunks outside 1.." + MAX_SIZE_CHUNKS);
+                    + "' has maxSizeChunks outside " + StructureGraphCompiler.MIN_SIZE_CHUNKS + ".." + StructureGraphCompiler.MAX_SIZE_CHUNKS);
         }
-        if (structure.getMaxDepth() < 1 || structure.getMaxDepth() > MAX_DEPTH) {
+        if (structure.getMaxDepth() < StructureGraphCompiler.MIN_DEPTH || structure.getMaxDepth() > StructureGraphCompiler.MAX_DEPTH) {
             throw new IllegalStateException("Structure '" + structure.getLoadKey()
-                    + "' has maxDepth outside 1.." + MAX_DEPTH);
+                    + "' has maxDepth outside " + StructureGraphCompiler.MIN_DEPTH + ".." + StructureGraphCompiler.MAX_DEPTH);
         }
         String startPoolKey = normalize(structure.getStartPool());
         IrisJigsawPool startPool = resolver.loadPool(startPoolKey);
@@ -141,7 +152,7 @@ public final class StructureAssembler {
         String selectedTheme = JigsawPoolSelection.selectTheme(structure, rng);
 
         List<IrisJigsawPieceEntry> eligibleStartEntries = eligibleEntries(
-                startPool, selectedTheme, 0, placementCounts, true, false);
+                startPool, selectedTheme, 0, placementCounts, true, false, replay);
         if (eligibleStartEntries.isEmpty()) {
             return StructureAssemblyResult.failed(
                     StructureAssemblyStatus.FAILED_RULES,
@@ -187,6 +198,8 @@ public final class StructureAssembler {
         IrisObjectRotation startRot = IrisObjectRotation.of(0, startRotY, 0);
         PlacedStructurePiece start = build(startPiece, startObject, originX, originY, originZ, startRot);
         placed.add(start);
+        if (replay != null) replay.add(AssemblyReplay.Action.PLACE, startPieceKey,
+                "Start pool " + startPoolKey + " · " + startRotY + "°", start);
         registerPlacedPiece(consumedConnectors, start, null);
         incrementPlacement(placementCounts, startPieceKey);
         if (!startPiece.resolvedRules().isTerminal()) {
@@ -199,16 +212,19 @@ public final class StructureAssembler {
                 if (isConsumed(consumedConnectors, connector)) {
                     continue;
                 }
-                if (placed.size() >= HARD_PIECE_CAP) {
+                if (placed.size() >= StructureGraphCompiler.ASSEMBLY_PIECE_CAP) {
                     return StructureAssemblyResult.failed(
                             StructureAssemblyStatus.HARD_CAP,
                             placed,
                             selectedTheme,
-                            "Exceeded the hard piece cap of " + HARD_PIECE_CAP
+                            "Exceeded the hard piece cap of " + StructureGraphCompiler.ASSEMBLY_PIECE_CAP
                                     + " with queued piece expansions unresolved");
                 }
+                if (replay != null) replay.connect(new AssemblyReplay.Socket(connector.wx, connector.wy, connector.wz,
+                        connector.facing.toString(), connector.targetName, connector.pool));
                 int depth = connector.depth;
                 if (depth > structure.getMaxDepth()) {
+                    if (replay != null) replay.add(AssemblyReplay.Action.END, connector.pool, "Depth limit", null);
                     continue;
                 }
 
@@ -229,6 +245,14 @@ public final class StructureAssembler {
                         depth,
                         selectedTheme,
                         rng);
+                if (replay != null && attachment.state() != AttachmentState.ATTACHED) {
+                    String reason = switch (attachment.state()) {
+                        case CLOSED -> "Joined an existing neighbor";
+                        case FAILED -> attachment.detail();
+                        default -> "Branch ended without a new piece";
+                    };
+                    replay.add(AssemblyReplay.Action.END, connector.pool, reason, null);
+                }
                 if (attachment.state() != AttachmentState.TERMINATED) {
                     consume(consumedConnectors, connector.sourcePiece(), connector.sourceConnector());
                 }
@@ -345,6 +369,8 @@ public final class StructureAssembler {
             }
             return AttachmentResult.success(AttachmentState.TERMINATED);
         }
+        if (replay != null) replay.add(AssemblyReplay.Action.FALLBACK, fallbackKey,
+                depth >= structure.getMaxDepth() ? "Depth limit" : "Primary pool could not attach", null);
         IrisJigsawPool fallback = resolver.loadPool(fallbackKey);
         if (fallback == null) {
             throw assemblyFailure("references missing authored fallback pool '" + fallbackKey + "'");
@@ -417,6 +443,7 @@ public final class StructureAssembler {
                 terminalOnly,
                 rng)) {
             if (entry.isEmpty()) {
+                if (replay != null) replay.add(AssemblyReplay.Action.END, connector.pool, "Selected empty entry", null);
                 return AttachmentState.TERMINATED;
             }
             String pieceName = normalize(entry.getPiece());
@@ -445,19 +472,24 @@ public final class StructureAssembler {
             }
             List<IrisJigsawConnector> candidateConnectors = orderedConnectors(piece.getConnectors(), null);
             int[] rotations = piece.isRotatable() ? shuffledRotations(rng) : NO_ROTATION;
+            boolean triedGeometry = false;
+            int matchStage = 0;
             for (int yDeg : rotations) {
                 IrisObjectRotation rot = IrisObjectRotation.of(0, yDeg, 0);
                 for (IrisJigsawConnector cb : candidateConnectors) {
                     if (!Objects.equals(connector.channel, cb.getChannel())) {
                         continue;
                     }
+                    if (replay != null) matchStage = Math.max(matchStage, 1);
                     if (!cb.getName().equals(connector.targetName)) {
                         continue;
                     }
+                    if (replay != null) matchStage = Math.max(matchStage, 2);
                     IrisDirection rotatedFace = rot.rotate(cb.getDirection());
                     if (rotatedFace != needed) {
                         continue;
                     }
+                    if (replay != null) matchStage = Math.max(matchStage, 3);
                     if (connector.joint == JigsawJoint.ALIGNED && rot.rotate(cb.getTop()) != connector.top) {
                         continue;
                     }
@@ -471,7 +503,11 @@ public final class StructureAssembler {
                     int pz = wcz - rcr.getZ();
 
                     PlacedStructurePiece candidate = build(piece, object, px, py, pz, rot);
-                    if (!withinRadius(candidate) || collides(placed, candidate)) {
+                    triedGeometry = true;
+                    boolean outside = !withinRadius(candidate);
+                    if (outside || collides(placed, candidate)) {
+                        if (replay != null) replay.add(AssemblyReplay.Action.REJECT, pieceName,
+                                yDeg + "° · " + (outside ? "Outside structure radius" : "Overlaps a placed piece"), candidate);
                         continue;
                     }
                     List<ConnectorClosure> closures = requiredClosures(
@@ -482,6 +518,8 @@ public final class StructureAssembler {
                             cb,
                             neighborClosures);
                     if (closures == null) {
+                        if (replay != null) replay.add(AssemblyReplay.Action.REJECT, pieceName,
+                                yDeg + "° · Cannot close neighboring connectors", candidate);
                         continue;
                     }
                     if (!capReservationsRemainViable(
@@ -495,10 +533,14 @@ public final class StructureAssembler {
                             closures,
                             pieceName,
                             selectedTheme)) {
+                        if (replay != null) replay.add(AssemblyReplay.Action.REJECT, pieceName,
+                                yDeg + "° · Would block a required terminal cap", candidate);
                         continue;
                     }
 
                     placed.add(candidate);
+                    if (replay != null) replay.add(AssemblyReplay.Action.PLACE, pieceName,
+                            yDeg + "° · Joined " + cb.getName(), candidate);
                     registerPlacedPiece(consumedConnectors, candidate, cb);
                     for (ConnectorClosure closure : closures) {
                         consume(consumedConnectors, closure.existingPiece(), closure.existingConnector());
@@ -518,6 +560,14 @@ public final class StructureAssembler {
                     }
                     return AttachmentState.ATTACHED;
                 }
+            }
+            if (replay != null && !triedGeometry) {
+                replay.reject(pieceName, switch (matchStage) {
+                    case 1 -> "No connector named " + connector.targetName + " on this channel";
+                    case 2 -> "No allowed rotation faces " + needed;
+                    case 3 -> "Top direction does not align";
+                    default -> "No connector on channel " + connector.channel;
+                });
             }
         }
         return AttachmentState.NO_MATCH;
@@ -745,7 +795,7 @@ public final class StructureAssembler {
                 ruleDepth,
                 placementCounts,
                 false,
-                true)) {
+                true, null)) {
             if (entry.isEmpty() || entry.getChance() <= 0D) {
                 continue;
             }
@@ -1192,7 +1242,7 @@ public final class StructureAssembler {
                 depth,
                 placementCounts,
                 allowEmpty,
-                terminalOnly);
+                terminalOnly, replay);
         KList<IrisJigsawPieceEntry> remaining = new KList<>(chanceEligibleEntries(eligible, rng));
         KList<IrisJigsawPieceEntry> order = new KList<>();
         while (!remaining.isEmpty()) {
@@ -1220,7 +1270,8 @@ public final class StructureAssembler {
             int depth,
             Map<String, Integer> placementCounts,
             boolean allowEmpty,
-            boolean terminalOnly
+            boolean terminalOnly,
+            AssemblyReplay.Recorder decisions
     ) {
         if (pool.getPieces() == null) {
             throw assemblyFailure("pool has no piece list");
@@ -1228,6 +1279,7 @@ public final class StructureAssembler {
         // A pool the version-content gate excluded has nothing left to place: treat it as empty so the branch
         // terminates or falls back, instead of failing the whole assembly.
         if (pool.isCompatExcluded()) {
+            if (decisions != null) decisions.reject(pool.getLoadKey(), "Pool excluded for this version");
             return List.of();
         }
         List<IrisJigsawPieceEntry> eligible = new ArrayList<>();
@@ -1251,12 +1303,19 @@ public final class StructureAssembler {
                 throw assemblyFailure("pool references missing piece '" + pieceKey + "'");
             }
             if (piece.isCompatExcluded()) {
+                if (decisions != null) decisions.reject(pieceKey, "Piece excluded for this version");
                 continue;
             }
             int placements = placementCounts.getOrDefault(pieceKey, 0);
             if (!pieceEnabled(piece)
                     || terminalOnly && !piece.resolvedRules().isTerminal()
                     || !JigsawPoolSelection.pieceEligible(piece, selectedTheme, depth, placements)) {
+                if (decisions != null) decisions.reject(pieceKey,
+                        !pieceEnabled(piece) ? "Workcell disabled"
+                        : terminalOnly && !piece.resolvedRules().isTerminal() ? "A terminal cap is required"
+                        : !piece.supportsTheme(normalize(selectedTheme)) ? "Theme mismatch"
+                        : !piece.resolvedRules().allowsDepth(depth) ? "Disallowed depth " + depth
+                        : "Placement limit reached");
                 continue;
             }
             eligible.add(entry);
@@ -1275,6 +1334,8 @@ public final class StructureAssembler {
         for (IrisJigsawPieceEntry entry : entries) {
             if (JigsawPoolSelection.passesChance(entry, rng)) {
                 eligible.add(entry);
+            } else if (replay != null) {
+                replay.reject(entry.isEmpty() ? "Empty entry" : entry.getPiece(), "Missed chance " + entry.getChance());
             }
         }
         return eligible;

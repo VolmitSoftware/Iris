@@ -18,6 +18,7 @@
 
 package art.arcane.iris.platform.bukkit;
 
+import art.arcane.iris.BuildConstants;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.ClasspathVanillaDataSource;
 import art.arcane.iris.platform.bukkit.nms.INMS;
@@ -80,7 +81,6 @@ public final class BukkitPlatform implements IrisPlatform {
             Supplier<File> dataFolder,
             java.util.function.Function<String[], File> dataFile,
             Supplier<File> pluginJar,
-            java.util.function.IntSupplier irisVersion,
             java.util.function.IntSupplier minecraftVersion) {
     }
 
@@ -323,8 +323,8 @@ public final class BukkitPlatform implements IrisPlatform {
     }
 
     @Override
-    public int irisVersionNumber() {
-        return bridge().irisVersion().getAsInt();
+    public String irisVersion() {
+        return BuildConstants.VERSION;
     }
 
     @Override

@@ -177,7 +177,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         KList<String> fm = new KList<>();
 
         for (int g = 1; g < 8; g++) {
-            fm.add("/" + folderName + Form.repeat("/*", g) + ".json");
+            fm.add("/" + folderName + Form.repeat("/*", g) + fileExtension());
         }
 
         o.put("fileMatch", new JSONArray(fm.toArray()));
@@ -224,7 +224,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             return null;
         }
 
-        File file = resolveFile(name, ".json");
+        File file = resolveFile(name, fileExtension());
 
         if (file != null) {
             return file;
@@ -421,9 +421,9 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
 
         HashSet<String> m = new HashSet<>();
         for (File i : files) {
-            for (File j : matchAllFiles(i, (f) -> f.getName().endsWith(".json"))) {
+            for (File j : matchAllFiles(i, (f) -> f.getName().endsWith(fileExtension()))) {
                 String path = i.toURI().relativize(j.toURI()).getPath();
-                m.add(path.substring(0, path.length() - ".json".length()));
+                m.add(path.substring(0, path.length() - fileExtension().length()));
             }
         }
 
@@ -544,7 +544,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
     }
 
     private T loadRaw(String name) {
-        File file = resolveFile(name, ".json");
+        File file = resolveFile(name, fileExtension());
         return file == null ? null : loadFile(file, name);
     }
 
@@ -760,7 +760,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
     }
 
     public File fileFor(T b) {
-        return resolveFile(b.getLoadKey(), ".json", getFolders());
+        return resolveFile(b.getLoadKey(), fileExtension(), getFolders());
     }
 
     public boolean isLoaded(String next) {
@@ -782,6 +782,11 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         }
 
         return f;
+    }
+
+    /** The file name ending of this resource type, with its dot. */
+    public String fileExtension() {
+        return ".json";
     }
 
     public boolean supportsSchemas() {

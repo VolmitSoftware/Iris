@@ -23,6 +23,7 @@ import art.arcane.iris.world.IrisWeather;
 
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -42,6 +43,7 @@ public class IrisCommand {
 
     @Required
     @ArrayType(min = 1, type = String.class)
+    @FreeText
     @Description("List of commands. Iris replaces {x} {y} and {z} with the location of the entity spawn")
     private KList<String> commands = new KList<>();
 

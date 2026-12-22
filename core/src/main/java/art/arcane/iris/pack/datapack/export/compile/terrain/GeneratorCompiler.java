@@ -240,9 +240,7 @@ public final class GeneratorCompiler {
     }
 
     private Field surfaceDetail(Field value, double detail, String name) {
-        if (!Double.isFinite(detail) || detail < 0.0 || detail > 1.0) {
-            throw new IllegalArgumentException("Generator surfaceDetail must be finite and between 0 and 1, got " + detail);
-        }
+        IrisGenerator.requireValidSurfaceDetail(detail);
         if (detail == 1.0 || value.cost() == CostClass.CHEAP) {
             return value;
         }

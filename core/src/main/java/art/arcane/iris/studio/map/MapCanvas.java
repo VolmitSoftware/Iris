@@ -959,7 +959,7 @@ final class MapCanvas extends JPanel {
         }
         MapHoverProbe.Details details = hoverDetails;
         MapHoverCard card = MapHoverCard.of(quick.subject(), quick.region(), details, currentType, detailedHover,
-                quick.worldX(), quick.worldZ());
+                overlay != null, quick.worldX(), quick.worldZ());
         int screenX = (int) Math.round(worldToScreenX(quick.worldX())) + StudioTheme.scale(16);
         int screenY = (int) Math.round(worldToScreenZ(quick.worldZ()));
         card.paint(canvas, screenX, screenY, getWidth(), getHeight());

@@ -25,9 +25,12 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
+import art.arcane.iris.pack.schema.annotation.MapKeys;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
+import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.RegistryMapBlockState;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.spi.IrisLogging;
@@ -53,6 +56,7 @@ public class IrisBlockData extends IrisRegistrant {
     private final transient AtomicCache<NativeBlockState> blockdata = new AtomicCache<>();
     private final transient AtomicCache<String> realProperties = new AtomicCache<>();
     @RegistryListBlockType
+    @RegistryListResource(IrisBlockData.class)
     @Required
     @Description("The block to use")
     private String block = "air";
@@ -67,6 +71,8 @@ public class IrisBlockData extends IrisRegistrant {
     @RegistryMapBlockState("block")
     @Description("Optional properties for this block data such as 'waterlogged': true")
     private KMap<String, Object> data = new KMap<>();
+    @MapKeys(MapKeys.Kind.FREE_TEXT)
+    @FreeText
     @Description("Optional tile data for this block data")
     private KMap<String, Object> tileData = new KMap<>();
 

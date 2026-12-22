@@ -47,7 +47,7 @@ public final class CaveSpringPlacer {
             int z = (chunkZ << 4) + (int) ((column >>> 4) & 15);
             int y = seep(carved, x, z, seed);
             if (y >= 0 && contained(carved, x, y, z) && !carved.structureNear(x, y, z)) {
-                write(chunkX, chunkZ, x, y, z, new HydrologyCaveCell(HydrologyCaveAction.SPRING_SOURCE, fluid(carved, x, y, z)), writer);
+                write(x, y, z, new HydrologyCaveCell(HydrologyCaveAction.SPRING_SOURCE, fluid(carved, x, y, z)), writer);
             }
         }
     }
@@ -155,9 +155,12 @@ public final class CaveSpringPlacer {
         return fluid;
     }
 
-    private static void write(int chunkX, int chunkZ, int x, int y, int z, HydrologyCaveCell source, MantleWriter writer) {
-        writer.withChunkFence(chunkX, chunkZ, () -> {
-            if (writer.getDataIfPresent(x, y, z, HydrologyCaveCell.class) == null) {
+    static void write(int x, int y, int z, HydrologyCaveCell source, MantleWriter writer) {
+        writer.withChunkFence(x >> 4, z >> 4, () -> {
+            HydrologyCaveCell previous = writer.getDataIfPresent(x, y, z, HydrologyCaveCell.class);
+            // Competing seeps must agree regardless of which adjacent chunk ran first.
+            if (previous == null || previous.action() == HydrologyCaveAction.SPRING_SOURCE
+                    && source.fluidProfileKey().compareTo(previous.fluidProfileKey()) < 0) {
                 writer.setData(x, y, z, source);
                 writer.setData(x, y, z, UpdateMatter.ON);
             }

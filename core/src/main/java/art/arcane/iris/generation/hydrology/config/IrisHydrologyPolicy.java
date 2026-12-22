@@ -5,6 +5,7 @@ import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -22,14 +23,15 @@ import java.util.function.Function;
 @Description("Hydrology settings for a dimension, region or biome. A value a biome leaves unset is inherited from the biome it grows inside as a child, up through that biome's own parents, then from the region, then from the dimension, and a value a region leaves unset is inherited from the dimension. wetness is inherited whole: a bound it leaves out is 0 for min and 1 for max. Cave pools take fluid from the cave biome at the pool, then its region, then the dimension, and never from the surface biome above.")
 @Data
 public class IrisHydrologyPolicy {
+    public static final double MIN_MULTIPLIER = 0D;
     public static final double MAX_MULTIPLIER = 16D;
 
-    @MinNumber(0)
+    @MinNumber(MIN_MULTIPLIER)
     @MaxNumber(MAX_MULTIPLIER)
     @Description("Multiplier on the water that falls in this area. Higher values grow more and larger streams. Where the wet and dry zones do not apply, values below 1 also lower pond and lake surfaces. With no value set anywhere it is 1.")
     private Double rainfall = null;
 
-    @MinNumber(0)
+    @MinNumber(MIN_MULTIPLIER)
     @MaxNumber(MAX_MULTIPLIER)
     @Description("Multiplier on how many ponds form in this area. With no value set anywhere it is 1.")
     private Double pondDensity = null;
@@ -46,6 +48,7 @@ public class IrisHydrologyPolicy {
     @Description("Whether ponds may form in this area. With no value set anywhere they are allowed.")
     private IrisHydrologyPermission ponds = null;
 
+    @LocalReference("dimensions/hydrology.fluids[].name")
     @Description("Name of a fluid profile that fills the water in this area instead of its usual fluid: ponds and lakes whose floor lies here, and every stretch of stream or river whose upstream end lies here, for the whole stretch. A stretch that starts elsewhere keeps its own fluid while it crosses this area. Set on a cave biome, a region or the dimension, it also fills the cave pools there. It cannot name a seam profile.")
     private String fluid = null;
 
@@ -64,7 +67,7 @@ public class IrisHydrologyPolicy {
     private KList<IrisDecorator> decorators = null;
 
     public static boolean validMultiplier(double value) {
-        return value >= 0D && value <= MAX_MULTIPLIER;
+        return value >= MIN_MULTIPLIER && value <= MAX_MULTIPLIER;
     }
 
     public static ShoreBand shoreBand(List<IrisBiome> biomes, IrisRegion region, IrisDimension dimension) {

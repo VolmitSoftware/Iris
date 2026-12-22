@@ -1334,6 +1334,9 @@ replace_installed_types = "설치된 팩: {value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  가중치 {weight}  범위 {band}%  표본 {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  가중치 {weight}  범위 {band}%  표본 {observed}%"
+
 [iris.runtime]
 command_usage = "{usage} 명령을 사용하세요"
 edit_resource = "선택한 {type}: {key}"

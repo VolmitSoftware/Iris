@@ -17,6 +17,8 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.pack.PackLimits;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -28,9 +30,6 @@ import java.util.Map;
  * part that placed it, how far along that part it sits, and the axis a log there would follow.
  */
 final class PartCanvas {
-    /** Enough for any sensible object; a typo asking for more stops growing instead of baking for minutes. */
-    static final int MAXIMUM_BLOCKS = 1_500_000;
-
     enum Axis {
         NONE, X, Y, Z;
 
@@ -57,7 +56,7 @@ final class PartCanvas {
     private final Map<Long, Cell> cells = new HashMap<>();
     private final List<Tip> tips = new ArrayList<>();
     private final List<String> roles = new ArrayList<>();
-    private long remainingCells = 32_000_000L;
+    private long remainingCells = PackLimits.MAX_PROCEDURAL_SAMPLES;
     private final Map<Long, Integer> rules = new HashMap<>();
     private final Map<Long, Integer> decorations = new HashMap<>();
     private final Map<Long, Long> supports = new java.util.LinkedHashMap<>();
@@ -103,7 +102,7 @@ final class PartCanvas {
             }
             case CARVE -> cells.remove(key);
         }
-        if (cells.size() >= MAXIMUM_BLOCKS) throw new IllegalArgumentException("Procedural object has too many blocks");
+        if (cells.size() > PackLimits.MAX_PROCEDURAL_BLOCKS) throw new IllegalArgumentException("Procedural object has too many blocks");
     }
 
     boolean has(int x, int y, int z) {

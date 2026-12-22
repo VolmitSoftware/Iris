@@ -39,13 +39,12 @@ final class BankProfile {
     }
 
     static int levee(IrisBankStyle style, int surface, int ground, double u, double noise, int maxFill) {
-        int crest = surface + 1;
-        double fall = (crest - ground) * shape(style, u);
+        double fall = (surface - ground) * shape(style, u);
         double height = switch (style) {
-            case SMOOTH, LINEAR, CONCAVE -> crest - fall + noise;
-            case TERRACED -> u >= 1D ? ground : crest - Math.floor(fall / TERRACE) * TERRACE;
-            case CLIFF -> crest - fall;
+            case SMOOTH, LINEAR, CONCAVE -> surface - fall + noise;
+            case TERRACED -> u >= 1D ? ground : surface - Math.floor(fall / TERRACE) * TERRACE;
+            case CLIFF -> surface - fall;
         };
-        return (int) Math.clamp((long) Math.ceil(height), ground, ground + maxFill);
+        return (int) Math.clamp((long) Math.ceil(height), ground, Math.min(surface, ground + maxFill));
     }
 }

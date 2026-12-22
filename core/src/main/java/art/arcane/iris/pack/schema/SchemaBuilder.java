@@ -32,6 +32,7 @@ import art.arcane.volmlib.util.json.JSONObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.InaccessibleObjectException;
 import java.lang.reflect.Modifier;
+import java.util.Locale;
 import java.util.Map;
 
 public class SchemaBuilder {
@@ -54,7 +55,7 @@ public class SchemaBuilder {
     public JSONObject construct() {
         JSONObject schema = new JSONObject();
         schema.put("$schema", "http://json-schema.org/draft-07/schema#");
-        schema.put("$id", "https://volmit.com/iris-schema/" + root.getSimpleName().toLowerCase() + ".json");
+        schema.put("$id", "https://volmit.com/iris-schema/" + root.getSimpleName().toLowerCase(Locale.ROOT) + ".json");
 
         JSONObject props = buildProperties(root);
 
@@ -124,9 +125,8 @@ public class SchemaBuilder {
 
             JSONObject property = propertyBuilder.buildProperty(k, c);
 
-            if (Boolean.TRUE == property.remove("!top")) {
-                extended.put(property);
-                continue;
+            if (property.remove(SchemaBlockStates.CONDITION) instanceof JSONObject condition) {
+                extended.put(condition);
             }
 
             if (Boolean.TRUE == property.remove("!required")) {
@@ -164,6 +164,7 @@ public class SchemaBuilder {
             definitions.put(key, j);
         }
 
+        SchemaOptions.describeSnippet(str, snippet.value());
         arr.put(prop);
         arr.put(str);
         str.put("description", prop.getString("description"));
@@ -171,6 +172,10 @@ public class SchemaBuilder {
         anyOf.put("anyOf", arr);
         anyOf.put("description", prop.getString("description"));
         anyOf.put("x-intellij-html-description", prop.getString("x-intellij-html-description"));
+        if (prop.has("x-doc")) {
+            str.put("x-doc", prop.getString("x-doc"));
+            anyOf.put("x-doc", prop.getString("x-doc"));
+        }
         anyOf.put("!required", Boolean.TRUE.equals(prop.remove("!required")) || type.isAnnotationPresent(Required.class));
 
         return anyOf;

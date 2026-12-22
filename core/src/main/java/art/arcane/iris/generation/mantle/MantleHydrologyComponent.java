@@ -11,6 +11,7 @@ import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.FluidSeams;
 import art.arcane.iris.generation.hydrology.underground.CarvedTerrain;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
+import art.arcane.iris.generation.hydrology.underground.CaveRunoff;
 import art.arcane.iris.generation.hydrology.underground.CaveSpringPlacer;
 import art.arcane.iris.generation.hydrology.underground.Grotto;
 import art.arcane.iris.generation.hydrology.underground.GrottoRasterizer;
@@ -103,6 +104,7 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
                 return opened[0];
             };
             new CavePoolFiller(settings, engine.getWorld().minHeight()).fill(chunkX, chunkZ, carved, writer, settings.seed());
+            CaveRunoff.inlet(chunkX, chunkZ, own, carved, writer, settings);
             new CaveSpringPlacer(settings).place(chunkX, chunkZ, carved, writer, settings.seed());
         }
     }

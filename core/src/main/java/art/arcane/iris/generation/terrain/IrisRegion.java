@@ -54,6 +54,8 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.ColorValue;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -99,6 +101,7 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
     private final transient AtomicCache<IrisOreBands> undergroundOreBandsCache = new AtomicCache<>();
     @MinNumber(2)
     @Required
+    @FreeText
     @Description("The name of the region")
     private String name = "A Region";
     @ArrayType(min = 1, type = IrisEffect.class)
@@ -193,6 +196,7 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
     @ArrayType(min = 1, type = IrisDepositVariant.class)
     @Description("Deposit ore remap rules scoped to this region. Each entry declares a vertical band and a source->replacement block id map. Applied after biome rules but before dimension rules; first matching region rule wins.")
     private KList<IrisDepositVariant> depositVariants = new KList<>();
+    @ColorValue
     @Description("A color for visualizing this region with a color. I.e. #F13AF5. This will show up on the map.")
     private String color = null;
     @Description("Collection of ores to be generated")

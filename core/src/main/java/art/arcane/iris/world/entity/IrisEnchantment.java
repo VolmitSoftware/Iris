@@ -47,21 +47,25 @@ import java.util.Locale;
 @Description("Represents an enchantment & level")
 @Data
 public class IrisEnchantment {
+    public static final int MIN_LEVEL = 1;
+    public static final int MIN_CHANCE = 0;
+    public static final int MAX_CHANCE = 1;
+
     @Required
     @RegistryListEnchantment
     @Description("The enchantment")
     private String enchantment;
 
-    @MinNumber(1)
+    @MinNumber(MIN_LEVEL)
     @Description("Minimum amount of this loot")
     private int minLevel = 1;
 
-    @MinNumber(1)
+    @MinNumber(MIN_LEVEL)
     @Description("Maximum amount of this loot")
     private int maxLevel = 1;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MIN_CHANCE)
+    @MaxNumber(MAX_CHANCE)
     @Description("The chance that this enchantment is applied (0 to 1)")
     private double chance = 1;
 

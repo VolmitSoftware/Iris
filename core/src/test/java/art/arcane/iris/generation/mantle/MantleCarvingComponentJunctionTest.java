@@ -4,6 +4,11 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.SeedManager;
+import art.arcane.iris.generation.runtime.PackRuntime;
+import art.arcane.iris.generation.terrain.IrisDimensionCarvingEntry;
+import art.arcane.iris.pack.value.IrisRange;
+import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -27,11 +32,48 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class MantleCarvingComponentJunctionTest {
+    @Test
+    public void dimensionChildrenBlendAcrossChunkEdgesWithoutOverwritingRegionalWeights() throws Exception {
+        Fixture fixture = fixture(false);
+        Engine engine = fixture.component.getEngineMantle().getEngine();
+        engine.getDimension().setVaryCaveWalls(true);
+        when(engine.getSeedManager()).thenReturn(mock(SeedManager.class));
+        var child = spy(new IrisDimensionCarvingEntry());
+        child.setId("child");
+        child.setEnabled(true);
+        child.setWorldYRange(new IrisRange(5, 30));
+        doReturn(new IrisBiome().setCaveProfile(fixture.north)).when(child).getRealBiome(any());
+        var parent = spy(new IrisDimensionCarvingEntry());
+        parent.setId("parent");
+        parent.setEnabled(true);
+        parent.setWorldYRange(new IrisRange(5, 30));
+        parent.setChildRecursionDepth(1);
+        parent.getChildren().add("child");
+        doReturn(new IrisBiome().setCaveProfile(fixture.west)).when(parent).getRealBiome(any());
+        CNG boundary = mock(CNG.class);
+        when(boundary.noiseFast2D(anyDouble(), anyDouble())).thenAnswer(call ->
+                (double) call.getArgument(0) < 0 ? 0.01 : 0.99);
+        doReturn(boundary).when(parent).getChildrenGenerator(anyLong(), any(PackRuntime.class));
+        engine.getDimension().getCarving().add(child);
+        engine.getDimension().getCarving().add(parent);
+
+        fixture.generate(false);
+        double left = fixture.weight(-1, fixture.north, 15, 10);
+        double right = fixture.weight(0, fixture.north, 0, 10);
+        assertTrue(left > 0 && left < 1 && right > 0 && right < 1);
+        assertEquals(1, left + right, 1e-9);
+        assertEquals(1, fixture.weight(0, fixture.east, 10, 10), 0);
+        assertEquals(1, fixture.weight(-1, fixture.west, 5, 10), 0);
+    }
+
     @Test
     public void twoCaveProfilesBlendAcrossBothSidesOfAChunkBoundary() throws Exception {
         Fixture fixture = fixture(false);

@@ -56,6 +56,15 @@ public class TerrainTransformRegistryTest {
     }
 
     @Test
+    public void listsTheInstalledVersionsOfEveryProvider() {
+        TerrainTransformRegistry registry = new TerrainTransformRegistry(
+                List.of(new TestProvider("2", 1), new TestProvider("1", 1)));
+
+        assertEquals(Map.of("test", List.of("1", "2")), registry.versions());
+        assertEquals(Map.of(), new TerrainTransformRegistry(List.of()).versions());
+    }
+
+    @Test
     public void rejectsMissingIdentityAndInvalidNeighborhoodSizes() {
         assertThrows(IllegalArgumentException.class,
                 () -> new TerrainTransformRegistry(List.of(new TestProvider(" ", 1))));

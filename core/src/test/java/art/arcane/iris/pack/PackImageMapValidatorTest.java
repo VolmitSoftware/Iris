@@ -50,6 +50,33 @@ public class PackImageMapValidatorTest {
     }
 
     @Test
+    public void landmarkBindingsAreScopedAndValidatedAgainstLocalFootprints() throws Exception {
+        String group = """
+                {"id":"coast","radius":2,"variants":[{"imageMaps":[
+                    {"key":"height","map":"coast","application":"TERRAIN_HEIGHT"}]}]}
+                """;
+        String dimension = """
+                {"regions":["region"],"landmarks":[%s]}
+                """;
+        File pack = createPack("landmark", dimension.formatted(group));
+        writeGray(pack, "coast", 5, 5);
+        write(pack, "image-maps/coast.json", """
+                {"source":"coast","type":"GRAYSCALE_HEIGHT","sourceOrigin":{"x":2,"z":2},"outOfBounds":"ERROR"}
+                """);
+        var result = PackValidator.validateForDatapackBootstrap(pack);
+        assertTrue(result.getBlockingErrors().toString(), result.isLoadable());
+        for (String invalid : List.of(group + "," + group,
+                group.replace("radius\":2", "radius\":4"),
+                group.replace("variants", "unused"),
+                group.replace("TERRAIN_HEIGHT", "REGION"),
+                group.replace("imageMaps", "objects\":[{\"object\":\"missing\"}],\"imageMaps"))) {
+            write(pack, "dimensions/main.json", dimension.formatted(invalid));
+            var invalidResult = PackValidator.validateForDatapackBootstrap(pack);
+            assertFalse(invalid, invalidResult.isLoadable());
+        }
+    }
+
+    @Test
     public void acceptsCompiledTypedBindingsThroughPackValidator() throws Exception {
         File pack = createPack("valid", """
                 {

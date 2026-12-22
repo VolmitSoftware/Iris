@@ -157,9 +157,29 @@ public interface IrisPlatform {
     File pluginJar();
 
     /**
-     * Iris's own version as a comparable integer, derived from the artifact version.
+     * Iris's own version text, for example {@code 4.4.0}. Never null. Compare versions with this text.
      */
-    int irisVersionNumber();
+    String irisVersion();
+
+    /**
+     * {@link #irisVersion()} as an integer that keeps release order, with three digits each for the minor and patch
+     * number: {@code 4.10.0} is 4010000. A qualifier after a hyphen is ignored. Returns -1 when the text does not
+     * start with a release number.
+     */
+    default int irisVersionNumber() {
+        String version = irisVersion();
+        int qualifier = version.indexOf('-');
+        String release = qualifier < 0 ? version : version.substring(0, qualifier);
+        if (!release.matches("[0-9]{1,3}(\\.[0-9]{1,3}){0,2}")) {
+            return -1;
+        }
+        String[] parts = release.split("\\.");
+        int number = 0;
+        for (int index = 0; index < 3; index++) {
+            number = number * 1000 + (index < parts.length ? Integer.parseInt(parts[index]) : 0);
+        }
+        return number;
+    }
 
     /**
      * The host Minecraft version as a comparable integer, derived from {@link #minecraftVersion()}.

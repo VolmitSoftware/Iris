@@ -45,6 +45,8 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class IrisGenerator extends IrisRegistrant {
+    public static final int MIN_SURFACE_DETAIL = 0;
+    public static final int MAX_SURFACE_DETAIL = 1;
     private static final int SURFACE_GRID = 6;
     private static final int SURFACE_CACHE_STRIPES = 16;
     private static final int SURFACE_CACHE_STRIPE_SIZE = 1024;
@@ -55,8 +57,8 @@ public class IrisGenerator extends IrisRegistrant {
     @MinNumber(0)
     @Description("The opacity, essentially a multiplier on the output.")
     private double opacity = 1;
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MIN_SURFACE_DETAIL)
+    @MaxNumber(MAX_SURFACE_DETAIL)
     @Description("Fine terrain detail retained around bilinear interpolation of the original noise on a 6-block grid. 1 preserves the original noise; 0.5 halves the sub-grid residual. Original grid heights, feature sizes and height ranges stay unchanged.")
     private double surfaceDetail = 1;
     @Description("Multiply the compsites instead of adding them")
@@ -178,9 +180,7 @@ public class IrisGenerator extends IrisRegistrant {
     }
 
     public double getHeight(PackRuntime runtime, double rx, double ry, double rz, long superSeed, boolean no3d) {
-        if (!Double.isFinite(surfaceDetail) || surfaceDetail < 0D || surfaceDetail > 1D) {
-            throw new IllegalArgumentException("Generator surfaceDetail must be finite and between 0 and 1");
-        }
+        requireValidSurfaceDetail(surfaceDetail);
         requireValidExponent();
         if (composite.isEmpty()) {
             return 0D;
@@ -192,8 +192,7 @@ public class IrisGenerator extends IrisRegistrant {
     }
 
     public boolean supportsBatch() {
-        if (getClass() != IrisGenerator.class || !Double.isFinite(surfaceDetail)
-                || surfaceDetail < 0D || surfaceDetail > 1D) {
+        if (getClass() != IrisGenerator.class || !validSurfaceDetail(surfaceDetail)) {
             return false;
         }
         for (IrisNoiseGenerator layer : composite) {
@@ -205,9 +204,7 @@ public class IrisGenerator extends IrisRegistrant {
     }
 
     public GeneratorProgram compileProgram(PackRuntime runtime, long superSeed) {
-        if (!Double.isFinite(surfaceDetail) || surfaceDetail < 0D || surfaceDetail > 1D) {
-            throw new IllegalArgumentException("Generator surfaceDetail must be finite and between 0 and 1");
-        }
+        requireValidSurfaceDetail(surfaceDetail);
         requireValidExponent();
         if (!supportsBatch()) {
             throw new IllegalStateException("Generator " + getLoadKey() + " cannot be compiled into a batch program");
@@ -322,6 +319,17 @@ public class IrisGenerator extends IrisRegistrant {
         }
 
         return value < 0 ? -Math.pow(-value, exponent) : Math.pow(value, exponent);
+    }
+
+    public static void requireValidSurfaceDetail(double detail) {
+        if (!validSurfaceDetail(detail)) {
+            throw new IllegalArgumentException("Generator surfaceDetail must be between " + MIN_SURFACE_DETAIL + " and "
+                    + MAX_SURFACE_DETAIL + ", got " + detail);
+        }
+    }
+
+    private static boolean validSurfaceDetail(double detail) {
+        return detail >= MIN_SURFACE_DETAIL && detail <= MAX_SURFACE_DETAIL;
     }
 
     private void requireValidExponent() {

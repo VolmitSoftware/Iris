@@ -236,28 +236,38 @@ public class NMSBinding1X implements INMSBinding {
     }
 
     @Override
+    public KList<String> getRegistryKeys(String registry) {
+        throw unsupportedRegistryRead("read registered " + registry + " keys");
+    }
+
+    @Override
+    public KList<String> getTagKeys(String registry) {
+        throw unsupportedRegistryRead("read registered " + registry + " tags");
+    }
+
+    @Override
     public KList<String> getStructureKeys() {
-        throw unsupportedStructureHook("read registered structure keys");
+        throw unsupportedRegistryRead("read registered structure keys");
     }
 
     @Override
     public KList<String> getStructureSetKeys() {
-        throw unsupportedStructureHook("read registered structure-set keys");
+        throw unsupportedRegistryRead("read registered structure-set keys");
     }
 
     @Override
     public KList<String> getReachableStructureKeys(World world) {
-        throw unsupportedStructureHook("resolve reachable structures");
+        throw unsupportedRegistryRead("resolve reachable structures");
     }
 
     @Override
     public KList<String> getStructureBiomeKeys(String structureKey) {
-        throw unsupportedStructureHook("resolve structure biome keys");
+        throw unsupportedRegistryRead("resolve structure biome keys");
     }
 
     @Override
     public KList<String> getPossibleBiomeKeys(World world) {
-        throw unsupportedStructureHook("resolve possible biome keys");
+        throw unsupportedRegistryRead("resolve possible biome keys");
     }
 
     @Override
@@ -307,7 +317,7 @@ public class NMSBinding1X implements INMSBinding {
         return null;
     }
 
-    private IllegalStateException unsupportedStructureHook(String operation) {
+    private IllegalStateException unsupportedRegistryRead(String operation) {
         return new IllegalStateException("Iris cannot " + operation + " with limited NMS binding "
                 + getClass().getSimpleName()
                 + "; set general.disableNMS=false and use a supported Minecraft server runtime (26.1.2, 26.2, 26.3 or 26.4.1)");

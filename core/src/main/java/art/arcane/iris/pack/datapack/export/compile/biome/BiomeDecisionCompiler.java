@@ -257,7 +257,7 @@ public final class BiomeDecisionCompiler {
                 case SHORE -> dimension.getShoreBiomeStyle();
                 case CAVE -> dimension.getCaveBiomeStyle();
             };
-            return selectors.zoomed(style, zoom, PICK_SALT + type.ordinal()).partition(regionPools.cuts().get(type), leaves, region.hasWeightedBiomes(type));
+            return selectors.zoomed(style, zoom, PICK_SALT + type.ordinal()).biomePartition(regionPools.cuts().get(type), leaves);
         }
 
         private Field shoreHeight(IrisRegion region, int position) {

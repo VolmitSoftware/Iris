@@ -17,6 +17,10 @@ public final class SubterrainRasterizer {
             if (feature == null || !feature.isEnabled()) {
                 continue;
             }
+            String accent = feature.getAccent();
+            if (accent != null && !accent.isBlank() && !isRetainedSolid(B.getStateOrNull(accent.trim(), false))) {
+                throw new IllegalArgumentException("Invalid gallery accent for " + feature.getId() + ": " + accent);
+            }
             NativeBlockState state = B.getStateOrNull(feature.getSolid(), false);
             if (!isRetainedSolid(state)) {
                 throw new IllegalArgumentException("Subterrain feature " + feature.getId()

@@ -12,6 +12,9 @@ import java.util.Locale;
 public enum StudioLaunch {
     MANUAL, WEB, DESKTOP;
 
+    /** The hosted editor, opened on its connection form. */
+    public static final URI SITE = URI.create("https://iris-dimension-studio.web.app/#connect");
+
     public static StudioLaunch parse(String choice) {
         return valueOf(choice.toUpperCase(Locale.ROOT));
     }
@@ -22,6 +25,7 @@ public enum StudioLaunch {
             case DESKTOP -> URI.create("iris-studio://connect");
             case WEB -> {
                 Path directory = data.resolve("studio");
+                if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) yield SITE;
                 Path page = directory.resolve("index.html");
                 if (Files.isSymbolicLink(directory) || !Files.isRegularFile(page, LinkOption.NOFOLLOW_LINKS)) {
                     throw new IOException("Missing local Studio browser build");

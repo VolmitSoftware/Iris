@@ -22,6 +22,7 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.studio.editor.StudioLaunch;
+import art.arcane.iris.studio.editor.StudioLink;
 import art.arcane.iris.studio.map.MapWindow;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.studio.view.GuiHost;
@@ -461,6 +462,7 @@ public class CommandStudio implements DirectorExecutor {
             @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
             @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop,
             @Param(name = "apply", description = "Allow reviewed writes to an idle authoring pack", defaultValue = "false") boolean apply,
+            @Param(name = "pregen", description = "Allow pausing and cancelling pregeneration", defaultValue = "false") boolean pregen,
             @Param(name = "launch", description = "Local console shortcut: manual, web or desktop", defaultValue = "manual") String launch
     ) {
         VolmitSender user = sender();
@@ -490,16 +492,23 @@ public class CommandStudio implements DirectorExecutor {
             return;
         }
         try {
-            var link = Iris.instance.pairStudio(pack, apply);
+            var access = new StudioLink.Access(apply, pregen);
+            // A fixed port must be free before the next listener can bind it.
+            Iris.instance.disconnectStudio();
+            var link = StudioLink.start(Iris.instance.getDataFolder().toPath(), pack, access,
+                    IrisSettings.get().getStudio().getEditor(), message -> Iris.instance.getLogger().info(message));
+            Iris.instance.connectStudio(link::close);
             try {
                 if (user.isPlayer()) {
                     user.player().sendMessage(net.kyori.adventure.text.Component.text(
-                            "Copy the Studio code for " + pack + " (read only, expires in 10 minutes)")
+                            "Copy the Studio code for " + pack + " (" + access.describe() + ", expires in 10 minutes)")
                             .clickEvent(net.kyori.adventure.text.event.ClickEvent.copyToClipboard(link.code())));
+                    user.player().sendMessage(net.kyori.adventure.text.Component.text("Open " + StudioLaunch.SITE)
+                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(StudioLaunch.SITE.toString())));
                 } else {
                     String file = link.saveCode(Iris.instance.getDataFolder().toPath());
                     user.sendMessage("Studio code for " + pack + " saved to Iris/" + file
-                            + (apply ? " (Apply enabled" : " (read only") + ", expires in 10 minutes). Local port " + link.port() + ".");
+                            + " (" + access.describe() + ", expires in 10 minutes). Address " + link.url() + ".");
                 }
             } catch (Exception failure) {
                 Iris.instance.disconnectStudio();
@@ -513,14 +522,17 @@ public class CommandStudio implements DirectorExecutor {
                         action.open(data);
                     } catch (IOException | RuntimeException unavailable) {
                         String hint = action == StudioLaunch.WEB
-                                ? "Extract the web build to plugins/Iris/studio/ or open it manually."
+                                ? "Open " + StudioLaunch.SITE + " in a browser."
                                 : "Open the installed Iris Studio application manually.";
                         J.s(() -> user.sendMessage("Could not launch Studio. " + hint + " The .pair file is still valid."));
                     }
                 });
             }
+        } catch (IllegalArgumentException settings) {
+            user.sendMessage("Cannot pair Studio. " + settings.getMessage());
         } catch (IOException | IllegalStateException failure) {
-            user.sendMessage("Cannot pair Studio. Check the installed pack key and local listener.");
+            Iris.reportError(failure);
+            user.sendMessage("Cannot pair Studio. Check the pack folder, studio.editor.port and the console.");
         }
     }
 

@@ -24,10 +24,11 @@ public class StudioLaunchTest {
         assertEquals("iris-studio://connect", StudioLaunch.parse("Desktop").target(Path.of("private")).toString());
     }
 
-    @Test public void browserUsesOnlyInstalledLocalPageWithAnEmptyReview() throws Exception {
+    @Test public void browserPrefersAnInstalledPageToTheWebsite() throws Exception {
         var root = temporary.newFolder("Studio #1").toPath();
-        assertThrows(IOException.class, () -> StudioLaunch.WEB.target(root));
+        assertEquals("https://iris-dimension-studio.web.app/#connect", StudioLaunch.WEB.target(root).toString());
         var folder = Files.createDirectory(root.resolve("studio"));
+        assertThrows(IOException.class, () -> StudioLaunch.WEB.target(root));
         var file = Files.createFile(folder.resolve("index.html"));
         var target = StudioLaunch.parse("web").target(root);
         assertEquals(file.toUri().toASCIIString() + "#connect", target.toASCIIString());

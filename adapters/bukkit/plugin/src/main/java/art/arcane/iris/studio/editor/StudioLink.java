@@ -1,6 +1,7 @@
 package art.arcane.iris.studio.editor;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.StudioSVC;
@@ -10,7 +11,6 @@ import art.arcane.volmlib.util.editor.EditorIdentity;
 import art.arcane.volmlib.util.editor.EditorListener;
 import art.arcane.volmlib.util.editor.EditorProduct;
 import art.arcane.volmlib.util.editor.EditorRefusal;
-import art.arcane.volmlib.util.editor.ListenerSettings;
 import art.arcane.volmlib.util.editor.PairingCode;
 import art.arcane.volmlib.util.editor.PairingRate;
 import art.arcane.volmlib.util.editor.transport.*;
@@ -26,8 +26,10 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -42,8 +44,27 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private static final Set<String> ORIGINS = Set.of("null", "https://iris.volmitsoftware.com",
             "https://iris-dimension-studio.web.app", "https://iris-dimension-studio.firebaseapp.com");
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    /** What a pairing may do beyond reading the pack and the server status. */
+    public record Access(boolean apply, boolean pregen) {
+        public static final Access READ = new Access(false, false);
+
+        List<String> scopes() {
+            var scopes = new ArrayList<>(List.of("read"));
+            if (apply) scopes.add("apply");
+            if (pregen) scopes.add("pregen");
+            return List.copyOf(scopes);
+        }
+
+        public String describe() {
+            if (apply) return pregen ? "Apply and pregeneration control" : "Apply enabled";
+            return pregen ? "pregeneration control" : "read only";
+        }
+    }
+
     private final EditorSnapshot snapshot;
-    private final boolean writable;
+    private final Access access;
+    private final StudioAddress address;
     private final EditorIdentity identity = EditorIdentity.generate();
     private final Clock clock;
     private final PairingRate attempts;
@@ -57,12 +78,9 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private Path codeFile;
     private Thread timer;
 
-    StudioLink(EditorSnapshot snapshot, Clock clock) {
-        this(snapshot, clock, false);
-    }
-
-    StudioLink(EditorSnapshot snapshot, Clock clock, boolean writable) {
-        this.writable = writable;
+    StudioLink(EditorSnapshot snapshot, Clock clock, Access access, StudioAddress address) {
+        this.access = access;
+        this.address = address;
         this.snapshot = snapshot;
         this.clock = clock;
         this.attempts = new PairingRate(clock, () -> 12);
@@ -75,10 +93,12 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(data);
     }
 
-    public static StudioLink start(Path workspace, String pack, boolean writable, Consumer<String> log) throws IOException {
-        var link = new StudioLink(EditorSnapshot.select(workspace, pack), Clock.systemUTC(), writable);
-        var settings = new ListenerSettings("127.0.0.1", 0, "", "", 16, List.of(), 16 << 20, "", 0);
-        link.listener = new EditorListener(PRODUCT, settings, workspace, link, log);
+    /** {@code data} is the Iris folder. {@code settings} that cannot be reached throw IllegalArgumentException. */
+    public static StudioLink start(Path data, String pack, Access access, IrisSettings.IrisSettingsStudioEditor settings,
+                                   Consumer<String> log) throws IOException {
+        var address = StudioAddress.from(settings);
+        var link = new StudioLink(EditorSnapshot.select(data.resolve("packs"), pack), Clock.systemUTC(), access, address);
+        link.listener = new EditorListener(PRODUCT, address.listener(), data, link, log);
         try {
             link.listener.start();
             link.timer = Thread.ofVirtual().name("Iris-Studio-expiry").start(() -> {
@@ -103,15 +123,17 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         }
     }
 
-    public int port() { return listener.port(); }
+    public String url() { return address.url(listener.port()); }
 
-    public synchronized String code() { return pairing(port()).encode(); }
+    public boolean remote() { return address.remote(); }
+
+    public synchronized String code() { return pairing(listener.port()).encode(); }
 
     synchronized PairingCode pairing(int port) {
         if (expired() || secret == null) throw new IllegalStateException("This code is no longer available.");
-        return new PairingCode(PRODUCT, Optional.of("http://127.0.0.1:" + port), Optional.empty(),
+        return new PairingCode(PRODUCT, Optional.of(address.url(port)), Optional.empty(),
                 identity.fingerprint(), identity.serverKey(), id, secret, expires, Optional.of(snapshot.key()),
-                Optional.of("Iris Studio"), writable ? List.of("read", "apply") : List.of("read"), List.of(snapshot.key()));
+                Optional.of("Iris Studio"), access.scopes(), List.of(snapshot.key()));
     }
 
     /** Console sessions never echo a bearer or pairing code into a log. */
@@ -180,7 +202,8 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         bearerHash = EditorSnapshot.digest(("Bearer " + token).getBytes(StandardCharsets.UTF_8));
         expires = clock.instant().plus(Duration.ofHours(1));
         var response = new JsonObject();
-        response.addProperty("apply", writable);
+        response.addProperty("apply", access.apply());
+        response.addProperty("pregen", access.pregen());
         response.addProperty("token", token);
         response.addProperty("expiresAt", expires.toString());
         response.addProperty("fingerprint", identity.fingerprint());
@@ -193,7 +216,7 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         return !expired() && equal(bearerHash, EditorSnapshot.digest(authorization.getBytes(StandardCharsets.UTF_8)));
     }
 
-    // Return aggregate progress only. A pack grant carries no player or world identifiers.
+    // A read grant sees aggregate progress only. The world name needs pregeneration control.
     private JsonObject status() {
         var result = new JsonObject();
         result.addProperty("pack", snapshot.key());
@@ -208,8 +231,9 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
             result.addProperty("errors", validation.getBlockingErrors().size());
             result.addProperty("warnings", validation.getWarnings().size());
         }
-        var job = PregeneratorJob.progressSnapshot();
-        if (job != null) {
+        var running = PregeneratorJob.getInstance();
+        if (running != null) {
+            var job = running.snapshot();
             var progress = new JsonObject();
             progress.addProperty("generated", job.generated());
             progress.addProperty("total", job.totalChunks());
@@ -218,13 +242,44 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
             progress.addProperty("eta", job.eta());
             progress.addProperty("paused", job.paused());
             progress.addProperty("failed", job.failed());
+            progress.addProperty("stopping", running.stopping());
+            if (access.pregen()) {
+                progress.addProperty("job", running.id());
+                progress.addProperty("world", job.worldName());
+            }
             result.add("pregen", progress);
         }
         return result;
     }
 
+    private EditorResponse pregen(EditorRequest request) {
+        if (!valid(request)) return EditorResponse.error(401, "unauthorized", "Pair with Iris again.");
+        if (!access.pregen()) {
+            return EditorResponse.error(403, "permission", "Request a code with pregen=true.");
+        }
+        PregeneratorJob.Control action;
+        String job;
+        try {
+            var doc = request.body().orElseThrow().getAsJsonObject();
+            if (!doc.keySet().equals(Set.of("job", "action"))) throw new IllegalArgumentException("fields");
+            job = doc.get("job").getAsString();
+            action = PregeneratorJob.Control.valueOf(doc.get("action").getAsString().toUpperCase(Locale.ROOT));
+        } catch (RuntimeException malformed) {
+            return EditorResponse.error(422, "invalid", "Choose pause, resume or cancel for a pregeneration job.");
+        }
+        if (!PregeneratorJob.control(job, action)) {
+            return EditorResponse.error(409, "finished", "That pregeneration job is no longer running.");
+        }
+        Iris.info("Pregeneration " + switch (action) {
+            case PAUSE -> "paused";
+            case RESUME -> "resumed";
+            case CANCEL -> "cancelled";
+        } + " from Iris Studio.");
+        return EditorResponse.json(200, status());
+    }
+
     private boolean canApply(EditorRequest request) {
-        return writable && request.method().equals("POST") && request.path().equals("/v1/apply")
+        return access.apply() && request.method().equals("POST") && request.path().equals("/v1/apply")
                 && request.transport() == EditorRequest.Transport.DIRECT
                 && request.header("Origin").map(ORIGINS::contains).orElse(true) && valid(request);
     }
@@ -246,6 +301,8 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
         } else if (request.method().equals("GET") && request.path().equals("/v1/status")) {
             response = valid(request) ? EditorResponse.json(200, status())
                     : EditorResponse.error(401, "unauthorized", "Pair with Iris again.");
+        } else if (request.method().equals("POST") && request.path().equals("/v1/pregen")) {
+            response = pregen(request);
         } else if (request.method().equals("POST") && request.path().equals("/v1/apply")) {
             if (!canApply(request)) {
                 response = EditorResponse.error(403, "permission", "Request an Apply grant from the server console.");

@@ -18,7 +18,6 @@
 
 package art.arcane.iris;
 
-import art.arcane.iris.studio.editor.StudioLink;
 import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.integration.ReloadAware;
@@ -32,6 +31,7 @@ import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletionStage;
 
@@ -39,19 +39,21 @@ import java.util.concurrent.CompletionStage;
 public class Iris extends VolmitPlugin implements Listener, ReloadAware {
     public static Iris instance;
     private final IrisPluginRuntime runtime;
-    private StudioLink studioLink;
+    // Not typed as StudioLink, which would pull the editor into the packed jar's bootstrap classes.
+    private Runnable studioClose;
 
-    public synchronized StudioLink pairStudio(String pack, boolean apply) throws java.io.IOException {
-        if (!isEnabled()) throw new java.io.IOException("Iris is stopping.");
-        var next = StudioLink.start(getDataFolder().toPath().resolve("packs"), pack, apply, message -> getLogger().info(message));
+    public synchronized void connectStudio(Runnable close) throws IOException {
         disconnectStudio();
-        studioLink = next;
-        return next;
+        if (!isEnabled()) {
+            close.run();
+            throw new IOException("Iris is stopping.");
+        }
+        studioClose = close;
     }
 
     public synchronized void disconnectStudio() {
-        if (studioLink != null) studioLink.close();
-        studioLink = null;
+        if (studioClose != null) studioClose.run();
+        studioClose = null;
     }
 
     public Iris() {

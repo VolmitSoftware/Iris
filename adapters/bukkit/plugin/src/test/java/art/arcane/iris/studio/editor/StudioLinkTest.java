@@ -1,5 +1,6 @@
 package art.arcane.iris.studio.editor;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.volmlib.util.editor.transport.EditorRequest;
 import art.arcane.volmlib.util.editor.transport.EditorResponse;
 import com.google.gson.JsonObject;
@@ -26,6 +27,7 @@ import static org.junit.Assert.*;
 
 public class StudioLinkTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
+    private static final StudioAddress LOOPBACK = StudioAddress.from(new IrisSettings.IrisSettingsStudioEditor());
     private Path workspace;
     private EditorSnapshot snapshot;
     private StudioLink link;
@@ -39,7 +41,7 @@ public class StudioLinkTest {
             public ZoneId getZone() { return ZoneOffset.UTC; }
             public Clock withZone(ZoneId zone) { return Clock.fixed(now, zone); }
             public Instant instant() { return now; }
-        });
+        }, StudioLink.Access.READ, LOOPBACK);
     }
 
     private void write(String name, String text) throws IOException {
@@ -136,7 +138,7 @@ public class StudioLinkTest {
     }
 
     @Test public void onlyExplicitGrantAdmitsLargerChangeSets() {
-        link = new StudioLink(snapshot, Clock.systemUTC(), true);
+        link = new StudioLink(snapshot, Clock.systemUTC(), new StudioLink.Access(true, false), LOOPBACK);
         assertEquals(java.util.List.of("read","apply"),link.pairing(1234).scopes());
         var doc = call("POST","/v1/pair",Map.of(),code()).body().orElseThrow().getAsJsonObject();
         assertTrue(doc.get("apply").getAsBoolean());
@@ -174,5 +176,41 @@ public class StudioLinkTest {
         assertThrows(EditorApply.Invalid.class, () -> EditorApply.stage(snapshot,temporary.newFolder().toPath(),edit));
         edit.addProperty("dimensions/demo.json", "W10=");
         assertThrows(EditorApply.Invalid.class, () -> EditorApply.stage(snapshot,temporary.newFolder().toPath(),edit));
+    }
+
+    private Map<String,String> pair(StudioLink.Access access) {
+        link = new StudioLink(snapshot, Clock.systemUTC(), access, LOOPBACK);
+        var doc = call("POST","/v1/pair",Map.of(),code()).body().orElseThrow().getAsJsonObject();
+        assertEquals(access.pregen(),doc.get("pregen").getAsBoolean());
+        return Map.of("authorization", "Bearer " + doc.get("token").getAsString());
+    }
+
+    private static JsonObject control(String job, String action) {
+        var doc = new JsonObject();
+        doc.addProperty("job",job);
+        doc.addProperty("action",action);
+        return doc;
+    }
+
+    @Test public void pregenControlNeedsItsOwnGrantAndTheRunningJob() {
+        assertEquals(401,call("POST","/v1/pregen",Map.of(),control("a","pause")).status());
+        assertEquals(403,call("POST","/v1/pregen",pair(StudioLink.Access.READ),control("a","pause")).status());
+        assertEquals(403,call("POST","/v1/pregen",pair(new StudioLink.Access(true,false)),control("a","cancel")).status());
+        var auth = pair(new StudioLink.Access(false,true));
+        assertEquals(java.util.List.of("read","pregen"),new StudioLink.Access(false,true).scopes());
+        assertEquals(403,call("POST","/v1/apply",auth,new JsonObject()).status());
+        assertEquals(422,call("POST","/v1/pregen",auth,new JsonObject()).status());
+        assertEquals(422,call("POST","/v1/pregen",auth,control("a","restart")).status());
+        assertEquals(409,call("POST","/v1/pregen",auth,control("a","pause")).status());
+        link.close();
+        assertEquals(401,call("POST","/v1/pregen",auth,control("a","pause")).status());
+    }
+
+    @Test public void remoteCodesCarryTheAdvertisedAddress() {
+        var settings = new IrisSettings.IrisSettingsStudioEditor();
+        settings.advertisedUrl = "https://studio.example.net/";
+        settings.port = 9797;
+        link = new StudioLink(snapshot, Clock.systemUTC(), StudioLink.Access.READ, StudioAddress.from(settings));
+        assertEquals("https://studio.example.net",link.pairing(9797).directUrl().orElseThrow());
     }
 }

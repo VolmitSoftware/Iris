@@ -32,6 +32,8 @@ import lombok.Data;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -376,6 +378,22 @@ public class IrisSettings {
         public boolean disableTimeAndWeather = true;
         public boolean entitySpawning = true;
         public boolean autoStartDefaultStudio = false;
+        public IrisSettingsStudioEditor editor = new IrisSettingsStudioEditor();
+
+        public IrisSettingsStudioEditor getEditor() {
+            return editor == null ? new IrisSettingsStudioEditor() : editor;
+        }
+    }
+
+    /** The listener behind {@code /iris studio editor}. TLS files are PEM, relative to the Iris folder. */
+    @Data
+    public static class IrisSettingsStudioEditor {
+        public String listenAddress = "127.0.0.1";
+        public int port = 0;
+        public String advertisedUrl = "";
+        public String tlsCertificate = "";
+        public String tlsPrivateKey = "";
+        public List<String> trustedProxies = new ArrayList<>();
     }
 
     @Data

@@ -107,7 +107,8 @@ final class ReachTrend {
         return at;
     }
 
-    private double side(ReachCursor.Choice choice) {
+    /** 1 on the bank to the right of the flow, -1 on the left one. */
+    double side(ReachCursor.Choice choice) {
         int segment = choice.segment;
         double alongX = reach.xs()[segment + 1] - reach.xs()[segment];
         double alongZ = reach.zs()[segment + 1] - reach.zs()[segment];

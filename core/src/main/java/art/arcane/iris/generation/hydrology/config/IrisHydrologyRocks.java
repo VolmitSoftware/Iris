@@ -17,11 +17,11 @@ public class IrisHydrologyRocks {
 
     @MinNumber(0)
     @MaxNumber(1)
-    @Description("Chance of a rock group every 26 blocks along a rough stretch.")
+    @Description("Chance of a rock group every 34 blocks along a rough stretch. A group is a big outcrop, a low ledge along the bank or a few loose stones.")
     private double density = 0.6D;
 
     @MinNumber(1)
     @MaxNumber(6)
-    @Description("Half the width in blocks of the biggest rock in a group. Its height above the water grows with it.")
+    @Description("Size of the rocks in blocks. Loose stones stay well below it, the main rock of an outcrop is up to twice as large to each side.")
     private double size = 3D;
 }

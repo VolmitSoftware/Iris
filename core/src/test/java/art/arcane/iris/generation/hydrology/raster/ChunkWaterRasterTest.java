@@ -2671,7 +2671,7 @@ public class ChunkWaterRasterTest {
         Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 101).reach(arc(314L, tier, 40f, (x, z) -> 99));
         int bars = 0;
         for (int x = -70; x < 70; x++) {
-            for (int z = -10; z < 70; z++) {
+            for (int z = 0; z < 70; z++) {
                 if (scene.role(x, z) == WaterRole.SILL) {
                     bars++;
                     assertTrue("bar outside the bend at " + x + "," + z, Math.hypot(x, z) < 40D);

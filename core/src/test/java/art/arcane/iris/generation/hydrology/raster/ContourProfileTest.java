@@ -61,6 +61,28 @@ public class ContourProfileTest {
     }
 
     @Test
+    public void barsRiseTowardTheirMiddle() {
+        ContourProfile.Site site = site(tier(IrisBedShape.SHALLOW, STILL, BARS), 1D);
+        ContourProfile.Land land = new ContourProfile.Land(HEAD + 8D, 0.1D, HEAD + 8D);
+        double width = profile.barWidth(site);
+        double middle = profile.bank(site, width / 2D, land, 0D, REACH);
+        assertTrue("no rise from the water", middle > profile.bank(site, 0D, land, 0D, REACH) + 0.5D);
+        assertTrue("no dip behind the bar", middle > profile.bank(site, width, land, 0D, REACH));
+    }
+
+    @Test
+    public void straightShoresAlternateBetweenStepsAndSlopesAndOuterBanksStaySteep() {
+        HydrologyTier tier = contoured(IrisBedShape.SHALLOW);
+        ContourProfile.Land land = new ContourProfile.Land(HEAD + 12D, 0.2D, HEAD + 12D);
+        int steps = 0;
+        for (int x = 0; x < 1000; x++) {
+            steps += Math.round(profile.bank(site(tier, 0D, x), 1D, land, 0D, REACH)) > HEAD ? 1 : 0;
+            assertTrue("outer bank slides into the water at " + x, Math.round(profile.bank(site(tier, -1D, x), 1D, land, 0D, REACH)) > HEAD);
+        }
+        assertTrue("steps along " + steps + " of 1000 blocks", steps > 200 && steps < 800);
+    }
+
+    @Test
     public void tiersWithoutBarsAndNarrowChannelsGetNone() {
         HydrologyTier narrow = tier(IrisBedShape.SHALLOW, STILL, new HydrologyTier.Bars(true, (float) HALF_WIDTH + 1f, 0.55f));
         assertEquals("narrow", 0D, profile.barWidth(site(narrow, 1D)), EXACT);
@@ -94,8 +116,8 @@ public class ContourProfileTest {
     public void groundBesideTheWaterHoldsItBack() {
         ContourProfile.Land deep = new ContourProfile.Land(HEAD - 20D, 0D, HEAD - 20D);
         ContourProfile.Site site = site(contoured(IrisBedShape.SHALLOW), 0D);
-        assertEquals(HEAD, ContourProfile.hold(site, 1D, deep, REACH), EXACT);
-        assertTrue("levee falls away", ContourProfile.hold(site, 10D, deep, REACH) < HEAD);
+        assertEquals(HEAD, profile.hold(site, 1D, deep, REACH), EXACT);
+        assertTrue("levee falls away", profile.hold(site, 10D, deep, REACH) < HEAD);
     }
 
     @Test
@@ -103,9 +125,9 @@ public class ContourProfileTest {
         ContourProfile.Site site = site(contoured(IrisBedShape.SHALLOW), 0D);
         ContourProfile.Land low = new ContourProfile.Land(HEAD - 1D, 0D, HEAD - 1D);
         ContourProfile.Land steep = new ContourProfile.Land(HEAD - 1D, 1D, HEAD - 1D);
-        assertTrue("meadow", ContourProfile.hold(site, 10D, low, REACH) > HEAD);
-        assertEquals("hillside", HEAD - 1D, ContourProfile.hold(site, 10D, steep, REACH), EXACT);
-        assertEquals("past the bank", HEAD - 1D, ContourProfile.hold(site, REACH, low, REACH), EXACT);
+        assertTrue("meadow", profile.hold(site, 10D, low, REACH) > HEAD);
+        assertEquals("hillside", HEAD - 1D, profile.hold(site, 10D, steep, REACH), EXACT);
+        assertEquals("past the bank", HEAD - 1D, profile.hold(site, REACH, low, REACH), EXACT);
     }
 
     @Test
@@ -123,7 +145,7 @@ public class ContourProfileTest {
     }
 
     private static ContourProfile.Site site(HydrologyTier tier, double inside, int x) {
-        return new ContourProfile.Site(tier, HALF_WIDTH, HALF_WIDTH, inside, HEAD, HEAD, x, 0);
+        return new ContourProfile.Site(tier, HALF_WIDTH, HALF_WIDTH, inside, 1D, HEAD, HEAD, x, 0);
     }
 
     private static HydrologyTier contoured(IrisBedShape shape) {

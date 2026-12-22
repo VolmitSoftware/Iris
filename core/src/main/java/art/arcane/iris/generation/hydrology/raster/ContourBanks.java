@@ -13,7 +13,6 @@ final class ContourBanks {
     private static final double MAX_BAR_RISE = 2D;
     private static final double OPEN_WATER = 0.5D;
     private static final int OPEN_WATER_DEPTH = 2;
-    private static final double SCREE_DEPTH = 1.25D;
 
     private final long seed;
     private final int maxFill;
@@ -35,7 +34,8 @@ final class ContourBanks {
         BANK,
         BAR,
         SHORE,
-        ROCK
+        ROCK,
+        OVERGROWN_ROCK
     }
 
     /** The surface of a rock standing in this water, or {@link RiverRocks#NONE}. In the middle of any channel rocks stay under water. */
@@ -138,7 +138,7 @@ final class ContourBanks {
             double reach = tier.bankReach((float) site.halfWidth()) - (edge - site.halfWidth());
             double floodplain = Math.max(0D, Floodplain.width(seed, tier.form(), site.inside(), site.x(), site.z()));
             lowest = Math.min(lowest, profile.bank(site, gap, land, floodplain, reach));
-            held = Math.max(held, ContourProfile.hold(site, gap, land, reach));
+            held = Math.max(held, profile.hold(site, gap, land, reach));
             if (gap < nearestGap) {
                 nearestGap = gap;
                 nearest = bank;
@@ -148,27 +148,31 @@ final class ContourBanks {
         ContourProfile.Site site = site(nearest);
         double rock = rocks.top(site, nearestGap);
         if (rock > ground) {
-            return new Shaped(rock, nearest, nearestGap, Cover.ROCK);
+            return new Shaped(rock, nearest, nearestGap, rocks.overgrown(site, nearestGap) ? Cover.OVERGROWN_ROCK : Cover.ROCK);
         }
-        return new Shaped(ground, nearest, nearestGap, rock > ground - SCREE_DEPTH ? Cover.BAR : cover(site, nearestGap, ground, land.slope()));
+        boolean scree = rock != RiverRocks.NONE && rocks.scree(site, ground - rock);
+        return new Shaped(ground, nearest, nearestGap, scree ? Cover.BAR : cover(site, nearestGap, ground, land.slope()));
     }
 
     private Cover cover(ContourProfile.Site site, double gap, double ground, double slope) {
         double bar = profile.barWidth(site);
         if (bar > 0D && ground <= site.head() + MAX_BAR_RISE) {
-            if (gap <= bar) {
+            if (profile.bareBar(site, gap / bar)) {
                 return Cover.BAR;
             }
-            if (gap <= bar + profile.rimWidth(site)) {
+            if (gap > bar && gap <= bar + profile.rimWidth(site)) {
                 return Cover.SHORE;
             }
+        }
+        if (gap <= profile.beachWidth(site)) {
+            return Cover.BAR;
         }
         return gap <= Math.max(profile.mudWidth(site, slope), profile.bareWidth(site)) ? Cover.SHORE : Cover.BANK;
     }
 
     private ContourProfile.Site site(ReachCursor.Choice water) {
         ReachTrend trend = brinks.trend(water.reach);
-        return new ContourProfile.Site(water.reach.tier(), water.halfWidth(), water.distance, trend.inside(water), brinks.head(water), trend.level(water),
-                (int) water.x, (int) water.z);
+        return new ContourProfile.Site(water.reach.tier(), water.halfWidth(), water.distance, trend.inside(water), trend.side(water), brinks.head(water),
+                trend.level(water), (int) water.x, (int) water.z);
     }
 }

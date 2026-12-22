@@ -238,9 +238,10 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
             int layerCeilingY = 0;
             boolean keepGravityAway = materials != null && !materials.isAllowGravityBlocks();
             boolean riverRock = materials != null && materials.getRock() != null && complex.isRiverRock(realX, realZ);
+            boolean overgrown = riverRock && role == WaterRole.BANK && materials.getBank() != null;
             IrisMaterialPalette rolePalette = riverRock ? materials.getRock() : rolePalette(role, materials);
             // The bank band can extend beyond the actual cut or fill.
-            if (role == WaterRole.BANK && rolePalette != null && !complex.paintsWholeBank(realX, realZ, he)
+            if (role == WaterRole.BANK && !riverRock && rolePalette != null && !complex.paintsWholeBank(realX, realZ, he)
                     && (he == complex.naturalTrueHeight(realX, realZ) || complex.bankPaintFaded(realX, realZ))) {
                 rolePalette = null;
             }
@@ -341,7 +342,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
 
                     NativeBlockState layerBlock = paintWaterMaterial(
                             blocks.hasIndex(depth) ? blocks.get(depth) : null,
-                            rolePalette, paintDepth, depth, rng, realX, i, realZ, runtime);
+                            overgrown && depth == 0 ? materials.getBank() : rolePalette, paintDepth, depth, rng, realX, i, realZ, runtime);
                     if (submerged && layerSurfaceY == he) {
                         layerBlock = submergedSoil(layerBlock);
                     }

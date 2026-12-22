@@ -68,7 +68,7 @@ public final class ChunkWaterRaster {
         this.rock = rock;
     }
 
-    /** Whether the column is part of a rock group, above or below the water. */
+    /** Whether the column is part of a rock group, above or below the water. One with the bank role has bank blocks grown over its top. */
     public boolean rock(int lx, int lz) {
         int index = index(lx, lz);
         return rock != null && rock[index];

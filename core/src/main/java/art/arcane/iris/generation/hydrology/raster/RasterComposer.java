@@ -242,7 +242,7 @@ final class RasterComposer {
         ReachCursor.Choice bank = contourGround == null ? cursor.bank : contourGround.nearest();
         if (contourGround != null) {
             bankEdge = contourGround.gap();
-            rock[cell] = contourGround.cover() == ContourBanks.Cover.ROCK;
+            rock[cell] = contourGround.cover() == ContourBanks.Cover.ROCK || contourGround.cover() == ContourBanks.Cover.OVERGROWN_ROCK;
             int shapedGround = (int) Math.round(contourGround.ground());
             if (shapedGround > ground) {
                 raise = shapedGround;
@@ -294,7 +294,7 @@ final class RasterComposer {
 
     private static WaterRole role(ContourBanks.Cover cover) {
         return switch (cover) {
-            case BANK -> WaterRole.BANK;
+            case BANK, OVERGROWN_ROCK -> WaterRole.BANK;
             case BAR, ROCK -> WaterRole.SILL;
             case SHORE -> WaterRole.SHORE;
         };

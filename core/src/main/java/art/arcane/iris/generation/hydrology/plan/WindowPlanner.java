@@ -22,6 +22,7 @@ import art.arcane.iris.generation.hydrology.water.PondKind;
 import art.arcane.iris.generation.hydrology.water.PondPlanner;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachShaper;
+import art.arcane.iris.generation.hydrology.water.RiverEnds;
 import art.arcane.iris.generation.hydrology.water.SeaApproach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
 import art.arcane.iris.generation.hydrology.water.ShapedNetwork;
@@ -134,7 +135,8 @@ public final class WindowPlanner {
             network = PondChannelSettlement.settle(key, guarded(shaper.shape(key, drainage.surface(), drainage.receivers(),
                     drainage.accumulation(), drainage.channels(), samples.ocean(), water, fine, settings.seed())), settings.seed(), settings.seaLevel());
         }
-        List<Reach> reaches = guarded(new ShapedNetwork(SeaApproach.apply(network.reaches(), network.ponds(), columnHeights(), settings.seaLevel()), network.ponds())).reaches();
+        List<Reach> entering = RiverEnds.carryIntoWater(network.reaches(), network.ponds(), columnHeights(), settings.seaLevel());
+        List<Reach> reaches = guarded(new ShapedNetwork(SeaApproach.apply(entering, network.ponds(), columnHeights(), settings.seaLevel()), network.ponds())).reaches();
         List<Pond> windowPonds = windowPonds(network.ponds());
         List<Reach> ownedReaches = new ArrayList<>(ownedReaches(key, reaches));
         List<Reach> arms = tidal.plan(key, natural, samples, network);

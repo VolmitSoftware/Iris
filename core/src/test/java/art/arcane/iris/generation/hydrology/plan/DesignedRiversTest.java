@@ -243,7 +243,7 @@ public class DesignedRiversTest {
         return PlannedScene.plan(SyntheticTerrain.openFractal(terrain).withRainfall((x, z) -> RAINFALL), settings, windows, windows);
     }
 
-    private static void designed(IrisHydrology config) {
+    static void designed(IrisHydrology config) {
         double[][] beds = {{1.5D, 5D}, {5D, 14D}, {14D, 28D}};
         for (int index = 0; index < beds.length; index++) {
             IrisHydrologyTier tier = config.getTiers().get(index);

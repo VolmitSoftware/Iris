@@ -17,7 +17,6 @@ final class RiverRocks {
     static final double NONE = Double.NEGATIVE_INFINITY;
 
     private static final int SPACING = 26;
-    private static final double SQUARENESS = 3D;
     private static final double CROWN_SHARE = 0.5D;
     private static final double SHOULDER_FALL = 0.8D;
     private static final double FLANK_FALL = 0.2D;
@@ -31,6 +30,8 @@ final class RiverRocks {
 
     private static final double SHORE_REACH = 2.5D;
     private static final double SHORE_FALL = 0.8D;
+    private static final double HIGHEST_CROWN = 1.6D;
+    private static final double BURIED = 2D;
     private static final double WATER_REACH = 1.5D;
     private static final double WATER_REACH_PER_WIDTH = 0.25D;
     private static final double WATER_FALL = 0.9D;
@@ -61,7 +62,7 @@ final class RiverRocks {
             double dz = z - groupZ - offsetZ * size;
             double along = (dx * axisX + dz * axisZ) / (length * size);
             double aside = (dz * axisX - dx * axisZ) / (width * size);
-            double centre = Math.cbrt(Math.pow(Math.abs(along), SQUARENESS) + Math.pow(Math.abs(aside), SQUARENESS)) * outline;
+            double centre = Math.cbrt(Math.abs(along * along * along) + Math.abs(aside * aside * aside)) * outline;
             double flank = Math.max(0D, centre - CROWN_SHARE) * width * size;
             if (flank > DEEPEST_FLANK) {
                 return NONE;
@@ -78,7 +79,7 @@ final class RiverRocks {
      */
     double top(ContourProfile.Site site, double gap) {
         HydrologyTier.Rocks rocks = site.tier().form().rocks();
-        if (!rocks.enabled()) {
+        if (!rocks.enabled() || gap > SHORE_REACH + (HIGHEST_CROWN * rocks.size() + BURIED) / SHORE_FALL) {
             return NONE;
         }
         double sunk = SHORE_FALL * Math.max(0D, gap - SHORE_REACH)

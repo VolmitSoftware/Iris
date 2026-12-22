@@ -235,10 +235,11 @@ final class RasterComposer {
                 int surface = brinks.head(bank);
                 if (bankTier.form().contoured()) {
                     double lowered = contourColumn(bank, x, z, exact[cell]).lowered();
-                    if (lowered > ground) {
-                        raise = (int) Math.ceil(lowered);
+                    int shapedGround = (int) Math.round(lowered);
+                    if (shapedGround > ground) {
+                        raise = shapedGround;
                     } else {
-                        cut = (int) Math.floor(lowered);
+                        cut = shapedGround;
                         exactCut = lowered;
                     }
                 } else if (ground >= surface) {

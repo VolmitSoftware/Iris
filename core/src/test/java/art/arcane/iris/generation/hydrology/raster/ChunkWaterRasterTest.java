@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
+import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisFluidProfile;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
@@ -51,6 +52,8 @@ public class ChunkWaterRasterTest {
     private static final int MIN_Y = -64;
     private static final int MAX_Y = 320;
     private static final float SPACING = 2f;
+    private static final HydrologyTier.Form CONTOURED = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
+            HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT);
     private static final int FLOODPLAIN = 8;
     private static final float BEND_RADIUS = 48f;
     private static final int GENTLE_STEP = 3;
@@ -271,7 +274,7 @@ public class ChunkWaterRasterTest {
         assertTrue("the chain ends at or below the first end grade", previous <= 60);
         List<IndexedWindow> reversed = new ArrayList<>(scene.windows(31, 34));
         Collections.reverse(reversed);
-        ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(31, 34, scene.natural::applyAsInt, reversed, scene.regions(31, 34));
+        ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(31, 34, scene.natural, reversed, scene.regions(31, 34));
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 assertEquals(scene.raster(31, 34).waterHead(lx, lz), backward.waterHead(lx, lz));
@@ -766,7 +769,7 @@ public class ChunkWaterRasterTest {
         ChunkWaterRaster forward = scene.raster(31, 12);
         List<IndexedWindow> reversed = new ArrayList<>(scene.windows(31, 12));
         Collections.reverse(reversed);
-        ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(31, 12, scene.natural::applyAsInt, reversed, scene.regions(31, 12));
+        ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(31, 12, scene.natural, reversed, scene.regions(31, 12));
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 assertEquals(forward.waterHead(lx, lz), backward.waterHead(lx, lz));
@@ -2468,7 +2471,7 @@ public class ChunkWaterRasterTest {
             for (int z = minZ; z <= maxZ; z++) {
                 if (scene.water(x, z)) {
                     water++;
-                } else if (scene.terrain(x, z) > scene.natural.applyAsInt(x, z)) {
+                } else if (scene.terrain(x, z) > scene.natural.height(x, z)) {
                     raised++;
                 }
             }
@@ -2605,6 +2608,25 @@ public class ChunkWaterRasterTest {
                 tier.delta(), tier.materials(), tier.fluid(), tier.decorators(), form);
     }
 
+    @Test
+    public void contourBanksNeverRiseAboveAnEvenSlope() {
+        HydrologyTier tier = formed(tier("river", 5f, 0.45f, 24, IrisBankStyle.SMOOTH), CONTOURED);
+        for (double run : new double[]{6D, 12D, 20D}) {
+            NaturalHeights slope = (x, z) -> 100.6D + Math.abs(z) / run;
+            Scene scene = Scene.onSlope(settings(new IrisHydrology()), slope)
+                    .reach(line(311L, tier, 0L, -160f, 0f, 160f, 0f, (x, z) -> 99));
+            for (int x = -96; x < 96; x++) {
+                for (int z = 1; z < 60; z++) {
+                    if (scene.water(x, z)) {
+                        continue;
+                    }
+                    String at = "1 in " + run + " at " + x + "," + z;
+                    assertTrue("bank above the natural ground, " + at, scene.terrain(x, z) <= Math.max(100, Math.round(slope.height(x, z))));
+                }
+            }
+        }
+    }
+
     private static HydrologyTier steppedTier(int stepHeight) {
         return new HydrologyTier("stream", 0f, 5f, 5f, 0f, 0.8f, 1, false, 6, stepHeight, 4, IrisBankStyle.SMOOTH,
                 new HydrologyTier.Estuary(48, 2.5f), new HydrologyTier.Delta(0, 35f, 64), new IrisHydrologyMaterials(), "water", List.of());
@@ -2695,7 +2717,7 @@ public class ChunkWaterRasterTest {
             List<IndexedWindow> reversed = new ArrayList<>(scene.windows(chunkX, chunkZ));
             Collections.reverse(reversed);
             ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(chunkX, chunkZ,
-                    scene.natural::applyAsInt, reversed, scene.regions(chunkX, chunkZ));
+                    scene.natural, reversed, scene.regions(chunkX, chunkZ));
             ChunkWaterRaster forward = scene.raster(chunkX, chunkZ);
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
@@ -2766,7 +2788,7 @@ public class ChunkWaterRasterTest {
 
     private static final class Scene {
         private final HydrologySettings settings;
-        private final IntBinaryOperator natural;
+        private final NaturalHeights natural;
         private final ChunkRasterizer rasterizer;
         private final List<Reach> reaches = new ArrayList<>();
         private final List<Pond> ponds = new ArrayList<>();
@@ -2776,9 +2798,17 @@ public class ChunkWaterRasterTest {
         private boolean lakesInEveryRegion;
 
         private Scene(HydrologySettings settings, IntBinaryOperator natural) {
+            this(natural::applyAsInt, settings);
+        }
+
+        private Scene(NaturalHeights natural, HydrologySettings settings) {
             this.settings = settings;
             this.natural = natural;
             this.rasterizer = new ChunkRasterizer(settings, ChannelFluids.TIER);
+        }
+
+        private static Scene onSlope(HydrologySettings settings, NaturalHeights natural) {
+            return new Scene(natural, settings);
         }
 
         private Scene reach(Reach reach) {
@@ -2803,7 +2833,7 @@ public class ChunkWaterRasterTest {
 
         private ChunkWaterRaster raster(int chunkX, int chunkZ) {
             return rasters.computeIfAbsent(pack(chunkX, chunkZ),
-                    key -> rasterizer.rasterize(chunkX, chunkZ, natural::applyAsInt, windows(chunkX, chunkZ), regions(chunkX, chunkZ)));
+                    key -> rasterizer.rasterize(chunkX, chunkZ, natural, windows(chunkX, chunkZ), regions(chunkX, chunkZ)));
         }
 
         private List<IndexedWindow> windows(int chunkX, int chunkZ) {
@@ -2853,7 +2883,7 @@ public class ChunkWaterRasterTest {
 
         private int terrain(int x, int z) {
             ChunkWaterRaster raster = at(x, z);
-            return raster.empty() ? natural.applyAsInt(x, z) : raster.terrainHeight(Math.floorMod(x, 16), Math.floorMod(z, 16));
+            return raster.empty() ? (int) Math.round(natural.height(x, z)) : raster.terrainHeight(Math.floorMod(x, 16), Math.floorMod(z, 16));
         }
 
         private int head(int x, int z) {

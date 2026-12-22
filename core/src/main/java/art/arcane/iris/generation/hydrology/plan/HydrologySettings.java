@@ -19,6 +19,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyEstuary;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyLakes;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPonds;
+import art.arcane.iris.generation.hydrology.config.IrisHydrologyRocks;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.config.IrisGrottos;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyUnderground;
@@ -331,7 +332,15 @@ public final class HydrologySettings {
         requireWithin(config.getFloodplain(), 0, MAX_FLOODPLAIN, field + ".floodplain");
         return new HydrologyTier.Form((float) config.getWidthVariation(), (float) config.getBendAsymmetry(), config.getFloodplain(),
                 required(config.getEdge(), field + ".edge"), contour(config.getContour(), field + ".contour"), bed(config.getBed(), field + ".bed"),
-                config.isCoverCuts(), meander(config.getMeander(), field + ".meander"), bars(config.getBars(), field + ".bars"));
+                config.isCoverCuts(), meander(config.getMeander(), field + ".meander"), bars(config.getBars(), field + ".bars"),
+                rocks(config.getRocks(), field + ".rocks"));
+    }
+
+    private static HydrologyTier.Rocks rocks(IrisHydrologyRocks config, String field) {
+        required(config, field);
+        requireScalarWithin(config.getDensity(), 0D, 1D, field + ".density");
+        requireScalarWithin(config.getSize(), 1D, 6D, field + ".size");
+        return new HydrologyTier.Rocks(config.isEnabled(), (float) config.getDensity(), (float) config.getSize());
     }
 
     private static HydrologyTier.Bars bars(IrisHydrologyBars config, String field) {
@@ -345,10 +354,11 @@ public final class HydrologySettings {
         required(config, field);
         requireScalarWithin(config.getSpread(), 1D, 3D, field + ".spread");
         requireScalarWithin(config.getWobble(), 0D, 1D, field + ".wobble");
+        requireScalarWithin(config.getRoughness(), 0D, 3D, field + ".roughness");
         requireScalarWithin(config.getCutReach(), 0D, 32D, field + ".cutReach");
         requireScalarWithin(config.getCutReachPerWidth(), 0D, 8D, field + ".cutReachPerWidth");
-        return new HydrologyTier.Contour((float) config.getSpread(), (float) config.getWobble(), (float) config.getCutReach(),
-                (float) config.getCutReachPerWidth());
+        return new HydrologyTier.Contour((float) config.getSpread(), (float) config.getWobble(), (float) config.getRoughness(),
+                (float) config.getCutReach(), (float) config.getCutReachPerWidth());
     }
 
     private static HydrologyTier.Bed bed(IrisHydrologyBed config, String field) {
@@ -597,6 +607,7 @@ public final class HydrologySettings {
         requireWrittenPalette(config.getBed(), field + ".bed");
         requireWrittenPalette(config.getShore(), field + ".shore");
         requireWrittenPalette(config.getBank(), field + ".bank");
+        requireWrittenPalette(config.getRock(), field + ".rock");
         return copy(config, IrisHydrologyMaterials.class);
     }
 
@@ -868,7 +879,8 @@ public final class HydrologySettings {
         }
         if (form.contoured()) {
             HydrologyTier.Contour contour = form.contour();
-            hash.add(form.edge()).add(contour.spread()).add(contour.wobble()).add(contour.cutReach()).add(contour.cutReachPerWidth());
+            hash.add(form.edge()).add(contour.spread()).add(contour.wobble()).add(contour.roughness()).add(contour.cutReach())
+                    .add(contour.cutReachPerWidth());
         }
         if (!form.bed().equals(HydrologyTier.Bed.DEFAULT) || form.coverCuts()) {
             hash.add(form.bed().shape()).add(form.bed().noise()).add(form.coverCuts());
@@ -881,6 +893,10 @@ public final class HydrologySettings {
         HydrologyTier.Bars bars = form.bars();
         if (bars.enabled()) {
             hash.add(bars.enabled()).add(bars.minHalfWidth()).add(bars.reach());
+        }
+        HydrologyTier.Rocks rocks = form.rocks();
+        if (rocks.enabled()) {
+            hash.add(rocks.enabled()).add(rocks.density()).add(rocks.size());
         }
     }
 
@@ -1061,8 +1077,9 @@ public final class HydrologySettings {
             if (materials == null) {
                 return add(ABSENT);
             }
-            return add(PRESENT).add(materials.getBed()).add(materials.getShore()).add(materials.getShoreDepth())
+            add(PRESENT).add(materials.getBed()).add(materials.getShore()).add(materials.getShoreDepth())
                     .add(materials.getBank()).add(materials.isAllowGravityBlocks());
+            return materials.getRock() == null ? this : add(materials.getRock());
         }
 
         private long value() {

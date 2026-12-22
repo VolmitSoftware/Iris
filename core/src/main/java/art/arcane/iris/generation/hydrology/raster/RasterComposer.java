@@ -37,6 +37,7 @@ final class RasterComposer {
     private final int[] natural = new int[CELLS];
     private final int[] terrain = new int[CELLS];
     private double[] shaped;
+    private final boolean[] rock = new boolean[CELLS];
     private final int[] head = new int[CELLS];
     private final WaterRole[] role = new WaterRole[CELLS];
     private final long[] feature = new long[CELLS];
@@ -152,6 +153,28 @@ final class RasterComposer {
         feature[cell] = reach.id();
         tier[cell] = reach.tier();
         fluid[cell] = role[cell] == WaterRole.MOUTH || role[cell] == WaterRole.INLET ? HydrologyCaveCell.SEA_FLUID : reachFluid(reach);
+        if (role[cell] == WaterRole.CHANNEL) {
+            rockInChannel(cell, hit);
+        }
+    }
+
+    private void rockInChannel(int cell, ReachCursor.Choice water) {
+        double top = rockTop(water);
+        if (top <= terrain[cell]) {
+            return;
+        }
+        rock[cell] = true;
+        terrain[cell] = (int) Math.round(top);
+        if (terrain[cell] >= head[cell]) {
+            head[cell] = Integer.MIN_VALUE;
+            fluid[cell] = null;
+            distance[cell] = 1D;
+            mark(cell, WaterRole.SILL, feature[cell], tier[cell]);
+        }
+    }
+
+    private double rockTop(ReachCursor.Choice water) {
+        return water.reach.tier().form().hasRocks() ? contourBanks.rockInWater(water, cursor.waters) : RiverRocks.NONE;
     }
 
     private void keepWetWaters() {
@@ -219,6 +242,7 @@ final class RasterComposer {
         ReachCursor.Choice bank = contourGround == null ? cursor.bank : contourGround.nearest();
         if (contourGround != null) {
             bankEdge = contourGround.gap();
+            rock[cell] = contourGround.cover() == ContourBanks.Cover.ROCK;
             int shapedGround = (int) Math.round(contourGround.ground());
             if (shapedGround > ground) {
                 raise = shapedGround;
@@ -271,7 +295,7 @@ final class RasterComposer {
     private static WaterRole role(ContourBanks.Cover cover) {
         return switch (cover) {
             case BANK -> WaterRole.BANK;
-            case BAR -> WaterRole.SILL;
+            case BAR, ROCK -> WaterRole.SILL;
             case SHORE -> WaterRole.SHORE;
         };
     }
@@ -507,8 +531,12 @@ final class RasterComposer {
         features.segments().nearest(x, z, ReachSegments.Scope.CHANNEL, cursor);
         keepWetWaters();
         ReachCursor.Choice hit = cursor.channel;
-        if (hit.reach != null) {
-            sample.set(brinks.head(hit), hit.reach.id(), role(hit.reach.style()[brinks.point(hit)]));
+        if (hit.reach == null) {
+            return;
+        }
+        WaterRole style = role(hit.reach.style()[brinks.point(hit)]);
+        if (style != WaterRole.CHANNEL || Math.round(rockTop(hit)) < brinks.head(hit)) {
+            sample.set(brinks.head(hit), hit.reach.id(), style);
         }
     }
 
@@ -668,7 +696,18 @@ final class RasterComposer {
             }
         }
         return new ChunkWaterRaster(terrainOut, headOut, roleOut, tierOut, featureOut, fluidOut, settings.deformation().caveMask(), shoreOut,
-                shapedOut);
+                shapedOut, rockColumns());
+    }
+
+    private boolean[] rockColumns() {
+        boolean[] columns = null;
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (rock[cell] && interior(cell)) {
+                columns = columns == null ? new boolean[ChunkWaterRaster.COLUMNS] : columns;
+                columns[(cell / GRID - 1) << 4 | cell % GRID - 1] = true;
+            }
+        }
+        return columns;
     }
 
     private byte shapedOffset(int cell) {

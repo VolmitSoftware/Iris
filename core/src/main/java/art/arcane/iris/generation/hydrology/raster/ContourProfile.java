@@ -52,6 +52,16 @@ final class ContourProfile {
     private static final int MUD_SCALE = 24;
     private static final long SALT_MUD = 0x434f4e4d5544L;
 
+    private static final int BITE_SCALE = 5;
+    private static final double MAX_BITE_PER_WIDTH = 0.35D;
+    private static final double BARE_WIDTH = 0.6D;
+    private static final double BARE_SWING = 2.4D;
+    private static final double BUMP_SHARE = 0.4D;
+    private static final double BUMP_REACH = 7D;
+    private static final long SALT_BITES = 0x434f4e42495445L;
+    private static final long SALT_BARE = 0x434f4e42415245L;
+    private static final long SALT_BUMPS = 0x434f4e42554d50L;
+
     private static final int MIN_SWING_SCALE = 12;
     private static final int MAX_SWING_SCALE = 48;
     private static final double SWING_SCALE_PER_WIDTH = 4D;
@@ -89,7 +99,20 @@ final class ContourProfile {
         double spread = 1D + (contour.spread() - 1D) * low * (1D - perched);
         double swing = 1D + contour.wobble() * ValueNoise.at(seed, SALT_WOBBLE, site.x(), site.z(), swingScale(site.tier()));
         double bend = 1D - barShare(site) + OUTER_SCOUR * Math.max(0D, -site.inside());
-        return Math.max(MIN_EDGE, site.halfWidth() * spread * swing * bend);
+        double bites = brokenness(site) * (1D - barShare(site)) * ValueNoise.at(seed, SALT_BITES, site.x(), site.z(), BITE_SCALE);
+        return Math.max(MIN_EDGE, site.halfWidth() * spread * swing * bend + bites);
+    }
+
+    /** Blocks the shoreline may jump here: the tier's roughness along rough stretches, 0 along calm ones, less where the channel is narrow. */
+    private double brokenness(Site site) {
+        double roughness = Math.min(site.tier().form().contour().roughness(), MAX_BITE_PER_WIDTH * site.halfWidth());
+        return roughness == 0D ? 0D : roughness * RoughStretches.at(seed, site.x(), site.z());
+    }
+
+    /** Blocks of bare ground behind a broken shoreline, in patches. */
+    double bareWidth(Site site) {
+        double brokenness = brokenness(site);
+        return brokenness == 0D ? 0D : brokenness * (BARE_WIDTH + BARE_SWING * ValueNoise.at(seed, SALT_BARE, site.x(), site.z(), BITE_SCALE));
     }
 
     /** Blocks of dry bar between the water and the bank behind it, 0 where this tier or bend has none. */
@@ -119,11 +142,18 @@ final class ContourProfile {
         double toe = (TOE + TOE_PER_WIDTH * site.halfWidth()) * (1D + inner) / (1D + outer);
         double pastPlain = Math.max(0D, gap - floodplain);
         double level = site.head() + (site.level() - site.head()) * smoothStep(gap / LEVEL_BLEND);
-        double valley = level + foot + PLAIN_RISE * Math.min(gap, floodplain) + rise * pastPlain * pastPlain / (pastPlain + toe);
+        double valley = level + foot + PLAIN_RISE * Math.min(gap, floodplain) + rise * pastPlain * pastPlain / (pastPlain + toe) + bumps(site, gap);
         double shoulder = SHOULDER * smoothStep(gap / SHOULDER_BLEND);
         double shaped = Math.max(softMin(valley, land.exact(), shoulder), Math.min(land.exact(), site.head()));
         double kept = 1D - smoothStep((gap / Math.max(1D, reach) - FULL_CUT_SHARE) / (1D - FULL_CUT_SHARE));
         return land.exact() + kept * (shaped - land.exact());
+    }
+
+    /** Uneven ground right behind a broken shoreline, gone {@link #BUMP_REACH} blocks from the water. */
+    private double bumps(Site site, double gap) {
+        double brokenness = gap >= BUMP_REACH ? 0D : brokenness(site);
+        return brokenness == 0D ? 0D : BUMP_SHARE * brokenness * (1D - smoothStep(gap / BUMP_REACH))
+                * ValueNoise.at(seed, SALT_BUMPS, site.x(), site.z(), BITE_SCALE);
     }
 
     /**

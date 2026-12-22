@@ -14,7 +14,7 @@ import static org.junit.Assert.assertTrue;
 
 public class ContourProfileTest {
     private static final HydrologyTier.Bars BARS = new HydrologyTier.Bars(true, 1f, 0.55f);
-    private static final HydrologyTier.Contour STILL = new HydrologyTier.Contour(1.35f, 0f, 6f, 2.5f);
+    private static final HydrologyTier.Contour STILL = new HydrologyTier.Contour(1.35f, 0f, 0f, 6f, 2.5f);
     private static final int HEAD = 70;
     private static final double HALF_WIDTH = 6D;
     private static final double REACH = 24D;
@@ -132,7 +132,7 @@ public class ContourProfileTest {
 
     private static HydrologyTier tier(IrisBedShape shape, HydrologyTier.Contour contour, HydrologyTier.Bars bars) {
         HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, contour, new HydrologyTier.Bed(shape, 0f), false,
-                HydrologyTier.Meander.DEFAULT, bars);
+                HydrologyTier.Meander.DEFAULT, bars, HydrologyTier.Rocks.DEFAULT);
         return new HydrologyTier("river", 0f, (float) HALF_WIDTH, (float) HALF_WIDTH, 0f, 0.45f, 0, false, 6, 1, 0, IrisBankStyle.SMOOTH,
                 new HydrologyTier.Estuary(0, 1f), new HydrologyTier.Delta(0, 0f, 0), new IrisHydrologyMaterials(), "water", List.of(), form);
     }

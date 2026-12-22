@@ -51,6 +51,7 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
+import art.arcane.iris.generation.hydrology.raster.BankPaint;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.FluidSeams;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
@@ -1512,6 +1513,18 @@ public class IrisComplex implements DataProvider {
         }
         HydrologyTier tier = chunkRasterAt(x, z).tier(x & 15, z & 15);
         return tier != null && tier.form().contoured();
+    }
+
+    /** Whether this far up the bank of a contour channel the biome's own ground shows instead of the bank palette. */
+    public boolean bankPaintFaded(int x, int z) {
+        ChunkWaterRaster raster = chunkRasterAt(x, z);
+        HydrologyTier tier = raster.tier(x & 15, z & 15);
+        return tier != null && tier.form().contoured()
+                && !BankPaint.covers(hydrologyRuntime.settings().seed(), x, z, raster.shoreDistance(x & 15, z & 15));
+    }
+
+    public boolean isRiverRock(int x, int z) {
+        return chunkRasterAt(x, z).rock(x & 15, z & 15);
     }
 
     private ChunkWaterRaster chunkRasterAt(int blockX, int blockZ) {

@@ -23,6 +23,11 @@ public class IrisHydrologyContour {
     private double wobble = 0.2D;
 
     @MinNumber(0)
+    @MaxNumber(3)
+    @Description("How broken the shoreline and the first blocks of bank are along rough stretches, in blocks. Calm stretches between them and the ground further away stay smooth.")
+    private double roughness = 0D;
+
+    @MinNumber(0)
     @MaxNumber(32)
     @Description("Blocks beside the spread over which the lowered ground eases back into the natural slope.")
     private double cutReach = 6D;

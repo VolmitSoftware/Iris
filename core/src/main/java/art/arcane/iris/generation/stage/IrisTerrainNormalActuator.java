@@ -53,6 +53,7 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
     private static final BoundBlockState DIRT = BoundBlockState.of("minecraft:dirt");
     private static final BoundBlockState NETHERRACK = BoundBlockState.of("minecraft:netherrack");
     private static final int INLET_SEA_LAYERS = 1;
+    private static final int RIVER_ROCK_DEPTH = 8;
     @Getter
     private final RNG rng;
 
@@ -236,13 +237,14 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
             int layerSurfaceY = he;
             int layerCeilingY = 0;
             boolean keepGravityAway = materials != null && !materials.isAllowGravityBlocks();
-            IrisMaterialPalette rolePalette = rolePalette(role, materials);
+            boolean riverRock = materials != null && materials.getRock() != null && complex.isRiverRock(realX, realZ);
+            IrisMaterialPalette rolePalette = riverRock ? materials.getRock() : rolePalette(role, materials);
             // The bank band can extend beyond the actual cut or fill.
-            if (role == WaterRole.BANK && rolePalette != null && he == complex.naturalTrueHeight(realX, realZ)
-                    && !complex.paintsWholeBank(realX, realZ, he)) {
+            if (role == WaterRole.BANK && rolePalette != null && !complex.paintsWholeBank(realX, realZ, he)
+                    && (he == complex.naturalTrueHeight(realX, realZ) || complex.bankPaintFaded(realX, realZ))) {
                 rolePalette = null;
             }
-            int paintDepth = rolePalette == null ? 0 : roleDepth(role, materials);
+            int paintDepth = rolePalette == null ? 0 : riverRock ? RIVER_ROCK_DEPTH : roleDepth(role, materials);
             boolean coverCut = materials != null && complex.coversCut(realX, realZ, he);
             NativeBlockState fluid = wet
                     ? complex.resolveWaterFluid(realX, realZ)

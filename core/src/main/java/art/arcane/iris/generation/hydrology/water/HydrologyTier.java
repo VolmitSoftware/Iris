@@ -48,7 +48,7 @@ public record HydrologyTier(
             return bandReach();
         }
         Contour contour = form.contour();
-        float spreadPast = halfWidth * (contour.widestSpread() - 1f);
+        float spreadPast = halfWidth * (contour.widestSpread() - 1f) + contour.roughness();
         float eased = contour.cutReach() + contour.cutReachPerWidth() * halfWidth;
         return Math.min(MAX_BANK_REACH, (int) Math.ceil(spreadPast + eased + floodplainReach()));
     }
@@ -63,7 +63,8 @@ public record HydrologyTier(
 
     /** Distance from the line within which this tier's water may lie: the half-width, or the widest contour spread. */
     public float wetHalfWidth(float halfWidth) {
-        return form.edge() == IrisChannelEdge.LINE ? halfWidth : Math.max(Contour.MIN_EDGE, halfWidth * form.contour().widestSpread());
+        return form.edge() == IrisChannelEdge.LINE ? halfWidth
+                : Math.max(Contour.MIN_EDGE, halfWidth * form.contour().widestSpread() + form.contour().roughness());
     }
 
     public float halfWidth(float catchment) {
@@ -82,21 +83,26 @@ public record HydrologyTier(
     }
 
     public record Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
-                       Meander meander, Bars bars) {
+                       Meander meander, Bars bars, Rocks rocks) {
         public static final Form PLAIN = new Form(0f, 0f, 0);
 
         public Form(float widthVariation, float bendAsymmetry, int floodplain) {
-            this(widthVariation, bendAsymmetry, floodplain, IrisChannelEdge.LINE, Contour.DEFAULT, Bed.DEFAULT, false, Meander.DEFAULT, Bars.DEFAULT);
+            this(widthVariation, bendAsymmetry, floodplain, IrisChannelEdge.LINE, Contour.DEFAULT, Bed.DEFAULT, false, Meander.DEFAULT, Bars.DEFAULT,
+                    Rocks.DEFAULT);
         }
 
         public boolean contoured() {
             return edge == IrisChannelEdge.CONTOUR;
         }
 
+        public boolean hasRocks() {
+            return contoured() && rocks.enabled();
+        }
+
     }
 
-    public record Contour(float spread, float wobble, float cutReach, float cutReachPerWidth) {
-        public static final Contour DEFAULT = new Contour(1.35f, 0.2f, 6f, 2.5f);
+    public record Contour(float spread, float wobble, float roughness, float cutReach, float cutReachPerWidth) {
+        public static final Contour DEFAULT = new Contour(1.35f, 0.2f, 0f, 6f, 2.5f);
         /** Share of its width a channel gains on the outside of a sharp bend. */
         public static final float OUTER_SCOUR = 0.12f;
         /** Distance from the line to the water's edge of the narrowest channel, wide enough that a diagonal one stays connected. */
@@ -113,6 +119,10 @@ public record HydrologyTier(
 
     public record Bars(boolean enabled, float minHalfWidth, float reach) {
         public static final Bars DEFAULT = new Bars(false, 4f, 0.55f);
+    }
+
+    public record Rocks(boolean enabled, float density, float size) {
+        public static final Rocks DEFAULT = new Rocks(false, 0.6f, 3f);
     }
 
     public record Meander(IrisMeanderShape shape, float angleDegrees, float wavelength, float irregularity, float skew, float fatness,

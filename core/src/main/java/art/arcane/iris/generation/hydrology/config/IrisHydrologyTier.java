@@ -95,6 +95,9 @@ public class IrisHydrologyTier {
     @Description("Gravel bars on the inner bank of bends. Needs edge CONTOUR.")
     private IrisHydrologyBars bars = new IrisHydrologyBars();
 
+    @Description("Rock groups at the water's edge. Needs edge CONTOUR.")
+    private IrisHydrologyRocks rocks = new IrisHydrologyRocks();
+
     @Description("How the channel bends along its course.")
     private IrisHydrologyMeander meander = new IrisHydrologyMeander();
 

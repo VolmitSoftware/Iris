@@ -11,15 +11,20 @@ final class ContourBanks {
     private static final double JOIN_PER_WIDTH = 2D;
     private static final double JOIN_MAX = 10D;
     private static final double MAX_BAR_RISE = 2D;
+    private static final double OPEN_WATER = 0.5D;
+    private static final int OPEN_WATER_DEPTH = 2;
+    private static final double SCREE_DEPTH = 1.25D;
 
     private final long seed;
     private final int maxFill;
     private final ReachGeometry.Lookup brinks;
     private final ContourProfile profile;
     private final SmoothGround smooth;
+    private final RiverRocks rocks;
 
     ContourBanks(HydrologySettings settings, ReachGeometry.Lookup brinks, ContourProfile profile, SmoothGround smooth) {
         this.seed = settings.seed();
+        this.rocks = new RiverRocks(seed);
         this.maxFill = settings.deformation().maxFill();
         this.brinks = brinks;
         this.profile = profile;
@@ -29,7 +34,23 @@ final class ContourBanks {
     enum Cover {
         BANK,
         BAR,
-        SHORE
+        SHORE,
+        ROCK
+    }
+
+    /** The surface of a rock standing in this water, or {@link RiverRocks#NONE}. In the middle of any channel rocks stay under water. */
+    double rockInWater(ReachCursor.Choice water, ReachCursor.Waters waters) {
+        double top = rocks.top(site(water), gap(water));
+        if (top == RiverRocks.NONE) {
+            return top;
+        }
+        for (int index = 0; index < waters.size(); index++) {
+            ReachCursor.Choice crossed = waters.get(index);
+            if (crossed.reach.tier().form().contoured() && across(crossed) < OPEN_WATER) {
+                top = Math.min(top, brinks.head(crossed) - OPEN_WATER_DEPTH);
+            }
+        }
+        return top;
     }
 
     /** The shaped ground of a dry column, the reach whose water lies nearest and the blocks to that water. */
@@ -124,7 +145,12 @@ final class ContourBanks {
             }
         }
         double ground = Math.max(lowest, Math.min(held, exact + maxFill));
-        return new Shaped(ground, nearest, nearestGap, cover(site(nearest), nearestGap, ground, land.slope()));
+        ContourProfile.Site site = site(nearest);
+        double rock = rocks.top(site, nearestGap);
+        if (rock > ground) {
+            return new Shaped(rock, nearest, nearestGap, Cover.ROCK);
+        }
+        return new Shaped(ground, nearest, nearestGap, rock > ground - SCREE_DEPTH ? Cover.BAR : cover(site, nearestGap, ground, land.slope()));
     }
 
     private Cover cover(ContourProfile.Site site, double gap, double ground, double slope) {
@@ -137,7 +163,7 @@ final class ContourBanks {
                 return Cover.SHORE;
             }
         }
-        return gap <= profile.mudWidth(site, slope) ? Cover.SHORE : Cover.BANK;
+        return gap <= Math.max(profile.mudWidth(site, slope), profile.bareWidth(site)) ? Cover.SHORE : Cover.BANK;
     }
 
     private ContourProfile.Site site(ReachCursor.Choice water) {

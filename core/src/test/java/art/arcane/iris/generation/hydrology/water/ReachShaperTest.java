@@ -750,6 +750,63 @@ public class ReachShaperTest {
     }
 
     @Test
+    public void aLongGrowthCarriesOnPastTheFirstJoin() {
+        for (int growth : new int[]{24, 160}) {
+            HydrologySettings settings = settings(config -> config.getTiers().forEach(tier -> tier.setHalfWidth(new KList<>(2D, 32D)).getSource().setGrowth(growth)));
+            HydrologyTier tier = settings.tiers().get(0);
+            int points = 200;
+            float[] ground = new float[points];
+            Arrays.fill(ground, 90f);
+            ReachDraft draft = draft(tier, ground);
+            draft.grade = new int[points];
+            Arrays.fill(draft.grade, 90);
+            draft.catchments = new float[points];
+            Arrays.fill(draft.catchments, 40000f);
+            draft.outletZone = new boolean[points];
+            draft.style = ReachShaper.styles(draft.grade, draft.ocean, draft.outletZone, tier.waterfallMinDrop(), SEA_LEVEL, 2);
+            draft.incoming = new int[]{1};
+            draft.fromSource = 40f;
+            ReachShaper.widths(draft, 0f, 1f, SEED);
+            float law = tier.halfWidth(40000f);
+            float[] distance = ReachShaper.distances(draft.xs, draft.zs);
+            for (int point = 0; point < points; point++) {
+                if (distance[point] < 20f) {
+                    continue;
+                }
+                float share = growth == 24 ? 1f : Math.min(1f, (40f + distance[point]) / growth);
+                assertEquals("growth " + growth + " at " + distance[point], law * share, draft.halfWidth[point], 1e-3f);
+            }
+        }
+    }
+
+    @Test
+    public void riversShorterThanTheTierAllowsAreLeftOut() {
+        HydrologySettings all = settings(config -> {
+        });
+        HydrologySettings limited = settings(config -> config.getTiers().forEach(tier -> tier.getSource().setMinLength(120)));
+        int removed = 0;
+        for (long seed = SEED; seed < SEED + 4L; seed++) {
+            Network network = network(all, fractal(seed), 64, 64, 2000f, false);
+            List<Reach> before = shape(all, network).reaches();
+            List<Reach> after = shape(limited, network).reaches();
+            removed += before.size() - after.size();
+            assertLinksMeet(after);
+            Map<Long, List<Reach>> feeders = feeders(after);
+            Map<Long, Reach> byId = byId(after);
+            for (Reach reach : after) {
+                if (feeders.containsKey(reach.id()) || !byId.containsKey(reach.downstreamId())) {
+                    continue;
+                }
+                List<Reach> joining = feeders.get(reach.downstreamId());
+                Reach main = joining.stream().max(Comparator.comparingDouble(Reach::catchment)).orElseThrow();
+                float[] along = ReachShaper.distances(reach.xs(), reach.zs());
+                assertTrue("short side river " + reach + " is " + along[along.length - 1] + " long", reach == main || along[along.length - 1] > 80f);
+            }
+        }
+        assertTrue("terrain without short rivers proves nothing, removed " + removed, removed >= 5);
+    }
+
+    @Test
     public void widthSwingsAlongTheChannelWithoutChangingItsDepth() {
         HydrologySettings settings = settings(config -> config.getTiers().forEach(tier -> tier.setHalfWidth(new KList<>(2D, 32D)).setWidthVariation(0.3D)));
         HydrologyTier tier = settings.tiers().get(0);

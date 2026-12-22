@@ -26,7 +26,7 @@ public class IrisHydrologyTier {
     private double minCatchment = 1500D;
 
     @ArrayType(type = Double.class, min = 2)
-    @Description("Smallest and largest half-width of the water surface in blocks, written as [min, max]. The largest is at most 64.")
+    @Description("Smallest and largest half-width of the water surface in blocks, written as [min, max]. The largest is at most 64. With riverbed enabled it is the half-width of the whole bed.")
     private KList<Double> halfWidth = new KList<>(0.5D, 2D);
 
     @MinNumber(0)
@@ -92,11 +92,23 @@ public class IrisHydrologyTier {
     @Description("Paints the ground this tier's channels cut away with the layers the uncut slope would have had, so a lowered bank keeps its grass instead of turning to the steep-slope layers the cut exposes.")
     private boolean coverCuts = false;
 
+    @Description("Floods ground one block wide that stands between two sides of the same water beside this tier's channels, so a ragged shore leaves no lone pillars.")
+    private boolean cleanShores = false;
+
     @Description("Gravel bars on the inner bank of bends. Needs edge CONTOUR.")
     private IrisHydrologyBars bars = new IrisHydrologyBars();
 
+    @Description("A wide dry bed with narrower water and side arms winding through it. Needs edge CONTOUR.")
+    private IrisHydrologyRiverbed riverbed = new IrisHydrologyRiverbed();
+
     @Description("Rock groups at the water's edge. Needs edge CONTOUR.")
     private IrisHydrologyRocks rocks = new IrisHydrologyRocks();
+
+    @Description("A wide valley around the channel. Needs edge CONTOUR.")
+    private IrisHydrologyValley valley = new IrisHydrologyValley();
+
+    @Description("How the channel begins at its source.")
+    private IrisHydrologySource source = new IrisHydrologySource();
 
     @Description("How the channel bends along its course.")
     private IrisHydrologyMeander meander = new IrisHydrologyMeander();

@@ -16,7 +16,6 @@ import java.util.Objects;
 
 public final class ReachShaper {
     private static final int SMOOTHING_PASSES = 2;
-    private static final float TAPER_LENGTH = 24f;
     private static final float WAIST = 0.5f;
     static final float PLUNGE_FLARE = 0.5f;
     public static final float OUTLET_LENGTH = 8f;
@@ -49,12 +48,10 @@ public final class ReachShaper {
                 outlets.set(cell);
             }
         }
-        List<ReachTracer.Chain> chains = ReachTracer.trace(filled, receivers, channels, ocean, pondAt, outlets);
+        List<ReachTracer.Chain> chains = ShortRivers.without(filled, ReachTracer.trace(filled, receivers, channels, ocean, pondAt, outlets),
+                accumulation, outlets, settings::tierFor);
         ReachFitter fitter = new ReachFitter(Objects.requireNonNull(fine, "fine"), lookup);
-        List<ReachDraft> drafts = new ArrayList<>(chains.size());
-        for (ReachTracer.Chain chain : chains) {
-            drafts.add(draft(filled, accumulation, chain, lookup, fitter, seed));
-        }
+        List<ReachDraft> drafts = drafts(filled, accumulation, chains, lookup, fitter, seed);
         link(drafts, SideRiverJoins.join(drafts, ReachTracer.downstream(chains)));
         int[] starts = ReachTracer.starts(chains);
         int[] outletDrafts = new int[outletCells.length];
@@ -102,7 +99,8 @@ public final class ReachShaper {
 
     public List<Reach> coarsePaths(DemGrid filled, int[] receivers, float[] accumulation, BitSet channels, boolean[] ocean, long seed) {
         requireNetwork(filled, receivers, accumulation, channels, ocean);
-        List<ReachTracer.Chain> chains = ReachTracer.trace(filled, receivers, channels, ocean, null, new BitSet());
+        List<ReachTracer.Chain> chains = ShortRivers.without(filled, ReachTracer.trace(filled, receivers, channels, ocean, null, new BitSet()),
+                accumulation, new BitSet(), settings::tierFor);
         int[] downstream = ReachTracer.downstream(chains);
         long[] ids = new long[chains.size()];
         for (int index = 0; index < ids.length; index++) {
@@ -147,14 +145,26 @@ public final class ReachShaper {
                 .withSourceCatchment(fed ? catchment[0] : 0f);
     }
 
-    private ReachDraft draft(DemGrid grid, float[] accumulation, ReachTracer.Chain chain, PondLookup ponds, ReachFitter fitter, long seed) {
-        float[] cellCatchment = catchments(accumulation, chain);
-        float catchment = cellCatchment[cellCatchment.length - 1];
-        HydrologyTier tier = settings.tierFor(catchment);
-        long shapeSeed = CellHash.mix(seed, SALT_SHAPE, grid.blockX(chain.start()), grid.blockZ(chain.start()));
-        ReachFitter.Fitted fitted = fitter.fit(grid, chain.cells(), cellCatchment, tier, shapeSeed, chain.end() == ReachTracer.End.OCEAN);
-        int endLevel = chain.end() == ReachTracer.End.POND ? ponds.pond(chain.pond()).level() : Integer.MIN_VALUE;
-        return new ReachDraft(chain, id(seed, SALT_START, SALT_END, grid, chain), tier, catchment, endLevel, fitted);
+    private List<ReachDraft> drafts(DemGrid grid, float[] accumulation, List<ReachTracer.Chain> chains, PondLookup ponds, ReachFitter fitter, long seed) {
+        float[][] catchments = new float[chains.size()][];
+        HydrologyTier[] tiers = new HydrologyTier[chains.size()];
+        for (int index = 0; index < tiers.length; index++) {
+            catchments[index] = catchments(accumulation, chains.get(index));
+            tiers[index] = settings.tierFor(catchments[index][catchments[index].length - 1]);
+        }
+        WindingCourses.Course[] courses = WindingCourses.draw(grid, chains, catchments, tiers, ponds, seed);
+        List<ReachDraft> drafts = new ArrayList<>(chains.size());
+        for (int index = 0; index < tiers.length; index++) {
+            ReachTracer.Chain chain = chains.get(index);
+            float[] catchment = catchments[index];
+            boolean drainsToTheSea = chain.end() == ReachTracer.End.OCEAN;
+            long shapeSeed = CellHash.mix(seed, SALT_SHAPE, grid.blockX(chain.start()), grid.blockZ(chain.start()));
+            ReachFitter.Fitted fitted = courses[index] == null ? fitter.fit(grid, chain.cells(), catchment, tiers[index], shapeSeed, drainsToTheSea)
+                    : fitter.fit(courses[index], tiers[index], drainsToTheSea);
+            int endLevel = chain.end() == ReachTracer.End.POND ? ponds.pond(chain.pond()).level() : Integer.MIN_VALUE;
+            drafts.add(new ReachDraft(chain, id(seed, SALT_START, SALT_END, grid, chain), tiers[index], catchment[catchment.length - 1], endLevel, fitted));
+        }
+        return drafts;
     }
 
     static float[] catchments(float[] accumulation, ReachTracer.Chain chain) {
@@ -377,10 +387,12 @@ public final class ReachShaper {
             draft.outletZone[point] = draft.outlet && distance[point] <= OUTLET_LENGTH;
         }
         smooth(draft);
+        draft.fromSource = draft.outlet ? Float.POSITIVE_INFINITY : 0f;
         float upstream = 0f;
         float feederEnd = 0f;
         for (int index : draft.incoming) {
             ReachDraft feeder = drafts.get(index);
+            draft.fromSource = Math.max(draft.fromSource, feeder.fromSource + length(feeder));
             upstream = Math.max(upstream, feeder.maxHalfWidth);
             feederEnd = Math.max(feederEnd, feeder.halfWidth[feeder.halfWidth.length - 1]);
         }
@@ -527,9 +539,9 @@ public final class ReachShaper {
             float swing = WidthSwing.factor(seed, draft.xs[point], draft.zs[point], variation);
             float law = draft.tier.halfWidth(draft.catchments[point]) * swing;
             if (flare) {
-                law = LinkBlend.blend(feederEnd, law, distance[point]);
+                law = LinkBlend.blend(feederEnd, law * grownPastJoins(draft, distance[point]), distance[point]);
             } else if (taper) {
-                law *= Math.min(1f, distance[point] / TAPER_LENGTH);
+                law *= Math.min(1f, distance[point] / draft.tier.form().source().growth());
             }
             float lip = draft.held != null && draft.held[point] ? LIP_HALF_WIDTH : 0f;
             float channel = Math.max(Math.max(law, WAIST * running), lip);
@@ -541,6 +553,17 @@ public final class ReachShaper {
             draft.depth[point] = depth + (HydrologyTier.MINIMUM_DEPTH - depth) * progress;
         }
         draft.maxHalfWidth = running;
+    }
+
+    /** Share of its full width a fed reach has. Only a river that takes longer than usual to grow is still growing past its first join. */
+    private static float grownPastJoins(ReachDraft draft, float distance) {
+        int growth = draft.tier.form().source().growth();
+        return growth <= HydrologyTier.Source.DEFAULT.growth() ? 1f : Math.min(1f, (draft.fromSource + distance) / growth);
+    }
+
+    private static float length(ReachDraft draft) {
+        float[] distance = distances(draft.xs, draft.zs);
+        return distance[distance.length - 1];
     }
 
     static float[] plungeFlare(int[] grade, ReachStyle[] style, boolean[] ocean, float[] distance, float protectedLength, int waterfallMinDrop) {

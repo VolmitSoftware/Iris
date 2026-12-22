@@ -342,7 +342,8 @@ final class ChunkFeatures {
             for (Reach reach : joining) {
                 feeders.add(cornerBlock(reach) == block ? resolve(reach, link) : reach);
             }
-            return link.equals(owner) || outlet ? LinkBlend.clamp(downstream, feeders, seaLevel) : LinkBlend.blend(downstream, feeders, seaLevel);
+            return link.equals(owner) || outlet ? LinkBlend.clamp(downstream, feeders, seaLevel)
+                    : LinkBlend.blend(LinkBlend.meet(downstream, feeders), feeders, seaLevel);
         }
 
         private boolean fed(Reach reach) {

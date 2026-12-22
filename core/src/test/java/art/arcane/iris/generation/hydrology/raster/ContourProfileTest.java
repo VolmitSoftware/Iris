@@ -131,6 +131,41 @@ public class ContourProfileTest {
     }
 
     @Test
+    public void aValleyHasAFlatFloorAndSidesThatClimbAwayFromIt() {
+        ContourProfile.Site site = site(valleyTier(), 0D);
+        ContourProfile.Land land = new ContourProfile.Land(HEAD + 40D, 0D, HEAD + 40D);
+        double floor = profile.valleyPlain(site, land);
+        assertEquals(4D + 1.2D * HALF_WIDTH, floor, 1e-5D);
+        double shore = profile.valley(site, 0D, land, floor);
+        double edge = profile.valley(site, floor, land, floor);
+        double side = profile.valley(site, floor + 40D, land, floor);
+        assertTrue("floor climbs " + (edge - shore), edge - shore < 1D);
+        assertTrue("side climbs " + (side - edge), side - edge > 6D && side - edge < 0.24D * 40D);
+    }
+
+    @Test
+    public void steepChannelsGetANarrowerAndSteeperValley() {
+        ContourProfile.Site calm = site(valleyTier(), 0D);
+        ContourProfile.Site steep = site(valleyTier(), 0D, 0.5D, 0);
+        ContourProfile.Land land = new ContourProfile.Land(HEAD + 40D, 0D, HEAD + 40D);
+        assertTrue(profile.valleyPlain(steep, land) < 0.5D * profile.valleyPlain(calm, land));
+        assertTrue(profile.valleyReach(steep, land, 60D) < 0.5D * profile.valleyReach(calm, land, 60D));
+        assertTrue(profile.valley(steep, 20D, land, 0D) > profile.valley(calm, 20D, land, 0D) + 4D);
+    }
+
+    @Test
+    public void landBelowTheWaterIsRaisedToAFlatBankThatSlopesOut() {
+        ContourProfile.Site site = site(valleyTier(), 0D);
+        ContourProfile.Land low = new ContourProfile.Land(HEAD - 5D, 0D, HEAD - 5D);
+        double floor = 10D;
+        double reach = 60D;
+        assertTrue("beside the river", profile.raisedBank(site, floor, low, floor, reach) >= HEAD);
+        assertEquals("one slope further out", profile.raisedBank(site, floor, low, floor, reach) - 0.22D * 10D, profile.raisedBank(site, floor + 10D, low, floor, reach), 1e-5D);
+        assertTrue("land above the water", profile.raisedBank(site, floor, new ContourProfile.Land(HEAD + 3D, 0D, HEAD + 3D), floor, reach) < HEAD);
+        assertEquals("a hillside stays", HEAD - 5D, profile.raisedBank(site, floor, new ContourProfile.Land(HEAD - 5D, 1D, HEAD - 5D), floor, reach), EXACT);
+    }
+
+    @Test
     public void shallowBedSlopesFromOneBlockAtTheShoreToFullDepth() {
         HydrologyTier shallow = contoured(IrisBedShape.SHALLOW);
         HydrologyTier bowl = contoured(IrisBedShape.BOWL);
@@ -145,7 +180,20 @@ public class ContourProfileTest {
     }
 
     private static ContourProfile.Site site(HydrologyTier tier, double inside, int x) {
-        return new ContourProfile.Site(tier, HALF_WIDTH, HALF_WIDTH, inside, 1D, HEAD, HEAD, x, 0);
+        return site(tier, inside, 0D, x);
+    }
+
+    private static ContourProfile.Site site(HydrologyTier tier, double inside, double fall, int x) {
+        return new ContourProfile.Site(tier, HALF_WIDTH, HALF_WIDTH, inside, 1D, HEAD, HEAD, fall, x, 0);
+    }
+
+    private static HydrologyTier valleyTier() {
+        HydrologyTier plain = contoured(IrisBedShape.SHALLOW);
+        HydrologyTier.Form form = plain.form();
+        HydrologyTier.Valley valley = new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0f, 0.22f, 30f, 4f);
+        return new HydrologyTier(plain.name(), 0f, (float) HALF_WIDTH, (float) HALF_WIDTH, 0f, 0.45f, 0, false, 6, 1, 0, IrisBankStyle.SMOOTH,
+                plain.estuary(), plain.delta(), plain.materials(), "water", List.of(), new HydrologyTier.Form(0f, 0f, 0, form.edge(), form.contour(),
+                form.bed(), false, form.meander(), form.bars(), form.rocks(), form.riverbed(), valley, form.source(), false));
     }
 
     private static HydrologyTier contoured(IrisBedShape shape) {

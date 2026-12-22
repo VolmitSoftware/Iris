@@ -51,6 +51,7 @@ final class RasterComposer {
     private final ReachCursor cursor;
     private final ReachCursor.Choice other = new ReachCursor.Choice();
     private final ContourProfile contour;
+    private final boolean cleanShores;
     private final Map<Long, String> reachFluids = new HashMap<>();
     private NaturalHeights naturalHeight;
     private ContourBanks contourBanks;
@@ -62,6 +63,7 @@ final class RasterComposer {
         this.brinks = features.brinks();
         this.cursor = new ReachCursor(brinks);
         this.contour = new ContourProfile(settings.seed());
+        this.cleanShores = settings.tiers().stream().anyMatch(tier -> tier.form().cleanShores());
         this.originX = chunkX * CHUNK - 1;
         this.originZ = chunkZ * CHUNK - 1;
         Arrays.fill(head, Integer.MIN_VALUE);
@@ -86,6 +88,7 @@ final class RasterComposer {
                 column(cell);
             }
         }
+        floodSlivers();
         styleSeams();
         gradeRiffles();
         raiseDams();
@@ -218,7 +221,7 @@ final class RasterComposer {
     private int bed(ReachCursor.Choice hit, int x, int z, int surface, int ground, double variation, double detail, double ratio) {
         HydrologyTier hitTier = hit.reach.tier();
         long cut = hitTier.form().contoured() || hitTier.form().bed().shape() == IrisBedShape.SHALLOW
-                ? contour.bedCut(hitTier, hit.depth(), ratio, x, z)
+                ? contour.bedCut(hitTier, contourBanks.depth(hit), ratio, x, z)
                 : contour.roughen(hitTier, BedProfile.channelDepth(hit.depth(), ratio, variation, detail), x, z);
         return (int) Math.min(ground, surface - cut);
     }
@@ -450,6 +453,64 @@ final class RasterComposer {
         return (int) Math.clamp((long) Math.floor(level + rise), level, ground);
     }
 
+    /** Floods dry ground one block wide between two sides of the same water: lone pillars and slivers left by a ragged shore. */
+    /** Floods strips one block wide between two sides of the same water. Columns of the halo are flooded as their own chunk does. */
+    private void floodSlivers() {
+        if (!cleanShores) {
+            return;
+        }
+        int[] water = new int[CELLS];
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (!corner(cell) && head[cell] == Integer.MIN_VALUE) {
+                water[cell] = interior(cell) ? sameWaterBothSides(cell) : sameWaterAlongEdge(cell);
+            }
+        }
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (water[cell] != 0) {
+                flood(cell, cell + water[cell]);
+            }
+        }
+    }
+
+    private int sameWaterBothSides(int cell) {
+        for (int side : SIDES) {
+            if (cleanWater(cell + side) && head[cell + side] == head[cell - side]) {
+                return side;
+            }
+        }
+        return 0;
+    }
+
+    /** As above for a column of the halo. Beside a corner, whose water is unknown, one side is enough. */
+    private int sameWaterAlongEdge(int cell) {
+        int gx = cell % GRID;
+        int along = gx == 0 || gx == GRID - 1 ? GRID : 1;
+        if (corner(cell - along)) {
+            return cleanWater(cell + along) ? along : 0;
+        }
+        if (corner(cell + along)) {
+            return cleanWater(cell - along) ? -along : 0;
+        }
+        return cleanWater(cell + along) && head[cell + along] == head[cell - along] ? along : 0;
+    }
+
+    private boolean cleanWater(int cell) {
+        return head[cell] != Integer.MIN_VALUE && tier[cell] != null && tier[cell].form().cleanShores();
+    }
+
+    private void flood(int cell, int from) {
+        head[cell] = head[from];
+        terrain[cell] = Math.min(terrain[cell], head[from] - 1);
+        fluid[cell] = fluid[from];
+        pond[cell] = pond[from];
+        rock[cell] = false;
+        distance[cell] = distance[from];
+        mark(cell, role[from], feature[from], tier[from]);
+        if (shaped != null) {
+            shaped[cell] = Double.NaN;
+        }
+    }
+
     private void styleSeams() {
         for (int cell = 0; cell < CELLS; cell++) {
             if (!interior(cell) || role[cell] != WaterRole.CHANNEL) {
@@ -481,12 +542,23 @@ final class RasterComposer {
         }
         for (int cell = 0; cell < CELLS; cell++) {
             if (sill[cell]) {
-                terrain[cell] = head[cell] + 1;
+                terrain[cell] = sillHeight(cell);
                 head[cell] = Integer.MIN_VALUE;
                 distance[cell] = 1D;
                 mark(cell, WaterRole.SILL, feature[cell], tier[cell]);
             }
         }
+    }
+
+    private int sillHeight(int cell) {
+        int height = head[cell] + 1;
+        if (tier[cell] == null || !tier[cell].form().contoured()) {
+            return height;
+        }
+        for (int side : SIDES) {
+            height = Math.max(height, head[cell + side]);
+        }
+        return height;
     }
 
     private void gradeRiffles() {

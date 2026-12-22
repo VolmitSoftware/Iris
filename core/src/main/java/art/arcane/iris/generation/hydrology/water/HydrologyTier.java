@@ -48,7 +48,11 @@ public record HydrologyTier(
             return bandReach();
         }
         Contour contour = form.contour();
-        float spreadPast = halfWidth * (contour.widestSpread() - 1f) + contour.roughness();
+        float spreadPast = form.hasRiverbed() ? wetHalfWidth(halfWidth) - halfWidth : halfWidth * (contour.widestSpread() - 1f) + contour.roughness();
+        if (form.hasValley()) {
+            Valley valley = form.valley();
+            return Math.min(Valley.MAX_REACH, (int) Math.ceil(spreadPast + valley.reach() + valley.reachPerWidth() * halfWidth));
+        }
         float eased = contour.cutReach() + contour.cutReachPerWidth() * halfWidth;
         return Math.min(MAX_BANK_REACH, (int) Math.ceil(spreadPast + eased + floodplainReach()));
     }
@@ -61,8 +65,11 @@ public record HydrologyTier(
         return form.floodplain() * (1f + form.bendAsymmetry()) * (1f + FLOODPLAIN_SWING);
     }
 
-    /** Distance from the line within which this tier's water may lie: the half-width, or the widest contour spread. */
+    /** Distance from the line within which this tier's water may lie: the half-width, the widest contour spread or the farthest side arm. */
     public float wetHalfWidth(float halfWidth) {
+        if (form.hasRiverbed()) {
+            return halfWidth * form.riverbed().widestShare() + Riverbed.RAGGED_EDGE;
+        }
         return form.edge() == IrisChannelEdge.LINE ? halfWidth
                 : Math.max(Contour.MIN_EDGE, halfWidth * form.contour().widestSpread() + form.contour().roughness());
     }
@@ -83,12 +90,26 @@ public record HydrologyTier(
     }
 
     public record Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
-                       Meander meander, Bars bars, Rocks rocks) {
+                       Meander meander, Bars bars, Rocks rocks, Riverbed riverbed, Valley valley, Source source, boolean cleanShores) {
         public static final Form PLAIN = new Form(0f, 0f, 0);
 
         public Form(float widthVariation, float bendAsymmetry, int floodplain) {
             this(widthVariation, bendAsymmetry, floodplain, IrisChannelEdge.LINE, Contour.DEFAULT, Bed.DEFAULT, false, Meander.DEFAULT, Bars.DEFAULT,
                     Rocks.DEFAULT);
+        }
+
+        public Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
+                    Meander meander, Bars bars, Rocks rocks) {
+            this(widthVariation, bendAsymmetry, floodplain, edge, contour, bed, coverCuts, meander, bars, rocks, Riverbed.DEFAULT, Valley.DEFAULT,
+                    Source.DEFAULT, false);
+        }
+
+        public boolean hasValley() {
+            return contoured() && valley.enabled();
+        }
+
+        public boolean hasRiverbed() {
+            return contoured() && riverbed.enabled();
         }
 
         public boolean contoured() {
@@ -125,8 +146,32 @@ public record HydrologyTier(
         public static final Rocks DEFAULT = new Rocks(false, 0.6f, 3f);
     }
 
+    public record Riverbed(boolean enabled, float water, float lean, float wander, float variation, float arms, float smallestArm, float largestArm,
+                           float overgrown) {
+        public static final Riverbed DEFAULT = new Riverbed(false, 0.3f, 0.65f, 0.3f, 0.45f, 0.6f, 0.2f, 0.5f, 0.4f);
+        /** How far from the line a side arm may run, as a share of the bed's half-width. */
+        public static final float WIDEST_ARM = 1.1f;
+        /** Share of its width the water gains in a sharp bend. */
+        public static final float BEND_WIDENING = 0.15f;
+        static final float RAGGED_EDGE = 3f;
+
+        float widestShare() {
+            float widestWater = water * (float) Math.exp(variation + BEND_WIDENING);
+            return Math.max(1f + widestWater, WIDEST_ARM + largestArm * widestWater);
+        }
+    }
+
+    public record Valley(boolean enabled, float plain, float plainPerWidth, float slope, float variation, float outerSlope, float reach, float reachPerWidth) {
+        public static final Valley DEFAULT = new Valley(false, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f);
+        static final int MAX_REACH = 128;
+    }
+
+    public record Source(int growth, int minLength) {
+        public static final Source DEFAULT = new Source(24, 0);
+    }
+
     public record Meander(IrisMeanderShape shape, float angleDegrees, float wavelength, float irregularity, float skew, float fatness,
-                          float steepSlope) {
-        public static final Meander DEFAULT = new Meander(IrisMeanderShape.SINE, 72f, 11f, 0.45f, 0.03f, 0.06f, 0.08f);
+                          float steepSlope, float smoothing, float shortestBend, float longestBend) {
+        public static final Meander DEFAULT = new Meander(IrisMeanderShape.SINE, 72f, 11f, 0.45f, 0.03f, 0.06f, 0.08f, 0.22f, 38f, 230f);
     }
 }

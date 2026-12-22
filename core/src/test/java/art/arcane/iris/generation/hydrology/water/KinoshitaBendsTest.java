@@ -11,7 +11,8 @@ import static org.junit.Assert.assertTrue;
 public class KinoshitaBendsTest {
     private static final double LENGTH = 800D;
     private static final double HALF_WIDTH = 4D;
-    private static final HydrologyTier.Meander BENDS = new HydrologyTier.Meander(IrisMeanderShape.KINOSHITA, 72f, 11f, 0.45f, 0.03f, 0.06f, 0.08f);
+    private static final HydrologyTier.Meander BENDS = new HydrologyTier.Meander(IrisMeanderShape.KINOSHITA, 72f, 11f, 0.45f, 0.03f, 0.06f, 0.08f,
+            0.22f, 38f, 230f);
 
     @Test
     public void theSameSeedBendsTheSameWay() {

@@ -37,7 +37,7 @@ final class ContourProfile {
     private static final double FULL_CUT_SHARE = 0.4D;
     private static final double SHOULDER = 2.5D;
     private static final double SHOULDER_BLEND = 4D;
-    private static final double HOLD_REACH = 2D;
+    static final double HOLD_REACH = 2D;
     private static final double HOLD_FALL = 0.5D;
     private static final double MEADOW_RISE = 0.6D;
     private static final double FILLED_DROP = 2D;
@@ -77,6 +77,20 @@ final class ContourProfile {
     private static final long SALT_BARE = 0x434f4e42415245L;
     private static final long SALT_BUMPS = 0x434f4e42554d50L;
 
+    private static final double STEEP_FALL = 0.12D;
+    private static final double STEEP_LAND = 0.5D;
+    private static final double VALLEY_HOLD_FALL = 1.5D;
+    private static final double VALLEY_TOE = 10D;
+    private static final double PLAIN_LOST_ON_STEEP = 0.7D;
+    private static final double SIDE_GAINED_ON_STEEP = 2.5D;
+    private static final double REACH_LOST_ON_STEEP = 0.65D;
+    private static final double PLAIN_VARIETY = 1.8D;
+    private static final double SIDE_VARIETY = 1.5D;
+    private static final int PLAIN_SCALE = 60;
+    private static final int SIDE_SCALE = 55;
+    private static final long SALT_PLAIN = 0x434f4e504c4eL;
+    private static final long SALT_SIDES = 0x434f4e534944L;
+
     private static final int MIN_SWING_SCALE = 12;
     private static final int MAX_SWING_SCALE = 48;
     private static final double SWING_SCALE_PER_WIDTH = 4D;
@@ -98,8 +112,9 @@ final class ContourProfile {
      * @param side   which bank the column is on, 1 or -1
      * @param head   the water level the column's nearest stretch has
      * @param level  that water level with its steps smoothed out along the channel
+     * @param fall   blocks the channel falls per block here
      */
-    record Site(HydrologyTier tier, double halfWidth, double distance, double inside, double side, int head, double level, int x, int z) {
+    record Site(HydrologyTier tier, double halfWidth, double distance, double inside, double side, int head, double level, double fall, int x, int z) {
     }
 
     /** The land around a column: smoothed height and slope, and the exact natural height. */
@@ -176,6 +191,19 @@ final class ContourProfile {
 
     /** The ground this channel wants {@code gap} blocks outside its water, never above the natural ground. */
     double bank(Site site, double gap, Land land, double floodplain, double reach) {
+        double floor = site.tier().form().hasValley() ? level(site, gap) : site.head();
+        double shoulder = SHOULDER * smoothStep(gap / SHOULDER_BLEND);
+        double shaped = Math.max(softMin(valley(site, gap, land, floodplain), land.exact(), shoulder), Math.min(land.exact(), floor));
+        return land.exact() + kept(gap, reach) * (shaped - land.exact());
+    }
+
+    /** The water level beside the shore, blended into the level without steps further out. */
+    private static double level(Site site, double gap) {
+        return site.head() + (site.level() - site.head()) * smoothStep(gap / LEVEL_BLEND);
+    }
+
+    /** The sides this channel would have in land that is high enough everywhere. */
+    double valley(Site site, double gap, Land land, double floodplain) {
         double inner = Math.max(0D, site.inside());
         double outer = Math.max(0D, -site.inside());
         double variety = ValueNoise.at(seed, SALT_VARIETY, site.x(), site.z(), swingScale(site.tier()));
@@ -184,13 +212,56 @@ final class ContourProfile {
         double rise = Math.clamp(RISE_PER_SLOPE * land.slope(), MIN_RISE, MAX_RISE) * (1D - RISE_LOST_INSIDE * inner + RISE_GAINED_OUTSIDE * outer)
                 * (1D + RISE_VARIETY * variety);
         double toe = (TOE + TOE_PER_WIDTH * site.halfWidth()) * (1D + inner) / (1D + outer);
+        if (site.tier().form().hasValley()) {
+            rise = valleyRise(site, land);
+            toe = VALLEY_TOE;
+        }
         double pastPlain = Math.max(0D, gap - floodplain);
-        double level = site.head() + (site.level() - site.head()) * smoothStep(gap / LEVEL_BLEND);
-        double valley = level + foot + PLAIN_RISE * Math.min(gap, floodplain) + rise * pastPlain * pastPlain / (pastPlain + toe) + bumps(site, gap);
-        double shoulder = SHOULDER * smoothStep(gap / SHOULDER_BLEND);
-        double shaped = Math.max(softMin(valley, land.exact(), shoulder), Math.min(land.exact(), site.head()));
-        double kept = 1D - smoothStep((gap / Math.max(1D, reach) - FULL_CUT_SHARE) / (1D - FULL_CUT_SHARE));
-        return land.exact() + kept * (shaped - land.exact());
+        return level(site, gap) + foot + PLAIN_RISE * Math.min(gap, floodplain) + rise * pastPlain * pastPlain / (pastPlain + toe) + bumps(site, gap);
+    }
+
+    /** Blocks of flat valley floor beside the channel. */
+    double valleyPlain(Site site, Land land) {
+        HydrologyTier.Valley valley = site.tier().form().valley();
+        double drawn = Math.exp(PLAIN_VARIETY * valley.variation() * ValueNoise.at(seed, SALT_PLAIN, site.x(), site.z(), PLAIN_SCALE));
+        return (valley.plain() + valley.plainPerWidth() * site.halfWidth()) * drawn * (1D - PLAIN_LOST_ON_STEEP * steepness(site, land));
+    }
+
+    /** 0 in flat land, 1 where the channel or the land around it is steep and a valley has no room to open. */
+    private static double steepness(Site site, Land land) {
+        return Math.min(1D, Math.max(site.fall() / STEEP_FALL, smoothStep(land.slope() / STEEP_LAND)));
+    }
+
+    private double valleyRise(Site site, Land land) {
+        HydrologyTier.Valley valley = site.tier().form().valley();
+        double drawn = Math.exp(SIDE_VARIETY * valley.variation() * ValueNoise.at(seed, SALT_SIDES, site.x(), site.z(), SIDE_SCALE));
+        return valley.slope() * drawn * (1D + SIDE_GAINED_ON_STEEP * steepness(site, land));
+    }
+
+    /** The lowest ground beside the water that still holds it. */
+    double valleyLevee(Site site, double gap) {
+        return site.head() - VALLEY_HOLD_FALL * Math.max(0D, gap - HOLD_REACH);
+    }
+
+    /** Ground raised to the water where the land beside the channel lies lower, falling away outside the valley floor. */
+    double raisedBank(Site site, double gap, Land land, double floodplain, double reach) {
+        double raised = site.level() + bankRise(site, gap) - site.tier().form().valley().outerSlope() * Math.max(0D, gap - floodplain);
+        double share = kept(gap, reach) * (1D - smoothStep(land.slope() / STEEP_LAND));
+        return raised <= land.exact() ? Double.NEGATIVE_INFINITY : land.exact() + share * (raised - land.exact());
+    }
+
+    /** Blocks past the channel over which a valley eases back into the land, shorter where the channel is steep. */
+    double valleyReach(Site site, Land land, double reach) {
+        return reach * (1D - REACH_LOST_ON_STEEP * steepness(site, land));
+    }
+
+    private double bankRise(Site site, double gap) {
+        return MEADOW_RISE * (1D - gentleness(site) * (1D - smoothStep(gap / GENTLE_BLOCKS)));
+    }
+
+    /** Share of the shaped ground that stays {@code gap} blocks from the channel; the rest is natural land. */
+    private static double kept(double gap, double reach) {
+        return 1D - smoothStep((gap / Math.max(1D, reach) - FULL_CUT_SHARE) / (1D - FULL_CUT_SHARE));
     }
 
     /** Uneven ground right behind a broken shoreline, gone {@link #BUMP_REACH} blocks from the water. */
@@ -206,8 +277,7 @@ final class ContourProfile {
      */
     double hold(Site site, double gap, Land land, double reach) {
         double levee = site.head() - HOLD_FALL * Math.max(0D, gap - HOLD_REACH);
-        double rise = MEADOW_RISE * (1D - gentleness(site) * (1D - smoothStep(gap / GENTLE_BLOCKS)));
-        double drop = site.level() + rise - land.exact();
+        double drop = site.level() + bankRise(site, gap) - land.exact();
         if (drop <= 0D) {
             return levee;
         }

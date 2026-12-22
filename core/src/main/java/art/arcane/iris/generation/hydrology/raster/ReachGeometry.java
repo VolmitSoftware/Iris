@@ -206,6 +206,7 @@ final class ReachGeometry {
         private final Map<Reach, ReachGeometry> geometries = new IdentityHashMap<>();
         private final Map<Reach, StepLines> stepLines = new IdentityHashMap<>();
         private final Map<Reach, ReachTrend> trends = new IdentityHashMap<>();
+        private final Map<Reach, BraidedWater> braids = new IdentityHashMap<>();
         private final Map<Reach, Reach> plans;
         private final long seed;
         private final int seaLevel;
@@ -253,6 +254,15 @@ final class ReachGeometry {
             if (known == null) {
                 known = new ReachTrend(reach);
                 trends.put(reach, known);
+            }
+            return known;
+        }
+
+        BraidedWater braids(Reach reach) {
+            BraidedWater known = braids.get(reach);
+            if (known == null) {
+                known = new BraidedWater(reach, trend(reach), seed);
+                braids.put(reach, known);
             }
             return known;
         }

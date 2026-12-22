@@ -68,6 +68,18 @@ final class ReachFitter {
         return fitted;
     }
 
+    /** Reads the land under a course that is already drawn, without moving it. */
+    Fitted fit(WindingCourses.Course course, HydrologyTier tier, boolean drainsToTheSea) {
+        int count = course.xs().length;
+        Line line = new Line(course.xs(), course.zs(), course.heights(), course.catchment(), ReachShaper.distances(course.xs(), course.zs()), 0f);
+        Tangents tangents = tangents(line.xs(), line.zs());
+        int reach = Math.max(2, (int) Math.ceil((tier.halfWidth(course.catchment()[count - 1]) + 2f) / SPACING));
+        Fitted fitted = place(line, tangents, read(line, tangents, reach), new float[count], tier);
+        seaEnd(fitted.ocean(), drainsToTheSea);
+        lowestCoveredGround(fitted, tier);
+        return fitted;
+    }
+
     private static Line resample(DemGrid grid, int[] cells, float[] cellCatchment) {
         int vertices = cells.length;
         float[] vx = new float[vertices];

@@ -9,15 +9,18 @@ final class ReachTrend {
     private static final double TURN_SPAN_PER_WIDTH = 4D;
     private static final double MIN_TURN_SPAN = 16D;
     private static final double MAX_TURN_SPAN = 64D;
-    private static final double FULL_TURN_RADIANS = Math.toRadians(50D);
+    static final double FULL_TURN_RADIANS = Math.toRadians(50D);
     private static final double AVERAGE_PER_SPAN = 0.4D;
     private static final double LEVEL_AVERAGE = 14D;
+    private static final double VALLEY_LEVEL_AVERAGE = 45D;
+    private static final double FALL_SPAN = 40D;
 
     private final Reach reach;
     private final double[] along;
     private final double[] turns;
     private final double[] bends;
     private final double[] levels;
+    private final double[] falls;
 
     ReachTrend(Reach reach) {
         this.reach = reach;
@@ -25,6 +28,7 @@ final class ReachTrend {
         this.turns = unknown(along.length);
         this.bends = unknown(along.length);
         this.levels = unknown(along.length);
+        this.falls = unknown(along.length);
     }
 
     /** 1 where the column lies inside a sharp bend, -1 outside one, 0 beside a straight stretch. */
@@ -43,7 +47,27 @@ final class ReachTrend {
         return along[along.length - 1] - between(choice, along[choice.segment], along[choice.segment + 1]);
     }
 
-    private double bend(int point) {
+    /** Blocks the channel falls per block beside the column. */
+    double fall(ReachCursor.Choice choice) {
+        return between(choice, fall(choice.segment), fall(choice.segment + 1));
+    }
+
+    private double fall(int point) {
+        if (Double.isNaN(falls[point])) {
+            falls[point] = slope(point, FALL_SPAN);
+        }
+        return falls[point];
+    }
+
+    /** Blocks the planned water falls per block around a point. */
+    double slope(int point, double span) {
+        int back = first(point, span);
+        int ahead = last(point, span);
+        return Math.max(0D, reach.grade()[back] - reach.grade()[ahead]) / Math.max(1D, along[ahead] - along[back]);
+    }
+
+    /** The averaged turn around a point in radians, above zero where the channel turns to its right. */
+    double bend(int point) {
         if (Double.isNaN(bends[point])) {
             double total = 0D;
             int count = 0;
@@ -61,8 +85,9 @@ final class ReachTrend {
         if (Double.isNaN(levels[point])) {
             double total = 0D;
             double weights = 0D;
-            for (int near = first(point, LEVEL_AVERAGE); near < along.length && along[near] <= along[point] + LEVEL_AVERAGE; near++) {
-                double weight = 1D - Math.abs(along[near] - along[point]) / (LEVEL_AVERAGE + 1D);
+            double average = reach.tier().form().hasValley() ? VALLEY_LEVEL_AVERAGE : LEVEL_AVERAGE;
+            for (int near = first(point, average); near < along.length && along[near] <= along[point] + average; near++) {
+                double weight = 1D - Math.abs(along[near] - along[point]) / (average + 1D);
                 total += weight * reach.grade()[near];
                 weights += weight;
             }

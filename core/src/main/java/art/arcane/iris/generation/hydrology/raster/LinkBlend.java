@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.raster;
 
+import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import art.arcane.iris.generation.hydrology.water.ConfluenceGrader;
 import art.arcane.iris.generation.hydrology.water.PondMask;
 import art.arcane.iris.generation.hydrology.water.Reach;
@@ -10,6 +11,8 @@ import java.util.List;
 
 public final class LinkBlend {
     private static final float LENGTH = 16f;
+    private static final float MEET_LENGTH = 24f;
+    private static final float MEET_LIMIT = 96f;
 
     private LinkBlend() {
     }
@@ -45,6 +48,40 @@ public final class LinkBlend {
             depths[point] += blend(depthShift, 0f, along);
         }
         return regraded(downstream, clamped(downstream.grade(), lowestEnd(feeders)), halfWidth, depths, seaLevel);
+    }
+
+    /**
+     * Leads the start of a reach onto the end of its biggest feeder. Only a WINDING river needs it: it is drawn by a whole stretch of
+     * river, and two windows may see a little more or less of that stretch.
+     */
+    static Reach meet(Reach downstream, List<Reach> feeders) {
+        if (downstream.tier().form().meander().shape() != IrisMeanderShape.WINDING) {
+            return downstream;
+        }
+        Reach main = feeders.get(0);
+        for (Reach feeder : feeders) {
+            if (feeder.catchment() > main.catchment() || feeder.catchment() == main.catchment() && feeder.id() < main.id()) {
+                main = feeder;
+            }
+        }
+        float shiftX = main.xs()[main.xs().length - 1] - downstream.xs()[0];
+        float shiftZ = main.zs()[main.zs().length - 1] - downstream.zs()[0];
+        float apart = (float) Math.hypot(shiftX, shiftZ);
+        if (apart == 0f || apart > MEET_LIMIT) {
+            return downstream;
+        }
+        double[] along = ReachTrend.along(downstream);
+        double reach = Math.min(along[along.length - 1], MEET_LENGTH + 2D * apart);
+        float[] xs = downstream.xs().clone();
+        float[] zs = downstream.zs().clone();
+        for (int point = 0; point < xs.length && along[point] < reach; point++) {
+            float left = (float) (1D - along[point] / reach);
+            float share = left * left * (3f - 2f * left);
+            xs[point] += share * shiftX;
+            zs[point] += share * shiftZ;
+        }
+        return new Reach(downstream.id(), downstream.tier(), downstream.downstreamId(), xs, zs, downstream.grade(), downstream.halfWidth(),
+                downstream.depth(), downstream.style(), downstream.catchment());
     }
 
     static Reach clamp(Reach downstream, List<Reach> feeders, int seaLevel) {

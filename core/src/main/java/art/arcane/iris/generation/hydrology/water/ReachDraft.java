@@ -26,6 +26,7 @@ final class ReachDraft {
     int downstream = -1;
     int[] incoming = new int[0];
     float maxHalfWidth;
+    float fromSource;
 
     ReachDraft(ReachTracer.Chain chain, long id, HydrologyTier tier, float catchment, int endLevel, ReachFitter.Fitted fitted) {
         this.chain = chain;

@@ -2740,6 +2740,56 @@ public class ChunkWaterRasterTest {
     }
 
     @Test
+    public void rapidsInARiverbedDoNotRunInAStraightLine() {
+        HydrologyTier wide = new HydrologyTier("river", 0f, 20f, 20f, 0f, 0.4f, 1, true, 6, 1, 24, IrisBankStyle.SMOOTH,
+                new HydrologyTier.Estuary(48, 2.5f), new HydrologyTier.Delta(0, 35f, 64), new IrisHydrologyMaterials(), "water", List.of(),
+                designed(true, false));
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104)
+                .reach(line(333L, wide, 0L, -260f, 0f, 260f, 0f, (x, z) -> x < -4 ? 101 : x < 0 ? 100 : x < 4 ? 99 : 98));
+        Set<Integer> starts = new HashSet<>();
+        for (int z = -18; z <= 18; z++) {
+            for (int x = -30; x < 30; x++) {
+                if (scene.water(x, z) && scene.water(x + 1, z)) {
+                    int drop = scene.head(x, z) - scene.head(x + 1, z);
+                    assertTrue("water steps by " + drop + " at " + x + "," + z, drop >= 0 && drop <= 3);
+                    if (drop > 0 && scene.head(x, z) == 101) {
+                        starts.add(x);
+                    }
+                }
+            }
+        }
+        assertTrue("the first step runs along " + starts, starts.size() > 1);
+        assertEquals("water beside lower ground", 0, scene.leaks(-60, -40, 60, 40));
+    }
+
+    @Test
+    public void noPostsStandBesideAFallInAValley() {
+        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT,
+                true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, HydrologyTier.Riverbed.DEFAULT,
+                new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f), HydrologyTier.Source.DEFAULT, false);
+        HydrologyTier tier = formed(tier("stream", 3f, 0.4f, 4, IrisBankStyle.SMOOTH), form);
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> x < 0 ? 107 : 99)
+                .reach(line(334L, tier, 0L, -200f, 0f, 200f, 0f, (x, z) -> x < 0 ? 108 : 100));
+        int beside = 0;
+        for (int x = -12; x < 12; x++) {
+            for (int z = -12; z < 12; z++) {
+                if (scene.water(x, z)) {
+                    continue;
+                }
+                int water = Integer.MIN_VALUE;
+                for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    water = scene.water(x + side[0], z + side[1]) ? Math.max(water, scene.head(x + side[0], z + side[1])) : water;
+                }
+                if (water == 108) {
+                    beside++;
+                    assertEquals("ground beside the upper water at " + x + "," + z, water, scene.terrain(x, z));
+                }
+            }
+        }
+        assertTrue("shore columns " + beside, beside > 15);
+    }
+
+    @Test
     public void waterLeansToTheOutsideOfABend() {
         HydrologyTier tier = formed(tier("river", 10f, 0.4f, 24, IrisBankStyle.SMOOTH), designed(true, false));
         Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104).reach(arc(332L, tier, BEND_RADIUS, (x, z) -> 99));

@@ -660,8 +660,13 @@ final class RasterComposer {
             if (terrain[cell] >= surface || surface <= sea && terrain[cell] < sea) {
                 continue;
             }
-            terrain[cell] = Math.max(terrain[cell], Math.max(surface, Math.min(surface + 1, natural[cell] + maxFill)));
+            terrain[cell] = Math.max(surface, flushWithBank(cell) ? surface : Math.min(surface + 1, natural[cell] + maxFill));
         }
+    }
+
+    /** A valley bank lies level with the water, where a rim one block higher would stand out as a post beside every fall. */
+    private boolean flushWithBank(int cell) {
+        return tier[cell] != null && tier[cell].form().hasValley();
     }
 
     private void measureLakeShores() {

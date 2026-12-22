@@ -9,7 +9,7 @@ import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import java.util.Arrays;
 
 final class ReachFitter {
-    private static final float SPACING = 4f;
+    static final float SPACING = 4f;
     private static final int RELAX_PASSES = 6;
     private static final float RELAX_MAX_SHIFT = 4f;
     private static final float RELAX_LAMBDA = 0.5f;

@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.plan;
 
+import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.grid.D8Router;
@@ -507,7 +508,21 @@ public class WindowPlannerTest {
 
     @Test
     public void seamAgreementOnFractalTerrain() {
-        HydrologySettings settings = settings(new IrisHydrology());
+        assertSeamsAgree(settings(new IrisHydrology()), SEED);
+    }
+
+    @Test
+    public void contourSideRiversJoinAlikeInNeighbouringWindows() {
+        IrisHydrology config = new IrisHydrology();
+        for (IrisHydrologyTier tier : config.getTiers()) {
+            tier.setEdge(IrisChannelEdge.CONTOUR);
+        }
+        for (long seed : new long[]{SEED, SEED + 1L, SEED + 2L}) {
+            assertSeamsAgree(settings(config), seed);
+        }
+    }
+
+    private static void assertSeamsAgree(HydrologySettings settings, long terrainSeed) {
         int wx0 = LAND.wx();
         int wz0 = LAND.wz();
         double boxSize = 2 * WindowKey.SIZE;
@@ -516,7 +531,7 @@ public class WindowPlannerTest {
         for (int wz = wz0; wz <= wz0 + 1; wz++) {
             for (int wx = wx0; wx <= wx0 + 1; wx++) {
                 WindowKey key = new WindowKey(wx, wz);
-                SyntheticTerrain terrain = SyntheticTerrain.boxedFractal(SEED, wx0 * WindowKey.SIZE - 2D, wz0 * WindowKey.SIZE - 2D, boxSize);
+                SyntheticTerrain terrain = SyntheticTerrain.boxedFractal(terrainSeed, wx0 * WindowKey.SIZE - 2D, wz0 * WindowKey.SIZE - 2D, boxSize);
                 computations.put(key, planner(settings, terrain).compute(key, regionPlans(settings, terrain, key, regionCache)));
             }
         }

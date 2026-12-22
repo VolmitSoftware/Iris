@@ -55,7 +55,7 @@ public final class ReachShaper {
         for (ReachTracer.Chain chain : chains) {
             drafts.add(draft(filled, accumulation, chain, lookup, fitter, seed));
         }
-        link(drafts, ReachTracer.downstream(chains));
+        link(drafts, SideRiverJoins.join(drafts, ReachTracer.downstream(chains)));
         int[] starts = ReachTracer.starts(chains);
         int[] outletDrafts = new int[outletCells.length];
         for (int pond = 0; pond < outletCells.length; pond++) {
@@ -438,7 +438,8 @@ public final class ReachShaper {
         draft.held = held;
     }
 
-    private static void unfold(ReachDraft draft) {
+    /** The points of a river that stay when the places where it folds back on itself are cut short. */
+    static int[] unfolded(ReachDraft draft) {
         int count = draft.xs.length;
         int[] kept = new int[count];
         float[] along = new float[count];
@@ -469,7 +470,13 @@ public final class ReachShaper {
             along[size] = total;
             size++;
         }
-        if (size == count) {
+        return Arrays.copyOf(kept, size);
+    }
+
+    private static void unfold(ReachDraft draft) {
+        int[] kept = unfolded(draft);
+        int size = kept.length;
+        if (size == draft.xs.length) {
             return;
         }
         float[] xs = new float[size];

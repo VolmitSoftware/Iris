@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.water;
 
+import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.grid.Basin;
@@ -24,6 +25,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -169,6 +171,71 @@ public class ReachShaperTest {
         assertTrue("pooled points " + pooled + " at " + confluences + " confluences", pooled > 3 * confluences);
         assertTrue("pooled points inside the receiving channel " + inside + " at " + confluences + " confluences", inside > 3 * confluences);
         assertTrue("falls into the junction from beside the bank or a held start " + falls, falls > 0);
+    }
+
+    @Test
+    public void contourSideRiversEndWhereTheyFirstTouchTheirReceiver() {
+        HydrologySettings lined = settings(config -> {
+        });
+        HydrologySettings contoured = settings(ReachShaperTest::contoured);
+        int hookedLines = 0;
+        int hookedContours = 0;
+        for (long seed = SEED; seed < SEED + 12L; seed++) {
+            hookedLines += hookedFeeders(shape(lined, network(lined, fractal(seed), 64, 64, 2000f, false)).reaches());
+            List<Reach> reaches = shape(contoured, network(contoured, fractal(seed), 64, 64, 2000f, false)).reaches();
+            hookedContours += hookedFeeders(reaches);
+            assertLinksMeet(reaches);
+        }
+        assertTrue("terrain without hooks proves nothing, line feeders that hook: " + hookedLines, hookedLines >= 10);
+        assertTrue("contour feeders that hook " + hookedContours + " of " + hookedLines, 5 * hookedContours <= hookedLines);
+    }
+
+    private static void contoured(IrisHydrology config) {
+        for (IrisHydrologyTier tier : config.getTiers()) {
+            tier.setEdge(IrisChannelEdge.CONTOUR);
+        }
+    }
+
+    private static void assertLinksMeet(List<Reach> reaches) {
+        Map<Long, Reach> byId = byId(reaches);
+        assertEquals("reaches share an id", reaches.size(), byId.size());
+        for (Reach reach : reaches) {
+            if (reach.downstreamId() == 0L) {
+                continue;
+            }
+            Reach downstream = byId.get(reach.downstreamId());
+            assertNotNull(reach + " drains into a reach that is not there", downstream);
+            int last = reach.xs().length - 1;
+            assertEquals(reach + " into " + downstream, downstream.xs()[0], reach.xs()[last], 0f);
+            assertEquals(reach + " into " + downstream, downstream.zs()[0], reach.zs()[last], 0f);
+            assertEquals(reach + " into " + downstream, downstream.grade()[0], reach.grade()[last]);
+        }
+    }
+
+    private static int hookedFeeders(List<Reach> reaches) {
+        Map<Long, Reach> byId = byId(reaches);
+        int hooked = 0;
+        for (Map.Entry<Long, List<Reach>> junction : feeders(reaches).entrySet()) {
+            Reach main = junction.getValue().stream().max(Comparator.comparingDouble(Reach::catchment)).orElseThrow();
+            for (Reach feeder : junction.getValue()) {
+                List<ConfluenceGrader.Footprint> receiving = List.of(footprint(main), footprint(byId.get(junction.getKey())));
+                hooked += feeder != main && hooks(feeder, receiving) ? 1 : 0;
+            }
+        }
+        return hooked;
+    }
+
+    private static boolean hooks(Reach feeder, List<ConfluenceGrader.Footprint> receiving) {
+        float[] xs = feeder.xs();
+        float[] zs = feeder.zs();
+        double left = ReachShaper.distances(xs, zs)[xs.length - 1];
+        for (int point = 0; point < xs.length; point++) {
+            left -= point == 0 ? 0D : Math.hypot(xs[point] - xs[point - 1], zs[point] - zs[point - 1]);
+            if (clearance(receiving, xs[point], zs[point]) <= 0D) {
+                return point > 2 && left > 24D;
+            }
+        }
+        return false;
     }
 
     @Test

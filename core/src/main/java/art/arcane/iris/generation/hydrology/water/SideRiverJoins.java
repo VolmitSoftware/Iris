@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.water;
 
 import art.arcane.iris.generation.hydrology.grid.CellHash;
+import art.arcane.iris.generation.hydrology.plan.WindowKey;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -152,6 +153,9 @@ final class SideRiverJoins {
         int upper = course.get(piece);
         ReachDraft receiver = drafts.get(upper);
         int end = receiver.xs.length - 1;
+        if (!staysInItsWindow(drafts.get(feeder), receiver, landing)) {
+            return;
+        }
         if (landing >= MIN_POINTS - 1 && end - landing >= MIN_POINTS - 1) {
             drafts.set(feeder, drafts.get(feeder).endingIn(receiver, touch, landing));
             downstream.set(feeder, split(course, piece, landing));
@@ -162,6 +166,19 @@ final class SideRiverJoins {
             drafts.set(feeder, drafts.get(feeder).endingIn(receiver, touch, end));
             downstream.set(feeder, downstream.get(upper));
         }
+    }
+
+    /**
+     * Whether every end this join moves stays in one window. A river belongs to the window its last point lies in, and neighbouring
+     * windows may see different joins near their border, so a moved end must not hand a river to the other window.
+     */
+    private static boolean staysInItsWindow(ReachDraft side, ReachDraft receiver, int landing) {
+        WindowKey window = windowOf(side, side.xs.length - 1);
+        return window.equals(windowOf(receiver, 0)) && window.equals(windowOf(receiver, landing)) && window.equals(windowOf(receiver, receiver.xs.length - 1));
+    }
+
+    private static WindowKey windowOf(ReachDraft draft, int point) {
+        return WindowKey.containing((int) Math.floor(draft.xs[point]), (int) Math.floor(draft.zs[point]));
     }
 
     private int split(List<Integer> course, int piece, int point) {

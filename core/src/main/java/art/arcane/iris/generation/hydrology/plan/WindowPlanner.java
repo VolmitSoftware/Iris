@@ -289,6 +289,9 @@ public final class WindowPlanner {
         BitSet channels = ChannelHeads.keep(surface, samples.height(), receivers, candidates, settings.drainage().headRelief(),
                 context.trunks()::contains, cell -> keepHead(surface, cell, samples.rainfall()[cell]));
         LowlandChannels.extend(channels, surface.values(), receivers, samples, context.inland(), settings.seaLevel());
+        if (settings.tiers().stream().anyMatch(tier -> tier.form().contoured())) {
+            LowlandChannels.enterHollows(channels, receivers, context.inland());
+        }
         return channels;
     }
 

@@ -13,11 +13,14 @@ final class ContourBanks {
     private static final double MAX_BAR_RISE = 2D;
     private static final double OPEN_WATER = 0.5D;
     private static final int OPEN_WATER_DEPTH = 2;
+    /** Columns this close to a line touch side to side all along it, whichever way it runs. */
+    private static final double UNBROKEN = 0.75D;
     /** Soil thinner than this has washed off the rock beside a fall. */
     private static final double BARE_ABOVE_ROCK = 1.2D;
 
     private final long seed;
     private final int maxFill;
+    private final int seaLevel;
     private final ReachGeometry.Lookup brinks;
     private final ContourProfile profile;
     private final SmoothGround smooth;
@@ -29,6 +32,7 @@ final class ContourBanks {
         this.rocks = new RiverRocks(seed);
         this.falls = new RoughFalls(seed, settings.seaLevel(), this);
         this.maxFill = settings.deformation().maxFill();
+        this.seaLevel = settings.seaLevel();
         this.brinks = brinks;
         this.profile = profile;
         this.smooth = smooth;
@@ -50,11 +54,25 @@ final class ContourBanks {
         }
         for (int index = 0; index < waters.size(); index++) {
             ReachCursor.Choice crossed = waters.get(index);
-            if (crossed.reach.tier().form().contoured() && across(crossed) < OPEN_WATER) {
+            if (crossed.reach.tier().form().contoured() && (across(crossed) < OPEN_WATER || midstream(crossed))) {
                 top = Math.min(top, brinks.head(crossed) - OPEN_WATER_DEPTH);
             }
         }
         return top;
+    }
+
+    /** Whether the column lies in the middle of the channel or of a side arm. It is always water, whatever stands or runs beside it, so no channel breaks off. */
+    boolean midstream(ReachCursor.Choice water) {
+        return (braided(water) ? brinks.braids(water.reach).spot(water).midstream() : water.distance) <= UNBROKEN;
+    }
+
+    boolean anyMidstream(ReachCursor.Waters waters) {
+        for (int index = 0; index < waters.size(); index++) {
+            if (waters.get(index).reach.tier().form().contoured() && midstream(waters.get(index))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The part of a rough fall at this water column, or null. Where two channels meet, falls keep their plain shape. */
@@ -165,7 +183,13 @@ final class ContourBanks {
 
     Shaped shape(ReachCursor.Waters banks, double exact) {
         ReachCursor.Choice bed = lowestBed(banks);
-        return besideFall(bed == null ? bank(banks, exact) : dryBed(bed, banks, exact));
+        return openToSea(besideFall(bed == null ? bank(banks, exact) : dryBed(bed, banks, exact)), exact);
+    }
+
+    /** Land under the sea stays there beside a channel at sea level, or its bank would close the channel off from the sea it runs into. */
+    private Shaped openToSea(Shaped shaped, double exact) {
+        boolean buriesSea = Math.round(exact) < seaLevel && shaped.ground() > exact && brinks.head(shaped.nearest()) <= seaLevel;
+        return buriesSea ? new Shaped(exact, shaped.nearest(), shaped.gap(), shaped.cover()) : shaped;
     }
 
     /** The lowest channel whose dry bed covers the column, or null outside every bed. */

@@ -10,6 +10,7 @@ import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
 
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -20,6 +21,8 @@ final class RasterComposer {
     private static final int[] SIDES = {1, -1, GRID, -GRID};
     private static final int SAMPLED_HALO = RiffleProfile.RADIUS + 1 + RoughFalls.SLAB_REACH;
     private static final int SHORE_WIDTH = 2;
+    /** A lifted corner can make the column after it a corner too, but no further than the middle of a channel is wide. */
+    private static final int LIFT_ROUNDS = 4;
     private static final double MAX_CONE_SLOPE = 2D;
     private static final double CONE_EXPONENT = 0.8D;
     private static final double ROUNDING = 1e-6D;
@@ -40,6 +43,8 @@ final class RasterComposer {
     private final boolean[] rock = new boolean[CELLS];
     /** Columns of a rough fall. Their heights fit together, so later passes leave them alone. */
     private final boolean[] keptShape = new boolean[CELLS];
+    /** Columns in the middle of a channel. Drying one of them would break the channel off. */
+    private final boolean[] midstream = new boolean[CELLS];
     private final int[] head = new int[CELLS];
     private final WaterRole[] role = new WaterRole[CELLS];
     private final long[] feature = new long[CELLS];
@@ -94,6 +99,7 @@ final class RasterComposer {
         styleSeams();
         gradeRiffles();
         raiseDams();
+        liftMidstreamCorners();
         bermEdges();
         sillInnerCorners();
         measureLakeShores();
@@ -110,6 +116,7 @@ final class RasterComposer {
         boolean shore = interior(cell) && lake < 0 && pondIndex < 0;
         features.segments().nearest(x, z, shore ? ReachSegments.Scope.SHORE : ReachSegments.Scope.CHANNEL, cursor);
         keepWetWaters();
+        midstream[cell] = contourBanks.anyMidstream(cursor.waters);
         double variation = BedProfile.variation(settings.seed(), x, z);
         if (lake >= 0) {
             Pond water = features.lake(lake);
@@ -217,6 +224,7 @@ final class RasterComposer {
         }
         double join = cursor.waters.size() > 1 ? contourBanks.join(cursor.waters) : 0D;
         cursor.keepWet(water -> !water.reach.tier().form().contoured()
+                || contourBanks.midstream(water)
                 || contourBanks.gap(water) <= join && !contourBanks.walledOff(water, cursor.waters));
     }
 
@@ -566,10 +574,45 @@ final class RasterComposer {
         }
     }
 
+    /**
+     * Moves the inner corners of a step to its upper level where a sill would break the channel off. Columns of the halo move as in
+     * their own chunk, so the banks on this side fit them.
+     */
+    private void liftMidstreamCorners() {
+        BitSet corners = midstreamCorners();
+        for (int round = 0; round < LIFT_ROUNDS && !corners.isEmpty(); round++) {
+            corners.stream().forEach(cell -> head[cell]++);
+            corners = midstreamCorners();
+        }
+    }
+
+    private BitSet midstreamCorners() {
+        BitSet corners = new BitSet(CELLS);
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (midstream[cell] && head[cell] != Integer.MIN_VALUE && StepSills.innerCorner(head[cell], headsBeside(cell))) {
+                corners.set(cell);
+            }
+        }
+        return corners;
+    }
+
+    private int[] headsBeside(int cell) {
+        int x = originX + cell % GRID;
+        int z = originZ + cell / GRID;
+        return new int[]{headAt(x + 1, z), headAt(x - 1, z), headAt(x, z + 1), headAt(x, z - 1)};
+    }
+
+    private int headAt(int x, int z) {
+        RiffleProfile.Sample water = new RiffleProfile.Sample();
+        water.set(Integer.MIN_VALUE, 0L, WaterRole.NONE);
+        sample(x, z, water);
+        return water.head();
+    }
+
     private void sillInnerCorners() {
         boolean[] sill = new boolean[CELLS];
         for (int cell = 0; cell < CELLS; cell++) {
-            sill[cell] = interior(cell) && StepSills.innerCorner(head, SIDES, cell);
+            sill[cell] = interior(cell) && !midstream[cell] && StepSills.innerCorner(head, SIDES, cell);
         }
         for (int cell = 0; cell < CELLS; cell++) {
             if (sill[cell]) {

@@ -8,6 +8,7 @@ import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,7 +47,10 @@ public class DesignedRiversTest {
 
     @Test
     public void groundBesideDesignedRiversHoldsTheirWater() {
-        PlannedScene scene = scene(1L, 2, DesignedRiversTest::designed);
+        assertHoldsItsWater(scene(1L, 2, DesignedRiversTest::designed));
+    }
+
+    static void assertHoldsItsWater(PlannedScene scene) {
         int size = 2 * WindowKey.SIZE;
         List<String> leaks = new ArrayList<>();
         int shores = 0;
@@ -58,7 +62,8 @@ public class DesignedRiversTest {
                 for (int[] side : SIDES) {
                     int dryX = x + side[0];
                     int dryZ = z + side[1];
-                    if (scene.head(dryX, dryZ) != Integer.MIN_VALUE) {
+                    boolean seaBesideSea = scene.head(x, z) <= SyntheticTerrain.SEA_LEVEL && wet(scene, dryX, dryZ);
+                    if (scene.head(dryX, dryZ) != Integer.MIN_VALUE || seaBesideSea) {
                         continue;
                     }
                     shores++;
@@ -70,6 +75,102 @@ public class DesignedRiversTest {
         }
         assertTrue("shores " + shores, shores > 2000);
         assertEquals("ground below the water beside it", List.of(), leaks);
+    }
+
+    @Test
+    public void rocksAndWaterfallsNeverBreakARiverOff() {
+        PlannedScene scene = rockyScene(1L);
+        assertNeverBreaksOff(scene);
+        assertHoldsItsWater(scene);
+    }
+
+    static void assertNeverBreaksOff(PlannedScene scene) {
+        int size = 2 * WindowKey.SIZE;
+        int[][] bodies = bodiesOfWater(scene, size);
+        List<String> broken = new ArrayList<>();
+        int followed = 0;
+        for (Reach reach : scene.reaches()) {
+            if (!insideOf(reach, size)) {
+                continue;
+            }
+            followed++;
+            Set<Integer> unbroken = bodiesBeside(bodies, reach, 0);
+            for (int point = 1; point < reach.xs().length && !unbroken.isEmpty(); point++) {
+                unbroken.retainAll(bodiesBeside(bodies, reach, point));
+                if (unbroken.isEmpty()) {
+                    broken.add(reach.xs()[point] + "," + reach.zs()[point]);
+                }
+            }
+        }
+        assertTrue("rivers followed " + followed, followed >= 5);
+        assertEquals("rivers that break off", List.of(), broken);
+    }
+
+    static PlannedScene rockyScene(long terrain) {
+        return scene(terrain, 2, config -> {
+            designed(config);
+            config.getTiers().forEach(tier -> {
+                tier.getFalls().setEnabled(true);
+                tier.getRocks().setEnabled(true);
+            });
+        });
+    }
+
+    /** A number for every column of water, the same for columns whose water touches side to side, 0 on land. */
+    private static int[][] bodiesOfWater(PlannedScene scene, int size) {
+        int[][] bodies = new int[size][size];
+        ArrayDeque<int[]> open = new ArrayDeque<>();
+        int body = 0;
+        for (int x = 0; x < size; x++) {
+            for (int z = 0; z < size; z++) {
+                if (bodies[x][z] != 0 || !wet(scene, x, z)) {
+                    continue;
+                }
+                bodies[x][z] = ++body;
+                open.add(new int[]{x, z});
+                while (!open.isEmpty()) {
+                    int[] column = open.poll();
+                    for (int[] side : SIDES) {
+                        int nextX = column[0] + side[0];
+                        int nextZ = column[1] + side[1];
+                        if (nextX >= 0 && nextZ >= 0 && nextX < size && nextZ < size && bodies[nextX][nextZ] == 0 && wet(scene, nextX, nextZ)) {
+                            bodies[nextX][nextZ] = body;
+                            open.add(new int[]{nextX, nextZ});
+                        }
+                    }
+                }
+            }
+        }
+        return bodies;
+    }
+
+    private static boolean wet(PlannedScene scene, int x, int z) {
+        return scene.head(x, z) != Integer.MIN_VALUE || scene.terrain(x, z) < SyntheticTerrain.SEA_LEVEL;
+    }
+
+    private static boolean insideOf(Reach reach, int size) {
+        for (int point = 0; point < reach.xs().length; point++) {
+            float margin = reach.halfWidth()[point] + 2f;
+            if (Math.min(reach.xs()[point], reach.zs()[point]) < margin || Math.max(reach.xs()[point], reach.zs()[point]) >= size - margin) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Set<Integer> bodiesBeside(int[][] bodies, Reach reach, int point) {
+        int around = (int) Math.ceil(reach.halfWidth()[point]) + 1;
+        int middleX = Math.round(reach.xs()[point]);
+        int middleZ = Math.round(reach.zs()[point]);
+        Set<Integer> found = new HashSet<>();
+        for (int x = middleX - around; x <= middleX + around; x++) {
+            for (int z = middleZ - around; z <= middleZ + around; z++) {
+                if (bodies[x][z] != 0) {
+                    found.add(bodies[x][z]);
+                }
+            }
+        }
+        return found;
     }
 
     /** Links the plain look already loses, where neighbouring windows see different drainage at their border. */

@@ -109,8 +109,9 @@ final class BraidedWater {
      * @param bedGap    blocks to the edge of the bed, below zero inside it
      * @param halfWidth half-width of the nearest water line
      * @param deep      share of its depth that line has
+     * @param midstream blocks to the middle of the nearest line, whichever line has its edge nearest
      */
-    record Spot(double waterGap, double bedGap, double halfWidth, double deep) {
+    record Spot(double waterGap, double bedGap, double halfWidth, double deep, double midstream) {
         double across() {
             return Math.clamp(1D + waterGap / Math.max(MIN_WATER, halfWidth), 0D, 1D);
         }
@@ -134,11 +135,13 @@ final class BraidedWater {
         double nextGap = Double.POSITIVE_INFINITY;
         double width = MIN_WATER;
         double deep = 1D;
+        double midstream = Double.POSITIVE_INFINITY;
         for (Line line : lines) {
             Nearest nearest = line.nearest(choice, along);
             if (nearest == null) {
                 continue;
             }
+            midstream = Math.min(midstream, nearest.distance());
             double gap = nearest.distance() - nearest.halfWidth() - (EDGE_SWING * edge + SHORE_SWING * shore) * Math.min(1D, nearest.halfWidth() / 2D);
             if (gap < waterGap) {
                 nextGap = waterGap;
@@ -152,7 +155,7 @@ final class BraidedWater {
         waterGap = Math.min(waterGap, waterGap + nextGap - NARROWEST_ISLAND);
         double strip = Math.min(BANK_STRIP + BANK_STRIP_PER_WIDTH * half, half);
         double bedGap = Math.min(choice.distance - half, waterGap - strip) - BED_EDGE_SWING * edge - BED_SHORE_SWING * shore;
-        return new Spot(waterGap, bedGap, width, deep);
+        return new Spot(waterGap, bedGap, width, deep, midstream);
     }
 
     /** Blocks the dry bed stands above the water, so bars rise away from it. */

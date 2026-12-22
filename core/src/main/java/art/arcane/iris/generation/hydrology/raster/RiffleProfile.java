@@ -172,6 +172,10 @@ final class RiffleProfile {
             this.feature = feature;
             this.role = role;
         }
+
+        int head() {
+            return head;
+        }
     }
 
     private record Crest(int level, long feature, boolean flowing) implements Comparable<Crest> {

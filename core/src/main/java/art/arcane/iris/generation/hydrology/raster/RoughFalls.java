@@ -106,7 +106,7 @@ final class RoughFalls {
         }
         HydrologyTier.Falls form = water.reach.tier().form().falls();
         int level = level(slab);
-        if (standsDry(slab, form.rocks()) && banks.across(water) >= OPEN_WATER) {
+        if (standsDry(slab, form.rocks()) && banks.across(water) >= OPEN_WATER && !banks.midstream(water)) {
             return new Spot(Spot.Kind.ROCK, level, level + lift(slab, form.size()));
         }
         return level > slab.fall().lower() ? new Spot(Spot.Kind.LEDGE, level, level - 1) : new Spot(Spot.Kind.POOL, level, level);

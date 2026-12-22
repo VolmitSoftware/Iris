@@ -18,7 +18,7 @@ final class RasterComposer {
     private static final int GRID = CHUNK + 2;
     private static final int CELLS = GRID * GRID;
     private static final int[] SIDES = {1, -1, GRID, -GRID};
-    private static final int SAMPLED_HALO = RiffleProfile.RADIUS + 1;
+    private static final int SAMPLED_HALO = RiffleProfile.RADIUS + 1 + RoughFalls.SLAB_REACH;
     private static final int SHORE_WIDTH = 2;
     private static final double MAX_CONE_SLOPE = 2D;
     private static final double CONE_EXPONENT = 0.8D;
@@ -38,6 +38,8 @@ final class RasterComposer {
     private final int[] terrain = new int[CELLS];
     private double[] shaped;
     private final boolean[] rock = new boolean[CELLS];
+    /** Columns of a rough fall. Their heights fit together, so later passes leave them alone. */
+    private final boolean[] keptShape = new boolean[CELLS];
     private final int[] head = new int[CELLS];
     private final WaterRole[] role = new WaterRole[CELLS];
     private final long[] feature = new long[CELLS];
@@ -156,9 +158,41 @@ final class RasterComposer {
         feature[cell] = reach.id();
         tier[cell] = reach.tier();
         fluid[cell] = role[cell] == WaterRole.MOUTH || role[cell] == WaterRole.INLET ? HydrologyCaveCell.SEA_FLUID : reachFluid(reach);
-        if (role[cell] == WaterRole.CHANNEL) {
+        RoughFalls.Spot fall = contourBanks.fall(hit, cursor.waters);
+        if (fall != null) {
+            fall(cell, fall);
+        } else if (role[cell] == WaterRole.CHANNEL) {
             rockInChannel(cell, hit);
         }
+    }
+
+    private void fall(int cell, RoughFalls.Spot spot) {
+        head[cell] = spot.head();
+        switch (spot.kind()) {
+            case ROCK -> {
+                rock[cell] = true;
+                keptShape[cell] = true;
+                terrain[cell] = spot.ground();
+                dryRock(cell);
+            }
+            case LEDGE -> {
+                rock[cell] = true;
+                keptShape[cell] = true;
+                terrain[cell] = spot.ground();
+                role[cell] = WaterRole.WATERFALL;
+            }
+            case POOL -> {
+                terrain[cell] = Math.min(terrain[cell], spot.ground() - 1);
+                role[cell] = WaterRole.CHANNEL;
+            }
+        }
+    }
+
+    private void dryRock(int cell) {
+        head[cell] = Integer.MIN_VALUE;
+        fluid[cell] = null;
+        distance[cell] = 1D;
+        mark(cell, WaterRole.SILL, feature[cell], tier[cell]);
     }
 
     private void rockInChannel(int cell, ReachCursor.Choice water) {
@@ -169,10 +203,7 @@ final class RasterComposer {
         rock[cell] = true;
         terrain[cell] = (int) Math.round(top);
         if (terrain[cell] >= head[cell]) {
-            head[cell] = Integer.MIN_VALUE;
-            fluid[cell] = null;
-            distance[cell] = 1D;
-            mark(cell, WaterRole.SILL, feature[cell], tier[cell]);
+            dryRock(cell);
         }
     }
 
@@ -453,7 +484,6 @@ final class RasterComposer {
         return (int) Math.clamp((long) Math.floor(level + rise), level, ground);
     }
 
-    /** Floods dry ground one block wide between two sides of the same water: lone pillars and slivers left by a ragged shore. */
     /** Floods strips one block wide between two sides of the same water. Columns of the halo are flooded as their own chunk does. */
     private void floodSlivers() {
         if (!cleanShores) {
@@ -461,7 +491,7 @@ final class RasterComposer {
         }
         int[] water = new int[CELLS];
         for (int cell = 0; cell < CELLS; cell++) {
-            if (!corner(cell) && head[cell] == Integer.MIN_VALUE) {
+            if (!corner(cell) && head[cell] == Integer.MIN_VALUE && !keptShape[cell]) {
                 water[cell] = interior(cell) ? sameWaterBothSides(cell) : sameWaterAlongEdge(cell);
             }
         }
@@ -504,6 +534,7 @@ final class RasterComposer {
         fluid[cell] = fluid[from];
         pond[cell] = pond[from];
         rock[cell] = false;
+        keptShape[cell] = keptShape[from];
         distance[cell] = distance[from];
         mark(cell, role[from], feature[from], tier[from]);
         if (shaped != null) {
@@ -573,7 +604,7 @@ final class RasterComposer {
         }
         RiffleProfile riffles = new RiffleProfile((originX + 1) >> 4, (originZ + 1) >> 4, this::sample);
         for (int cell = 0; cell < CELLS; cell++) {
-            if (interior(cell) && head[cell] != Integer.MIN_VALUE) {
+            if (interior(cell) && head[cell] != Integer.MIN_VALUE && !keptShape[cell]) {
                 int x = originX + cell % GRID;
                 int z = originZ + cell / GRID;
                 terrain[cell] = riffles.bed(cell % GRID - 1, cell / GRID - 1, terrain[cell], head[cell],
@@ -606,9 +637,23 @@ final class RasterComposer {
         if (hit.reach == null) {
             return;
         }
+        RoughFalls.Spot fall = contourBanks.fall(hit, cursor.waters);
+        if (fall != null) {
+            sampleFall(hit.reach, fall, sample);
+            return;
+        }
         WaterRole style = role(hit.reach.style()[brinks.point(hit)]);
         if (style != WaterRole.CHANNEL || Math.round(rockTop(hit)) < brinks.head(hit)) {
             sample.set(brinks.head(hit), hit.reach.id(), style);
+        }
+    }
+
+    private static void sampleFall(Reach reach, RoughFalls.Spot fall, RiffleProfile.Sample sample) {
+        switch (fall.kind()) {
+            case ROCK -> {
+            }
+            case LEDGE -> sample.set(fall.head(), reach.id(), WaterRole.WATERFALL);
+            case POOL -> sample.set(fall.head(), reach.id(), WaterRole.CHANNEL);
         }
     }
 

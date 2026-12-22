@@ -2790,6 +2790,67 @@ public class ChunkWaterRasterTest {
     }
 
     @Test
+    public void aRoughFallBreaksOverLedgesAndStaysOpen() {
+        Scene flat = fallScene(false, 0f);
+        Scene rough = fallScene(true, 0f);
+        Set<Integer> ledges = new HashSet<>();
+        int dryRocks = 0;
+        for (int x = -12; x < 24; x++) {
+            assertTrue("the fall is closed at " + x, rough.water(x, 0));
+            for (int z = -12; z < 12; z++) {
+                boolean ledge = rough.water(x, z) && rough.head(x, z) > 98 && rough.head(x, z) < 108;
+                assertFalse("the plain fall has a ledge at " + x + "," + z, flat.water(x, z) && flat.head(x, z) > 98 && flat.head(x, z) < 108);
+                if (ledge) {
+                    ledges.add(rough.head(x, z));
+                    assertEquals("water on the ledge at " + x + "," + z, rough.head(x, z) - 1, rough.terrain(x, z));
+                    assertTrue("bare ledge at " + x + "," + z, rough.rock(x, z));
+                }
+                dryRocks += rough.rock(x, z) && !rough.water(x, z) && flat.water(x, z) ? 1 : 0;
+            }
+        }
+        assertTrue("ledges at " + ledges, ledges.size() >= 3);
+        assertTrue("dry rocks in the water: " + dryRocks, dryRocks > 3);
+    }
+
+    @Test
+    public void waterOnARoughFallNeitherLeaksNorSpreads() {
+        for (float slant : new float[]{0f, 0.4f, 1f}) {
+            Scene scene = fallScene(true, slant);
+            assertEquals("water beside lower ground, slant " + slant, 0, scene.leaks(-60, -60, 60, 60));
+            for (int x = -40; x < 40; x++) {
+                for (int z = -50; z < 50; z++) {
+                    assertFalse("falling water turns into a source at " + x + "," + z + ", slant " + slant, turnsIntoSource(scene, x, z));
+                }
+            }
+        }
+    }
+
+    private static Scene fallScene(boolean rough, float slant) {
+        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT,
+                true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, HydrologyTier.Riverbed.DEFAULT,
+                new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f), HydrologyTier.Source.DEFAULT, false,
+                new HydrologyTier.Falls(rough, 0.8f, 2.4f, 0.5f));
+        HydrologyTier tier = formed(tier("stream", 5f, 0.4f, 4, IrisBankStyle.SMOOTH), form);
+        return new Scene(settings(new IrisHydrology()), (x, z) -> x < 0 ? 107 : 99)
+                .reach(line(335L, tier, 0L, -200f, -200f * slant, 200f, 200f * slant, (x, z) -> x < 0 ? 109 : 99));
+    }
+
+    /** Falling water that lands on a source while two neighbours hold sources beside it becomes a source and spreads. */
+    private static boolean turnsIntoSource(Scene scene, int x, int z) {
+        if (!scene.water(x, z)) {
+            return false;
+        }
+        int above = scene.head(x, z) + 1;
+        int sources = 0;
+        for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            int nx = x + side[0];
+            int nz = z + side[1];
+            sources += scene.water(nx, nz) && scene.head(nx, nz) >= above && scene.terrain(nx, nz) < above ? 1 : 0;
+        }
+        return sources > 1;
+    }
+
+    @Test
     public void waterLeansToTheOutsideOfABend() {
         HydrologyTier tier = formed(tier("river", 10f, 0.4f, 24, IrisBankStyle.SMOOTH), designed(true, false));
         Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104).reach(arc(332L, tier, BEND_RADIUS, (x, z) -> 99));

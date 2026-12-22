@@ -45,7 +45,7 @@ final class ReachGeometry {
                 falls |= grade[segment] - grade[segment + 1] >= BRINK_MIN_DROP;
             }
         }
-        if (!falls) {
+        if (!falls || reach.tier().form().hasRoughFalls()) {
             return STRAIGHT;
         }
         double[] along = along(reach);

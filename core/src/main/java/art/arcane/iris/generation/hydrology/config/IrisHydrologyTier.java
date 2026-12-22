@@ -104,6 +104,9 @@ public class IrisHydrologyTier {
     @Description("Rock groups at the water's edge. Needs edge CONTOUR.")
     private IrisHydrologyRocks rocks = new IrisHydrologyRocks();
 
+    @Description("Waterfalls that break over rough rock instead of dropping in one flat sheet. Needs edge CONTOUR.")
+    private IrisHydrologyFalls falls = new IrisHydrologyFalls();
+
     @Description("A wide valley around the channel. Needs edge CONTOUR.")
     private IrisHydrologyValley valley = new IrisHydrologyValley();
 

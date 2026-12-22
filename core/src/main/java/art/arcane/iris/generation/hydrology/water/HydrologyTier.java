@@ -90,8 +90,15 @@ public record HydrologyTier(
     }
 
     public record Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
-                       Meander meander, Bars bars, Rocks rocks, Riverbed riverbed, Valley valley, Source source, boolean cleanShores) {
+                       Meander meander, Bars bars, Rocks rocks, Riverbed riverbed, Valley valley, Source source, boolean cleanShores,
+                       Falls falls) {
         public static final Form PLAIN = new Form(0f, 0f, 0);
+
+        public Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
+                    Meander meander, Bars bars, Rocks rocks, Riverbed riverbed, Valley valley, Source source, boolean cleanShores) {
+            this(widthVariation, bendAsymmetry, floodplain, edge, contour, bed, coverCuts, meander, bars, rocks, riverbed, valley, source, cleanShores,
+                    Falls.DEFAULT);
+        }
 
         public Form(float widthVariation, float bendAsymmetry, int floodplain) {
             this(widthVariation, bendAsymmetry, floodplain, IrisChannelEdge.LINE, Contour.DEFAULT, Bed.DEFAULT, false, Meander.DEFAULT, Bars.DEFAULT,
@@ -120,6 +127,9 @@ public record HydrologyTier(
             return contoured() && rocks.enabled();
         }
 
+        public boolean hasRoughFalls() {
+            return contoured() && falls.enabled();
+        }
     }
 
     public record Contour(float spread, float wobble, float roughness, float cutReach, float cutReachPerWidth) {
@@ -144,6 +154,10 @@ public record HydrologyTier(
 
     public record Rocks(boolean enabled, float density, float size) {
         public static final Rocks DEFAULT = new Rocks(false, 0.6f, 3f);
+    }
+
+    public record Falls(boolean enabled, float run, float size, float rocks) {
+        public static final Falls DEFAULT = new Falls(false, 0.6f, 2.4f, 0.4f);
     }
 
     public record Riverbed(boolean enabled, float water, float lean, float wander, float variation, float arms, float smallestArm, float largestArm,

@@ -62,6 +62,7 @@ public class HydrologySettingsTest {
     public void everyPartOfTheRiverShapeChangesThePlanIdentityOnlyOnceItIsOn() {
         long plain = compile(new IrisHydrology()).fingerprint();
         assertEquals("disabled riverbed", plain, edited(tier -> tier.getRiverbed().setWater(0.5D)));
+        assertEquals("disabled falls", plain, edited(tier -> tier.getFalls().setRun(1D)));
         assertEquals("disabled valley", plain, edited(tier -> tier.getValley().setSlope(0.5D)));
         List<Consumer<IrisHydrologyTier>> parts = List.of(
                 tier -> tier.getMeander().setShape(IrisMeanderShape.WINDING),
@@ -73,7 +74,9 @@ public class HydrologySettingsTest {
                 tier -> tier.getValley().setEnabled(true).setPlain(12D),
                 tier -> tier.getSource().setGrowth(160),
                 tier -> tier.getSource().setMinLength(70),
-                tier -> tier.setCleanShores(true));
+                tier -> tier.setCleanShores(true),
+                tier -> tier.getFalls().setEnabled(true),
+                tier -> tier.getFalls().setEnabled(true).setRun(0D));
         Set<Long> fingerprints = new HashSet<>(List.of(plain));
         parts.forEach(part -> fingerprints.add(edited(part)));
         assertEquals(parts.size() + 1, fingerprints.size());
@@ -90,6 +93,9 @@ public class HydrologySettingsTest {
         assertTierRejected(tier -> tier.getValley().setSlope(Double.NaN), "valley.slope");
         assertTierRejected(tier -> tier.getSource().setGrowth(0), "source.growth");
         assertTierRejected(tier -> tier.getSource().setMinLength(-1), "source.minLength");
+        assertTierRejected(tier -> tier.getFalls().setRun(3D), "falls.run");
+        assertTierRejected(tier -> tier.getFalls().setSize(1D), "falls.size");
+        assertTierRejected(tier -> tier.getFalls().setRocks(1.1D), "falls.rocks");
     }
 
     private static long edited(Consumer<IrisHydrologyTier> edit) {

@@ -20,6 +20,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyLakes;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPonds;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyRiverbed;
+import art.arcane.iris.generation.hydrology.config.IrisHydrologyFalls;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyRocks;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologySource;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
@@ -342,7 +343,15 @@ public final class HydrologySettings {
                 config.isCoverCuts(), meander(config.getMeander(), field + ".meander"), bars(config.getBars(), field + ".bars"),
                 rocks(config.getRocks(), field + ".rocks"), riverbed(config.getRiverbed(), field + ".riverbed"),
                 valley(config.getValley(), field + ".valley"), source(config.getSource(), field + ".source"),
-                config.isCleanShores());
+                config.isCleanShores(), falls(config.getFalls(), field + ".falls"));
+    }
+
+    private static HydrologyTier.Falls falls(IrisHydrologyFalls config, String field) {
+        required(config, field);
+        requireScalarWithin(config.getRun(), 0D, 2D, field + ".run");
+        requireScalarWithin(config.getSize(), 1.5D, 6D, field + ".size");
+        requireScalarWithin(config.getRocks(), 0D, 1D, field + ".rocks");
+        return new HydrologyTier.Falls(config.isEnabled(), (float) config.getRun(), (float) config.getSize(), (float) config.getRocks());
     }
 
     private static HydrologyTier.Valley valley(IrisHydrologyValley config, String field) {
@@ -965,6 +974,10 @@ public final class HydrologySettings {
         }
         if (form.cleanShores()) {
             hash.add("cleanShores");
+        }
+        HydrologyTier.Falls falls = form.falls();
+        if (falls.enabled()) {
+            hash.add("falls").add(falls.run()).add(falls.size()).add(falls.rocks());
         }
     }
 

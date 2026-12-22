@@ -13,6 +13,8 @@ final class ContourBanks {
     private static final double MAX_BAR_RISE = 2D;
     private static final double OPEN_WATER = 0.5D;
     private static final int OPEN_WATER_DEPTH = 2;
+    /** Soil thinner than this has washed off the rock beside a fall. */
+    private static final double BARE_ABOVE_ROCK = 1.2D;
 
     private final long seed;
     private final int maxFill;
@@ -20,10 +22,12 @@ final class ContourBanks {
     private final ContourProfile profile;
     private final SmoothGround smooth;
     private final RiverRocks rocks;
+    private final RoughFalls falls;
 
     ContourBanks(HydrologySettings settings, ReachGeometry.Lookup brinks, ContourProfile profile, SmoothGround smooth) {
         this.seed = settings.seed();
         this.rocks = new RiverRocks(seed);
+        this.falls = new RoughFalls(seed, settings.seaLevel(), this);
         this.maxFill = settings.deformation().maxFill();
         this.brinks = brinks;
         this.profile = profile;
@@ -51,6 +55,21 @@ final class ContourBanks {
             }
         }
         return top;
+    }
+
+    /** The part of a rough fall at this water column, or null. Where two channels meet, falls keep their plain shape. */
+    RoughFalls.Spot fall(ReachCursor.Choice water, ReachCursor.Waters waters) {
+        return waters.size() > 1 ? null : falls.inWater(water);
+    }
+
+    private Shaped besideFall(Shaped shaped) {
+        double rock = falls.beside(shaped.nearest(), shaped.gap());
+        if (rock <= shaped.ground() - BARE_ABOVE_ROCK) {
+            return shaped;
+        }
+        ContourProfile.Site site = site(shaped.nearest());
+        return new Shaped(Math.max(rock, shaped.ground()), shaped.nearest(), shaped.gap(),
+                rocks.overgrown(site, shaped.gap()) ? Cover.OVERGROWN_ROCK : Cover.ROCK);
     }
 
     /** The shaped ground of a dry column, the reach whose water lies nearest and the blocks to that water. */
@@ -146,7 +165,7 @@ final class ContourBanks {
 
     Shaped shape(ReachCursor.Waters banks, double exact) {
         ReachCursor.Choice bed = lowestBed(banks);
-        return bed == null ? bank(banks, exact) : dryBed(bed, banks, exact);
+        return besideFall(bed == null ? bank(banks, exact) : dryBed(bed, banks, exact));
     }
 
     /** The lowest channel whose dry bed covers the column, or null outside every bed. */

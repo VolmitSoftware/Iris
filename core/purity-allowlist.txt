@@ -66,6 +66,7 @@ art/arcane/iris/pack/value/IrisDirection.java
 art/arcane/iris/platform/bootstrap/Bindings.java
 art/arcane/iris/platform/bootstrap/SlimJar.java
 art/arcane/iris/platform/bukkit/BoardSVC.java
+art/arcane/iris/platform/bukkit/BukkitGameRules.java
 art/arcane/iris/platform/bukkit/BukkitBiome.java
 art/arcane/iris/platform/bukkit/BukkitBlockResolution.java
 art/arcane/iris/platform/bukkit/BukkitBlockState.java
@@ -85,6 +86,7 @@ art/arcane/iris/platform/bukkit/nms/BukkitGenerationPolicy.java
 art/arcane/iris/platform/bukkit/nms/BukkitGeneratorContext.java
 art/arcane/iris/platform/bukkit/nms/BukkitTileWriteScheduler.java
 art/arcane/iris/platform/bukkit/nms/BukkitWorldLifecyclePolicy.java
+art/arcane/iris/platform/bukkit/nms/CraftBukkitTerrainSnapshots.java
 art/arcane/iris/platform/bukkit/nms/INMS.java
 art/arcane/iris/platform/bukkit/nms/INMSBinding.java
 art/arcane/iris/platform/bukkit/nms/MinecraftVersion.java
@@ -116,6 +118,7 @@ art/arcane/iris/structure/object/IrisObjectRotation.java
 art/arcane/iris/structure/object/WorldObjectPlacer.java
 art/arcane/iris/studio/PackDownloadProgressReporter.java
 art/arcane/iris/studio/StudioSVC.java
+art/arcane/iris/studio/StudioOpenSounds.java
 art/arcane/iris/studio/edit/BlockSignal.java
 art/arcane/iris/studio/edit/DustRevealer.java
 art/arcane/iris/studio/generation/JigsawStudioGenerator.java

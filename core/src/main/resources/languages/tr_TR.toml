@@ -1336,6 +1336,9 @@ replace_installed_types = "Yüklü paketler: {value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  Ağırlık {weight}  Aralık {band}%  Örneklem {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  Ağırlık {weight}  Aralık {band}%  Örneklem {observed}%"
+
 [iris.runtime]
 command_usage = "{usage} komutunu deneyin"
 edit_resource = "Seçilen {type}: {key}"

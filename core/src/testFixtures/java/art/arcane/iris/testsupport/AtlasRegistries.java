@@ -17,7 +17,7 @@ public final class AtlasRegistries {
     }
 
     public static Map<String, Set<String>> read() throws IOException {
-        var stream = Objects.requireNonNull(AtlasRegistries.class.getResourceAsStream("/volmit-atlas/registries.txt"));
+        var stream = Objects.requireNonNull(AtlasRegistries.class.getResourceAsStream("/studio-assets/registries.txt"));
         Map<String, Set<String>> blocks = new TreeMap<>();
         List<String> versions = List.of();
         try (var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {

@@ -1331,6 +1331,9 @@ replace_installed_types = "Pacotes instalados: {value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  Peso {weight}  Intervalo {band}%  Amostra {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  Peso {weight}  Intervalo {band}%  Amostra {observed}%"
+
 [iris.runtime]
 command_usage = "Experimente {usage}"
 edit_resource = "Seleção: {type} «{key}»"

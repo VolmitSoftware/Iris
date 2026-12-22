@@ -194,7 +194,7 @@ dependencies {
 
 tasks.named('processTestResources').configure {
     from(rootProject.file('gradle/mod-targets.json')) {
-        into('volmit-atlas')
+        into('studio-assets')
     }
 }
 

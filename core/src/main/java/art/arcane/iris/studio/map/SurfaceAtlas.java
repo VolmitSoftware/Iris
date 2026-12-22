@@ -20,6 +20,10 @@ public final class SurfaceAtlas {
     private static SurfaceAtlas shared;
     private static final Material ROCK = new Material("minecraft:stone", null, null, 0x827F79);
 
+    static synchronized void reset() {
+        shared = null;
+    }
+
     public static synchronized SurfaceAtlas shared() {
         if (shared == null) shared = new SurfaceAtlas(BlockTextures.shared().join());
         return shared;

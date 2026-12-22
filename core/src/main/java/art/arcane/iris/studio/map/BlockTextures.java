@@ -44,30 +44,48 @@ final class BlockTextures {
     static final int NO_TINT_INDEX = -1;
     private static final Object SHARED_LOCK = new Object();
     private static CompletableFuture<BlockTextures> shared;
+    private static volatile boolean standalone;
 
-    private final MinecraftBiomeColors biomeColors;
+    static boolean standalone() {
+        return standalone;
+    }
+
+    private final MinecraftBiomeColors biomeColors = new MinecraftBiomeColors();
+    private final StudioAssets assets;
     private final Map<String, Optional<ResolvedTexture>> resolvedTextures = new ConcurrentHashMap<>();
     private final Map<String, Optional<BlockModel>> resolvedModels = new ConcurrentHashMap<>();
     private final Map<String, Optional<BlockTexture>> faceTextures = new ConcurrentHashMap<>();
     private final Map<String, Optional<BlockTexture>> icons = new ConcurrentHashMap<>();
     private final BlockModelBuilder modelBuilder = new BlockModelBuilder(this);
 
-    private BlockTextures(MinecraftBiomeColors biomeColors) {
-        this.biomeColors = biomeColors;
+    BlockTextures(StudioAssets assets) {
+        this.assets = assets;
+    }
+
+    // The standalone preview process supplies in-memory images before opening its window.
+    static void initializePreview(StudioAssets assets) {
+        synchronized (SHARED_LOCK) {
+            if (shared != null) {
+                throw new IllegalStateException("Studio textures already initialized");
+            }
+            standalone = true;
+            shared = CompletableFuture.completedFuture(new BlockTextures(assets));
+        }
+    }
+
+    static void reset() {
+        synchronized (SHARED_LOCK) {
+            shared = null;
+        }
     }
 
     static CompletableFuture<BlockTextures> shared() {
         synchronized (SHARED_LOCK) {
             if (shared == null || shared.isCompletedExceptionally()) {
-                shared = CompletableFuture.supplyAsync(BlockTextures::load);
+                shared = CompletableFuture.supplyAsync(() -> new BlockTextures(StudioAssets.load()));
             }
             return shared;
         }
-    }
-
-    private static BlockTextures load() {
-        VolmitAtlas.requireLoaded();
-        return new BlockTextures(new MinecraftBiomeColors());
     }
 
     MinecraftBiomeColors biomeColors() {
@@ -429,7 +447,7 @@ final class BlockTextures {
     }
 
     JsonObject readJson(String path) throws IOException {
-        return VolmitAtlas.readJson(path);
+        return assets.readJson(path);
     }
 
     // Each layer is drawn over the ones before it, using only its first frame when it is animated.
@@ -455,8 +473,8 @@ final class BlockTextures {
         return combined;
     }
 
-    private BufferedImage readImage(String path) throws IOException {
-        return VolmitAtlas.readImage(path);
+    BufferedImage readImage(String path) throws IOException {
+        return assets.readImage(path);
     }
 
     // Plants and other blocks without a top face only have a side-on sprite, which would read as stripes from above.
@@ -505,7 +523,7 @@ final class BlockTextures {
 
     record BlockStateId(String namespace, String name, Map<String, String> properties) {
         boolean invisible() {
-            return DEFAULT_NAMESPACE.equals(namespace) && VolmitAtlas.INVISIBLE.contains(name);
+            return DEFAULT_NAMESPACE.equals(namespace) && StudioAssets.INVISIBLE.contains(name);
         }
 
         static BlockStateId parse(String blockState) {

@@ -1,17 +1,43 @@
 package art.arcane.iris.studio.view;
 
+import art.arcane.iris.spi.IrisPlatform;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.studio.map.SurfaceAtlas;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.io.File;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
 public class PregenBlockMapTest {
+    private static IrisPlatform previous;
+
+    @BeforeClass
+    public static void bindVanillaPlatform() {
+        previous = IrisPlatforms.getOrNull();
+        IrisPlatform platform = mock(IrisPlatform.class);
+        when(platform.minecraftVersion()).thenReturn("26.4.1");
+        // Real Mojang downloads, cached between test runs.
+        when(platform.dataFolder()).thenReturn(new File("build/mojang-test-data"));
+        IrisPlatforms.unbind();
+        IrisPlatforms.bind(platform);
+    }
+
+    @AfterClass
+    public static void restorePlatform() {
+        IrisPlatforms.unbind();
+        if (previous != null) {
+            IrisPlatforms.bind(previous);
+        }
+    }
+
     @Test
     public void negativeChunksKeepTheHighestNonAirStateUntilCompletion() {
         var state = new PregenMapState(new PregenRenderSnapshot.Bounds(-2, -1, -1, -1));

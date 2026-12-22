@@ -1336,6 +1336,9 @@ replace_installed_types = "חבילות מותקנות: {value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  משקל {weight}  טווח {band}%  דגימה {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  משקל {weight}  טווח {band}%  דגימה {observed}%"
+
 [iris.runtime]
 command_usage = "אפשר לנסות {usage}"
 edit_resource = "נבחר {type} ״{key}״"

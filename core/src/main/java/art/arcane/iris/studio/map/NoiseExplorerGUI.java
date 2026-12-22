@@ -685,7 +685,7 @@ public final class NoiseExplorerGUI extends JPanel {
     }
 
     private void loadBlockTextures() {
-        statusBar.showActivity("Loading VolmitAtlas...");
+        statusBar.showActivity("Loading block textures...");
         BlockTextures.shared().whenComplete((textures, error) -> EventQueue.invokeLater(() -> applyBlockTextures(textures, error)));
     }
 

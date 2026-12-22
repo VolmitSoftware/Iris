@@ -1334,6 +1334,9 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  Trọng số {weight}  Khoảng {band}%  Mẫu {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  Trọng số {weight}  Khoảng {band}%  Mẫu {observed}%"
+
 [iris.runtime]
 command_usage = "Thử {usage}"
 edit_resource = "Đã chọn {type} “{key}”"

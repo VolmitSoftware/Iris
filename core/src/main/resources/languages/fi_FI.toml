@@ -1336,6 +1336,9 @@ replace_installed_types = "Asennetut paketit: {value}"
 [iris.bukkit.studio]
 weighted_region = "{key}  Paino {weight}  Osuus {band}%  Otos {observed}%"
 
+[iris.modded.studio]
+weighted_region = "{key}  Paino {weight}  Osuus {band}%  Otos {observed}%"
+
 [iris.runtime]
 command_usage = "Kokeile {usage}"
 edit_resource = "Valittu {type} ”{key}”"

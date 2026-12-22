@@ -19,6 +19,7 @@
 package art.arcane.iris.studio.map;
 
 import art.arcane.iris.generation.noise.IrisGenerator;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.studio.view.PregenStudioPage;
 import art.arcane.iris.studio.map.components.MapStyle;
 
@@ -313,6 +314,10 @@ public final class MapWindow implements MapCanvas.Listener {
 
         toolbar.add(Box.createHorizontalGlue());
         toolbar.add(resourceUsage);
+        var platform = IrisPlatforms.getOrNull();
+        if (platform != null && !BlockTextures.standalone()) {
+            toolbar.add(StudioTexturePack.button(platform.dataFolder().toPath()));
+        }
         toolbar.add(StudioToolbar.themeButton());
         JComponent help = StudioToolbar.button("Shortcuts", "Show every mouse and key shortcut (/)", canvas::toggleHelp);
         mapControls.add(help);

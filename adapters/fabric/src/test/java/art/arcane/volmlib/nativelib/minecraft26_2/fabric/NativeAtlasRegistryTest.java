@@ -19,7 +19,7 @@ public class NativeAtlasRegistryTest {
         Bootstrap.bootStrap();
         String version = System.getProperty("iris.atlas.minecraftVersion");
         var expected = AtlasRegistries.read().get(version);
-        assertNotNull("Missing VolmitAtlas registry for " + version, expected);
+        assertNotNull("Missing Studio registry for " + version, expected);
         var actual = new TreeSet<String>();
         for (var id : BuiltInRegistries.BLOCK.keySet()) {
             if (id.getNamespace().equals("minecraft")) {

@@ -1,0 +1,7 @@
+[submodule "studio"]
+	path = studio
+	url = https://github.com/VolmitSoftware/iris-studio.git
+	branch = master
+	shallow = true
+	update = none
+	fetchRecurseSubmodules = false

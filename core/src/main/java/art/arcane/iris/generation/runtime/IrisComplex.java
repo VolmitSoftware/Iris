@@ -129,6 +129,7 @@ public class IrisComplex implements DataProvider {
     private static final NoiseBounds ZERO_NOISE_BOUNDS = new NoiseBounds(0D, 0D);
     private static final long NEGATIVE_ZERO_BITS = Double.doubleToRawLongBits(-0D);
     private static final AtomicLong lastBoundsFailureLog = new AtomicLong(0L);
+    private static final int BEACH_HEIGHT = 3;
     private static final int GRID_BOUNDS_CACHE_SIZE = 8192;
     /** One million corners: about 20 MB, roughly a 4000 by 4000 block area at the 4-block grid. */
     private static final int SHARED_CORNER_BOUNDS_CAPACITY = 1 << 20;
@@ -1499,6 +1500,18 @@ public class IrisComplex implements DataProvider {
         }
         HydrologyTier tier = chunkRasterAt(x, z).tier(x & 15, z & 15);
         return tier != null && tier.form().coverCuts() && surfaceY < naturalTrueHeight(x, z);
+    }
+
+    /**
+     * Whether a contour channel paints its whole bank here, also where the ground kept its natural height. Near sea level the biome would
+     * put a beach or sea floor through the bank, in rows that follow the terrain steps.
+     */
+    public boolean paintsWholeBank(int x, int z, int surfaceY) {
+        if (surfaceY > Math.round(transitionFluidHeight(x, z, fluidHeight)) + BEACH_HEIGHT) {
+            return false;
+        }
+        HydrologyTier tier = chunkRasterAt(x, z).tier(x & 15, z & 15);
+        return tier != null && tier.form().contoured();
     }
 
     private ChunkWaterRaster chunkRasterAt(int blockX, int blockZ) {

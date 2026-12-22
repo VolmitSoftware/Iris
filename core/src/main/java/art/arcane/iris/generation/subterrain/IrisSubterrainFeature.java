@@ -48,50 +48,50 @@ public class IrisSubterrainFeature {
     private KList<String> allowedRegions = new KList<>();
     @Description("Inclusive absolute world Y bounds. The entire feature including seals must fit inside this band.")
     private IrisRange worldYRange = new IrisRange(-48, 48);
-    @MinNumber(32)
-    @MaxNumber(8192)
+    @MinNumber(SubterrainPlanner.MIN_SPACING)
+    @MaxNumber(SubterrainPlanner.MAX_SPACING)
     @Description("Placement grid spacing in blocks. Each grid cell supplies at most one seed-derived candidate.")
     private int spacing = 512;
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(SubterrainPlanner.MIN_PROBABILITY)
+    @MaxNumber(SubterrainPlanner.MAX_PROBABILITY)
     @Description("Probability that each placement grid cell contains this feature.")
     private double probability = 0.35;
-    @MinNumber(16)
-    @MaxNumber(2048)
+    @MinNumber(SubterrainPlanner.MIN_LENGTH)
+    @MaxNumber(SubterrainPlanner.MAX_LENGTH)
     @Description("Passage or fault length in blocks. Tectonic faults require at least 200 blocks.")
     private int length = 256;
-    @MinNumber(6)
-    @MaxNumber(256)
+    @MinNumber(SubterrainPlanner.MIN_RADIUS)
+    @MaxNumber(SubterrainPlanner.MAX_RADIUS)
     @Description("Cenote horizontal radius, or half-width of faults, tubes and terraces.")
     private int radius = 32;
-    @MinNumber(8)
-    @MaxNumber(192)
+    @MinNumber(SubterrainPlanner.MIN_HEIGHT)
+    @MaxNumber(SubterrainPlanner.MAX_HEIGHT)
     @Description("Main room height in blocks.")
     private int height = 32;
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(SubterrainPlanner.MIN_SHAPE_WARP)
+    @MaxNumber(SubterrainPlanner.MAX_SHAPE_WARP)
     @Description("Seeded erosion and shape distortion strength for lobed basins, winding passages, uneven banks and irregular vaults.")
     private double shapeWarp = 0;
     @Description("Retained fluid. When omitted, lava tubes use LAVA and cenotes and terraces use WATER. Faults remain dry.")
     private IrisSubterrainFluid fluid;
-    @MinNumber(0)
-    @MaxNumber(32)
+    @MinNumber(SubterrainPlanner.MIN_FLUID_DEPTH)
+    @MaxNumber(SubterrainPlanner.MAX_FLUID_DEPTH)
     @Description("Depth of retained water or lava above the basin floor. Faults remain dry.")
     private int fluidDepth = 4;
-    @MinNumber(0)
-    @MaxNumber(96)
+    @MinNumber(SubterrainPlanner.MIN_CHIMNEY_HEIGHT)
+    @MaxNumber(SubterrainPlanner.MAX_CHIMNEY_HEIGHT)
     @Description("Height of connected lava-tube hornito shafts above the tube vault.")
     private int chimneyHeight = 16;
-    @MinNumber(2)
-    @MaxNumber(16)
+    @MinNumber(SubterrainPlanner.MIN_TERRACES)
+    @MaxNumber(SubterrainPlanner.MAX_TERRACES)
     @Description("Number of stepped travertine basins.")
     private int terraceCount = 6;
-    @MinNumber(0)
-    @MaxNumber(128)
+    @MinNumber(SubterrainPlanner.MIN_PILLAR_SPACING)
+    @MaxNumber(SubterrainPlanner.MAX_PILLAR_SPACING)
     @Description("Grid distance between continuous floor-to-ceiling pillars. Zero disables pillars.")
     private int pillarSpacing = 24;
-    @MinNumber(0)
-    @MaxNumber(0.4)
+    @MinNumber(SubterrainPlanner.MIN_FORMATION_FRACTION)
+    @MaxNumber(SubterrainPlanner.MAX_FORMATION_FRACTION)
     @Description("Fraction of available vault height occupied by each stalactite or stalagmite. Zero disables formations.")
     private double formationFraction = 0.15;
     @RegistryKey("block")

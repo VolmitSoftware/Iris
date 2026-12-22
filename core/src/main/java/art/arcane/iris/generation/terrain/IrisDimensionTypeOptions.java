@@ -25,12 +25,21 @@ import java.util.Arrays;
 @Accessors(fluent = true, chain = true)
 @Description("Optional options for the dimension type")
 public class IrisDimensionTypeOptions {
-    @MinNumber(0.00001)
-    @MaxNumber(30000000)
+    public static final double MIN_COORDINATE_SCALE = 0.00001D;
+    public static final double MAX_COORDINATE_SCALE = 30_000_000D;
+    public static final int MIN_AMBIENT_LIGHT = 0;
+    public static final int MAX_AMBIENT_LIGHT = 1;
+    public static final int MIN_CLOUD_HEIGHT = -2032;
+    public static final int MAX_CLOUD_HEIGHT = 2031;
+    public static final int MIN_MONSTER_SPAWN_BLOCK_LIGHT = 0;
+    public static final int MAX_MONSTER_SPAWN_BLOCK_LIGHT = 15;
+
+    @MinNumber(MIN_COORDINATE_SCALE)
+    @MaxNumber(MAX_COORDINATE_SCALE)
     @Description("The multiplier applied to coordinates when leaving the dimension. Value between 0.00001 and 30000000.0 (both inclusive).")
     private double coordinateScale = -1;
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MIN_AMBIENT_LIGHT)
+    @MaxNumber(MAX_AMBIENT_LIGHT)
     @Description("How much light the dimension has. When set to 0, it completely follows the light level; when set to 1, there is no ambient lighting.")
     private float ambientLight = -1;
     @Nullable
@@ -39,12 +48,12 @@ public class IrisDimensionTypeOptions {
     @Description("If this is set to an int, the time of the day is the specified value. To ensure a normal time cycle, set it to null.")
     private Long fixedTime = -1L;
     @Nullable
-    @MinNumber(-2032)
-    @MaxNumber(2031)
+    @MinNumber(MIN_CLOUD_HEIGHT)
+    @MaxNumber(MAX_CLOUD_HEIGHT)
     @Description("Optional value between -2032 and 2031. If set, determines the lower edge of the clouds. If set to null, clouds are disabled in the dimension.")
     private Integer cloudHeight = -1;
-    @MinNumber(0)
-    @MaxNumber(15)
+    @MinNumber(MIN_MONSTER_SPAWN_BLOCK_LIGHT)
+    @MaxNumber(MAX_MONSTER_SPAWN_BLOCK_LIGHT)
     @Description("Value between 0 and 15 (both inclusive). Maximum block light required when the monster spawns.")
     private int monsterSpawnBlockLightLimit = -1;
 
@@ -88,13 +97,13 @@ public class IrisDimensionTypeOptions {
             @Nullable Integer cloudHeight,
             int monsterSpawnBlockLightLimit
     ) {
-        if (coordinateScale != -1 && (coordinateScale < 0.00001 || coordinateScale > 30000000))
+        if (coordinateScale != -1 && (coordinateScale < MIN_COORDINATE_SCALE || coordinateScale > MAX_COORDINATE_SCALE))
             throw new IllegalArgumentException("Coordinate scale must be between 0.00001 and 30000000");
-        if (ambientLight != -1 && (ambientLight < 0 || ambientLight > 1))
+        if (ambientLight != -1 && (ambientLight < MIN_AMBIENT_LIGHT || ambientLight > MAX_AMBIENT_LIGHT))
             throw new IllegalArgumentException("Ambient light must be between 0 and 1");
-        if (cloudHeight != null && cloudHeight != -1 && (cloudHeight < -2032 || cloudHeight > 2031))
+        if (cloudHeight != null && cloudHeight != -1 && (cloudHeight < MIN_CLOUD_HEIGHT || cloudHeight > MAX_CLOUD_HEIGHT))
             throw new IllegalArgumentException("Cloud height must be between -2032 and 2031");
-        if (monsterSpawnBlockLightLimit != -1 && (monsterSpawnBlockLightLimit < 0 || monsterSpawnBlockLightLimit > 15))
+        if (monsterSpawnBlockLightLimit != -1 && (monsterSpawnBlockLightLimit < MIN_MONSTER_SPAWN_BLOCK_LIGHT || monsterSpawnBlockLightLimit > MAX_MONSTER_SPAWN_BLOCK_LIGHT))
             throw new IllegalArgumentException("Monster spawn block light limit must be between 0 and 15");
 
         this.ultrawarm = ultrawarm;
@@ -113,28 +122,28 @@ public class IrisDimensionTypeOptions {
     }
 
     public IrisDimensionTypeOptions coordinateScale(double coordinateScale) {
-        if (coordinateScale != -1 && (coordinateScale < 0.00001 || coordinateScale > 30000000))
+        if (coordinateScale != -1 && (coordinateScale < MIN_COORDINATE_SCALE || coordinateScale > MAX_COORDINATE_SCALE))
             throw new IllegalArgumentException("Coordinate scale must be between 0.00001 and 30000000");
         this.coordinateScale = coordinateScale;
         return this;
     }
 
     public IrisDimensionTypeOptions ambientLight(float ambientLight) {
-        if (ambientLight != -1 && (ambientLight < 0 || ambientLight > 1))
+        if (ambientLight != -1 && (ambientLight < MIN_AMBIENT_LIGHT || ambientLight > MAX_AMBIENT_LIGHT))
             throw new IllegalArgumentException("Ambient light must be between 0 and 1");
         this.ambientLight = ambientLight;
         return this;
     }
 
     public IrisDimensionTypeOptions cloudHeight(@Nullable Integer cloudHeight) {
-        if (cloudHeight != null && cloudHeight != -1 && (cloudHeight < -2032 || cloudHeight > 2031))
+        if (cloudHeight != null && cloudHeight != -1 && (cloudHeight < MIN_CLOUD_HEIGHT || cloudHeight > MAX_CLOUD_HEIGHT))
             throw new IllegalArgumentException("Cloud height must be between -2032 and 2031");
         this.cloudHeight = cloudHeight;
         return this;
     }
 
     public IrisDimensionTypeOptions monsterSpawnBlockLightLimit(int monsterSpawnBlockLightLimit) {
-        if (monsterSpawnBlockLightLimit != -1 && (monsterSpawnBlockLightLimit < 0 || monsterSpawnBlockLightLimit > 15))
+        if (monsterSpawnBlockLightLimit != -1 && (monsterSpawnBlockLightLimit < MIN_MONSTER_SPAWN_BLOCK_LIGHT || monsterSpawnBlockLightLimit > MAX_MONSTER_SPAWN_BLOCK_LIGHT))
             throw new IllegalArgumentException("Monster spawn block light limit must be between 0 and 15");
         this.monsterSpawnBlockLightLimit = monsterSpawnBlockLightLimit;
         return this;

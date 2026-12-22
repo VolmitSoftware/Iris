@@ -31,6 +31,7 @@ import java.util.function.Function;
 public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource, ChannelFluids {
     private static final int MINIMUM_SLICE = 256;
     private static final int POLICY_CAPACITY = 4096;
+    private static final IrisHydrologyWetness UNBOUNDED_WETNESS = new IrisHydrologyWetness();
     private static final long SALT_CLIMATE = 0x434c494d415445L;
 
     private final IrisComplex complex;
@@ -204,17 +205,17 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         IrisHydrologyPermission ponds = inherited(biomes, region, IrisHydrologyPolicy::getPonds, IrisHydrologyPermission.ALLOW);
         String fluid = inherited(biomes, region, IrisHydrologyPolicy::getFluid, null);
         boolean climateZones = inherited(biomes, region, IrisHydrologyPolicy::getClimateZones, Boolean.TRUE);
-        IrisHydrologyWetness wetness = inherited(biomes, region, IrisHydrologyPolicy::getWetness, null);
+        IrisHydrologyWetness wetness = inherited(biomes, region, IrisHydrologyPolicy::getWetness, UNBOUNDED_WETNESS);
         requireMultiplier("rainfall", rainfall, biomes, region);
         requireMultiplier("pondDensity", pondDensity, biomes, region);
         if (fluid != null) {
             settings.requireFillingFluid(fluid, "the hydrology policy for " + where(biomes, region));
         }
-        double minWetness = wetness == null ? 0D : wetness.getMin();
-        double maxWetness = wetness == null ? 1D : wetness.getMax();
-        requireWetness(minWetness, maxWetness, biomes, region);
-        return new Policy((float) rainfall, (float) pondDensity, permission(streams, ponds), fluid, climateZones, (float) minWetness,
-                (float) maxWetness);
+        if (wetness.problem() != null) {
+            throw new IllegalArgumentException("Hydrology policy wetness for " + where(biomes, region) + " " + wetness.problem());
+        }
+        return new Policy((float) rainfall, (float) pondDensity, permission(streams, ponds), fluid, climateZones, (float) wetness.getMin(),
+                (float) wetness.getMax());
     }
 
     private <T> T inherited(List<IrisBiome> biomes, IrisRegion region, Function<IrisHydrologyPolicy, T> field, T fallback) {
@@ -232,13 +233,6 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         if (!IrisHydrologyPolicy.validMultiplier(value)) {
             throw new IllegalArgumentException("Hydrology policy " + field + " for " + where(biomes, region) + " must be a finite value from 0 to "
                     + (int) IrisHydrologyPolicy.MAX_MULTIPLIER + ", got " + value);
-        }
-    }
-
-    private static void requireWetness(double min, double max, List<IrisBiome> biomes, IrisRegion region) {
-        if (!(min >= 0D && min <= max && max <= 1D)) {
-            throw new IllegalArgumentException("Hydrology policy wetness for " + where(biomes, region) + " must have 0 <= min <= max <= 1, got min "
-                    + min + " and max " + max);
         }
     }
 

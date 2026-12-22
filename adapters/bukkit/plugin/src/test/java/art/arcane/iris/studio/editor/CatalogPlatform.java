@@ -20,6 +20,7 @@ final class CatalogPlatform {
     final AtomicInteger reads = new AtomicInteger();
     volatile List<String> items = List.of("minecraft:stick", "craft:ruby");
     volatile List<String> mobs = List.of("mobs:queen", "mobs:king");
+    volatile List<String> incompleteBlocks = List.of();
     volatile RuntimeException failure;
     volatile Runnable held;
     volatile boolean hold;
@@ -43,6 +44,10 @@ final class CatalogPlatform {
         when(registries.specialEntityKeys()).thenAnswer(call -> {
             assertTrue("read outside the server thread", serverThread);
             return mobs;
+        });
+        when(registries.incompleteBlockProviders()).thenAnswer(call -> {
+            assertTrue("read outside the server thread", serverThread);
+            return incompleteBlocks;
         });
         doAnswer(call -> {
             Runnable task = call.getArgument(0);

@@ -41,8 +41,23 @@ import java.util.Objects;
 
 public final class HydrologySettings {
     private static final Gson PALETTE_JSON = new Gson();
+    public static final int MIN_DENSITY = 0;
+    public static final int MAX_DENSITY = 1;
+    public static final int MIN_CLIMATE_SHARE = 0;
+    public static final int MAX_CLIMATE_SHARE = 1;
+    public static final int MIN_WIDTH_FACTOR = 0;
+    public static final int MIN_DEPTH_RATIO = 0;
+    public static final int MIN_STEP_HEIGHT = 1;
+    public static final int MIN_SHORE_DEPTH = 1;
+    public static final int MIN_FILL = 0;
+    public static final int MIN_DECORATOR_CHANCE = 0;
+    public static final int MAX_DECORATOR_CHANCE = 1;
+    public static final int MIN_DECORATOR_STACK = 1;
+    public static final int MIN_BANK_BAND = 0;
     public static final int MAX_BANK_BAND = 64;
+    public static final int MIN_ESTUARY_LENGTH = 0;
     public static final int MAX_ESTUARY_LENGTH = 256;
+    public static final int MIN_ESTUARY_FLARE = 1;
     public static final double MAX_ESTUARY_FLARE = 4D;
     public static final int MIN_DELTA_CHANNELS = 2;
     public static final int MAX_DELTA_CHANNELS = 4;
@@ -52,8 +67,10 @@ public final class HydrologySettings {
     public static final int MAX_DELTA_LENGTH = 384;
     public static final float MAX_HALF_WIDTH = 64f;
     public static final int DELTA_STEP = 2;
+    public static final int DELTA_EDGE = 1;
     private static final int TIDAL_BASE_TIER = 1;
     private static final String TIDAL_TIER_NAME = "tidal";
+    public static final int MIN_INLET_SPACING = 1;
     public static final double MIN_INLET_MOUTH = 2D;
     public static final double MAX_INLET_MOUTH = 32D;
     public static final double MIN_INLET_HEAD = 1D;
@@ -64,6 +81,7 @@ public final class HydrologySettings {
     public static final int MAX_INLET_BANK_HEIGHT = 128;
     public static final double MIN_INLET_TAPER = 0.5D;
     public static final double MAX_INLET_TAPER = 4D;
+    public static final double MIN_INLET_WIDTH_VARIATION = 0D;
     public static final double MAX_INLET_WIDTH_VARIATION = 0.5D;
     public static final double MIN_INLET_MEANDER_WIDTH = 1D;
     public static final double MAX_INLET_MEANDER_WIDTH = 16D;
@@ -76,21 +94,33 @@ public final class HydrologySettings {
     public static final int MAX_GROTTO_HEADROOM = 32;
     public static final double MIN_GROTTO_MOUTH = 3D;
     public static final double MAX_GROTTO_MOUTH = 24D;
+    public static final int MIN_GROTTO_LENGTH = 1;
     public static final int MAX_GROTTO_LENGTH = 384;
-    private static final int INLET_LAST_STEP = (int) Math.ceil(WindowPlanner.CELL * Math.sqrt(2D));
-    private static final double INLET_MEANDER_SCALE = 2.5D;
-    private static final double INLET_MEANDER_MAX = 16D;
+    public static final double MIN_GROTTO_ROUGHNESS = 0D;
+    public static final double MAX_GROTTO_ROUGHNESS = 1D;
+    public static final int INLET_FLOOR = 1;
+    public static final int INLET_LAST_STEP = (int) Math.ceil(WindowPlanner.CELL * Math.sqrt(2D));
+    public static final double INLET_MEANDER_SCALE = 2.5D;
+    public static final double INLET_MEANDER_MAX = 16D;
+    public static final int MIN_CAVE_POOL_RADIUS = 1;
     public static final int MAX_CAVE_POOL_RADIUS = 15;
+    public static final int MIN_CAVE_POOL_DEPTH = 1;
+    public static final double MIN_CAVE_POOL_CHANCE = 0D;
+    public static final double MAX_CAVE_POOL_CHANCE = 1D;
     private static final int CAVE_POOL_SPAN = 2 * MAX_CAVE_POOL_RADIUS + 1;
     public static final int MAX_CAVE_POOL_AREA = CAVE_POOL_SPAN * CAVE_POOL_SPAN;
     public static final int MIN_DEEP_FLUID_Y = -2032;
     public static final int MAX_DEEP_FLUID_Y = 2031;
+    public static final int MIN_SPRING_DENSITY = 0;
     public static final double MAX_SPRING_DENSITY = 2D;
+    public static final int MIN_SPRING_DEPTH = 0;
     public static final int MAX_SPRING_DEPTH = 256;
     public static final int MAX_REACH_EXTENT = WindowKey.SIZE;
     public static final int MAX_LAKE_SPAN = LakeCandidate.MAX_EXTENT;
     public static final int MAX_LAKE_AREA = MAX_LAKE_SPAN * MAX_LAKE_SPAN;
+    public static final int MIN_PREFETCH_RINGS = 0;
     public static final int MAX_PREFETCH_RINGS = 4;
+    public static final int MIN_SEEDED_DENSITY = 0;
     public static final int MAX_SEEDED_DENSITY = 64;
     public static final int MIN_WATERFALL_DROP = 2;
 
@@ -120,8 +150,9 @@ public final class HydrologySettings {
         this.minY = minY;
         this.maxY = maxY;
         this.enabled = config.isEnabled();
-        if (!Double.isFinite(config.getDensity()) || config.getDensity() < 0D || config.getDensity() > 1D) {
-            throw new IllegalArgumentException("Hydrology density must be within 0..1, got " + config.getDensity());
+        if (!Double.isFinite(config.getDensity()) || config.getDensity() < MIN_DENSITY || config.getDensity() > MAX_DENSITY) {
+            throw new IllegalArgumentException("Hydrology density must be within " + MIN_DENSITY + ".." + MAX_DENSITY + ", got "
+                    + config.getDensity());
         }
         this.density = (float) config.getDensity();
         this.climate = climate(config.getClimate());
@@ -244,15 +275,16 @@ public final class HydrologySettings {
     private static Climate climate(IrisHydrologyClimate config) {
         Objects.requireNonNull(config, "Hydrology climate is missing");
         IrisGeneratorStyle style = Objects.requireNonNull(config.getStyle(), "Hydrology climate.style is missing");
-        float dryness = unit(config.getDryness(), "climate.dryness");
-        float transition = unit(config.getTransition(), "climate.transition");
-        float dryRainfall = unit(config.getDryRainfall(), "climate.dryRainfall");
+        float dryness = climateShare(config.getDryness(), "climate.dryness");
+        float transition = climateShare(config.getTransition(), "climate.transition");
+        float dryRainfall = climateShare(config.getDryRainfall(), "climate.dryRainfall");
         return new Climate(config.isEnabled(), style, dryness, transition, dryRainfall);
     }
 
-    private static float unit(double value, String field) {
-        if (!Double.isFinite(value) || value < 0D || value > 1D) {
-            throw new IllegalArgumentException("Hydrology " + field + " must be within 0..1, got " + value);
+    private static float climateShare(double value, String field) {
+        if (!Double.isFinite(value) || value < MIN_CLIMATE_SHARE || value > MAX_CLIMATE_SHARE) {
+            throw new IllegalArgumentException("Hydrology " + field + " must be within " + MIN_CLIMATE_SHARE + ".." + MAX_CLIMATE_SHARE
+                    + ", got " + value);
         }
         return (float) value;
     }
@@ -304,8 +336,8 @@ public final class HydrologySettings {
             throw new IllegalArgumentException("Hydrology range " + field + ".halfWidth must not go above " + MAX_HALF_WIDTH + ", got "
                     + config.getHalfWidth());
         }
-        if (config.getBankBand() < 0 || config.getBankBand() > MAX_BANK_BAND) {
-            throw new IllegalArgumentException("Hydrology " + field + ".bankBand must stay within 0.." + MAX_BANK_BAND + ", got "
+        if (config.getBankBand() < MIN_BANK_BAND || config.getBankBand() > MAX_BANK_BAND) {
+            throw new IllegalArgumentException("Hydrology " + field + ".bankBand must stay within " + MIN_BANK_BAND + ".." + MAX_BANK_BAND + ", got "
                     + config.getBankBand());
         }
         return new HydrologyTier(config.getName(), (float) config.getMinCatchment(), halfWidth.min(), halfWidth.max(),
@@ -333,11 +365,11 @@ public final class HydrologySettings {
             throw new IllegalArgumentException(named + " has length " + config.getLength() + "; it must stay within "
                     + MIN_DELTA_LENGTH + ".." + MAX_DELTA_LENGTH);
         }
-        long extent = (long) config.getLength() + DELTA_STEP + (long) Math.ceil(maxHalfWidth) + tier.getBankBand() + 1L;
+        long extent = (long) config.getLength() + DELTA_STEP + (long) Math.ceil(maxHalfWidth) + tier.getBankBand() + DELTA_EDGE;
         if (config.getChannels() > 0 && extent > MAX_REACH_EXTENT) {
             throw new IllegalArgumentException(named + " reaches " + extent + " blocks from its sea end (length " + config.getLength()
                     + " + " + DELTA_STEP + " for the last step + halfWidth max " + maxHalfWidth + " + bankBand " + tier.getBankBand()
-                    + " + 1); a delta channel and its banks must stay within " + MAX_REACH_EXTENT + " blocks");
+                    + " + " + DELTA_EDGE + "); a delta channel and its banks must stay within " + MAX_REACH_EXTENT + " blocks");
         }
         return new HydrologyTier.Delta(config.getChannels(), (float) config.getSpreadDegrees(), config.getLength());
     }
@@ -346,12 +378,12 @@ public final class HydrologySettings {
         if (config == null) {
             throw new IllegalArgumentException("Hydrology " + field + " must be an object");
         }
-        if (config.getLength() < 0 || config.getLength() > MAX_ESTUARY_LENGTH) {
-            throw new IllegalArgumentException("Hydrology " + field + ".length must stay within 0.." + MAX_ESTUARY_LENGTH + ", got "
+        if (config.getLength() < MIN_ESTUARY_LENGTH || config.getLength() > MAX_ESTUARY_LENGTH) {
+            throw new IllegalArgumentException("Hydrology " + field + ".length must stay within " + MIN_ESTUARY_LENGTH + ".." + MAX_ESTUARY_LENGTH + ", got "
                     + config.getLength());
         }
-        if (!(config.getFlare() >= 1D && config.getFlare() <= MAX_ESTUARY_FLARE)) {
-            throw new IllegalArgumentException("Hydrology " + field + ".flare must stay within 1.." + MAX_ESTUARY_FLARE + ", got "
+        if (!(config.getFlare() >= MIN_ESTUARY_FLARE && config.getFlare() <= MAX_ESTUARY_FLARE)) {
+            throw new IllegalArgumentException("Hydrology " + field + ".flare must stay within " + MIN_ESTUARY_FLARE + ".." + MAX_ESTUARY_FLARE + ", got "
                     + config.getFlare());
         }
         return new HydrologyTier.Estuary(config.getLength(), (float) config.getFlare());
@@ -411,8 +443,8 @@ public final class HydrologySettings {
         requireWithin(grottos.headroom().max(), MIN_GROTTO_HEADROOM, MAX_GROTTO_HEADROOM, "underground.grottos.headroom");
         requireWithin(grottos.mouthWidth().min(), MIN_GROTTO_MOUTH, MAX_GROTTO_MOUTH, "underground.grottos.mouthWidth", config.getMouthWidth());
         requireWithin(grottos.mouthWidth().max(), MIN_GROTTO_MOUTH, MAX_GROTTO_MOUTH, "underground.grottos.mouthWidth", config.getMouthWidth());
-        requireWithin(grottos.length().max(), 1, MAX_GROTTO_LENGTH, "underground.grottos.length");
-        requireScalarWithin(config.getRoughness(), 0D, 1D, "underground.grottos.roughness");
+        requireWithin(grottos.length().max(), MIN_GROTTO_LENGTH, MAX_GROTTO_LENGTH, "underground.grottos.length");
+        requireScalarWithin(config.getRoughness(), MIN_GROTTO_ROUGHNESS, MAX_GROTTO_ROUGHNESS, "underground.grottos.roughness");
         return grottos;
     }
 
@@ -433,14 +465,14 @@ public final class HydrologySettings {
         requireWithin(inlets.depth().max(), MIN_INLET_DEPTH, MAX_INLET_DEPTH, "underground.seaInlets.depth", config.getDepth());
         requireWithin(inlets.maximumBankHeight(), MIN_INLET_BANK_HEIGHT, MAX_INLET_BANK_HEIGHT, "underground.seaInlets.maximumBankHeight");
         requireScalarWithin(config.getTaper(), MIN_INLET_TAPER, MAX_INLET_TAPER, "underground.seaInlets.taper");
-        requireScalarWithin(config.getWidthVariation(), 0D, MAX_INLET_WIDTH_VARIATION, "underground.seaInlets.widthVariation");
+        requireScalarWithin(config.getWidthVariation(), MIN_INLET_WIDTH_VARIATION, MAX_INLET_WIDTH_VARIATION, "underground.seaInlets.widthVariation");
         requireScalarWithin(config.getMeanderWidth(), MIN_INLET_MEANDER_WIDTH, MAX_INLET_MEANDER_WIDTH, "underground.seaInlets.meanderWidth");
         requireWithin(inlets.bankBand(), MIN_INLET_BANK_BAND, MAX_INLET_BANK_BAND, "underground.seaInlets.bankBand");
         if (inlets.mouthHalfWidth().min() < inlets.headHalfWidth().max()) {
             throw new IllegalArgumentException("Hydrology underground.seaInlets.mouthHalfWidth min " + inlets.mouthHalfWidth().min()
                     + " must not be below headHalfWidth max " + inlets.headHalfWidth().max() + ": an inlet narrows inland");
         }
-        if (inlets.enabled() && seaLevel > minY && seaLevel - inlets.depth().max() - 1 <= minY) {
+        if (inlets.enabled() && seaLevel > minY && seaLevel - inlets.depth().max() - INLET_FLOOR <= minY) {
             throw new IllegalArgumentException("Hydrology underground.seaInlets.depth max " + inlets.depth().max()
                     + " puts the inlet floor below the world bottom " + minY + " (sea level " + seaLevel + ")");
         }
@@ -468,15 +500,16 @@ public final class HydrologySettings {
 
     private static CavePools cavePools(IrisCavePools config) {
         requireAreaOrder(config.getMinArea(), config.getMaxArea(), "underground.cavePools");
-        if (config.isEnabled() && (config.getRadius() < 1 || config.getRadius() > MAX_CAVE_POOL_RADIUS)) {
-            throw new IllegalArgumentException("Hydrology underground.cavePools.radius must stay within 1.." + MAX_CAVE_POOL_RADIUS
+        if (config.isEnabled() && (config.getRadius() < MIN_CAVE_POOL_RADIUS || config.getRadius() > MAX_CAVE_POOL_RADIUS)) {
+            throw new IllegalArgumentException("Hydrology underground.cavePools.radius must stay within " + MIN_CAVE_POOL_RADIUS + ".." + MAX_CAVE_POOL_RADIUS
                     + ", got " + config.getRadius());
         }
-        if (config.isEnabled() && config.getMaxDepth() < 1) {
-            throw new IllegalArgumentException("Hydrology underground.cavePools.maxDepth must be at least 1, got " + config.getMaxDepth());
+        if (config.isEnabled() && config.getMaxDepth() < MIN_CAVE_POOL_DEPTH) {
+            throw new IllegalArgumentException("Hydrology underground.cavePools.maxDepth must be at least " + MIN_CAVE_POOL_DEPTH
+                    + ", got " + config.getMaxDepth());
         }
-        requireScalarWithin(config.getStreamChance(), 0, 1, "underground.cavePools.streamChance");
-        requireScalarWithin(config.getInletChance(), 0, 1, "underground.cavePools.inletChance");
+        requireScalarWithin(config.getStreamChance(), MIN_CAVE_POOL_CHANCE, MAX_CAVE_POOL_CHANCE, "underground.cavePools.streamChance");
+        requireScalarWithin(config.getInletChance(), MIN_CAVE_POOL_CHANCE, MAX_CAVE_POOL_CHANCE, "underground.cavePools.inletChance");
         return new CavePools(config.isEnabled(), (float) config.getDensity(), config.getMinArea(), config.getMaxArea(),
                 config.getMaxDepth(), config.getRadius(),
                 intRange(config.getFreeboard(), "underground.cavePools.freeboard", RangeFloor.NON_NEGATIVE),
@@ -486,11 +519,11 @@ public final class HydrologySettings {
 
     private static CaveSprings caveSprings(IrisCaveSprings config) {
         if (config.isEnabled()) {
-            if (!(Double.isFinite(config.getDensity()) && config.getDensity() >= 0D && config.getDensity() <= MAX_SPRING_DENSITY)) {
-                throw new IllegalArgumentException("Hydrology underground.caveSprings.density must stay within 0.." + MAX_SPRING_DENSITY
+            if (!(Double.isFinite(config.getDensity()) && config.getDensity() >= MIN_SPRING_DENSITY && config.getDensity() <= MAX_SPRING_DENSITY)) {
+                throw new IllegalArgumentException("Hydrology underground.caveSprings.density must stay within " + MIN_SPRING_DENSITY + ".." + MAX_SPRING_DENSITY
                         + ", got " + config.getDensity());
             }
-            requireWithin(config.getMinDepthBelowSurface(), 0, MAX_SPRING_DEPTH, "underground.caveSprings.minDepthBelowSurface");
+            requireWithin(config.getMinDepthBelowSurface(), MIN_SPRING_DEPTH, MAX_SPRING_DEPTH, "underground.caveSprings.minDepthBelowSurface");
         }
         return new CaveSprings(config.isEnabled(), (float) config.getDensity(), config.getFluid(), config.getMinDepthBelowSurface());
     }
@@ -588,11 +621,12 @@ public final class HydrologySettings {
         if (decorator.getForceBlock() != null) {
             throw new IllegalArgumentException(path + ".forceBlock is not allowed: it would replace the ground that holds the water");
         }
-        if (!(decorator.getChance() >= 0D && decorator.getChance() <= 1D)) {
-            throw new IllegalArgumentException(path + ".chance must stay within 0..1, got " + decorator.getChance());
+        if (!(decorator.getChance() >= MIN_DECORATOR_CHANCE && decorator.getChance() <= MAX_DECORATOR_CHANCE)) {
+            throw new IllegalArgumentException(path + ".chance must stay within " + MIN_DECORATOR_CHANCE + ".." + MAX_DECORATOR_CHANCE
+                    + ", got " + decorator.getChance());
         }
-        if (decorator.getStackMin() < 1 || decorator.getStackMin() > decorator.getStackMax()) {
-            throw new IllegalArgumentException(path + " needs 1 <= stackMin <= stackMax, got stackMin " + decorator.getStackMin()
+        if (decorator.getStackMin() < MIN_DECORATOR_STACK || decorator.getStackMin() > decorator.getStackMax()) {
+            throw new IllegalArgumentException(path + " needs " + MIN_DECORATOR_STACK + " <= stackMin <= stackMax, got stackMin " + decorator.getStackMin()
                     + " and stackMax " + decorator.getStackMax());
         }
     }
@@ -658,36 +692,37 @@ public final class HydrologySettings {
     }
 
     private void requireBounds(IrisHydrology config) {
-        requireWithin(prefetchRings, 0, MAX_PREFETCH_RINGS, "prefetchRings");
+        requireWithin(prefetchRings, MIN_PREFETCH_RINGS, MAX_PREFETCH_RINGS, "prefetchRings");
         requirePositive(drainage.fillEpsilon(), "drainage.fillEpsilon");
         for (int index = 0; index < config.getTiers().size(); index++) {
             requireTierBounds(config.getTiers().get(index), "tiers[" + index + "]");
         }
         double seeded = config.getPonds().getSeeded().getDensity();
-        if (!(seeded >= 0D && seeded <= MAX_SEEDED_DENSITY)) {
-            throw new IllegalArgumentException("Hydrology ponds.seeded.density must stay within 0.." + MAX_SEEDED_DENSITY + ", got " + seeded);
+        if (!(seeded >= MIN_SEEDED_DENSITY && seeded <= MAX_SEEDED_DENSITY)) {
+            throw new IllegalArgumentException("Hydrology ponds.seeded.density must stay within " + MIN_SEEDED_DENSITY + ".." + MAX_SEEDED_DENSITY
+                    + ", got " + seeded);
         }
         requireShoreDepth(ponds.materials(), "ponds.materials");
-        requireAtLeast(deformation.maxFill(), 0, "deformation.maxFill");
+        requireAtLeast(deformation.maxFill(), MIN_FILL, "deformation.maxFill");
         if (lakes.maxArea() > MAX_LAKE_AREA) {
             throw new IllegalArgumentException("Hydrology lakes.maxArea must not go above " + MAX_LAKE_AREA + " (" + MAX_LAKE_SPAN
                     + " by " + MAX_LAKE_SPAN + " blocks, the widest a lake can span), got " + lakes.maxArea());
         }
-        requireAtLeast(underground.seaInlets().spacing(), 1, "underground.seaInlets.spacing");
+        requireAtLeast(underground.seaInlets().spacing(), MIN_INLET_SPACING, "underground.seaInlets.spacing");
         requireCavePoolBounds(underground.cavePools());
     }
 
     private static void requireTierBounds(IrisHydrologyTier config, String field) {
-        requireNonNegative(config.getWidthFactor(), field + ".widthFactor");
-        requireNonNegative(config.getDepthRatio(), field + ".depthRatio");
+        requireAtLeast(config.getWidthFactor(), MIN_WIDTH_FACTOR, field + ".widthFactor");
+        requireAtLeast(config.getDepthRatio(), MIN_DEPTH_RATIO, field + ".depthRatio");
         requireAtLeast(config.getWaterfallMinDrop(), MIN_WATERFALL_DROP, field + ".waterfallMinDrop");
-        requireWithin(config.getStepHeight(), 1, WaterHeads.STANDING_STEP, field + ".stepHeight");
+        requireWithin(config.getStepHeight(), MIN_STEP_HEIGHT, WaterHeads.STANDING_STEP, field + ".stepHeight");
         requireShoreDepth(config.getMaterials(), field + ".materials");
     }
 
     private static void requireShoreDepth(IrisHydrologyMaterials materials, String field) {
         if (materials != null) {
-            requireAtLeast(materials.getShoreDepth(), 1, field + ".shoreDepth");
+            requireAtLeast(materials.getShoreDepth(), MIN_SHORE_DEPTH, field + ".shoreDepth");
         }
     }
 
@@ -720,9 +755,9 @@ public final class HydrologySettings {
         }
     }
 
-    private static void requireNonNegative(double value, String field) {
-        if (!(Double.isFinite(value) && value >= 0D)) {
-            throw new IllegalArgumentException("Hydrology " + field + " must be a finite value of at least 0, got " + value);
+    private static void requireAtLeast(double value, int min, String field) {
+        if (!(Double.isFinite(value) && value >= min)) {
+            throw new IllegalArgumentException("Hydrology " + field + " must be a finite value of at least " + min + ", got " + value);
         }
     }
 

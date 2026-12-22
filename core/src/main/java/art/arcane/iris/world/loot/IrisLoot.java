@@ -78,6 +78,8 @@ import java.util.Optional;
 @EqualsAndHashCode(doNotUseGetters = true)
 @ToString(doNotUseGetters = true)
 public class IrisLoot {
+    public static final int MIN_RARITY = 1;
+    public static final int MIN_AMOUNT = 1;
     public static final int MAX_AMOUNT = 64;
     private static final String UNKNOWN_MATERIAL_KEY_KIND = "unknown-loot-material";
     private static final String UNKNOWN_DYE_COLOR_KEY_KIND = "unknown-loot-dye-color";
@@ -85,14 +87,14 @@ public class IrisLoot {
 
     @Description("The target inventory slot types to fill this loot with. World generation only ever fills STORAGE; the other values are inert during worldgen.")
     private InventorySlotType slotTypes = InventorySlotType.STORAGE;
-    @MinNumber(1)
+    @MinNumber(MIN_RARITY)
     @Description("The sub rarity of this loot. Calculated after this loot table has been picked.")
     private int rarity = 1;
-    @MinNumber(1)
+    @MinNumber(MIN_AMOUNT)
     @MaxNumber(MAX_AMOUNT)
     @Description("Minimum amount of this loot, from 1 to 64")
     private int minAmount = 1;
-    @MinNumber(1)
+    @MinNumber(MIN_AMOUNT)
     @MaxNumber(MAX_AMOUNT)
     @Description("Maximum amount of this loot, from 1 to 64")
     private int maxAmount = 1;

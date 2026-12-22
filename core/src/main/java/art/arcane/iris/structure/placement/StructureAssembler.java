@@ -57,9 +57,6 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class StructureAssembler {
-    private static final int HARD_PIECE_CAP = 512;
-    private static final int MAX_DEPTH = 30;
-    private static final int MAX_SIZE_CHUNKS = 32;
     private static final int[] NO_ROTATION = {0};
     private static final int[] Y_DEGREES = {0, 90, 180, 270};
 
@@ -86,8 +83,8 @@ public final class StructureAssembler {
         this.planarWorkcells = this.structure.resolvedMode() == IrisJigsawMode.PLANAR_JIGSAW
                 ? PlanarJigsawWorkcellResolver.resolve(this.structure)
                 : Map.of();
-        this.radius = this.structure.getMaxSizeChunks() >= 1
-                && this.structure.getMaxSizeChunks() <= MAX_SIZE_CHUNKS
+        this.radius = this.structure.getMaxSizeChunks() >= StructureGraphCompiler.MIN_SIZE_CHUNKS
+                && this.structure.getMaxSizeChunks() <= StructureGraphCompiler.MAX_SIZE_CHUNKS
                 ? this.structure.getMaxSizeChunks() * 16 : 0;
     }
 
@@ -133,11 +130,11 @@ public final class StructureAssembler {
         Objects.requireNonNull(rng, "Structure assembly RNG must not be null");
         if (radius == 0) {
             throw new IllegalStateException("Structure '" + structure.getLoadKey()
-                    + "' has maxSizeChunks outside 1.." + MAX_SIZE_CHUNKS);
+                    + "' has maxSizeChunks outside " + StructureGraphCompiler.MIN_SIZE_CHUNKS + ".." + StructureGraphCompiler.MAX_SIZE_CHUNKS);
         }
-        if (structure.getMaxDepth() < 1 || structure.getMaxDepth() > MAX_DEPTH) {
+        if (structure.getMaxDepth() < StructureGraphCompiler.MIN_DEPTH || structure.getMaxDepth() > StructureGraphCompiler.MAX_DEPTH) {
             throw new IllegalStateException("Structure '" + structure.getLoadKey()
-                    + "' has maxDepth outside 1.." + MAX_DEPTH);
+                    + "' has maxDepth outside " + StructureGraphCompiler.MIN_DEPTH + ".." + StructureGraphCompiler.MAX_DEPTH);
         }
         String startPoolKey = normalize(structure.getStartPool());
         IrisJigsawPool startPool = resolver.loadPool(startPoolKey);
@@ -215,12 +212,12 @@ public final class StructureAssembler {
                 if (isConsumed(consumedConnectors, connector)) {
                     continue;
                 }
-                if (placed.size() >= HARD_PIECE_CAP) {
+                if (placed.size() >= StructureGraphCompiler.ASSEMBLY_PIECE_CAP) {
                     return StructureAssemblyResult.failed(
                             StructureAssemblyStatus.HARD_CAP,
                             placed,
                             selectedTheme,
-                            "Exceeded the hard piece cap of " + HARD_PIECE_CAP
+                            "Exceeded the hard piece cap of " + StructureGraphCompiler.ASSEMBLY_PIECE_CAP
                                     + " with queued piece expansions unresolved");
                 }
                 if (replay != null) replay.connect(new AssemblyReplay.Socket(connector.wx, connector.wy, connector.wz,

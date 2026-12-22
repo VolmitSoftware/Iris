@@ -9,6 +9,7 @@ import art.arcane.volmlib.util.structure.StructureCarveShape;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import lombok.AllArgsConstructor;
@@ -26,9 +27,6 @@ public class IrisStructureTerrain implements StructureTerrainSettings {
     private static final double DEFAULT_EROSION_STRENGTH = 0.8D;
     private static final double DEFAULT_EROSION_FREQUENCY = 0.07D;
     private static final double DEFAULT_LOBE_STRENGTH = 0.85D;
-    private static final double MIN_EROSION_FREQUENCY = 0.001D;
-    private static final double MAX_EROSION_FREQUENCY = 1D;
-    private static final double MAX_LOBE_FREQUENCY = 1D;
 
     @Description("Terrain operation. SOURCE applies the registered native structure's authored terrain adaptation and is a no-op for editable Iris structures. PRESERVE disables terrain integration. FLATTEN cuts and fills exposed native structure terrain within flattenRange, blending across horizontalPadding blocks, and never lowers dry ground outside a structure footprint below the dimension fluidHeight. SOURCE and FLATTEN surface cuts beneath water or lava, such as a riverbed, fill with that fluid, and other cuts at or below fluidHeight fill with the dimension sea fluid instead of air. A hydrology stream beside a SOURCE or FLATTEN cut goes down with the cut and holds the lowered level until its own head falls below it. Water joined to the sea and wide rivers stay at their level, a stream feeding them stops at that level, and a drop stops at 16 blocks; two blocks of bank keep whatever level the water ends at. VACUUM raises terrain from processed rigid-template foundations with a fixed 12-block falloff without lowering ground. BORE and FORCE_CARVE clear the requested envelope, while ENCASE fills it before placement.")
     private StructureTerrainMode mode = StructureTerrainMode.SOURCE;
@@ -64,8 +62,8 @@ public class IrisStructureTerrain implements StructureTerrainSettings {
     @Description("Boundary erosion strength for ERODED force carving.")
     private double erosionStrength = DEFAULT_EROSION_STRENGTH;
 
-    @MinNumber(MIN_EROSION_FREQUENCY)
-    @MaxNumber(MAX_EROSION_FREQUENCY)
+    @MinNumber(PackLimits.MIN_TERRAIN_EROSION_FREQUENCY)
+    @MaxNumber(PackLimits.MAX_TERRAIN_EROSION_FREQUENCY)
     @Description("Boundary noise frequency for ERODED force carving.")
     private double erosionFrequency = DEFAULT_EROSION_FREQUENCY;
 
@@ -102,14 +100,14 @@ public class IrisStructureTerrain implements StructureTerrainSettings {
         if (!Double.isFinite(erosionFrequency)) {
             return DEFAULT_EROSION_FREQUENCY;
         }
-        return Math.max(MIN_EROSION_FREQUENCY, Math.min(MAX_EROSION_FREQUENCY, erosionFrequency));
+        return Math.max(PackLimits.MIN_TERRAIN_EROSION_FREQUENCY, Math.min(PackLimits.MAX_TERRAIN_EROSION_FREQUENCY, erosionFrequency));
     }
 
     public double resolvedLobeFrequency() {
         if (!Double.isFinite(lobeFrequency) || lobeFrequency <= 0D) {
             return resolvedErosionFrequency() * AUTO_LOBE_FREQUENCY_RATIO;
         }
-        return Math.min(MAX_LOBE_FREQUENCY, lobeFrequency);
+        return Math.min(PackLimits.MAX_TERRAIN_LOBE_FREQUENCY, lobeFrequency);
     }
 
     public double resolvedLobeStrength() {

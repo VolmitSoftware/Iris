@@ -12,6 +12,30 @@ import java.util.function.Predicate;
 
 public final class SubterrainPlanner {
     public static final int MAX_FEATURES = 64;
+    public static final int MIN_LENGTH = 16;
+    public static final int MAX_LENGTH = 2048;
+    public static final int MIN_RADIUS = 6;
+    public static final int MAX_RADIUS = 256;
+    public static final int MIN_HEIGHT = 8;
+    public static final int MAX_HEIGHT = 192;
+    public static final int MIN_CHIMNEY_HEIGHT = 0;
+    public static final int MAX_CHIMNEY_HEIGHT = 96;
+    public static final int MIN_SHAPE_WARP = 0;
+    public static final int MAX_SHAPE_WARP = 1;
+    public static final int MIN_SPACING = 32;
+    public static final int MAX_SPACING = 8192;
+    public static final int SPACING_CLEARANCE = 8;
+    public static final int MIN_PROBABILITY = 0;
+    public static final int MAX_PROBABILITY = 1;
+    public static final int MIN_FLUID_DEPTH = 0;
+    public static final int MAX_FLUID_DEPTH = 32;
+    public static final int MIN_HEIGHT_PER_FLUID_DEPTH = 3;
+    public static final int MIN_TERRACES = 2;
+    public static final int MAX_TERRACES = 16;
+    public static final int MIN_PILLAR_SPACING = 0;
+    public static final int MAX_PILLAR_SPACING = 128;
+    public static final double MIN_FORMATION_FRACTION = 0D;
+    public static final double MAX_FORMATION_FRACTION = 0.4D;
     public static final int MIN_FAULT_LENGTH = 200;
     public static final int MIN_GALLERY_LENGTH = 48;
     public static final int MIN_GALLERY_RADIUS = 12;
@@ -374,16 +398,16 @@ public final class SubterrainPlanner {
                 throw new IllegalArgumentException("Subterrain feature '" + id
                         + "' has length " + length + ". TECTONIC_FAULT requires at least " + MIN_FAULT_LENGTH + " blocks.");
             }
-            if (!id.matches("[a-zA-Z0-9_/-]+") || length < 16 || length > 2048 || radius < 6 || radius > 256
-                    || height < 8 || height > 192 || chimney < 0 || chimney > 96
-                    || !Double.isFinite(feature.getShapeWarp()) || feature.getShapeWarp() < 0 || feature.getShapeWarp() > 1
-                    || feature.getSpacing() < Math.max(32, 2 * horizontalReach + 8) || feature.getSpacing() > 8192
-                    || !Double.isFinite(feature.getProbability()) || feature.getProbability() < 0 || feature.getProbability() > 1
-                    || feature.getFluidDepth() < 0 || feature.getFluidDepth() > Math.min(32, height / 3)
-                    || feature.getTerraceCount() < 2 || feature.getTerraceCount() > 16
-                    || feature.getPillarSpacing() < 0 || feature.getPillarSpacing() > 128
-                    || !Double.isFinite(feature.getFormationFraction()) || feature.getFormationFraction() < 0
-                    || feature.getFormationFraction() > 0.4) {
+            if (!id.matches("[a-zA-Z0-9_/-]+") || length < MIN_LENGTH || length > MAX_LENGTH || radius < MIN_RADIUS || radius > MAX_RADIUS
+                    || height < MIN_HEIGHT || height > MAX_HEIGHT || chimney < MIN_CHIMNEY_HEIGHT || chimney > MAX_CHIMNEY_HEIGHT
+                    || !Double.isFinite(feature.getShapeWarp()) || feature.getShapeWarp() < MIN_SHAPE_WARP || feature.getShapeWarp() > MAX_SHAPE_WARP
+                    || feature.getSpacing() < Math.max(MIN_SPACING, 2 * horizontalReach + SPACING_CLEARANCE) || feature.getSpacing() > MAX_SPACING
+                    || !Double.isFinite(feature.getProbability()) || feature.getProbability() < MIN_PROBABILITY || feature.getProbability() > MAX_PROBABILITY
+                    || feature.getFluidDepth() < MIN_FLUID_DEPTH || feature.getFluidDepth() > Math.min(MAX_FLUID_DEPTH, height / MIN_HEIGHT_PER_FLUID_DEPTH)
+                    || feature.getTerraceCount() < MIN_TERRACES || feature.getTerraceCount() > MAX_TERRACES
+                    || feature.getPillarSpacing() < MIN_PILLAR_SPACING || feature.getPillarSpacing() > MAX_PILLAR_SPACING
+                    || !Double.isFinite(feature.getFormationFraction()) || feature.getFormationFraction() < MIN_FORMATION_FRACTION
+                    || feature.getFormationFraction() > MAX_FORMATION_FRACTION) {
                 throw new IllegalArgumentException("Invalid subterrain dimensions or placement settings: " + id);
             }
             if (feature.getWorldYRange() == null || !Double.isFinite(feature.getWorldYRange().getMin())

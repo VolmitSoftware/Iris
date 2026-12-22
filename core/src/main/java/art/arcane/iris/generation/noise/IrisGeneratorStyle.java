@@ -59,11 +59,14 @@ public class IrisGeneratorStyle {
     public static final double MIN_SCALE = 0.00001D;
     public static final double MIN_EXPONENT = 0.01562D;
     public static final double MAX_EXPONENT = 64D;
+    public static final double MIN_CELLULAR_FREQUENCY = 0D;
+    public static final int MIN_CACHE_SIZE = 0;
     public static final int MAX_CACHE_SIZE = 8192;
     private static final ConcurrentHashMap<String, String> ACTIVE_CACHE_KEYS = new ConcurrentHashMap<>();
     @Description("The base noise style. Used when neither expression nor imageMap is set; a failed expression also falls back to this style, except one that names an unknown engine stream, which fails the pack load.")
     private NoiseStyle style = NoiseStyle.FLAT;
 
+    @MinNumber(MIN_CELLULAR_FREQUENCY)
     @Description("If set above 0, this style will be cellularized")
     private double cellularFrequency = 0;
 
@@ -87,7 +90,7 @@ public class IrisGeneratorStyle {
     @MaxNumber(MAX_EXPONENT)
     @Description("The exponent")
     private double exponent = 1;
-    @MinNumber(0)
+    @MinNumber(MIN_CACHE_SIZE)
     @MaxNumber(MAX_CACHE_SIZE)
     @Description("If the cache size is set above 0, this generator will be cached")
     private int cacheSize = 0;
@@ -247,7 +250,7 @@ public class IrisGeneratorStyle {
         RNG rng = rollFor(callerRandom, engine);
         requirePositiveFinite("zoom", zoom);
         requirePositiveFinite("exponent", exponent);
-        if (!Double.isFinite(cellularFrequency) || cellularFrequency < 0D) {
+        if (!Double.isFinite(cellularFrequency) || cellularFrequency < MIN_CELLULAR_FREQUENCY) {
             throw new IllegalArgumentException("cellularFrequency must be finite and nonnegative");
         }
         if (cellularFrequency > 0D) {

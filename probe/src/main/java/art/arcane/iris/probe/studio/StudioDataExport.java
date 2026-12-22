@@ -41,7 +41,7 @@ import java.util.stream.Stream;
  * Writes {@code iris.zip}, the archive Iris Studio reads every Iris and Minecraft fact from.
  */
 public final class StudioDataExport {
-    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
 
     private StudioDataExport() {
     }

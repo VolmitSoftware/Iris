@@ -294,6 +294,12 @@ public final class BukkitRegistries implements PlatformRegistries {
         return properties;
     }
 
+    @Override
+    public List<String> incompleteBlockProviders() {
+        ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
+        return external == null ? List.of() : external.incompleteBlockProviders();
+    }
+
     private static NativeBlockProperty toPlatformProperty(BlockProperty property) {
         JSONObject json = property.buildJson();
         Object defaultValue = json.has("default") ? json.get("default") : null;

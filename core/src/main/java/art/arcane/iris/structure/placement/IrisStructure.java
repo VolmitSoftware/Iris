@@ -19,6 +19,7 @@
 package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.pack.value.IrisPosition;
+import art.arcane.iris.structure.graph.StructureGraphCompiler;
 import art.arcane.iris.structure.jigsaw.IrisJigsawBranchFailurePolicy;
 import art.arcane.iris.structure.jigsaw.IrisJigsawCompatibility;
 import art.arcane.iris.structure.jigsaw.IrisJigsawMode;
@@ -65,13 +66,13 @@ public class IrisStructure extends IrisRegistrant {
     @Description("The pool the assembler draws the start piece from.")
     private String startPool = "";
 
-    @MinNumber(1)
-    @MaxNumber(30)
+    @MinNumber(StructureGraphCompiler.MIN_DEPTH)
+    @MaxNumber(StructureGraphCompiler.MAX_DEPTH)
     @Description("The maximum jigsaw recursion depth. Larger values allow larger structures (e.g. villages) at the cost of generation time.")
     private int maxDepth = 7;
 
-    @MinNumber(1)
-    @MaxNumber(32)
+    @MinNumber(StructureGraphCompiler.MIN_SIZE_CHUNKS)
+    @MaxNumber(StructureGraphCompiler.MAX_SIZE_CHUNKS)
     @Description("The maximum radius of the structure in chunks from its start piece. Acts as a hard bound on assembly size and collision checks.")
     private int maxSizeChunks = 8;
 

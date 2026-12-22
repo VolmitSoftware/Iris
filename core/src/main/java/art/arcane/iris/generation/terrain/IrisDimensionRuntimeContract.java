@@ -37,7 +37,7 @@ public record IrisDimensionRuntimeContract(
         if (height <= 0) {
             throw new IllegalArgumentException("Dimension height must be positive");
         }
-        if (logicalHeight < 0 || logicalHeight > height) {
+        if (logicalHeight < IrisDimensionType.MIN_LOGICAL_HEIGHT || logicalHeight > height) {
             throw new IllegalArgumentException("Logical height must be inside the dimension height");
         }
     }

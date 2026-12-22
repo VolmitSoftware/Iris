@@ -171,8 +171,10 @@ public class IrisStaticObject {
                 || palette.getPalette().contains(null)) {
             throw new IllegalArgumentException("edit[" + index + "].replace must contain a block palette.");
         }
-        if (!Float.isFinite(replacement.getChance()) || replacement.getChance() < 0 || replacement.getChance() > 1) {
-            throw new IllegalArgumentException("edit[" + index + "].chance must be between 0 and 1.");
+        if (!Float.isFinite(replacement.getChance()) || replacement.getChance() < IrisObjectReplace.MIN_CHANCE
+                || replacement.getChance() > IrisObjectReplace.MAX_CHANCE) {
+            throw new IllegalArgumentException("edit[" + index + "].chance must be between " + IrisObjectReplace.MIN_CHANCE
+                    + " and " + IrisObjectReplace.MAX_CHANCE + ".");
         }
     }
 }

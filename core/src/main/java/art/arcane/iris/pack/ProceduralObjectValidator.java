@@ -62,11 +62,12 @@ public final class ProceduralObjectValidator {
 
     public static void validateRecipe(ProceduralObject recipe) {
         int count = recipe.variants();
-        require(count >= 1 && count <= PackLimits.MAX_PROCEDURAL_VARIANTS,
-                "variants must be between 1 and " + PackLimits.MAX_PROCEDURAL_VARIANTS);
-        require(recipe.sink() >= 0 && recipe.sink() <= 1, "sink must be between 0 and 1");
-        require(recipe.rootExtension() >= 0 && recipe.rootExtension() <= PackLimits.MAX_PROCEDURAL_ROOT_EXTENSION,
-                "rootExtension must be between 0 and " + PackLimits.MAX_PROCEDURAL_ROOT_EXTENSION);
+        require(count >= PackLimits.MIN_PROCEDURAL_VARIANTS && count <= PackLimits.MAX_PROCEDURAL_VARIANTS,
+                "variants must be between " + PackLimits.MIN_PROCEDURAL_VARIANTS + " and " + PackLimits.MAX_PROCEDURAL_VARIANTS);
+        require(recipe.sink() >= PackLimits.MIN_PROCEDURAL_SINK && recipe.sink() <= PackLimits.MAX_PROCEDURAL_SINK,
+                "sink must be between " + PackLimits.MIN_PROCEDURAL_SINK + " and " + PackLimits.MAX_PROCEDURAL_SINK);
+        require(recipe.rootExtension() >= PackLimits.MIN_PROCEDURAL_ROOT_EXTENSION && recipe.rootExtension() <= PackLimits.MAX_PROCEDURAL_ROOT_EXTENSION,
+                "rootExtension must be between " + PackLimits.MIN_PROCEDURAL_ROOT_EXTENSION + " and " + PackLimits.MAX_PROCEDURAL_ROOT_EXTENSION);
         require(!recipe.materials().isEmpty(), "materials is empty");
         Set<String> roles = new HashSet<>();
         for (var material : recipe.materials()) {
@@ -85,7 +86,8 @@ public final class ProceduralObjectValidator {
         require(part != null && depth <= PackLimits.MAX_PROCEDURAL_PART_DEPTH,
                 "invalid part or nesting deeper than " + PackLimits.MAX_PROCEDURAL_PART_DEPTH);
         require(part.role() == null || roles.contains(part.role()), "unknown role " + part.role());
-        require(part.density() >= 0 && part.density() <= 1, "density must be between 0 and 1");
+        require(part.density() >= PackLimits.MIN_PROCEDURAL_DENSITY && part.density() <= PackLimits.MAX_PROCEDURAL_DENSITY,
+                "density must be between " + PackLimits.MIN_PROCEDURAL_DENSITY + " and " + PackLimits.MAX_PROCEDURAL_DENSITY);
         int shapes = (part.stem() == null ? 0 : 1) + (part.blob() == null ? 0 : 1)
                 + (part.branches() == null ? 0 : 1) + (part.cluster() == null ? 0 : 1);
         require(shapes == 1, "each part needs exactly one stem, blob, branches or cluster");

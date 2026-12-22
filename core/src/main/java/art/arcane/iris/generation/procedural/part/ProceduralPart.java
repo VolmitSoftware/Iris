@@ -17,6 +17,7 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.LocalReference;
@@ -41,8 +42,8 @@ public final class ProceduralPart {
     @Description("How this part's blocks combine with the blocks earlier parts placed.")
     private PartMode mode = PartMode.ADD;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(PackLimits.MIN_PROCEDURAL_DENSITY)
+    @MaxNumber(PackLimits.MAX_PROCEDURAL_DENSITY)
     @Description("The fraction of this part's blocks that are placed, for sparse leaves or eroded carving.")
     private double density = 1;
 

@@ -321,7 +321,7 @@ public final class IrisStaticObjectLayer {
             if (y < 0 || y >= height) {
                 throw new IllegalArgumentException("Transformed object extends outside the dimension height");
             }
-            if (Math.abs((long) x) > 29999984L || Math.abs((long) z) > 29999984L) {
+            if (Math.max(Math.abs((long) x), Math.abs((long) z)) > IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION) {
                 throw new IllegalArgumentException("Transformed object extends outside the world coordinate limits");
             }
             Objects.requireNonNull(state, "Object block must not be null");

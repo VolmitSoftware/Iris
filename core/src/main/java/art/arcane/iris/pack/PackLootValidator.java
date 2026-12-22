@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack;
 
+import art.arcane.iris.world.entity.IrisEnchantment;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootReference;
 import art.arcane.iris.world.loot.IrisLootTable;
@@ -89,10 +90,10 @@ final class PackLootValidator {
         Integer minimumPicked = lootInteger(table, "minPicked", 1, path, blockingErrors);
         Integer maximumPicked = lootInteger(table, "maxPicked", 5, path, blockingErrors);
         Integer maximumTries = lootInteger(table, "maxTries", 10, path, blockingErrors);
-        requireMinimum(path + ".rarity", rarity, 1, blockingErrors);
-        requireMinimum(path + ".minPicked", minimumPicked, 0, blockingErrors);
-        requireMinimum(path + ".maxPicked", maximumPicked, 1, blockingErrors);
-        requireMinimum(path + ".maxTries", maximumTries, 1, blockingErrors);
+        requireMinimum(path + ".rarity", rarity, IrisLootTable.MIN_RARITY, blockingErrors);
+        requireMinimum(path + ".minPicked", minimumPicked, IrisLootTable.MIN_MIN_PICKED, blockingErrors);
+        requireMinimum(path + ".maxPicked", maximumPicked, IrisLootTable.MIN_MAX_PICKED, blockingErrors);
+        requireMinimum(path + ".maxTries", maximumTries, IrisLootTable.MIN_TRIES, blockingErrors);
         requireMaximum(path + ".minPicked", minimumPicked, IrisLootTable.MAX_PICKED, blockingErrors);
         requireMaximum(path + ".maxPicked", maximumPicked, IrisLootTable.MAX_PICKED, blockingErrors);
         requireMaximum(path + ".maxTries", maximumTries, IrisLootTable.MAX_TRIES, blockingErrors);
@@ -117,9 +118,9 @@ final class PackLootValidator {
             Integer entryRarity = lootInteger(entry, "rarity", 1, entryPath, blockingErrors);
             Integer minimumAmount = lootInteger(entry, "minAmount", 1, entryPath, blockingErrors);
             Integer maximumAmount = lootInteger(entry, "maxAmount", 1, entryPath, blockingErrors);
-            requireMinimum(entryPath + ".rarity", entryRarity, 1, blockingErrors);
-            requireMinimum(entryPath + ".minAmount", minimumAmount, 1, blockingErrors);
-            requireMinimum(entryPath + ".maxAmount", maximumAmount, 1, blockingErrors);
+            requireMinimum(entryPath + ".rarity", entryRarity, IrisLoot.MIN_RARITY, blockingErrors);
+            requireMinimum(entryPath + ".minAmount", minimumAmount, IrisLoot.MIN_AMOUNT, blockingErrors);
+            requireMinimum(entryPath + ".maxAmount", maximumAmount, IrisLoot.MIN_AMOUNT, blockingErrors);
             requireMaximum(entryPath + ".minAmount", minimumAmount, IrisLoot.MAX_AMOUNT, blockingErrors);
             requireMaximum(entryPath + ".maxAmount", maximumAmount, IrisLoot.MAX_AMOUNT, blockingErrors);
             requireOrdered(entryPath + ".minAmount", minimumAmount,
@@ -149,17 +150,18 @@ final class PackLootValidator {
             }
             Integer minimumLevel = lootInteger(enchantment, "minLevel", 1, enchantmentPath, blockingErrors);
             Integer maximumLevel = lootInteger(enchantment, "maxLevel", 1, enchantmentPath, blockingErrors);
-            requireMinimum(enchantmentPath + ".minLevel", minimumLevel, 1, blockingErrors);
-            requireMinimum(enchantmentPath + ".maxLevel", maximumLevel, 1, blockingErrors);
+            requireMinimum(enchantmentPath + ".minLevel", minimumLevel, IrisEnchantment.MIN_LEVEL, blockingErrors);
+            requireMinimum(enchantmentPath + ".maxLevel", maximumLevel, IrisEnchantment.MIN_LEVEL, blockingErrors);
             requireOrdered(enchantmentPath + ".minLevel", minimumLevel,
                     enchantmentPath + ".maxLevel", maximumLevel, blockingErrors);
             if (enchantment.has("chance")) {
                 Object rawChance = enchantment.opt("chance");
                 if (!(rawChance instanceof Number number)
                         || !Double.isFinite(number.doubleValue())
-                        || number.doubleValue() < 0D
-                        || number.doubleValue() > 1D) {
-                    blockingErrors.add(enchantmentPath + ".chance must be a finite number from 0 to 1.");
+                        || number.doubleValue() < IrisEnchantment.MIN_CHANCE
+                        || number.doubleValue() > IrisEnchantment.MAX_CHANCE) {
+                    blockingErrors.add(enchantmentPath + ".chance must be a finite number from " + IrisEnchantment.MIN_CHANCE
+                            + " to " + IrisEnchantment.MAX_CHANCE + ".");
                 }
             }
         }
@@ -186,9 +188,10 @@ final class PackLootValidator {
             Object rawMultiplier = reference.opt("multiplier");
             if (!(rawMultiplier instanceof Number multiplier)
                     || !Double.isFinite(multiplier.doubleValue())
-                    || multiplier.doubleValue() < 0D
+                    || multiplier.doubleValue() < IrisLootReference.MIN_MULTIPLIER
                     || multiplier.doubleValue() > IrisLootReference.MAX_MULTIPLIER) {
-                blockingErrors.add(path + ".multiplier must be a finite number from 0 to "
+                blockingErrors.add(path + ".multiplier must be a finite number from "
+                        + (int) IrisLootReference.MIN_MULTIPLIER + " to "
                         + (int) IrisLootReference.MAX_MULTIPLIER + ".");
             }
         }

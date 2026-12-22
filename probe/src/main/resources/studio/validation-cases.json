@@ -53,5 +53,21 @@
   {"name": "policy wetness backwards", "check": "hydrology", "dimension": {"hydrology": {"enabled": true}, "hydrologyPolicy": {"wetness": {"min": 0.75, "max": 0.25}}}},
   {"name": "policy wetness above one", "check": "hydrology", "dimension": {"hydrology": {"enabled": true}, "hydrologyPolicy": {"wetness": {"max": 1.5}}}},
   {"name": "policy fluid without a profile", "check": "hydrology", "dimension": {"hydrology": {"enabled": true}, "hydrologyPolicy": {"fluid": "lava"}}},
-  {"name": "policy fluid that is a seam", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "fluids": [{"name": "water", "palette": {"palette": [{"block": "minecraft:water"}]}, "seam": "edge"}, {"name": "edge", "palette": {"palette": [{"block": "minecraft:stone"}]}}]}, "hydrologyPolicy": {"fluid": "edge"}}}
+  {"name": "policy fluid that is a seam", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "fluids": [{"name": "water", "palette": {"palette": [{"block": "minecraft:water"}]}, "seam": "edge"}, {"name": "edge", "palette": {"palette": [{"block": "minecraft:stone"}]}}]}, "hydrologyPolicy": {"fluid": "edge"}}},
+  {"name": "valid tier step at its limit", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "tiers": [{"name": "stream", "minCatchment": 1500, "halfWidth": [0.5, 2], "bankBand": 0, "stepHeight": 2}]}}},
+  {"name": "tier step above its limit", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "tiers": [{"name": "stream", "minCatchment": 1500, "halfWidth": [0.5, 2], "bankBand": 0, "stepHeight": 3}]}}},
+  {"name": "tier step of zero", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "tiers": [{"name": "stream", "minCatchment": 1500, "halfWidth": [0.5, 2], "bankBand": 0, "stepHeight": 0}]}}},
+  {"name": "valid delta at its longest reach", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "tiers": [{"name": "stream", "minCatchment": 1500, "halfWidth": [0.5, 61], "bankBand": 64, "delta": {"channels": 2, "length": 384}}]}}},
+  {"name": "delta past its reach", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "tiers": [{"name": "stream", "minCatchment": 1500, "halfWidth": [0.5, 62], "bankBand": 64, "delta": {"channels": 2, "length": 384}}]}}},
+  {"name": "valid climate at its limits", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "climate": {"enabled": true, "dryness": 1, "transition": 0, "dryRainfall": 1}}}},
+  {"name": "climate dryness above one", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "climate": {"enabled": true, "dryness": 1.5}}}},
+  {"name": "climate transition below zero", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "climate": {"enabled": true, "transition": -0.5}}}},
+  {"name": "climate rainfall above one", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "climate": {"enabled": true, "dryRainfall": 1.5}}}},
+  {"name": "valid inlets at their longest reach", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"seaInlets": {"length": [64, 440]}}}}},
+  {"name": "inlets past their reach", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"seaInlets": {"length": [64, 441]}}}}},
+  {"name": "valid wide inlets at their longest reach", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"seaInlets": {"length": [64, 388], "mouthHalfWidth": [13, 32], "meanderWidth": 16, "bankBand": 64}}}}},
+  {"name": "wide inlets past their reach", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"seaInlets": {"length": [64, 389], "mouthHalfWidth": [13, 32], "meanderWidth": 16, "bankBand": 64}}}}},
+  {"name": "inlet mouth narrower than its head", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"seaInlets": {"mouthHalfWidth": [2, 15]}}}}},
+  {"name": "valid inlets just above the world bottom", "check": "hydrology", "dimension": {"dimensionHeight": {"min": 48, "max": 304}, "hydrology": {"enabled": true, "underground": {"seaInlets": {"depth": [2, 13]}}}}},
+  {"name": "inlets below the world bottom", "check": "hydrology", "dimension": {"dimensionHeight": {"min": 48, "max": 304}, "hydrology": {"enabled": true, "underground": {"seaInlets": {"depth": [2, 14]}}}}}
 ]

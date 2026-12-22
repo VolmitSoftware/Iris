@@ -50,6 +50,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** States where the values of a string setting come from, as the keys Iris Studio reads. */
 public final class SchemaOptions {
@@ -58,6 +59,7 @@ public final class SchemaOptions {
     private static final String FREE_TEXT = "x-free-text";
     private static final String BLOCK = "block";
     private static final Map<Class<? extends Annotation>, String> REGISTRIES = registries();
+    private static final Set<String> FULL_KEYS = Set.of("worldgen/structure_set", "worldgen/template_pool");
 
     private SchemaOptions() {
     }
@@ -90,6 +92,10 @@ public final class SchemaOptions {
                 && !field.isAnnotationPresent(RegistryListBlockType.class)
                 && !field.isAnnotationPresent(RegistryKey.class)
                 && !field.isAnnotationPresent(LocalReference.class);
+    }
+
+    static void describeClosedValues(JSONObject target, String[] values) {
+        putSources(target, VALUES, List.of(values(values, false)));
     }
 
     static void describeSnippet(JSONObject target, String snippet) {
@@ -146,21 +152,22 @@ public final class SchemaOptions {
 
     private static void addRegistrySources(Field field, List<Source> sources) {
         if (field.isAnnotationPresent(RegistryListBlockFilter.class)) {
-            sources.add(registry(BLOCK, false, true));
+            sources.add(registry(BLOCK, false, false, true, true));
         }
         REGISTRIES.forEach((Class<? extends Annotation> annotation, String key) -> {
             if (field.isAnnotationPresent(annotation)) {
-                sources.add(registry(key, false, false));
+                sources.add(registry(key, false, false, !FULL_KEYS.contains(key), false));
             }
         });
         RegistryListVanillaStructure structure = field.getAnnotation(RegistryListVanillaStructure.class);
         if (structure != null) {
-            sources.add(registry("worldgen/structure", structure.prefixes(), false));
+            sources.add(registry("worldgen/structure", structure.prefixes(), structure.prefixes(), false, false));
         }
         RegistryKey registry = field.getAnnotation(RegistryKey.class);
         if (registry != null) {
             sources.add(registry.value().equals(BLOCK)
-                    ? block() : registry(registry.value(), registry.prefixes(), registry.tags()));
+                    ? block() : registry(registry.value(), registry.prefixes(), registry.prefixes() || registry.namespaces(),
+                    registry.shortNames(), registry.tags()));
         }
         if (field.isAnnotationPresent(RegistryListSpecialEntity.class)) {
             sources.add(provider("special-entity"));
@@ -199,8 +206,9 @@ public final class SchemaOptions {
         return new Source(source("resource").put("type", folder), false);
     }
 
-    private static Source registry(String key, boolean prefixes, boolean tags) {
-        return new Source(source("registry").put("key", key).put("prefixes", prefixes).put("tags", tags), true);
+    private static Source registry(String key, boolean prefixes, boolean namespaces, boolean shortNames, boolean tags) {
+        return new Source(source("registry").put("key", key).put("prefixes", prefixes).put("namespaces", namespaces)
+                .put("shortNames", shortNames).put("tags", tags), true);
     }
 
     private static Source provider(String key) {

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.terrain;
 
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
@@ -40,8 +41,8 @@ public class IrisDimensionStack {
     @Description("Dimension load keys ordered from the highest layer to the lowest layer. The final key must be this dimension.")
     private KList<String> dimensions = new KList<>();
 
-    @MinNumber(0)
-    @MaxNumber(256)
+    @MinNumber(PackLimits.MIN_STACK_SPACER)
+    @MaxNumber(PackLimits.MAX_STACK_SPACER)
     @Description("Nominal air gap in blocks between adjacent dimension layers")
     private int spacer = 32;
 

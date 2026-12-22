@@ -35,6 +35,7 @@ public final class IrisDimensionType {
     public static final int MIN_MIN_Y = -2032;
     public static final int MAX_MIN_Y = 2031;
     public static final int HEIGHT_STEP = 16;
+    public static final int MIN_LOGICAL_HEIGHT = 0;
 
     public IrisDimensionType(
             @NonNull IDataFixer.Dimension base,
@@ -44,7 +45,7 @@ public final class IrisDimensionType {
             int minY
     ) {
         if (logicalHeight > height) throw new IllegalArgumentException("Logical height cannot be greater than height");
-        if (logicalHeight < 0) throw new IllegalArgumentException("Logical height cannot be less than zero");
+        if (logicalHeight < MIN_LOGICAL_HEIGHT) throw new IllegalArgumentException("Logical height cannot be less than zero");
         if (height < MIN_HEIGHT || height > MAX_HEIGHT) throw new IllegalArgumentException("Height must be between 16 and 4064");
         if ((height & (HEIGHT_STEP - 1)) != 0) throw new IllegalArgumentException("Height must be a multiple of 16");
         if (minY < MIN_MIN_Y || minY > MAX_MIN_Y) throw new IllegalArgumentException("Min Y must be between -2032 and 2031");

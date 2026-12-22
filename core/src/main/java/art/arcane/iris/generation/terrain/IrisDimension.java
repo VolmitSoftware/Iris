@@ -156,8 +156,8 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @FreeText
     @Description("The human readable name of this dimension")
     private String name = "A Dimension";
-    @MinNumber(1)
-    @MaxNumber(2032)
+    @MinNumber(IrisDimensionType.MIN_LOGICAL_HEIGHT)
+    @MaxNumber(IrisDimensionType.MAX_HEIGHT)
     @Description("Maximum height at which players can be teleported to through gameplay.")
     private int logicalHeight = 256;
     @Description("If set to true, Iris will remove chunks to allow visualizing cross sections of chunks easily")
@@ -294,7 +294,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private IrisRange dimensionHeight = new IrisRange(-64, 320);
     @Description("Define options for this dimension")
     private IrisDimensionTypeOptions dimensionOptions = new IrisDimensionTypeOptions();
-    @RegistryKey("dimension_type")
+    @RegistryKey(value = "dimension_type", shortNames = false)
     @Description("Borrow an existing registered dimension type, such as minecraft:the_end or a mod's aether:the_aether, instead of generating one from dimensionOptions. Sky, fog, lighting, and client effects then come from that type, and dimensionOptions and fullbright are ignored. dimensionHeight.min must equal the type's min_y and dimensionHeight.max must not exceed its top; a mismatch is refused when the world loads. Leave empty to generate a dimension type. Modded servers only.")
     private String borrowedDimensionType = "";
     @Description("Configure and enforce the native Minecraft world border. When omitted, Iris leaves the native border unchanged.")

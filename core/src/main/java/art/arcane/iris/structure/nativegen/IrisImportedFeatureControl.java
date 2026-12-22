@@ -44,12 +44,12 @@ public class IrisImportedFeatureControl implements NativeImportedFeatureControl 
     private boolean enabled = false;
 
     @ArrayType(type = String.class, min = 1)
-    @RegistryKey(value = "worldgen/placed_feature", prefixes = true)
+    @RegistryKey(value = "worldgen/placed_feature", prefixes = true, shortNames = false)
     @Description("Placed feature keys to deny explicitly, e.g. 'minecraft:ore_diamond'. A namespace:path prefix also matches, so 'minecraft:ore' denies every vanilla ore and 'minecraft:trees' denies every tree placement. Every key not matched here generates while 'enabled' is true.")
     private KList<String> disabled = new KList<>();
 
     @ArrayType(type = String.class, min = 1)
-    @RegistryKey("worldgen/placed_feature")
+    @RegistryKey(value = "worldgen/placed_feature", shortNames = false)
     @Description("Exact placed feature keys to deny after trimming and case normalization. Unlike 'disabled', entries never match key families, so 'minecraft:ore_iron' does not disable 'minecraft:ore_iron_small'.")
     private KList<String> disabledExact = new KList<>();
 

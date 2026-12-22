@@ -52,6 +52,7 @@ public class StringSettingCoverageTest {
             "worldgen/template_pool", "worldgen/placed_feature", "tags/worldgen/biome");
     private static final Set<String> PROVIDER_KEYS = Set.of(
             "special-entity", "terrain-transform", "terrain-transform/version");
+    private static final Set<String> REGISTRY_SOURCE = Set.of("kind", "key", "namespaces", "prefixes", "shortNames", "tags");
 
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
@@ -155,7 +156,7 @@ public class StringSettingCoverageTest {
             }
         }
         if ("object".equals(type) && !node.has("$ref") && !node.has("properties") && !node.has("additionalProperties")
-                && !node.has("anyOf") && !node.has("oneOf")) {
+                && !node.has("anyOf") && !node.has("oneOf") && !node.has("x-states")) {
             problems.add(path + " describes neither properties nor values");
         }
     }
@@ -171,7 +172,7 @@ public class StringSettingCoverageTest {
                 case "block", "color", "noise" -> source.length() == 1;
                 case "values" -> source.getJSONArray("values").length() > 0;
                 case "registry" -> REGISTRY_KEYS.contains(source.getString("key"))
-                        && source.has("prefixes") && source.has("tags") && options.getBoolean("open");
+                        && source.keySet().equals(REGISTRY_SOURCE) && options.getBoolean("open");
                 case "provider" -> PROVIDER_KEYS.contains(source.getString("key")) && options.getBoolean("open");
                 case "resource" -> resourceTypes.containsKey(source.getString("type"))
                         || source.getString("type").startsWith("snippet/");

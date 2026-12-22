@@ -310,7 +310,7 @@ public class IrisHydrologyTerrainSourceTest {
     }
 
     @Test
-    public void policyMultipliersOutsideZeroToSixteenAreRejected() throws Exception {
+    public void policiesOutsideTheirLimitsAreRejected() throws Exception {
         Path pack = EngineFixture.pack(temporaryFolder.newFolder().toPath());
         int[] xs = new int[COLUMNS];
         int[] zs = new int[COLUMNS];
@@ -325,6 +325,12 @@ public class IrisHydrologyTerrainSourceTest {
             spires.setHydrologyPolicy(new IrisHydrologyPolicy().setRainfall(16.5D).setPondDensity(16D));
             assertPolicyRejected(fixture, settings, column,
                     "Hydrology policy rainfall for biome spires in region beta must be a finite value from 0 to 16, got 16.5");
+            spires.setHydrologyPolicy(new IrisHydrologyPolicy().setWetness(new IrisHydrologyWetness().setMin(0.8D).setMax(0.3D)));
+            assertPolicyRejected(fixture, settings, column,
+                    "Hydrology policy wetness for biome spires in region beta must have 0 <= min <= max <= 1, got min 0.8 and max 0.3");
+            spires.setHydrologyPolicy(new IrisHydrologyPolicy().setWetness(new IrisHydrologyWetness().setMax(1.5D)));
+            assertPolicyRejected(fixture, settings, column,
+                    "Hydrology policy wetness for biome spires in region beta must have 0 <= min <= max <= 1, got min 0.0 and max 1.5");
             spires.setHydrologyPolicy(new IrisHydrologyPolicy().setRainfall(16D).setPondDensity(16D));
             HydrologySampleBuffer bounds = new HydrologySampleBuffer(1);
             new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND)

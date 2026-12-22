@@ -1,6 +1,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import lombok.Data;
@@ -18,25 +19,28 @@ public class IrisWorldBoundary {
     public static final double DEFAULT_DAMAGE_BUFFER = 5D;
     public static final double MAXIMUM_CENTER = 29_999_984D;
     public static final double MAXIMUM_SIZE = 59_999_968D;
+    public static final int MINIMUM_WARNING_DISTANCE = 0;
+    public static final double MINIMUM_DAMAGE_BUFFER = 0D;
+    public static final double MINIMUM_DAMAGE_AMOUNT = 0D;
 
     @Description("The center of the boundary")
     private IrisWorldBoundaryCenter center = new IrisWorldBoundaryCenter();
 
-    @MinNumber(1)
-    @MaxNumber(59_999_968)
+    @MinNumber(PackLimits.MIN_WORLD_BOUNDARY_SIZE)
+    @MaxNumber(MAXIMUM_SIZE)
     @Description("The full border diameter in blocks, matching Minecraft world-border terminology")
     private double size = 16_384D;
 
-    @MinNumber(0)
+    @MinNumber(MINIMUM_WARNING_DISTANCE)
     @MaxNumber(Integer.MAX_VALUE)
     @Description("Distance from the border at which the client warning begins")
     private int warningDistance = 16;
 
-    @MinNumber(0)
+    @MinNumber(MINIMUM_DAMAGE_BUFFER)
     @Description("Safe distance outside the border before damage begins")
     private double damageBuffer = DEFAULT_DAMAGE_BUFFER;
 
-    @MinNumber(0)
+    @MinNumber(MINIMUM_DAMAGE_AMOUNT)
     @Description("Damage per block beyond damageBuffer")
     private double damageAmount = DEFAULT_DAMAGE_AMOUNT;
 
@@ -59,16 +63,16 @@ public class IrisWorldBoundary {
                 || !Double.isFinite(center.getZ()) || Math.abs(center.getZ()) > MAXIMUM_CENTER) {
             throw new IllegalArgumentException("worldBoundary.center must be finite and within +/-" + MAXIMUM_CENTER);
         }
-        if (!Double.isFinite(size) || size < 1D || size > MAXIMUM_SIZE) {
+        if (!Double.isFinite(size) || size < PackLimits.MIN_WORLD_BOUNDARY_SIZE || size > MAXIMUM_SIZE) {
             throw new IllegalArgumentException("worldBoundary.size must be between 1 and " + MAXIMUM_SIZE);
         }
-        if (warningDistance < 0) {
+        if (warningDistance < MINIMUM_WARNING_DISTANCE) {
             throw new IllegalArgumentException("worldBoundary.warningDistance cannot be negative");
         }
-        if (!Double.isFinite(damageBuffer) || damageBuffer < 0D) {
+        if (!Double.isFinite(damageBuffer) || damageBuffer < MINIMUM_DAMAGE_BUFFER) {
             throw new IllegalArgumentException("worldBoundary.damageBuffer must be finite and non-negative");
         }
-        if (!Double.isFinite(damageAmount) || damageAmount < 0D) {
+        if (!Double.isFinite(damageAmount) || damageAmount < MINIMUM_DAMAGE_AMOUNT) {
             throw new IllegalArgumentException("worldBoundary.damageAmount must be finite and non-negative");
         }
     }

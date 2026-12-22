@@ -22,6 +22,7 @@ import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import lombok.Data;
@@ -33,8 +34,8 @@ import lombok.experimental.Accessors;
 @Description("Controls noise blending at each dimension stack boundary")
 @Data
 public class IrisDimensionStackBlend {
-    @MinNumber(0)
-    @MaxNumber(256)
+    @MinNumber(PackLimits.MIN_STACK_BLEND_AMPLITUDE)
+    @MaxNumber(PackLimits.MAX_STACK_BLEND_AMPLITUDE)
     @Description("Maximum vertical boundary displacement in blocks")
     private int amplitude = 8;
 

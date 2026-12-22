@@ -4,6 +4,7 @@ import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
+import art.arcane.iris.structure.graph.StructureGraphCompiler;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,7 +21,7 @@ public class IrisJigsawThemeSet {
     @Description("The exact theme key referenced by jigsaw pieces.")
     private String key = "";
 
-    @MinNumber(1)
+    @MinNumber(StructureGraphCompiler.MIN_WEIGHT)
     @Description("The relative weight used when selecting one theme for an assembly.")
     private int weight = 1;
 }

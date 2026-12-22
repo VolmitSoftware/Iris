@@ -92,6 +92,30 @@ public final class StudioGoldenTest {
     }
 
     @Test
+    public void validationCasesKeepTheirNullAndCoverTheReachOfEveryChannel() {
+        List<JsonObject> cases = StudioDataFixture.json("golden/validation.json").getAsJsonArray().asList().stream()
+                .map(JsonElement::getAsJsonObject).toList();
+        assertEquals("{\"dimensionHeight\":null}", named(cases, "height null").get("dimension").toString());
+        assertEquals(1, named(cases, "height null").getAsJsonArray("errors").size());
+        for (Map.Entry<String, String> expected : Map.of(
+                "tier step above its limit", "tiers[0].stepHeight must stay within 1..2, got 3",
+                "delta past its reach", "a delta channel and its banks must stay within 512 blocks",
+                "climate dryness above one", "climate.dryness must be within 0..1, got 1.5",
+                "climate transition below zero", "climate.transition must be within 0..1, got -0.5",
+                "climate rainfall above one", "climate.dryRainfall must be within 0..1, got 1.5",
+                "inlets past their reach", "an inlet must stay within 512 blocks",
+                "wide inlets past their reach", "an inlet must stay within 512 blocks",
+                "inlets below the world bottom", "puts the inlet floor below the world bottom").entrySet()) {
+            String errors = named(cases, expected.getKey()).get("errors").toString();
+            assertTrue(expected.getKey() + " " + errors, errors.contains(expected.getValue()));
+        }
+    }
+
+    private static JsonObject named(List<JsonObject> cases, String name) {
+        return cases.stream().filter(entry -> entry.get("name").getAsString().equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
     public void validationErrorsNameTheSettingAndNoLocalPath() {
         List<JsonElement> cases = StudioDataFixture.json("golden/validation.json").getAsJsonArray().asList();
         for (JsonElement element : cases) {

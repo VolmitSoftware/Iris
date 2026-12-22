@@ -22,6 +22,7 @@ import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
+import art.arcane.iris.structure.graph.StructureGraphCompiler;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -37,12 +38,12 @@ public class IrisJigsawPieceEntry {
     @Description("The jigsaw piece this entry refers to. Omit when empty is true.")
     private String piece;
 
-    @MinNumber(1)
+    @MinNumber(StructureGraphCompiler.MIN_WEIGHT)
     @Description("The relative weight of this piece within its pool. Higher weights are chosen more often.")
     private int weight = 1;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(StructureGraphCompiler.MIN_CHANCE)
+    @MaxNumber(StructureGraphCompiler.MAX_CHANCE)
     @Description("The independent eligibility chance applied to this exact pool membership before weighted selection. Zero never passes and one always passes.")
     private double chance = 1D;
 

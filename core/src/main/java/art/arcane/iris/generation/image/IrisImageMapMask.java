@@ -23,13 +23,13 @@ public class IrisImageMapMask {
     @Description("Invert this mask before combining it")
     private boolean inverted = false;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(IrisImageMap.MINIMUM_SAMPLE)
+    @MaxNumber(IrisImageMap.MAXIMUM_SAMPLE)
     @Description("Values below this threshold become zero")
     private double threshold = 0D;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(IrisImageMap.MINIMUM_SAMPLE)
+    @MaxNumber(IrisImageMap.MAXIMUM_SAMPLE)
     @Description("Soft transition width above threshold; zero is a hard edge")
     private double falloff = 0D;
 }

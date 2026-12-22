@@ -75,17 +75,20 @@ public final class LandmarkPlanner {
     }
 
     private static void validateRule(IrisLandmark rule, IrisData data) {
-        require(rule.getSpacing() >= 1 && rule.getSpacing() <= 4096, "spacing must be 1..4096 chunks");
-        require(rule.getAttempts() >= 1 && rule.getAttempts() <= 64, "attempts must be 1..64");
+        require(rule.getSpacing() >= IrisLandmark.MIN_SPACING && rule.getSpacing() <= IrisLandmark.MAX_SPACING,
+                "spacing must be " + IrisLandmark.MIN_SPACING + ".." + IrisLandmark.MAX_SPACING + " chunks");
+        require(rule.getAttempts() >= IrisLandmark.MIN_ATTEMPTS && rule.getAttempts() <= IrisLandmark.MAX_ATTEMPTS,
+                "attempts must be " + IrisLandmark.MIN_ATTEMPTS + ".." + IrisLandmark.MAX_ATTEMPTS);
         int radius = rule.getRadius();
-        require(radius >= 1 && radius <= rule.getSpacing() * 8, "radius must be positive and at most half the cell width");
+        require(radius >= IrisLandmark.MIN_RADIUS && radius <= rule.getSpacing() * IrisLandmark.MAX_RADIUS_PER_SPACING,
+                "radius must be positive and at most half the cell width");
         require(rule.getRotations() != null && !rule.getRotations().contains(null), "invalid rotations");
         require(rule.getProbes() != null, "probes must be a list");
         for (var probe : rule.getProbes()) {
             require(probe != null && Math.abs((long) probe.getX()) <= radius && Math.abs((long) probe.getZ()) <= radius,
                     "probe must be inside the footprint");
-            require(probe.getMinY() <= probe.getMaxY() && probe.getMinDepth() >= 0
-                    && probe.getMinDepth() <= probe.getMaxDepth() && probe.getMinSlope() >= 0
+            require(probe.getMinY() <= probe.getMaxY() && probe.getMinDepth() >= IrisLandmark.MIN_PROBE_DEPTH
+                    && probe.getMinDepth() <= probe.getMaxDepth() && probe.getMinSlope() >= IrisLandmark.MIN_PROBE_SLOPE
                     && probe.getMinSlope() <= probe.getMaxSlope() && Double.isFinite(probe.getMaxSlope()),
                     "invalid probe limits");
             require(probe.getBiomes() != null, "probe biomes must be a list");
@@ -98,7 +101,8 @@ public final class LandmarkPlanner {
         for (var choice : rule.getVariants()) {
             require(choice != null && choice.getImageMaps() != null && !choice.getImageMaps().isEmpty(),
                     "each variant requires imageMaps");
-            require(choice.getWeight() >= 1 && choice.getWeight() <= 1000, "weight must be 1..1000");
+            require(choice.getWeight() >= Weighted.MIN_WEIGHT && choice.getWeight() <= Weighted.MAX_WEIGHT,
+                    "weight must be " + Weighted.MIN_WEIGHT + ".." + Weighted.MAX_WEIGHT);
             require(choice.getObjects() != null, "objects must be a list");
             require(choice.getImageMaps().stream().anyMatch(binding -> binding != null && binding.getApplication() != null
                     && binding.getApplication() != IrisImageMapApplication.CUSTOM && binding.getApplication() != IrisImageMapApplication.MASK),

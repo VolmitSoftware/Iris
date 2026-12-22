@@ -34,9 +34,16 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class StructureGraphCompiler {
-    private static final int ASSEMBLY_PIECE_CAP = 512;
-    private static final int MAX_DEPTH = 30;
-    private static final int MAX_SIZE_CHUNKS = 32;
+    public static final int ASSEMBLY_PIECE_CAP = 512;
+    public static final int MIN_DEPTH = 1;
+    public static final int MAX_DEPTH = 30;
+    public static final int MIN_SIZE_CHUNKS = 1;
+    public static final int MAX_SIZE_CHUNKS = 32;
+    public static final int MIN_WEIGHT = 1;
+    public static final int MIN_PIECE_DEPTH = 0;
+    public static final int MIN_PIECE_PLACEMENTS = 0;
+    public static final int MIN_CHANCE = 0;
+    public static final int MAX_CHANCE = 1;
     private static final int[] NO_ROTATION = {0};
     private static final int[] Y_ROTATIONS = {0, 90, 180, 270};
     private static final List<Long> ASSEMBLY_SEEDS = List.of(0L, 1L, 2L, 3L, 5L, 8L, 13L, 21L);
@@ -115,16 +122,16 @@ public final class StructureGraphCompiler {
 
         private void validateStructureLimits() {
             validateThemes();
-            if (structure.getMaxDepth() < 1 || structure.getMaxDepth() > MAX_DEPTH) {
+            if (structure.getMaxDepth() < MIN_DEPTH || structure.getMaxDepth() > MAX_DEPTH) {
                 addDiagnostic(StructureGraphDiagnostic.Code.INVALID_MAX_DEPTH,
                         "Structure '" + structureKey() + "' has maxDepth " + structure.getMaxDepth()
-                                + "; it must be between 1 and " + MAX_DEPTH + ".",
+                                + "; it must be between " + MIN_DEPTH + " and " + MAX_DEPTH + ".",
                         "structure:max-depth");
             }
-            if (structure.getMaxSizeChunks() < 1 || structure.getMaxSizeChunks() > MAX_SIZE_CHUNKS) {
+            if (structure.getMaxSizeChunks() < MIN_SIZE_CHUNKS || structure.getMaxSizeChunks() > MAX_SIZE_CHUNKS) {
                 addDiagnostic(StructureGraphDiagnostic.Code.INVALID_MAX_SIZE,
                         "Structure '" + structureKey() + "' has maxSizeChunks " + structure.getMaxSizeChunks()
-                                + "; it must be between 1 and " + MAX_SIZE_CHUNKS + ".",
+                                + "; it must be between " + MIN_SIZE_CHUNKS + " and " + MAX_SIZE_CHUNKS + ".",
                         "structure:max-size");
             }
             if (structure.resolvedMode() != IrisJigsawMode.PLANAR_JIGSAW) {
@@ -172,7 +179,7 @@ public final class StructureGraphCompiler {
                             "Structure '" + structureKey() + "' declares duplicate theme key '" + key + "'.",
                             "structure:theme:duplicate:" + key);
                 }
-                if (theme.getWeight() <= 0) {
+                if (theme.getWeight() < MIN_WEIGHT) {
                     addDiagnostic(StructureGraphDiagnostic.Code.INVALID_WEIGHT,
                             "Structure '" + structureKey() + "' theme '" + key
                                     + "' has non-positive weight " + theme.getWeight() + ".",
@@ -282,16 +289,16 @@ public final class StructureGraphCompiler {
             PoolEntryReference entryReference = new PoolEntryReference(
                     poolKey, index, pieceKey, entry.getWeight(), entry.getChance(), entry.isEmpty());
             entries.add(entryReference);
-            if (entry.getWeight() <= 0) {
+            if (entry.getWeight() < MIN_WEIGHT) {
                 addDiagnostic(StructureGraphDiagnostic.Code.INVALID_WEIGHT,
                         "Jigsaw pool '" + poolKey + "' pieces[" + index + "] has non-positive weight "
                                 + entry.getWeight() + ".",
                         "pool-entry:weight:" + poolKey + ":" + index);
             }
-            if (!Double.isFinite(entry.getChance()) || entry.getChance() < 0D || entry.getChance() > 1D) {
+            if (!Double.isFinite(entry.getChance()) || entry.getChance() < MIN_CHANCE || entry.getChance() > MAX_CHANCE) {
                 addDiagnostic(StructureGraphDiagnostic.Code.INVALID_CHANCE,
                         "Jigsaw pool '" + poolKey + "' pieces[" + index + "] has chance "
-                                + entry.getChance() + "; it must be finite and within 0..1.",
+                                + entry.getChance() + "; it must be finite and within " + MIN_CHANCE + ".." + MAX_CHANCE + ".",
                         "pool-entry:chance:" + poolKey + ":" + index);
             }
             if (entry.getChance() != 1D
@@ -374,11 +381,11 @@ public final class StructureGraphCompiler {
             }
 
             IrisJigsawPieceRules rules = piece.resolvedRules();
-            boolean validDepths = rules.getMinimumDepth() >= 0
+            boolean validDepths = rules.getMinimumDepth() >= MIN_PIECE_DEPTH
                     && rules.getMaximumDepth() >= rules.getMinimumDepth()
                     && rules.getMaximumDepth() <= MAX_DEPTH;
-            boolean validPlacements = rules.getMinimumPlacements() >= 0
-                    && rules.getMaximumPlacements() >= 0
+            boolean validPlacements = rules.getMinimumPlacements() >= MIN_PIECE_PLACEMENTS
+                    && rules.getMaximumPlacements() >= MIN_PIECE_PLACEMENTS
                     && rules.getMinimumPlacements() <= ASSEMBLY_PIECE_CAP
                     && rules.getMaximumPlacements() <= ASSEMBLY_PIECE_CAP
                     && (rules.getMaximumPlacements() == 0

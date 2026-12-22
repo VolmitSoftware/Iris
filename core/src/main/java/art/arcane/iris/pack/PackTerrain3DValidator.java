@@ -148,11 +148,11 @@ final class PackTerrain3DValidator {
                 }
                 case "cacheSize" -> {
                     if (requireInteger(value, path, errors)) {
-                        requireRange(value, path, 0D, IrisGeneratorStyle.MAX_CACHE_SIZE, errors);
+                        requireRange(value, path, IrisGeneratorStyle.MIN_CACHE_SIZE, IrisGeneratorStyle.MAX_CACHE_SIZE, errors);
                     }
                 }
                 case "exponent" -> requireRange(value, path, IrisGeneratorStyle.MIN_EXPONENT, IrisGeneratorStyle.MAX_EXPONENT, errors);
-                case "cellularFrequency" -> requireRange(value, path, 0D, Double.MAX_VALUE, errors);
+                case "cellularFrequency" -> requireRange(value, path, IrisGeneratorStyle.MIN_CELLULAR_FREQUENCY, Double.MAX_VALUE, errors);
                 default -> requireRange(value, path, IrisGeneratorStyle.MIN_SCALE, Double.MAX_VALUE, errors);
             }
         }

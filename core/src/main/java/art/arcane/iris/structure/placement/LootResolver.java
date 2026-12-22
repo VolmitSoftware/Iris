@@ -35,7 +35,7 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 public final class LootResolver {
-    private static final int MAX_SCALED_SOURCE_COUNT = 256;
+    public static final int MAX_SCALED_SOURCE_COUNT = 256;
     private static final long CONTAINER_SALT = 0x632BE59BD9B4E019L;
     private static final long TABLE_SALT = 0x94D049BB133111EBL;
     private static final long ENTRY_SALT = 0x9E3779B97F4A7C15L;
@@ -179,7 +179,7 @@ public final class LootResolver {
     }
 
     public static <T> void scaleSources(List<T> sources, double multiplier, RNG rng) {
-        if (!Double.isFinite(multiplier) || multiplier < 0D) {
+        if (!Double.isFinite(multiplier) || multiplier < IrisLootReference.MIN_MULTIPLIER) {
             throw new IllegalArgumentException("Effective loot source multiplier must be finite and non-negative, got "
                     + multiplier + ".");
         }

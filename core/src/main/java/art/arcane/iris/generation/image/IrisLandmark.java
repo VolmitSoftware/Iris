@@ -7,6 +7,7 @@ import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
+import art.arcane.iris.pack.value.Weighted;
 import art.arcane.iris.structure.object.IrisStaticObject;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
@@ -17,19 +18,28 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @Description("Seeded image-map group with a square footprint around a local origin")
 public class IrisLandmark {
+    public static final int MIN_SPACING = 1;
+    public static final int MAX_SPACING = 4096;
+    public static final int MIN_ATTEMPTS = 1;
+    public static final int MAX_ATTEMPTS = 64;
+    public static final int MIN_RADIUS = 1;
+    public static final int MAX_RADIUS_PER_SPACING = 8;
+    public static final int MIN_PROBE_DEPTH = 0;
+    public static final int MIN_PROBE_SLOPE = 0;
+
     @Required
     @FreeText
     @Description("Stable placement ID, unique within the dimension")
     private String id;
-    @MinNumber(1)
-    @MaxNumber(4096)
+    @MinNumber(MIN_SPACING)
+    @MaxNumber(MAX_SPACING)
     @Description("Side of each candidate grid cell in chunks")
     private int spacing = 32;
-    @MinNumber(1)
+    @MinNumber(MIN_RADIUS)
     @Description("Inclusive footprint radius in blocks, at most half the cell width")
     private int radius = 32;
-    @MinNumber(1)
-    @MaxNumber(64)
+    @MinNumber(MIN_ATTEMPTS)
+    @MaxNumber(MAX_ATTEMPTS)
     @Description("Number of candidate positions to try in each cell")
     private int attempts = 4;
     @ArrayType(type = IrisImageMapRotation.class)
@@ -47,8 +57,8 @@ public class IrisLandmark {
     @Accessors(chain = true)
     @Description("A set of local image-map bindings and attached objects")
     public static class Variant {
-        @MinNumber(1)
-        @MaxNumber(1000)
+        @MinNumber(Weighted.MIN_WEIGHT)
+        @MaxNumber(Weighted.MAX_WEIGHT)
         @Description("Relative chance of choosing this variant")
         private int weight = 1;
         @Required
@@ -74,16 +84,16 @@ public class IrisLandmark {
         private int maxY = Integer.MAX_VALUE;
         @Description("Preferred ground elevation in world blocks")
         private Integer targetY;
-        @MinNumber(0)
+        @MinNumber(MIN_PROBE_DEPTH)
         @Description("Minimum depth below the dimension water line in blocks")
         private int minDepth;
-        @MinNumber(0)
+        @MinNumber(MIN_PROBE_DEPTH)
         @Description("Maximum water depth in blocks. Zero requires exposed ground.")
         private int maxDepth = Integer.MAX_VALUE;
-        @MinNumber(0)
+        @MinNumber(MIN_PROBE_SLOPE)
         @Description("Minimum rise per horizontal block")
         private double minSlope;
-        @MinNumber(0)
+        @MinNumber(MIN_PROBE_SLOPE)
         @Description("Maximum rise per horizontal block")
         private double maxSlope = Double.MAX_VALUE;
         @ArrayType(type = String.class)

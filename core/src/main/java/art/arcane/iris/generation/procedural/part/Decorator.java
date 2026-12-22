@@ -19,6 +19,7 @@ package art.arcane.iris.generation.procedural.part;
 
 import art.arcane.iris.generation.procedural.ProceduralBlocks;
 import art.arcane.iris.generation.procedural.ObjectBuilder;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
@@ -180,7 +181,7 @@ final class Decorator {
 
     /** Every open ground spot within the radius of where the object stands, so an arch gets plants around both feet. */
     private List<Spot> ground(double radius) {
-        if (radius > 64) throw new IllegalArgumentException("Ground decoration radius too large");
+        if (radius > PackLimits.MAX_PROCEDURAL_GROUND_RADIUS) throw new IllegalArgumentException("Ground decoration radius too large");
         int reach = (int) Math.ceil(radius);
         Set<Long> nearby = new TreeSet<>();
         for (long foot : footprint()) {

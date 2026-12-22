@@ -30,8 +30,14 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 public @interface RegistryKey {
     String value();
 
-    /** A namespace or the start of a key selects every key under it. */
+    /** The start of a key selects every key that goes on with a slash or underscore, or after a final colon, slash or underscore. */
     boolean prefixes() default false;
+
+    /** A namespace with its colon selects every key of that namespace. */
+    boolean namespaces() default false;
+
+    /** A name without a namespace stands for a Minecraft key. Iris compares the written text where this is false. */
+    boolean shortNames() default true;
 
     /** A tag of the same registry is accepted too, written with a leading #. */
     boolean tags() default false;

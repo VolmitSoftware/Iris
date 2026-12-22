@@ -347,7 +347,7 @@ public final class IrisImageMapRuntime {
             if (mask.getOperation() == null) {
                 throw validation("Mask '" + maskKey + "' on image-map '" + binding.key + "' requires an operation");
             }
-            if (!range(mask.getThreshold()) || !range(mask.getFalloff())) {
+            if (!IrisImageMap.inSampleRange(mask.getThreshold()) || !IrisImageMap.inSampleRange(mask.getFalloff())) {
                 throw validation("Mask '" + maskKey + "' threshold and falloff must be finite values within 0..1");
             }
             masks.add(IrisImageMapMaskSampler.layer(maskBinding.compiled, mask));
@@ -413,10 +413,6 @@ public final class IrisImageMapRuntime {
             throw validation(name + " must not be blank");
         }
         return value.trim();
-    }
-
-    private static boolean range(double value) {
-        return Double.isFinite(value) && value >= 0D && value <= 1D;
     }
 
     private static boolean isMaskType(IrisImageMapType type) {

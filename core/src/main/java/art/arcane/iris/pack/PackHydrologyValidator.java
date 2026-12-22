@@ -438,8 +438,8 @@ final class PackHydrologyValidator {
         requireMultiplier(field + ".rainfall", policy.getRainfall(), errors);
         requireMultiplier(field + ".pondDensity", policy.getPondDensity(), errors);
         IrisHydrologyWetness wetness = policy.getWetness();
-        if (wetness != null && !(wetness.getMin() >= 0D && wetness.getMin() <= wetness.getMax() && wetness.getMax() <= 1D)) {
-            errors.add(field + ".wetness must have 0 <= min <= max <= 1, got min " + wetness.getMin() + " and max " + wetness.getMax() + ".");
+        if (wetness != null && wetness.problem() != null) {
+            errors.add(field + ".wetness " + wetness.problem() + ".");
         }
     }
 

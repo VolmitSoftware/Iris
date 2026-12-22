@@ -5,6 +5,7 @@ import art.arcane.iris.structure.placement.StructurePlacementGrid;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.structure.placement.IrisStructureAnchorMode;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.volmlib.util.collection.KList;
@@ -118,7 +119,7 @@ public final class NativeStructurePlacementPlanner {
             if (source == null || source.getStructure() == null || source.getStructure().isBlank()) {
                 throw new IllegalStateException("Native structure placement contains a blank source");
             }
-            if (source.getWeight() < 1) {
+            if (source.getWeight() < PackLimits.MIN_NATIVE_STRUCTURE_WEIGHT) {
                 throw new IllegalStateException("Native structure source '" + source.getStructure()
                         + "' has invalid weight " + source.getWeight());
             }

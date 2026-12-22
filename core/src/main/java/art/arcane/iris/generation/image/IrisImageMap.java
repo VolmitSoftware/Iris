@@ -22,6 +22,9 @@ import lombok.experimental.Accessors;
 @EqualsAndHashCode(callSuper = false)
 public class IrisImageMap extends IrisRegistrant {
     public static final double MINIMUM_SCALE = 0.000001D;
+    public static final int MINIMUM_SAMPLE = 0;
+    public static final int MAXIMUM_SAMPLE = 1;
+    public static final double MINIMUM_COLOR_TOLERANCE = 0D;
     public static final double MAXIMUM_COLOR_TOLERANCE = 441.672956D;
 
     @RegistryListResource(IrisImage.class)
@@ -56,8 +59,8 @@ public class IrisImageMap extends IrisRegistrant {
     @Description("Behavior outside the source rectangle")
     private IrisImageMapOutOfBounds outOfBounds = IrisImageMapOutOfBounds.FALLBACK;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MINIMUM_SAMPLE)
+    @MaxNumber(MAXIMUM_SAMPLE)
     @Description("Normalized scalar used by FALLBACK coordinates")
     private double fallbackValue = 0D;
 
@@ -88,22 +91,22 @@ public class IrisImageMap extends IrisRegistrant {
     @Description("Power curve applied after optional inversion; 1 is linear")
     private double curveExponent = 1D;
 
-    @MinNumber(0)
-    @MaxNumber(32)
+    @MinNumber(IrisImageMapCompiler.MINIMUM_SMOOTHING_RADIUS)
+    @MaxNumber(IrisImageMapCompiler.MAXIMUM_SMOOTHING_RADIUS)
     @Description("Load-time box smoothing radius in source pixels")
     private int smoothingRadius = 0;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MINIMUM_SAMPLE)
+    @MaxNumber(MAXIMUM_SAMPLE)
     @Description("Binary mask threshold")
     private double threshold = 0.5D;
 
-    @MinNumber(0)
-    @MaxNumber(1)
+    @MinNumber(MINIMUM_SAMPLE)
+    @MaxNumber(MAXIMUM_SAMPLE)
     @Description("Mask transition width above threshold")
     private double falloff = 0D;
 
-    @MinNumber(0)
+    @MinNumber(MINIMUM_COLOR_TOLERANCE)
     @MaxNumber(MAXIMUM_COLOR_TOLERANCE)
     @Description("Euclidean raw sRGB distance accepted by tolerant color matching; zero is exact")
     private double colorTolerance = 0D;
@@ -116,6 +119,10 @@ public class IrisImageMap extends IrisRegistrant {
     @RegistryKey("block")
     @Description("Exact #RRGGBB colors mapped to Iris resource or Minecraft block keys")
     private KMap<String, String> colors = new KMap<>();
+
+    public static boolean inSampleRange(double value) {
+        return Double.isFinite(value) && value >= MINIMUM_SAMPLE && value <= MAXIMUM_SAMPLE;
+    }
 
     @Override
     public String getFolderName() {

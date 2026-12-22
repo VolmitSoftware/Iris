@@ -74,6 +74,18 @@ public class StudioCatalogTest {
     }
 
     @Test
+    public void pluginsWithoutAllTheirBlocksAreNamedAndChangeTheDigest() {
+        JsonObject complete = catalog.current().join();
+        assertEquals("[]", complete.get("incompleteBlocks").toString());
+
+        server.incompleteBlocks = List.of("craftengine", "nexo");
+        now = now.plusSeconds(60);
+        JsonObject incomplete = catalog.current().join();
+        assertEquals("[\"craftengine\",\"nexo\"]", incomplete.get("incompleteBlocks").toString());
+        assertNotEquals(complete.get("digest"), incomplete.get("digest"));
+    }
+
+    @Test
     public void unchangedRegistriesKeepTheBuiltBody() {
         JsonObject first = catalog.current().join();
         assertSame(first, catalog.current().join());

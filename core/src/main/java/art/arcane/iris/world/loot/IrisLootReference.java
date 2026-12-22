@@ -42,6 +42,7 @@ import lombok.experimental.Accessors;
 @Description("Represents a loot entry")
 @Data
 public class IrisLootReference {
+    public static final double MIN_MULTIPLIER = 0D;
     public static final double MAX_MULTIPLIER = 16D;
 
     private final transient AtomicCache<KList<IrisLootTable>> tt = new AtomicCache<>();
@@ -51,7 +52,7 @@ public class IrisLootReference {
     @ArrayType(min = 1, type = String.class)
     @Description("Add loot table registries here")
     private KList<String> tables = new KList<>();
-    @MinNumber(0)
+    @MinNumber(MIN_MULTIPLIER)
     @MaxNumber(MAX_MULTIPLIER)
     @Description("Scale loot sources in this area from 0 to 16 times their normal count")
     private double multiplier = 1D;

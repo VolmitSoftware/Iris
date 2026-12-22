@@ -4,6 +4,7 @@ import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.memory.CaffeineParticipant;
 import art.arcane.iris.generation.memory.MemoryBudget;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionStack;
@@ -69,8 +70,9 @@ public final class DimensionStackContext {
         }
         KList<String> dimensionKeys = stack.getDimensions();
         validateRuntimeContract(engine.getDimension(), dimensionKeys);
-        if (stack.getSpacer() < 0 || stack.getSpacer() > 256) {
-            throw new IllegalArgumentException("Dimension stack spacer must be between 0 and 256");
+        if (stack.getSpacer() < PackLimits.MIN_STACK_SPACER || stack.getSpacer() > PackLimits.MAX_STACK_SPACER) {
+            throw new IllegalArgumentException("Dimension stack spacer must be between " + PackLimits.MIN_STACK_SPACER
+                    + " and " + PackLimits.MAX_STACK_SPACER);
         }
 
         ArrayList<DimensionTerrainContext> layersBottomToTop = new ArrayList<>(dimensionKeys.size());
@@ -135,8 +137,9 @@ public final class DimensionStackContext {
             }
             return samplers;
         }
-        if (blend.getAmplitude() < 0 || blend.getAmplitude() > 256) {
-            throw new IllegalArgumentException("Dimension stack blend amplitude must be between 0 and 256");
+        if (blend.getAmplitude() < PackLimits.MIN_STACK_BLEND_AMPLITUDE || blend.getAmplitude() > PackLimits.MAX_STACK_BLEND_AMPLITUDE) {
+            throw new IllegalArgumentException("Dimension stack blend amplitude must be between " + PackLimits.MIN_STACK_BLEND_AMPLITUDE
+                    + " and " + PackLimits.MAX_STACK_BLEND_AMPLITUDE);
         }
         IrisGeneratorStyle style = blend.getStyle();
         if (style == null) {

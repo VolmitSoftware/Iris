@@ -496,10 +496,10 @@ final class PackImageMapValidator {
             if (mask.getOperation() == null) {
                 blockingErrors.add(maskContext + ".operation is required.");
             }
-            if (!unitRange(mask.getThreshold())) {
+            if (!IrisImageMap.inSampleRange(mask.getThreshold())) {
                 blockingErrors.add(maskContext + ".threshold must be finite and within 0..1.");
             }
-            if (!unitRange(mask.getFalloff())) {
+            if (!IrisImageMap.inSampleRange(mask.getFalloff())) {
                 blockingErrors.add(maskContext + ".falloff must be finite and within 0..1.");
             }
         }
@@ -962,10 +962,6 @@ final class PackImageMapValidator {
             actual = input.readNBytes(PNG_SIGNATURE.length);
         }
         return Arrays.equals(PNG_SIGNATURE, actual);
-    }
-
-    private static boolean unitRange(double value) {
-        return Double.isFinite(value) && value >= 0D && value <= 1D;
     }
 
     private static String normalized(String value) {

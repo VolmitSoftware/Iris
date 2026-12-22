@@ -86,10 +86,11 @@ public class StringOptionsSchemaTest {
 
     @Test
     public void registrySourcesAreWrittenWhenTheRegistryIsEmpty() {
-        assertOptions("{open:true,sources:[{kind:registry,key:item,prefixes:false,tags:false}]}", property("item"));
-        assertOptions("{open:true,sources:[{kind:registry,key:'worldgen/structure',prefixes:true,tags:false}]}",
+        assertOptions("{open:true,sources:[{kind:registry,key:item,prefixes:false,namespaces:false,shortNames:true,tags:false}]}",
+                property("item"));
+        assertOptions("{open:true,sources:[{kind:registry,key:'worldgen/structure',prefixes:true,namespaces:true,shortNames:false,tags:false}]}",
                 property("structures").getJSONObject("items"));
-        assertOptions("{open:true,sources:[{kind:registry,key:'worldgen/biome',prefixes:true,tags:true}]}",
+        assertOptions("{open:true,sources:[{kind:registry,key:'worldgen/biome',prefixes:false,namespaces:true,shortNames:false,tags:true}]}",
                 property("registryBiomes").getJSONObject("items"));
     }
 
@@ -97,7 +98,7 @@ public class StringOptionsSchemaTest {
     public void blockSourcesUseTheBlockKind() {
         assertOptions("{open:true,sources:[{kind:block}]}", property("block"));
         assertOptions("{open:true,sources:[{kind:block}]}", property("plainBlock"));
-        assertOptions("{open:true,sources:[{kind:block},{kind:registry,key:block,prefixes:false,tags:true}]}",
+        assertOptions("{open:true,sources:[{kind:block},{kind:registry,key:block,prefixes:false,namespaces:false,shortNames:true,tags:true}]}",
                 property("ground").getJSONObject("items"));
     }
 
@@ -107,7 +108,8 @@ public class StringOptionsSchemaTest {
         assertOptions("{open:false,sources:[{kind:resource,type:biomes},{kind:local,path:'dimensions/carving[].id'}]}",
                 property("carving"));
         JSONObject items = property("anyBiome").getJSONObject("items");
-        assertOptions("{open:true,sources:[{kind:resource,type:biomes},{kind:registry,key:'worldgen/biome',prefixes:false,tags:false}]}", items);
+        assertOptions("{open:true,sources:[{kind:resource,type:biomes},{kind:registry,key:'worldgen/biome',"
+                + "prefixes:false,namespaces:false,shortNames:true,tags:false}]}", items);
         assertFalse("a combined source has no single editor list", items.has("$ref"));
     }
 
@@ -202,7 +204,7 @@ public class StringOptionsSchemaTest {
         private KList<String> structures = new KList<>();
 
         @ArrayType(type = String.class)
-        @RegistryKey(value = "worldgen/biome", prefixes = true, tags = true)
+        @RegistryKey(value = "worldgen/biome", namespaces = true, tags = true, shortNames = false)
         @Description("Registry biomes.")
         private KList<String> registryBiomes = new KList<>();
 

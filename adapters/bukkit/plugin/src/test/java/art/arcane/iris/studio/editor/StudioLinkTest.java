@@ -254,7 +254,7 @@ public class StudioLinkTest {
     @Test public void readGrantReceivesTheIdsOfTheServerAndNothingElse() {
         EditorResponse response = call("GET","/v1/catalog",pair(StudioLink.Access.READ),null);
         JsonObject catalog = response.body().orElseThrow().getAsJsonObject();
-        assertEquals(java.util.List.of("version","minecraft","digest","registries","providers"),java.util.List.copyOf(catalog.keySet()));
+        assertEquals(java.util.List.of("version","minecraft","digest","registries","providers","incompleteBlocks"),java.util.List.copyOf(catalog.keySet()));
         assertEquals(BuildConstants.VERSION,catalog.get("version").getAsString());
         assertEquals("26.4.1",catalog.get("minecraft").getAsString());
         assertEquals(java.util.List.of("block","item","entity_type","mob_effect","attribute","particle_type","sound_event",

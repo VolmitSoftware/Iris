@@ -77,8 +77,11 @@ final class ProceduralFixture {
     }
 
     ProceduralObject definition(String path) throws IOException {
-        String json = Files.readString(pack.resolve(DEFINITIONS).resolve(path + ".json"));
-        return gson.fromJson(json, ProceduralObject.class);
+        return gson.fromJson(Files.readString(pack.resolve(DEFINITIONS).resolve(path + ".json")), ProceduralObject.class);
+    }
+
+    ResolvedProceduralObject written(String json) {
+        return new ResolvedProceduralObject("test/object", gson.fromJson(json, ProceduralObject.class), data);
     }
 
     List<String> definitionPaths() throws IOException {

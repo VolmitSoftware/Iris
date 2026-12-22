@@ -198,5 +198,9 @@ public final class NoiseStyleContractTest {
                     () -> NoiseStyle.SIMPLEX.style().setCellularFrequency(1D).setCellularZoom(value)
                             .createNoCache(new RNG(1L), PackRuntime.standalone(null)));
         }
+        for (double value : new double[]{IrisGeneratorStyle.MIN_CELLULAR_FREQUENCY - 1D, Double.NaN, Double.POSITIVE_INFINITY}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> NoiseStyle.SIMPLEX.style().setCellularFrequency(value).createNoCache(new RNG(1L), PackRuntime.standalone(null)));
+        }
     }
 }

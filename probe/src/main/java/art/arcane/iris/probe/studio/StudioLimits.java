@@ -18,22 +18,40 @@
 
 package art.arcane.iris.probe.studio;
 
+import art.arcane.iris.generation.cave.CaveCavern;
+import art.arcane.iris.generation.cave.CavePillars;
+import art.arcane.iris.generation.cave.CaveTunnel;
+import art.arcane.iris.generation.cave.CaveTunnelCoverage;
+import art.arcane.iris.generation.cave.CaveTunnelSpacing;
+import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
+import art.arcane.iris.generation.hydrology.config.IrisHydrologyWetness;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
+import art.arcane.iris.generation.hydrology.raster.WaterHeads;
 import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapCompiler;
+import art.arcane.iris.generation.image.IrisLandmark;
+import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.terrain.IrisDimensionType;
+import art.arcane.iris.generation.terrain.IrisDimensionTypeOptions;
+import art.arcane.iris.generation.terrain.IrisTerrain3D;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.StudioValidationCases;
+import art.arcane.iris.pack.schema.annotation.MaxNumber;
+import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.value.Weighted;
 import art.arcane.iris.structure.graph.PlanarJigsawWorkcellResolver;
+import art.arcane.iris.structure.graph.StructureGraphCompiler;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
+import art.arcane.iris.structure.object.IrisObjectReplace;
 import art.arcane.iris.structure.object.IrisObjectScale;
 import art.arcane.iris.structure.object.IrisStaticObject;
 import art.arcane.iris.structure.object.IrisStaticObjectRotation;
+import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.world.IrisWorldBoundary;
+import art.arcane.iris.world.entity.IrisEnchantment;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootReference;
 import art.arcane.iris.world.loot.IrisLootTable;
@@ -42,16 +60,22 @@ import com.google.gson.JsonObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The public number constants of the classes that validate a pack, under the names Iris gives them.
  */
 final class StudioLimits {
-    private static final List<Class<?>> OWNERS = List.of(PackLimits.class, IrisDimensionType.class, IrisWorldBoundary.class,
-            HydrologySettings.class, IrisHydrologyPolicy.class, SubterrainPlanner.class, IrisGeneratorStyle.class,
-            IrisImageMap.class, IrisImageMapCompiler.class, IrisObjectPlacement.class, IrisObjectScale.class, IrisStaticObject.class,
-            IrisStaticObjectRotation.class, PlanarJigsawWorkcellResolver.class, IrisLootTable.class, IrisLoot.class,
-            IrisLootReference.class, Weighted.class);
+    private static final List<Class<?>> OWNERS = List.of(PackLimits.class, IrisDimensionType.class, IrisDimensionTypeOptions.class,
+            IrisWorldBoundary.class, IrisTerrain3D.class, HydrologySettings.class, WaterHeads.class, IrisHydrologyPolicy.class,
+            IrisHydrologyWetness.class, SubterrainPlanner.class, IrisGenerator.class, IrisGeneratorStyle.class, IrisImageMap.class,
+            IrisImageMapCompiler.class, IrisLandmark.class, IrisObjectPlacement.class, IrisObjectReplace.class, IrisObjectScale.class,
+            IrisStaticObject.class, IrisStaticObjectRotation.class, StructureGraphCompiler.class, PlanarJigsawWorkcellResolver.class,
+            IrisLootTable.class, IrisLoot.class, IrisLootReference.class, LootResolver.class, IrisEnchantment.class,
+            Weighted.class);
+    // CaveBounds reads its limits from the annotations of these settings.
+    private static final List<Class<?>> ANNOTATED = List.of(IrisCave.class, CaveTunnel.class, CaveTunnelSpacing.class,
+            CaveTunnelCoverage.class, CaveCavern.class, CavePillars.class);
 
     private StudioLimits() {
     }
@@ -60,6 +84,9 @@ final class StudioLimits {
         JsonObject limits = new JsonObject();
         for (Class<?> owner : OWNERS) {
             limits.add(owner.getSimpleName(), constants(owner));
+        }
+        for (Class<?> owner : ANNOTATED) {
+            limits.add(owner.getSimpleName(), annotated(owner));
         }
         limits.add("hydrologyRanges", StudioValidationCases.hydrologyRanges());
         return limits;
@@ -76,6 +103,30 @@ final class StudioLimits {
                 }
             }
         }
+        return named(owner, constants);
+    }
+
+    private static JsonObject annotated(Class<?> owner) {
+        JsonObject constants = new JsonObject();
+        for (Field field : owner.getDeclaredFields()) {
+            String name = field.getName().replaceAll("([a-z])([A-Z])", "$1_$2").toUpperCase(Locale.ROOT);
+            MinNumber least = field.getAnnotation(MinNumber.class);
+            MaxNumber most = field.getAnnotation(MaxNumber.class);
+            if (least != null) {
+                constants.addProperty("MIN_" + name, number(field, least.value()));
+            }
+            if (most != null) {
+                constants.addProperty("MAX_" + name, number(field, most.value()));
+            }
+        }
+        return named(owner, constants);
+    }
+
+    private static Number number(Field field, double value) {
+        return field.getType() == int.class ? (Number) (int) value : (Number) value;
+    }
+
+    private static JsonObject named(Class<?> owner, JsonObject constants) {
         if (constants.isEmpty()) {
             throw new IllegalStateException(owner.getName() + " names no limits");
         }

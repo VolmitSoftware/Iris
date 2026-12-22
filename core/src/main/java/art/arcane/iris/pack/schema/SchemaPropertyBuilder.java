@@ -188,6 +188,10 @@ final class SchemaPropertyBuilder {
 
     private String objectProperty(Field k, JSONObject prop) {
         if (k.getType() == ProceduralValue.class) {
+            if (!builder.definitions.containsKey(SchemaProceduralValue.KEY)) {
+                builder.definitions.put(SchemaProceduralValue.KEY, SchemaProceduralValue.definition());
+            }
+            prop.put("$ref", "#/definitions/" + SchemaProceduralValue.KEY);
             return "Number, range or curve";
         }
 

@@ -43,7 +43,8 @@ final class StudioCatalog {
         return answer;
     }
 
-    private record Contents(String version, String minecraft, RegistryCatalog registries, List<String> specialEntities) {
+    private record Contents(String version, String minecraft, RegistryCatalog registries, List<String> specialEntities,
+                            List<String> incompleteBlocks) {
     }
 
     // Custom content providers are other plugins, which expect the server thread.
@@ -51,8 +52,10 @@ final class StudioCatalog {
         CompletableFuture<Contents> contents = new CompletableFuture<>();
         Runnable copy = () -> {
             try {
-                contents.complete(new Contents(platform.irisVersion(), platform.minecraftVersion(),
-                        RegistryCatalog.read(platform), List.copyOf(platform.registries().specialEntityKeys())));
+                RegistryCatalog registries = RegistryCatalog.read(platform);
+                contents.complete(new Contents(platform.irisVersion(), platform.minecraftVersion(), registries,
+                        List.copyOf(platform.registries().specialEntityKeys()),
+                        List.copyOf(platform.registries().incompleteBlockProviders())));
             } catch (Throwable failure) {
                 contents.completeExceptionally(failure);
             }
@@ -78,12 +81,14 @@ final class StudioCatalog {
         JsonObject providers = new JsonObject();
         providers.add("special-entity", GSON.toJsonTree(new TreeSet<>(contents.specialEntities())));
         providers.add("terrain-transform", GSON.toJsonTree(TerrainTransformRegistry.discover().versions()));
+        JsonElement incompleteBlocks = GSON.toJsonTree(contents.incompleteBlocks());
         JsonObject body = new JsonObject();
         body.addProperty("version", contents.version());
         body.addProperty("minecraft", contents.minecraft());
-        body.addProperty("digest", EditorSnapshot.digest((registries + "\n" + providers).getBytes(StandardCharsets.UTF_8)));
+        body.addProperty("digest", EditorSnapshot.digest((registries + "\n" + providers + "\n" + incompleteBlocks).getBytes(StandardCharsets.UTF_8)));
         body.add("registries", registries);
         body.add("providers", providers);
+        body.add("incompleteBlocks", incompleteBlocks);
         return body;
     }
 }

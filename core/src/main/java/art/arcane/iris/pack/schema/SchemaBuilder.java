@@ -125,9 +125,8 @@ public class SchemaBuilder {
 
             JSONObject property = propertyBuilder.buildProperty(k, c);
 
-            if (Boolean.TRUE == property.remove("!top")) {
-                extended.put(property);
-                continue;
+            if (property.remove(SchemaBlockStates.CONDITION) instanceof JSONObject condition) {
+                extended.put(condition);
             }
 
             if (Boolean.TRUE == property.remove("!required")) {

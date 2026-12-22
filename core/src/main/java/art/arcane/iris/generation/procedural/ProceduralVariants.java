@@ -46,8 +46,8 @@ public abstract class ProceduralVariants {
     protected ProceduralVariants(String path, long seed, int variantCount, IrisData data) {
         this.path = path;
         this.seed = seed;
-        if (variantCount < 1 || variantCount > PackLimits.MAX_PROCEDURAL_VARIANTS) {
-            throw new IllegalArgumentException("Expected 1 to " + PackLimits.MAX_PROCEDURAL_VARIANTS + " variants for " + path);
+        if (variantCount < PackLimits.MIN_PROCEDURAL_VARIANTS || variantCount > PackLimits.MAX_PROCEDURAL_VARIANTS) {
+            throw new IllegalArgumentException("Expected " + PackLimits.MIN_PROCEDURAL_VARIANTS + " to " + PackLimits.MAX_PROCEDURAL_VARIANTS + " variants for " + path);
         }
         this.variantCount = variantCount;
         this.data = data;

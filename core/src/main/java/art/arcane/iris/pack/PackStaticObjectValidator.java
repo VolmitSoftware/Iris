@@ -2,6 +2,7 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.structure.object.IrisObjectPlacementScaleInterpolator;
+import art.arcane.iris.structure.object.IrisObjectReplace;
 import art.arcane.iris.structure.object.IrisStaticObject;
 import art.arcane.iris.structure.object.IrisStaticObjectRotation;
 import art.arcane.volmlib.util.json.JSONArray;
@@ -148,7 +149,7 @@ final class PackStaticObjectValidator {
             if (replacement != null) {
                 validateBlockList(editPath + ".replace.palette", replacement.optJSONArray("palette"), errors);
             }
-            validateNumber(editPath, edit, "chance", 0, 1, errors);
+            validateNumber(editPath, edit, "chance", IrisObjectReplace.MIN_CHANCE, IrisObjectReplace.MAX_CHANCE, errors);
             validateBoolean(editPath, edit, "exact", errors);
         }
     }

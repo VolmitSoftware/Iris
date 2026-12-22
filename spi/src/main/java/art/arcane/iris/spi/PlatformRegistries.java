@@ -207,4 +207,9 @@ public interface PlatformRegistries {
      * Keyed by material-level block key. Never null.
      */
     Map<String, List<NativeBlockProperty>> blockStateProperties();
+
+    /** Lower-case ids of the content plugins whose blocks the last {@link #blockStateProperties()} may lack. Never null. */
+    default List<String> incompleteBlockProviders() {
+        return List.of();
+    }
 }

@@ -17,6 +17,7 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
@@ -28,10 +29,8 @@ import java.util.List;
  */
 final class PartGrower {
     private static final double GOLDEN_ANGLE_DEGREES = 137.50776405003785;
-    private static final int MOST_COPIES = 256;
-    private static final int DEEPEST_NESTING = 24;
 
-    private int remainingParts = 16384;
+    private int remainingParts = PackLimits.MAX_PROCEDURAL_PARTS;
     private final PartCanvas canvas;
     private final String defaultRole;
     private final PartOutline outline;
@@ -66,7 +65,7 @@ final class PartGrower {
     /** Grows a part at {@code spot}, then its children, then any branching it repeats from its own copy. */
     private void grow(ProceduralPart part, PartShape parent, PartSpot spot, int parentRole, RNG rng,
                       List<Repeat> repeats, int nesting) {
-        if (nesting > DEEPEST_NESTING || --remainingParts < 0) {
+        if (nesting > PackLimits.MAX_PROCEDURAL_PART_DEPTH || --remainingParts < 0) {
             throw new IllegalArgumentException("Procedural object exceeds nesting or copy budget");
         }
         int role = part.role() == null || part.role().isBlank() ? parentRole : canvas.role(part.role());
@@ -123,7 +122,7 @@ final class PartGrower {
             double blocks = Math.max(1, parent.length());
             int first = (int) Math.ceil(Math.max(0, along.from()) * blocks);
             int last = (int) Math.floor(Math.min(1, along.to()) * blocks);
-            for (int block = first; block <= last && positions.size() < MOST_COPIES; block++) {
+            for (int block = first; block <= last && positions.size() < PackLimits.MAX_PROCEDURAL_COPIES; block++) {
                 double t = Math.min(1, block / blocks);
                 if (rng.nextDouble() < branches.chance().at(t)) {
                     positions.add(t);
@@ -131,7 +130,7 @@ final class PartGrower {
             }
             return positions;
         }
-        int count = Math.min(MOST_COPIES, Math.max(0, (int) Math.round(branches.count().sample(rng, 0))));
+        int count = Math.min(PackLimits.MAX_PROCEDURAL_COPIES, Math.max(0, (int) Math.round(branches.count().sample(rng, 0))));
         for (int index = 0; index < count; index++) {
             double fraction = along.to() - along.from() < 1e-9 ? 0 : (index + rng.d(0.25, 0.75)) / count;
             positions.add(along.from() + (along.to() - along.from()) * fraction);
@@ -161,7 +160,7 @@ final class PartGrower {
         if (cluster.part() == null) {
             return;
         }
-        int count = Math.min(MOST_COPIES, Math.max(0, (int) Math.round(cluster.count().sample(rng, 0))));
+        int count = Math.min(PackLimits.MAX_PROCEDURAL_COPIES, Math.max(0, (int) Math.round(cluster.count().sample(rng, 0))));
         double radius = Math.max(0, cluster.radius().sample(rng, 0));
         double phase = rng.d(0, 360);
         for (int index = 0; index < count; index++) {

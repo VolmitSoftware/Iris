@@ -77,10 +77,6 @@ public final class StudioDefaultsTest {
             if (schema != null) {
                 String name = type.getAsJsonObject().get("class").getAsString();
                 Set<String> settings = new TreeSet<>(schema.getAsJsonObject("properties").keySet());
-                // The state map of a block is described beside the properties.
-                if (name.equals("IrisBlockData")) {
-                    settings.add("data");
-                }
                 assertTrue(name + " " + settings, settings.containsAll(defaults.getAsJsonObject(name).keySet()));
             }
         }

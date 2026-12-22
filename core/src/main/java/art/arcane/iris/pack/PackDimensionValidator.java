@@ -232,7 +232,7 @@ final class PackDimensionValidator {
             }
         }
 
-        validateInteger(stack, "spacer", 0, PackLimits.MAX_STACK_SPACER, context, blockingErrors);
+        validateInteger(stack, "spacer", PackLimits.MIN_STACK_SPACER, PackLimits.MAX_STACK_SPACER, context, blockingErrors);
         validateDimensionStackBlend(packFolder, context, stack, blockingErrors);
     }
 
@@ -247,7 +247,7 @@ final class PackDimensionValidator {
             return;
         }
         if (blend.has("amplitude")) {
-            validateInteger(blend, "amplitude", 0, PackLimits.MAX_STACK_BLEND_AMPLITUDE, context + ".blend", blockingErrors);
+            validateInteger(blend, "amplitude", PackLimits.MIN_STACK_BLEND_AMPLITUDE, PackLimits.MAX_STACK_BLEND_AMPLITUDE, context + ".blend", blockingErrors);
         }
         if (blend.has("style")) {
             Object rawStyle = blend.opt("style");
@@ -521,7 +521,7 @@ final class PackDimensionValidator {
             blockingErrors.add("Dimension '" + dimensionKey + "' dimensionHeight.min is " + minY
                     + "; it must be a multiple of " + IrisDimensionType.HEIGHT_STEP + ".");
         }
-        if (logicalHeight < 0) {
+        if (logicalHeight < IrisDimensionType.MIN_LOGICAL_HEIGHT) {
             blockingErrors.add("Dimension '" + dimensionKey + "' logicalHeight is " + logicalHeight + "; it cannot be negative.");
         } else if (logicalHeight > height) {
             blockingErrors.add("Dimension '" + dimensionKey + "' logicalHeight is " + logicalHeight
@@ -550,9 +550,9 @@ final class PackDimensionValidator {
 
         String context = "Dimension '" + dimensionKey + "' worldBoundary";
         validateFiniteNumber(boundary, "size", PackLimits.MIN_WORLD_BOUNDARY_SIZE, IrisWorldBoundary.MAXIMUM_SIZE, context, blockingErrors);
-        validateInteger(boundary, "warningDistance", 0, Integer.MAX_VALUE, context, blockingErrors);
-        validateFiniteNumber(boundary, "damageBuffer", 0D, Double.MAX_VALUE, context, blockingErrors);
-        validateFiniteNumber(boundary, "damageAmount", 0D, Double.MAX_VALUE, context, blockingErrors);
+        validateInteger(boundary, "warningDistance", IrisWorldBoundary.MINIMUM_WARNING_DISTANCE, Integer.MAX_VALUE, context, blockingErrors);
+        validateFiniteNumber(boundary, "damageBuffer", IrisWorldBoundary.MINIMUM_DAMAGE_BUFFER, Double.MAX_VALUE, context, blockingErrors);
+        validateFiniteNumber(boundary, "damageAmount", IrisWorldBoundary.MINIMUM_DAMAGE_AMOUNT, Double.MAX_VALUE, context, blockingErrors);
 
         if (!boundary.has("center")) {
             return;

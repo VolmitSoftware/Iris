@@ -9,7 +9,7 @@ import lombok.experimental.Accessors;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("Gravel bars on the inner bank of bends, painted with the bed blocks and level with the water. Needs edge CONTOUR.")
+@Description("Gravel bars on the inner bank of bends. A bar slopes gently out of the water, painted with the bed blocks and rimmed with the shore blocks. Needs edge CONTOUR.")
 @Data
 public class IrisHydrologyBars {
     @Description("Lays bars on the inner bank of this tier's bends.")
@@ -21,7 +21,7 @@ public class IrisHydrologyBars {
     private double minHalfWidth = 4D;
 
     @MinNumber(0)
-    @MaxNumber(1)
+    @MaxNumber(0.8)
     @Description("How far into the channel a bar reaches on the sharpest bends, as a share of the half-width.")
-    private double reach = 0.7D;
+    private double reach = 0.55D;
 }

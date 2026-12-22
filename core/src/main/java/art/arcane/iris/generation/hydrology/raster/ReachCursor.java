@@ -11,6 +11,8 @@ final class ReachCursor {
     final Choice nearest = new Choice();
     final Choice edge = new Choice();
     final Waters waters = new Waters();
+    /** Every contour reach whose bank may shape this column, wet or dry. */
+    final Waters contourBanks = new Waters();
     private final ReachGeometry.Lookup brinks;
 
     ReachCursor() {
@@ -37,6 +39,7 @@ final class ReachCursor {
         nearest.reset();
         edge.reset();
         waters.reset();
+        contourBanks.reset();
     }
 
     ReachHit hit() {
@@ -55,6 +58,8 @@ final class ReachCursor {
         int index = -1;
         double t;
         double distance = Double.POSITIVE_INFINITY;
+        double x;
+        double z;
 
         void reset() {
             reach = null;
@@ -64,11 +69,16 @@ final class ReachCursor {
             distance = Double.POSITIVE_INFINITY;
         }
 
-        void offer(Reach candidate, int candidateSegment, int candidateIndex, double candidateT, double candidateDistance) {
+        /** Takes the candidate if it lies nearer to the column at {@code columnX, columnZ} than the one held. */
+        void offer(Reach candidate, int candidateSegment, int candidateIndex, double candidateT, double candidateDistance, double columnX, double columnZ) {
             if (candidateDistance < distance || candidateDistance == distance && reach != null && (candidate.id() < reach.id()
                     || candidate.id() == reach.id() && candidateSegment < segment)) {
-                set(candidate, candidateSegment, candidateIndex, candidateT, candidateDistance);
+                set(candidate, candidateSegment, candidateIndex, candidateT, candidateDistance, columnX, columnZ);
             }
+        }
+
+        void offer(Choice candidate) {
+            offer(candidate.reach, candidate.segment, candidate.index, candidate.t, candidate.distance, candidate.x, candidate.z);
         }
 
         int point() {
@@ -89,12 +99,28 @@ final class ReachCursor {
             return depths[segment] + t * (depths[segment + 1] - depths[segment]);
         }
 
-        private void set(Reach candidate, int candidateSegment, int candidateIndex, double candidateT, double candidateDistance) {
+        double lineX() {
+            float[] xs = reach.xs();
+            return xs[segment] + t * (xs[segment + 1] - xs[segment]);
+        }
+
+        double lineZ() {
+            float[] zs = reach.zs();
+            return zs[segment] + t * (zs[segment + 1] - zs[segment]);
+        }
+
+        private void set(Choice other) {
+            set(other.reach, other.segment, other.index, other.t, other.distance, other.x, other.z);
+        }
+
+        private void set(Reach candidate, int candidateSegment, int candidateIndex, double candidateT, double candidateDistance, double columnX, double columnZ) {
             reach = candidate;
             segment = candidateSegment;
             index = candidateIndex;
             t = candidateT;
             distance = candidateDistance;
+            x = columnX;
+            z = columnZ;
         }
 
         private ReachHit hit(ReachHit.Coverage coverage) {
@@ -122,12 +148,12 @@ final class ReachCursor {
             return entries[entry];
         }
 
-        void offer(Reach reach, int segment, int index, double t, double distance) {
+        void offer(Reach reach, int segment, int index, double t, double distance, double x, double z) {
             for (int entry = 0; entry < size; entry++) {
                 Choice held = entries[entry];
                 if (held.reach.id() == reach.id()) {
                     if (distance < held.distance || distance == held.distance && segment < held.segment) {
-                        held.set(reach, segment, index, t, distance);
+                        held.set(reach, segment, index, t, distance, x, z);
                     }
                     return;
                 }
@@ -135,7 +161,7 @@ final class ReachCursor {
             if (size == entries.length) {
                 grow();
             }
-            entries[size++].set(reach, segment, index, t, distance);
+            entries[size++].set(reach, segment, index, t, distance, x, z);
         }
 
         private void keep(Predicate<Choice> wet, Choice bank) {
@@ -143,7 +169,7 @@ final class ReachCursor {
             for (int entry = 0; entry < size; entry++) {
                 Choice held = entries[entry];
                 if (!wet.test(held)) {
-                    bank.offer(held.reach, held.segment, held.index, held.t, held.distance);
+                    bank.offer(held);
                     continue;
                 }
                 entries[entry] = entries[kept];
@@ -163,7 +189,7 @@ final class ReachCursor {
                     owner = entries[entry];
                 }
             }
-            channel.set(owner.reach, owner.segment, owner.index, owner.t, owner.distance);
+            channel.set(owner);
         }
 
         private static boolean owns(Choice candidate, Choice held, ReachGeometry.Lookup brinks) {

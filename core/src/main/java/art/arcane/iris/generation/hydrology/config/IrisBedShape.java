@@ -6,6 +6,6 @@ import art.arcane.volmlib.util.documentation.Description;
 public enum IrisBedShape {
     @Description("One bowl across the whole width of the water, deepest at the middle as depthRatio sets.")
     BOWL,
-    @Description("The bowl only across the contour core; the water that spreads beyond it is one block deep. Same as BOWL with edge LINE.")
+    @Description("Shallow water along both banks that slopes down to the same depth at the middle.")
     SHALLOW
 }

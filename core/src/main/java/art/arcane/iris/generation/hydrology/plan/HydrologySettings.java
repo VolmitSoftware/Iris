@@ -337,20 +337,18 @@ public final class HydrologySettings {
     private static HydrologyTier.Bars bars(IrisHydrologyBars config, String field) {
         required(config, field);
         requireScalarWithin(config.getMinHalfWidth(), 1D, 32D, field + ".minHalfWidth");
-        requireScalarWithin(config.getReach(), 0D, 1D, field + ".reach");
+        requireScalarWithin(config.getReach(), 0D, 0.8D, field + ".reach");
         return new HydrologyTier.Bars(config.isEnabled(), (float) config.getMinHalfWidth(), (float) config.getReach());
     }
 
     private static HydrologyTier.Contour contour(IrisHydrologyContour config, String field) {
         required(config, field);
         requireScalarWithin(config.getSpread(), 1D, 3D, field + ".spread");
-        requireScalarWithin(config.getCore(), 0.1D, 1D, field + ".core");
         requireScalarWithin(config.getWobble(), 0D, 1D, field + ".wobble");
-        requireScalarWithin(config.getJag(), 0D, 4D, field + ".jag");
         requireScalarWithin(config.getCutReach(), 0D, 32D, field + ".cutReach");
         requireScalarWithin(config.getCutReachPerWidth(), 0D, 8D, field + ".cutReachPerWidth");
-        return new HydrologyTier.Contour((float) config.getSpread(), (float) config.getCore(), (float) config.getWobble(), (float) config.getJag(),
-                (float) config.getCutReach(), (float) config.getCutReachPerWidth());
+        return new HydrologyTier.Contour((float) config.getSpread(), (float) config.getWobble(), (float) config.getCutReach(),
+                (float) config.getCutReachPerWidth());
     }
 
     private static HydrologyTier.Bed bed(IrisHydrologyBed config, String field) {
@@ -870,8 +868,7 @@ public final class HydrologySettings {
         }
         if (form.contoured()) {
             HydrologyTier.Contour contour = form.contour();
-            hash.add(form.edge()).add(contour.spread()).add(contour.core()).add(contour.wobble()).add(contour.jag()).add(contour.cutReach())
-                    .add(contour.cutReachPerWidth());
+            hash.add(form.edge()).add(contour.spread()).add(contour.wobble()).add(contour.cutReach()).add(contour.cutReachPerWidth());
         }
         if (!form.bed().equals(HydrologyTier.Bed.DEFAULT) || form.coverCuts()) {
             hash.add(form.bed().shape()).add(form.bed().noise()).add(form.coverCuts());

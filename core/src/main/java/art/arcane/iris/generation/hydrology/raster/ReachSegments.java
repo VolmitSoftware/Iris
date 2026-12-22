@@ -36,6 +36,7 @@ final class ReachSegments {
     private int[] coverStarts;
     private int[] coverEntries;
     private final boolean spreading;
+    private boolean contoured;
 
     ReachSegments(int capacity) {
         this(capacity, false);
@@ -174,7 +175,7 @@ final class ReachSegments {
             if (edge < best && edge <= reach) {
                 best = edge;
                 out.reset();
-                out.offer(reaches[index], segments[index], index, t, distance);
+                out.offer(reaches[index], segments[index], index, t, distance, x, z);
             }
         }
     }
@@ -202,7 +203,11 @@ final class ReachSegments {
         }
     }
 
-    private static double limit(double radius, int band, Scope scope, ReachCursor cursor) {
+    private double limit(double radius, int band, Scope scope, ReachCursor cursor) {
+        if (contoured && scope == Scope.SHORE) {
+            // Contour banks of several reaches blend, so none may be skipped for a nearer one.
+            return radius + Math.max(band, Math.min(ChunkWaterRaster.MAX_SHORE_DISTANCE, cursor.edge.distance));
+        }
         if (scope == Scope.CHANNEL || !cursor.waters.isEmpty()) {
             return radius;
         }
@@ -238,14 +243,17 @@ final class ReachSegments {
         Reach reach = reaches[index];
         int segment = segments[index];
         if (unbounded) {
-            cursor.nearest.offer(reach, segment, index, t, distance);
+            cursor.nearest.offer(reach, segment, index, t, distance, x, z);
         }
         if (distance <= wet) {
-            cursor.waters.offer(reach, segment, index, t, distance);
+            cursor.waters.offer(reach, segment, index, t, distance, x, z);
         } else if (distance <= width + bands[index]) {
-            cursor.bank.offer(reach, segment, index, t, distance);
+            cursor.bank.offer(reach, segment, index, t, distance, x, z);
         }
-        cursor.edge.offer(reach, segment, index, t, distance - width);
+        if (contoured && distance <= width + bands[index] && reach.tier().form().contoured()) {
+            cursor.contourBanks.offer(reach, segment, index, t, distance, x, z);
+        }
+        cursor.edge.offer(reach, segment, index, t, distance - width, x, z);
     }
 
     private void seal() {
@@ -340,6 +348,14 @@ final class ReachSegments {
         runs++;
     }
 
+    /** Distance within which a column needs this reach to tell whether it is wet; a contour channel also keeps higher channels off its edge. */
+    private float wetReach(Reach reach, float halfWidth) {
+        if (!spreading || !reach.tier().form().contoured()) {
+            return halfWidth;
+        }
+        return reach.tier().wetHalfWidth(halfWidth) + ContourBanks.LEVEE_WIDTH;
+    }
+
     private void add(Reach reach, int segment) {
         if (size == reaches.length) {
             grow();
@@ -352,10 +368,11 @@ final class ReachSegments {
         endZ[size] = reach.zs()[segment + 1];
         startWidth[size] = reach.halfWidth()[segment];
         endWidth[size] = reach.halfWidth()[segment + 1];
-        startWet[size] = spreading ? reach.tier().wetHalfWidth(startWidth[size]) : startWidth[size];
-        endWet[size] = spreading ? reach.tier().wetHalfWidth(endWidth[size]) : endWidth[size];
+        startWet[size] = wetReach(reach, startWidth[size]);
+        endWet[size] = wetReach(reach, endWidth[size]);
         radius[size] = Math.max(startWet[size], endWet[size]);
         bands[size] = reach.tier().bankReach(Math.max(startWidth[size], endWidth[size]));
+        contoured |= spreading && reach.tier().form().contoured();
         size++;
         sealed = false;
     }

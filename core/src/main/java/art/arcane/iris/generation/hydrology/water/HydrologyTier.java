@@ -63,7 +63,7 @@ public record HydrologyTier(
 
     /** Distance from the line within which this tier's water may lie: the half-width, or the widest contour spread. */
     public float wetHalfWidth(float halfWidth) {
-        return form.edge() == IrisChannelEdge.LINE ? halfWidth : halfWidth * form.contour().widestSpread();
+        return form.edge() == IrisChannelEdge.LINE ? halfWidth : Math.max(Contour.MIN_EDGE, halfWidth * form.contour().widestSpread());
     }
 
     public float halfWidth(float catchment) {
@@ -95,13 +95,15 @@ public record HydrologyTier(
 
     }
 
-    public record Contour(float spread, float core, float wobble, float jag, float cutReach, float cutReachPerWidth) {
-        public static final Contour DEFAULT = new Contour(1.35f, 0.55f, 0.35f, 0.8f, 6f, 2.5f);
-        /** Peak of the unit noise that swings the spread; the raster scales its noise to the same peak. */
-        public static final float WOBBLE_PEAK = 2f;
+    public record Contour(float spread, float wobble, float cutReach, float cutReachPerWidth) {
+        public static final Contour DEFAULT = new Contour(1.35f, 0.2f, 6f, 2.5f);
+        /** Share of its width a channel gains on the outside of a sharp bend. */
+        public static final float OUTER_SCOUR = 0.12f;
+        /** Distance from the line to the water's edge of the narrowest channel, wide enough that a diagonal one stays connected. */
+        public static final float MIN_EDGE = 0.75f;
 
         public float widestSpread() {
-            return spread + WOBBLE_PEAK * wobble;
+            return spread * (1f + wobble) * (1f + OUTER_SCOUR);
         }
     }
 
@@ -110,7 +112,7 @@ public record HydrologyTier(
     }
 
     public record Bars(boolean enabled, float minHalfWidth, float reach) {
-        public static final Bars DEFAULT = new Bars(false, 4f, 0.7f);
+        public static final Bars DEFAULT = new Bars(false, 4f, 0.55f);
     }
 
     public record Meander(IrisMeanderShape shape, float angleDegrees, float wavelength, float irregularity, float skew, float fatness,

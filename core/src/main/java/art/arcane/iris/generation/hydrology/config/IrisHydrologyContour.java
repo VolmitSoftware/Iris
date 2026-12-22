@@ -17,20 +17,10 @@ public class IrisHydrologyContour {
     @Description("How far past the channel line the water may spread over low ground, as a multiple of the half-width.")
     private double spread = 1.35D;
 
-    @MinNumber(0.1)
-    @MaxNumber(1)
-    @Description("Share of the half-width around the line that is always water, even over a bump, so the channel never breaks apart.")
-    private double core = 0.55D;
-
     @MinNumber(0)
     @MaxNumber(1)
-    @Description("Slow swing of the spread along the channel, as a share of it.")
-    private double wobble = 0.35D;
-
-    @MinNumber(0)
-    @MaxNumber(4)
-    @Description("Block-scale raggedness of the shoreline, in blocks.")
-    private double jag = 0.8D;
+    @Description("Slow swing of each shoreline in and out along the channel, as a share of the half-width.")
+    private double wobble = 0.2D;
 
     @MinNumber(0)
     @MaxNumber(32)

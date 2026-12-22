@@ -2,7 +2,6 @@ package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
 import art.arcane.iris.generation.hydrology.config.IrisBedShape;
-import art.arcane.iris.generation.hydrology.grid.ValueNoise;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
@@ -19,6 +18,7 @@ final class RasterComposer {
     private static final int GRID = CHUNK + 2;
     private static final int CELLS = GRID * GRID;
     private static final int[] SIDES = {1, -1, GRID, -GRID};
+    private static final int SAMPLED_HALO = RiffleProfile.RADIUS + 1;
     private static final int SHORE_WIDTH = 2;
     private static final double MAX_CONE_SLOPE = 2D;
     private static final double CONE_EXPONENT = 0.8D;
@@ -27,8 +27,6 @@ final class RasterComposer {
     private static final int RAY_STEP = 4;
     private static final int FLOODPLAIN_RISE = 1;
     private static final double PLAIN_RISE_BLOCKS = 2D;
-    private static final int FLOODPLAIN_SWING_SCALE = 48;
-    private static final long SALT_FLOODPLAIN = 0x464c4f4f44504cL;
 
     private final HydrologySettings settings;
     private final ChunkFeatures features;
@@ -54,6 +52,7 @@ final class RasterComposer {
     private final ContourProfile contour;
     private final Map<Long, String> reachFluids = new HashMap<>();
     private NaturalHeights naturalHeight;
+    private ContourBanks contourBanks;
 
     RasterComposer(HydrologySettings settings, ChunkFeatures features, ChannelFluids channelFluids, int chunkX, int chunkZ) {
         this.settings = settings;
@@ -72,6 +71,8 @@ final class RasterComposer {
 
     ChunkWaterRaster compose(NaturalHeights naturalHeight) {
         this.naturalHeight = naturalHeight;
+        this.contourBanks = new ContourBanks(settings, brinks, contour, new SmoothGround(naturalHeight, originX - SAMPLED_HALO, originZ - SAMPLED_HALO,
+                GRID + 2 * SAMPLED_HALO));
         for (int cell = 0; cell < CELLS; cell++) {
             if (!corner(cell)) {
                 exact[cell] = naturalHeight.height(originX + cell % GRID, originZ + cell / GRID);
@@ -102,8 +103,7 @@ final class RasterComposer {
         int pondIndex = lake >= 0 ? -1 : features.pondAt(x, z);
         boolean shore = interior(cell) && lake < 0 && pondIndex < 0;
         features.segments().nearest(x, z, shore ? ReachSegments.Scope.SHORE : ReachSegments.Scope.CHANNEL, cursor);
-        double exactGround = exact[cell];
-        cursor.keepWet(water -> holdsWater(water, x, z, exactGround));
+        keepWetWaters();
         double variation = BedProfile.variation(settings.seed(), x, z);
         if (lake >= 0) {
             Pond water = features.lake(lake);
@@ -152,29 +152,15 @@ final class RasterComposer {
         feature[cell] = reach.id();
         tier[cell] = reach.tier();
         fluid[cell] = role[cell] == WaterRole.MOUTH || role[cell] == WaterRole.INLET ? HydrologyCaveCell.SEA_FLUID : reachFluid(reach);
-        if (role[cell] == WaterRole.CHANNEL && reach.tier().form().contoured() && pointBar(hit, x, z, exact[cell])) {
-            terrain[cell] = head[cell];
-            head[cell] = Integer.MIN_VALUE;
-            distance[cell] = 1D;
-            role[cell] = WaterRole.SILL;
+    }
+
+    private void keepWetWaters() {
+        if (cursor.waters.isEmpty()) {
+            return;
         }
-    }
-
-    private boolean pointBar(ReachCursor.Choice water, int x, int z, double exactGround) {
-        ContourProfile.Site site = new ContourProfile.Site(water.reach.tier(), water.halfWidth(), water.distance, brinks.head(water), exactGround, x, z);
-        return contour.pointBar(site, Bends.inside(water, x, z));
-    }
-
-    private boolean holdsWater(ReachCursor.Choice water, int x, int z, double exactGround) {
-        return !water.reach.tier().form().contoured() || contourColumn(water, x, z, exactGround).wet();
-    }
-
-    private ContourProfile.Column contourColumn(ReachCursor.Choice water, int x, int z, double exactGround) {
-        HydrologyTier waterTier = water.reach.tier();
-        HydrologyTier.Form form = waterTier.form();
-        double inside = form.bendAsymmetry() == 0f ? 0D : Bends.inside(water, x, z);
-        ContourProfile.Site site = new ContourProfile.Site(waterTier, water.halfWidth(), water.distance, brinks.head(water), exactGround, x, z);
-        return contour.column(site, slopeAt(x, z), floodplainWidth(form, inside, x, z), settings.deformation().maxFill());
+        double join = cursor.waters.size() > 1 ? contourBanks.join(cursor.waters) : 0D;
+        cursor.keepWet(water -> !water.reach.tier().form().contoured()
+                || contourBanks.gap(water) <= join && !contourBanks.walledOff(water, cursor.waters));
     }
 
     private String reachFluid(Reach reach) {
@@ -193,7 +179,10 @@ final class RasterComposer {
         return deepest;
     }
 
-    private static double ratio(ReachCursor.Choice hit, int x, int z) {
+    private double ratio(ReachCursor.Choice hit, int x, int z) {
+        if (hit.reach.tier().form().contoured()) {
+            return contourBanks.across(hit);
+        }
         double width = hit.halfWidth();
         double ratio = width > 0D ? hit.distance / width : 0D;
         float asymmetry = hit.reach.tier().form().bendAsymmetry();
@@ -206,7 +195,7 @@ final class RasterComposer {
     private int bed(ReachCursor.Choice hit, int x, int z, int surface, int ground, double variation, double detail, double ratio) {
         HydrologyTier hitTier = hit.reach.tier();
         long cut = hitTier.form().contoured() || hitTier.form().bed().shape() == IrisBedShape.SHALLOW
-                ? contour.bedCut(hitTier, hit.halfWidth(), hit.depth(), ratio * hit.halfWidth(), x, z)
+                ? contour.bedCut(hitTier, hit.depth(), ratio, x, z)
                 : contour.roughen(hitTier, BedProfile.channelDepth(hit.depth(), ratio, variation, detail), x, z);
         return (int) Math.min(ground, surface - cut);
     }
@@ -225,24 +214,26 @@ final class RasterComposer {
         double exactCut = Double.NaN;
         int raise = Integer.MIN_VALUE;
         double bankEdge = Double.POSITIVE_INFINITY;
-        ReachCursor.Choice bank = cursor.bank;
-        if (bank.reach != null) {
+        boolean tidal = cursor.bank.reach != null && cursor.bank.reach.style()[0] == ReachStyle.TIDAL;
+        ContourBanks.Shaped contourGround = tidal || cursor.contourBanks.isEmpty() ? null : contourBanks.shape(cursor.contourBanks, exact[cell]);
+        ReachCursor.Choice bank = contourGround == null ? cursor.bank : contourGround.nearest();
+        if (contourGround != null) {
+            bankEdge = contourGround.gap();
+            int shapedGround = (int) Math.round(contourGround.ground());
+            if (shapedGround > ground) {
+                raise = shapedGround;
+            } else {
+                cut = shapedGround;
+                exactCut = contourGround.ground();
+            }
+        } else if (bank.reach != null) {
             bankEdge = bank.distance - bank.halfWidth();
-            if (bank.reach.style()[0] == ReachStyle.TIDAL) {
+            if (tidal) {
                 cut = tidalBank(bank, x, z, ground, variation, bankEdge, pondEdge);
             } else {
                 HydrologyTier bankTier = bank.reach.tier();
                 int surface = brinks.head(bank);
-                if (bankTier.form().contoured()) {
-                    double lowered = contourColumn(bank, x, z, exact[cell]).lowered();
-                    int shapedGround = (int) Math.round(lowered);
-                    if (shapedGround > ground) {
-                        raise = shapedGround;
-                    } else {
-                        cut = shapedGround;
-                        exactCut = lowered;
-                    }
-                } else if (ground >= surface) {
+                if (ground >= surface) {
                     BankCut valley = valleyBank(bank, bankTier, x, z, surface, ground, exact[cell], variation, bankEdge);
                     cut = valley.cut();
                     exactCut = valley.exact();
@@ -267,18 +258,29 @@ final class RasterComposer {
             shaped[cell] = exactCut;
         }
         if (bank.reach != null && (!tapered || bankEdge <= pondEdge)) {
-            mark(cell, WaterRole.BANK, bank.reach.id(), bank.reach.tier());
+            mark(cell, contourGround == null ? WaterRole.BANK : role(contourGround.cover()), bank.reach.id(), bank.reach.tier());
         } else if (tapered) {
             mark(cell, WaterRole.BANK, features.pond(nearPond).id(), null);
         }
         nearestWater(cell, nearPond, pondEdge);
+        if (contourGround != null && cursor.edge.reach.tier().form().contoured()) {
+            distance[cell] = Math.min(contourGround.gap(), pondEdge);
+        }
+    }
+
+    private static WaterRole role(ContourBanks.Cover cover) {
+        return switch (cover) {
+            case BANK -> WaterRole.BANK;
+            case BAR -> WaterRole.SILL;
+            case SHORE -> WaterRole.SHORE;
+        };
     }
 
     private BankCut valleyBank(ReachCursor.Choice bank, HydrologyTier bankTier, int x, int z, int surface, int ground, double exactGround,
                                double variation, double bankEdge) {
         HydrologyTier.Form form = bankTier.form();
         double inside = form.bendAsymmetry() == 0f ? 0D : Bends.inside(bank, x, z);
-        double floodplain = floodplainWidth(form, inside, x, z);
+        double floodplain = Floodplain.width(settings.seed(), form, inside, x, z);
         double band = Math.max(1D, bankTier.bankBand() * (1D + HydrologyTier.BEND_BAND_SWING * form.bendAsymmetry() * inside));
         if (floodplain <= 0D) {
             return wall(bank, bankTier, x, z, surface, ground, exactGround, variation, bankEdge, bankEdge, band);
@@ -311,14 +313,6 @@ final class RasterComposer {
         static BankCut untouched(int cut) {
             return new BankCut(cut, Double.NaN);
         }
-    }
-
-    private double floodplainWidth(HydrologyTier.Form form, double inside, int x, int z) {
-        if (form.floodplain() == 0) {
-            return 0D;
-        }
-        double swing = 1D + HydrologyTier.FLOODPLAIN_SWING * ValueNoise.at(settings.seed(), SALT_FLOODPLAIN, x, z, FLOODPLAIN_SWING_SCALE);
-        return form.floodplain() * (1D + form.bendAsymmetry() * inside) * swing;
     }
 
     private static double bankPosition(HydrologyTier bankTier, double u, double variation) {
@@ -511,6 +505,7 @@ final class RasterComposer {
             return;
         }
         features.segments().nearest(x, z, ReachSegments.Scope.CHANNEL, cursor);
+        keepWetWaters();
         ReachCursor.Choice hit = cursor.channel;
         if (hit.reach != null) {
             sample.set(brinks.head(hit), hit.reach.id(), role(hit.reach.style()[brinks.point(hit)]));
@@ -610,6 +605,9 @@ final class RasterComposer {
             int wet = wettestNear(cell);
             long id = wet >= 0 ? feature[wet] : nearFeature[cell];
             HydrologyTier family = wet >= 0 ? tier[wet] : nearTier[cell];
+            if (family != null && family.form().contoured()) {
+                continue;
+            }
             mark(cell, family != null ? WaterRole.SHORE : WaterRole.POND_SHORE, id, family);
         }
     }

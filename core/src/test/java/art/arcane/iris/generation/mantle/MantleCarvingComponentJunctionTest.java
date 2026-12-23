@@ -194,7 +194,7 @@ public class MantleCarvingComponentJunctionTest {
                 captured.computeIfAbsent(chunkX, ignored -> new IdentityHashMap<>()).put(profile, weights.clone());
                 return 0;
             }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(),
-                    any(), any(), any(), any(), any(), any());
+                    any(), any(), any(), any(), any(), any(), any());
             carvers.put(profile, carver);
         }
         Field profileCarvers = MantleCarvingComponent.class.getDeclaredField("profileCarvers");

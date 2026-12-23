@@ -30,6 +30,7 @@ final class RasterComposer {
     private static final int RAY_STEP = 4;
     private static final int FLOODPLAIN_RISE = 1;
     private static final double PLAIN_RISE_BLOCKS = 2D;
+    private static final int VALLEY_CAVE_ROOF_BLOCKS = 3;
 
     private final HydrologySettings settings;
     private final ChunkFeatures features;
@@ -40,6 +41,8 @@ final class RasterComposer {
     private final int[] natural = new int[CELLS];
     private final int[] terrain = new int[CELLS];
     private double[] shaped;
+    /** Blocks past the edge of a flat valley floor, zero or less on one. */
+    private final double[] pastValleyFloor = new double[CELLS];
     private final boolean[] rock = new boolean[CELLS];
     /** Columns of a rough fall. Their heights fit together, so later passes leave them alone. */
     private final boolean[] keptShape = new boolean[CELLS];
@@ -77,6 +80,7 @@ final class RasterComposer {
         Arrays.fill(role, WaterRole.NONE);
         Arrays.fill(pond, -1);
         Arrays.fill(distance, Double.POSITIVE_INFINITY);
+        Arrays.fill(pastValleyFloor, Double.POSITIVE_INFINITY);
     }
 
     ChunkWaterRaster compose(NaturalHeights naturalHeight) {
@@ -284,6 +288,7 @@ final class RasterComposer {
         ContourBanks.Shaped contourGround = tidal || cursor.contourBanks.isEmpty() ? null : contourBanks.shape(cursor.contourBanks, cursor.valleyStretches, exact[cell]);
         ReachCursor.Choice bank = contourGround == null ? cursor.bank : contourGround.nearest();
         if (contourGround != null) {
+            pastValleyFloor[cell] = contourGround.pastValleyFloor();
             bankEdge = contourGround.gap();
             rock[cell] = contourGround.cover() == ContourBanks.Cover.ROCK || contourGround.cover() == ContourBanks.Cover.OVERGROWN_ROCK;
             int shapedGround = (int) Math.round(contourGround.ground());
@@ -880,7 +885,32 @@ final class RasterComposer {
             }
         }
         return new ChunkWaterRaster(terrainOut, headOut, roleOut, tierOut, featureOut, fluidOut, settings.deformation().caveMask(), shoreOut,
-                shapedOut, rockColumns());
+                shapedOut, rockColumns(), valleyRoofs());
+    }
+
+    private byte[] valleyRoofs() {
+        byte[] roofs = null;
+        for (int cell = 0; cell < CELLS; cell++) {
+            int blocks = interior(cell) ? valleyRoof(cell) : 0;
+            if (blocks > 0) {
+                roofs = roofs == null ? new byte[ChunkWaterRaster.COLUMNS] : roofs;
+                roofs[(cell / GRID - 1) << 4 | (cell % GRID - 1)] = (byte) blocks;
+            }
+        }
+        return roofs;
+    }
+
+    /** Full on a valley floor, fading out past its edge, and elsewhere in a valley growing with the depth cut away. */
+    private int valleyRoof(int cell) {
+        if (head[cell] != Integer.MIN_VALUE) {
+            return 0;
+        }
+        int floor = (int) Math.clamp(VALLEY_CAVE_ROOF_BLOCKS - Math.ceil(pastValleyFloor[cell]), 0D, VALLEY_CAVE_ROOF_BLOCKS);
+        int cut = natural[cell] - terrain[cell];
+        if (cut <= 0 || tier[cell] == null || !tier[cell].form().hasValley()) {
+            return floor;
+        }
+        return Math.max(floor, Math.min(cut + 1, VALLEY_CAVE_ROOF_BLOCKS));
     }
 
     private boolean[] rockColumns() {

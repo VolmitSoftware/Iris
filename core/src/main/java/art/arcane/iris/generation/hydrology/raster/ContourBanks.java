@@ -87,11 +87,14 @@ final class ContourBanks {
         }
         ContourProfile.Site site = site(shaped.nearest());
         return new Shaped(Math.max(rock, shaped.ground()), shaped.nearest(), shaped.gap(),
-                rocks.overgrown(site, shaped.gap()) ? Cover.OVERGROWN_ROCK : Cover.ROCK);
+                rocks.overgrown(site, shaped.gap()) ? Cover.OVERGROWN_ROCK : Cover.ROCK, shaped.pastValleyFloor());
     }
 
-    /** The shaped ground of a dry column, the reach whose water lies nearest and the blocks to that water. */
-    record Shaped(double ground, ReachCursor.Choice nearest, double gap, Cover cover) {
+    /**
+     * The shaped ground of a dry column, the reach whose water lies nearest, the blocks to that water and the blocks past the edge
+     * of the closest flat valley floor: zero or less on a floor, infinite with no valley near.
+     */
+    record Shaped(double ground, ReachCursor.Choice nearest, double gap, Cover cover, double pastValleyFloor) {
     }
 
     /** Blocks from the column to the water's edge, below zero inside the water. */
@@ -189,7 +192,7 @@ final class ContourBanks {
     /** Land under the sea stays there beside a channel at sea level, or its bank would close the channel off from the sea it runs into. */
     private Shaped openToSea(Shaped shaped, double exact) {
         boolean buriesSea = Math.round(exact) < seaLevel && shaped.ground() > exact && brinks.head(shaped.nearest()) <= seaLevel;
-        return buriesSea ? new Shaped(exact, shaped.nearest(), shaped.gap(), shaped.cover()) : shaped;
+        return buriesSea ? new Shaped(exact, shaped.nearest(), shaped.gap(), shaped.cover(), shaped.pastValleyFloor()) : shaped;
     }
 
     /** The lowest channel whose dry bed covers the column, or null outside every bed. */
@@ -217,10 +220,11 @@ final class ContourBanks {
         }
         ContourProfile.Site site = site(bed);
         double rock = rocks.top(site, gap);
+        double pastValleyFloor = bed.reach.tier().form().hasValley() ? 0D : Double.POSITIVE_INFINITY;
         if (rock > ground) {
-            return new Shaped(rock, bed, gap, rocks.overgrown(site, gap) ? Cover.OVERGROWN_ROCK : Cover.ROCK);
+            return new Shaped(rock, bed, gap, rocks.overgrown(site, gap) ? Cover.OVERGROWN_ROCK : Cover.ROCK, pastValleyFloor);
         }
-        return new Shaped(Math.min(ground, exact + maxFill), bed, gap, water.overgrown(bed) ? Cover.BANK : Cover.BAR);
+        return new Shaped(Math.min(ground, exact + maxFill), bed, gap, water.overgrown(bed) ? Cover.BANK : Cover.BAR, pastValleyFloor);
     }
 
     private Shaped bank(ReachCursor.Waters banks, ReachCursor.Waters valleyStretches, double exact) {
@@ -245,10 +249,12 @@ final class ContourBanks {
         ContourProfile.Site site = site(nearest);
         double rock = rocks.top(site, nearestGap);
         if (rock > ground) {
-            return new Shaped(rock, nearest, nearestGap, rocks.overgrown(site, nearestGap) ? Cover.OVERGROWN_ROCK : Cover.ROCK);
+            return new Shaped(rock, nearest, nearestGap, rocks.overgrown(site, nearestGap) ? Cover.OVERGROWN_ROCK : Cover.ROCK,
+                    heights.pastValleyFloor);
         }
         boolean scree = rock != RiverRocks.NONE && rocks.scree(site, ground - rock);
-        return new Shaped(ground, nearest, nearestGap, scree ? Cover.BAR : cover(site, nearestGap, ground, land.slope()));
+        return new Shaped(ground, nearest, nearestGap, scree ? Cover.BAR : cover(site, nearestGap, ground, land.slope()),
+                heights.pastValleyFloor);
     }
 
     private ContourProfile.Land land(ReachCursor.Choice column, double exact) {
@@ -292,6 +298,7 @@ final class ContourBanks {
         private double held = Double.NEGATIVE_INFINITY;
         private double raised = Double.NEGATIVE_INFINITY;
         private double lowestValley = Double.POSITIVE_INFINITY;
+        private double pastValleyFloor = Double.POSITIVE_INFINITY;
 
         private Heights(double exact) {
             this.exact = exact;
@@ -304,6 +311,7 @@ final class ContourBanks {
                 held = Math.max(held, profile.hold(side.site(), side.gap(), land, side.reach()));
                 return;
             }
+            pastValleyFloor = Math.min(pastValleyFloor, side.gap() - side.floodplain());
             held = Math.max(held, profile.valleyLevee(side.site(), side.gap()));
             raised = Math.max(raised, profile.raisedBank(side.site(), side.gap(), land, side.floodplain(), side.reach()));
             lowestValley = Math.min(lowestValley, profile.valley(side.site(), side.gap(), land, side.floodplain()));

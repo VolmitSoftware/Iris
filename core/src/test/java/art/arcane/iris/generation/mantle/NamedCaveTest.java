@@ -89,7 +89,7 @@ public class NamedCaveTest {
         Arrays.fill(top, 120);
         long[] wet = new long[256];
         Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        var terrain = new NamedCaveCarving.Terrain(top, wet, null, null, 0, new IrisRegion[256], surface, new IrisBiome[256]);
+        var terrain = new NamedCaveCarving.Terrain(top, wet, null, null, null, 0,new IrisRegion[256], surface, new IrisBiome[256]);
         var carving = new NamedCaveCarving(engine);
         var hits = new int[2][128];
         MatterCavern[] cells = new MatterCavern[128 * 256];

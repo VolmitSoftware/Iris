@@ -78,11 +78,12 @@ public class ModeOverworld extends IrisEngineMode implements EngineMode {
         registerStage(sInsertMatter);
         registerStage(sDecorant);
         registerStage(sFloatingDecorate);
+        // Matter puts the bare rock of planned rooms back, and plants must be judged on the painted floor.
+        registerStage((x, z, k, p, m, c) -> cave.preserveSubterrain(x, z, k));
         registerStage(sPerfection);
         if (getEngine().getDimensionStackContext() == null) {
             registerStage(sCustom);
         }
-        registerStage((x, z, k, p, m, c) -> cave.preserveSubterrain(x, z, k));
     }
 
     void generateTerrainMatterForChunk(int x, int z, boolean multicore, ChunkContext context) {

@@ -26,7 +26,7 @@ public class StudioLaunchTest {
 
     @Test public void browserPrefersAnInstalledPageToTheWebsite() throws Exception {
         var root = temporary.newFolder("Studio #1").toPath();
-        assertEquals("https://iris-dimension-studio.web.app/#connect", StudioLaunch.WEB.target(root).toString());
+        assertEquals("https://iris.volmitsoftware.com/#connect", StudioLaunch.WEB.target(root).toString());
         var folder = Files.createDirectory(root.resolve("studio"));
         assertThrows(IOException.class, () -> StudioLaunch.WEB.target(root));
         var file = Files.createFile(folder.resolve("index.html"));

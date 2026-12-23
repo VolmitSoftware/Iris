@@ -13,7 +13,7 @@ public enum StudioLaunch {
     MANUAL, WEB, DESKTOP;
 
     /** The hosted editor, opened on its connection form. */
-    public static final URI SITE = URI.create("https://iris-dimension-studio.web.app/#connect");
+    public static final URI SITE = URI.create("https://iris.volmitsoftware.com/#connect");
 
     public static StudioLaunch parse(String choice) {
         return valueOf(choice.toUpperCase(Locale.ROOT));

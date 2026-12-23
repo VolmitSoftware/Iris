@@ -6,7 +6,9 @@ studio authoring workflow. The same engine runs as a Bukkit-family plugin and as
 or NeoForge server mod. Cross-platform generation targets deterministic parity for identical
 artifacts, pack bytes, seeds, and test areas. The master branch targets Minecraft 26.4.1.
 
-# [Support](https://discord.gg/3xxPTpT) **|** [Documentation](https://github.com/VolmitSoftware/docs/blob/master/iris/00-overview.md) **|** [Git](https://github.com/IrisDimensions)
+# [Support](https://discord.gg/3xxPTpT) **|** [Documentation](https://github.com/VolmitSoftware/docs/blob/master/iris/00-overview.md) **|** [Git](https://github.com/IrisDimensions) **|** [Iris Studio](https://iris.volmitsoftware.com)
+
+[Iris Studio](https://iris.volmitsoftware.com) is the editor for Iris packs. It runs in the browser and as a desktop app, and always has the same version number as Iris. Its source is [VolmitSoftware/iris-studio](https://github.com/VolmitSoftware/iris-studio), kept here as the submodule `studio/`.
 
 Authoritative docs live in the central [VolmitSoftware/docs](https://github.com/VolmitSoftware/docs/tree/master/iris) repository, which is the source for the hosted wiki.
 

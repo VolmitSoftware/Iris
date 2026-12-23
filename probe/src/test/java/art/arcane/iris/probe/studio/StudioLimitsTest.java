@@ -90,6 +90,15 @@ public final class StudioLimitsTest {
     }
 
     @Test
+    public void theWidestBanksOfATierCanBeComputedFromTheLimits() {
+        double floodplain = 16D * (1D + limit("HydrologyTier", "FLOODPLAIN_SWING"));
+        assertEquals(40D, limit("HydrologySettings", "MAX_BANK_BAND") - floodplain, 0D);
+        assertTrue(verdict("valid banks and floodplain at their widest"));
+        assertFalse(verdict("banks and floodplain past their widest"));
+        assertFalse(verdict("banks and floodplain widened past their widest by bends"));
+    }
+
+    @Test
     public void theReachOfASeaInletCanBeComputedFromTheLimits() {
         JsonObject inlets = StudioDataFixture.json("defaults.json").getAsJsonObject().getAsJsonObject("IrisSeaInlets");
         double meander = Math.ceil(Math.min(limit("HydrologySettings", "INLET_MEANDER_MAX"),
@@ -101,9 +110,17 @@ public final class StudioLimitsTest {
         assertFalse(goldenVerdict("inlets past their reach", longest + 1));
     }
 
-    private static boolean goldenVerdict(String name, double length) {
-        JsonObject golden = StudioDataFixture.json("golden/validation.json").getAsJsonArray().asList().stream()
+    private static JsonObject golden(String name) {
+        return StudioDataFixture.json("golden/validation.json").getAsJsonArray().asList().stream()
                 .map(JsonElement::getAsJsonObject).filter(entry -> entry.get("name").getAsString().equals(name)).findFirst().orElseThrow();
+    }
+
+    private static boolean verdict(String name) {
+        return golden(name).get("valid").getAsBoolean();
+    }
+
+    private static boolean goldenVerdict(String name, double length) {
+        JsonObject golden = golden(name);
         JsonObject hydrology = golden.getAsJsonObject("dimension").getAsJsonObject("hydrology");
         assertEquals(name, length, hydrology.getAsJsonObject("underground").getAsJsonObject("seaInlets")
                 .getAsJsonArray("length").get(1).getAsDouble(), 0D);

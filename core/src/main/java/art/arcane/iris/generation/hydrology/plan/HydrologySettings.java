@@ -51,11 +51,6 @@ import java.util.Objects;
 
 public final class HydrologySettings {
     private static final Gson PALETTE_JSON = new Gson();
-    private static final double MAX_WIDTH_VARIATION = 0.6D;
-    private static final int MAX_FLOODPLAIN = 32;
-    private static final double MIN_BEND_LENGTH = 24D;
-    /** Neighbouring windows only agree on the land this close to a river they share. */
-    private static final double MAX_BEND_LENGTH = 320D;
     public static final int MIN_DENSITY = 0;
     public static final int MAX_DENSITY = 1;
     public static final int MIN_CLIMATE_SHARE = 0;
@@ -81,6 +76,10 @@ public final class HydrologySettings {
     public static final int MIN_DELTA_LENGTH = 8;
     public static final int MAX_DELTA_LENGTH = 384;
     public static final float MAX_HALF_WIDTH = 64f;
+    public static final double MIN_BEND_LENGTH = 24D;
+    /** Neighbouring windows only agree on the land this close to a river they share. */
+    public static final double MAX_BEND_LENGTH = 320D;
+    public static final double MAX_ARM_SIZE = 1D;
     public static final int DELTA_STEP = 2;
     public static final int DELTA_EDGE = 1;
     private static final int TIDAL_BASE_TIER = 1;
@@ -369,9 +368,9 @@ public final class HydrologySettings {
     }
 
     private static HydrologyTier.Form form(IrisHydrologyTier config, String field) {
-        requireScalarWithin(config.getWidthVariation(), 0D, MAX_WIDTH_VARIATION, field + ".widthVariation");
-        requireScalarWithin(config.getBendAsymmetry(), 0D, 1D, field + ".bendAsymmetry");
-        requireWithin(config.getFloodplain(), 0, MAX_FLOODPLAIN, field + ".floodplain");
+        HydrologyBounds.require(config, "widthVariation", field);
+        HydrologyBounds.require(config, "bendAsymmetry", field);
+        HydrologyBounds.require(config, "floodplain", field);
         return new HydrologyTier.Form((float) config.getWidthVariation(), (float) config.getBendAsymmetry(), config.getFloodplain(),
                 required(config.getEdge(), field + ".edge"), contour(config.getContour(), field + ".contour"), bed(config.getBed(), field + ".bed"),
                 config.isCoverCuts(), meander(config.getMeander(), field + ".meander"), bars(config.getBars(), field + ".bars"),
@@ -381,90 +380,55 @@ public final class HydrologySettings {
     }
 
     private static HydrologyTier.Falls falls(IrisHydrologyFalls config, String field) {
-        required(config, field);
-        requireScalarWithin(config.getRun(), 0D, 2D, field + ".run");
-        requireScalarWithin(config.getSize(), 1.5D, 6D, field + ".size");
-        requireScalarWithin(config.getRocks(), 0D, 1D, field + ".rocks");
+        HydrologyBounds.requireAll(required(config, field), field);
         return new HydrologyTier.Falls(config.isEnabled(), (float) config.getRun(), (float) config.getSize(), (float) config.getRocks());
     }
 
     private static HydrologyTier.Valley valley(IrisHydrologyValley config, String field) {
-        required(config, field);
-        requireScalarWithin(config.getPlain(), 0D, 32D, field + ".plain");
-        requireScalarWithin(config.getPlainPerWidth(), 0D, 4D, field + ".plainPerWidth");
-        requireScalarWithin(config.getSlope(), 0.05D, 2D, field + ".slope");
-        requireScalarWithin(config.getVariation(), 0D, 1D, field + ".variation");
-        requireScalarWithin(config.getOuterSlope(), 0.05D, 2D, field + ".outerSlope");
-        requireScalarWithin(config.getReach(), 4D, 128D, field + ".reach");
-        requireScalarWithin(config.getReachPerWidth(), 0D, 8D, field + ".reachPerWidth");
+        HydrologyBounds.requireAll(required(config, field), field);
         return new HydrologyTier.Valley(config.isEnabled(), (float) config.getPlain(), (float) config.getPlainPerWidth(), (float) config.getSlope(),
                 (float) config.getVariation(), (float) config.getOuterSlope(), (float) config.getReach(), (float) config.getReachPerWidth());
     }
 
     private static HydrologyTier.Source source(IrisHydrologySource config, String field) {
-        required(config, field);
-        requireWithin(config.getGrowth(), 8, 320, field + ".growth");
-        requireWithin(config.getMinLength(), 0, 320, field + ".minLength");
+        HydrologyBounds.requireAll(required(config, field), field);
         return new HydrologyTier.Source(config.getGrowth(), config.getMinLength());
     }
 
     private static HydrologyTier.Riverbed riverbed(IrisHydrologyRiverbed config, String field) {
-        required(config, field);
-        requireScalarWithin(config.getWater(), 0.1D, 1D, field + ".water");
-        requireScalarWithin(config.getLean(), 0D, 1D, field + ".lean");
-        requireScalarWithin(config.getWander(), 0D, 1D, field + ".wander");
-        requireScalarWithin(config.getVariation(), 0D, 1D, field + ".variation");
-        requireScalarWithin(config.getArms(), 0D, 1D, field + ".arms");
-        requireScalarWithin(config.getOvergrown(), 0D, 1D, field + ".overgrown");
+        HydrologyBounds.requireAll(required(config, field), field);
         FloatRange armSize = floatRange(config.getArmSize(), field + ".armSize", RangeFloor.POSITIVE);
-        requireScalarWithin(armSize.max(), 0D, 1D, field + ".armSize");
+        requireWithin(armSize.max(), 0D, MAX_ARM_SIZE, field + ".armSize", config.getArmSize());
         return new HydrologyTier.Riverbed(config.isEnabled(), (float) config.getWater(), (float) config.getLean(), (float) config.getWander(),
                 (float) config.getVariation(), (float) config.getArms(), armSize.min(), armSize.max(), (float) config.getOvergrown());
     }
 
     private static HydrologyTier.Rocks rocks(IrisHydrologyRocks config, String field) {
-        required(config, field);
-        requireScalarWithin(config.getDensity(), 0D, 1D, field + ".density");
-        requireScalarWithin(config.getSize(), 1D, 6D, field + ".size");
+        HydrologyBounds.requireAll(required(config, field), field);
         return new HydrologyTier.Rocks(config.isEnabled(), (float) config.getDensity(), (float) config.getSize());
     }
 
     private static HydrologyTier.Bars bars(IrisHydrologyBars config, String field) {
-        required(config, field);
-        requireScalarWithin(config.getMinHalfWidth(), 1D, 32D, field + ".minHalfWidth");
-        requireScalarWithin(config.getReach(), 0D, 0.8D, field + ".reach");
+        HydrologyBounds.requireAll(required(config, field), field);
         return new HydrologyTier.Bars(config.isEnabled(), (float) config.getMinHalfWidth(), (float) config.getReach());
     }
 
     private static HydrologyTier.Contour contour(IrisHydrologyContour config, String field) {
-        required(config, field);
-        requireScalarWithin(config.getSpread(), 1D, 3D, field + ".spread");
-        requireScalarWithin(config.getWobble(), 0D, 1D, field + ".wobble");
-        requireScalarWithin(config.getRoughness(), 0D, 3D, field + ".roughness");
-        requireScalarWithin(config.getCutReach(), 0D, 32D, field + ".cutReach");
-        requireScalarWithin(config.getCutReachPerWidth(), 0D, 8D, field + ".cutReachPerWidth");
+        HydrologyBounds.requireAll(required(config, field), field);
         return new HydrologyTier.Contour((float) config.getSpread(), (float) config.getWobble(), (float) config.getRoughness(),
                 (float) config.getCutReach(), (float) config.getCutReachPerWidth());
     }
 
     private static HydrologyTier.Bed bed(IrisHydrologyBed config, String field) {
-        required(config, field);
-        requireScalarWithin(config.getNoise(), 0D, 4D, field + ".noise");
+        HydrologyBounds.requireAll(required(config, field), field);
         return new HydrologyTier.Bed(required(config.getShape(), field + ".shape"), (float) config.getNoise());
     }
 
     private static HydrologyTier.Meander meander(IrisHydrologyMeander config, String field) {
-        required(config, field);
-        requireScalarWithin(config.getAngle(), 10D, 85D, field + ".angle");
-        requireScalarWithin(config.getWavelength(), 2D, 40D, field + ".wavelength");
-        requireScalarWithin(config.getIrregularity(), 0D, 1D, field + ".irregularity");
-        requireScalarWithin(config.getSkew(), -0.2D, 0.2D, field + ".skew");
-        requireScalarWithin(config.getFatness(), -0.2D, 0.2D, field + ".fatness");
-        requireScalarWithin(config.getSteepSlope(), 0.001D, 0.5D, field + ".steepSlope");
-        requireScalarWithin(config.getSmoothing(), 0D, 0.5D, field + ".smoothing");
+        HydrologyBounds.requireAll(required(config, field), field);
         FloatRange bendLength = floatRange(config.getBendLength(), field + ".bendLength", RangeFloor.POSITIVE);
-        requireScalarWithin(bendLength.min(), MIN_BEND_LENGTH, MAX_BEND_LENGTH, field + ".bendLength");
-        requireScalarWithin(bendLength.max(), MIN_BEND_LENGTH, MAX_BEND_LENGTH, field + ".bendLength");
+        requireWithin(bendLength.min(), MIN_BEND_LENGTH, MAX_BEND_LENGTH, field + ".bendLength", config.getBendLength());
+        requireWithin(bendLength.max(), MIN_BEND_LENGTH, MAX_BEND_LENGTH, field + ".bendLength", config.getBendLength());
         return new HydrologyTier.Meander(required(config.getShape(), field + ".shape"), (float) config.getAngle(), (float) config.getWavelength(),
                 (float) config.getIrregularity(), (float) config.getSkew(), (float) config.getFatness(), (float) config.getSteepSlope(),
                 (float) config.getSmoothing(), bendLength.min(), bendLength.max());

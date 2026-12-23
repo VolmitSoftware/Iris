@@ -23,6 +23,7 @@ import art.arcane.iris.generation.hydrology.water.ReachStyle;
 import art.arcane.iris.generation.hydrology.water.ShapedNetwork;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.testsupport.DeltaCoast;
+import art.arcane.iris.testsupport.TierForms;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -52,15 +53,14 @@ public class ChunkWaterRasterTest {
     private static final int MIN_Y = -64;
     private static final int MAX_Y = 320;
     private static final float SPACING = 2f;
-    private static final HydrologyTier.Form CONTOURED = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
-            HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT);
-    private static final HydrologyTier.Form BARRED = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
-            HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT, new HydrologyTier.Bars(true, 4f, 0.55f), HydrologyTier.Rocks.DEFAULT);
-    private static final HydrologyTier.Form ROCKY = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
-            HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, new HydrologyTier.Rocks(true, 1f, 3f));
-    private static final HydrologyTier.Form BROKEN = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR,
-            new HydrologyTier.Contour(1.35f, 0.2f, 1.5f, 6f, 2.5f), HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT,
+    private static final HydrologyTier.Form CONTOURED = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true,
             HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT);
+    private static final HydrologyTier.Form BARRED = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true,
+            new HydrologyTier.Bars(true, 4f, 0.55f), HydrologyTier.Rocks.DEFAULT);
+    private static final HydrologyTier.Form ROCKY = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true,
+            HydrologyTier.Bars.DEFAULT, new HydrologyTier.Rocks(true, 1f, 3f));
+    private static final HydrologyTier.Form BROKEN = TierForms.contoured(new HydrologyTier.Contour(1.35f, 0.2f, 1.5f, 6f, 2.5f),
+            HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT);
     private static final int FLOODPLAIN = 8;
     private static final float BEND_RADIUS = 48f;
     private static final int GENTLE_STEP = 3;
@@ -2536,7 +2536,7 @@ public class ChunkWaterRasterTest {
         config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);
         HydrologySettings settings = settings(config);
         IntBinaryOperator natural = (x, z) -> 74 + Math.abs(z - 8) / 2;
-        HydrologyTier flooded = formed(tier("river", 2f, 0.5f, 16, IrisBankStyle.SMOOTH), new HydrologyTier.Form(0f, 0f, FLOODPLAIN));
+        HydrologyTier flooded = formed(tier("river", 2f, 0.5f, 16, IrisBankStyle.SMOOTH), TierForms.lined(0f, FLOODPLAIN));
         Scene scene = new Scene(settings, natural).reach(line(140L, flooded, 0L, -48f, 8f, 64f, 8f, (x, z) -> 69));
         int surface = scene.head(8, 8);
         int narrowest = FLOODPLAIN / 2;
@@ -2564,7 +2564,7 @@ public class ChunkWaterRasterTest {
         IrisHydrology config = new IrisHydrology();
         config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);
         HydrologySettings settings = settings(config);
-        HydrologyTier bending = formed(tier("river", 6f, 0.6f, 16, IrisBankStyle.SMOOTH), new HydrologyTier.Form(0f, 1f, 0));
+        HydrologyTier bending = formed(tier("river", 6f, 0.6f, 16, IrisBankStyle.SMOOTH), TierForms.lined(1f, 0));
         Scene scene = new Scene(settings, (x, z) -> 84).reach(arc(141L, bending, BEND_RADIUS, (x, z) -> 69));
         int steeper = 0;
         int deeper = 0;
@@ -2706,10 +2706,9 @@ public class ChunkWaterRasterTest {
 
     private static HydrologyTier.Form designed(boolean riverbed, boolean cleanShores) {
         HydrologyTier.Riverbed bed = HydrologyTier.Riverbed.DEFAULT;
-        return new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true,
-                HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, new HydrologyTier.Riverbed(riverbed, bed.water(),
-                bed.lean(), bed.wander(), bed.variation(), bed.arms(), bed.smallestArm(), bed.largestArm(), bed.overgrown()),
-                HydrologyTier.Valley.DEFAULT, HydrologyTier.Source.DEFAULT, cleanShores);
+        return TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT,
+                HydrologyTier.Rocks.DEFAULT, new HydrologyTier.Riverbed(riverbed, bed.water(), bed.lean(), bed.wander(), bed.variation(), bed.arms(),
+                bed.smallestArm(), bed.largestArm(), bed.overgrown()), HydrologyTier.Valley.DEFAULT, cleanShores);
     }
 
     @Test
@@ -2764,9 +2763,8 @@ public class ChunkWaterRasterTest {
 
     @Test
     public void noPostsStandBesideAFallInAValley() {
-        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT,
-                true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, HydrologyTier.Riverbed.DEFAULT,
-                new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f), HydrologyTier.Source.DEFAULT, false);
+        HydrologyTier.Form form = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT,
+                HydrologyTier.Rocks.DEFAULT, HydrologyTier.Riverbed.DEFAULT, new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f), false);
         HydrologyTier tier = formed(tier("stream", 3f, 0.4f, 4, IrisBankStyle.SMOOTH), form);
         Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> x < 0 ? 107 : 99)
                 .reach(line(334L, tier, 0L, -200f, 0f, 200f, 0f, (x, z) -> x < 0 ? 108 : 100));
@@ -2878,9 +2876,8 @@ public class ChunkWaterRasterTest {
     }
 
     private static Scene rockyChannel(boolean cleanShores) {
-        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT,
-                true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, ROCKY.rocks(), HydrologyTier.Riverbed.DEFAULT, HydrologyTier.Valley.DEFAULT,
-                HydrologyTier.Source.DEFAULT, cleanShores);
+        HydrologyTier.Form form = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT,
+                ROCKY.rocks(), HydrologyTier.Riverbed.DEFAULT, HydrologyTier.Valley.DEFAULT, cleanShores);
         HydrologyTier tier = formed(tier("river", 9f, 0.4f, 24, IrisBankStyle.SMOOTH), form);
         return new Scene(cleanShores ? cleaning() : settings(new IrisHydrology()), (x, z) -> 101)
                 .reach(line(341L, tier, 0L, -900f, 0f, 900f, 0f, (x, z) -> 100));

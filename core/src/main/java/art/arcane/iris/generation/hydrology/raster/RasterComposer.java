@@ -224,7 +224,7 @@ final class RasterComposer {
     }
 
     private void keepWetWaters() {
-        if (cursor.waters.isEmpty()) {
+        if (!ContourBanks.anyContoured(cursor.waters)) {
             return;
         }
         double join = cursor.waters.size() > 1 ? contourBanks.join(cursor.waters) : 0D;

@@ -92,24 +92,8 @@ public record HydrologyTier(
     public record Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
                        Meander meander, Bars bars, Rocks rocks, Riverbed riverbed, Valley valley, Source source, boolean cleanShores,
                        Falls falls) {
-        public static final Form PLAIN = new Form(0f, 0f, 0);
-
-        public Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
-                    Meander meander, Bars bars, Rocks rocks, Riverbed riverbed, Valley valley, Source source, boolean cleanShores) {
-            this(widthVariation, bendAsymmetry, floodplain, edge, contour, bed, coverCuts, meander, bars, rocks, riverbed, valley, source, cleanShores,
-                    Falls.DEFAULT);
-        }
-
-        public Form(float widthVariation, float bendAsymmetry, int floodplain) {
-            this(widthVariation, bendAsymmetry, floodplain, IrisChannelEdge.LINE, Contour.DEFAULT, Bed.DEFAULT, false, Meander.DEFAULT, Bars.DEFAULT,
-                    Rocks.DEFAULT);
-        }
-
-        public Form(float widthVariation, float bendAsymmetry, int floodplain, IrisChannelEdge edge, Contour contour, Bed bed, boolean coverCuts,
-                    Meander meander, Bars bars, Rocks rocks) {
-            this(widthVariation, bendAsymmetry, floodplain, edge, contour, bed, coverCuts, meander, bars, rocks, Riverbed.DEFAULT, Valley.DEFAULT,
-                    Source.DEFAULT, false);
-        }
+        public static final Form PLAIN = new Form(0f, 0f, 0, IrisChannelEdge.LINE, Contour.DEFAULT, Bed.DEFAULT, false, Meander.DEFAULT, Bars.DEFAULT,
+                Rocks.DEFAULT, Riverbed.DEFAULT, Valley.DEFAULT, Source.DEFAULT, false, Falls.DEFAULT);
 
         public boolean hasValley() {
             return contoured() && valley.enabled();

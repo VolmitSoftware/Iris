@@ -28,6 +28,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyWetness;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.raster.WaterHeads;
+import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapCompiler;
 import art.arcane.iris.generation.image.IrisLandmark;
@@ -67,7 +68,7 @@ import java.util.Locale;
  */
 final class StudioLimits {
     private static final List<Class<?>> OWNERS = List.of(PackLimits.class, IrisDimensionType.class, IrisDimensionTypeOptions.class,
-            IrisWorldBoundary.class, IrisTerrain3D.class, HydrologySettings.class, WaterHeads.class, IrisHydrologyPolicy.class,
+            IrisWorldBoundary.class, IrisTerrain3D.class, HydrologySettings.class, HydrologyTier.class, WaterHeads.class, IrisHydrologyPolicy.class,
             IrisHydrologyWetness.class, SubterrainPlanner.class, IrisGenerator.class, IrisGeneratorStyle.class, IrisImageMap.class,
             IrisImageMapCompiler.class, IrisLandmark.class, IrisObjectPlacement.class, IrisObjectReplace.class, IrisObjectScale.class,
             IrisStaticObject.class, IrisStaticObjectRotation.class, StructureGraphCompiler.class, PlanarJigsawWorkcellResolver.class,

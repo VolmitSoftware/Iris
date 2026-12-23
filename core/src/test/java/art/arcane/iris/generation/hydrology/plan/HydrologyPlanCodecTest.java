@@ -31,23 +31,24 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 public class HydrologyPlanCodecTest {
+    private static final int MAGIC_WITHOUT_SOURCES = 0x49485950;
     private static final long SEED = 1337L;
     private static final float NAN_PAYLOAD = Float.intBitsToFloat(0x7fc00123);
     private static final float NEGATIVE_NAN = Float.intBitsToFloat(0xffa00001);
     private static final WindowKey LAND = new WindowKey(4, 4);
     private static final int FINGERPRINT_OFFSET = Integer.BYTES + 1;
     private static final String PINNED_WINDOW = """
-            4948595057000000000000000000000002fffffffd000000010000000000000029000000000000006100000000444b20
-            0000000006000000004080000041000000414000004180000041a00000c1000000c0c00000c0800000c0000000000000
-            0040000000000000480000004700000046000000420000003f0000003e3f8000003fa000003fc000003fe00000400000
-            00402000003f8000003f8000003fc0000040000000400000003f8000000001020304050000000000000004000000000000000500
-            00000046000000420000000cfffffffc428d0000fffffffc000000080000000400000000000000000000000000000000
-            0000002900000000ffffffff0000000afffffffa0000000000000006010000004a000000470000001e00000008429480
-            0000000003fffffffd000000010000004000000001000000018000000000000001ffffffffffffffff00000001000000
-            0577617465720000001c000000060000000000000007020000004400000040ffffffec0000001042898000fffffffc00
-            00000800000004000000000000000000000000000000000000002900000002000000046c617661ffffffea0000000e00
-            0000000000000803000000500000003c00000040ffffffc042a10000fffffffc00000008000000040000000000000000
-            00000000ffffffffffffffff00000000ffffffff0000003cffffffc400000000
+            4948595357000000000000000000000002fffffffd000000010000000000000029000000000000006100000000444b20
+            00444b200000000006000000004080000041000000414000004180000041a00000c1000000c0c00000c0800000c00000
+            000000000040000000000000480000004700000046000000420000003f0000003e3f8000003fa000003fc000003fe000
+            0040000000402000003f8000003f8000003fc0000040000000400000003f800000000102030405000000000000000400
+            000000000000050000000046000000420000000cfffffffc428d0000fffffffc00000008000000040000000000000000
+            00000000000000000000002900000000ffffffff0000000afffffffa0000000000000006010000004a00000047000000
+            1e000000084294800000000003fffffffd000000010000004000000001000000018000000000000001ffffffffffffff
+            ff000000010000000577617465720000001c000000060000000000000007020000004400000040ffffffec0000001042
+            898000fffffffc0000000800000004000000000000000000000000000000000000002900000002000000046c617661ff
+            ffffea0000000e000000000000000803000000500000003c00000040ffffffc042a10000fffffffc0000000800000004
+            000000000000000000000000ffffffffffffffff00000000ffffffff0000003cffffffc400000000
             """;
 
     @Test
@@ -114,14 +115,24 @@ public class HydrologyPlanCodecTest {
     }
 
     @Test
-    public void regionPlanSavedBeforeSourcesKeepsOneCatchmentPerTrunk() {
+    public void windowPlansKeepWhereEachTrunkStarts() {
         HydrologySettings settings = settings(new IrisHydrology());
-        Reach trunk = trunk(3L, settings.majorTier()).withSourceCatchment(0f);
-        byte[] legacy = HydrologyPlanCodec.encode(settings, new WindowPlan(new WindowKey(0, 0), List.of(trunk), List.of()));
-        legacy[Integer.BYTES] = 'R';
-        Reach decoded = HydrologyPlanCodec.decodeRegion(settings, legacy).orElseThrow().majorReaches().get(0);
-        assertEquals(trunk.catchment(), decoded.sourceCatchment(), 0f);
-        assertFalse(decoded.startsAtChannelHead());
+        WindowPlan window = new WindowPlan(new WindowKey(0, 0), List.of(trunk(3L, settings.majorTier()).withSourceCatchment(0f)), List.of());
+        WindowPlan decoded = HydrologyPlanCodec.decodeWindow(settings, HydrologyPlanCodec.encode(settings, window)).orElseThrow();
+        assertEquals(window, decoded);
+        assertTrue(decoded.reaches().get(0).startsAtChannelHead());
+    }
+
+    @Test
+    public void plansSavedBeforeTrunkSourcesAreRebuilt() {
+        HydrologySettings settings = settings(new IrisHydrology());
+        byte[] window = HydrologyPlanCodec.encode(settings, new WindowPlan(new WindowKey(0, 0), List.of(), List.of()));
+        byte[] region = HydrologyPlanCodec.encode(settings, new RegionPlan(new RegionKey(0, 0), List.of(), List.of()));
+        assertTrue(HydrologyPlanCodec.decodeWindow(settings, window).isPresent());
+        ByteBuffer.wrap(window).putInt(0, MAGIC_WITHOUT_SOURCES);
+        ByteBuffer.wrap(region).putInt(0, MAGIC_WITHOUT_SOURCES);
+        assertTrue(HydrologyPlanCodec.decodeWindow(settings, window).isEmpty());
+        assertTrue(HydrologyPlanCodec.decodeRegion(settings, region).isEmpty());
     }
 
     private static Reach trunk(long id, HydrologyTier tier) {

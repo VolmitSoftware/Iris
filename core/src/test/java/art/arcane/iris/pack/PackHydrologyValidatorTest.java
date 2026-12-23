@@ -111,6 +111,41 @@ public class PackHydrologyValidatorTest {
     }
 
     @Test
+    public void rejectsRiverShapeRangesOutsideTheirLimits() throws Exception {
+        PackHydrologyValidator.Validation validation = validate(pack(dimension("""
+                {
+                  "enabled": true,
+                  "tiers": [
+                    {"name": "stream", "halfWidth": [1, 2], "meander": {"bendLength": [20, 200]}, "riverbed": {"armSize": [0.2]}},
+                    {"name": "river", "minCatchment": 9, "halfWidth": [2, 6], "meander": {"bendLength": [40, 400]}, "riverbed": {"armSize": [0.2, 1.5]}}
+                  ]
+                }
+                """, "")));
+
+        assertContains(validation.errors(), "tiers[0].meander.bendLength must not go below 24.");
+        assertContains(validation.errors(), "tiers[0].riverbed.armSize must be written as [min, max].");
+        assertContains(validation.errors(), "tiers[1].meander.bendLength must not go above 320.");
+        assertContains(validation.errors(), "tiers[1].riverbed.armSize must not go above 1.");
+        assertEquals(validation.errors().toString(), 4, validation.errors().size());
+    }
+
+    @Test
+    public void warnsAboutRiverPartsThatNeedAContourEdge() throws Exception {
+        List<String> warnings = validate(pack(dimension("""
+                {
+                  "enabled": true,
+                  "tiers": [
+                    {"name": "stream", "halfWidth": [1, 2], "bankBand": 4, "bars": {"enabled": true}, "valley": {"enabled": true}, "rocks": {}},
+                    {"name": "river", "minCatchment": 9, "halfWidth": [2, 6], "edge": "CONTOUR", "riverbed": {"enabled": true}, "falls": {"enabled": true}}
+                  ]
+                }
+                """, ""))).warnings();
+
+        assertContains(warnings, "Dimension 'main'.hydrology.tiers[0] ('stream') turns on bars and valley, which need edge CONTOUR; with edge LINE they are ignored.");
+        assertEquals(warnings.toString(), 1, warnings.size());
+    }
+
+    @Test
     public void rejectsPoliciesThatFillWaterWithASeamProfile() throws Exception {
         File pack = pack(dimension("""
                 {

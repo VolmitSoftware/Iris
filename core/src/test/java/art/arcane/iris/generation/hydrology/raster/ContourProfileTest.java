@@ -2,9 +2,9 @@ package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
 import art.arcane.iris.generation.hydrology.config.IrisBedShape;
-import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
+import art.arcane.iris.testsupport.TierForms;
 import org.junit.Test;
 
 import java.util.List;
@@ -192,8 +192,8 @@ public class ContourProfileTest {
         HydrologyTier.Form form = plain.form();
         HydrologyTier.Valley valley = new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0f, 0.22f, 30f, 4f);
         return new HydrologyTier(plain.name(), 0f, (float) HALF_WIDTH, (float) HALF_WIDTH, 0f, 0.45f, 0, false, 6, 1, 0, IrisBankStyle.SMOOTH,
-                plain.estuary(), plain.delta(), plain.materials(), "water", List.of(), new HydrologyTier.Form(0f, 0f, 0, form.edge(), form.contour(),
-                form.bed(), false, form.meander(), form.bars(), form.rocks(), form.riverbed(), valley, form.source(), false));
+                plain.estuary(), plain.delta(), plain.materials(), "water", List.of(), TierForms.contoured(form.contour(), form.bed(), false,
+                form.bars(), form.rocks(), form.riverbed(), valley, false));
     }
 
     private static HydrologyTier contoured(IrisBedShape shape) {
@@ -201,8 +201,7 @@ public class ContourProfileTest {
     }
 
     private static HydrologyTier tier(IrisBedShape shape, HydrologyTier.Contour contour, HydrologyTier.Bars bars) {
-        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, contour, new HydrologyTier.Bed(shape, 0f), false,
-                HydrologyTier.Meander.DEFAULT, bars, HydrologyTier.Rocks.DEFAULT);
+        HydrologyTier.Form form = TierForms.contoured(contour, new HydrologyTier.Bed(shape, 0f), false, bars, HydrologyTier.Rocks.DEFAULT);
         return new HydrologyTier("river", 0f, (float) HALF_WIDTH, (float) HALF_WIDTH, 0f, 0.45f, 0, false, 6, 1, 0, IrisBankStyle.SMOOTH,
                 new HydrologyTier.Estuary(0, 1f), new HydrologyTier.Delta(0, 0f, 0), new IrisHydrologyMaterials(), "water", List.of(), form);
     }

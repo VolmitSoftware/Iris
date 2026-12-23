@@ -1380,7 +1380,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
 
     /**
      * Cascade: a dimension whose every region was excluded cannot generate anything. Pack validation turns this into a
-     * blocking error. Loading regions here is safe - regions never load dimensions.
+     * blocking error. Loading regions and biomes here is safe - neither ever loads dimensions.
      */
     @Override
     public CompatStatus evaluateCompat(ContentGate gate) {
@@ -1392,7 +1392,13 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
 
         IrisData data = getLoader();
 
-        if (data == null || getRegions().isEmpty()) {
+        if (data == null) {
+            return base;
+        }
+
+        dropExcludedFeatureBiomes(data);
+
+        if (getRegions().isEmpty()) {
             return base;
         }
 
@@ -1403,6 +1409,37 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         }
 
         return CompatPools.cascade(data, base, drops, "dimension", getLoadKey(), "no regions remain");
+    }
+
+    /** A feature owns its cells through its biome, so without one it goes; without its child biome it uses its own. */
+    private void dropExcludedFeatureBiomes(IrisData data) {
+        if (subterrainFeatures == null || subterrainFeatures.isEmpty() || data.getBiomeLoader() == null) {
+            return;
+        }
+        KList<IrisSubterrainFeature> kept = new KList<>();
+        for (int index = 0; index < subterrainFeatures.size(); index++) {
+            IrisSubterrainFeature feature = subterrainFeatures.get(index);
+            if (feature != null) {
+                String field = "subterrainFeatures[" + index + "]";
+                if (dropExcludedBiome(data, feature.getBiome(), field + ".biome")) {
+                    continue;
+                }
+                if (dropExcludedBiome(data, feature.getChildBiome(), field + ".childBiome")) {
+                    feature.setChildBiome("");
+                }
+            }
+            kept.add(feature);
+        }
+        subterrainFeatures = kept;
+    }
+
+    private boolean dropExcludedBiome(IrisData data, String key, String field) {
+        IrisBiome biome = key == null || key.isBlank() ? null : data.getBiomeLoader().load(key.trim());
+        if (biome == null || !biome.isCompatExcluded()) {
+            return false;
+        }
+        CompatPools.drop(data, biome, "dimension", getLoadKey(), field + " " + key.trim(), null);
+        return true;
     }
 
     @Override

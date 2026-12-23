@@ -13,12 +13,15 @@ import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import art.arcane.iris.generation.hydrology.config.IrisSeaInlets;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
+import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -96,6 +99,55 @@ public class HydrologySettingsTest {
         assertTierRejected(tier -> tier.getFalls().setRun(3D), "falls.run");
         assertTierRejected(tier -> tier.getFalls().setSize(1D), "falls.size");
         assertTierRejected(tier -> tier.getFalls().setRocks(1.1D), "falls.rocks");
+    }
+
+    @Test
+    public void everyRiverShapeNumberIsHeldToItsSchemaBounds() throws IllegalAccessException {
+        IrisHydrologyTier written = new IrisHydrologyTier();
+        int checked = 0;
+        for (Object part : List.of(written.getContour(), written.getBed(), written.getMeander(), written.getBars(), written.getRocks(),
+                written.getRiverbed(), written.getValley(), written.getSource(), written.getFalls())) {
+            for (Field field : part.getClass().getDeclaredFields()) {
+                MinNumber least = field.getAnnotation(MinNumber.class);
+                MaxNumber most = field.getAnnotation(MaxNumber.class);
+                if (least == null || most == null) {
+                    continue;
+                }
+                assertOutside(part.getClass(), field, least.value() - 1D);
+                assertOutside(part.getClass(), field, most.value() + 1D);
+                checked++;
+            }
+        }
+        assertEquals(35, checked);
+        assertTierRejected(tier -> tier.setWidthVariation(0.7D), "widthVariation");
+        assertTierRejected(tier -> tier.setBendAsymmetry(-0.1D), "bendAsymmetry");
+        assertTierRejected(tier -> tier.setFloodplain(33), "floodplain");
+    }
+
+    private static void assertOutside(Class<?> part, Field number, double value) throws IllegalAccessException {
+        IrisHydrology config = new IrisHydrology();
+        IrisHydrologyTier tier = config.getTiers().get(1);
+        for (Field holder : IrisHydrologyTier.class.getDeclaredFields()) {
+            if (holder.getType() == part) {
+                holder.setAccessible(true);
+                number.setAccessible(true);
+                if (number.getType() == int.class) {
+                    number.setInt(holder.get(tier), (int) value);
+                } else {
+                    number.setDouble(holder.get(tier), value);
+                }
+                assertRejected(config, "tiers[1]." + holder.getName() + "." + number.getName());
+                return;
+            }
+        }
+        throw new AssertionError("No tier key holds " + part.getSimpleName());
+    }
+
+    @Test
+    public void aTierWithoutShapeKeysHasThePlainForm() {
+        HydrologySettings settings = compile(new IrisHydrology());
+        settings.tiers().forEach(tier -> assertEquals(tier.name(), HydrologyTier.Form.PLAIN, tier.form()));
+        assertEquals(HydrologyTier.Form.PLAIN, settings.tidalTier().form());
     }
 
     private static long edited(Consumer<IrisHydrologyTier> edit) {

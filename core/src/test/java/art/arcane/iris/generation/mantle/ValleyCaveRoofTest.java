@@ -7,7 +7,6 @@ import art.arcane.iris.generation.cave.TestSettings;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
 import art.arcane.iris.generation.hydrology.config.IrisBedShape;
-import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
@@ -32,6 +31,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.testsupport.TierForms;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
@@ -230,9 +230,8 @@ public class ValleyCaveRoofTest {
     private static HydrologyTier valleyTier() {
         HydrologyTier.Valley valley = new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0f, 0.22f, 30f, 4f);
         HydrologyTier.Riverbed riverbed = new HydrologyTier.Riverbed(true, 0.3f, 0.65f, 0.3f, 0.45f, 0f, 0.2f, 0.5f, 0.4f);
-        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
-                new HydrologyTier.Bed(IrisBedShape.SHALLOW, 0f), false, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT,
-                HydrologyTier.Rocks.DEFAULT, riverbed, valley, HydrologyTier.Source.DEFAULT, false);
+        HydrologyTier.Form form = TierForms.contoured(HydrologyTier.Contour.DEFAULT, new HydrologyTier.Bed(IrisBedShape.SHALLOW, 0f), false,
+                HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, riverbed, valley, false);
         return new HydrologyTier("river", 0f, HALF_WIDTH, HALF_WIDTH, 0f, 0.3f, 0, false, 6, 1, 0, IrisBankStyle.SMOOTH,
                 new HydrologyTier.Estuary(0, 1f), new HydrologyTier.Delta(0, 0f, 0), new IrisHydrologyMaterials(), "water", List.of(), form);
     }

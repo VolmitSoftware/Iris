@@ -2,7 +2,6 @@ package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
 import art.arcane.iris.generation.hydrology.config.IrisBedShape;
-import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
@@ -14,6 +13,7 @@ import art.arcane.iris.generation.hydrology.plan.WindowPlan;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
+import art.arcane.iris.testsupport.TierForms;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -104,9 +104,8 @@ public class ValleyWallTest {
     private static HydrologyTier valleyTier(float halfWidth) {
         HydrologyTier.Valley valley = new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0f, 0.22f, 30f, 4f);
         HydrologyTier.Riverbed riverbed = new HydrologyTier.Riverbed(true, 0.3f, 0.65f, 0.3f, 0.45f, 0f, 0.2f, 0.5f, 0.4f);
-        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
-                new HydrologyTier.Bed(IrisBedShape.SHALLOW, 0f), false, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT,
-                HydrologyTier.Rocks.DEFAULT, riverbed, valley, HydrologyTier.Source.DEFAULT, false);
+        HydrologyTier.Form form = TierForms.contoured(HydrologyTier.Contour.DEFAULT, new HydrologyTier.Bed(IrisBedShape.SHALLOW, 0f), false,
+                HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, riverbed, valley, false);
         return new HydrologyTier("river", 0f, halfWidth, halfWidth, 0f, 0.3f, 0, false, 6, 1, 0, IrisBankStyle.SMOOTH,
                 new HydrologyTier.Estuary(0, 1f), new HydrologyTier.Delta(0, 0f, 0), new IrisHydrologyMaterials(), "water", List.of(), form);
     }

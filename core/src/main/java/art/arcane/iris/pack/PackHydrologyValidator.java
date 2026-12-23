@@ -5,6 +5,7 @@ import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.iris.generation.hydrology.config.IrisFluidProfile;
+import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
@@ -67,6 +68,12 @@ final class PackHydrologyValidator {
             new RangeField("underground.grottos.length", Floor.POSITIVE, true),
             new RangeField("underground.cavePools.freeboard", Floor.NON_NEGATIVE, true)
     );
+    private static final List<TierRange> TIER_RANGES = List.of(
+            new TierRange("halfWidth", 0D, HydrologySettings.MAX_HALF_WIDTH),
+            new TierRange("meander.bendLength", HydrologySettings.MIN_BEND_LENGTH, HydrologySettings.MAX_BEND_LENGTH),
+            new TierRange("riverbed.armSize", 0D, HydrologySettings.MAX_ARM_SIZE)
+    );
+    private static final List<String> CONTOUR_PARTS = List.of("bars", "riverbed", "rocks", "falls", "valley");
     private static final List<String> FLUID_REFERENCES = List.of("ponds.fluid", "underground.cavePools.fluid");
     private static final IrisHydrologyTier DEFAULT_TIER = new IrisHydrologyTier();
     private static final Set<String> WATER_BLOCKS = Set.of("minecraft:water");
@@ -266,12 +273,8 @@ final class PackHydrologyValidator {
         if (tiers != null) {
             for (int index = 0; index < tiers.length(); index++) {
                 JSONObject tier = tiers.optJSONObject(index);
-                if (tier != null && tier.has("halfWidth")) {
-                    String field = path + ".tiers[" + index + "].halfWidth";
-                    double[] range = range(field, tier.opt("halfWidth"), Floor.POSITIVE, false, errors);
-                    if (range != null && range[1] > HydrologySettings.MAX_HALF_WIDTH) {
-                        errors.add(field + " must not go above " + (int) HydrologySettings.MAX_HALF_WIDTH + ".");
-                    }
+                if (tier != null) {
+                    validateTierRanges(path + ".tiers[" + index + "]", tier, errors);
                 }
             }
         }
@@ -279,6 +282,22 @@ final class PackHydrologyValidator {
             Object value = nested(hydrology, range.path());
             if (value != null) {
                 range(path + "." + range.path(), value, range.floor(), range.whole(), errors);
+            }
+        }
+    }
+
+    private static void validateTierRanges(String path, JSONObject tier, List<String> errors) {
+        for (TierRange limits : TIER_RANGES) {
+            Object value = nested(tier, limits.path());
+            if (value == null) {
+                continue;
+            }
+            String field = path + "." + limits.path();
+            double[] range = range(field, value, Floor.POSITIVE, false, errors);
+            if (range != null && range[0] < limits.least()) {
+                errors.add(field + " must not go below " + (int) limits.least() + ".");
+            } else if (range != null && range[1] > limits.most()) {
+                errors.add(field + " must not go above " + (int) limits.most() + ".");
             }
         }
     }
@@ -297,10 +316,21 @@ final class PackHydrologyValidator {
             if (!tier.has("halfWidth")) {
                 warnings.add(field + " does not set halfWidth, so it takes the default " + DEFAULT_TIER.getHalfWidth() + ".");
             }
-            if (!tier.has("bankBand")) {
+            boolean contoured = IrisChannelEdge.CONTOUR.name().equals(tier.optString("edge", DEFAULT_TIER.getEdge().name()));
+            if (!contoured) {
+                warnUnusedContourParts(field, tier, warnings);
+            }
+            if (!contoured && !tier.has("bankBand")) {
                 warnings.add(field + " does not set bankBand, so it takes the default " + DEFAULT_TIER.getBankBand()
                         + " and leaves the ground beside its channels as it is.");
             }
+        }
+    }
+
+    private static void warnUnusedContourParts(String field, JSONObject tier, List<String> warnings) {
+        List<String> unused = CONTOUR_PARTS.stream().filter(part -> Boolean.TRUE.equals(nested(tier, part + ".enabled"))).toList();
+        if (!unused.isEmpty()) {
+            warnings.add(field + " turns on " + String.join(" and ", unused) + ", which need edge CONTOUR; with edge LINE they are ignored.");
         }
     }
 
@@ -608,6 +638,9 @@ final class PackHydrologyValidator {
     }
 
     record RangeField(String path, Floor floor, boolean whole) {
+    }
+
+    private record TierRange(String path, double least, double most) {
     }
 
     record Validation(List<String> errors, List<String> warnings) {

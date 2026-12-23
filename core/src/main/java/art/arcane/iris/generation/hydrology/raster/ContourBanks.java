@@ -66,6 +66,15 @@ final class ContourBanks {
         return (braided(water) ? brinks.braids(water.reach).spot(water).midstream() : water.distance) <= UNBROKEN;
     }
 
+    static boolean anyContoured(ReachCursor.Waters waters) {
+        for (int index = 0; index < waters.size(); index++) {
+            if (waters.get(index).reach.tier().form().contoured()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     boolean anyMidstream(ReachCursor.Waters waters) {
         for (int index = 0; index < waters.size(); index++) {
             if (waters.get(index).reach.tier().form().contoured() && midstream(waters.get(index))) {

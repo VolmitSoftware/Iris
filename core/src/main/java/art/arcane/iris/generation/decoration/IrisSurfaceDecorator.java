@@ -57,12 +57,12 @@ public class IrisSurfaceDecorator extends IrisEngineDecorator {
     @Override
     public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
                          Hunk<NativeBlockState> data, IrisBiome biome, int height, int max) {
-        decorate(x, z, realX, realX1, realX_1, realZ, realZ1, realZ_1, data, biome, biome.getInferredType(), height, max);
+        decorate(x, z, realX, realX1, realX_1, realZ, realZ1, realZ_1, data, biome, biome.getInferredType(), height, max, DecoratorCore.NO_CEILING);
     }
 
     @BlockCoordinates
     public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
-                         Hunk<NativeBlockState> data, IrisBiome biome, InferredType inferredType, int height, int max) {
+                         Hunk<NativeBlockState> data, IrisBiome biome, InferredType inferredType, int height, int max, int headroom) {
         int fluidHeight = surfaceFluidHeight(realX, realZ);
         if (inferredType == InferredType.SHORE && height < fluidHeight) {
             return;
@@ -75,7 +75,7 @@ public class IrisSurfaceDecorator extends IrisEngineDecorator {
         boolean caveSkipFluid = skipsFluid(inferredType);
         RNG rng = getRNG(realX, realZ);
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
-        IrisDecorator decorator = DecoratorCore.pickDecorator(biome, getPart(), partRNG, rng, runtime, realX, realZ);
+        IrisDecorator decorator = DecoratorCore.pickDecorator(biome, getPart(), partRNG, rng, runtime, realX, realZ, headroom);
 
         if (decorator == null || !isSlopeValid(decorator, realX, height, realZ)) {
             return;

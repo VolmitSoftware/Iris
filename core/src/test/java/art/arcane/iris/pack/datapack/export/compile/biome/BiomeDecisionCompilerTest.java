@@ -338,6 +338,42 @@ public class BiomeDecisionCompilerTest {
         }
     }
 
+    @Test
+    public void caveBiomesExportTheirChildren() throws Exception {
+        File pack = SelectionTestPacks.threeRegions(temporaryFolder.newFolder("pack"));
+        CompatTestPlatform.write(pack, "biomes/lush_cave.json", """
+                {"derivative":"minecraft:lush_caves","children":["fern_room"],"childStyle":{"style":"SIMPLEX"}}
+                """);
+        CompatTestPlatform.write(pack, "biomes/fern_room.json", """
+                {"derivative":"minecraft:lush_caves","children":["moss_den"],"childStyle":{"style":"SIMPLEX","zoom":0.6},"caveMinDepthBelowSurface":30}
+                """);
+        CompatTestPlatform.write(pack, "biomes/moss_den.json", """
+                {"derivative":"minecraft:lush_caves"}
+                """);
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = context(data);
+            BiomeCodes codes = new BiomeDecisionCompiler(context.styles()).compile(context).bind(new Field.Const(60.0));
+            Map<String, NoiseDef> noises = noises(context);
+
+            Set<String> caves = new TreeSet<>();
+            for (int x = 0; x < GRID; x++) {
+                for (int z = 0; z < GRID; z++) {
+                    caves.add(biomeAt(codes, noises, x * STRIDE, -20, z * STRIDE));
+                }
+            }
+            assertEquals(Set.of("ice_cave", "lush_cave", "dripstone_cave", "fern_room", "moss_den"), surfaceless(caves));
+        } finally {
+            data.close();
+        }
+    }
+
+    private static Set<String> surfaceless(Set<String> biomes) {
+        Set<String> caves = new TreeSet<>(biomes);
+        caves.removeIf(key -> !key.endsWith("_cave") && !key.equals("fern_room") && !key.equals("moss_den"));
+        return caves;
+    }
+
     static PackCompileContext context(IrisData data) {
         PackCompileContext context = ExportTestPacks.contextBuilder(data, DataVersion.V26_3).styles(new ExportTestStyles()).build();
         new DimensionStage().apply(context);

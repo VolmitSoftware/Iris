@@ -117,7 +117,7 @@ public final class HydrologySettings {
     public static final double INLET_MEANDER_SCALE = 2.5D;
     public static final double INLET_MEANDER_MAX = 16D;
     public static final int MIN_CAVE_POOL_RADIUS = 1;
-    public static final int MAX_CAVE_POOL_RADIUS = 15;
+    public static final int MAX_CAVE_POOL_RADIUS = 22;
     public static final int MIN_CAVE_POOL_DEPTH = 1;
     public static final double MIN_CAVE_POOL_CHANCE = 0D;
     public static final double MAX_CAVE_POOL_CHANCE = 1D;

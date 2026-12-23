@@ -140,13 +140,16 @@ final class PlacementPalette {
         NativeBlockState resolved = stiltDefaults[entry];
         if (resolved == null) {
             NativeBlockState state = palette[entry];
-            String material = IrisObjectShaping.materialKey(state);
-            resolved = material.equals("minecraft:grass_block") || material.equals("minecraft:mycelium")
-                    || material.equals("minecraft:podzol") || material.equals("minecraft:dirt_path")
-                    ? IrisObject.States.dirt() : state;
+            resolved = standsOnDirt(state) ? IrisObject.States.dirt() : state;
             stiltDefaults[entry] = resolved;
         }
         return resolved;
+    }
+
+    static boolean standsOnDirt(NativeBlockState state) {
+        String material = IrisObjectShaping.materialKey(state);
+        return material.equals("minecraft:grass_block") || material.equals("minecraft:mycelium")
+                || material.equals("minecraft:podzol") || material.equals("minecraft:dirt_path");
     }
 
     boolean shouldStiltPlaced(NativeBlockState state) {

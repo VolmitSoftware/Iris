@@ -1,9 +1,10 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.underground.CarvedTerrain;
+import art.arcane.iris.generation.hydrology.underground.CavePolicies;
+import art.arcane.iris.generation.hydrology.underground.CavePolicy;
 import art.arcane.iris.generation.hydrology.underground.CaveVoxel;
 import art.arcane.iris.generation.hydrology.underground.Grotto;
 import art.arcane.iris.generation.hydrology.underground.GrottoSpace;
@@ -45,7 +46,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     private final int height;
     private final int caveLavaHeight;
     private final int minimumY;
-    private final boolean caveFluids;
+    private final CavePolicies policies;
     private final SubterrainPlanner planner;
     private final List<SubterrainPlan> features;
     private final boolean terrain3D;
@@ -70,7 +71,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
         this.caveLavaHeight = dimension.getCaveLavaHeight();
         this.minimumY = engine.getWorld().minHeight();
         HydrologyRuntime runtime = complex.getHydrologyRuntime();
-        this.caveFluids = runtime.caveFluidPolicies();
+        this.policies = runtime.cavePolicies();
         this.grottos = GrottoSpace.of(grottos(runtime, chunkX, chunkZ), originX, originZ, SPAN);
         SubterrainPlanner subterrain = complex.getSubterrainPlanner();
         List<SubterrainPlan> plans = subterrain == null || subterrain.isEmpty() ? List.of()
@@ -113,15 +114,16 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     }
 
     @Override
-    public String caveFluid(int x, int y, int z) {
-        if (!caveFluids) {
+    public CavePolicy policy(int x, int y, int z) {
+        if (policies.empty()) {
             return null;
         }
         long revision = ProvisionalSampling.revision();
         IrisBiome biome = engine.getCaveBiomeBelowSurface(x, y, z);
         IrisRegion region = complex.getRegionStream().get(x, z);
         requireFinal(revision, x, z);
-        return IrisHydrologyPolicy.inherited(biome == null ? List.of() : List.of(biome), region, dimension, IrisHydrologyPolicy::getFluid);
+        MatterCavern cavern = existing(x, z) ? null : TerrainMatterView.get(chunk(x, z), x, y, z, MatterCavern.class);
+        return policies.at(cavern == null ? "" : cavern.getCustomBiome(), biome, region);
     }
 
     @Override

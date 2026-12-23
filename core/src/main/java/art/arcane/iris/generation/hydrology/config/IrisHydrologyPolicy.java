@@ -20,7 +20,7 @@ import java.util.function.Function;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("Hydrology settings for a dimension, region or biome. A value a biome leaves unset is inherited from the biome it grows inside as a child, up through that biome's own parents, then from the region, then from the dimension, and a value a region leaves unset is inherited from the dimension. wetness is inherited whole: a bound it leaves out is 0 for min and 1 for max. Cave pools take fluid from the cave biome at the pool, then its region, then the dimension, and never from the surface biome above.")
+@Description("Hydrology settings for a dimension, region or biome. A value a biome leaves unset is inherited from the biome it grows inside as a child, up through that biome's own parents, then from the region, then from the dimension, and a value a region leaves unset is inherited from the dimension. wetness is inherited whole: a bound it leaves out is 0 for min and 1 for max. Cave pools take fluid and cavePools from the cave biome at the pool, then its region, then the dimension, and never from the surface biome above.")
 @Data
 public class IrisHydrologyPolicy {
     public static final double MIN_MULTIPLIER = 0D;
@@ -65,6 +65,12 @@ public class IrisHydrologyPolicy {
     @ArrayType(type = IrisDecorator.class)
     @Description("Plants for the rivers, streams, ponds and lakes in this area, replacing the decorators of the tiers and ponds there. Written like the tier and pond decorators: partOf SEA_FLOOR, SEA_SURFACE or SHORE_LINE. An empty list grows no plants here. With no value set anywhere, the tiers and ponds use their own decorators.")
     private KList<IrisDecorator> decorators = null;
+
+    @Description("Overrides for the pools standing in the caves here: how many, how large, and their bed, rim, crust and plants. Each value inside is inherited on its own.")
+    private IrisCavePoolPolicy cavePools = null;
+
+    @Description("Cracks in the cave floors here. A scope that sets it replaces the inherited one whole. With no value set anywhere there are none.")
+    private IrisCrevasses crevasses = null;
 
     public static boolean validMultiplier(double value) {
         return value >= MIN_MULTIPLIER && value <= MAX_MULTIPLIER;

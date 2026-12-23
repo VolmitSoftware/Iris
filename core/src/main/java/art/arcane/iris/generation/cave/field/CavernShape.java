@@ -29,6 +29,12 @@ import art.arcane.iris.generation.noise.IrisGeneratorStyle;
  * on the lattice, and a pillar whose field fades out mid-room narrows and breaks off, leaving stubs that flare into
  * floor and ceiling.
  *
+ * <p>Where the pack lists forms, the pillars have silhouettes of their own instead, each sized to the floor and ceiling
+ * where it stands; see {@link PillarStands}.
+ *
+ * <p>Terraces level the floors: a block of a step is open only where the room is open all the way down to near the
+ * bottom of that step, so the slope inside a step is filled in up to the next one and ceilings stay as they are.
+ *
  * <p>A value that varies moves the threshold it sets point by point: the lattice then carries the room field less its
  * threshold, and the pillar thresholds, so blocks interpolate them like any field. A plain number keeps them constant.
  */
@@ -44,6 +50,10 @@ final class CavernShape extends LatticeShape {
     private static final double LARGEST_PILLAR_AREA_SHARE = 0.3D;
     private static final double NO_PILLAR = 0D;
     private static final double FULL_PILLAR = 1D;
+    /** Pillar strength from which a column carries on through rock another cave opened; the thinner foot around it does not. */
+    private static final double BEARING_STRENGTH = 0.25D;
+    /** Share of a step's height the natural floor climbs before the step is full; the rest of the step is level ground. */
+    private static final double RISER_SHARE = 0.25D;
     /** Where the threshold is worked out at the lattice points, a block subtracts nothing more. */
     private static final double THRESHOLD_WORKED_OUT_AT_POINTS = 0D;
 
@@ -52,6 +62,11 @@ final class CavernShape extends LatticeShape {
     private final ValueField coverage;
     private final double threshold;
     private final double mostOpen;
+    private final int stepHeight;
+    private final int stepOffset;
+    /** Pillars with silhouettes of their own; null where the pillar noise places them. */
+    private final PillarStands stands;
+    private final boolean pillarsArePainted;
     private final Field3 pillars;
     private final boolean pillarsChangeWithHeight;
     private final FieldStats pillarStats;
@@ -68,7 +83,7 @@ final class CavernShape extends LatticeShape {
     private final int[] gateFields;
     private final int fieldCount;
 
-    CavernShape(CaveNoise noise, CaveCavern cavern, boolean keepPillars) {
+    CavernShape(CaveNoise noise, CaveCavern cavern, PillarStands.Heights heights) {
         double valueChangeBlocks = cavern.size().middle() * CaveCavern.VALUE_CHANGE_SIZES;
         ValueField size = ValueField.inBlocks(cavern.size(), noise, "cavern.size", valueChangeBlocks);
         ValueField height = ValueField.inColumns(cavern.height(), noise, "cavern.height", valueChangeBlocks);
@@ -78,10 +93,16 @@ final class CavernShape extends LatticeShape {
         this.roomStats = FieldStats.measure(rooms, size.middle() * FEATURE_BLOCKS_PER_ROOM_BLOCK);
         this.threshold = coverage.varies() ? THRESHOLD_WORKED_OUT_AT_POINTS : roomStats.valueAboveShare(coverage.min());
         this.mostOpen = Math.max(0D, roomStats.highest() - threshold);
+        this.stepHeight = Math.max(0, cavern.terraces());
+        this.stepOffset = stepHeight == 0 ? 0 : (int) Math.floorMod(noise.seedOf("cavern.terraces"), (long) stepHeight);
         int nextField = ROOMS + 1;
         this.mostOpenField = coverage.varies() ? nextField++ : NOT_READ;
         this.gateFields = mostOpenField == NOT_READ ? new int[]{ROOMS} : new int[]{ROOMS, mostOpenField};
-        if (!keepPillars || cavern.pillars().isEmpty()) {
+        CavePillars settings = cavern.pillars().orElse(null);
+        this.pillarsArePainted = settings != null && !settings.biome().isEmpty();
+        this.stands = settings == null || settings.forms().isEmpty() ? null
+                : new PillarStands(noise, settings, valueChangeBlocks, (x, y, z) -> roomAt(x, y, z, heights), heights);
+        if (settings == null || stands != null) {
             this.pillars = null;
             this.pillarsChangeWithHeight = false;
             this.pillarStats = null;
@@ -97,7 +118,6 @@ final class CavernShape extends LatticeShape {
             this.fieldCount = nextField;
             return;
         }
-        CavePillars settings = cavern.pillars().get();
         this.pillarSpacing = ValueField.inColumns(settings.spacing(), noise, "cavern.pillars.spacing", valueChangeBlocks);
         this.pillarThickness = ValueField.inColumns(settings.thickness(), noise, "cavern.pillars.thickness", valueChangeBlocks);
         this.pillarFlare = ValueField.inColumns(settings.flare(), noise, "cavern.pillars.flare", valueChangeBlocks);
@@ -138,6 +158,19 @@ final class CavernShape extends LatticeShape {
         });
     }
 
+    /** How open the room is at a block, read there instead of between the lattice points; above 0 inside a room. */
+    private double roomAt(double x, int y, double z, PillarStands.Heights heights) {
+        double open = naturalRoomAt(x, y, z, heights);
+        double ground = groundUnder(y);
+        return open <= 0D || ground >= y ? open : Math.min(open, naturalRoomAt(x, ground, z, heights));
+    }
+
+    private double naturalRoomAt(double x, double y, double z, PillarStands.Heights heights) {
+        double pointThreshold = coverage.varies() ? roomStats.valueAboveShare(coverage.at(x, y, z)) : threshold;
+        double pointMostOpen = Math.max(0D, roomStats.highest() - pointThreshold);
+        return rooms.at(x, y, z) - pointThreshold - ((1D - heights.openness(x, (int) Math.floor(y), z)) * pointMostOpen * CLOSING_MARGIN);
+    }
+
     /** The pillar field value above which a column is the middle of a pillar. */
     private double pillarMiddleAt(double x, double z) {
         return pillarStats.valueAboveShare(middleAreaShareAt(x, z));
@@ -152,6 +185,27 @@ final class CavernShape extends LatticeShape {
         double radius = pillarThickness.at(x, z) / 2D;
         double spacing = pillarSpacing.at(x, z);
         return Math.min(LARGEST_PILLAR_AREA_SHARE, (Math.PI * radius * radius) / (spacing * spacing));
+    }
+
+    @Override
+    protected void prepare(Pass pass) {
+        if (stands != null) {
+            pass.pillars().begin(stands, pass.lattice().originX(), pass.lattice().originZ());
+        }
+    }
+
+    @Override
+    protected int readsBelow() {
+        return stepHeight;
+    }
+
+    @Override
+    protected double groundUnder(int y) {
+        if (stepHeight == 0) {
+            return y;
+        }
+        int intoStep = Math.floorMod(y - stepOffset, stepHeight);
+        return (y - intoStep) + (intoStep * RISER_SHARE);
     }
 
     @Override
@@ -199,19 +253,32 @@ final class CavernShape extends LatticeShape {
     }
 
     @Override
-    protected boolean carvesAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column) {
+    protected Cut cutAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column) {
         double mostOpenHere = mostOpenField == NOT_READ ? mostOpen : pass.cell(mostOpenField).at(stepX, stepZ, shareY);
         double open = pass.cell(ROOMS).at(stepX, stepZ, shareY) - threshold - ((1D - openness) * mostOpenHere * CLOSING_MARGIN);
+        if (stepHeight > 0 && open > 0D && !pass.opensDownToGround(column)) {
+            return Cut.ROCK;
+        }
+        if (open > 0D && pass.hasGround()) {
+            double mostOpenGround = mostOpenField == NOT_READ ? mostOpen : pass.ground(mostOpenField, stepX, stepZ);
+            open = Math.min(open, pass.ground(ROOMS, stepX, stepZ) - threshold - ((1D - pass.groundOpenness()) * mostOpenGround * CLOSING_MARGIN));
+        }
         if (open <= 0D) {
-            return false;
+            return Cut.ROCK;
+        }
+        if (stands != null) {
+            return pass.pillars().cutAt(column, pass.y());
         }
         if (pillars == null) {
-            return true;
+            return Cut.OPEN;
         }
         double strength = pillarsChangeWithHeight
                 ? pointPillarStrength(pass, stepX, stepZ, shareY)
                 : columnPillarStrength(pass, column);
-        return open > strength * mostOpenHere;
+        if (open > strength * mostOpenHere) {
+            return pillarsArePainted && strength > NO_PILLAR ? Cut.OPEN_BY_PILLAR : Cut.OPEN;
+        }
+        return strength >= BEARING_STRENGTH ? Cut.PILLAR : Cut.PILLAR_FOOT;
     }
 
     private double pointPillarStrength(Pass pass, int stepX, int stepZ, double shareY) {

@@ -49,6 +49,7 @@ public class SwallowedFailurePolicyTest {
             "src/main/java/art/arcane/iris/generation/decoration/IrisSeaSurfaceDecorator.java",
             "src/main/java/art/arcane/iris/generation/decoration/IrisShoreLineDecorator.java",
             "src/main/java/art/arcane/iris/generation/decoration/IrisSpeleothems.java",
+            "src/main/java/art/arcane/iris/generation/decoration/IrisWallDecorator.java",
             "src/main/java/art/arcane/iris/generation/decoration/IrisSugarCane.java",
             "src/main/java/art/arcane/iris/generation/decoration/IrisSurfaceDecorator.java",
             "src/main/java/art/arcane/iris/world/history",

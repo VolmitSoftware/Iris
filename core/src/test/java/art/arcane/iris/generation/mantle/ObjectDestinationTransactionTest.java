@@ -807,7 +807,7 @@ public class ObjectDestinationTransactionTest {
         try (TerrainFixture fixture = new TerrainFixture()) {
             MatterCavern cavern = new MatterCavern(true, "", (byte) 0);
             fixture.matter.<MatterCavern>slice(MatterCavern.class).set(0, 3, 0, cavern);
-            fixture.writer.withComponentPriority(2, () -> {
+            fixture.writer.withComponentPriority(3, () -> {
                 fixture.writer.clearData(0, 3, 0, MatterCavern.class);
                 fixture.writer.setData(0, 4, 0, cavern);
             });

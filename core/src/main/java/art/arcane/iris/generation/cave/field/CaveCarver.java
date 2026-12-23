@@ -53,16 +53,10 @@ public final class CaveCarver {
      * @param worldHeight   the dimension's height in blocks
      */
     public CaveCarver(IrisCave cave, NoiseFactory noise, long seed, int worldBottomY, int worldHeight) {
-        this(cave, noise, seed, worldBottomY, worldHeight, true);
+        this(cave, noise, seed, worldBottomY, worldHeight, false);
     }
 
-    /** Studio can subtract the normal carve from a second pass without pillars to isolate the retained rock. */
-    public CaveCarver(IrisCave cave, NoiseFactory noise, long seed, int worldBottomY, int worldHeight, boolean keepPillars) {
-        this(cave, noise, seed, worldBottomY, worldHeight, keepPillars, false);
-    }
-
-    public CaveCarver(IrisCave cave, NoiseFactory noise, long seed, int worldBottomY, int worldHeight,
-                      boolean keepPillars, boolean varyWalls) {
+    public CaveCarver(IrisCave cave, NoiseFactory noise, long seed, int worldBottomY, int worldHeight, boolean varyWalls) {
         CaveNoise caveNoise = new CaveNoise(noise, seed);
         this.worldBottomY = worldBottomY;
         this.worldHeight = worldHeight;
@@ -75,7 +69,7 @@ public final class CaveCarver {
         this.ceilingFade = caveValue(cave.ceilingFade(), caveNoise, "ceilingFade");
         this.opensToSurface = cave.opensToSurface();
         cave.tunnel().ifPresent(tunnel -> shapes.add(new TunnelShape(caveNoise, tunnel)));
-        cave.cavern().ifPresent(cavern -> shapes.add(new CavernShape(caveNoise, cavern, keepPillars)));
+        cave.cavern().ifPresent(cavern -> shapes.add(new CavernShape(caveNoise, cavern, new DepthHeights())));
     }
 
     private static ValueField caveValue(CaveValue value, CaveNoise caveNoise, String name) {
@@ -123,7 +117,11 @@ public final class CaveCarver {
         if (limits.carvesNothing()) {
             return;
         }
-        ChunkLattice lattice = ChunkLattice.covering(originX, originZ, limits.lowestY(), limits.highestY());
+        int readsBelow = 0;
+        for (LatticeShape shape : shapes) {
+            readsBelow = Math.max(readsBelow, shape.readsBelow());
+        }
+        ChunkLattice lattice = ChunkLattice.covering(originX, originZ, limits.lowestY() - readsBelow, limits.highestY());
         for (LatticeShape shape : shapes) {
             shape.carve(lattice, limits, sink);
         }
@@ -165,6 +163,24 @@ public final class CaveCarver {
         }
         for (int column = 0; column < CaveLimits.CHUNK_COLUMNS; column++) {
             blocks[column] = Math.max(0D, value.at(originX + (column >> 4), originZ + (column & 15)));
+        }
+    }
+
+    private final class DepthHeights implements PillarStands.Heights {
+        @Override
+        public int lowest(double x, double z) {
+            return depthMinYAt(x, z);
+        }
+
+        @Override
+        public int highest(double x, double z) {
+            return depthMaxYAt(x, z);
+        }
+
+        @Override
+        public double openness(double x, int y, double z) {
+            int fromEnd = Math.min(y - depthMinYAt(x, z), depthMaxYAt(x, z) - y);
+            return fromEnd < 0 ? 0D : CaveLimits.easeIn(fromEnd, Math.max(0D, fade.at(x, z)));
         }
     }
 

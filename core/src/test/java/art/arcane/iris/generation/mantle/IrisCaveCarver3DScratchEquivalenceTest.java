@@ -25,8 +25,10 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
@@ -95,6 +97,22 @@ public class IrisCaveCarver3DScratchEquivalenceTest {
             long[] actual = pool.submit(() -> carveAll(true)).get(120, TimeUnit.SECONDS);
             assertFingerprints(EXPECTED_PARALLEL, actual);
         }
+    }
+
+    @Test
+    public void aCaveBiomePaintsEveryCarvedCellWithoutMovingOne() {
+        Engine engine = createEngine(SEEDS[0], 1);
+        IrisCaveProfile painted = profiles().getFirst();
+        painted.setBiome("carving/ice");
+        Capture plainCells = new Capture();
+        Capture paintedCells = new Capture();
+
+        new IrisCaveCarver3D(engine, profiles().getFirst()).carve(plainCells.writer, 0, 0, fullWeights(), 0D, 0D, null, filledHeights(110));
+        new IrisCaveCarver3D(engine, painted).carve(paintedCells.writer, 0, 0, fullWeights(), 0D, 0D, null, filledHeights(110));
+
+        assertEquals(plainCells.cells, paintedCells.cells);
+        assertEquals(Set.of(""), plainCells.biomes);
+        assertEquals(Set.of("carving/ice"), paintedCells.biomes);
     }
 
     private static void assertFingerprints(long[] expected, long[] actual) {
@@ -220,6 +238,7 @@ public class IrisCaveCarver3DScratchEquivalenceTest {
     private static final class Capture {
         private final MantleWriter writer = mock(MantleWriter.class, withSettings().stubOnly());
         private final TreeMap<Integer, Byte> cells = new TreeMap<>();
+        private final Set<String> biomes = new HashSet<>();
 
         @SuppressWarnings("unchecked")
         private Capture() {
@@ -241,6 +260,7 @@ public class IrisCaveCarver3DScratchEquivalenceTest {
                 public void set(int x, int y, int z, MatterCavern value) {
                     super.set(x, y, z, value);
                     cells.put(((sectionIndex << 4) + y) << 8 | x << 4 | z, value.getLiquid());
+                    biomes.add(value.getCustomBiome());
                 }
             };
             doReturn(slice).when(matter).slice(MatterCavern.class);

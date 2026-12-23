@@ -29,8 +29,10 @@ import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.matter.MatterCavern;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
@@ -41,12 +43,13 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 public final class BiomeLocator implements Locator<IrisBiome> {
     private static final Set<String> HAZARDOUS_FLOORS = Set.of("minecraft:magma_block", "minecraft:campfire",
             "minecraft:soul_campfire", "minecraft:cactus", "minecraft:powder_snow", "minecraft:pointed_dripstone");
+
+    private static final int STRIPS = 12;
 
     private volatile long searchDeadline = Long.MAX_VALUE;
     private final String key;
@@ -61,6 +64,8 @@ public final class BiomeLocator implements Locator<IrisBiome> {
     private int originWorldY;
     private boolean surfaceAllowed;
     private final Set<Position2> surfaceTargets = ConcurrentHashMap.newKeySet();
+    private final Set<Position2> withoutCaves = ConcurrentHashMap.newKeySet();
+    private final Set<Position2> strips = ConcurrentHashMap.newKeySet();
     private volatile SubterrainPosition authoredTarget;
     private final ConcurrentHashMap<Position2, SubterrainPosition> cavernTargets = new ConcurrentHashMap<>();
     private final HydrologyShoreTargets shores;
@@ -146,7 +151,7 @@ public final class BiomeLocator implements Locator<IrisBiome> {
             if (configured || !caveHosts.isEmpty()) authored = false;
             if (!authored && !configured && caveHosts.isEmpty()) {
                 for (var cave : CaveCatalog.designs(engine).values()) {
-                    if (key.equals(cave.biome())) return forDesign(cave);
+                    if (cave.biomes().contains(key)) return forDesign(cave);
                 }
             }
         }
@@ -183,11 +188,7 @@ public final class BiomeLocator implements Locator<IrisBiome> {
             throws WrongEngineBroException {
         searchDeadline = System.nanoTime() + timeout * 1_000_000L;
         if (design != null) return design.find(engine, origin, searchDeadline, checks, range);
-        if (!authored || surfaceAllowed) {
-            if (range == null) return Locator.super.find(engine, origin, timeout, checks);
-            return new HintedLocator<>(this, ignored -> HintedLocator.SearchPlan.unpruned())
-                    .find(engine, origin, timeout, checks, range.chunkRadius());
-        }
+        if (!authored || surfaceAllowed) return findCave(engine, origin, checks);
         CompletableFuture<Position2> result = new CompletableFuture<>();
         CompletableFuture.runAsync(() -> {
             long deadline = System.nanoTime() + timeout * 1_000_000L;
@@ -224,13 +225,71 @@ public final class BiomeLocator implements Locator<IrisBiome> {
         return result;
     }
 
+    private CompletableFuture<Position2> findCave(Engine engine, Position2 origin, Consumer<Integer> checks)
+            throws WrongEngineBroException {
+        if (engine.isClosed()) {
+            throw new WrongEngineBroException();
+        }
+        CompletableFuture<Position2> result = new CompletableFuture<>();
+        CompletableFuture.runAsync(() -> {
+            try {
+                result.complete(nearestCave(engine, origin, checks, result));
+            } catch (Throwable error) {
+                result.completeExceptionally(error);
+            }
+        });
+        return result;
+    }
+
+    /** The nearest chunk to land in. A strip of the biome between two other caves is only used when no wider patch is near. */
+    private Position2 nearestCave(Engine engine, Position2 origin, Consumer<Integer> checks, CompletableFuture<Position2> request)
+            throws Exception {
+        Position2 fallback = null;
+        for (int passed = 0; passed < STRIPS; ) {
+            Position2 found = nearest(engine, origin, checks, request);
+            if (found == null) {
+                break;
+            }
+            CaveLanding.Patch patch = patch(engine, found);
+            Position2 open = patch.strip() && fallback != null ? null : openChunk(engine, found, patch);
+            if (open != null && !patch.strip()) {
+                return open;
+            }
+            withoutCaves.add(found);
+            if (patch.strip()) {
+                passed++;
+                fallback = fallback == null ? open : fallback;
+                for (int x = -CaveLanding.MOVE; x <= CaveLanding.MOVE; x++) {
+                    for (int z = -CaveLanding.MOVE; z <= CaveLanding.MOVE; z++) {
+                        strips.add(new Position2(found.getX() + x, found.getZ() + z));
+                    }
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private Position2 nearest(Engine engine, Position2 origin, Consumer<Integer> checks, CompletableFuture<Position2> request)
+            throws Exception {
+        long left = TimeUnit.NANOSECONDS.toMillis(searchDeadline - System.nanoTime());
+        if (left <= 0 || request.isDone()) {
+            return null;
+        }
+        HintedLocator<IrisBiome> search = new HintedLocator<>(this, ignored -> HintedLocator.SearchPlan.unpruned());
+        CompletableFuture<Position2> nearest = range == null ? search.find(engine, origin, left, checks)
+                : search.find(engine, origin, left, checks, range.chunkRadius());
+        request.whenComplete((chunk, error) -> nearest.cancel(true));
+        return nearest.get();
+    }
+
     @Override
     public SearchCandidate nearestRecordedCandidate(Engine engine, Position2 origin, int maximumRadius) {
         GenerationHistory history = GenerationLocatorPolicy.history(engine).orElse(null);
         if (history == null) {
             return null;
         }
-        Set<Position2> rejected = new HashSet<>();
+        Set<Position2> rejected = new HashSet<>(withoutCaves);
+        rejected.addAll(strips);
         GenerationSemanticIndex.Query query = GenerationSemanticIndex.Query.acrossActivations(
                 GenerationSemanticIndex.SemanticKind.CAVE_BIOME, key,
                 new ChunkGenerationSemantics.BlockPosition((origin.getX() << 4) + 8, originWorldY,
@@ -242,9 +301,8 @@ public final class BiomeLocator implements Locator<IrisBiome> {
                 return null;
             }
             Position2 chunk = new Position2(match.chunk().chunkX(), match.chunk().chunkZ());
-            SubterrainPosition target = position(engine, chunk);
-            if (target != null && (range == null || range.contains(target))) {
-                cavernTargets.put(chunk, target);
+            SubterrainPosition target = recorded(engine, chunk);
+            if (target != null) {
                 return new SearchCandidate(chunk, target.x(), target.z());
             }
             rejected.add(chunk);
@@ -252,41 +310,81 @@ public final class BiomeLocator implements Locator<IrisBiome> {
         return null;
     }
 
+    private SubterrainPosition recorded(Engine engine, Position2 chunk) {
+        SubterrainPosition target = position(engine, chunk);
+        if (target == null || range != null && !range.contains(target)) {
+            return null;
+        }
+        cavernTargets.put(chunk, target);
+        return target;
+    }
+
+    CaveLanding.Patch patch(Engine engine, Position2 found) {
+        SubterrainPosition target = position(engine, found);
+        if (target == null || authored || surfaceTargets.contains(found)) {
+            return new CaveLanding.Patch(List.of(), false);
+        }
+        int y = target.y() - engine.getMinHeight();
+        return GenerationLocatorPolicy.evaluateValueScoped(engine, found, () -> CaveLanding.around(found, chunk -> {
+            IrisBiome biome = engine.getCaveBiome((chunk.getX() << 4) + 8, y, (chunk.getZ() << 4) + 8);
+            return biome != null && key.equals(biome.getLoadKey());
+        }));
+    }
+
+    /** A chunk of the found patch with a cave to land in. The nearest one is mostly on the edge, so chunks further inside go first. */
+    Position2 openChunk(Engine engine, Position2 found, CaveLanding.Patch patch) {
+        if (authored || surfaceTargets.contains(found) || position(engine, found) == null) {
+            return found;
+        }
+        List<Position2> chunks = new ArrayList<>(patch.deeper());
+        chunks.add(found);
+        for (Position2 chunk : chunks) {
+            if (System.nanoTime() >= searchDeadline || engine.isClosing()) {
+                return found;
+            }
+            if (GenerationLocatorPolicy.allowsActivePrediction(engine, chunk)
+                    ? GenerationLocatorPolicy.evaluateScoped(engine, chunk, () -> hasCavern(engine, chunk))
+                    : recorded(engine, chunk) != null) {
+                return chunk;
+            }
+        }
+        return null;
+    }
+
     @Override
     public boolean matches(Engine engine, Position2 chunk) {
+        if (withoutCaves.contains(chunk)) {
+            return false;
+        }
         if (surfaceAllowed && Locator.chunkContainsSurfaceBiome(engine, chunk, key, shores)) {
             surfaceTargets.add(chunk);
             return true;
         }
-        if (authored) {
-            return position(engine, chunk) != null;
-        }
-        if (position(engine, chunk) == null) {
-            return false;
-        }
+        return !strips.contains(chunk) && position(engine, chunk) != null;
+    }
+
+    boolean hasCavern(Engine engine, Position2 chunk) {
         try (GenerationSessionLease lease = engine.acquireGenerationLease("cave_biome_matter")) {
             ChunkContext context = new ChunkContext(chunk.getX() << 4, chunk.getZ() << 4, engine.getComplex(),
                     lease.sessionId(), false, ChunkContext.PrefillPlan.NONE, null);
             try (IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), context)) {
                 engine.generateMatter(chunk.getX(), chunk.getZ(), true, context);
-                AtomicReference<SubterrainPosition> target = new AtomicReference<>();
+                CaveLanding landing = new CaveLanding();
                 engine.getMantle().getMantle().iterateChunk(chunk.getX(), chunk.getZ(), MatterCavern.class, (x, y, z, cavern) -> {
-                    if (target.get() != null || !dryCavern(cavern)) {
-                        return;
-                    }
-                    int blockX = (chunk.getX() << 4) + x;
-                    int blockZ = (chunk.getZ() << 4) + z;
-                    if (range != null && !range.contains(blockX, blockZ)) return;
-                    SubterrainPosition candidate = cavernPosition(engine, blockX, y, blockZ, cavern);
-                    if (candidate != null) {
-                        target.set(candidate);
+                    if (dryCavern(cavern) && (range == null || range.contains((chunk.getX() << 4) + x, (chunk.getZ() << 4) + z))) {
+                        landing.open(x, y, z);
                     }
                 });
-                if (target.get() == null) {
-                    return false;
+                for (CaveLanding.Gap gap : landing.tallestFirst(8, 0, 8)) {
+                    int x = (chunk.getX() << 4) + gap.x();
+                    int z = (chunk.getZ() << 4) + gap.z();
+                    SubterrainPosition target = cavernPosition(engine, x, gap.y(), z);
+                    if (target != null && cavernPosition(engine, x, gap.middle(), z) != null) {
+                        cavernTargets.put(chunk, target);
+                        return true;
+                    }
                 }
-                cavernTargets.put(chunk, target.get());
-                return true;
+                return false;
             }
         } catch (GenerationSessionException error) {
             throw new IllegalStateException(error);
@@ -419,43 +517,59 @@ public final class BiomeLocator implements Locator<IrisBiome> {
         if (surfaceTargets.contains(new Position2(target.x() >> 4, target.z() >> 4))) {
             return target;
         }
-        int chunkX = target.x() >> 4;
-        int chunkZ = target.z() >> 4;
-        int minimumX = chunkX << 4;
-        int minimumZ = chunkZ << 4;
-        for (int radius = 0; radius <= 15; radius++) {
-            for (int x = Math.max(minimumX, target.x() - radius); x <= Math.min(minimumX + 15, target.x() + radius); x++) {
-                for (int z = Math.max(minimumZ, target.z() - radius); z <= Math.min(minimumZ + 15, target.z() + radius); z++) {
-                    if (Math.max(Math.abs(x - target.x()), Math.abs(z - target.z())) != radius) {
-                        continue;
-                    }
-                    if (range != null && !range.contains(x, z)) continue;
-                    int top = Math.min(world.maxHeight() - 2, engine.getMinHeight() + engine.getHeight(x, z) - 2);
-                    for (int y = top; y > world.minHeight(); y--) {
-                        if (design != null && !design.match().contains(x, y, z)) continue;
-                        NativeBlockState feet = world.getBlock(x, y, z);
-                        if (!feet.isAir() || !world.getBlock(x, y + 1, z).isAir()) {
-                            continue;
-                        }
-                        NativeBlockState floor = world.getBlock(x, y - 1, z);
-                        if (!floor.isSolid() || floor.isFluid() || floor.isWaterLogged() || hazardous(floor)) {
-                            continue;
-                        }
-                        if (design != null) return new SubterrainPosition(x, y, z);
-                        if (roomId != null) {
-                            var cell = engine.getSubterrainCell(x, y - engine.getMinHeight(), z);
-                            if (!cell.occupied() || !roomId.equals(cell.room().featureId())) continue;
-                            if (key.isEmpty()) return new SubterrainPosition(x, y, z);
-                        }
-                        IrisBiome biome = biomeAt(engine, x, y, z, read);
-                        if (biome != null && key.equals(biome.getLoadKey())) {
-                            return new SubterrainPosition(x, y, z);
-                        }
+        int minimumX = target.x() >> 4 << 4;
+        int minimumZ = target.z() >> 4 << 4;
+        int bottom = world.minHeight() + 1;
+        CaveLanding landing = new CaveLanding();
+        for (int x = minimumX; x < minimumX + 16; x++) {
+            for (int z = minimumZ; z < minimumZ + 16; z++) {
+                if (range != null && !range.contains(x, z)) continue;
+                int top = Math.min(world.maxHeight() - 2, engine.getMinHeight() + engine.getHeight(x, z) - 1);
+                for (int y = bottom; y <= top; y++) {
+                    if ((design == null || design.match().contains(x, y, z)) && world.getBlock(x, y, z).isAir()) {
+                        landing.open(x, y - bottom, z);
                     }
                 }
             }
         }
-        return null;
+        SubterrainPosition afloat = null;
+        for (CaveLanding.Gap gap : landing.tallestFirst(target.x() & 15, target.y() - bottom, target.z() & 15)) {
+            if (gap.height() < 2) {
+                break;
+            }
+            SubterrainPosition at = new SubterrainPosition(minimumX + gap.x(), gap.y() + bottom, minimumZ + gap.z());
+            NativeBlockState floor = world.getBlock(at.x(), at.y() - 1, at.z());
+            boolean standable = standable(floor);
+            if ((standable || afloat == null && "minecraft:water".equals(floor.materialKey())) && belongs(engine, at, read)
+                    && (gap.height() < 3 || belongs(engine, new SubterrainPosition(at.x(), gap.middle() + bottom, at.z()), read))) {
+                if (standable) {
+                    return at;
+                }
+                afloat = at;
+            }
+        }
+        return afloat;
+    }
+
+    private static boolean standable(NativeBlockState floor) {
+        return floor.isSolid() && !floor.isFluid() && !floor.isWaterLogged() && !hazardous(floor);
+    }
+
+    private boolean belongs(Engine engine, SubterrainPosition at, Optional<SavedBiomeRuntime.ReadSession> read) {
+        if (design != null) {
+            return true;
+        }
+        if (roomId != null) {
+            SubterrainCell cell = engine.getSubterrainCell(at.x(), at.y() - engine.getMinHeight(), at.z());
+            if (!cell.occupied() || !roomId.equals(cell.room().featureId())) {
+                return false;
+            }
+            if (key.isEmpty()) {
+                return true;
+            }
+        }
+        IrisBiome biome = biomeAt(engine, at.x(), at.y(), at.z(), read);
+        return biome != null && key.equals(biome.getLoadKey());
     }
 
     private static IrisBiome biomeAt(Engine engine, int x, int worldY, int z,
@@ -469,16 +583,13 @@ public final class BiomeLocator implements Locator<IrisBiome> {
         return read.flatMap(session -> session.resolve(x, worldY, z, false)).map(BiomeEnvironment::biome).orElse(null);
     }
 
-    SubterrainPosition cavernPosition(Engine engine, int x, int y, int z, MatterCavern cavern) {
-        if (!dryCavern(cavern)) {
-            return null;
-        }
+    SubterrainPosition cavernPosition(Engine engine, int x, int y, int z) {
         IrisBiome biome = engine.getBiomeOrMantle(x, y, z);
         return biome != null && key.equals(biome.getLoadKey())
                 ? new SubterrainPosition(x, y + engine.getMinHeight(), z) : null;
     }
 
-    private static boolean dryCavern(MatterCavern cavern) {
+    static boolean dryCavern(MatterCavern cavern) {
         return cavern != null && cavern.isCavern() && (cavern.isAir() || cavern.getLiquid() == 3);
     }
 

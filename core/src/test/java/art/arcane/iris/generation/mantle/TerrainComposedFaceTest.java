@@ -2,6 +2,7 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
+import art.arcane.iris.testsupport.TestCaveCells;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.volmlib.util.hunk.bits.DataContainer;
@@ -48,7 +49,7 @@ public class TerrainComposedFaceTest {
         MatterCavern original = new MatterCavern(false, "original", (byte) 2);
         HydrologyCaveCell[] hydrology = new HydrologyCaveCell[HydrologyCaveAction.values().length + 1];
         for (int index = 1; index < hydrology.length; index++) {
-            hydrology[index] = new HydrologyCaveCell(HydrologyCaveAction.values()[index - 1], "river");
+            hydrology[index] = TestCaveCells.of(HydrologyCaveAction.values()[index - 1], "river");
         }
         PreObjectMatterCell[] journal = {null, PreObjectMatterCell.string(null),
                 PreObjectMatterCell.cavern(null), PreObjectMatterCell.cavern(original),

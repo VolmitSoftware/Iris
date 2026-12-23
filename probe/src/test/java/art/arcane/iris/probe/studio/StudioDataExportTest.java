@@ -94,7 +94,7 @@ public final class StudioDataExportTest {
             }
             assertEquals(new ArrayList<>(new TreeSet<>(names)), names);
             assertTrue(names.containsAll(Set.of("manifest.json", "schemas.json", "options.json", "defaults.json", "limits.json",
-                    "registries.json", "noise/SIMPLEX", "golden/noise.json", "golden/expressions.json", "golden/validation.json")));
+                    "registries.json", "placed-blocks.json", "engine.dart", "noise/SIMPLEX", "golden/engine.json", "golden/noise.json", "golden/expressions.json", "golden/validation.json")));
         }
     }
 
@@ -116,8 +116,10 @@ public final class StudioDataExportTest {
     }
 
     @Test
-    public void theRegistriesArePassedThrough() {
+    public void theMinecraftFilesArePassedThrough() {
         assertEquals(new String(StudioDataFixture.REGISTRIES, StandardCharsets.UTF_8),
                 new String(StudioDataFixture.entries().get("registries.json"), StandardCharsets.UTF_8));
+        assertEquals(new String(StudioDataFixture.PLACED_BLOCKS, StandardCharsets.UTF_8),
+                new String(StudioDataFixture.entries().get("placed-blocks.json"), StandardCharsets.UTF_8));
     }
 }

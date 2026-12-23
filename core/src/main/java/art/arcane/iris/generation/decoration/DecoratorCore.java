@@ -35,6 +35,8 @@ import org.bukkit.block.data.MultipleFacing;
 
 final class DecoratorCore {
 
+    /** Headroom of a spot outside caves, where no headroom rule applies. */
+    static final int NO_CEILING = 0;
     private static final long SEED_OFFSET = 29356788L;
     private static final long PART_FACTOR = 10439677L;
     private static final String VINE = "minecraft:vine";
@@ -94,7 +96,7 @@ final class DecoratorCore {
     }
 
     static IrisDecorator pickDecorator(IrisBiome biome, IrisDecorationPart part, RNG gRNG,
-                                       RNG colRng, PackRuntime runtime, double realX, double realZ) {
+                                       RNG colRng, PackRuntime runtime, double realX, double realZ, int headroom) {
         IrisDecorator[] bucket = biome.getDecoratorBucket(part);
         if (bucket.length == 0) {
             return null;
@@ -107,6 +109,9 @@ final class DecoratorCore {
         for (int index = 0; index < bucket.length; index++) {
             IrisDecorator d = bucket[index];
             try {
+                if (headroom != NO_CEILING && !d.getHeadroom().allows(headroom)) {
+                    continue;
+                }
                 if (d.passesChanceGate(gRNG, realX, realZ, decoratorRuntimes[index])) {
                     count++;
                     if (count == 1 || colRng.nextInt(count) == 0) {
@@ -586,13 +591,13 @@ final class DecoratorCore {
 
     static int computeStack(IrisDecorator decorator, RNG rng, double realX, double realZ,
                                     PackRuntime runtime, int max) {
-        int stack = decorator.getHeight(rng, realX, realZ, runtime);
-        if (decorator.isScaleStack()) {
-            stack = Math.min((int) Math.ceil((double) max * ((double) stack / 100)), decorator.getAbsoluteMaxStack());
-        } else {
-            stack = Math.min(max, stack);
-        }
-        return stack;
+        return limitStack(decorator, decorator.getHeight(rng, realX, realZ, runtime), max);
+    }
+
+    static int limitStack(IrisDecorator decorator, int stack, int max) {
+        return decorator.isScaleStack()
+                ? Math.min((int) Math.ceil((double) max * ((double) stack / 100)), decorator.getAbsoluteMaxStack())
+                : Math.min(max, stack);
     }
 
     static boolean allowsSurface(IrisDecorator decorator, NativeBlockState surface, IrisData data) {

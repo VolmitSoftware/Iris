@@ -3,9 +3,11 @@ package art.arcane.iris.generation.hydrology.engine;
 import art.arcane.iris.testsupport.TestBudgets;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
+import art.arcane.iris.generation.hydrology.underground.CavePolicy;
 import art.arcane.iris.generation.runtime.HydrologyPlanException;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
+import art.arcane.iris.generation.hydrology.config.IrisCrevasses;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
@@ -855,31 +857,6 @@ public class HydrologyRuntimeTest {
     }
 
     @Test
-    public void caveFluidPoliciesAreCheckedWhenTheEngineLoads() {
-        IrisDimension dimension = new IrisDimension();
-        IrisRegion region = new IrisRegion();
-        IrisBiome plain = new IrisBiome();
-        IrisBiome flooded = new IrisBiome().setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("water"));
-        IrisBiome magma = new IrisBiome().setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("magma"));
-
-        assertFalse(HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
-        assertTrue(HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain, flooded), settings()));
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
-                () -> HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain, magma), settings()));
-        assertTrue(failure.getMessage(), failure.getMessage().contains("'magma'"));
-
-        region.setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("water"));
-        assertTrue(HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
-        region.setHydrologyPolicy(null);
-        dimension.setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("water"));
-        assertTrue(HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
-        dimension.setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("magma"));
-        failure = assertThrows(IllegalArgumentException.class,
-                () -> HydrologyRuntime.requireCaveFluids(dimension, List.of(region), List.of(plain), settings()));
-        assertTrue(failure.getMessage(), failure.getMessage().contains("'magma'"));
-    }
-
-    @Test
     public void createStaysDisabledWithoutHydrology() throws Exception {
         Engine engine = mock(Engine.class);
         IrisComplex complex = mock(IrisComplex.class);
@@ -941,25 +918,25 @@ public class HydrologyRuntimeTest {
     }
 
     @Test(timeout = 180_000L)
-    public void policyFluidsReachSpringsWithCavePoolsOff() throws Exception {
+    public void cavePoliciesReachTheEngineWithCavePoolsOff() throws Exception {
         try (EngineFixture.Environment ignored = EngineFixture.environment();
              EngineFixture fixture = new EngineFixture(EngineFixture.pack(temporaryFolder.newFolder().toPath(), false))) {
             IrisHydrology config = new IrisHydrology().setEnabled(true).setPrefetchRings(0);
             config.getUnderground().getCavePools().setEnabled(false);
-            config.getUnderground().getCaveSprings().setFluid("water");
             fixture.dimension.setHydrology(config);
-            fixture.dimension.setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("water"));
+            assertNull(cavePolicy(fixture));
 
-            assertFalse(caveFluidPolicies(fixture));
-            config.getUnderground().getCaveSprings().setEnabled(true);
-            assertTrue(caveFluidPolicies(fixture));
+            fixture.dimension.setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("water").setCrevasses(new IrisCrevasses()));
+            CavePolicy policy = cavePolicy(fixture);
+            assertEquals("water", policy.fluid());
+            assertNotNull(policy.crevasses());
         }
     }
 
-    private static boolean caveFluidPolicies(EngineFixture fixture) {
+    private static CavePolicy cavePolicy(EngineFixture fixture) {
         HydrologyRuntime runtime = HydrologyRuntime.create(fixture.engine, fixture.complex);
         try {
-            return runtime.caveFluidPolicies();
+            return runtime.cavePolicies().at(null, null);
         } finally {
             runtime.close();
         }

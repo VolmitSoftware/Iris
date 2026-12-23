@@ -44,6 +44,7 @@ public final class DecoratorCompiler {
     private static final String VARIANCE_MESSAGE = "Decorator palettes varied by a noise style pick their blocks at random";
     private static final String STACK_MESSAGE = "Decorator stacks scaled to cave height use their fixed stack range";
     private static final String CAVE_MESSAGE = "Cave ceiling decorators place at an estimated density because features cannot enumerate every cave ceiling";
+    private static final String WALL_MESSAGE = "Cave wall decorators are left out because features cannot find cave walls";
 
     private final PackCompileContext context;
     private final ExportedBiomes biomes;
@@ -118,6 +119,9 @@ public final class DecoratorCompiler {
             Optional<Candidate> candidate = candidate(decorator, resource);
             IrisDecorationPart part = decorator.getPartOf() == null ? IrisDecorationPart.NONE : decorator.getPartOf();
             candidate.ifPresent(value -> buckets.computeIfAbsent(part, ignored -> new ArrayList<>()).add(value));
+        }
+        if (buckets.remove(IrisDecorationPart.WALL) != null) {
+            report(resource, ExportLimit.CAVE_DECORATOR, WALL_MESSAGE);
         }
         for (Map.Entry<IrisDecorationPart, List<Candidate>> bucket : buckets.entrySet()) {
             List<Candidate> candidates = bucket.getValue();

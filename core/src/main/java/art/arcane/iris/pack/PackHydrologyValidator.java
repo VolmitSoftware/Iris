@@ -4,13 +4,16 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.decoration.IrisDecorator;
+import art.arcane.iris.generation.hydrology.config.IrisCavePools;
 import art.arcane.iris.generation.hydrology.config.IrisFluidProfile;
 import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
+import art.arcane.iris.generation.hydrology.config.IrisHydrologyUnderground;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyWetness;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
+import art.arcane.iris.generation.hydrology.underground.CavePolicyChecks;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
@@ -423,13 +426,13 @@ final class PackHydrologyValidator {
     private static void validatePolicies(String path, String dimensionKey, IrisData data, IrisDimension dimension, PolicyFluids fluids,
                                          List<String> errors, List<String> warnings) {
         warnUnknownPolicyKeys("Dimension '" + dimensionKey + "'." + POLICY, dimension, data, warnings);
-        validatePolicy("Dimension '" + dimensionKey + "'." + POLICY, dimension.getHydrologyPolicy(), data, fluids, path, errors);
+        validatePolicy("Dimension '" + dimensionKey + "'." + POLICY, dimension.getHydrologyPolicy(), dimension, data, fluids, path, errors);
         List<IrisRegion> regions = new ArrayList<>(dimension.getAllRegions(() -> data));
         regions.sort(Comparator.comparing(IrisRegion::getLoadKey, Comparator.nullsFirst(Comparator.naturalOrder())));
         for (IrisRegion region : regions) {
             if (region != null) {
                 warnUnknownPolicyKeys("Region '" + region.getLoadKey() + "'." + POLICY, region, data, warnings);
-                validatePolicy("Region '" + region.getLoadKey() + "'." + POLICY, region.getHydrologyPolicy(), data, fluids, path, errors);
+                validatePolicy("Region '" + region.getLoadKey() + "'." + POLICY, region.getHydrologyPolicy(), dimension, data, fluids, path, errors);
             }
         }
         List<IrisBiome> biomes = new ArrayList<>(dimension.getReachableBiomes(() -> data));
@@ -437,7 +440,7 @@ final class PackHydrologyValidator {
         for (IrisBiome biome : biomes) {
             if (biome != null) {
                 warnUnknownPolicyKeys("Biome '" + biome.getLoadKey() + "'." + POLICY, biome, data, warnings);
-                validatePolicy("Biome '" + biome.getLoadKey() + "'." + POLICY, biome.getHydrologyPolicy(), data, fluids, path, errors);
+                validatePolicy("Biome '" + biome.getLoadKey() + "'." + POLICY, biome.getHydrologyPolicy(), dimension, data, fluids, path, errors);
             }
         }
     }
@@ -450,17 +453,17 @@ final class PackHydrologyValidator {
         }
     }
 
-    private static void validatePolicy(String field, IrisHydrologyPolicy policy, IrisData data, PolicyFluids fluids, String configPath,
-                                       List<String> errors) {
+    private static void validatePolicy(String field, IrisHydrologyPolicy policy, IrisDimension dimension, IrisData data, PolicyFluids fluids,
+                                       String configPath, List<String> errors) {
         if (policy == null) {
             return;
         }
-        String fluid = policy.getFluid();
-        if (fluid != null) {
-            requireFluid(field + ".fluid", fluid, fluids.defined(), configPath, errors);
-            if (fluids.seams().contains(fluid)) {
-                errors.add(field + ".fluid names fluid '" + fluid + "', which is a seam profile; seams only line the edges of other fluids.");
-            }
+        requireFillingFluid(field + ".fluid", policy.getFluid(), fluids, configPath, errors);
+        IrisHydrologyUnderground underground = dimension.getHydrology().getUnderground();
+        IrisCavePools base = underground == null || underground.getCavePools() == null ? new IrisCavePools() : underground.getCavePools();
+        CavePolicyChecks.check(field, policy, dimension.getHydrologyPolicy(), base, data, problem -> errors.add(problem + "."));
+        if (policy.getCrevasses() != null && policy.getCrevasses().getBottom() != null) {
+            requireFillingFluid(field + ".crevasses.bottom.fluid", policy.getCrevasses().getBottom().getFluid(), fluids, configPath, errors);
         }
         if (policy.getDecorators() != null) {
             validateDecorators(field + ".decorators", policy.getDecorators(), data, errors);
@@ -470,6 +473,16 @@ final class PackHydrologyValidator {
         IrisHydrologyWetness wetness = policy.getWetness();
         if (wetness != null && wetness.problem() != null) {
             errors.add(field + ".wetness " + wetness.problem() + ".");
+        }
+    }
+
+    private static void requireFillingFluid(String field, String fluid, PolicyFluids fluids, String configPath, List<String> errors) {
+        if (fluid == null) {
+            return;
+        }
+        requireFluid(field, fluid, fluids.defined(), configPath, errors);
+        if (fluids.seams().contains(fluid)) {
+            errors.add(field + " names fluid '" + fluid + "', which is a seam profile; seams only line the edges of other fluids.");
         }
     }
 

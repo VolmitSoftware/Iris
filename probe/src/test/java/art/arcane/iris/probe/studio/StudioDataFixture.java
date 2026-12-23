@@ -33,6 +33,8 @@ final class StudioDataFixture {
     static final String VERSION = "1.2.3";
     static final byte[] REGISTRIES = "{\"block\":{\"minecraft:stone\":{}}}".getBytes(StandardCharsets.UTF_8);
 
+    static final byte[] PLACED_BLOCKS = "{\"spikes\":[\"minecraft:icicle\"]}".getBytes(StandardCharsets.UTF_8);
+
     private static SortedMap<String, byte[]> entries;
 
     private StudioDataFixture() {
@@ -49,7 +51,7 @@ final class StudioDataFixture {
         try {
             Path work = Files.createTempDirectory("iris-studio-data-test-");
             try {
-                return StudioDataExport.export(work, REGISTRIES, VERSION);
+                return StudioDataExport.export(work, REGISTRIES, PLACED_BLOCKS, Path.of(System.getProperty("iris.studio.coreSources")), VERSION);
             } finally {
                 StudioDataExport.delete(work);
             }

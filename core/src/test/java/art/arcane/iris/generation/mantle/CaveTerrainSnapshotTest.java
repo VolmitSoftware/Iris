@@ -2,6 +2,7 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
+import art.arcane.iris.testsupport.TestCaveCells;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -143,7 +144,7 @@ public class CaveTerrainSnapshotTest {
         }
         HydrologyCaveCell[] hydrology = new HydrologyCaveCell[HydrologyCaveAction.values().length];
         for (int index = 0; index < hydrology.length; index++) {
-            hydrology[index] = new HydrologyCaveCell(HydrologyCaveAction.values()[index], "river");
+            hydrology[index] = TestCaveCells.of(HydrologyCaveAction.values()[index], "river");
         }
         Matter[] sections = new Matter[SECTIONS];
         for (int section = 0; section < SECTIONS; section++) {

@@ -5,6 +5,7 @@ import art.arcane.iris.generation.biome.IrisBiomeEntry;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisEngine;
+import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.BiomeEnvironment;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.SavedBiomeRuntime;
@@ -29,6 +30,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.when;
@@ -113,13 +115,14 @@ public class BiomeLocatorTest {
         Fixture fixture = new Fixture();
         when(fixture.engine.getCaveOrMantleBiome(8, 44, 8)).thenReturn(biome("deep"));
         when(fixture.engine.getBiomeOrMantle(8, 44, 8)).thenReturn(biome("surface"));
-        assertNull(fixture.locator.cavernPosition(fixture.engine, 8, 44, 8, new MatterCavern(true, "", (byte) 0)));
+        assertNull(fixture.locator.cavernPosition(fixture.engine, 8, 44, 8));
         when(fixture.engine.getBiomeOrMantle(8, 44, 8)).thenReturn(biome("deep"));
-        assertNull(fixture.locator.cavernPosition(fixture.engine, 8, 44, 8, new MatterCavern(false, "", (byte) 0)));
-        assertNull(fixture.locator.cavernPosition(fixture.engine, 8, 44, 8, new MatterCavern(true, "", (byte) 1)));
-        assertNull(fixture.locator.cavernPosition(fixture.engine, 8, 44, 8, new MatterCavern(true, "", (byte) 2)));
-        assertEquals(new SubterrainPosition(8, -20, 8), fixture.locator.cavernPosition(fixture.engine, 8, 44, 8,
-                new MatterCavern(true, "", (byte) 3)));
+        assertEquals(new SubterrainPosition(8, -20, 8), fixture.locator.cavernPosition(fixture.engine, 8, 44, 8));
+        assertTrue(BiomeLocator.dryCavern(new MatterCavern(true, "", (byte) 0)));
+        assertTrue(BiomeLocator.dryCavern(new MatterCavern(true, "", (byte) 3)));
+        assertFalse(BiomeLocator.dryCavern(new MatterCavern(false, "", (byte) 0)));
+        assertFalse(BiomeLocator.dryCavern(new MatterCavern(true, "", (byte) 1)));
+        assertFalse(BiomeLocator.dryCavern(new MatterCavern(true, "", (byte) 2)));
     }
 
     @Test
@@ -232,6 +235,78 @@ public class BiomeLocatorTest {
     }
 
     @Test
+    public void landingStaysInTheCaveThatWasFound() {
+        Fixture fixture = new Fixture();
+        when(fixture.world.getBlock(8, 20, 8)).thenReturn(fixture.air);
+        when(fixture.world.getBlock(8, 21, 8)).thenReturn(fixture.air);
+        when(fixture.engine.getBiomeOrMantle(8, 84, 8)).thenReturn(biome("deep"));
+        assertEquals(new SubterrainPosition(8, -20, 8), fixture.locator.landing(fixture.engine, fixture.world,
+                new SubterrainPosition(8, -18, 8), Optional.empty()));
+    }
+
+    @Test
+    public void landingTakesTheTallestSpotOfTheChunk() {
+        Fixture fixture = new Fixture();
+        for (int y = -40; y < -30; y++) {
+            when(fixture.world.getBlock(3, y, 5)).thenReturn(fixture.air);
+        }
+        IrisBiome deep = biome("deep");
+        when(fixture.engine.getBiomeOrMantle(3, 24, 5)).thenReturn(deep);
+        when(fixture.engine.getBiomeOrMantle(3, 28, 5)).thenReturn(deep);
+        assertEquals(new SubterrainPosition(3, -40, 5), fixture.locator.landing(fixture.engine, fixture.world,
+                new SubterrainPosition(8, -18, 8), Optional.empty()));
+    }
+
+    @Test
+    public void landingSkipsACaveThatIsAnotherBiomeAboveItsFloor() {
+        Fixture fixture = new Fixture();
+        for (int y = -40; y < -30; y++) {
+            when(fixture.world.getBlock(3, y, 5)).thenReturn(fixture.air);
+        }
+        IrisBiome deep = biome("deep");
+        IrisBiome dark = biome("dark");
+        when(fixture.engine.getBiomeOrMantle(3, 24, 5)).thenReturn(deep);
+        when(fixture.engine.getBiomeOrMantle(3, 28, 5)).thenReturn(dark);
+        assertEquals(new SubterrainPosition(8, -20, 8), fixture.locator.landing(fixture.engine, fixture.world,
+                new SubterrainPosition(8, -18, 8), Optional.empty()));
+    }
+
+    @Test
+    public void landingUsesTheWaterOfAChunkWithoutDryFloor() {
+        Fixture fixture = new Fixture();
+        when(fixture.floor.isSolid()).thenReturn(false);
+        when(fixture.floor.isFluid()).thenReturn(true);
+        when(fixture.floor.materialKey()).thenReturn("minecraft:water");
+        assertEquals(new SubterrainPosition(8, -20, 8), fixture.locator.landing(fixture.engine, fixture.world,
+                new SubterrainPosition(8, -18, 8), Optional.empty()));
+        when(fixture.floor.materialKey()).thenReturn("minecraft:lava");
+        assertNull(fixture.locator.landing(fixture.engine, fixture.world, new SubterrainPosition(8, -18, 8), Optional.empty()));
+    }
+
+    @Test
+    public void savedChunksAreUsedFurtherInsideThePatch() {
+        Fixture fixture = new Fixture();
+        IrisEngine engine = (IrisEngine) fixture.engine;
+        GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
+        SavedBiomeRuntime saved = mock(SavedBiomeRuntime.class);
+        SavedBiomeRuntime.ReadSession read = mock(SavedBiomeRuntime.ReadSession.class);
+        BiomeEnvironment environment = mock(BiomeEnvironment.class);
+        when(environment.biome()).thenReturn(biome("deep"));
+        when(engine.getComplex()).thenReturn(mock(IrisComplex.class));
+        when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
+        when(router.history()).thenReturn(mock(GenerationHistory.class));
+        when(router.biomes()).thenReturn(saved);
+        when(saved.readChunkAsync(anyInt(), anyInt())).thenReturn(CompletableFuture.completedFuture(read));
+        when(read.resolve(8, -20, 8, false)).thenReturn(Optional.of(environment));
+        when(read.resolve(40, -20, 8, false)).thenReturn(Optional.of(environment));
+        when(engine.getHeight()).thenReturn(384);
+        IrisBiome deep = biome("deep");
+        when(engine.getCaveBiome(anyInt(), eq(44), anyInt())).thenAnswer(call -> call.<Integer>getArgument(0) > 0 ? deep : null);
+        assertEquals(new Position2(2, 0), fixture.locator.openChunk(engine, new Position2(0, 0), fixture.locator.patch(engine, new Position2(0, 0))));
+        assertEquals(new SubterrainPosition(40, -20, 8), fixture.locator.position(engine, new Position2(2, 0)));
+    }
+
+    @Test
     public void fluidAndHazardousFloorsCannotBeUsedAsLanding() {
         Fixture fixture = new Fixture();
         when(fixture.floor.isWaterLogged()).thenReturn(true);
@@ -251,10 +326,10 @@ public class BiomeLocatorTest {
         private final Engine engine = mock(IrisEngine.class);
         private final NativeWorld world = mock(NativeWorld.class);
         private final NativeBlockState floor = mock(NativeBlockState.class);
+        private final NativeBlockState air = mock(NativeBlockState.class);
         private final BiomeLocator locator = new BiomeLocator("deep", false);
 
         private Fixture() {
-            NativeBlockState air = mock(NativeBlockState.class);
             when(air.isAir()).thenReturn(true);
             when(floor.isSolid()).thenReturn(true);
             when(floor.materialKey()).thenReturn("minecraft:stone");

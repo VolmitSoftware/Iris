@@ -1,43 +1,48 @@
 package art.arcane.iris.generation.hydrology.underground;
 
-import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
-import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.mantle.MantleWriter;
-import art.arcane.volmlib.util.matter.slices.UpdateMatter;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
-import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
 public final class CavePoolFiller {
-    public static final int REACH = HydrologySettings.MAX_CAVE_POOL_RADIUS + 1;
+    public static final int REACH = 16;
     static final int SURFACE_DEPTH = 3;
     private static final int SETTLE_LIMIT = 4096;
+    private static final int LEVEL_REACH = 3;
+    private static final long NOWHERE = Long.MIN_VALUE;
     private static final long SALT_SITES = 0x43415645534954L;
     private static final long SALT_COLUMN = 0x434156434f4c00L;
     private static final long SALT_FLOOR = 0x4341564652L << 20;
-    private static final long SALT_FREEBOARD = 0x43415646524244L;
     private static final long SALT_DENSITY = 0x43415644454e53L;
-    private static final CaveVoxel[] VOXELS = CaveVoxel.values();
-    private static final int[] DX = {1, -1, 0, 0, 0, 0};
-    private static final int[] DY = {0, 0, 0, 0, 1, -1};
-    private static final int[] DZ = {0, 0, 1, -1, 0, 0};
-    private static final int UP = 4;
-    private static final int DOWN = 5;
-    private static final byte FLUID_MATCH = 1;
-    private static final byte FLUID_DIFFERS = 2;
+    private static final long SALT_STREAM = 0x53545245414dL;
+    private static final long SALT_RADIUS = 0x43415652414400L;
+    private static final int[] DX = {1, -1, 0, 0};
+    private static final int[] DZ = {0, 0, 1, -1};
 
     private final HydrologySettings.CavePools pools;
+    private final CavePolicy.Pools base;
+    private final CavePolicies policies;
+    private final CaveBlocks blocks;
     private final Set<String> fluids;
     private final float density;
     private final int deepLine;
 
     public CavePoolFiller(HydrologySettings settings, int worldMinimumY) {
+        this(settings, CavePolicies.none(settings), CaveBlocks.NONE, worldMinimumY);
+    }
+
+    public CavePoolFiller(HydrologySettings settings, CavePolicies policies, CaveBlocks blocks, int worldMinimumY) {
         this.pools = settings.underground().cavePools();
+        this.base = CavePolicy.Pools.of(pools);
+        this.policies = policies;
+        this.blocks = blocks;
         this.fluids = settings.fluids().keySet();
         this.density = settings.density();
         this.deepLine = pools.deepFluidMaxY() - worldMinimumY;
@@ -52,7 +57,7 @@ public final class CavePoolFiller {
         if (!pools.enabled() || density == 0f) {
             return;
         }
-        int attempts = attempts(seed, chunkX, chunkZ);
+        int attempts = attempts(policies.density(), seed, chunkX, chunkZ);
         CarvedTerrain carved = null;
         for (int attempt = 0; attempt < attempts; attempt++) {
             if (density < 1f && CellHash.unit(CellHash.mix(seed, SALT_DENSITY + attempt, chunkX, chunkZ)) >= density) {
@@ -64,62 +69,143 @@ public final class CavePoolFiller {
             long column = CellHash.mix(seed, SALT_COLUMN + attempt, chunkX, chunkZ);
             int x = (chunkX << 4) + (int) (column & 15);
             int z = (chunkZ << 4) + (int) ((column >>> 4) & 15);
-            int y = floor(x, z, carved, seed);
-            if (y >= 0) {
-                if (pools.streamChance() > 0 && CellHash.unit(CellHash.mix(seed, 0x53545245414dL + attempt, x, z)) < pools.streamChance()
-                        && CaveRunoff.stream(carved, writer, x, y - 1, z, seed, pools.radius(), this::siteFluid)) {
-                    continue;
-                }
-                long site = settle(carved, x, y, z, seed);
-                Pool pool = new Search(carved, x, z, unpackX(site), unpackY(site), unpackZ(site), seed).pool();
-                if (pool != null) {
-                    write(chunkX, chunkZ, pool, writer);
+            IntArrayList floors = floors(x, z, carved);
+            int any = pick(floors, x, z, seed);
+            for (int floor = 0; floor < floors.size(); floor++) {
+                int y = floors.getInt(floor);
+                CavePolicy.Pools style = style(carved, x, y, z);
+                if ((style != base || y == any) && attempt < attempts(style.density(), seed, chunkX, chunkZ)) {
+                    pool(chunkX, chunkZ, attempt, carved, style, x, y, z, writer, seed);
                 }
             }
         }
     }
 
-    private int attempts(long seed, int chunkX, int chunkZ) {
-        double density = pools.density();
+    private void pool(int chunkX, int chunkZ, int attempt, CarvedTerrain carved, CavePolicy.Pools style, int x, int y, int z,
+                      MantleWriter writer, long seed) {
+        int radius = radius(style, CellHash.mix(seed, SALT_RADIUS + attempt, x, z));
+        if (style.streamChance() > 0 && CellHash.unit(CellHash.mix(seed, SALT_STREAM + attempt, x, z)) < style.streamChance()
+                && CaveRunoff.stream(carved, writer, x, y - 1, z, seed, Math.min(radius, REACH - 1), this::siteFluid)) {
+            return;
+        }
+        CaveReach reach = CaveReach.around(chunkX, chunkZ);
+        int boxX = reach.centerX(x, radius);
+        int boxZ = reach.centerZ(z, radius);
+        long site = style.cut() == 0 ? NOWHERE : level(carved, boxX, y, boxZ) ? CavePos.pack(boxX, y, boxZ)
+                : level(carved, x, y, z) ? CavePos.pack(x, y, z) : NOWHERE;
+        if (site == NOWHERE) {
+            site = settle(carved, reach, boxX, boxZ, radius, style.cut() > 0 ? radius : 0, x, y, z, seed);
+        }
+        if (site == NOWHERE) {
+            return;
+        }
+        CavePolicy.Pools chosen = style(carved, CavePos.x(site), CavePos.y(site), CavePos.z(site));
+        if (attempt < attempts(chosen.density(), seed, chunkX, chunkZ)) {
+            place(carved, reach, chosen, boxX, boxZ, Math.min(radius, chosen.radius().max()), site, writer, seed);
+        }
+    }
+
+    private void place(CarvedTerrain carved, CaveReach reach, CavePolicy.Pools style, int boxX, int boxZ, int radius, long site,
+                       MantleWriter writer, long seed) {
+        int x = CavePos.x(site);
+        int y = CavePos.y(site);
+        int z = CavePos.z(site);
+        if (Math.abs(x - boxX) > radius || Math.abs(z - boxZ) > radius) {
+            return;
+        }
+        String fluid = siteFluid(carved, x, y, z);
+        CavePool natural = new CavePoolSearch(carved, style, this::fluid, fluid, boxX, boxZ, radius, x, y, z, seed).pool();
+        List<CavePool> flight = style.cut() == 0 ? natural == null ? List.of() : List.of(natural)
+                : new CavePoolCutter(carved, style, this::fluid, fluid, x, z, Math.min(radius, reach.margin(x, z)), seed).cut(natural, y - 1);
+        int area = 0;
+        for (CavePool pool : flight) {
+            area += pool.area();
+        }
+        if (area < style.minArea() || style.cut() > 0 && (area == 0 || carved.structureNear(x, y, z))) {
+            return;
+        }
+        CaveCells cells = new CaveCells();
+        new CavePoolDresser(carved, reach, style, blocks, fluid, seed).dress(flight, cells);
+        cells.flush(writer);
+    }
+
+    private static int attempts(double density, long seed, int chunkX, int chunkZ) {
         int whole = (int) density;
         return whole + (CellHash.unit(CellHash.mix(seed, SALT_SITES, chunkX, chunkZ)) < density - whole ? 1 : 0);
     }
 
-    private static int floor(int x, int z, CarvedTerrain carved, long seed) {
+    private static int radius(CavePolicy.Pools style, long hash) {
+        HydrologySettings.IntRange range = style.radius();
+        return range.min() + (int) (CellHash.unit(hash) * (range.max() - range.min() + 1));
+    }
+
+    private CavePolicy.Pools style(CarvedTerrain carved, int x, int y, int z) {
+        CavePolicy policy = carved.policy(x, y, z);
+        return policy == null || policy.pools() == null ? base : policy.pools();
+    }
+
+    /** The lowest air block above each open floor in this column. */
+    static IntArrayList floors(int x, int z, CarvedTerrain carved) {
+        IntArrayList floors = new IntArrayList();
         int top = carved.surface(x, z) - SURFACE_DEPTH;
-        int chosen = -1;
-        long chosenHash = Long.MAX_VALUE;
         boolean below = carved.voxel(x, 0, z) == CaveVoxel.SOLID;
         for (int y = 1; y <= top; y++) {
             CaveVoxel voxel = carved.voxel(x, y, z);
             if (voxel == CaveVoxel.AIR && below) {
-                long hash = floorHash(seed, x, y, z);
-                if (hash < chosenHash) {
-                    chosenHash = hash;
-                    chosen = y;
-                }
+                floors.add(y);
             }
             below = voxel == CaveVoxel.SOLID;
+        }
+        return floors;
+    }
+
+    /** One of these floors, or -1 if there are none. */
+    static int pick(IntArrayList floors, int x, int z, long seed) {
+        int chosen = -1;
+        long chosenHash = Long.MAX_VALUE;
+        for (int floor = 0; floor < floors.size(); floor++) {
+            int y = floors.getInt(floor);
+            long hash = floorHash(seed, x, y, z);
+            if (hash < chosenHash) {
+                chosenHash = hash;
+                chosen = y;
+            }
         }
         return chosen;
     }
 
-    private long settle(CarvedTerrain carved, int boxX, int startY, int boxZ, long seed) {
-        int radius = pools.radius();
-        long best = pack(boxX, startY, boxZ);
-        long bestHash = floorHash(seed, boxX, startY, boxZ);
+    /** Whether the cave floor lies right under this block and stays level for a few blocks on every side, so a pool can be cut here. */
+    private static boolean level(CarvedTerrain carved, int x, int y, int z) {
+        for (int side = 0; side < 4; side++) {
+            for (int step = 0; step <= LEVEL_REACH; step++) {
+                int sideX = x + DX[side] * step;
+                int sideZ = z + DZ[side] * step;
+                if (carved.voxel(sideX, y, sideZ) != CaveVoxel.AIR || carved.voxel(sideX, y - 1, sideZ) != CaveVoxel.SOLID) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The lowest floor in the box a drop of water reaches from here, among those with this much reach on every side. */
+    private static long settle(CarvedTerrain carved, CaveReach reach, int boxX, int boxZ, int radius, int margin, int startX, int startY, int startZ,
+                               long seed) {
+        long start = CavePos.pack(startX, startY, startZ);
+        long best = reach.margin(startX, startZ) >= margin ? start : NOWHERE;
+        long bestHash = floorHash(seed, startX, startY, startZ);
         LongOpenHashSet visited = new LongOpenHashSet();
         LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
-        visited.add(best);
-        queue.enqueue(best);
+        visited.add(start);
+        queue.enqueue(start);
         while (!queue.isEmpty() && visited.size() <= SETTLE_LIMIT) {
             long cell = queue.dequeueLong();
-            int x = unpackX(cell);
-            int y = unpackY(cell);
-            int z = unpackZ(cell);
+            int x = CavePos.x(cell);
+            int y = CavePos.y(cell);
+            int z = CavePos.z(cell);
             CaveVoxel below = carved.voxel(x, y - 1, z);
             if (below == CaveVoxel.AIR) {
-                long fall = pack(x, y - 1, z);
+                long fall = CavePos.pack(x, y - 1, z);
                 if (visited.add(fall)) {
                     queue.enqueue(fall);
                 }
@@ -129,7 +215,7 @@ public final class CavePoolFiller {
                 continue;
             }
             long hash = floorHash(seed, x, y, z);
-            if (y < unpackY(best) || y == unpackY(best) && hash < bestHash) {
+            if ((best == NOWHERE || y < CavePos.y(best) || y == CavePos.y(best) && hash < bestHash) && reach.margin(x, z) >= margin) {
                 best = cell;
                 bestHash = hash;
             }
@@ -139,7 +225,7 @@ public final class CavePoolFiller {
                 if (Math.abs(nextX - boxX) > radius || Math.abs(nextZ - boxZ) > radius) {
                     continue;
                 }
-                long next = pack(nextX, y, nextZ);
+                long next = CavePos.pack(nextX, y, nextZ);
                 if (!visited.contains(next) && carved.voxel(nextX, y, nextZ) == CaveVoxel.AIR) {
                     visited.add(next);
                     queue.enqueue(next);
@@ -151,47 +237,6 @@ public final class CavePoolFiller {
 
     private static long floorHash(long seed, int x, int y, int z) {
         return CellHash.mix(seed, SALT_FLOOR + y, x, z);
-    }
-
-    private static void write(int chunkX, int chunkZ, Pool pool, MantleWriter writer) {
-        HydrologyCaveCell wet = new HydrologyCaveCell(HydrologyCaveAction.POOL_SOURCE, pool.fluid());
-        HydrologyCaveCell wall = new HydrologyCaveCell(HydrologyCaveAction.SEAL_GUARD, pool.fluid());
-        for (int offsetX = -1; offsetX <= 1; offsetX++) {
-            for (int offsetZ = -1; offsetZ <= 1; offsetZ++) {
-                int targetX = chunkX + offsetX;
-                int targetZ = chunkZ + offsetZ;
-                if (pool.touches(targetX, targetZ)) {
-                    writer.withChunkFence(targetX, targetZ, () -> {
-                        writeCells(targetX, targetZ, pool.cells(), wet, writer);
-                        writeCells(targetX, targetZ, pool.walls(), wall, writer);
-                    });
-                }
-            }
-        }
-    }
-
-    private static void writeCells(int chunkX, int chunkZ, long[] cells, HydrologyCaveCell value, MantleWriter writer) {
-        for (long cell : cells) {
-            int x = unpackX(cell);
-            int z = unpackZ(cell);
-            if (x >> 4 != chunkX || z >> 4 != chunkZ) {
-                continue;
-            }
-            int y = unpackY(cell);
-            HydrologyCaveCell existing = writer.getDataIfPresent(x, y, z, HydrologyCaveCell.class);
-            boolean spring = existing != null && existing.action() == HydrologyCaveAction.SPRING_SOURCE;
-            if (existing == null || spring || replacesSharedWall(existing, value)) {
-                writer.setData(x, y, z, value);
-            }
-            if (spring) {
-                writer.setData(x, y, z, UpdateMatter.OFF);
-            }
-        }
-    }
-
-    private static boolean replacesSharedWall(HydrologyCaveCell existing, HydrologyCaveCell value) {
-        return existing.action() == HydrologyCaveAction.SEAL_GUARD && value.action() == HydrologyCaveAction.SEAL_GUARD
-                && value.fluidProfileKey().compareTo(existing.fluidProfileKey()) < 0;
     }
 
     private String fluid(CarvedTerrain carved, int x, int y, int z) {
@@ -209,233 +254,5 @@ public final class CavePoolFiller {
                     + "', which is not one of the hydrology fluids " + fluids);
         }
         return fluid;
-    }
-
-    private static long pack(int x, int y, int z) {
-        return ((long) (x + (1 << 25)) << 38) | ((long) (z + (1 << 25)) << 12) | y;
-    }
-
-    private static int unpackX(long cell) {
-        return (int) (cell >>> 38) - (1 << 25);
-    }
-
-    private static int unpackZ(long cell) {
-        return (int) ((cell >>> 12) & ((1L << 26) - 1)) - (1 << 25);
-    }
-
-    private static int unpackY(long cell) {
-        return (int) (cell & 4095);
-    }
-
-    private record Pool(long[] cells, long[] walls, String fluid, int minX, int minZ, int maxX, int maxZ) {
-        boolean touches(int chunkX, int chunkZ) {
-            return (minX >> 4) <= chunkX && chunkX <= (maxX >> 4) && (minZ >> 4) <= chunkZ && chunkZ <= (maxZ >> 4);
-        }
-    }
-
-    private record Level(int[] cells, int[] walls, int area) {
-    }
-
-    private final class Search {
-        private final CarvedTerrain carved;
-        private final int siteX;
-        private final int siteY;
-        private final int siteZ;
-        private final long seed;
-        private final int radius;
-        private final int depth;
-        private final int size;
-        private final int originX;
-        private final int originY;
-        private final int originZ;
-        private final String fluid;
-        private final byte[] voxels;
-        private final byte[] fluidMatches;
-        private final int[] limits;
-        private final int[] seen;
-        private final int[] walled;
-        private final int[] counted;
-        private int[] queue = new int[256];
-        private int[] walls = new int[256];
-
-        private Search(CarvedTerrain carved, int boxX, int boxZ, int siteX, int siteY, int siteZ, long seed) {
-            this.carved = carved;
-            this.siteX = siteX;
-            this.siteY = siteY;
-            this.siteZ = siteZ;
-            this.seed = seed;
-            this.radius = pools.radius();
-            this.depth = pools.maxDepth();
-            this.size = radius * 2 + 3;
-            this.originX = boxX - radius - 1;
-            this.originY = siteY - depth;
-            this.originZ = boxZ - radius - 1;
-            this.fluid = siteFluid(carved, siteX, siteY, siteZ);
-            int volume = size * size * (depth * 2 + 1);
-            this.voxels = new byte[volume];
-            this.fluidMatches = new byte[volume];
-            this.limits = new int[size * size];
-            this.seen = new int[volume];
-            this.walled = new int[volume];
-            this.counted = new int[size * size];
-            Arrays.fill(limits, Integer.MIN_VALUE);
-        }
-
-        private Pool pool() {
-            Level[] passed = new Level[depth];
-            int count = 0;
-            for (int level = siteY; level < siteY + depth; level++) {
-                Level result = flood(level, count + 1);
-                if (result == null) {
-                    break;
-                }
-                passed[count++] = result;
-            }
-            int chosen = count - 1 - freeboard();
-            if (chosen < 0 || passed[chosen].area() < pools.minArea()) {
-                return null;
-            }
-            return pool(passed[chosen]);
-        }
-
-        private int freeboard() {
-            HydrologySettings.IntRange range = pools.freeboard();
-            long hash = CellHash.mix(seed, SALT_FREEBOARD + siteY, siteX, siteZ);
-            return range.min() + (int) Math.floorMod(hash, (long) range.max() - range.min() + 1L);
-        }
-
-        private Level flood(int level, int stamp) {
-            int bottom = level - depth + 1;
-            int start = index(siteX - originX, siteY - originY, siteZ - originZ);
-            int queued = 1;
-            int wallCount = 0;
-            int area = 1;
-            queue[0] = start;
-            seen[start] = stamp;
-            counted[start % (size * size)] = stamp;
-            for (int head = 0; head < queued; head++) {
-                int cell = queue[head];
-                int column = cell % (size * size);
-                int localX = column % size;
-                int localZ = column / size;
-                int localY = cell / (size * size);
-                int y = originY + localY;
-                if (y > limit(localX, localZ) || !sameFluid(cell, localX, localY, localZ)) {
-                    return null;
-                }
-                for (int direction = 0; direction < 6; direction++) {
-                    int neighbourY = y + DY[direction];
-                    int neighbourX = localX + DX[direction];
-                    int neighbourZ = localZ + DZ[direction];
-                    int neighbour = index(neighbourX, localY + DY[direction], neighbourZ);
-                    CaveVoxel voxel = voxel(neighbourX, localY + DY[direction], neighbourZ, neighbour);
-                    if (voxel == CaveVoxel.FOREIGN || direction == DOWN && neighbourY < bottom && voxel != CaveVoxel.SOLID) {
-                        return null;
-                    }
-                    if (voxel == CaveVoxel.SOLID) {
-                        if (walled[neighbour] != stamp) {
-                            walled[neighbour] = stamp;
-                            walls = grow(walls, wallCount);
-                            walls[wallCount++] = neighbour;
-                        }
-                        continue;
-                    }
-                    if (direction == UP && neighbourY > level) {
-                        continue;
-                    }
-                    if (Math.abs(neighbourX - radius - 1) > radius || Math.abs(neighbourZ - radius - 1) > radius) {
-                        return null;
-                    }
-                    if (seen[neighbour] == stamp) {
-                        continue;
-                    }
-                    seen[neighbour] = stamp;
-                    queue = grow(queue, queued);
-                    queue[queued++] = neighbour;
-                    int neighbourColumn = neighbour % (size * size);
-                    if (counted[neighbourColumn] != stamp) {
-                        counted[neighbourColumn] = stamp;
-                        if (++area > pools.maxArea()) {
-                            return null;
-                        }
-                    }
-                }
-            }
-            return new Level(Arrays.copyOf(queue, queued), Arrays.copyOf(walls, wallCount), area);
-        }
-
-        private Pool pool(Level level) {
-            long[] cells = new long[level.cells().length];
-            int minX = Integer.MAX_VALUE;
-            int minZ = Integer.MAX_VALUE;
-            int maxX = Integer.MIN_VALUE;
-            int maxZ = Integer.MIN_VALUE;
-            for (int index = 0; index < cells.length; index++) {
-                cells[index] = world(level.cells()[index]);
-            }
-            long[] walls = new long[level.walls().length];
-            for (int index = 0; index < walls.length; index++) {
-                walls[index] = world(level.walls()[index]);
-                int x = unpackX(walls[index]);
-                int z = unpackZ(walls[index]);
-                minX = Math.min(minX, x);
-                minZ = Math.min(minZ, z);
-                maxX = Math.max(maxX, x);
-                maxZ = Math.max(maxZ, z);
-            }
-            return new Pool(cells, walls, fluid, minX, minZ, maxX, maxZ);
-        }
-
-        private long world(int cell) {
-            int column = cell % (size * size);
-            return pack(originX + column % size, originY + cell / (size * size), originZ + column / size);
-        }
-
-        private int index(int localX, int localY, int localZ) {
-            return (localY * size + localZ) * size + localX;
-        }
-
-        private CaveVoxel voxel(int localX, int localY, int localZ, int index) {
-            byte known = voxels[index];
-            if (known == 0) {
-                CaveVoxel read = carved.voxel(originX + localX, originY + localY, originZ + localZ);
-                voxels[index] = (byte) (read.ordinal() + 1);
-                return read;
-            }
-            return VOXELS[known - 1];
-        }
-
-        private boolean sameFluid(int index, int localX, int localY, int localZ) {
-            byte known = fluidMatches[index];
-            if (known == 0) {
-                known = fluid.equals(fluid(carved, originX + localX, originY + localY, originZ + localZ)) ? FLUID_MATCH : FLUID_DIFFERS;
-                fluidMatches[index] = known;
-            }
-            return known == FLUID_MATCH;
-        }
-
-        private int limit(int localX, int localZ) {
-            int column = localZ * size + localX;
-            int known = limits[column];
-            if (known != Integer.MIN_VALUE) {
-                return known;
-            }
-            int x = originX + localX;
-            int z = originZ + localZ;
-            int surface = carved.surface(x, z);
-            int lowest = Math.min(surface, Math.min(Math.min(carved.surface(x + 1, z), carved.surface(x - 1, z)),
-                    Math.min(carved.surface(x, z + 1), carved.surface(x, z - 1))));
-            int open = surface;
-            while (open > 0 && carved.voxel(x, open, z) == CaveVoxel.AIR) {
-                open--;
-            }
-            int limit = Math.min(open, lowest - SURFACE_DEPTH);
-            limits[column] = limit;
-            return limit;
-        }
-    }
-
-    private static int[] grow(int[] values, int count) {
-        return count < values.length ? values : Arrays.copyOf(values, values.length * 2);
     }
 }

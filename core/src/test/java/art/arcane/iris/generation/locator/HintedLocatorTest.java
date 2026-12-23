@@ -42,11 +42,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -56,7 +58,9 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 public class HintedLocatorTest {
@@ -325,6 +329,27 @@ public class HintedLocatorTest {
         });
         assertTrue(plan.getExactOverride().matches(engine, new Position2(40, 0)));
         assertFalse(plan.getExactOverride().matches(engine, new Position2(0, 0)));
+    }
+
+    @Test
+    public void cavePlansCoverTheChildrenOfARegionsCaveBiomes() {
+        IrisRegion region = region("host");
+        region.setCaveBiomes(IrisBiomeEntry.plainList("moss"));
+        IrisBiome moss = biome("moss");
+        moss.setChildren(IrisBiomeEntry.plainList("lantern"));
+        IrisBiome lantern = biome("lantern");
+        stubBiome(moss);
+        stubBiome(lantern);
+        stubRegions(region);
+        when(complex.getRegionStream()).thenReturn(constantStream(region));
+        when(complex.getCaveBiomeStream()).thenReturn(positionalStream((x, z) -> x >= 512D ? lantern : moss, moss));
+
+        for (HintedLocator.SearchPlan plan : List.of(HintedLocator.biomePlan(engine, "lantern"), HintedLocator.caveBiomePlan(engine, "lantern"))) {
+            assertTrue(plan.isPossible());
+            assertNotNull("the search skips chunks without the biome", plan.getCoarse());
+            assertTrue(plan.getCoarse().test(600, 0));
+            assertFalse(plan.getCoarse().test(0, 0));
+        }
     }
 
     @Test
@@ -604,6 +629,84 @@ public class HintedLocatorTest {
 
         assertEquals(new Position2(-12, 0), locator.find(engine, new Position2(0, 0), 10_000, ignored -> { })
                 .get(15, TimeUnit.SECONDS));
+    }
+
+    @Test
+    public void fartherChunksOfABatchAreSkippedOnceANearerOneMatches() throws Exception {
+        Position2 origin = new Position2(0, 0);
+        CountDownLatch found = new CountDownLatch(1);
+        AtomicInteger checked = new AtomicInteger();
+        Locator<String> exact = new Locator<>() {
+            @Override
+            public boolean matches(Engine ignoredEngine, Position2 chunk) {
+                if (chunk.equals(origin)) {
+                    return true;
+                }
+                checked.incrementAndGet();
+                try {
+                    found.await(5, TimeUnit.SECONDS);
+                    Thread.sleep(20);
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                }
+                return false;
+            }
+
+            @Override
+            public SearchCandidate candidateForMatchedChunk(Engine ignoredEngine, Position2 chunk) {
+                found.countDown();
+                return SearchCandidate.atChunkCenter(chunk);
+            }
+        };
+        Locator<String> locator = new HintedLocator<>(exact, ignoredEngine -> HintedLocator.SearchPlan.unpruned());
+
+        assertEquals(origin, locator.find(engine, origin, 30_000, ignored -> { }).get(40, TimeUnit.SECONDS));
+        assertTrue("checked " + checked.get(), checked.get() < Runtime.getRuntime().availableProcessors() * 8);
+    }
+
+    @Test
+    public void caveSearchCarvesOnlyTheChunksItChooses() throws Exception {
+        IrisBiome deep = biome("deep");
+        when(engine.getHeight()).thenReturn(384);
+        when(engine.getHeight(anyInt(), anyInt())).thenReturn(100);
+        when(engine.getCaveBiome(anyInt(), anyInt(), anyInt())).thenAnswer(call -> {
+            int chunkX = call.<Integer>getArgument(0) >> 4;
+            int chunkZ = call.<Integer>getArgument(2) >> 4;
+            return chunkX == 1 && chunkZ == 0 || chunkX >= 6 ? deep : null;
+        });
+        List<Position2> carved = new CopyOnWriteArrayList<>();
+        BiomeLocator locator = spy(new BiomeLocator("deep", false));
+        doAnswer(call -> {
+            Position2 chunk = call.getArgument(1);
+            carved.add(chunk);
+            return chunk.getX() >= 6;
+        }).when(locator).hasCavern(any(), any());
+
+        assertEquals(new Position2(8, 0), locator.find(engine, new Position2(0, 0), 30_000, ignored -> { })
+                .get(40, TimeUnit.SECONDS));
+        assertEquals(List.of(new Position2(1, 0), new Position2(8, 0)), carved);
+    }
+
+    @Test
+    public void aStripBetweenOtherCavesIsPassedOver() throws Exception {
+        Position2 found = searchCaves((x, z) -> x == 0 && Math.abs(z) < 3 || x >= 8 && x < 18);
+        assertTrue(String.valueOf(found), found != null && found.getX() >= 10 && found.getX() < 16);
+    }
+
+    @Test
+    public void aStripIsUsedWhenThereIsNothingWider() throws Exception {
+        assertEquals(new Position2(3, 0), searchCaves((x, z) -> x == 3 && Math.abs(z) < 3));
+    }
+
+    private Position2 searchCaves(BiPredicate<Integer, Integer> patch) throws Exception {
+        IrisBiome deep = biome("deep");
+        when(engine.getHeight()).thenReturn(384);
+        when(engine.getHeight(anyInt(), anyInt())).thenReturn(8);
+        when(engine.getCaveBiome(anyInt(), anyInt(), anyInt())).thenAnswer(call ->
+                patch.test(call.<Integer>getArgument(0) >> 4, call.<Integer>getArgument(2) >> 4) ? deep : null);
+        BiomeLocator locator = spy(new BiomeLocator("deep", false));
+        doReturn(true).when(locator).hasCavern(any(), any());
+        return locator.within(new CaveRange(8, 80, 8, 320)).find(engine, new Position2(0, 0), 30_000, ignored -> { }).get(40, TimeUnit.SECONDS);
     }
 
     @Test

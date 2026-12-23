@@ -22,6 +22,7 @@ import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.cave.IrisCaveAnchorMode;
+import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisStiltSettings;
 import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 import art.arcane.iris.generation.decoration.tree.IrisTree;
@@ -169,6 +170,8 @@ public class IrisObjectPlacement {
     private boolean groundFilterFootprint = false;
     @Description("When carving placement is enabled, select which carved-space anchor this placement targets.")
     private IrisCaveAnchorMode caveAnchorMode = IrisCaveAnchorMode.PROFILE_DEFAULT;
+    @Description("When carving placement is enabled, how high the cave must be at the anchor for this object to go there. Surface placements ignore it.")
+    private IrisHeadroom headroom = new IrisHeadroom();
     @Description("If this is defined, this object wont place on the terrain heightmap, but instead on this virtual heightmap")
     private IrisNoiseGenerator heightmap;
     @Description("If set to true, Iris will try to fill the insides of 'rooms' and 'pockets' where air should fit based off of raytrace checks. This prevents a village house placing in an area where a tree already exists, and instead replaces the parts of the tree where the interior of the structure is. \n\nThis operation does not affect warmed-up generation speed however it does slow down loading objects.")
@@ -431,6 +434,7 @@ public class IrisObjectPlacement {
         p.setGroundFilterFootprint(groundFilterFootprint);
         p.setGroundFilterSource(groundFilterSource);
         p.setCaveAnchorMode(caveAnchorMode);
+        p.setHeadroom(headroom);
         p.setUnderwater(underwater);
         p.setHeightmap(heightmap);
         p.setBoreExtendMaxY(boreExtendMaxY);

@@ -47,15 +47,14 @@ import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.structure.object.IrisObjectVacuum;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
+import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
 import art.arcane.iris.generation.decoration.tree.IrisProceduralTree;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
-import art.arcane.iris.generation.subterrain.SubterrainRoom;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
-import art.arcane.iris.generation.subterrain.SubterrainPlan;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
@@ -91,6 +90,8 @@ import java.util.function.BiConsumer;
 public class MantleObjectComponent extends IrisMantleComponent {
     private static final long CAVE_REJECT_LOG_THROTTLE_MS = 5000L;
     private static final int BEDROCK_CLEARANCE = 6;
+    /** How far below or above an anchor the rock may be. */
+    private static final int ANCHOR_REACH = 3;
     private static final long OBJECT_SEPARATION_SEED_SALT = 0x5E9A2A7E0B1EC75L;
     static final byte LIQUID_FORCED_AIR = 3;
     private static final Map<String, CaveRejectLogState> CAVE_REJECT_LOG_STATE = new ConcurrentHashMap<>();
@@ -110,7 +111,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
     }
 
     MantleObjectComponent(EngineMantle engineMantle, MemoryBudget budget) {
-        super(engineMantle, ReservedFlag.OBJECT, 2);
+        super(engineMantle, ReservedFlag.OBJECT, 3);
         this.collisionRuleLock = new Object();
         this.sourcePlans = new ObjectSourcePlanCache(budget);
         this.collisionRuleState = -1;
@@ -261,7 +262,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
         IrisRegion region = complex.getRegionStream().get(xxx, zzz);
         IrisBiome surfaceBiome = complex.getTrueBiomeStream().get(xxx, zzz);
         int surfaceY = complex.getRoundedHeighteightStream().get(xxx, zzz);
-        IrisBiome caveBiome = resolveCaveObjectBiome(xxx, zzz, surfaceY, surfaceBiome);
+        List<CaveObjectHosts.Host> caveHosts = CaveObjectHosts.resolve(getEngineMantle().getEngine(), surfaceBiome, region, x, z);
         if (IrisSettings.get().getGeneral().isDebug() && (x & 31) == 0 && (z & 31) == 0) {
             int carvedBlocks = 0;
             int minY = 1;
@@ -273,26 +274,23 @@ public class MantleObjectComponent extends IrisMantleComponent {
             }
             IrisLogging.debug("Cave object diag: chunk=" + x + "," + z
                     + " surfaceBiome=" + surfaceBiome.getLoadKey()
-                    + " caveBiome=" + caveBiome.getLoadKey()
+                    + " caveBiomes=" + describeHosts(caveHosts)
                     + " surfaceY=" + surfaceY
                     + " maxAnchorY=" + maxY
                     + " carvedAtCenter=" + carvedBlocks
-                    + " biomeCarvingObjects=" + caveBiome.getCarvingObjects().size()
-                    + " regionCarvingObjects=" + region.getCarvingObjects().size()
-                    + " sameBiome=" + (caveBiome == surfaceBiome || java.util.Objects.equals(caveBiome.getLoadKey(), surfaceBiome.getLoadKey())));
+                    + " regionCarvingObjects=" + region.getCarvingObjects().size());
         }
         if (traceRegen) {
             IrisLogging.debug("Regen object layer start: chunk=" + x + "," + z
                     + " surfaceBiome=" + surfaceBiome.getLoadKey()
-                    + " caveBiome=" + caveBiome.getLoadKey()
+                    + " caveBiomes=" + describeHosts(caveHosts)
                     + " region=" + region.getLoadKey()
                     + " biomeSurfacePlacers=" + surfaceBiome.getSurfaceObjects().size()
-                    + " biomeCavePlacers=" + caveBiome.getCarvingObjects().size()
                     + " regionSurfacePlacers=" + region.getSurfaceObjects().size()
                     + " regionCavePlacers=" + region.getCarvingObjects().size());
         }
-        ObjectPlacementSummary summary = placeObjects(writer, rng, x, z, surfaceBiome, caveBiome, region, complex, traceRegen);
-        placeProceduralObjects(writer, rng, x, z, surfaceBiome, caveBiome, region, complex);
+        ObjectPlacementSummary summary = placeObjects(writer, rng, x, z, surfaceBiome, caveHosts, region, complex, traceRegen);
+        placeProceduralObjects(writer, rng, x, z, surfaceBiome, caveHosts, region);
         UpperDimensionContext upperCtx = getEngineMantle().getEngine().getUpperContext();
         IrisDimension dimension = getDimension();
         if (upperCtx != null && dimension.isUpperDimensionObjects()) {
@@ -443,43 +441,16 @@ public class MantleObjectComponent extends IrisMantleComponent {
         return new RNG((long) (seed * noise.noise(x, z)));
     }
 
-    private IrisBiome resolveCaveObjectBiome(int x, int z, int surfaceY, IrisBiome surfaceBiome) {
-        int legacySampleY = Math.max(1, surfaceY - 48);
-        IrisBiome legacyCaveBiome = getEngineMantle().getEngine().getCaveBiome(x, legacySampleY, z);
-        if (legacyCaveBiome == null) {
-            legacyCaveBiome = surfaceBiome;
-        }
+    private static String describeHosts(List<CaveObjectHosts.Host> hosts) {
+        return hosts.stream().map(host -> host.biome().getLoadKey() + ":" + host.biome().getCarvingObjects().size()).toList().toString();
+    }
 
-        int[] sampleDepths = new int[]{48, 80, 112};
-        IrisBiome ladderChoice = null;
-        for (int sampleDepth : sampleDepths) {
-            int sampleY = Math.max(1, surfaceY - sampleDepth);
-            IrisBiome sampled = getEngineMantle().getEngine().getCaveBiome(x, sampleY, z);
-            boolean sameSurface = sampled == surfaceBiome;
-            if (!sameSurface && sampled != null && surfaceBiome != null) {
-                String sampledKey = sampled.getLoadKey();
-                String surfaceKey = surfaceBiome.getLoadKey();
-                sameSurface = sampledKey != null && sampledKey.equals(surfaceKey);
-            }
-
-            if (sampled == null || sameSurface) {
-                continue;
-            }
-
-            if (!sampled.getCarvingObjects().isEmpty()) {
-                ladderChoice = sampled;
-            }
-        }
-
-        if (ladderChoice != null) {
-            return ladderChoice;
-        }
-
-        return legacyCaveBiome;
+    private static IrisCaveProfile firstProfile(List<CaveObjectHosts.Host> hosts) {
+        return hosts.isEmpty() ? null : hosts.getFirst().biome().getCaveProfile();
     }
 
     @ChunkCoordinates
-    private ObjectPlacementSummary placeObjects(ObjectPassPlacer writer, RNG rng, int x, int z, IrisBiome surfaceBiome, IrisBiome caveBiome, IrisRegion region, IrisComplex complex, boolean traceRegen) {
+    private ObjectPlacementSummary placeObjects(ObjectPassPlacer writer, RNG rng, int x, int z, IrisBiome surfaceBiome, List<CaveObjectHosts.Host> caveHosts, IrisRegion region, IrisComplex complex, boolean traceRegen) {
         int biomeSurfaceChecked = 0;
         int biomeSurfaceTriggered = 0;
         int biomeCaveChecked = 0;
@@ -493,8 +464,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
         int rejected = 0;
         int nullObjects = 0;
         int errors = 0;
-        IrisCaveProfile biomeCaveProfile = resolveCaveProfile(caveBiome.getCaveProfile(), region.getCaveProfile());
-        IrisCaveProfile regionCaveProfile = resolveCaveProfile(region.getCaveProfile(), caveBiome.getCaveProfile());
+        IrisCaveProfile regionCaveProfile = resolveCaveProfile(region.getCaveProfile(), firstProfile(caveHosts));
         CaveAnchorCache caveAnchorCache = new CaveAnchorCache();
 
         Set<List<String>> placedGroups = new HashSet<>();
@@ -513,32 +483,35 @@ public class MantleObjectComponent extends IrisMantleComponent {
             errors += result.errors();
         }
 
-        for (IrisObjectPlacement i : caveBiome.getCarvingObjects()) {
-            if (!i.getCarvingSupport().supportsCarving()) {
-                continue;
-            }
-            biomeCaveChecked++;
-            boolean chance = rng.chance(i.getChance()) && !i.isCompatExcluded(getData());
-            if (traceRegen) {
-                IrisLogging.debug("Regen object placer chance: chunk=" + x + "," + z
-                        + " scope=biome-cave"
-                        + " chanceResult=" + chance
-                        + " chanceBase=" + i.getChance()
-                        + " densityMid=" + i.getDensity()
-                        + " objects=" + i.getPlace().size());
-            }
-            if (chance) {
-                biomeCaveTriggered++;
-                try {
-                    ObjectPlacementResult result = placeCaveObject(writer, rng, x, z, i, biomeCaveProfile, complex, traceRegen, x, z, "biome-cave", caveBiome.getLoadKey(), caveAnchorCache);
-                    attempts += result.attempts();
-                    placed += result.placed();
-                    rejected += result.rejected();
-                    nullObjects += result.nullObjects();
-                    errors += result.errors();
-                } catch (Throwable e) {
-                    GenerationFailures.skipPlacement(e, "object", i.getPlace().toString(", "), x << 4, -1, z << 4, caveBiome.getLoadKey());
-                    errors++;
+        for (CaveObjectHosts.Host host : caveHosts) {
+            IrisCaveProfile biomeCaveProfile = resolveCaveProfile(host.biome().getCaveProfile(), region.getCaveProfile());
+            for (IrisObjectPlacement i : host.biome().getCarvingObjects()) {
+                if (!i.getCarvingSupport().supportsCarving()) {
+                    continue;
+                }
+                biomeCaveChecked++;
+                boolean chance = rng.chance(i.getChance()) && !i.isCompatExcluded(getData());
+                if (traceRegen) {
+                    IrisLogging.debug("Regen object placer chance: chunk=" + x + "," + z
+                            + " scope=biome-cave"
+                            + " chanceResult=" + chance
+                            + " chanceBase=" + i.getChance()
+                            + " densityMid=" + i.getDensity()
+                            + " objects=" + i.getPlace().size());
+                }
+                if (chance) {
+                    biomeCaveTriggered++;
+                    try {
+                        ObjectPlacementResult result = placeCaveObject(writer, rng, x, z, i, biomeCaveProfile, complex, traceRegen, x, z, "biome-cave", host, caveAnchorCache);
+                        attempts += result.attempts();
+                        placed += result.placed();
+                        rejected += result.rejected();
+                        nullObjects += result.nullObjects();
+                        errors += result.errors();
+                    } catch (Throwable e) {
+                        GenerationFailures.skipPlacement(e, "object", i.getPlace().toString(", "), x << 4, -1, z << 4, host.biome().getLoadKey());
+                        errors++;
+                    }
                 }
             }
         }
@@ -606,31 +579,18 @@ public class MantleObjectComponent extends IrisMantleComponent {
     }
 
     @ChunkCoordinates
-    private void placeProceduralObjects(ObjectPassPlacer writer, RNG rng, int x, int z, IrisBiome surfaceBiome, IrisBiome caveBiome, IrisRegion region, IrisComplex complex) {
+    private void placeProceduralObjects(ObjectPassPlacer writer, RNG rng, int x, int z, IrisBiome surfaceBiome, List<CaveObjectHosts.Host> caveHosts, IrisRegion region) {
         IrisCaveProfile surfaceCaveProfile = resolveCaveProfile(surfaceBiome.getCaveProfile(), region.getCaveProfile());
-        IrisCaveProfile regionCaveProfile = resolveCaveProfile(region.getCaveProfile(), caveBiome == null ? null : caveBiome.getCaveProfile());
-        placeProceduralFrom(writer, rng, x, z, surfaceBiome.getProceduralObjects(), surfaceBiome.getName(), surfaceCaveProfile, surfaceBiome.getLoadKey(), true);
+        IrisCaveProfile regionCaveProfile = resolveCaveProfile(region.getCaveProfile(), firstProfile(caveHosts));
+        placeProceduralFrom(writer, rng, x, z, surfaceBiome.getProceduralObjects(), surfaceBiome.getName(), surfaceCaveProfile, CaveObjectHosts.Host.anywhere(surfaceBiome), true);
         placeProceduralFrom(writer, rng, x, z, region.getProceduralObjects(), region.getName(), regionCaveProfile, null, false);
-        if (caveBiome != null && caveBiome != surfaceBiome) {
+        for (CaveObjectHosts.Host host : caveHosts) {
+            IrisBiome caveBiome = host.biome();
+            if (caveBiome.getLoadKey().equals(surfaceBiome.getLoadKey())) {
+                continue;
+            }
             IrisCaveProfile caveProfile = resolveCaveProfile(caveBiome.getCaveProfile(), region.getCaveProfile());
-            placeProceduralFrom(writer, rng, x, z, caveBiome.getProceduralObjects(), caveBiome.getName(), caveProfile, caveBiome.getLoadKey(), false);
-        }
-        if (complex.getSubterrainPlanner() != null && !complex.getSubterrainPlanner().isEmpty()) {
-            Set<String> placed = new HashSet<>();
-            placed.add(surfaceBiome.getLoadKey());
-            if (caveBiome != null) {
-                placed.add(caveBiome.getLoadKey());
-            }
-            for (SubterrainPlan plan : complex.getSubterrainPlanner().plansForBounds(x << 4, z << 4, (x << 4) + 15, (z << 4) + 15)) {
-                if (plan.biome().isEmpty() || !placed.add(plan.biome())) {
-                    continue;
-                }
-                IrisBiome featureBiome = getData().getBiomeLoader().load(plan.biome());
-                if (featureBiome != null) {
-                    placeProceduralFrom(writer, rng, x, z, featureBiome.getProceduralObjects(), featureBiome.getName(),
-                            resolveCaveProfile(featureBiome.getCaveProfile(), region.getCaveProfile()), featureBiome.getLoadKey(), false);
-                }
-            }
+            placeProceduralFrom(writer, rng, x, z, caveBiome.getProceduralObjects(), caveBiome.getName(), caveProfile, host, false);
         }
     }
 
@@ -643,7 +603,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             IrisProceduralObjects proceduralObjects,
             String scope,
             IrisCaveProfile caveProfile,
-            String expectedCaveBiomeKey,
+            CaveObjectHosts.Host caveHost,
             boolean biomeSurface
     ) {
         if (proceduralObjects == null || proceduralObjects.isEmpty()) {
@@ -691,8 +651,9 @@ public class MantleObjectComponent extends IrisMantleComponent {
                             anchorScanStep,
                             minDepthBelowSurface,
                             anchorSearchAttempts,
-                            expectedCaveBiomeKey,
+                            caveHost,
                             placement.isUnderwater(),
+                            placement.getHeadroom(),
                             caveAnchorCache
                     );
                 }
@@ -704,7 +665,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                     }
                     continue;
                 }
-                IrisObject variant = placement.scaleObject(rng, p.getVariantObject(getData(), rng, proceduralRoom(caveAnchor)), getDimension());
+                IrisObject variant = placement.scaleObject(rng, p.getVariantObject(getData(), rng, proceduralRoom(writer, caveAnchor)), getDimension());
                 if (variant == null) {
                     if (golden) {
                         IrisLogging.debug("Goldendebug procedural pick: chunk=" + x + "," + z
@@ -797,12 +758,8 @@ public class MantleObjectComponent extends IrisMantleComponent {
         }
     }
 
-    private SubterrainRoom proceduralRoom(CavePlacementAnchor anchor) {
-        if (anchor == null) {
-            return null;
-        }
-        SubterrainCell cell = getEngineMantle().getEngine().getSubterrainCell(anchor.x(), anchor.y(), anchor.z());
-        return cell == null ? null : cell.room();
+    private static CaveRoom proceduralRoom(ObjectPassPlacer writer, CavePlacementAnchor anchor) {
+        return anchor == null ? null : CaveRoom.measure(writer, anchor.x(), anchor.y(), anchor.z());
     }
 
     static boolean passesProceduralChance(RNG rng, double chance) {
@@ -824,13 +781,20 @@ public class MantleObjectComponent extends IrisMantleComponent {
             int anchorScanStep,
             int minDepthBelowSurface,
             int searchAttempts,
-            String expectedCaveBiomeKey,
+            CaveObjectHosts.Host caveHost,
             boolean underwater,
+            IrisHeadroom headroom,
             CaveAnchorCache anchorCache
     ) {
         for (int search = 0; search < searchAttempts; search++) {
             int candidateX = rng.i(minX, minX + 16);
             int candidateZ = rng.i(minZ, minZ + 16);
+            if (caveHost != null && !caveHost.ownsColumn(candidateX, candidateZ)) {
+                if (search == 0) {
+                    return null;
+                }
+                continue;
+            }
             int candidateY = findCaveAnchorY(
                     writer,
                     rng,
@@ -847,10 +811,20 @@ public class MantleObjectComponent extends IrisMantleComponent {
             MatterCavern cavern = candidateY < 0
                     ? null
                     : writer.getDataIfPresent(candidateX, candidateY, candidateZ, MatterCavern.class);
-            if (candidateY < 0
-                    || caveAnchorBiomeConflicts(candidateX, candidateY, candidateZ, expectedCaveBiomeKey)
-                    || !acceptsCaveAnchorAt(candidateX, candidateY, candidateZ, underwater, cavern, hydrology)) {
+            if (candidateY < 0 || !acceptsCaveAnchorAt(candidateX, candidateY, candidateZ, underwater, cavern, hydrology)) {
                 continue;
+            }
+            if (caveHost != null && caveAnchorBiomeConflicts(candidateX, candidateY, candidateZ, caveHost.biome().getLoadKey())) {
+                if (caveHost.endsAtForeignAnchor()) {
+                    return null;
+                }
+                continue;
+            }
+            if (!headroom.isDefault()) {
+                CaveRoom room = CaveRoom.measure(writer, candidateX, candidateY, candidateZ);
+                if (room == null || !headroom.allows(room.height())) {
+                    continue;
+                }
             }
             return new CavePlacementAnchor(candidateX, candidateY, candidateZ);
         }
@@ -1193,7 +1167,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             int metricChunkX,
             int metricChunkZ,
             String scope,
-            String expectedCaveBiomeKey,
+            CaveObjectHosts.Host caveHost,
             CaveAnchorCache anchorCache
     ) {
         int attempts = 0;
@@ -1252,8 +1226,9 @@ public class MantleObjectComponent extends IrisMantleComponent {
                     anchorScanStep,
                     objectMinDepthBelowSurface,
                     anchorSearchAttempts,
-                    expectedCaveBiomeKey,
+                    caveHost,
                     objectPlacement.isUnderwater(),
+                    objectPlacement.getHeadroom(),
                     anchorCache
             );
 
@@ -1654,7 +1629,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     static int proceduralFloorY(IObjectPlacer placer, int x, int scannedY, int z) {
         int floorY = scannedY;
-        for (int depth = 0; depth < 3 && floorY > 1; depth++) {
+        for (int depth = 0; depth < ANCHOR_REACH && floorY > 1; depth++) {
             if (!placer.isCarved(x, floorY - 1, z)) {
                 break;
             }
@@ -1730,7 +1705,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
     }
 
     private boolean hasSolidNeighbor(byte[] carvedColumn, int y, int height, int direction) {
-        for (int d = 1; d <= 3; d++) {
+        for (int d = 1; d <= ANCHOR_REACH; d++) {
             int ny = y + (direction * d);
             if (ny < 0 || ny >= height) {
                 return true;

@@ -38,7 +38,7 @@ public class FloatingDecorator {
                                      Runnable candidatesNullCallback) {
         RNG gRNG = new RNG(DecoratorCore.partSeed(engine.getSeedManager().getComponent(), part));
         PackRuntime runtime = PackRuntime.of(engine);
-        IrisDecorator decorator = DecoratorCore.pickDecorator(target, part, gRNG, rng, runtime, realX, realZ);
+        IrisDecorator decorator = DecoratorCore.pickDecorator(target, part, gRNG, rng, runtime, realX, realZ, DecoratorCore.NO_CEILING);
 
         if (decorator == null) {
             candidatesNullCallback.run();

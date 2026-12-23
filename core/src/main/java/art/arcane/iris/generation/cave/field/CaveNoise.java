@@ -55,7 +55,12 @@ final class CaveNoise {
      * cave's own fields, so writing a range anywhere leaves every other field of the cave where it was.
      */
     CaveNoise named(String name) {
-        return new CaveNoise(noise, seed ^ (name.hashCode() * NAME_SEED_MIX));
+        return new CaveNoise(noise, seedOf(name));
+    }
+
+    /** A seed of the cave's own for {@code name}, for choices that no noise makes. */
+    long seedOf(String name) {
+        return seed ^ (name.hashCode() * NAME_SEED_MIX);
     }
 
     /** How much a field with this spacing typically changes over one block. */

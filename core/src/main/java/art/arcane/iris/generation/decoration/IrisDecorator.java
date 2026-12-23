@@ -72,6 +72,10 @@ public class IrisDecorator {
     private KList<IrisBlockData> blacklist;
     @Description("The slope at which this decorator can be placed. Range from 0 to 10 by default. Calculated from a 3-block radius from the center of the decorator placement.")
     private IrisSlopeClip slopeCondition = new IrisSlopeClip();
+    @Description("How high the cave must be for this decorator to go there. Only applies to decorators placed in caves.")
+    private IrisHeadroom headroom = new IrisHeadroom();
+    @Description("The part of the wall to grow on. Only applies to decorators that are part of WALL.")
+    private IrisWallBand wallBand = new IrisWallBand();
     @DependsOn({"scaleStack", "stackMin", "stackMax"})
     @Description("If stackMax is set to true, use this to limit its max height for large caverns")
     private int absoluteMaxStack = 30;
@@ -127,6 +131,15 @@ public class IrisDecorator {
                         z / heightVariance.getZoom());
     }
 
+    public int getHeight(RNG rng, double x, double y, double z, PackRuntime runtime) {
+        if (stackMin == stackMax) {
+            return stackMin;
+        }
+
+        double zoom = heightVariance.getZoom();
+        return getHeightGenerator(rng, runtime).fit(stackMin, stackMax, x / zoom, y / zoom, z / zoom);
+    }
+
     public CNG getHeightGenerator(RNG rng, PackRuntime runtime) {
         return runtime.decorator(this).heightGenerator(rng.getSeed());
     }
@@ -173,6 +186,16 @@ public class IrisDecorator {
         double xx = x / blocksPerSample;
         double zz = z / blocksPerSample;
         return decoratorRuntime.layerGenerator(rng.getSeed()).fitDouble(0D, 1D, xx, zz) <= chance;
+    }
+
+    /** The chance of a spot on a wall, where the height matters as well. */
+    public boolean passesChanceGate(RNG rng, double x, double y, double z, DecoratorRuntime decoratorRuntime) {
+        if (getBlockData(decoratorRuntime.packRuntime().data()).isEmpty()) {
+            return false;
+        }
+        double blocksPerSample = chanceBlocksPerSample();
+        return decoratorRuntime.layerGenerator(rng.getSeed())
+                .fitDouble(0D, 1D, x / blocksPerSample, y / blocksPerSample, z / blocksPerSample) <= chance;
     }
 
     /** A style without a seed divides by its zoom here on top of its own scale; a seeded one is read in plain blocks. */
@@ -355,6 +378,18 @@ public class IrisDecorator {
             return arr[0];
         }
         return arr[Math.abs((int) getVarianceGenerator(rng, runtime).fit(0, arr.length - 1, z, x))];
+    }
+
+    /**
+     * @param end the last block of a stack, taken from the topPalette when there is one
+     */
+    public NativeBlockState pickWallBlock(RNG rng, PackRuntime runtime, double x, double y, double z, boolean end) {
+        NativeBlockState[] tops = end ? getBlockDataTopsArray(runtime.data()) : null;
+        NativeBlockState[] arr = tops == null || tops.length == 0 ? getBlockDataArray(runtime.data()) : tops;
+        if (arr.length <= 1) {
+            return arr.length == 0 ? null : arr[0];
+        }
+        return arr[Math.abs(getVarianceGenerator(rng, runtime).fit(0, arr.length - 1, z, y, x))];
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")

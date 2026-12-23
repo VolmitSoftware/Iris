@@ -2,6 +2,7 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.runtime.Engine;
@@ -86,6 +87,7 @@ public class MantleObjectComponentEngineFailureTest {
             IrisDimension dimension = mock(IrisDimension.class);
             when(dimension.getAllRegions(any())).thenReturn(new KList<>());
             when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
+            when(dimension.getCaveBindings()).thenReturn(CaveHost.Bindings.EMPTY);
             SeedManager seeds = mock(SeedManager.class);
             Engine engine = mock(Engine.class);
             when(engine.getDimension()).thenReturn(dimension);
@@ -107,6 +109,7 @@ public class MantleObjectComponentEngineFailureTest {
                     any(RNG.class), any(), any(), any());
 
             IrisComplex complex = mock(IrisComplex.class);
+            when(engine.getComplex()).thenReturn(complex);
             IrisObjectPlacement placement = mock(IrisObjectPlacement.class);
             when(placement.getChance()).thenReturn(2D);
             when(placement.getCarvingSupport()).thenReturn(CarvingMode.SURFACE_ONLY);

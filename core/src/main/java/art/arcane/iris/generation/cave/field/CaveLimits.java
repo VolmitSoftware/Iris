@@ -173,7 +173,7 @@ final class CaveLimits {
         return true;
     }
 
-    private static double easeIn(int distance, double fadeBlocks) {
+    static double easeIn(int distance, double fadeBlocks) {
         if (fadeBlocks <= 0D || distance >= fadeBlocks) {
             return 1D;
         }

@@ -110,7 +110,7 @@ public class DecorationFailureContainmentTest {
             IrisCeilingDecorator ceiling = new IrisCeilingDecorator(engine());
             for (int i = 0; i < 16; i++) {
                 int x = reverse ? 15 - i : i;
-                ceiling.decorate(x, 0, x, x, x, 0, 0, 0, output, biome, InferredType.CAVE, 9, 4);
+                ceiling.decorate(x, 0, x, x, x, 0, 0, 0, output, biome, InferredType.CAVE, 9, 4, DecoratorCore.NO_CEILING);
             }
         } finally {
             DecoratorPlatformHooks.restore(previous);

@@ -7,6 +7,7 @@ import org.junit.Test;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
@@ -23,6 +24,19 @@ public class LocateRequestTest {
         request.start(null, origin, List.of(rooms, second, third), 120000);
         assertSame(second, request.next().locator());
         assertSame(third, request.next().locator());
+        assertNull(request.next());
+    }
+
+    @Test
+    public void theNearestMatchComesFirstWhicheverSearchFinishesFirst() throws Exception {
+        LocateRequest request = new LocateRequest();
+        CompletableFuture<Position2> slow = new CompletableFuture<>();
+        Locator<Object> room = locator(CompletableFuture.completedFuture(new Position2(-34, 42)));
+        Locator<Object> cave = locator(slow);
+        request.start(null, origin, List.of(room, cave), 120000);
+        CompletableFuture.delayedExecutor(50, TimeUnit.MILLISECONDS).execute(() -> slow.complete(new Position2(-10, 26)));
+        assertSame(cave, request.next().locator());
+        assertSame(room, request.next().locator());
         assertNull(request.next());
     }
 

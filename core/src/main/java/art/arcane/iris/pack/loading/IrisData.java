@@ -725,6 +725,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         }
         try {
             if (t instanceof CaveHost host) host.bindCaves(caveLoader);
+            if (t instanceof IrisCave cave) cave.bindNoise();
             t.setCompat(t.evaluateCompat(getContentGate()));
         } catch (Throwable e) {
             IrisLogging.reportError(e);

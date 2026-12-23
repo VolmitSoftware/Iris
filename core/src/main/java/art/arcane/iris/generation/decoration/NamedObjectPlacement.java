@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.decoration;
 
-import art.arcane.iris.generation.subterrain.SubterrainRoom;
+import art.arcane.iris.generation.mantle.CaveRoom;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
@@ -20,7 +20,7 @@ public record NamedObjectPlacement(IrisObjectPlacement placement) implements Iri
     }
 
     @Override
-    public IrisObject getVariantObject(IrisData data, RNG rng, SubterrainRoom room) {
+    public IrisObject getVariantObject(IrisData data, RNG rng, CaveRoom room) {
         var keys = placement.compatPlace(data);
         if (keys.isEmpty()) return null;
         String key = keys.size() == 1 ? keys.getFirst() : keys.get(rng.nextInt(keys.size()));

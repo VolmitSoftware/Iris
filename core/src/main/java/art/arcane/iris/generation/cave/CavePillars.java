@@ -18,11 +18,16 @@
 
 package art.arcane.iris.generation.cave;
 
+import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryListResource;
+import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
 
+import java.util.List;
 import java.util.Optional;
 
 /** The pillars of a {@link CaveCavern}: columns of rock left standing from floor to ceiling. */
@@ -54,6 +59,24 @@ public final class CavePillars {
     @Description("Noise that places the pillars. Scaled to spacing, so its zoom has no effect; a fracture stays in blocks. Leave out for evenly scattered pillars.")
     private IrisGeneratorStyle style;
 
+    @ArrayType(type = CavePillarForm.class, min = 1)
+    @Description("Silhouettes the pillars pick from. Each pillar measures the floor and ceiling where it stands. flare, vertical and style have no effect with forms. Leave out for round columns that widen into floor and ceiling.")
+    private KList<CavePillarForm> forms = new KList<>();
+
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("Share of the places a pillar could stand in that have one, 0 to 1. A range from 0 leaves clearings. Needs forms.")
+    private CaveValue chance = CaveValue.of(1);
+
+    @RegistryListResource(IrisBiome.class)
+    @Description("Cave biome that paints the pillars and the ground around them. Leave out to paint them like the rest of the room.")
+    private String biome = "";
+
+    @MinNumber(0)
+    @MaxNumber(16)
+    @Description("Blocks of floor and ceiling around a pillar that take its biome, 0 to 16.")
+    private int ring = 2;
+
     public CavePillars() {
     }
 
@@ -77,5 +100,23 @@ public final class CavePillars {
 
     public CaveValue thickness() {
         return thickness;
+    }
+
+    /** The silhouettes the pillars pick from; empty for round columns placed by the pillar noise. */
+    public List<CavePillarForm> forms() {
+        return forms == null ? List.of() : forms;
+    }
+
+    public CaveValue chance() {
+        return chance;
+    }
+
+    /** The cave biome that paints the pillars; empty where they take the room's. */
+    public String biome() {
+        return biome == null ? "" : biome;
+    }
+
+    public int ring() {
+        return ring;
     }
 }

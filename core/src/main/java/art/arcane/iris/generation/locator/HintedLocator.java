@@ -229,13 +229,13 @@ public final class HintedLocator<T> implements Locator<T> {
         boolean[] hits = new boolean[size];
         boolean fine = stride <= 1;
         CoarseSample coarse = plan.getCoarse();
-        int radius = Locator.activeSearchRadius(origin, nearest.get(), maximumRadius);
         BurstExecutor executor = MultiBurst.burst.burst(size);
 
         for (int i = 0; i < size; i++) {
             int index = i;
             Position2 sample = batch.get(i);
             executor.queue(() -> {
+                int radius = Locator.activeSearchRadius(origin, nearest.get(), maximumRadius);
                 if (stop.get() || engine.isClosing() || stopwatch.getMilliseconds() >= timeout
                         || !intersectsSearchRadius(origin, sample, fine ? 0 : stride, radius)) {
                     return;
@@ -308,8 +308,9 @@ public final class HintedLocator<T> implements Locator<T> {
 
             for (Position2 cell : cells) {
                 executor.queue(() -> {
+                    int radius = Locator.activeSearchRadius(origin, nearest.get(), searchRadius);
                     if (stop.get() || engine.isClosing() || stopwatch.getMilliseconds() >= timeout
-                            || !intersectsSearchRadius(origin, cell, 0, searchRadius)) {
+                            || !intersectsSearchRadius(origin, cell, 0, radius)) {
                         return;
                     }
 
@@ -390,7 +391,7 @@ public final class HintedLocator<T> implements Locator<T> {
 
         KSet<String> caveRegions = new KSet<>();
         for (IrisRegion region : engine.getDimension().getAllRegions(engine)) {
-            if (region != null && region.getCaveBiomeKeys().contains(biomeKey)) {
+            if (region != null && region.getCaveBiomeFamily(engine.getData()).contains(biomeKey)) {
                 caveRegions.add(region.getLoadKey());
             }
         }
@@ -422,7 +423,7 @@ public final class HintedLocator<T> implements Locator<T> {
         KSet<String> caveRegions = new KSet<>();
 
         for (IrisRegion region : engine.getDimension().getAllRegions(engine)) {
-            if (region != null && region.getCaveBiomeKeys().contains(biomeKey)) {
+            if (region != null && region.getCaveBiomeFamily(engine.getData()).contains(biomeKey)) {
                 caveRegions.add(region.getLoadKey());
             }
         }

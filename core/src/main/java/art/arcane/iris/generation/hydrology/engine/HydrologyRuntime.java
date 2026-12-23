@@ -23,6 +23,7 @@ import art.arcane.iris.generation.hydrology.raster.ChannelFluids;
 import art.arcane.iris.generation.hydrology.raster.ChunkRasterizer;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.NaturalHeights;
+import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.Grotto;
 import art.arcane.iris.generation.hydrology.underground.GrottoRasterizer;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
@@ -37,7 +38,6 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.PreparedHydrologyCacheIdentity;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisWorld;
 
@@ -95,7 +95,7 @@ public final class HydrologyRuntime {
     private final Map<Object, PregenArea> pregenAreas;
     private final HydrologyBinding binding;
     private final Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores;
-    private final boolean caveFluidPolicies;
+    private final CavePolicies cavePolicies;
     private final AtomicLong rasterRevision = new AtomicLong();
     private volatile PreparedHydrologyCacheIdentity storeIdentity;
     private boolean storeOpen;
@@ -121,17 +121,18 @@ public final class HydrologyRuntime {
         this.pregenAreas = null;
         this.binding = HydrologyBinding.UNBOUND;
         this.stores = identity -> null;
-        this.caveFluidPolicies = false;
+        this.cavePolicies = null;
     }
 
     public HydrologyRuntime(HydrologySettings settings, HydrologyPlanCache cache, NaturalHeights naturalHeight,
                             BooleanSupplier mainThread, LongSupplier ticker, MemoryBudget budget) {
-        this(settings, cache, naturalHeight, ChannelFluids.TIER, mainThread, ticker, HydrologyBinding.UNBOUND, identity -> null, false, budget);
+        this(settings, cache, naturalHeight, ChannelFluids.TIER, mainThread, ticker, HydrologyBinding.UNBOUND, identity -> null,
+                CavePolicies.none(settings), budget);
     }
 
     private HydrologyRuntime(HydrologySettings settings, HydrologyPlanCache cache, NaturalHeights naturalHeight,
                              ChannelFluids channelFluids, BooleanSupplier mainThread, LongSupplier ticker, HydrologyBinding binding,
-                             Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores, boolean caveFluidPolicies,
+                             Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores, CavePolicies cavePolicies,
                              MemoryBudget budget) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.cache = Objects.requireNonNull(cache, "cache");
@@ -153,7 +154,7 @@ public final class HydrologyRuntime {
         this.pregenAreas = new HashMap<>();
         this.binding = Objects.requireNonNull(binding, "binding");
         this.stores = Objects.requireNonNull(stores, "stores");
-        this.caveFluidPolicies = caveFluidPolicies;
+        this.cavePolicies = Objects.requireNonNull(cavePolicies, "cavePolicies");
     }
 
     public static HydrologyRuntime create(Engine engine, IrisComplex complex) {
@@ -166,8 +167,8 @@ public final class HydrologyRuntime {
         HydrologySettings settings = HydrologySettings.compile(config, engine.getSeedManager().getBodies(), dimension.getFluidHeight(), 0,
                 engine.getHeight());
         requireBiomeFluids(dimension.getReachableBiomes(engine), settings);
-        boolean caveFluidPolicies = requireCaveFluids(dimension, dimension.getAllRegions(engine), dimension.getReachableCaveBiomes(engine), settings)
-                && (settings.underground().cavePools().enabled() || settings.underground().caveSprings().enabled());
+        CavePolicies cavePolicies = CavePolicies.compile(settings, dimension, dimension.getAllRegions(engine),
+                CavePolicies.caveBiomes(dimension, engine), engine.getData());
         if (settings.density() == 0D) {
             return DISABLED;
         }
@@ -181,38 +182,21 @@ public final class HydrologyRuntime {
         String dimensionKey = dimension.getLoadKey();
         IrisWorld world = engine.getWorld();
         return new HydrologyRuntime(settings, cache, source::naturalSurface, source, mainThread, System::nanoTime, binding,
-                identity -> store(world, dimensionKey, settings, identity), caveFluidPolicies, MemoryBudget.get());
+                identity -> store(world, dimensionKey, settings, identity), cavePolicies, MemoryBudget.get());
     }
 
     private static void requireBiomeFluids(Collection<IrisBiome> biomes, HydrologySettings settings) {
         for (IrisBiome biome : biomes) {
-            requireFluid(biome.getHydrologyPolicy(), "biome '" + biome.getLoadKey() + "'", settings);
+            IrisHydrologyPolicy policy = biome.getHydrologyPolicy();
+            if (policy != null && policy.getFluid() != null) {
+                settings.requireFillingFluid(policy.getFluid(), "biome '" + biome.getLoadKey() + "' hydrologyPolicy.fluid");
+            }
         }
     }
 
-    static boolean requireCaveFluids(IrisDimension dimension, Collection<IrisRegion> regions, Collection<IrisBiome> caveBiomes,
-                                     HydrologySettings settings) {
-        boolean named = requireFluid(dimension.getHydrologyPolicy(), "dimension '" + dimension.getLoadKey() + "'", settings);
-        for (IrisRegion region : regions) {
-            named |= requireFluid(region.getHydrologyPolicy(), "region '" + region.getLoadKey() + "'", settings);
-        }
-        for (IrisBiome biome : caveBiomes) {
-            named |= requireFluid(biome.getHydrologyPolicy(), "biome '" + biome.getLoadKey() + "'", settings);
-        }
-        return named;
-    }
-
-    private static boolean requireFluid(IrisHydrologyPolicy policy, String owner, HydrologySettings settings) {
-        String fluid = policy == null ? null : policy.getFluid();
-        if (fluid == null) {
-            return false;
-        }
-        settings.requireFillingFluid(fluid, owner + " hydrologyPolicy.fluid");
-        return true;
-    }
-
-    public boolean caveFluidPolicies() {
-        return caveFluidPolicies;
+    /** What the hydrology policies ask of the caves. Null while hydrology is off. */
+    public CavePolicies cavePolicies() {
+        return cavePolicies;
     }
 
     public void persistUnder(PreparedHydrologyCacheIdentity identity) {

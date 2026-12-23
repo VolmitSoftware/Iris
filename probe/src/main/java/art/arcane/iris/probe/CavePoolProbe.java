@@ -166,7 +166,7 @@ public final class CavePoolProbe {
     record Cell(long position, String fluid) {
     }
 
-    record ChunkRecord(long[] open, long[] fluidOrAir, long[] gravity, long[] waterloggable, int[] roof) {
+    record ChunkRecord(long[] open, long[] fluidOrAir, long[] gravity, long[] waterloggable, int[] roof, Map<Integer, String> names) {
         boolean open(int localX, int y, int localZ) {
             return bit(open, localX, y, localZ);
         }
@@ -252,20 +252,32 @@ public final class CavePoolProbe {
                     guards[0]++;
                     return;
                 }
-                if (cell.action() != HydrologyCaveAction.POOL_SOURCE) {
+                boolean wet = cell.action() == HydrologyCaveAction.POOL_SOURCE || cell.action() == HydrologyCaveAction.CREVASSE_SOURCE;
+                if (!wet && cell.action() != HydrologyCaveAction.POOL_CRUST) {
                     return;
                 }
-                pool.add(new Cell(pack((chunkX << 4) + x, y, (chunkZ << 4) + z), cell.fluidProfileKey()));
+                if (wet) {
+                    pool.add(new Cell(pack((chunkX << 4) + x, y, (chunkZ << 4) + z), cell.fluidProfileKey()));
+                }
                 NativeBlockState state = blocks.get(x, y, z);
                 NativeBlockState expected = engine.getComplex().resolveCaveCellFluid(cell.fluidProfileKey(), (chunkX << 4) + x, (chunkZ << 4) + z);
-                if (!source(state, expected)) {
-                    replaced.merge(cell.fluidProfileKey() + "->" + (state == null ? "null" : state.key()), 1, Integer::sum);
+                if (!kept(cell, state, expected)) {
+                    replaced.merge((wet ? cell.fluidProfileKey() : cell.block().key()) + "->" + (state == null ? "null" : state.key()), 1,
+                            Integer::sum);
                 }
             });
         } finally {
             chunk.release();
         }
         return guards[0];
+    }
+
+    /** Whether later stages left the cell alone, apart from the plants a pool grows in its water. */
+    static boolean kept(HydrologyCaveCell cell, NativeBlockState state, NativeBlockState fluid) {
+        if (cell.action() == HydrologyCaveAction.POOL_CRUST) {
+            return state != null && state.key().equals(cell.block().key());
+        }
+        return source(state, fluid) || fluid.isWater() && HydrologyVoxels.classify(state) == HydrologyVoxels.WATER;
     }
 
     static boolean source(NativeBlockState state, NativeBlockState expected) {
@@ -282,6 +294,7 @@ public final class CavePoolProbe {
         long[] fluidOrAir = new long[height * 4];
         long[] gravity = new long[height * 4];
         long[] waterloggable = new long[height * 4];
+        Map<Integer, String> names = new HashMap<>();
         int[] roof = new int[256];
         Arrays.fill(roof, -1);
         for (int y = 0; y < height; y++) {
@@ -298,6 +311,7 @@ public final class CavePoolProbe {
                     }
                     if (logged) {
                         waterloggable[index >>> 6] |= 1L << (index & 63);
+                        names.put(index, state.key());
                     }
                     if (air || fluid) {
                         fluidOrAir[index >>> 6] |= 1L << (index & 63);
@@ -311,7 +325,7 @@ public final class CavePoolProbe {
                 }
             }
         }
-        return new ChunkRecord(open, fluidOrAir, gravity, waterloggable, roof);
+        return new ChunkRecord(open, fluidOrAir, gravity, waterloggable, roof, names);
     }
 
     private static long hash(Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, int height) {
@@ -436,6 +450,9 @@ public final class CavePoolProbe {
             ChunkRecord own = survey.chunks().get(key(x >> 4, z >> 4));
             if (y >= own.roof()[((z & 15) << 4) | (x & 15)]) {
                 skyLeaks++;
+                if (examples.size() < 12) {
+                    examples.add("sky " + x + "," + y + "," + z);
+                }
             }
             for (int direction = 0; direction < 6; direction++) {
                 int neighbourY = y + DY[direction];
@@ -461,6 +478,10 @@ public final class CavePoolProbe {
                     }
                     continue;
                 }
+                // Pools of two sites can join under a bank, so a surface may lie below the top of the joined water. Fluid never rises.
+                if (direction == UP && (record.open(localX, neighbourY, localZ) || record.waterloggable(localX, neighbourY, localZ))) {
+                    continue;
+                }
                 if (record.open(localX, neighbourY, localZ)) {
                     if (record.fluidOrAir(localX, neighbourY, localZ)) {
                         airLeaks++;
@@ -475,7 +496,8 @@ public final class CavePoolProbe {
                 } else if (record.waterloggable(localX, neighbourY, localZ)) {
                     waterloggableWalls++;
                     if (examples.size() < 12) {
-                        examples.add("waterloggable " + neighbourX + "," + neighbourY + "," + neighbourZ);
+                        examples.add("waterloggable " + neighbourX + "," + neighbourY + "," + neighbourZ + " "
+                                + record.names().get((neighbourY << 8) | (localZ << 4) | localX));
                     }
                 } else if (record.gravity(localX, neighbourY, localZ) && neighbourY > 0
                         && (index.containsKey(pack(neighbourX, neighbourY - 1, neighbourZ))
@@ -542,7 +564,7 @@ public final class CavePoolProbe {
         return ((long) x << 32) ^ (z & 0xffffffffL);
     }
 
-    private static long pack(int x, int y, int z) {
+    static long pack(int x, int y, int z) {
         return ((long) (x + (1 << 25)) << 38) | ((long) (z + (1 << 25)) << 12) | (y & 4095);
     }
 

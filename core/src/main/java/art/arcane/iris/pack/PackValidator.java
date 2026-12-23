@@ -161,6 +161,7 @@ public final class PackValidator {
         addDistinct(warnings, hydrologyValidation.warnings());
         blockingErrors.addAll(PackCaveProfileValidator.validateLegacyFields(packFolder));
         blockingErrors.addAll(PackCaveValidator.validate(packFolder));
+        addDistinct(warnings, PackReachValidator.validate(packFolder));
         addDistinct(blockingErrors, PackTerrain3DValidator.validate(packFolder));
         PackLootValidator.LootGraphIssues lootIssues = PackLootValidator.validateLootGraph(packFolder);
         addDistinct(blockingErrors, lootIssues.errors());

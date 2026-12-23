@@ -137,10 +137,10 @@ public class IrisCaveCarver3D {
         this.data = engine.getData();
         this.runtime = PackRuntime.of(engine, data);
         this.profile = profile;
-        this.carveAir = new MatterCavern(true, "", LIQUID_AIR);
-        this.carveFluid = new MatterCavern(true, "", LIQUID_FLUID);
-        this.carveLava = new MatterCavern(true, "", LIQUID_LAVA);
-        this.carveForcedAir = new MatterCavern(true, "", LIQUID_FORCED_AIR);
+        this.carveAir = new MatterCavern(true, profile.getBiome(), LIQUID_AIR);
+        this.carveFluid = new MatterCavern(true, profile.getBiome(), LIQUID_FLUID);
+        this.carveLava = new MatterCavern(true, profile.getBiome(), LIQUID_LAVA);
+        this.carveForcedAir = new MatterCavern(true, profile.getBiome(), LIQUID_FORCED_AIR);
         List<CaveFieldModuleState> moduleStates = new ArrayList<>();
 
         RNG baseRng = new RNG(engine.getSeedManager().getCarve());

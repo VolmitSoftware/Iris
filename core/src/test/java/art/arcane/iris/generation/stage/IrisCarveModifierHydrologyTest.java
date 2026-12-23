@@ -6,6 +6,7 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
+import art.arcane.iris.generation.hydrology.underground.CavePolicy;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
 import art.arcane.iris.generation.hydrology.underground.CaveVoxel;
 import art.arcane.iris.generation.hydrology.underground.CarvedTerrain;
@@ -441,7 +442,7 @@ public class IrisCarveModifierHydrologyTest {
         }
 
         @Override
-        public String caveFluid(int x, int y, int z) {
+        public CavePolicy policy(int x, int y, int z) {
             return null;
         }
 

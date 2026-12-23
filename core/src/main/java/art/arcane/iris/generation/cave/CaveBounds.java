@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.cave;
 
+import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import com.google.gson.JsonElement;
@@ -69,6 +70,8 @@ public final class CaveBounds {
         }
         if (type == CaveValue.class) {
             collectValue(field, value, path, problems);
+        } else if (List.class.isAssignableFrom(type)) {
+            collectList(field, value, path, problems);
         } else if (type == CaveTunnelCoverage.class && value.isJsonPrimitive()) {
             collectValue(declaredField(CaveTunnelCoverage.class, COVERAGE_SHARE), value, path + "." + COVERAGE_SHARE, problems);
         } else if (value.isJsonObject() && !type.isEnum() && type.getPackageName().equals(CAVE_PACKAGE)) {
@@ -91,6 +94,23 @@ public final class CaveBounds {
         } else if (!value.isJsonObject() && !(value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
                 && value.getAsString().startsWith("snippet/") && !type.getPackageName().equals(CAVE_PACKAGE))) {
             problems.add(path + " requires an object");
+        }
+    }
+
+    private static void collectList(Field field, JsonElement value, String path, List<String> problems) {
+        ArrayType entries = field.getAnnotation(ArrayType.class);
+        if (!value.isJsonArray() || value.getAsJsonArray().size() < entries.min()) {
+            problems.add(path + " requires a list" + (entries.min() > 0 ? " with at least " + entries.min() + " entry" : ""));
+            return;
+        }
+        int index = 0;
+        for (JsonElement entry : value.getAsJsonArray()) {
+            String at = path + "[" + index++ + "]";
+            if (entry.isJsonObject()) {
+                collect(entries.type(), entry.getAsJsonObject(), at, problems);
+            } else {
+                problems.add(at + " requires an object");
+            }
         }
     }
 

@@ -467,7 +467,7 @@ public class IrisComplex implements DataProvider {
         contextRegionStream = fixedMaps != null ? regionStream : GenerationStreams.contextInjecting(regionStream, engine, (c, x, z) -> c.getRegion().get(x, z));
         caveSource = contextRegionStream
                 .convert((r) -> createInferredBiomeStream(r, InferredType.CAVE))
-                .convertAware2D(ProceduralStream::get);
+                .convertAware2D((stream, x, z) -> implode(stream.get(x, z), x, z));
         caveBiomeStream = new BakedStream<>(bakeCache, BakePlane.CAVE_BIOME, caveSource);
         inferredStreams.put(InferredType.CAVE, caveBiomeStream);
         landBiomeStream = contextRegionStream

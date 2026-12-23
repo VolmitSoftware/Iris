@@ -151,4 +151,6 @@ public class IrisCaveProfile {
 
     @Description("Allow cave lava placement based on lava height.")
     private boolean allowLava = true;
+
+    private transient String biome = "";
 }

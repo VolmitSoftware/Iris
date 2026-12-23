@@ -60,6 +60,16 @@ public class PackValidatorSurfaceSupportTest {
     }
 
     @Test
+    public void rejectsObjectHeadroomWithItsMinimumAboveItsMaximum() throws Exception {
+        File pack = temporaryFolder.newFolder("pack");
+        write(pack, "biomes/cave.json",
+                "{\"objects\":[{\"place\":[\"a\"],\"headroom\":{\"min\":12,\"max\":8}},{\"place\":[\"a\"],\"headroom\":{\"min\":12}}]}");
+
+        assertEquals(List.of("Biome 'cave'.objects[0].headroom.min must not exceed headroom.max."),
+                PackObjectSurfaceValidator.validateObjectSurfaceSupport(pack));
+    }
+
+    @Test
     public void surfaceSupportErrorsBlockFullPackValidation() throws Exception {
         File pack = temporaryFolder.newFolder("pack");
         write(pack, "dimensions/main.json",

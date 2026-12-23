@@ -18,8 +18,22 @@
 
 package art.arcane.iris.generation.cave.field;
 
-/** Takes the blocks a cave shape carves in a chunk, by their place in the chunk and their height above the dimension's bottom. */
+/** Takes the blocks a cave shape decides in a chunk, by their place in the chunk and their height above the dimension's bottom. */
 @FunctionalInterface
 public interface CarveSink {
     void carve(int localX, int y, int localZ);
+
+    /** A carved block beside a pillar that has a cave biome of its own. */
+    default void carveByPillar(int localX, int y, int localZ) {
+        carve(localX, y, localZ);
+    }
+
+    /**
+     * Rock the shape keeps standing inside one of its rooms.
+     *
+     * @param bears whether the pillar carries on where another cave opened the rock above or under this room; its thin
+     *              foot does not
+     */
+    default void stand(int localX, int y, int localZ, boolean bears) {
+    }
 }

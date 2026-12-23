@@ -66,11 +66,11 @@ final class BiomePools {
             throw new IllegalStateException("Dimension '" + dimension.getLoadKey() + "' has no exportable region");
         }
         SortedSet<String> cave = new TreeSet<>();
-        SortedSet<String> frontier = new TreeSet<>();
+        SortedSet<String> surface = new TreeSet<>();
         for (RegionPools pools : regions) {
             for (InferredType type : SURFACE_TYPES) {
                 for (IrisBiome biome : pools.of(type)) {
-                    frontier.add(biome.getLoadKey());
+                    surface.add(biome.getLoadKey());
                 }
             }
             for (IrisBiome biome : pools.cave()) {
@@ -78,21 +78,26 @@ final class BiomePools {
             }
         }
         Map<String, ChildPlan> plans = new HashMap<>();
-        SortedSet<String> surface = new TreeSet<>(frontier);
+        addChildren(surface, plans, biomes, data);
+        addChildren(cave, plans, biomes, data);
+        List<Double> regionCuts = weighted == null ? rarityCuts(regions.stream().map(RegionPools::region).toList()) : weightedCuts(weighted);
+        return new BiomePools(regionCuts, List.copyOf(regions), biomes, surface, cave, plans);
+    }
+
+    private static void addChildren(SortedSet<String> keys, Map<String, ChildPlan> plans, SortedMap<String, IrisBiome> biomes, IrisData data) {
+        SortedSet<String> frontier = new TreeSet<>(keys);
         for (int hop = 0; hop < MAX_CHILD_HOPS && !frontier.isEmpty(); hop++) {
             SortedSet<String> next = new TreeSet<>();
             for (String key : frontier) {
                 ChildPlan plan = plans.computeIfAbsent(key, ignored -> ChildPlan.of(biomes.get(key), data, biomes));
                 for (String choice : plan.choices()) {
-                    if (surface.add(choice)) {
+                    if (keys.add(choice)) {
                         next.add(choice);
                     }
                 }
             }
             frontier = next;
         }
-        List<Double> regionCuts = weighted == null ? rarityCuts(regions.stream().map(RegionPools::region).toList()) : weightedCuts(weighted);
-        return new BiomePools(regionCuts, List.copyOf(regions), biomes, surface, cave, plans);
     }
 
     private static List<Double> weightedCuts(List<? extends Weighted<?>> options) {

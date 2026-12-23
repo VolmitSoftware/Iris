@@ -14,7 +14,7 @@ import net.minecraft.tags.TagLoader;
 
 import java.util.List;
 
-final class HeadlessNativeBootstrap {
+public final class HeadlessNativeBootstrap {
     private static boolean initialized;
 
     private HeadlessNativeBootstrap() {
@@ -28,7 +28,7 @@ final class HeadlessNativeBootstrap {
         }
     }
 
-    static synchronized void initialize() {
+    public static synchronized void initialize() {
         if (initialized) {
             return;
         }

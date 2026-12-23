@@ -235,6 +235,7 @@ final class PackObjectSurfaceValidator {
                     PackLimits.MIN_SURFACE_SUPPORT_DEPTH, PackLimits.MAX_SURFACE_SUPPORT_DEPTH, blockingErrors);
             PackJsonFieldChecks.validateOptionalBoolean(
                     placementPath, placement, "requireSurfaceSupport", blockingErrors);
+            PackJsonFieldChecks.validateOptionalHeadroom(placementPath, placement, blockingErrors);
         }
     }
 }

@@ -18,11 +18,13 @@
 
 package art.arcane.iris.probe.studio;
 
+import art.arcane.iris.generation.cave.CavePillarShape;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.junit.Test;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +53,22 @@ public final class StudioGoldenTest {
             }
         }
         assertEquals("a flat style is one everywhere", "[1.0,1.0,1.0,1.0]", values.getAsJsonArray("FLAT").get(0).toString());
+    }
+
+    @Test
+    public void everyPillarShapeHasRockAndAir() {
+        JsonArray pillars = StudioDataFixture.json("golden/engine.json").getAsJsonObject().getAsJsonArray("pillars");
+        Map<String, Set<Boolean>> found = new HashMap<>();
+        for (JsonElement element : pillars) {
+            JsonObject pillar = element.getAsJsonObject();
+            for (JsonElement block : pillar.getAsJsonArray("blocks")) {
+                double outside = block.getAsJsonArray().get(4).getAsDouble();
+                assertTrue(pillar.get("shape").getAsString(), Double.isFinite(outside));
+                found.computeIfAbsent(pillar.get("shape").getAsString(), shape -> new HashSet<>()).add(outside <= 0D);
+            }
+        }
+        assertEquals(CavePillarShape.values().length, found.size());
+        found.forEach((shape, sides) -> assertEquals(shape, 2, sides.size()));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.config;
 
+import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
@@ -35,12 +36,12 @@ public class IrisCavePools {
     private double inletChance;
 
     @MinNumber(1)
-    @MaxNumber(961)
+    @MaxNumber(HydrologySettings.MAX_CAVE_POOL_AREA)
     @Description("Smallest pool surface in square blocks.")
     private int minArea = 6;
 
     @MinNumber(1)
-    @MaxNumber(961)
+    @MaxNumber(HydrologySettings.MAX_CAVE_POOL_AREA)
     @Description("Largest pool surface in square blocks.")
     private int maxArea = 400;
 
@@ -50,8 +51,8 @@ public class IrisCavePools {
     private int maxDepth = 4;
 
     @MinNumber(1)
-    @MaxNumber(15)
-    @Description("Half-size in blocks of the square box, centered on the site column, inside which a pool settles and spreads, at most 15, so a pool stays within one chunk of the chunk that holds its site.")
+    @MaxNumber(HydrologySettings.MAX_CAVE_POOL_RADIUS)
+    @Description("Half-size in blocks of the square box around the site inside which a pool settles and spreads, at most 22. Up to 15 the box is centered on the site column; a larger box shifts so that the pool stays within one chunk of the chunk that holds its site.")
     private int radius = 15;
 
     @ArrayType(type = Integer.class, min = 2)

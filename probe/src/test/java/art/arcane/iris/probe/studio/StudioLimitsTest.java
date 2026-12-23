@@ -18,6 +18,7 @@
 
 package art.arcane.iris.probe.studio;
 
+import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.pack.PackLimits;
 import com.google.gson.JsonElement;
@@ -37,7 +38,7 @@ public final class StudioLimitsTest {
 
     @Test
     public void everyPublicValidationConstantIsExported() throws IllegalAccessException {
-        for (Class<?> type : new Class<?>[]{PackLimits.class, HydrologySettings.class}) {
+        for (Class<?> type : new Class<?>[]{PackLimits.class, HydrologySettings.class, IrisBiome.class}) {
             JsonObject exported = limits.getAsJsonObject(type.getSimpleName());
             int constants = 0;
             for (Field field : type.getDeclaredFields()) {
@@ -178,6 +179,15 @@ public final class StudioLimitsTest {
                 generation-hydrology-config-irishydrologywetness min IrisHydrologyWetness.MIN_WETNESS IrisHydrologyWetness.MAX_WETNESS
                 generation-hydrology-config-irishydrologypolicy rainfall IrisHydrologyPolicy.MIN_MULTIPLIER IrisHydrologyPolicy.MAX_MULTIPLIER
                 generation-hydrology-config-irishydrologypolicy pondDensity IrisHydrologyPolicy.MIN_MULTIPLIER IrisHydrologyPolicy.MAX_MULTIPLIER
+                generation-hydrology-config-iriscavepoolpolicy density IrisCavePoolPolicy.MIN_DENSITY IrisCavePoolPolicy.MAX_DENSITY
+                generation-hydrology-config-iriscavepoolpolicy maxArea - HydrologySettings.MAX_CAVE_POOL_AREA
+                generation-hydrology-config-iriscavepoolpolicy maxDepth HydrologySettings.MIN_CAVE_POOL_DEPTH IrisCavePoolPolicy.MAX_DEPTH
+                generation-hydrology-config-iriscavepoolpolicy cut IrisCavePoolPolicy.MIN_CUT IrisCavePoolPolicy.MAX_CUT
+                generation-hydrology-config-iriscavepoolpolicy steps IrisCavePoolPolicy.MIN_STEPS IrisCavePoolPolicy.MAX_STEPS
+                generation-hydrology-config-iriscavepoolpolicy rimWidth IrisCavePoolPolicy.MIN_RIM_WIDTH IrisCavePoolPolicy.MAX_RIM_WIDTH
+                generation-hydrology-config-iriscavepoolpolicy crustCover IrisCavePoolPolicy.MIN_COVER IrisCavePoolPolicy.MAX_COVER
+                generation-hydrology-config-iriscrevasses chance IrisCrevasses.MIN_CHANCE IrisCrevasses.MAX_CHANCE
+                generation-hydrology-config-iriscrevasses lidCover IrisCrevasses.MIN_CHANCE IrisCrevasses.MAX_CHANCE
                 generators surfaceDetail IrisGenerator.MIN_SURFACE_DETAIL IrisGenerator.MAX_SURFACE_DETAIL
                 generation-noise-irisgeneratorstyle cellularFrequency IrisGeneratorStyle.MIN_CELLULAR_FREQUENCY -
                 generation-noise-irisgeneratorstyle zoom IrisGeneratorStyle.MIN_SCALE -
@@ -271,6 +281,14 @@ public final class StudioLimitsTest {
     private static JsonObject properties(JsonObject definition) {
         return (definition.has("anyOf") ? definition.getAsJsonArray("anyOf").get(0).getAsJsonObject() : definition)
                 .getAsJsonObject("properties");
+    }
+
+    @Test
+    public void theRangesOfACrevasseHaveTheirLimits() {
+        assertLimits("IrisCrevasses", Map.of("MIN_CHANCE", 0, "MAX_CHANCE", 1, "MIN_LENGTH", 8, "MAX_LENGTH", 40, "MIN_WIDTH", 2, "MAX_WIDTH", 8,
+                "MIN_DEPTH", 3, "MAX_DEPTH", 24));
+        assertLimits("IrisCrevasseBottom", Map.of("MIN_DEPTH", 1, "MAX_DEPTH", 6));
+        assertEquals(22D, limit("HydrologySettings", "MAX_CAVE_POOL_RADIUS"), 0D);
     }
 
     @Test

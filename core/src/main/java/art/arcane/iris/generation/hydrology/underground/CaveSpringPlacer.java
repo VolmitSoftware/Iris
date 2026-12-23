@@ -5,7 +5,6 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.mantle.MantleWriter;
-import art.arcane.volmlib.util.matter.slices.UpdateMatter;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
@@ -13,7 +12,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 public final class CaveSpringPlacer {
-    private static final int FLOW_REACH = HydrologySettings.MAX_CAVE_POOL_RADIUS;
+    private static final int FLOW_REACH = 15;
     private static final int FLOW_LIMIT = 4096;
     private static final long SALT_SITES = 0x535052495445L;
     private static final long SALT_DENSITY = 0x535052444e53L;
@@ -156,15 +155,7 @@ public final class CaveSpringPlacer {
     }
 
     static void write(int x, int y, int z, HydrologyCaveCell source, MantleWriter writer) {
-        writer.withChunkFence(x >> 4, z >> 4, () -> {
-            HydrologyCaveCell previous = writer.getDataIfPresent(x, y, z, HydrologyCaveCell.class);
-            // Competing seeps must agree regardless of which adjacent chunk ran first.
-            if (previous == null || previous.action() == HydrologyCaveAction.SPRING_SOURCE
-                    && source.fluidProfileKey().compareTo(previous.fluidProfileKey()) < 0) {
-                writer.setData(x, y, z, source);
-                writer.setData(x, y, z, UpdateMatter.ON);
-            }
-        });
+        writer.withChunkFence(x >> 4, z >> 4, () -> CaveCells.put(writer, x, y, z, source));
     }
 
     private static long pack(int x, int y, int z) {

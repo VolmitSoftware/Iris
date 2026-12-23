@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Set;
 
 final class PackCaveValidator {
+    private static final Set<String> NOISE_FIELDS = Set.of("noise", "biome", "$schema");
+
     private PackCaveValidator() {}
 
     static List<String> validate(File pack) {
@@ -36,7 +38,7 @@ final class PackCaveValidator {
             if (noise != null) {
                 profiles.add(key);
                 for (String field : cave.keySet()) {
-                    if (!field.equals("noise") && !field.equals("$schema")) {
+                    if (!NOISE_FIELDS.contains(field)) {
                         errors.add(at + "move " + field + " into a separate shape file or inside noise");
                     }
                 }
@@ -46,8 +48,12 @@ final class PackCaveValidator {
             if (cave.has("noise") ? noise == null || shapes : !shapes) {
                 errors.add(at + "choose a noise profile or a tunnel, cavern or both");
             }
-            String biome = cave.optString("biome", "");
-            if (!biome.isBlank() && !biomeKeys.contains(biome)) errors.add(at + "unknown biome " + biome);
+            JSONObject cavern = cave.optJSONObject("cavern");
+            JSONObject pillars = cavern == null ? null : cavern.optJSONObject("pillars");
+            for (JSONObject painted : new JSONObject[]{cave, pillars}) {
+                String biome = painted == null ? "" : painted.optString("biome", "");
+                if (!biome.isBlank() && !biomeKeys.contains(biome)) errors.add(at + "unknown biome " + biome);
+            }
             JSONObject depth = cave.optJSONObject("depth");
             if (depth != null && depth.opt("min") instanceof Number min && depth.opt("max") instanceof Number max
                     && min.doubleValue() > max.doubleValue()) errors.add(at + "depth.min exceeds depth.max");

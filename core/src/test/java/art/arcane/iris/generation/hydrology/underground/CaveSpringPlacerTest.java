@@ -557,8 +557,9 @@ public class CaveSpringPlacerTest {
         }
 
         @Override
-        public String caveFluid(int x, int y, int z) {
-            return policyFluid.apply(x);
+        public CavePolicy policy(int x, int y, int z) {
+            String fluid = policyFluid.apply(x);
+            return fluid == null ? null : new CavePolicy(fluid, null, null);
         }
 
         @Override

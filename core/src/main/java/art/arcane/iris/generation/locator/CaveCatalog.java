@@ -61,7 +61,7 @@ public final class CaveCatalog {
             if (dimension.allowsSubterrainFeatures()) {
                 for (var feature : dimension.getSubterrainFeatures()) if (feature.isEnabled()) roots.add(feature.getBiome());
             }
-            for (var cave : designs.values()) roots.add(cave.biome());
+            for (var cave : designs.values()) roots.addAll(cave.biomes());
         }
         all.removeIf(b -> !roots.contains(b.getLoadKey()) && !(underground
                 ? GenerationFindCatalog.hasRetainedCaveBiome(engine, b.getLoadKey())

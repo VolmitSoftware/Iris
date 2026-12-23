@@ -334,21 +334,21 @@ final class TunnelShape extends LatticeShape {
     }
 
     @Override
-    protected boolean carvesAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column) {
+    protected Cut cutAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column) {
         double widthShare = widthShareAt(pass, stepX, stepZ, shareY);
         double sizeShare = presenceShareAt(pass, stepX, stepZ, shareY);
         double radius = ((narrowRadius + ((wideRadius - narrowRadius) * widthShare)) * sizeShare) * openness;
         if (radius < Math.min(narrowRadius, NARROWEST_RADIUS_BLOCKS)) {
-            return false;
+            return Cut.ROCK;
         }
         if (!oval) {
-            return isWithinRoundTunnel(pass, stepX, stepZ, shareY, radius);
+            return Cut.openIf(isWithinRoundTunnel(pass, stepX, stepZ, shareY, radius));
         }
         double heightRadius = (fullHeightRadiusAt(pass, stepX, stepZ, shareY, widthShare) * sizeShare) * openness;
         if (heightRadius < Math.min(lowRadius, NARROWEST_RADIUS_BLOCKS)) {
-            return false;
+            return Cut.ROCK;
         }
-        return isWithinOvalTunnel(pass, stepX, stepZ, shareY, radius, heightRadius);
+        return Cut.openIf(isWithinOvalTunnel(pass, stepX, stepZ, shareY, radius, heightRadius));
     }
 
     private boolean isWithinRoundTunnel(Pass pass, int stepX, int stepZ, double shareY, double radius) {

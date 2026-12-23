@@ -20,8 +20,13 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.volmlib.util.matter.MatterCavern;
 
-/** Takes the carved blocks of a chunk, by their place in it and their height from the dimension's bottom. */
-@FunctionalInterface
+/** The carved blocks of a chunk, by their place in it and their height from the dimension's bottom. */
 interface CaveCellSink {
     void set(int localX, int y, int localZ, MatterCavern cell);
+
+    /** Whether the block is carved, by a cave written here or by one carved before it. */
+    boolean isOpen(int localX, int y, int localZ);
+
+    /** Puts the rock of a carved block back. */
+    void fill(int localX, int y, int localZ);
 }

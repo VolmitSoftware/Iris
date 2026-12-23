@@ -6,11 +6,13 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
+import art.arcane.iris.generation.hydrology.config.IrisCavePoolPolicy;
 import art.arcane.iris.generation.hydrology.config.IrisFluidProfile;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
+import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
 import art.arcane.iris.generation.hydrology.underground.CaveVoxel;
 import art.arcane.iris.generation.runtime.Engine;
@@ -222,6 +224,21 @@ public class MantleCarvedTerrainTest {
     }
 
     @Test
+    public void aNamedCavePaintedWithItsOwnBiomeTakesPoolsFromIt() {
+        Scene scene = new Scene(new Underground(biome("temperate/plains", 0, null), biome("carving/hollow", 0, "lava"), region("temperate", null),
+                new IrisDimension()));
+        Matter[] sections = scene.chunk(0, 0);
+        cavern(sections, 4, 20, 4, (byte) 0);
+        sections[1].<MatterCavern>slice(MatterCavern.class).set(5, 4, 5, new MatterCavern(true, Scene.PAINTED, (byte) 0));
+        MantleCarvedTerrain carved = scene.carved();
+
+        assertEquals("lava", carved.policy(4, 20, 4).fluid());
+        assertNull(carved.policy(4, 20, 4).pools());
+        assertEquals("lava", carved.policy(5, 20, 5).fluid());
+        assertEquals(3, carved.policy(5, 20, 5).pools().cut());
+    }
+
+    @Test
     public void caveBiomesTakeNoFluidFromBiomesThatListThemAsChildren() {
         IrisBiome volcanic = biome("tropical/volcanic-plains", 0, "lava").setChildren(IrisBiomeEntry.plainList("carving/hollow"));
         IrisBiome magma = biome("carving/magma", 0, "lava").setChildren(IrisBiomeEntry.plainList("carving/hollow"));
@@ -375,6 +392,7 @@ public class MantleCarvedTerrainTest {
     }
 
     private static final class Scene {
+        private static final String PAINTED = "carving/ice";
         private final Map<Long, MantleChunk<Matter>> chunks = new HashMap<>();
         private final Map<Long, Matter[]> sections = new HashMap<>();
         private final MantleWriter writer = mock(MantleWriter.class);
@@ -386,12 +404,12 @@ public class MantleCarvedTerrainTest {
             this.engine = mock(Engine.class);
             when(engine.getDimension()).thenReturn(new IrisDimension());
             when(engine.getWorld()).thenReturn(mock(IrisWorld.class));
-            wire();
+            wire(new IrisDimension(), new IrisRegion());
         }
 
         private Scene(Underground underground) {
             this.engine = underground.engine(complex);
-            wire();
+            wire(underground.dimension(), underground.region());
             when(complex.getTrueBiomeStream()).thenReturn(constant(underground.surface()));
             when(complex.getCaveBiomeStream()).thenReturn(constant(underground.cave()));
             when(complex.getRegionStream()).thenReturn(constant(underground.region()));
@@ -402,7 +420,7 @@ public class MantleCarvedTerrainTest {
         }
 
         @SuppressWarnings("unchecked")
-        private void wire() {
+        private void wire(IrisDimension dimension, IrisRegion region) {
             Mantle<Matter> mantle = mock(Mantle.class);
             when(mantle.getWorldHeight()).thenReturn(HEIGHT);
             when(writer.getMantle()).thenReturn(mantle);
@@ -414,7 +432,10 @@ public class MantleCarvedTerrainTest {
             when(complex.getRegionStream()).thenReturn(constant(new IrisRegion()));
             when(complex.allowsMantleChunkWrite(anyInt(), anyInt())).thenReturn(true);
             HydrologyRuntime runtime = mock(HydrologyRuntime.class);
-            when(runtime.caveFluidPolicies()).thenReturn(true);
+            dimension.setHydrology(config());
+            IrisBiome flooded = new IrisBiome().setHydrologyPolicy(new IrisHydrologyPolicy().setFluid("lava"));
+            IrisBiome painted = biome(PAINTED, 0, null).setHydrologyPolicy(new IrisHydrologyPolicy().setCavePools(new IrisCavePoolPolicy().setCut(3)));
+            when(runtime.cavePolicies()).thenReturn(CavePolicies.compile(settings(), dimension, List.of(region), List.of(flooded, painted), null));
             doAnswer(invocation -> {
                 cells.put(cell(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2)), invocation.getArgument(3));
                 return null;
@@ -432,11 +453,19 @@ public class MantleCarvedTerrainTest {
             return new MantleCarvedTerrain(writer, complex, engine, 0, 0);
         }
 
-        private Map<Long, HydrologyCaveCell> generate(int... chunkZs) {
+        private static IrisHydrology config() {
             IrisHydrology config = new IrisHydrology().setEnabled(true);
             config.getFluids().add(new IrisFluidProfile().setName("lava").setPalette(new IrisMaterialPalette().qclear().qadd("minecraft:lava")));
             config.getUnderground().getCavePools().setDensity(8D).setFreeboard(new KList<>(0, 0));
-            HydrologySettings settings = HydrologySettings.compile(config, SEED, 63, 0, 384);
+            return config;
+        }
+
+        private static HydrologySettings settings() {
+            return HydrologySettings.compile(config(), SEED, 63, 0, 384);
+        }
+
+        private Map<Long, HydrologyCaveCell> generate(int... chunkZs) {
+            HydrologySettings settings = settings();
             for (int chunkZ : chunkZs) {
                 new CavePoolFiller(settings, 0).fill(0, chunkZ, () -> new MantleCarvedTerrain(writer, complex, engine, 0, chunkZ), writer, SEED);
             }

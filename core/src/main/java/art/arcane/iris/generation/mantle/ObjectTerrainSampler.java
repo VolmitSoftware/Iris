@@ -15,13 +15,13 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
  * Answers which block terrain generation will put at a position, before the terrain stage has run.
  * Each lookup paints the one column it needs, so a placement never pays for a chunk of terrain.
  */
-final class ObjectTerrainSampler {
+public final class ObjectTerrainSampler {
     private final Engine engine;
     private final int height;
     private final Long2ObjectOpenHashMap<Column> columns = new Long2ObjectOpenHashMap<>();
     private RNG carve;
 
-    ObjectTerrainSampler(Engine engine) {
+    public ObjectTerrainSampler(Engine engine) {
         this.engine = engine;
         this.height = engine.getHeight();
     }
@@ -30,7 +30,7 @@ final class ObjectTerrainSampler {
      * @param openAbove the cell above is carved, so this block is a cave floor
      * @param openBelow the cell below is carved, so this block is a cave ceiling
      */
-    synchronized NativeBlockState block(int x, int y, int z, boolean openAbove, boolean openBelow) {
+    public synchronized NativeBlockState block(int x, int y, int z, boolean openAbove, boolean openBelow) {
         if (y < 0 || y >= height) {
             return null;
         }

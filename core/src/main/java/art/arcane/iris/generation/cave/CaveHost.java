@@ -7,6 +7,7 @@ import art.arcane.volmlib.util.collection.KList;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Load references once per pack snapshot. The original JSON remains serializable without inlining the resolved profiles. */
 public interface CaveHost {
@@ -39,6 +40,15 @@ public interface CaveHost {
                 if (cave.shaped()) shapes.add(cave);
             }
             return new Bindings(profile, List.copyOf(shapes));
+        }
+
+        /** Every cave biome that the noise and the shapes paint with. */
+        public Set<String> biomes() {
+            Set<String> biomes = new LinkedHashSet<>();
+            if (noise != null && noise.isEnabled()) biomes.add(noise.getBiome());
+            shapes.forEach(shape -> biomes.addAll(shape.biomes()));
+            biomes.remove("");
+            return biomes;
         }
     }
 }

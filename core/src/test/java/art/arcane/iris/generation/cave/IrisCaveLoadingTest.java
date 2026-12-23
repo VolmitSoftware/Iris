@@ -1,7 +1,10 @@
 package art.arcane.iris.generation.cave;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
+import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -15,7 +18,10 @@ import org.junit.rules.TemporaryFolder;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -76,6 +82,55 @@ public class IrisCaveLoadingTest {
         assertFalse(halls.allowLava());
         assertFalse(halls.allowFluid());
         assertEquals(12, halls.fluidMinDepthBelowSurface());
+    }
+
+    @Test
+    public void aNoiseCaveCarvesInItsOwnBiome() throws Exception {
+        Path root = temporary.newFolder("pack").toPath();
+        Files.createDirectories(root.resolve("caves"));
+        Files.writeString(root.resolve("caves/upper.json"), """
+                {"noise": {"enabled": true}, "biome": "grotto"}
+                """);
+        Files.writeString(root.resolve("caves/plain.json"), """
+                {"noise": {"enabled": true}}
+                """);
+        data = IrisData.get(root.toFile());
+
+        assertEquals("grotto", data.getCaveLoader().load("upper").noise().getBiome());
+        assertEquals("", data.getCaveLoader().load("plain").noise().getBiome());
+    }
+
+    @Test
+    public void theBiomeOfANoiseCaveBelongsToTheDimension() throws Exception {
+        Path root = temporary.newFolder("pack").toPath();
+        for (String folder : List.of("caves", "biomes", "regions", "dimensions")) {
+            Files.createDirectories(root.resolve(folder));
+        }
+        Files.writeString(root.resolve("caves/upper.json"), """
+                {"noise": {"enabled": true}, "biome": "grotto"}
+                """);
+        Files.writeString(root.resolve("caves/hall.json"), """
+                {"cavern": {"pillars": {"forms": [{"shape": "CONE"}], "biome": "ice"}}, "biome": "moss"}
+                """);
+        for (String biome : List.of("plains", "grotto", "moss", "ice", "unused")) {
+            Files.writeString(root.resolve("biomes/" + biome + ".json"), "{\"name\": \"" + biome + "\"}");
+        }
+        Files.writeString(root.resolve("regions/land.json"), """
+                {"name": "Land", "landBiomes": ["plains"], "caves": ["upper", "hall"]}
+                """);
+        Files.writeString(root.resolve("dimensions/world.json"), """
+                {"name": "World", "regions": ["land"]}
+                """);
+        data = IrisData.get(root.toFile());
+        IrisDimension world = data.getDimensionLoader().load("world");
+
+        assertEquals(Set.of("grotto", "moss", "ice"), data.getRegionLoader().load("land").getCaveBindings().biomes());
+        assertEquals(Set.of("plains", "grotto", "moss", "ice"), keys(world.getReachableBiomes(() -> data)));
+        assertTrue(keys(CavePolicies.caveBiomes(world, () -> data)).containsAll(Set.of("grotto", "moss", "ice")));
+    }
+
+    private static Set<String> keys(Collection<IrisBiome> biomes) {
+        return biomes.stream().map(IrisBiome::getLoadKey).collect(Collectors.toSet());
     }
 
     @Test

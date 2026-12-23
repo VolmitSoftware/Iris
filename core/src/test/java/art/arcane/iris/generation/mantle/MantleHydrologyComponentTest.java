@@ -64,7 +64,7 @@ public class MantleHydrologyComponentTest {
 
         assertNotNull(flag);
         assertEquals(ReservedFlag.RIVER_HYDROLOGY, flag.value());
-        assertEquals(1, MantleHydrologyComponent.PRIORITY);
+        assertEquals(2, MantleHydrologyComponent.PRIORITY);
         assertEquals(MatterGenerationPhase.TERRAIN, component.getGenerationPhase());
         assertEquals(0, component.getPrerequisiteFlags().length);
     }

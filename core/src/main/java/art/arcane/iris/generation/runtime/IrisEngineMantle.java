@@ -30,6 +30,7 @@ import art.arcane.iris.generation.mantle.MantleCarvingComponent;
 import art.arcane.iris.generation.mantle.MantleFloatingObjectComponent;
 import art.arcane.iris.generation.mantle.MantleObjectComponent;
 import art.arcane.iris.generation.mantle.MantleHydrologyComponent;
+import art.arcane.iris.generation.mantle.MantleLooseRockComponent;
 import art.arcane.iris.generation.mantle.IrisStructureComponent;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;
@@ -104,6 +105,7 @@ public class IrisEngineMantle implements EngineMantle {
         MantleObjectComponent createdObject;
         try {
             registerComponent(new MantleCarvingComponent(this));
+            registerComponent(new MantleLooseRockComponent(this));
             registerComponent(new MantleHydrologyComponent(this));
             createdObject = new MantleObjectComponent(this);
             registerComponent(createdObject);
@@ -232,6 +234,9 @@ public class IrisEngineMantle implements EngineMantle {
             disabled.addAll(getDimension().getDisabledComponents());
             if (!getDimension().isCarvingEnabled()) {
                 disabled.addIfMissing(ReservedFlag.CARVED);
+            }
+            if (disabled.contains(ReservedFlag.CARVED)) {
+                disabled.addIfMissing(ReservedFlag.LOOSE_ROCK);
             }
             if (!isHydrologyEnabled(getDimension())) {
                 disabled.addIfMissing(ReservedFlag.RIVER_HYDROLOGY);

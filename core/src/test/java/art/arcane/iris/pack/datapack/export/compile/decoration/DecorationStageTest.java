@@ -263,6 +263,18 @@ public class DecorationStageTest {
     }
 
     @Test
+    public void wallDecoratorsAreReportedAndLeftOut() throws Exception {
+        Map<String, String> biomes = new LinkedHashMap<>();
+        biomes.put("cave", "{\"decorators\":[{\"palette\":[{\"block\":\"glow_lichen\"}],\"chance\":0.5,\"partOf\":\"WALL\"},"
+                + decorator("short_grass", 0.3) + "]}");
+        Result result = decorate(biomes, DataVersion.V26_3, context -> {
+        });
+
+        assertEquals(List.of("iris_export:decorator/short_grass"), step(result.biomes().getFirst(), GenerationStep.VEGETAL_DECORATION));
+        assertTrue(hasDiagnostic(result.context(), ExportLimit.CAVE_DECORATOR));
+    }
+
+    @Test
     public void clusteredStyleFollowsFittedNoisePattern() throws Exception {
         String style = "{\"style\":\"SIMPLEX\",\"zoom\":4}";
         Map<String, String> biomes = new LinkedHashMap<>();

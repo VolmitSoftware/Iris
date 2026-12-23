@@ -111,6 +111,25 @@ public class BiomeSearchFilterTest {
     }
 
     @Test
+    public void theChildOfACaveBiomeIsAdmittedWhereItGrows() {
+        IrisRegion host = region("host");
+        host.setCaveBiomes(IrisBiomeEntry.plainList("moss"));
+        IrisBiome moss = biome("moss");
+        moss.setChildren(IrisBiomeEntry.plainList("lantern"));
+        IrisBiome lantern = biome("lantern");
+        stubBiome(moss);
+        stubBiome(lantern);
+        stubRegions(host);
+        when(complex.getRegionStream()).thenReturn(constantStream(host));
+        when(complex.getCaveBiomeStream()).thenReturn(positionalStream((x, z) -> x >= 512D ? lantern : moss, moss));
+
+        BiomeSearchFilter filter = BiomeSearchFilter.of(engine, Set.of("lantern"));
+
+        assertTrue(filter.column(600, 0).admits(CAVE_Y));
+        assertFalse(filter.column(0, 0).admits(CAVE_Y));
+    }
+
+    @Test
     public void imageMappedSurfaceDecidesTheSurfaceBiome() {
         IrisRegion host = region("host");
         host.setLandBiomes(IrisBiomeEntry.plainList("land_root"));

@@ -135,7 +135,7 @@ public final class LootResolver {
         IrisBiome surfaceBiome = engine.getComplex().getTrueBiomeStream().get(x, z);
         double terrainHeight = engine.getComplex().getHeightStream().get(x, z);
         IrisBiome contextualBiome = relativeY < terrainHeight
-                ? engine.getCaveBiome(x, relativeY, z)
+                ? engine.getCaveOrMantleBiome(x, relativeY, z)
                 : surfaceBiome;
         if (contextualBiome == null) {
             contextualBiome = surfaceBiome;

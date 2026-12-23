@@ -69,7 +69,7 @@ import static art.arcane.iris.generation.mantle.EngineMantle.AIR;
 
 @Data
 public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
-    private static final int OBJECT_COMPONENT_PRIORITY = 2;
+    private static final int OBJECT_COMPONENT_PRIORITY = 3;
     private static final BooleanSupplier ALWAYS = () -> true;
     private static final BooleanSupplier NEVER = () -> false;
 

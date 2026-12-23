@@ -111,6 +111,48 @@ public class PackBiomeLayerValidatorTest {
                 new File(pack, "biomes"), new File(pack, "snippet/decorator")).isEmpty());
     }
 
+    @Test
+    public void rejectsDecoratorHeadroomWithItsMinimumAboveItsMaximum() throws Exception {
+        File pack = temporaryFolder.newFolder("pack");
+        write(pack, "biomes/bad.json", "{\"decorators\":["
+                + "{\"palette\":[{\"block\":\"minecraft:moss_block\"}],\"headroom\":{\"min\":9,\"max\":4}},"
+                + "{\"palette\":[{\"block\":\"minecraft:moss_block\"}],\"headroom\":{\"min\":0,\"max\":300}},"
+                + "{\"palette\":[{\"block\":\"minecraft:moss_block\"}],\"headroom\":4},"
+                + "{\"palette\":[{\"block\":\"minecraft:moss_block\"}],\"headroom\":{\"min\":4,\"max\":4}}]}");
+        write(pack, "snippet/decorator/bad.json",
+                "{\"palette\":[{\"block\":\"minecraft:moss_block\"}],\"headroom\":{\"min\":2,\"max\":1}}");
+
+        assertEquals(List.of(
+                "Biome 'bad' decorators[0].headroom.min must not exceed headroom.max.",
+                "Biome 'bad' decorators[1].headroom.min must be at least 1.",
+                "Biome 'bad' decorators[1].headroom.max must be at most 256.",
+                "Biome 'bad' decorators[2].headroom must be an object.",
+                "Decorator snippet 'bad'.headroom.min must not exceed headroom.max."
+        ), PackBiomeLayerValidator.validateDecoratorPalettes(
+                new File(pack, "biomes"), new File(pack, "snippet/decorator")));
+    }
+
+    @Test
+    public void rejectsWallBandsThatAreUpsideDownOrOutOfRange() throws Exception {
+        File pack = temporaryFolder.newFolder("pack");
+        String palette = "{\"partOf\":\"WALL\",\"palette\":[{\"block\":\"minecraft:glow_lichen\"}],\"wallBand\":";
+        write(pack, "biomes/bad.json", "{\"decorators\":["
+                + palette + "{\"from\":0.8,\"to\":0.2}},"
+                + palette + "{\"from\":-1,\"to\":2,\"floorGap\":-1,\"ceilingGap\":300}},"
+                + palette + "0.5},"
+                + palette + "{\"from\":0.5,\"to\":0.5,\"floorGap\":2}}]}");
+
+        assertEquals(List.of(
+                "Biome 'bad' decorators[0].wallBand.from must not exceed wallBand.to.",
+                "Biome 'bad' decorators[1].wallBand.from must be at least 0.0.",
+                "Biome 'bad' decorators[1].wallBand.to must be at most 1.0.",
+                "Biome 'bad' decorators[1].wallBand.floorGap must be at least 0.",
+                "Biome 'bad' decorators[1].wallBand.ceilingGap must be at most 256.",
+                "Biome 'bad' decorators[2].wallBand must be an object."
+        ), PackBiomeLayerValidator.validateDecoratorPalettes(
+                new File(pack, "biomes"), new File(pack, "snippet/decorator")));
+    }
+
     private void write(File root, String relative, String content) throws Exception {
         Path target = new File(root, relative).toPath();
         Files.createDirectories(target.getParent());

@@ -138,6 +138,22 @@ public class LootResolverTest {
     }
 
     @Test
+    public void lootUnderTheSurfaceComesFromTheBiomeOfTheCaveThatCarvedThere() {
+        ResolutionFixture fixture = new ResolutionFixture();
+        IrisLootTable shapeTable = new IrisLootTable().setName("shape");
+        IrisLootReference shapeReference = fixture.reference(shapeTable);
+        IrisBiome shape = mock(IrisBiome.class);
+        when(shape.getLoadKey()).thenReturn("shape");
+        when(shape.getLoot()).thenReturn(shapeReference);
+        when(fixture.engine.getCaveOrMantleBiome(10, 20, 20)).thenReturn(shape);
+        List<IrisLootTable> sources = new ArrayList<>();
+
+        LootResolver.resolveEnvironmentSources(sources, fixture.engine, new RNG(19L), 10, 20, 20, false, table -> table);
+
+        assertTrue(sources.toString(), sources.contains(shapeTable));
+    }
+
+    @Test
     public void sourceScalingCanSelectTheLastSource() {
         List<String> sources = new ArrayList<>(List.of("first", "last"));
         RNG rng = new FixedRollRng(1);
@@ -284,7 +300,6 @@ public class LootResolverTest {
             when(complex.getRegionStream().get(10, 20)).thenReturn(region);
             when(complex.getTrueBiomeStream().get(10, 20)).thenReturn(surface);
             when(complex.getHeightStream().get(10, 20)).thenReturn(64D);
-            when(engine.getCaveBiome(10, 70, 20)).thenReturn(surface);
         }
 
         private IrisLootReference reference(IrisLootTable table) {

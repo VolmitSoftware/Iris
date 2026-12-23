@@ -30,6 +30,7 @@ import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.biome.IrisSurfaceLayerFallback;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.generation.decoration.IrisDecorationPart;
 import art.arcane.iris.generation.decoration.IrisDepositGenerator;
 import art.arcane.iris.generation.decoration.IrisDepositVariant;
 import art.arcane.iris.generation.decoration.IrisOreGenerator;
@@ -146,6 +147,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private final transient AtomicCache<Double> cosr = new AtomicCache<>();
     private final transient AtomicCache<Double> rad = new AtomicCache<>();
     private final transient AtomicCache<Boolean> undergroundSpawnTables = new AtomicCache<>();
+    private final transient AtomicCache<Boolean> wallDecorators = new AtomicCache<>();
     private final transient AtomicCache<Map<String, IrisDimensionCarvingEntry>> carvingEntryIndex = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisOreGenerator>> surfaceOreCache = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisOreGenerator>> undergroundOreCache = new AtomicCache<>();
@@ -419,7 +421,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @Description("The subterranean fluid (cave lava) layer height, in engine-local Y where 0 is the bottom of the dimension, not world Y. With the default -64..320 height, 8 means world Y -56.")
     private int caveLavaHeight = 8;
     @ArrayType(type = String.class)
-    @StringOptions({"CARVED", "FLOATING_OBJECT", "JIGSAW", "OBJECT", "RIVER_HYDROLOGY"})
+    @StringOptions({"CARVED", "FLOATING_OBJECT", "JIGSAW", "LOOSE_ROCK", "OBJECT", "RIVER_HYDROLOGY"})
     @Description("Collection of disabled components")
     private KList<MantleFlag> disabledComponents = new KList<>();
 
@@ -723,14 +725,14 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
 
         Deque<String> pending = new ArrayDeque<>();
         addReachableBiomeKey(pending, getFocus());
-        getCaveBindings().shapes().forEach(cave -> addReachableBiomeKey(pending, cave.biome()));
+        addReachableBiomeKeys(pending, getCaveBindings().biomes());
         KList<IrisRegion> regions = getAllRegions(g);
         for (IrisRegion region : regions) {
             if (region == null) {
                 continue;
             }
             addReachableBiomeKeys(pending, region.getNaturalBiomeIds());
-            region.getCaveBindings().shapes().forEach(cave -> addReachableBiomeKey(pending, cave.biome()));
+            addReachableBiomeKeys(pending, region.getCaveBindings().biomes());
         }
         addReachableBiomeKeys(pending, ShoreBiomeLineages.placed(this, regions, g));
         addReachableBiomeKeys(pending, getImageMapBiomeKeys(g));
@@ -778,7 +780,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             biomes.put(loadKey, biome);
             addReachableBiomeKeys(pending, biome.getChildKeys());
             addReachableBiomeKey(pending, biome.getCarvingBiome());
-            biome.getCaveBindings().shapes().forEach(cave -> addReachableBiomeKey(pending, cave.biome()));
+            addReachableBiomeKeys(pending, biome.getCaveBindings().biomes());
 
             KList<IrisFloatingChildBiomes> floatingChildren = biome.getFloatingChildBiomes();
             if (floatingChildren == null) {
@@ -1300,6 +1302,17 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             }
             for (IrisBiome biome : getReachableBiomes(provider)) {
                 if (biome != null && hasCaveSpawners(data, biome.getEntitySpawners())) {
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    public boolean hasWallDecorators(DataProvider provider) {
+        return wallDecorators.aquire(() -> {
+            for (IrisBiome biome : getReachableBiomes(provider)) {
+                if (biome != null && biome.getDecoratorBucket(IrisDecorationPart.WALL).length > 0) {
                     return true;
                 }
             }

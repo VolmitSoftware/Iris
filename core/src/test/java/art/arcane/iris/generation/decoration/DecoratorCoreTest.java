@@ -93,7 +93,7 @@ public class DecoratorCoreTest {
         when(biome.getDecoratorBucket(IrisDecorationPart.NONE)).thenReturn(new IrisDecorator[0]);
 
         IrisDecorator result = DecoratorCore.pickDecorator(
-                biome, IrisDecorationPart.NONE, new RNG(1L), new RNG(2L), runtime, 0.0, 0.0);
+                biome, IrisDecorationPart.NONE, new RNG(1L), new RNG(2L), runtime, 0.0, 0.0, DecoratorCore.NO_CEILING);
         assertNull(result);
     }
 
@@ -107,7 +107,7 @@ public class DecoratorCoreTest {
         when(biome.getDecoratorBucket(IrisDecorationPart.NONE)).thenReturn(new IrisDecorator[]{d});
 
         IrisDecorator result = DecoratorCore.pickDecorator(
-                biome, IrisDecorationPart.NONE, new RNG(1L), new RNG(2L), runtime, 0.0, 0.0);
+                biome, IrisDecorationPart.NONE, new RNG(1L), new RNG(2L), runtime, 0.0, 0.0, DecoratorCore.NO_CEILING);
         assertNull(result);
     }
 
@@ -123,7 +123,7 @@ public class DecoratorCoreTest {
         RNG gRNG = new RNG(42L);
         for (int t = 0; t < 50; t++) {
             IrisDecorator result = DecoratorCore.pickDecorator(
-                    biome, IrisDecorationPart.NONE, gRNG, new RNG(t * 13L + 7), runtime, 0.0, 0.0);
+                    biome, IrisDecorationPart.NONE, gRNG, new RNG(t * 13L + 7), runtime, 0.0, 0.0, DecoratorCore.NO_CEILING);
             assertSame(d, result);
         }
     }
@@ -149,7 +149,7 @@ public class DecoratorCoreTest {
 
         for (int t = 0; t < trials; t++) {
             IrisDecorator picked = DecoratorCore.pickDecorator(
-                    biome, IrisDecorationPart.NONE, gRNG, new RNG(t * 31L + 3), runtime, 0.0, 0.0);
+                    biome, IrisDecorationPart.NONE, gRNG, new RNG(t * 31L + 3), runtime, 0.0, 0.0, DecoratorCore.NO_CEILING);
             assertNotNull(picked);
             for (int i = 0; i < n; i++) {
                 if (picked == decorators[i]) {
@@ -165,6 +165,59 @@ public class DecoratorCoreTest {
             assertTrue("Decorator " + i + " selected " + counts[i] + " times; expected ~" + (int) expected
                     + " (deviation " + String.format("%.0f%%", deviation * 100) + ")", deviation < 0.20);
         }
+    }
+
+    @Test
+    public void pickDecorator_headroomRule_leavesOnlyDecoratorsThatFit() {
+        IrisBiome biome = mock(IrisBiome.class);
+        PackRuntime runtime = MockPackData.create().standalonePackRuntime();
+        IrisDecorator tall = passing(new IrisHeadroom().setMin(20));
+        IrisDecorator low = passing(new IrisHeadroom().setMax(6));
+        when(biome.getDecoratorBucket(IrisDecorationPart.NONE)).thenReturn(new IrisDecorator[]{tall, low});
+
+        for (int t = 0; t < 20; t++) {
+            assertSame(low, pick(biome, runtime, t, 6));
+            assertNull(pick(biome, runtime, t, 7));
+            assertNull(pick(biome, runtime, t, 19));
+            assertSame(tall, pick(biome, runtime, t, 20));
+        }
+    }
+
+    @Test
+    public void pickDecorator_headroomRule_isIgnoredOutsideCaves() {
+        IrisBiome biome = mock(IrisBiome.class);
+        PackRuntime runtime = MockPackData.create().standalonePackRuntime();
+        IrisDecorator tall = passing(new IrisHeadroom().setMin(20));
+        when(biome.getDecoratorBucket(IrisDecorationPart.NONE)).thenReturn(new IrisDecorator[]{tall});
+
+        assertSame(tall, pick(biome, runtime, 1L, DecoratorCore.NO_CEILING));
+    }
+
+    @Test
+    public void pickDecorator_headroomRule_drawsNoExtraNumbersForUnfitDecorators() {
+        IrisBiome biome = mock(IrisBiome.class);
+        PackRuntime runtime = MockPackData.create().standalonePackRuntime();
+        IrisDecorator unfit = passing(new IrisHeadroom().setMin(20));
+        IrisDecorator first = passing(new IrisHeadroom());
+        IrisDecorator second = passing(new IrisHeadroom());
+        when(biome.getDecoratorBucket(IrisDecorationPart.NONE)).thenReturn(new IrisDecorator[]{unfit, first, second});
+        IrisBiome without = mock(IrisBiome.class);
+        when(without.getDecoratorBucket(IrisDecorationPart.NONE)).thenReturn(new IrisDecorator[]{first, second});
+
+        for (int t = 0; t < 50; t++) {
+            assertSame(pick(without, runtime, t, 8), pick(biome, runtime, t, 8));
+        }
+    }
+
+    private static IrisDecorator passing(IrisHeadroom headroom) {
+        IrisDecorator decorator = mock(IrisDecorator.class);
+        when(decorator.getHeadroom()).thenReturn(headroom);
+        when(decorator.passesChanceGate(any(RNG.class), anyDouble(), anyDouble(), any(DecoratorRuntime.class))).thenReturn(true);
+        return decorator;
+    }
+
+    private static IrisDecorator pick(IrisBiome biome, PackRuntime runtime, long seed, int headroom) {
+        return DecoratorCore.pickDecorator(biome, IrisDecorationPart.NONE, new RNG(1L), new RNG(seed), runtime, 0D, 0D, headroom);
     }
 
     @Test

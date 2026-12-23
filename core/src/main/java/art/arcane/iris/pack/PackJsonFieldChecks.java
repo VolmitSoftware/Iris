@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack;
 
+import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.volmlib.util.json.JSONObject;
 
 import java.util.List;
@@ -96,6 +97,24 @@ final class PackJsonFieldChecks {
         Object rawValue = object.opt(field);
         if (!(rawValue instanceof String value) || !values.contains(value)) {
             blockingErrors.add(path + "." + field + " must be one of " + values + ".");
+        }
+    }
+
+    static void validateOptionalHeadroom(String path, JSONObject object, List<String> blockingErrors) {
+        if (!object.has("headroom") || object.opt("headroom") == JSONObject.NULL) {
+            return;
+        }
+        String fieldPath = path + ".headroom";
+        JSONObject headroom = object.optJSONObject("headroom");
+        if (headroom == null) {
+            blockingErrors.add(fieldPath + " must be an object.");
+            return;
+        }
+        validateOptionalIntegerRange(fieldPath, headroom, "min", IrisHeadroom.MIN, IrisHeadroom.MAX, blockingErrors);
+        validateOptionalIntegerRange(fieldPath, headroom, "max", IrisHeadroom.MIN, IrisHeadroom.MAX, blockingErrors);
+        if (headroom.opt("min") instanceof Number minimum && headroom.opt("max") instanceof Number maximum
+                && minimum.doubleValue() > maximum.doubleValue()) {
+            blockingErrors.add(fieldPath + ".min must not exceed headroom.max.");
         }
     }
 }

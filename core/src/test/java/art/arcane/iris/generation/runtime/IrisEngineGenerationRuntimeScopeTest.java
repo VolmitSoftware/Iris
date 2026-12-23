@@ -26,6 +26,7 @@ import art.arcane.iris.generation.terrain.IrisDimensionCarvingEntry;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
@@ -101,6 +102,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         when(historical.dimension.getReachableBiomes(any())).thenReturn(new KList<>());
         when(historical.dimension.getAllRegions(any())).thenReturn(new KList<>());
         when(historical.dimension.getReachableCaveBiomes(any())).thenReturn(new KList<>());
+        when(historical.dimension.getCaveBindings()).thenReturn(CaveHost.Bindings.EMPTY);
         when(historical.target.getWorld().getHeight()).thenReturn(384);
         IrisBiome biome = new IrisBiome();
         IrisRegion region = new IrisRegion();

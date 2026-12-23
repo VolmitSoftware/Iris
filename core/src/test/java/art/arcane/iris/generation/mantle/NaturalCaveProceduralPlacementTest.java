@@ -82,7 +82,7 @@ public class NaturalCaveProceduralPlacementTest {
         IrisObject object = variant(formation, fixture);
         assertTrue(object.getH() <= Math.floor(fixture.room().vaultHeight() * 0.3) + 2);
         assertTrue(object.getH() > 3);
-        assertTrue(object.getLoadKey().endsWith(fixture.room().featureId()));
+        assertEquals(fixture.room().vaultHeight(), measured(fixture).height());
         assertFloorPlacement(object, formation.asPlacement().setRotation(IrisObjectRotation.of(0, 0, 0)), fixture);
     }
 
@@ -179,10 +179,14 @@ public class NaturalCaveProceduralPlacementTest {
     }
 
     private IrisObject variant(IrisProceduralPlacement procedural, Fixture fixture) {
-        IrisObject object = procedural.getVariantObject(fixture.data(), new RNG(819L), fixture.room());
+        IrisObject object = procedural.getVariantObject(fixture.data(), new RNG(819L), measured(fixture));
         assertNotNull(object);
         assertFalse(object.getBlocks().isEmpty());
         return object;
+    }
+
+    private static CaveRoom measured(Fixture fixture) {
+        return CaveRoom.measure(fixture.placer(), fixture.x(), fixture.floorY() + 3, fixture.z());
     }
 
     private IrisCoral coral() {

@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.cave.field;
 
+import art.arcane.iris.generation.cave.CavePillarShape;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.TestSettings;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -216,6 +217,64 @@ public class CaveCarverTest {
     }
 
     @Test
+    public void terracesOnlyFillRockInUnderTheRooms() {
+        BitSet open = carve(OPEN_CAVERN, SEED, false);
+        BitSet terraced = carve(terraced(6), SEED, false);
+
+        BitSet added = (BitSet) terraced.clone();
+        added.andNot(open);
+        assertTrue("terraces carve nothing of their own", added.isEmpty());
+        assertTrue(terraced.cardinality() > open.cardinality() / 2);
+        for (int block = open.nextSetBit(0); block >= 0; block = open.nextSetBit(block + 1)) {
+            if (terraced.get(block)) {
+                continue;
+            }
+            int below = block - (SIZE * SIZE);
+            assertFalse("filled rock stands on rock", below >= 0 && terraced.get(below));
+        }
+    }
+
+    @Test
+    public void terracesLevelTheFloorsAndLeaveTheCeilings() {
+        BitSet open = carve(OPEN_CAVERN, SEED, false);
+        BitSet terraced = carve(terraced(6), SEED, false);
+
+        double naturalFloors = levelShare(open, -1);
+        double terracedFloors = levelShare(terraced, -1);
+
+        assertTrue(naturalFloors + " of the floor level without terraces, " + terracedFloors + " with", terracedFloors > naturalFloors + 0.25D);
+        assertEquals("ceilings", levelShare(open, 1), levelShare(terraced, 1), 0.05D);
+    }
+
+    @Test
+    public void noTerracesCarveTheCavernAsItWas() {
+        assertEquals(carve(OPEN_CAVERN, SEED, false), carve(terraced(0), SEED, false));
+    }
+
+    @Test
+    public void terracesMeetAcrossChunkBordersAndUnderAHeightBand() {
+        int shift = 8;
+        String cave = "{\"cavern\": {\"size\": 40, \"height\": 18, \"coverage\": 0.3, \"terraces\": 7, \"pillars\": {\"spacing\": 14, \"thickness\": 4, \"forms\": [{\"shape\": \"HEXAGONS\"}]}}}";
+        CarvedArea straight = CarvedArea.carveAt(noise, cave, SEED, 3, 0, 0);
+        CarvedArea shifted = CarvedArea.carveAt(noise, cave, SEED, 3, shift, shift);
+
+        for (int x = shift; x < straight.size; x++) {
+            for (int z = shift; z < straight.size; z++) {
+                for (int y = 0; y < CarvedArea.LAYERS; y++) {
+                    assertEquals("at " + x + " " + y + " " + z, straight.carved.get(straight.index(x, y, z)),
+                            shifted.carved.get(shifted.index(x - shift, y, z - shift)));
+                }
+            }
+        }
+        BitSet whole = carve(terraced(7), SEED, false);
+        BitSet band = carveWithin(terraced(7), new HeightBand(61, 90), null);
+        BitSet cut = (BitSet) whole.clone();
+        cut.clear(0, 61 * SIZE * SIZE);
+        cut.clear(91 * SIZE * SIZE, LAYERS * SIZE * SIZE);
+        assertEquals(cut, band);
+    }
+
+    @Test
     public void pillarsLeaveRockStandingInACavern() {
         BitSet withoutPillars = carve(OPEN_CAVERN, SEED, false);
         BitSet withPillars = carve(pillared("\"spacing\": 14, \"thickness\": 4"), SEED, false);
@@ -264,6 +323,69 @@ public class CaveCarverTest {
 
         assertNotEquals(byDefault, byStyle);
         assertTrue(byStyle.cardinality() < open.cardinality());
+    }
+
+    @Test
+    public void everyPillarFormKeepsRockAndNothingElse() {
+        BitSet open = carve(OPEN_CAVERN, SEED, false);
+
+        for (CavePillarShape shape : CavePillarShape.values()) {
+            BitSet formed = carve(formed("", shape, ""), SEED, false);
+            BitSet onlyWithPillars = (BitSet) formed.clone();
+            onlyWithPillars.andNot(open);
+
+            assertTrue(shape + " carves nothing of its own", onlyWithPillars.isEmpty());
+            double kept = 1D - (formed.cardinality() / (double) open.cardinality());
+            assertTrue(shape + " keeps " + kept, kept > 0.005D && kept < 0.5D);
+        }
+    }
+
+    @Test
+    public void everyPillarFormMeetsItselfAcrossChunkBorders() {
+        int shift = 8;
+        for (CavePillarShape shape : CavePillarShape.values()) {
+            String cave = formed("", shape, ", \"lean\": 0.3");
+            CarvedArea straight = CarvedArea.carveAt(noise, cave, SEED, 3, 0, 0);
+            CarvedArea shifted = CarvedArea.carveAt(noise, cave, SEED, 3, shift, shift);
+
+            for (int x = shift; x < straight.size; x++) {
+                for (int z = shift; z < straight.size; z++) {
+                    for (int y = 0; y < CarvedArea.LAYERS; y++) {
+                        assertEquals(shape + " at " + x + " " + y + " " + z, straight.carved.get(straight.index(x, y, z)),
+                                shifted.carved.get(shifted.index(x - shift, y, z - shift)));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void hangingFormsStayOffTheFloorAndStandingFormsOffTheCeiling() {
+        BitSet open = carve(OPEN_CAVERN, SEED, false);
+        double[] hanging = endsKept(open, carve(formed("", CavePillarShape.STALACTITE, ""), SEED, false));
+        double[] standing = endsKept(open, carve(formed("", CavePillarShape.STALAGMITE, ""), SEED, false));
+
+        assertTrue("stalactites on the floor " + hanging[0] + ", on the ceiling " + hanging[1], hanging[0] < hanging[1] * 0.2D);
+        assertTrue("stalagmites on the ceiling " + standing[1] + ", on the floor " + standing[0], standing[1] < standing[0] * 0.2D);
+    }
+
+    @Test
+    public void aFormOnlyStandsInRoomsOfItsHeight() {
+        BitSet open = carve(OPEN_CAVERN, SEED, false);
+
+        assertEquals(open, carve(formed("", CavePillarShape.COLUMN, ", \"minHeight\": 200"), SEED, false));
+        assertNotEquals(open, carve(formed("", CavePillarShape.COLUMN, ", \"maxHeight\": 200"), SEED, false));
+    }
+
+    @Test
+    public void chanceThinsThePillarsOut() {
+        int open = carve(OPEN_CAVERN, SEED, false).cardinality();
+        int every = open - carve(formed("", CavePillarShape.COLUMN, ""), SEED, false).cardinality();
+        int some = open - carve(formed("\"chance\": 0.3, ", CavePillarShape.COLUMN, ""), SEED, false).cardinality();
+        int none = open - carve(formed("\"chance\": 0, ", CavePillarShape.COLUMN, ""), SEED, false).cardinality();
+
+        assertTrue(some + " of " + every, some > 0 && some < every * 0.6D);
+        assertEquals(0, none);
     }
 
     @Test
@@ -326,8 +448,62 @@ public class CaveCarverTest {
         return "{\"tunnel\": {" + keys + "}, \"opensToSurface\": true}";
     }
 
+    private static String terraced(int height) {
+        return "{\"cavern\": {\"size\": 40, \"height\": 18, \"coverage\": 0.3, \"terraces\": " + height + "}}";
+    }
+
+    /** Share of the floor or ceiling blocks of the open space whose four neighbours lie at the same height. */
+    private static double levelShare(BitSet carved, int towardsRock) {
+        int faces = 0;
+        int level = 0;
+        for (int y = 1; y < LAYERS - 1; y++) {
+            for (int x = 1; x < SIZE - 1; x++) {
+                for (int z = 1; z < SIZE - 1; z++) {
+                    if (!isFace(carved, x, y, z, towardsRock)) {
+                        continue;
+                    }
+                    faces++;
+                    if (isFace(carved, x + 1, y, z, towardsRock) && isFace(carved, x - 1, y, z, towardsRock)
+                            && isFace(carved, x, y, z + 1, towardsRock) && isFace(carved, x, y, z - 1, towardsRock)) {
+                        level++;
+                    }
+                }
+            }
+        }
+        return level / (double) Math.max(1, faces);
+    }
+
+    private static boolean isFace(BitSet carved, int x, int y, int z, int towardsRock) {
+        return carved.get(index(x, y, z)) && !carved.get(index(x, y + towardsRock, z));
+    }
+
     private static String pillared(String pillarKeys) {
         return "{\"cavern\": {\"size\": 40, \"height\": 18, \"coverage\": 0.3, \"pillars\": {" + pillarKeys + "}}}";
+    }
+
+    private static String formed(String pillarKeys, CavePillarShape shape, String formKeys) {
+        return pillared(pillarKeys + "\"spacing\": 18, \"thickness\": {\"min\": 3, \"max\": 6}, \"forms\": [{\"shape\": \"" + shape + "\"" + formKeys + "}]");
+    }
+
+    /** Share of the open cavern's columns whose lowest and whose highest block the pillars keep. */
+    private static double[] endsKept(BitSet open, BitSet pillared) {
+        int columns = 0;
+        int floors = 0;
+        int ceilings = 0;
+        for (int x = 0; x < SIZE; x++) {
+            for (int z = 0; z < SIZE; z++) {
+                for (int y = 1; y < LAYERS - 1; y++) {
+                    int block = index(x, y, z);
+                    if (!open.get(block)) {
+                        continue;
+                    }
+                    columns += open.get(index(x, y - 1, z)) ? 0 : 1;
+                    floors += !open.get(index(x, y - 1, z)) && !pillared.get(block) ? 1 : 0;
+                    ceilings += !open.get(index(x, y + 1, z)) && !pillared.get(block) ? 1 : 0;
+                }
+            }
+        }
+        return new double[]{floors / (double) columns, ceilings / (double) columns};
     }
 
     private static void assertWithin(String what, double actual, double expected, double share) {

@@ -56,6 +56,11 @@ public final class CaveCavern {
     @Description("Noise that shapes the rooms. Scaled to size and height, so its zoom has no effect; a fracture stays in blocks. Detail under about 12 blocks is lost. Leave out for smooth rooms with rough walls.")
     private IrisGeneratorStyle style;
 
+    @MinNumber(0)
+    @MaxNumber(32)
+    @Description("Height in blocks of the level steps the floors rise in, 0 to 32. Floors stay level between steps, which gives lakes and buildings flat ground. Rooms lose up to one step of height. 0 leaves the floors sloped.")
+    private int terraces = 0;
+
     @Description("Rock columns left standing inside the rooms. Leave out for open rooms.")
     private CavePillars pillars;
 
@@ -81,6 +86,10 @@ public final class CaveCavern {
 
     public CaveValue roughness() {
         return roughness;
+    }
+
+    public int terraces() {
+        return terraces;
     }
 
     public Optional<CavePillars> pillars() {

@@ -1,5 +1,6 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.decoration.StudioPlacedBlocks;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -23,7 +24,8 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * Writes the ids of the Minecraft registries a pack can refer to, for the Studio data archive.
+ * Writes the ids of the Minecraft registries a pack can refer to, and how Iris turns the blocks it places, for the
+ * Studio data archive.
  */
 public final class StudioRegistries {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
@@ -38,14 +40,15 @@ public final class StudioRegistries {
 
     public static void main(String[] args) throws IOException {
         if (args.length != 2) {
-            throw new IllegalArgumentException("Expected output file and Minecraft version");
+            throw new IllegalArgumentException("Expected output folder and Minecraft version");
         }
         SharedConstants.tryDetectVersion();
         requireVersion(args[1]);
         Path output = Path.of(args[0]).toAbsolutePath();
-        Files.createDirectories(output.getParent());
+        Files.createDirectories(output);
         try (HeadlessNativeRegistries registries = HeadlessNativeRegistries.load(Map.of())) {
-            Files.writeString(output, GSON.toJson(export(registries)), StandardCharsets.UTF_8);
+            Files.writeString(output.resolve("registries.json"), GSON.toJson(export(registries)), StandardCharsets.UTF_8);
+            Files.writeString(output.resolve("placed-blocks.json"), GSON.toJson(StudioPlacedBlocks.export()), StandardCharsets.UTF_8);
         }
     }
 

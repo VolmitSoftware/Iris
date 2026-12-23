@@ -84,6 +84,8 @@ public class IrisHydrologyDefaultsTest {
         assertNull(policy.getShoreBiomes());
         assertNull(policy.getShoreBiomeWidth());
         assertNull(policy.getWetness());
+        assertNull(policy.getCavePools());
+        assertNull(policy.getCrevasses());
     }
 
     @Test

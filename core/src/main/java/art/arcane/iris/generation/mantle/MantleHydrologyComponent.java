@@ -10,6 +10,9 @@ import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.FluidSeams;
 import art.arcane.iris.generation.hydrology.underground.CarvedTerrain;
+import art.arcane.iris.generation.hydrology.underground.CaveBlocks;
+import art.arcane.iris.generation.hydrology.underground.CaveCrevasses;
+import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
 import art.arcane.iris.generation.hydrology.underground.CaveRunoff;
 import art.arcane.iris.generation.hydrology.underground.CaveSpringPlacer;
@@ -17,6 +20,7 @@ import art.arcane.iris.generation.hydrology.underground.Grotto;
 import art.arcane.iris.generation.hydrology.underground.GrottoRasterizer;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.subterrain.SubterrainPlan;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -31,15 +35,23 @@ import java.util.function.Supplier;
 
 @ComponentFlag(ReservedFlag.RIVER_HYDROLOGY)
 public final class MantleHydrologyComponent extends IrisMantleComponent {
-    static final int PRIORITY = 1;
+    static final int PRIORITY = 2;
     static final int NO_WATER = Integer.MIN_VALUE;
     private static final int CHUNK = 16;
     private static final int GRID = CHUNK + 2;
     private static final int[] SIDES = {1, -1, GRID, -GRID};
     private static final GrottoRasterizer GROTTOS = new GrottoRasterizer();
 
+    private volatile Boolean crevasses;
+
     public MantleHydrologyComponent(EngineMantle engineMantle) {
         super(engineMantle, ReservedFlag.RIVER_HYDROLOGY, PRIORITY);
+    }
+
+    @Override
+    public void hotload() {
+        super.hotload();
+        crevasses = null;
     }
 
     @Override
@@ -63,18 +75,25 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
                 && !dimension.getDisabledComponents().contains(ReservedFlag.RIVER_HYDROLOGY);
     }
 
-    private static boolean caveWaterEnabledFor(IrisDimension dimension) {
-        if (!isEnabledFor(dimension) || !dimension.isCarvingEnabled() || dimension.getDisabledComponents().contains(ReservedFlag.CARVED)) {
-            return false;
-        }
-        IrisHydrologyUnderground underground = dimension.getHydrology().getUnderground();
-        return underground.getCavePools().isEnabled() || underground.getCaveSprings().isEnabled();
-    }
-
     private boolean caveWaterActive() {
         EngineMantle mantle = getEngineMantle();
         Engine engine = mantle == null ? null : mantle.getEngine();
-        return engine != null && engine.getDimension() != null && caveWaterEnabledFor(engine.getDimension());
+        IrisDimension dimension = engine == null ? null : engine.getDimension();
+        if (dimension == null || !isEnabledFor(dimension) || !dimension.isCarvingEnabled()
+                || dimension.getDisabledComponents().contains(ReservedFlag.CARVED)) {
+            return false;
+        }
+        IrisHydrologyUnderground underground = dimension.getHydrology().getUnderground();
+        return underground.getCavePools().isEnabled() || underground.getCaveSprings().isEnabled() || crevasses(dimension, engine);
+    }
+
+    private boolean crevasses(IrisDimension dimension, Engine engine) {
+        Boolean known = crevasses;
+        if (known == null) {
+            known = CavePolicies.crevasses(dimension, engine);
+            crevasses = known;
+        }
+        return known;
     }
 
     @Override
@@ -93,7 +112,7 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
             }
         }
         generateFalls(writer, complex, runtime, own, chunkX, chunkZ);
-        if (caveWaterActive()) {
+        if (runtime.enabled() && caveWaterActive()) {
             HydrologySettings settings = runtime.settings();
             Engine engine = getEngineMantle().getEngine();
             CarvedTerrain[] opened = new CarvedTerrain[1];
@@ -103,7 +122,10 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
                 }
                 return opened[0];
             };
-            new CavePoolFiller(settings, engine.getWorld().minHeight()).fill(chunkX, chunkZ, carved, writer, settings.seed());
+            CavePolicies policies = runtime.cavePolicies();
+            CaveBlocks blocks = policies.empty() ? CaveBlocks.NONE : CaveBlocks.of(settings.seed(), PackRuntime.of(engine));
+            new CavePoolFiller(settings, policies, blocks, engine.getWorld().minHeight()).fill(chunkX, chunkZ, carved, writer, settings.seed());
+            new CaveCrevasses(policies, blocks).open(chunkX, chunkZ, carved, writer, settings.seed());
             CaveRunoff.inlet(chunkX, chunkZ, own, carved, writer, settings);
             new CaveSpringPlacer(settings).place(chunkX, chunkZ, carved, writer, settings.seed());
         }

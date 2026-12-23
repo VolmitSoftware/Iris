@@ -2,6 +2,7 @@ package art.arcane.iris.pack.datapack.export.compile.cave;
 
 import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingEntry;
@@ -38,7 +39,15 @@ public record CaveSelection(Field index, List<CaveSource> profiles, boolean unco
         bands = List.copyOf(bands);
     }
 
-    private static void requireExportable(CaveHost host) {
+    private static void requireExportable(CaveHost host, IrisData data) {
+        IrisCaveProfile noise = host.getCaveBindings().noise();
+        for (String key : host.getCaves()) {
+            IrisCave cave = noise == null || noise.getBiome().isBlank() ? null : data.getCaveLoader().load(key);
+            if (cave != null && cave.noise() == noise) {
+                throw new IllegalArgumentException("Vanilla export cannot paint caves/" + key
+                        + ".json with its biome. Remove biome from the export copy.");
+            }
+        }
         if (host.getCaveMode() == CaveHost.Mode.DISABLE || host.getCaveBindings().shapes().isEmpty()) return;
         String key = host.getCaveBindings().shapes().getFirst().getLoadKey();
         throw new IllegalArgumentException("Vanilla export cannot reproduce caves/" + key
@@ -49,10 +58,10 @@ public record CaveSelection(Field index, List<CaveSource> profiles, boolean unco
         if (!dimension.isCarvingEnabled() || dimension.getDisabledComponents().contains(ReservedFlag.CARVED)) {
             return new CaveSelection(NO_INDEX, List.of(), false, List.of());
         }
-        requireExportable(dimension);
+        requireExportable(dimension, data);
         if (data.getCaveLoader() != null && data.getCaveLoader().getPossibleKeys().length > 0) {
-            dimension.getAllRegions(() -> data).forEach(CaveSelection::requireExportable);
-            dimension.getReachableBiomes(() -> data).forEach(CaveSelection::requireExportable);
+            dimension.getAllRegions(() -> data).forEach(region -> requireExportable(region, data));
+            dimension.getReachableBiomes(() -> data).forEach(biome -> requireExportable(biome, data));
         }
         Map<IrisCaveProfile, Integer> caseByProfile = new LinkedHashMap<>();
         List<CaveSource> sources = new ArrayList<>();
@@ -130,7 +139,7 @@ public record CaveSelection(Field index, List<CaveSource> profiles, boolean unco
         for (String regionKey : dimension.getRegionKeys()) {
             IrisRegion region = regionKey == null ? null : data.getRegionLoader().load(regionKey, false);
             if (region != null && !region.isCompatExcluded()) {
-                caveBiomes.addAll(region.getCaveBiomeKeys());
+                caveBiomes.addAll(region.getCaveBiomeFamily(data));
             }
         }
         return caveBiomes;
@@ -146,7 +155,7 @@ public record CaveSelection(Field index, List<CaveSource> profiles, boolean unco
         }
         for (String regionKey : dimension.getRegionKeys()) {
             IrisRegion region = regionKey == null ? null : data.getRegionLoader().load(regionKey, false);
-            if (region == null || region.isCompatExcluded() || !region.getCaveBiomeKeys().contains(loadKey) || !enabled(region.getCaveProfile())) {
+            if (region == null || region.isCompatExcluded() || !region.getCaveBiomeFamily(data).contains(loadKey) || !enabled(region.getCaveProfile())) {
                 continue;
             }
             return Optional.of(source(inputs, "regions/" + region.getLoadKey(), region.getCaveProfile()));

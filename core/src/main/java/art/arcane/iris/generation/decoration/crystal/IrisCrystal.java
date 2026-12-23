@@ -20,7 +20,7 @@ package art.arcane.iris.generation.decoration.crystal;
 
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
-import art.arcane.iris.generation.subterrain.SubterrainRoom;
+import art.arcane.iris.generation.mantle.CaveRoom;
 import art.arcane.iris.generation.decoration.IrisStiltSettings;
 import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
@@ -219,7 +219,7 @@ public class IrisCrystal implements IrisProceduralPlacement {
         });
     }
 
-    public IrisObject getVariantObject(IrisData data, RNG rng, SubterrainRoom room) {
+    public IrisObject getVariantObject(IrisData data, RNG rng, CaveRoom room) {
         KList<IrisObject> baked = getVariantObjects(data);
         if (baked == null || baked.isEmpty()) {
             return null;

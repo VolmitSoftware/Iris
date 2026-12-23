@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack;
 
+import art.arcane.iris.generation.decoration.IrisWallBand;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 
@@ -78,7 +79,7 @@ final class PackBiomeLayerValidator {
                 String snippetKey = PackValidationIo.deriveKey(decoratorSnippetsFolder, snippetFile);
                 JSONObject snippet = PackValidationIo.readJson(snippetFile);
                 if (snippet != null) {
-                    validateDecoratorPalette(snippet, "Decorator snippet '" + snippetKey + "'", blockingErrors);
+                    validateDecorator(snippet, "Decorator snippet '" + snippetKey + "'", blockingErrors);
                 }
             }
         }
@@ -95,14 +96,34 @@ final class PackBiomeLayerValidator {
                 blockingErrors.add(path + "[" + index + "] must be an object or snippet reference.");
                 continue;
             }
-            validateDecoratorPalette(decorator, path + "[" + index + "]", blockingErrors);
+            validateDecorator(decorator, path + "[" + index + "]", blockingErrors);
         }
     }
 
-    private static void validateDecoratorPalette(JSONObject decorator, String path, List<String> blockingErrors) {
+    private static void validateDecorator(JSONObject decorator, String path, List<String> blockingErrors) {
         JSONArray palette = decorator.optJSONArray("palette");
         if (palette == null || palette.length() == 0) {
             blockingErrors.add(path + " must declare a non-empty palette.");
+        }
+        PackJsonFieldChecks.validateOptionalHeadroom(path, decorator, blockingErrors);
+        validateWallBand(path + ".wallBand", decorator, blockingErrors);
+    }
+
+    private static void validateWallBand(String path, JSONObject decorator, List<String> blockingErrors) {
+        if (!decorator.has("wallBand") || decorator.opt("wallBand") == JSONObject.NULL) {
+            return;
+        }
+        JSONObject band = decorator.optJSONObject("wallBand");
+        if (band == null) {
+            blockingErrors.add(path + " must be an object.");
+            return;
+        }
+        PackJsonFieldChecks.validateOptionalDoubleRange(path, band, "from", 0D, 1D, blockingErrors);
+        PackJsonFieldChecks.validateOptionalDoubleRange(path, band, "to", 0D, 1D, blockingErrors);
+        PackJsonFieldChecks.validateOptionalIntegerRange(path, band, "floorGap", 0, IrisWallBand.MAX_GAP, blockingErrors);
+        PackJsonFieldChecks.validateOptionalIntegerRange(path, band, "ceilingGap", 0, IrisWallBand.MAX_GAP, blockingErrors);
+        if (band.opt("from") instanceof Number from && band.opt("to") instanceof Number to && from.doubleValue() > to.doubleValue()) {
+            blockingErrors.add(path + ".from must not exceed wallBand.to.");
         }
     }
 

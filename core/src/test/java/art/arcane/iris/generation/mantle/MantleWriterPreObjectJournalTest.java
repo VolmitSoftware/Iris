@@ -312,7 +312,7 @@ public class MantleWriterPreObjectJournalTest {
         String terrain = "terrain";
         String published = "previous-object";
         matter.<String>slice(String.class).set(X, Y, Z, terrain);
-        writer.withComponentPriority(2, () -> writer.setData(X, Y, Z, published));
+        writer.withComponentPriority(3, () -> writer.setData(X, Y, Z, published));
         MantleWriter failingWriter = spy(writer);
         doThrow(new IllegalStateException("publication failed"))
                 .when(failingWriter).setData(X + 1, Y, Z, "fail");
@@ -321,7 +321,7 @@ public class MantleWriterPreObjectJournalTest {
         transaction.setData(X + 1, Y, Z, "fail");
 
         assertThrows(IllegalStateException.class,
-                () -> failingWriter.withComponentPriority(2, transaction::commit));
+                () -> failingWriter.withComponentPriority(3, transaction::commit));
 
         assertEquals(published, writer.getDataIfPresent(X, Y, Z, String.class));
         assertEquals(terrain, writer.getPrerequisiteDataIfPresent(X, Y, Z, String.class));
@@ -342,7 +342,7 @@ public class MantleWriterPreObjectJournalTest {
             Future<?> second = executor.submit(() -> verifyTransactionReads(original, secondOverlay, ready, start));
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             start.countDown();
-            writer.withComponentPriority(2, () -> {
+            writer.withComponentPriority(3, () -> {
                 for (int pass = 0; pass < 100; pass++) {
                     writer.setData(X, Y, Z, published);
                 }
@@ -419,7 +419,7 @@ public class MantleWriterPreObjectJournalTest {
         matter.<NativeBlockState>slice(NativeBlockState.class).set(X, Y, Z, originalBlock);
         matter.<MatterCavern>slice(MatterCavern.class).set(X, Y, Z, originalCavern);
 
-        writer.withComponentPriority(2, () -> {
+        writer.withComponentPriority(3, () -> {
             writer.setData(X, Y, Z, firstBlock);
             writer.setData(X, Y, Z, "new-marker");
             writer.setData(X, Y, Z, replacementCavern);
@@ -443,11 +443,11 @@ public class MantleWriterPreObjectJournalTest {
 
     @Test
     public void priorityScopeIsNestedAndThreadLocal() throws Exception {
-        writer.withComponentPriority(2, () -> {
+        writer.withComponentPriority(3, () -> {
             writer.withComponentPriority(1, () -> writer.setData(X, Y, Z, "uncaptured-inner"));
             writer.setData(X + 1, Y, Z, "captured-outer");
         });
-        assertThrows(IllegalStateException.class, () -> writer.withComponentPriority(2, () -> {
+        assertThrows(IllegalStateException.class, () -> writer.withComponentPriority(3, () -> {
             throw new IllegalStateException("scope failure");
         }));
         writer.setData(X + 2, Y, Z, "uncaptured-after-failure");
@@ -457,7 +457,7 @@ public class MantleWriterPreObjectJournalTest {
         try {
             Future<?> scoped = executor.submit(() -> {
                 await(start);
-                writer.withComponentPriority(2, () -> writer.setData(X + 3, Y, Z, "captured-thread"));
+                writer.withComponentPriority(3, () -> writer.setData(X + 3, Y, Z, "captured-thread"));
             });
             Future<?> unscoped = executor.submit(() -> {
                 await(start);
@@ -483,7 +483,7 @@ public class MantleWriterPreObjectJournalTest {
         MatterCavern original = new MatterCavern(true, "", (byte) 0);
         MatterCavern replacement = new MatterCavern(true, "", (byte) 1);
         matter.<MatterCavern>slice(MatterCavern.class).set(X, Y + 1, Z, original);
-        writer.withComponentPriority(2, () -> {
+        writer.withComponentPriority(3, () -> {
             writer.setData(X, Y, Z, replacement);
             writer.clearData(X, Y + 1, Z, MatterCavern.class);
         });
@@ -511,7 +511,7 @@ public class MantleWriterPreObjectJournalTest {
         MatterCavern replacementCavern = new MatterCavern(true, "new", (byte) 2);
         matter.<NativeBlockState>slice(NativeBlockState.class).set(X, Y, Z, originalBlock);
         matter.<MatterCavern>slice(MatterCavern.class).set(X, Y, Z, originalCavern);
-        writer.withComponentPriority(2, () -> {
+        writer.withComponentPriority(3, () -> {
             writer.setData(X, Y, Z, replacementBlock);
             writer.setData(X, Y, Z, "marker");
             writer.setData(X, Y, Z, replacementCavern);

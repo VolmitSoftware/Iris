@@ -2,8 +2,10 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
 import art.arcane.iris.generation.runtime.Engine;
@@ -29,6 +31,8 @@ import org.mockito.stubbing.Answer;
 
 import java.util.Arrays;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -37,6 +41,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -162,6 +167,47 @@ public class MantleObjectComponentWaterPlacementTest {
         fixture.assertEndedUnrecorded();
     }
 
+    @Test
+    public void caveObjectsAnchorOnlyInColumnsWithTheHeadroomTheyAskFor() {
+        assertTrue(anchorsWith(new IrisHeadroom()));
+        assertTrue(anchorsWith(new IrisHeadroom(8, 8)));
+        assertFalse(anchorsWith(new IrisHeadroom(9, 256)));
+        assertFalse(anchorsWith(new IrisHeadroom(1, 7)));
+    }
+
+    @Test
+    public void defaultHeadroomNeverMeasuresTheCave() {
+        Fixture fixture = new Fixture(REJECTS);
+        fixture.biome.setObjects(new KList<>(fixture.cavePlacement()));
+
+        fixture.generate();
+
+        verify(fixture.placer, never()).isCarved(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void surfaceObjectsIgnoreHeadroom() {
+        Fixture fixture = new Fixture(PLACES);
+        IrisObjectPlacement surface = fixture.surfacePlacement();
+        when(surface.getHeadroom()).thenReturn(new IrisHeadroom(100, 200));
+        fixture.biome.setObjects(new KList<>(surface));
+
+        fixture.generate();
+
+        fixture.assertRecordedThenEnded();
+    }
+
+    /** Every column of the fixture is open from 20 to 27. */
+    private static boolean anchorsWith(IrisHeadroom headroom) {
+        Fixture fixture = new Fixture(REJECTS);
+        IrisObjectPlacement cave = fixture.cavePlacement();
+        when(cave.getHeadroom()).thenReturn(headroom);
+        fixture.biome.setObjects(new KList<>(cave));
+        fixture.generate();
+        return mockingDetails(fixture.placer).getInvocations().stream()
+                .anyMatch(call -> call.getMethod().getName().equals("beginObjectPlacement"));
+    }
+
     private static final class Fixture {
         private final IrisBiome biome = new IrisBiome();
         private final IrisComplex complex = mock(IrisComplex.class);
@@ -176,7 +222,9 @@ public class MantleObjectComponentWaterPlacementTest {
         private Fixture(Answer<Integer> placement) {
             when(dimension.getAllRegions(any())).thenReturn(new KList<>());
             when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
+            when(dimension.getCaveBindings()).thenReturn(CaveHost.Bindings.EMPTY);
             when(engine.getDimension()).thenReturn(dimension);
+            when(engine.getCaveBiome(anyInt(), anyInt())).thenReturn(biome);
             when(engine.getSeedManager()).thenReturn(mock(SeedManager.class));
             when(engine.getHeight()).thenReturn(256);
             when(engine.getComplex()).thenReturn(complex);
@@ -217,6 +265,10 @@ public class MantleObjectComponentWaterPlacementTest {
                 byte[] column = new byte[call.<Integer>getArgument(2)];
                 Arrays.fill(column, 20, 28, (byte) 1);
                 return column;
+            });
+            when(placer.isCarved(anyInt(), anyInt(), anyInt())).thenAnswer(call -> {
+                int y = call.getArgument(1);
+                return y >= 20 && y < 28;
             });
             when(placer.getDataIfPresent(anyInt(), anyInt(), anyInt(), eq(MatterCavern.class)))
                     .thenReturn(new MatterCavern(true, "", (byte) 0));
@@ -273,6 +325,7 @@ public class MantleObjectComponentWaterPlacementTest {
             when(placement.getChance()).thenReturn(2D);
             when(placement.getCarvingSupport()).thenReturn(carving);
             when(placement.getPlace()).thenReturn(new KList<>("trees/water"));
+            when(placement.getHeadroom()).thenReturn(new IrisHeadroom());
             when(placement.getAllowedCollisions()).thenReturn(new KList<>());
             when(placement.getForbiddenCollisions()).thenReturn(new KList<>());
             when(placement.scaleObject(any(RNG.class), any(), any())).thenReturn(object);

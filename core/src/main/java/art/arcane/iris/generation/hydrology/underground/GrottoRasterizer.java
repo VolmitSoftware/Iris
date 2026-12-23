@@ -28,28 +28,26 @@ public final class GrottoRasterizer {
         HydrologyCaveCell wet = new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, fluid);
         HydrologyCaveCell dry = new HydrologyCaveCell(HydrologyCaveAction.DRY_AIR, fluid);
         HydrologyCaveCell guard = new HydrologyCaveCell(HydrologyCaveAction.SEAL_GUARD, fluid);
-        for (int y = cells.minY(); y <= cells.maxY(); y++) {
-            for (int lz = 0; lz < CHUNK; lz++) {
-                for (int lx = 0; lx < CHUNK; lx++) {
-                    int x = (chunkX << 4) + lx;
-                    int z = (chunkZ << 4) + lz;
-                    switch (cells.at(lx, y, lz)) {
-                        case WET -> {
-                            writer.setData(x, y, z, wet);
-                            writer.clearData(x, y, z, NativeBlockState.class);
-                        }
-                        case DRY -> writer.setData(x, y, z, dry);
-                        case GUARD -> {
-                            if (writer.getDataIfPresent(x, y, z, HydrologyCaveCell.class) == null) {
-                                writer.setData(x, y, z, guard);
+        writer.withChunkFence(chunkX, chunkZ, () -> {
+            for (int y = cells.minY(); y <= cells.maxY(); y++) {
+                for (int lz = 0; lz < CHUNK; lz++) {
+                    for (int lx = 0; lx < CHUNK; lx++) {
+                        int x = (chunkX << 4) + lx;
+                        int z = (chunkZ << 4) + lz;
+                        switch (cells.at(lx, y, lz)) {
+                            case WET -> {
+                                writer.setData(x, y, z, wet);
+                                writer.clearData(x, y, z, NativeBlockState.class);
                             }
-                        }
-                        default -> {
+                            case DRY -> writer.setData(x, y, z, dry);
+                            case GUARD -> CaveCells.put(writer, x, y, z, guard);
+                            default -> {
+                            }
                         }
                     }
                 }
             }
-        }
+        });
     }
 
     static Cells cells(Grotto grotto, int chunkX, int chunkZ, Exclusion exclusion) {

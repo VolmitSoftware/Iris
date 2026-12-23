@@ -16,6 +16,9 @@ import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisDecorationPart;
 import art.arcane.iris.generation.decoration.IrisDecorator;
+import art.arcane.iris.generation.decoration.IrisWallDecorator;
+import art.arcane.iris.generation.decoration.WallSide;
+import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.generation.block.B;
@@ -100,7 +103,7 @@ public class IrisNaturalCaveScanTest {
 
         fixture.modifier.decorateNaturalCaves(-32, 48, output, null);
 
-        assertEquals(List.of("ceiling:0:0:12:6"), fixture.calls);
+        assertEquals(List.of("ceiling:0:0:12:6:11"), fixture.calls);
         assertSame(fixture.air, output.getRaw(0, 2, 0));
         assertSame(fixture.air, output.getRaw(0, 3, 0));
         assertSame(fixture.air, output.getRaw(0, 4, 0));
@@ -171,7 +174,7 @@ public class IrisNaturalCaveScanTest {
                     (x, y, z, state) -> boundedWrites.add(x + ":" + y + ":" + z + ":" + state.key())), null);
 
             assertTrue("fixture must decorate a zone above the initial column top",
-                    full.calls.contains("floor:0:0:27:1"));
+                    full.calls.contains("floor:0:0:27:1:3"));
             assertEquals(full.calls, bounded.calls);
             assertEquals(fullWrites, boundedWrites);
             assertEquals(full.markers, bounded.markers);
@@ -198,7 +201,7 @@ public class IrisNaturalCaveScanTest {
         output.setRaw(0, 4, 0, fixture.stone);
         output.setRaw(0, 5, 0, fixture.stone);
         fixture.modifier.decorateNaturalCaves(-32, 48, output, null);
-        assertEquals(List.of("floor:0:0:5:1", "ceiling:0:0:8:1"), fixture.calls);
+        assertEquals(List.of("floor:0:0:5:1:3", "ceiling:0:0:8:1:3"), fixture.calls);
         assertSame(fixture.stone, output.getRaw(0, 4, 0));
         assertSame(fixture.stone, output.getRaw(0, 5, 0));
         assertSame(fixture.floor, output.getRaw(0, 6, 0));
@@ -276,7 +279,26 @@ public class IrisNaturalCaveScanTest {
 
         fixture.modifier.decorateNaturalCaves(-32, 48, fixture.cavity(), context);
 
-        assertEquals(List.of("floor:0:0:3:3", "ceiling:0:0:8:3"), fixture.calls);
+        assertEquals(List.of("floor:0:0:3:3:5", "ceiling:0:0:8:3:5"), fixture.calls);
+    }
+
+    @Test
+    public void wallsAreDecoratedAfterFloorAndCeilingFromTheWallsBeforeThem() throws Exception {
+        Fixture fixture = new Fixture();
+        doReturn(true).when(fixture.dimension).hasWallDecorators(any());
+        Hunk<NativeBlockState> output = Hunk.newArrayHunk(3, 32, 3);
+        output.fill(fixture.stone);
+        for (int y = 4; y <= 7; y++) {
+            output.setRaw(1, y, 0, fixture.air);
+            output.setRaw(1, y, 1, fixture.air);
+        }
+
+        fixture.modifier.decorateNaturalCaves(-32, 48, output, null);
+
+        assertEquals(List.of("floor:1:0:3:2:4", "ceiling:1:0:7:2:4", "floor:1:1:3:2:4", "ceiling:1:1:7:2:4",
+                "wall:1:7:0:EAST,WEST", "wall:1:6:0:EAST,WEST", "wall:1:5:0:EAST,WEST", "wall:1:4:0:EAST,WEST",
+                "wall:1:7:1:EAST,SOUTH,WEST", "wall:1:6:1:EAST,SOUTH,WEST", "wall:1:5:1:EAST,SOUTH,WEST", "wall:1:4:1:EAST,SOUTH,WEST"),
+                fixture.calls);
     }
 
     private static void verifyScan(int width, int depth, boolean caveSpawners) throws Exception {
@@ -294,8 +316,8 @@ public class IrisNaturalCaveScanTest {
             for (int z = 0; z < depth; z++) {
                 for (int floor : new int[]{2, 20}) {
                     int ceiling = floor == 2 ? 5 : 22;
-                    expectedCalls.add("floor:" + x + ":" + z + ":" + (floor - 1) + ":" + (ceiling - floor - 1));
-                    expectedCalls.add("ceiling:" + x + ":" + z + ":" + ceiling + ":" + (ceiling - floor - 1));
+                    expectedCalls.add("floor:" + x + ":" + z + ":" + (floor - 1) + ":" + (ceiling - floor - 1) + ":" + (ceiling - floor + 1));
+                    expectedCalls.add("ceiling:" + x + ":" + z + ":" + ceiling + ":" + (ceiling - floor - 1) + ":" + (ceiling - floor + 1));
                     expectedWrites.add(x + ":" + floor + ":" + z + ":minecraft:moss_block");
                     if (floor == 2) {
                         expectedWrites.add(x + ":15:" + z + ":minecraft:stone");
@@ -352,6 +374,7 @@ public class IrisNaturalCaveScanTest {
         private final NativeBlockState ceiling = block("minecraft:calcite", true);
         private final IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
         private final IrisComplex complex = mock(IrisComplex.class);
+        private final IrisDimension dimension = mock(IrisDimension.class);
         private final Mantle<Matter> mantle;
         private final MantleChunk<Matter> chunk;
         private final List<String> calls = new ArrayList<>();
@@ -368,7 +391,7 @@ public class IrisNaturalCaveScanTest {
         @SuppressWarnings("unchecked")
         private Fixture(boolean buildAboveTop, boolean caveSpawners) throws Exception {
             Engine engine = mock(Engine.class);
-            IrisDimension dimension = mock(IrisDimension.class);
+            doReturn(new KList<>()).when(dimension).getDisabledComponents();
             doReturn(dimension).when(engine).getDimension();
             doReturn(caveSpawners).when(dimension).hasUndergroundSpawners(engine);
             EngineMantle engineMantle = mock(EngineMantle.class);
@@ -395,6 +418,25 @@ public class IrisNaturalCaveScanTest {
             IrisCeilingDecorator roof = mock(IrisCeilingDecorator.class);
             doReturn(surface).when(decorant).getSurfaceDecorator();
             doReturn(roof).when(decorant).getCeilingDecorator();
+            IrisWallDecorator wall = mock(IrisWallDecorator.class);
+            doReturn(wall).when(decorant).getWallDecorator();
+            doAnswer(call -> {
+                IrisWallDecorator.Walls walls = call.getArgument(1);
+                int x = call.getArgument(3);
+                int y = call.getArgument(4);
+                int z = call.getArgument(5);
+                List<String> sides = new ArrayList<>();
+                for (WallSide side : WallSide.values()) {
+                    if ((walls.sides(x, y, z) & side.bit()) != 0) {
+                        assertSame(stone, walls.block(x, y, z, side));
+                        sides.add(side.name());
+                    }
+                }
+                assertEquals(x - 32, (int) call.getArgument(6));
+                assertEquals(z + 48, (int) call.getArgument(7));
+                calls.add("wall:" + x + ":" + y + ":" + z + ":" + String.join(",", sides));
+                return null;
+            }).when(wall).decorate(any(), any(), eq(biome), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
             Field field = IrisCarveModifier.class.getDeclaredField("decorant");
             field.setAccessible(true);
             field.set(modifier, decorant);
@@ -403,7 +445,7 @@ public class IrisNaturalCaveScanTest {
                 int z = call.getArgument(1);
                 int y = call.getArgument(11);
                 Hunk<NativeBlockState> output = call.getArgument(8);
-                calls.add("floor:" + x + ":" + z + ":" + y + ":" + call.getArgument(12));
+                calls.add("floor:" + x + ":" + z + ":" + y + ":" + call.getArgument(12) + ":" + call.getArgument(13));
                 output.setRaw(x, y + 1, z, floor);
                 if (y == 1) {
                     output.setRaw(x, 15, z, stone);
@@ -415,16 +457,16 @@ public class IrisNaturalCaveScanTest {
                     }
                 }
                 return null;
-            }).when(surface).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), eq(biome), any(), anyInt(), anyInt());
+            }).when(surface).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), eq(biome), any(), anyInt(), anyInt(), anyInt());
             doAnswer(call -> {
                 int x = call.getArgument(0);
                 int z = call.getArgument(1);
                 int y = call.getArgument(11);
                 Hunk<NativeBlockState> output = call.getArgument(8);
-                calls.add("ceiling:" + x + ":" + z + ":" + y + ":" + call.getArgument(12));
+                calls.add("ceiling:" + x + ":" + z + ":" + y + ":" + call.getArgument(12) + ":" + call.getArgument(13));
                 output.setRaw(x, y, z, ceiling);
                 return null;
-            }).when(roof).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), eq(biome), any(), anyInt(), anyInt());
+            }).when(roof).decorate(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), any(), eq(biome), any(), anyInt(), anyInt(), anyInt());
         }
 
         private <H extends Hunk<NativeBlockState>> H sparseOutput(H output) {

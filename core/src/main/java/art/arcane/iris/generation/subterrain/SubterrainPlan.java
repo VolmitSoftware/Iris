@@ -48,6 +48,11 @@ public final class SubterrainPlan {
         return definition.biome();
     }
 
+    /** The biome of the side rooms, empty when the feature has none. */
+    public String childBiome() {
+        return definition.childBiome();
+    }
+
     public int priority() {
         return definition.priority();
     }

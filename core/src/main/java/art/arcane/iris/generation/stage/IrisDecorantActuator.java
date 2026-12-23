@@ -25,6 +25,7 @@ import art.arcane.iris.generation.decoration.IrisSeaFloorDecorator;
 import art.arcane.iris.generation.decoration.IrisSeaSurfaceDecorator;
 import art.arcane.iris.generation.decoration.IrisShoreLineDecorator;
 import art.arcane.iris.generation.decoration.IrisSurfaceDecorator;
+import art.arcane.iris.generation.decoration.IrisWallDecorator;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineAssignedActuator;
 import art.arcane.iris.generation.runtime.EngineDecorator;
@@ -51,6 +52,8 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
     @Getter
     private final IrisCeilingDecorator ceilingDecorator;
     @Getter
+    private final IrisWallDecorator wallDecorator;
+    @Getter
     private final EngineDecorator seaSurfaceDecorator;
     @Getter
     private final EngineDecorator seaFloorDecorator;
@@ -66,6 +69,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         this.rng = new RNG(engine.getSeedManager().getDecorator());
         surfaceDecorator = new IrisSurfaceDecorator(getEngine());
         ceilingDecorator = new IrisCeilingDecorator(getEngine());
+        wallDecorator = new IrisWallDecorator(getEngine());
         seaSurfaceDecorator = new IrisSeaSurfaceDecorator(getEngine());
         shoreLineDecorator = new IrisShoreLineDecorator(getEngine());
         seaFloorDecorator = new IrisSeaFloorDecorator(getEngine());

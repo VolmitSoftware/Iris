@@ -92,13 +92,13 @@ public class IrisDecoratorCaveContextTest {
         doReturn(fluid).when(output).get(0, 10, 0);
 
         IrisSurfaceDecorator surfaceDecorator = new IrisSurfaceDecorator(engine);
-        surfaceDecorator.decorate(0, 0, 0, 0, 0, 0, 0, 0, output, biome, InferredType.CAVE, 10, 10);
+        surfaceDecorator.decorate(0, 0, 0, 0, 0, 0, 0, 0, output, biome, InferredType.CAVE, 10, 10, DecoratorCore.NO_CEILING);
         DecoratorCore.PlaceOpts surfaceOptions = DecoratorCore.SCRATCH_OPTS.get();
         assertTrue(surfaceOptions.caveSkipFluid);
         assertFalse(surfaceOptions.underwater);
 
         IrisCeilingDecorator ceilingDecorator = new IrisCeilingDecorator(engine);
-        ceilingDecorator.decorate(0, 0, 0, 0, 0, 0, 0, 0, output, biome, InferredType.CAVE, 10, 10);
+        ceilingDecorator.decorate(0, 0, 0, 0, 0, 0, 0, 0, output, biome, InferredType.CAVE, 10, 10, DecoratorCore.NO_CEILING);
         DecoratorCore.PlaceOpts ceilingOptions = DecoratorCore.SCRATCH_OPTS.get();
         assertTrue(ceilingOptions.caveSkipFluid);
         assertEquals(InferredType.LAND, biome.getInferredType());

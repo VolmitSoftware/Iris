@@ -43,6 +43,29 @@ final class MantleCaveCellSink implements CaveCellSink {
         sliceOf(y >> SECTION_HEIGHT_SHIFT).set(localX, y & SECTION_HEIGHT_MASK, localZ, cell);
     }
 
+    @Override
+    public boolean isOpen(int localX, int y, int localZ) {
+        MatterSlice<MatterCavern> slice = existingSliceOf(y >> SECTION_HEIGHT_SHIFT);
+        MatterCavern cell = slice == null ? null : slice.get(localX, y & SECTION_HEIGHT_MASK, localZ);
+        return cell != null && cell.isCavern();
+    }
+
+    @Override
+    public void fill(int localX, int y, int localZ) {
+        MatterSlice<MatterCavern> slice = existingSliceOf(y >> SECTION_HEIGHT_SHIFT);
+        if (slice != null) {
+            slice.set(localX, y & SECTION_HEIGHT_MASK, localZ, null);
+        }
+    }
+
+    private MatterSlice<MatterCavern> existingSliceOf(int section) {
+        if (slices[section] != null || !chunk.exists(section)) {
+            return slices[section];
+        }
+        slices[section] = chunk.get(section).getSlice(MatterCavern.class);
+        return slices[section];
+    }
+
     private MatterSlice<MatterCavern> sliceOf(int section) {
         MatterSlice<MatterCavern> slice = slices[section];
         if (slice == null) {

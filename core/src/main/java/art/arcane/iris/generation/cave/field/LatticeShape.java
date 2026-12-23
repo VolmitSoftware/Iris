@@ -54,18 +54,34 @@ abstract class LatticeShape {
     /** Reads every field of the shape that is not a gate field at one block into {@code values}, at their field numbers. */
     protected abstract void readFields(int x, int y, int z, double[] values);
 
+    /** How far under a block the shape may read its gate fields to decide it. */
+    protected int readsBelow() {
+        return 0;
+    }
+
+    /** The height, at most {@link #readsBelow} under {@code y}, whose gate fields decide the block at {@code y} as well. */
+    protected double groundUnder(int y) {
+        return y;
+    }
+
+    /** Called once before the cells of a chunk are read. */
+    protected void prepare(Pass pass) {
+    }
+
     /** Whether the shape can carve anywhere in the cell the pass has loaded, whatever the limits allow. */
     protected abstract boolean mayCarveIn(Pass pass);
 
-    /** Whether the shape carves the block {@code stepX}, {@code stepZ} blocks into the loaded cell, {@code shareY} of the way up it. */
-    protected abstract boolean carvesAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column);
+    /** What the shape makes of the block {@code stepX}, {@code stepZ} blocks into the loaded cell, {@code shareY} of the way up it. */
+    protected abstract Cut cutAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column);
 
     final void carve(ChunkLattice lattice, CaveLimits limits, CarveSink sink) {
         Pass pass = PASS.get();
         pass.begin(lattice, this);
+        prepare(pass);
+        int firstY = limits.lowestY() - readsBelow();
         for (int cellY = 0; cellY < lattice.cellsY(); cellY++) {
             int bottomY = lattice.baseY() + (cellY * ChunkLattice.CELL_BLOCKS);
-            if (bottomY > limits.highestY() || bottomY + ChunkLattice.CELL_BLOCKS <= limits.lowestY()) {
+            if (bottomY > limits.highestY() || bottomY + ChunkLattice.CELL_BLOCKS <= firstY) {
                 continue;
             }
             for (int cellX = 0; cellX < ChunkLattice.CELLS_PER_CHUNK_AXIS; cellX++) {
@@ -74,30 +90,62 @@ abstract class LatticeShape {
                         continue;
                     }
                     if (pass.loadGate(this, cellX, cellY, cellZ) && pass.loadFields(this, cellX, cellY, cellZ) && mayCarveIn(pass)) {
-                        carveCell(pass, limits, sink, cellX, bottomY, cellZ);
+                        carveCell(pass, limits, sink, firstY, cellX, bottomY, cellZ);
                     }
                 }
             }
         }
     }
 
-    private void carveCell(Pass pass, CaveLimits limits, CarveSink sink, int cellX, int bottomY, int cellZ) {
+    private void carveCell(Pass pass, CaveLimits limits, CarveSink sink, int firstY, int cellX, int bottomY, int cellZ) {
         for (int stepY = 0; stepY < ChunkLattice.CELL_BLOCKS; stepY++) {
             int y = bottomY + stepY;
-            if (y < limits.lowestY() || y > limits.highestY()) {
+            if (y < firstY || y > limits.highestY()) {
                 continue;
             }
+            pass.y = y;
+            boolean hasGround = pass.loadGround(this, y < limits.lowestY() ? y : groundUnder(y), cellX, cellZ);
             for (int stepX = 0; stepX < ChunkLattice.CELL_BLOCKS; stepX++) {
                 int localX = (cellX * ChunkLattice.CELL_BLOCKS) + stepX;
                 for (int stepZ = 0; stepZ < ChunkLattice.CELL_BLOCKS; stepZ++) {
                     int localZ = (cellZ * ChunkLattice.CELL_BLOCKS) + stepZ;
                     int column = (localX << 4) | localZ;
                     double openness = limits.openness(column, y);
-                    if (openness > 0D && carvesAt(pass, stepX, stepZ, stepY * CELL_SHARE, openness, column)) {
-                        sink.carve(localX, y, localZ);
+                    if (openness <= 0D) {
+                        continue;
+                    }
+                    if (hasGround) {
+                        double low = limits.openness(column, pass.groundY);
+                        double high = limits.openness(column, pass.groundY + 1);
+                        pass.groundOpenness = low + ((high - low) * pass.intoGroundY);
+                    }
+                    Cut cut = cutAt(pass, stepX, stepZ, stepY * CELL_SHARE, openness, column);
+                    if (y < limits.lowestY()) {
+                        continue;
+                    }
+                    switch (cut) {
+                        case ROCK -> {
+                        }
+                        case OPEN -> sink.carve(localX, y, localZ);
+                        case OPEN_BY_PILLAR -> sink.carveByPillar(localX, y, localZ);
+                        case PILLAR -> sink.stand(localX, y, localZ, true);
+                        case PILLAR_FOOT -> sink.stand(localX, y, localZ, false);
                     }
                 }
             }
+        }
+    }
+
+    /** What a shape makes of one block. A pillar is rock inside a room, which other caves may not carve away either. */
+    enum Cut {
+        ROCK,
+        OPEN,
+        OPEN_BY_PILLAR,
+        PILLAR,
+        PILLAR_FOOT;
+
+        static Cut openIf(boolean open) {
+            return open ? OPEN : ROCK;
         }
     }
 
@@ -117,6 +165,16 @@ abstract class LatticeShape {
         private int[] otherFields = NO_FIELDS;
         private final PointsRead gateRead = new PointsRead();
         private final PointsRead fieldsRead = new PointsRead();
+        private final ChunkPillars pillars = new ChunkPillars();
+        private int y;
+        private LatticeCell[] groundCells = new LatticeCell[0];
+        private boolean hasGround;
+        private int groundY;
+        private double intoGroundY;
+        private double groundShareY;
+        private final int[] openFrom = new int[CHUNK_COLUMNS];
+        private final int[] openTo = new int[CHUNK_COLUMNS];
+        private double groundOpenness;
         private final double[] columnValues = new double[CHUNK_COLUMNS];
         private final double[] cellValues = new double[CELL_VALUES];
         private final double[] blockValues = new double[BLOCK_VALUES];
@@ -127,6 +185,7 @@ abstract class LatticeShape {
             if (values.length < fieldCount) {
                 values = Arrays.copyOf(values, fieldCount);
                 cells = Arrays.copyOf(cells, fieldCount);
+                groundCells = Arrays.copyOf(groundCells, fieldCount);
                 pointValues = new double[fieldCount];
             }
             int points = lattice.pointCount();
@@ -136,6 +195,7 @@ abstract class LatticeShape {
                 }
                 if (cells[field] == null) {
                     cells[field] = new LatticeCell();
+                    groundCells[field] = new LatticeCell();
                 }
             }
             gateFields = shape.gateFields();
@@ -143,6 +203,7 @@ abstract class LatticeShape {
             gateRead.forget(points);
             fieldsRead.forget(points);
             Arrays.fill(columnValues, Double.NaN);
+            Arrays.fill(openTo, Integer.MIN_VALUE);
         }
 
         private static int[] fieldsOutside(int[] gate, int fieldCount) {
@@ -182,6 +243,23 @@ abstract class LatticeShape {
             readCorners(shape, cellX, cellY, cellZ, gateRead, gateFields, true);
             loadCells(gateFields, cellX, cellY, cellZ);
             return shape.gateAllows(this);
+        }
+
+        /** Loads the gate fields around {@code ground} for the block at {@link #y}; whether it lies under the block at all. */
+        private boolean loadGround(LatticeShape shape, double ground, int cellX, int cellZ) {
+            hasGround = ground < y;
+            if (!hasGround) {
+                return false;
+            }
+            groundY = (int) Math.floor(ground);
+            intoGroundY = ground - groundY;
+            int cellY = Math.floorDiv(groundY - lattice.baseY(), ChunkLattice.CELL_BLOCKS);
+            groundShareY = (ground - lattice.pointY(cellY)) * CELL_SHARE;
+            readCorners(shape, cellX, cellY, cellZ, gateRead, gateFields, true);
+            for (int field : gateFields) {
+                groundCells[field].load(values[field], lattice, cellX, cellY, cellZ);
+            }
+            return true;
         }
 
         /** Reads the other fields at the cell's corners and loads them. Always true, so it chains after {@link #loadGate}. */
@@ -225,8 +303,41 @@ abstract class LatticeShape {
             return cells[field];
         }
 
+        /** Whether {@link LatticeShape#groundUnder} names a lower height for the block being decided. */
+        boolean hasGround() {
+            return hasGround;
+        }
+
+        /** Notes the block being decided as open; whether the column is open all the way down to its ground. */
+        boolean opensDownToGround(int column) {
+            if (openTo[column] != y - 1) {
+                openFrom[column] = y;
+            }
+            openTo[column] = y;
+            return !hasGround || openFrom[column] <= (intoGroundY > 0D ? groundY + 1 : groundY);
+        }
+
+        /** A gate field at the height {@link LatticeShape#groundUnder} names, in the column of the block being decided. */
+        double ground(int field, int stepX, int stepZ) {
+            return groundCells[field].at(stepX, stepZ, groundShareY);
+        }
+
+        /** How freely the cave carves at that height. */
+        double groundOpenness() {
+            return groundOpenness;
+        }
+
         ChunkLattice lattice() {
             return lattice;
+        }
+
+        /** The height of the block being decided, from the dimension's bottom. */
+        int y() {
+            return y;
+        }
+
+        ChunkPillars pillars() {
+            return pillars;
         }
 
         /** A value the shape keeps per column of the chunk for the length of the pass; NaN until the shape sets it. */

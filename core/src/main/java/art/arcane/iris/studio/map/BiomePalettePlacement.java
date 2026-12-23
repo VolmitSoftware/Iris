@@ -179,7 +179,7 @@ abstract class BiomePalettePlacement {
     /**
      * A decorator places where its style noise stays under its chance, and its variance noise picks the block there.
      * Surface and ceiling decorators pick single blocks from flat noise; sea and shore decorators pick from noise that
-     * also changes with height.
+     * also changes with height. On walls the chance changes with height as well, shown here at sea level.
      */
     private static final class Decorations extends BiomePalettePlacement {
         private final IrisDecorator decorator;
@@ -212,7 +212,10 @@ abstract class BiomePalettePlacement {
         @Override
         int thickness(int blockX, int blockZ) {
             double zoom = zoom();
-            return placementNoise.fitDouble(0D, 1D, blockX / zoom, blockZ / zoom) <= decorator.getChance() ? 1 : 0;
+            double chance = decorator.getPartOf() == IrisDecorationPart.WALL
+                    ? placementNoise.fitDouble(0D, 1D, blockX / zoom, sampleHeight / zoom, blockZ / zoom)
+                    : placementNoise.fitDouble(0D, 1D, blockX / zoom, blockZ / zoom);
+            return chance <= decorator.getChance() ? 1 : 0;
         }
 
         // The generator swaps X and Z when it picks the block.

@@ -64,12 +64,7 @@ public class NamedCaveTest {
 
     @Test
     public void neighboringColumnsKeepTheirOwnWinnerAndAbsoluteLavaBoundary() {
-        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
-        when(engine.getData()).thenReturn(null);
-        when(engine.getPackRuntime()).thenReturn(null);
-        when(engine.getHeight()).thenReturn(128);
-        when(engine.getWorld().minHeight()).thenReturn(-64);
-        when(engine.getDimension()).thenReturn(new IrisDimension());
+        Engine engine = engine();
         String recipe = """
                 {"seed":11,"cavern":{"coverage":0.6,"size":32,"height":24},"depth":{"min":-50,"max":30},
                  "lavaLevel":-10,"biome":"%s"}
@@ -85,17 +80,13 @@ public class NamedCaveTest {
         IrisBiome[] surface = new IrisBiome[256];
         Arrays.fill(surface, 0, 128, first);
         Arrays.fill(surface, 128, 256, second);
-        int[] top = new int[256];
-        Arrays.fill(top, 120);
-        long[] wet = new long[256];
-        Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        var terrain = new NamedCaveCarving.Terrain(top, wet, null, null, null, 0,new IrisRegion[256], surface, new IrisBiome[256]);
+        var terrain = terrain(surface);
         var carving = new NamedCaveCarving(engine);
         var hits = new int[2][128];
         MatterCavern[] cells = new MatterCavern[128 * 256];
         for (int x = -64; x < 64; x += 16) {
             Arrays.fill(cells, null);
-            carving.carve(x, 0, terrain, (dx, y, dz, cell) -> cells[y * 256 + dx * 16 + dz] = cell,
+            carving.carve(x, 0, terrain, new Cells(cells),
                     new IrisDimensionCarvingResolver.State());
             for (int index = 0; index < cells.length; index++) {
                 if (cells[index] == null) continue;
@@ -108,6 +99,71 @@ public class NamedCaveTest {
             }
         }
         for (int[] side : hits) assertTrue(side[54] > 0 && side[55] > 0);
+    }
+
+    @Test
+    public void pillarsStandWhereANoiseCaveOpenedTheRoomFirst() {
+        Engine engine = engine();
+        IrisCave hall = TestSettings.of(IrisCave.class, """
+                {"seed":11,"cavern":{"coverage":0.6,"size":48,"height":30,"pillars":{"spacing":14,"thickness":5}},"depth":{"min":-40,"max":30}}
+                """);
+        hall.setLoadKey("hall");
+        IrisBiome biome = new IrisBiome();
+        biome.setCaveBindings(new CaveHost.Bindings(null, List.of(hall)));
+        IrisBiome[] surface = new IrisBiome[256];
+        Arrays.fill(surface, biome);
+        var terrain = terrain(surface);
+        int noiseBottom = 8;
+        int noiseTop = 110;
+        int standing = 0;
+        int carriedOn = 0;
+        int thinFoot = 0;
+        for (int x = -64; x < 64; x += 16) {
+            MatterCavern[] alone = new MatterCavern[128 * 256];
+            new NamedCaveCarving(engine).carve(x, 0, terrain, new Cells(alone), new IrisDimensionCarvingResolver.State());
+            MatterCavern[] joined = new MatterCavern[128 * 256];
+            Arrays.fill(joined, noiseBottom * 256, (noiseTop + 1) * 256, new MatterCavern(true, "noise", (byte) 3));
+            new NamedCaveCarving(engine).carve(x, 0, terrain, new Cells(joined), new IrisDimensionCarvingResolver.State());
+            for (int column = 0; column < 256; column++) {
+                for (int y = noiseBottom; y <= noiseTop; y++) {
+                    int index = y * 256 + column;
+                    if (alone[index] != null) assertNotNull("the hall stays open", joined[index]);
+                    if (joined[index] != null) continue;
+                    standing++;
+                    boolean endsBelow = y == noiseBottom || joined[index - 256] == null || alone[index - 256] != null;
+                    boolean endsAbove = y == noiseTop || joined[index + 256] == null || alone[index + 256] != null;
+                    if (y == noiseBottom || y == noiseTop) carriedOn++;
+                    if (!endsBelow || !endsAbove) thinFoot++;
+                }
+            }
+        }
+        assertTrue("pillars stand in the opened room", standing > 2_000);
+        assertTrue("pillars carry on until they meet rock: " + carriedOn, carriedOn > 50);
+        assertTrue("only the thin foot around a pillar ends in the open: " + thinFoot + " of " + standing, thinFoot < standing / 10);
+    }
+
+    @Test
+    public void aPillarBiomePaintsOnlyTheAirAroundThePillars() {
+        IrisCave hall = TestSettings.of(IrisCave.class, """
+                {"seed":11,"biome":"hall","depth":{"min":-40,"max":30},"cavern":{"coverage":0.6,"size":48,"height":30,
+                 "pillars":{"spacing":20,"thickness":5,"biome":"pillar","ring":3,"forms":[{"shape":"COLUMN"},{"shape":"ARCH"}]}}}
+                """);
+        hall.setLoadKey("hall");
+        IrisBiome biome = new IrisBiome();
+        biome.setCaveBindings(new CaveHost.Bindings(null, List.of(hall)));
+        IrisBiome[] surface = new IrisBiome[256];
+        Arrays.fill(surface, biome);
+        MatterCavern[] cells = new MatterCavern[128 * 256];
+        int[] painted = new int[2];
+        for (int x = -64; x < 64; x += 16) {
+            Arrays.fill(cells, null);
+            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface), new Cells(cells), new IrisDimensionCarvingResolver.State());
+            for (MatterCavern cell : cells) {
+                if (cell != null) painted[cell.getCustomBiome().equals("pillar") ? 1 : 0]++;
+            }
+        }
+        assertEquals(java.util.Set.of("hall", "pillar"), hall.biomes());
+        assertTrue("room " + painted[0] + ", around pillars " + painted[1], painted[1] > 500 && painted[1] < painted[0]);
     }
 
     @Test
@@ -130,6 +186,41 @@ public class NamedCaveTest {
             assertTrue(NamedCaveFluid.requiresSupport(cell));
             assertEquals(NamedCaveFluid.code(fluid, false),
                     NamedCaveFluid.resolve(cell, 0, 10, 0, (x,y,z) -> null).getLiquid());
+        }
+    }
+
+    private static Engine engine() {
+        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
+        when(engine.getData()).thenReturn(null);
+        when(engine.getPackRuntime()).thenReturn(null);
+        when(engine.getHeight()).thenReturn(128);
+        when(engine.getWorld().minHeight()).thenReturn(-64);
+        when(engine.getDimension()).thenReturn(new IrisDimension());
+        return engine;
+    }
+
+    private static NamedCaveCarving.Terrain terrain(IrisBiome[] surface) {
+        int[] top = new int[256];
+        Arrays.fill(top, 120);
+        long[] wet = new long[256];
+        Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        return new NamedCaveCarving.Terrain(top, wet, null, null, null, 0, new IrisRegion[256], surface, new IrisBiome[256]);
+    }
+
+    private record Cells(MatterCavern[] cells) implements CaveCellSink {
+        @Override
+        public void set(int localX, int y, int localZ, MatterCavern cell) {
+            cells[y * 256 + localX * 16 + localZ] = cell;
+        }
+
+        @Override
+        public boolean isOpen(int localX, int y, int localZ) {
+            return cells[y * 256 + localX * 16 + localZ] != null;
+        }
+
+        @Override
+        public void fill(int localX, int y, int localZ) {
+            cells[y * 256 + localX * 16 + localZ] = null;
         }
     }
 }

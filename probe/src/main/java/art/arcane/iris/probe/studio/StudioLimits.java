@@ -18,12 +18,16 @@
 
 package art.arcane.iris.probe.studio;
 
+import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.cave.CaveCavern;
 import art.arcane.iris.generation.cave.CavePillars;
 import art.arcane.iris.generation.cave.CaveTunnel;
 import art.arcane.iris.generation.cave.CaveTunnelCoverage;
 import art.arcane.iris.generation.cave.CaveTunnelSpacing;
 import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.hydrology.config.IrisCavePoolPolicy;
+import art.arcane.iris.generation.hydrology.config.IrisCrevasseBottom;
+import art.arcane.iris.generation.hydrology.config.IrisCrevasses;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyWetness;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
@@ -69,11 +73,12 @@ import java.util.Locale;
 final class StudioLimits {
     private static final List<Class<?>> OWNERS = List.of(PackLimits.class, IrisDimensionType.class, IrisDimensionTypeOptions.class,
             IrisWorldBoundary.class, IrisTerrain3D.class, HydrologySettings.class, HydrologyTier.class, WaterHeads.class, IrisHydrologyPolicy.class,
-            IrisHydrologyWetness.class, SubterrainPlanner.class, IrisGenerator.class, IrisGeneratorStyle.class, IrisImageMap.class,
+            IrisHydrologyWetness.class, IrisCavePoolPolicy.class, IrisCrevasses.class, IrisCrevasseBottom.class, SubterrainPlanner.class,
+            IrisGenerator.class, IrisGeneratorStyle.class, IrisImageMap.class,
             IrisImageMapCompiler.class, IrisLandmark.class, IrisObjectPlacement.class, IrisObjectReplace.class, IrisObjectScale.class,
             IrisStaticObject.class, IrisStaticObjectRotation.class, StructureGraphCompiler.class, PlanarJigsawWorkcellResolver.class,
             IrisLootTable.class, IrisLoot.class, IrisLootReference.class, LootResolver.class, IrisEnchantment.class,
-            Weighted.class);
+            Weighted.class, IrisBiome.class);
     // CaveBounds reads its limits from the annotations of these settings.
     private static final List<Class<?>> ANNOTATED = List.of(IrisCave.class, CaveTunnel.class, CaveTunnelSpacing.class,
             CaveTunnelCoverage.class, CaveCavern.class, CavePillars.class);

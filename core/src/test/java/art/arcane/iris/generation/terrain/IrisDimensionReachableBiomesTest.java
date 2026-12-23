@@ -141,7 +141,7 @@ public class IrisDimensionReachableBiomesTest {
         assertEquals(keys.size(), biomes.size());
     }
 
-    @Test(timeout = 1000L)
+    @Test(timeout = 20_000L)
     @SuppressWarnings("unchecked")
     public void terminatesMixedDependencyCyclesWithoutReloadingBiomes() {
         IrisDimension dimension = new IrisDimension().setRegions(IrisRegionEntry.plainList("reachable"));

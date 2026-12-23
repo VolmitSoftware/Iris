@@ -47,20 +47,22 @@ public final class StudioDataExport {
     }
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 3) {
-            throw new IllegalArgumentException("Expected output archive, registries file and Iris version");
+        if (args.length != 4) {
+            throw new IllegalArgumentException("Expected output archive, folder of the Minecraft files, source folder of the core and Iris version");
         }
         Path output = Path.of(args[0]).toAbsolutePath();
         Files.createDirectories(output.getParent());
+        Path minecraft = Path.of(args[1]);
         Path work = Files.createTempDirectory("iris-studio-data-");
         try {
-            StudioArchive.write(output, export(work, Files.readAllBytes(Path.of(args[1])), args[2]));
+            StudioArchive.write(output, export(work, Files.readAllBytes(minecraft.resolve("registries.json")),
+                    Files.readAllBytes(minecraft.resolve("placed-blocks.json")), Path.of(args[2]), args[3]));
         } finally {
             delete(work);
         }
     }
 
-    static SortedMap<String, byte[]> export(Path work, byte[] registries, String irisVersion) throws IOException {
+    static SortedMap<String, byte[]> export(Path work, byte[] registries, byte[] placedBlocks, Path coreSources, String irisVersion) throws IOException {
         SortedMap<String, byte[]> entries = new TreeMap<>();
         Queue<Throwable> failures = new ConcurrentLinkedQueue<>();
         StudioPlatform.bind(work);
@@ -73,6 +75,9 @@ public final class StudioDataExport {
             entries.put("defaults.json", json(StudioDefaults.export(pack, model)));
             entries.put("limits.json", json(StudioLimits.export()));
             entries.put("registries.json", registries);
+            entries.put("placed-blocks.json", placedBlocks);
+            entries.put("engine.dart", StudioEngine.dart(coreSources).getBytes(StandardCharsets.UTF_8));
+            entries.put("golden/engine.json", json(StudioEngine.golden()));
             StudioNoiseStyles.tiles(entries);
             entries.put("golden/noise.json", json(StudioNoiseStyles.golden()));
             requireNone(failures);

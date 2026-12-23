@@ -11,6 +11,9 @@ import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.matter.MatterCavern;
+import java.util.HashSet;
+import java.util.Set;
+
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -47,6 +50,8 @@ public class CavePreviewTest {
         @SuppressWarnings("unchecked") ProceduralStream<Double> height = mock(ProceduralStream.class, withSettings().stubOnly());
         when(height.getDouble(anyDouble(),anyDouble())).thenReturn(110D);
         when(complex.getNaturalHeightStream()).thenReturn(height);
+        when(complex.getHeightStream()).thenReturn(height);
+        when(complex.allowsMantleChunkWrite(anyInt(), anyInt())).thenReturn(true);
         var halls = TestSettings.of(IrisCave.class, """
                 {"seed":1337,"biome":"ice","cavern":{"size":32,"height":24,"coverage":0.55,
                 "pillars":{"spacing":14,"thickness":5}}}
@@ -68,12 +73,28 @@ public class CavePreviewTest {
             }
         }
         assertTrue(pillars > 0 && openings > 0);
+        var skinned = TestSettings.of(IrisCave.class, """
+                {"seed":1337,"biome":"ice","cavern":{"size":32,"height":24,"coverage":0.55,
+                "pillars":{"spacing":14,"thickness":5,"biome":"basalt","forms":[{"shape":"COLUMN"}]}}}
+                """);
+        skinned.setLoadKey("skinned");
+        when(data.getCaveLoader().load("skinned")).thenReturn(skinned);
+        assertEquals(Set.of("basalt"), pillarBiomes(CavePreview.sample(engine, -1, -28, 4, "caves/skinned", 0)));
         var noise = TestSettings.of(IrisCave.class, "{\"noise\":{\"enabled\":true}}");
         when(data.getCaveLoader().load("noise")).thenReturn(noise);
         var base = CavePreview.sample(engine, -1,-28,4,"caves/noise",0);
         assertTrue(base.hasDensity());
         assertNotEquals(base.density(0,0,0),base.density(30,30,30),0);
-        when(complex.allowsMantleChunkWrite(anyInt(), anyInt())).thenReturn(true);
+        var broken = TestSettings.of(IrisCave.class, """
+                {"seed":1337,"cavern":{"size":48,"height":40,"coverage":0.9,
+                "pillars":{"spacing":8,"thickness":4,"flare":1,"vertical":8}}}
+                """);
+        broken.setLoadKey("broken");
+        when(data.getCaveLoader().load("broken")).thenReturn(broken);
+        engine.getDimension().getDisabledComponents().add(ReservedFlag.LOOSE_ROCK);
+        assertTrue(floatingPieces(CavePreview.sample(engine, -1, -28, 4, "caves/broken", 0)) > 0);
+        engine.getDimension().getDisabledComponents().clear();
+        assertEquals(0, floatingPieces(CavePreview.sample(engine, -1, -28, 4, "caves/broken", 0)));
         doReturn(art.arcane.iris.testsupport.FakeHydrology.disabled()).when(complex).getHydrologyRuntime();
         when(complex.getRegionStream()).thenReturn(mock(ProceduralStream.class, withSettings().stubOnly()));
         when(complex.getNaturalTrueBiomeStream()).thenReturn(mock(ProceduralStream.class, withSettings().stubOnly()));
@@ -85,5 +106,57 @@ public class CavePreviewTest {
         assertFalse(combined.hasDensity());
         assertEquals(CavePreview.Comparison.LOADED_ONLY, combined.comparison(32, 0, 27));
         verify(mantle, never()).useChunk(anyInt(),anyInt());
+    }
+
+    private static Set<String> pillarBiomes(CavePreview sample) {
+        Set<String> found = new HashSet<>();
+        for (int x = 0; x < 64; x++) for (int z = 0; z < 64; z++) for (int y = 0; y < 64; y++) {
+            if (sample.cell(x, y, z) == CavePreview.Cell.PILLAR) found.add(sample.biome(x, y, z));
+        }
+        return found;
+    }
+
+    /** Rock pieces narrow enough to open that touch no side of the sample. */
+    private static int floatingPieces(CavePreview sample) {
+        int size = CavePreview.SIZE;
+        boolean[] seen = new boolean[size * size * size];
+        int[][] steps = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        int pieces = 0;
+        for (int start = 0; start < seen.length; start++) {
+            if (seen[start] || !solid(sample, start)) continue;
+            seen[start] = true;
+            java.util.ArrayDeque<Integer> left = new java.util.ArrayDeque<>(java.util.List.of(start));
+            int[] low = {size, size};
+            int[] high = {0, 0};
+            boolean edge = false;
+            while (!left.isEmpty()) {
+                int at = left.poll();
+                int[] place = {at % size, at / size % size, at / size / size};
+                low[0] = Math.min(low[0], place[0]);
+                high[0] = Math.max(high[0], place[0]);
+                low[1] = Math.min(low[1], place[2]);
+                high[1] = Math.max(high[1], place[2]);
+                for (int[] step : steps) {
+                    int x = place[0] + step[0], y = place[1] + step[1], z = place[2] + step[2];
+                    if (x < 0 || y < 0 || z < 0 || x >= size || y >= size || z >= size) {
+                        edge = true;
+                        continue;
+                    }
+                    int next = (z * size + y) * size + x;
+                    if (!seen[next] && solid(sample, next)) {
+                        seen[next] = true;
+                        left.add(next);
+                    }
+                }
+            }
+            if (!edge && high[0] - low[0] < LooseRock.WIDTH && high[1] - low[1] < LooseRock.WIDTH) pieces++;
+        }
+        return pieces;
+    }
+
+    private static boolean solid(CavePreview sample, int at) {
+        int size = CavePreview.SIZE;
+        CavePreview.Cell cell = sample.cell(at % size, at / size % size, at / size / size);
+        return cell == CavePreview.Cell.ROCK || cell == CavePreview.Cell.PILLAR;
     }
 }

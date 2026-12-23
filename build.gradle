@@ -914,17 +914,17 @@ project(':adapters:bukkit:nms:v26_4_R1') {
         }
     }
 
-    Provider<RegularFile> studioRegistriesFile = layout.buildDirectory.file('studio-data/registries.json')
+    Provider<Directory> studioRegistriesFolder = layout.buildDirectory.dir('studio-data')
     tasks.register('studioRegistries', JavaExec) {
         group = 'build'
-        description = "Writes the Minecraft ${minecraftVersion} registry ids and block properties for the Studio data archive."
+        description = "Writes the Minecraft ${minecraftVersion} registry ids, block properties and how placed blocks turn for the Studio data archive."
         dependsOn(offlineClasses)
         mainClass = 'art.arcane.iris.probe.StudioRegistries'
         classpath = sourceSets.offline.runtimeClasspath
         jvmArgs('--add-modules', 'jdk.incubator.vector', '--enable-native-access=ALL-UNNAMED', '-Djava.awt.headless=true')
-        args(studioRegistriesFile.get().asFile.absolutePath, minecraftVersion)
+        args(studioRegistriesFolder.get().asFile.absolutePath, minecraftVersion)
         workingDir = temporaryDir
-        outputs.file(studioRegistriesFile)
+        outputs.dir(studioRegistriesFolder)
     }
 
     tasks.register('regionMantleInspection', JavaExec) {

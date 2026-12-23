@@ -1,9 +1,12 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cave.CaveCavern;
 import art.arcane.iris.generation.cave.CaveHost;
+import art.arcane.iris.generation.cave.CavePillars;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.field.AquiferPockets;
+import art.arcane.iris.generation.cave.field.CarveSink;
 import art.arcane.iris.generation.cave.field.CaveCarver;
 import art.arcane.iris.generation.cave.field.CngNoiseFactory;
 import art.arcane.iris.generation.cave.field.HeightBand;
@@ -80,6 +83,7 @@ final class NamedCaveCarving {
             sealed[c] = SurfaceFluidBoundaryPlan.startY(terrain.wet[c]) != SurfaceFluidBoundaryPlan.NO_BOUNDARY;
         }
         var combinations = new HashMap<Hosts, List<IrisCave>>();
+        Map<String, StandingPillars> pillars = new LinkedHashMap<>();
         var edge = state.ceiling(engine);
         for (int i = 1; i < boundaries.length; i++) {
             int y = boundaries[i - 1];
@@ -131,11 +135,14 @@ final class NamedCaveCarving {
                     Shape shape = shapes.computeIfAbsent(mask.cave.getLoadKey(), k -> new Shape(mask.cave));
                     mask.floor = floor;
                     mask.roof = roof;
-                    shape.carve(x, z, mask, terrain, band, sealed, sink, false);
-                    if (terrain.upper != null) shape.carve(x, z, mask, terrain, band, sealed, sink, true);
+                    StandingPillars standing = shape.keepsPillars
+                            ? pillars.computeIfAbsent(mask.cave.getLoadKey(), k -> new StandingPillars(height)) : null;
+                    shape.carve(x, z, mask, terrain, band, sealed, sink, standing, false);
+                    if (terrain.upper != null) shape.carve(x, z, mask, terrain, band, sealed, sink, standing, true);
                 }
             }
         }
+        pillars.values().forEach(standing -> standing.restore(sink));
     }
 
     static double edgeWeight(List<List<IrisCave>> field, int index, int margin, IrisCave cave) {
@@ -179,24 +186,33 @@ final class NamedCaveCarving {
         Mask(IrisCave cave) { this.cave = cave; }
     }
 
-    /** Isolate a single design on the current terrain without loading its surrounding hosts. */
-    void preview(IrisCave cave, long seed, int x, int z, int[] surface, HeightBand band, CaveCellSink sink) {
+    /** Isolate a single design on the current terrain without loading its surrounding hosts. {@code pillars} is told the rock its pillars keep. */
+    void preview(IrisCave cave, long seed, int x, int z, int[] surface, HeightBand band, CaveCellSink sink, StandingPillars pillars) {
         Mask mask = new Mask(cave);
         Arrays.fill(mask.weights, 1);
         long[] wet = new long[256];
         Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
         Terrain terrain = new Terrain(surface, wet, null, null, null, 0, null, null, null);
         shapes.computeIfAbsent(cave.getLoadKey(), k -> new Shape(cave, seed))
-                .carve(x, z, mask, terrain, band, new boolean[256], sink, false);
+                .carve(x, z, mask, terrain, band, new boolean[256], sink, pillars, false);
+    }
+
+    /** What a carved block holds, painted by one biome. */
+    private record Contents(MatterCavern air, MatterCavern lava, MatterCavern fluid) {
+        static Contents of(IrisCave cave, String biome) {
+            return new Contents(new MatterCavern(true, biome, (byte) 3), new MatterCavern(true, biome, (byte) 2),
+                    new MatterCavern(true, biome, NamedCaveFluid.code(cave.fluid(), cave.fluidRequiresFloor())));
+        }
     }
 
     private final class Shape {
         final IrisCave cave;
         final CaveCarver carver;
+        final boolean keepsPillars;
         final AquiferPockets pockets;
         final int lavaY;
         final int fluidY;
-        final MatterCavern air, lava, fluid;
+        final Contents room, byPillar;
 
         Shape(IrisCave cave) {
             this(cave, cave.generationSeed(engine.getSeedManager().getCarve()));
@@ -204,17 +220,18 @@ final class NamedCaveCarving {
 
         Shape(IrisCave cave, long seed) {
             this.cave = cave;
-            this.carver = new CaveCarver(cave, noise, seed, bottom, height, true, engine.getDimension().isVaryCaveWalls());
+            this.carver = new CaveCarver(cave, noise, seed, bottom, height, engine.getDimension().isVaryCaveWalls());
+            CavePillars pillars = cave.cavern().flatMap(CaveCavern::pillars).orElse(null);
+            this.keepsPillars = pillars != null;
             this.pockets = cave.allowFluid() ? new AquiferPockets(noise, seed) : null;
             lavaY = cave.lavaLevel() == null ? engine.getDimension().getCaveLavaHeight() : cave.lavaLevel() - bottom;
             fluidY = cave.fluidLevel() == null ? engine.getDimension().getFluidHeight() : cave.fluidLevel() - bottom;
-            air = new MatterCavern(true, cave.biome(), (byte) 3);
-            lava = new MatterCavern(true, cave.biome(), (byte) 2);
-            fluid = new MatterCavern(true, cave.biome(), NamedCaveFluid.code(cave.fluid(), cave.fluidRequiresFloor()));
+            room = Contents.of(cave, cave.biome());
+            byPillar = pillars == null || pillars.biome().isEmpty() ? room : Contents.of(cave, pillars.biome());
         }
 
         void carve(int x, int z, Mask mask, Terrain terrain, HeightBand band, boolean[] sealed,
-                   CaveCellSink sink, boolean upper) {
+                   CaveCellSink sink, StandingPillars pillars, boolean upper) {
             int[] surface = terrain.surface;
             boolean[] closed = sealed;
             if (upper) {
@@ -224,16 +241,41 @@ final class NamedCaveCarving {
                 Arrays.fill(closed, true);
             }
             var columns = new CaveCarver.ChunkColumns(surface, mask.weights, closed, upper ? null : terrain.caps, mask.floor, mask.roof);
-            carver.carve(x, z, columns, band, (dx, y, dz) -> {
-                int c = dx * 16 + dz;
-                if (upper ? y < terrain.upper[c] + Math.max(mask.cover[c], carver.surfaceClearanceAt(x + dx, z + dz)) : y > terrain.surface[c] - mask.cover[c]
-                        || terrain.cutsOff(c, y) || SurfaceFluidBoundaryPlan.protects(terrain.wet, c, y)) return;
-                MatterCavern cell = air;
-                if (y <= lavaY && cave.allowLava()) cell = lava;
-                else if (!upper && pockets != null && y <= fluidY && terrain.surface[c] - y >= cave.fluidMinDepthBelowSurface()
-                        && pockets.holdsFluidAt(x + dx, y, z + dz, fluidY)) cell = fluid;
-                sink.set(dx, y, dz, cell);
-                if (probe != null) probe.record(cave, dx, y, dz);
+            int[] ground = surface;
+            carver.carve(x, z, columns, band, new CarveSink() {
+                @Override
+                public void carve(int dx, int y, int dz) {
+                    open(dx, y, dz, room);
+                }
+
+                @Override
+                public void carveByPillar(int dx, int y, int dz) {
+                    open(dx, y, dz, byPillar);
+                }
+
+                private void open(int dx, int y, int dz, Contents contents) {
+                    int c = dx * 16 + dz;
+                    if (keepsRock(c, y)) return;
+                    MatterCavern cell = contents.air;
+                    if (y <= lavaY && cave.allowLava()) cell = contents.lava;
+                    else if (!upper && pockets != null && y <= fluidY && ground[c] - y >= cave.fluidMinDepthBelowSurface()
+                            && pockets.holdsFluidAt(x + dx, y, z + dz, fluidY)) cell = contents.fluid;
+                    sink.set(dx, y, dz, cell);
+                    if (pillars != null) pillars.open(dx, y, dz);
+                    if (probe != null) probe.record(cave, dx, y, dz);
+                }
+
+                @Override
+                public void stand(int dx, int y, int dz, boolean bears) {
+                    if (pillars != null && !keepsRock(dx * 16 + dz, y)) pillars.stand(dx, y, dz, bears);
+                }
+
+                private boolean keepsRock(int c, int y) {
+                    if (upper) {
+                        return y < terrain.upper[c] + Math.max(mask.cover[c], carver.surfaceClearanceAt(x + (c >> 4), z + (c & 15)));
+                    }
+                    return y > ground[c] - mask.cover[c] || terrain.cutsOff(c, y) || SurfaceFluidBoundaryPlan.protects(terrain.wet, c, y);
+                }
             });
         }
     }

@@ -21,6 +21,11 @@ public final class NamedCaveFluid {
         };
     }
 
+    /** Whether a carved block holds a fluid, or may once its basin is checked. A value of 3 only keeps lava out. */
+    static boolean holdsFluid(MatterCavern cell) {
+        return !cell.isAir() && cell.getLiquid() != 3;
+    }
+
     public static boolean requiresSupport(MatterCavern cell) {
         return cell != null && cell.getLiquid() >= POOL_DIMENSION && cell.getLiquid() <= POOL_LAVA;
     }

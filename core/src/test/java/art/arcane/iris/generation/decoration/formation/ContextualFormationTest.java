@@ -2,9 +2,7 @@ package art.arcane.iris.generation.decoration.formation;
 
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.iris.generation.subterrain.IrisSubterrainFamily;
-import art.arcane.iris.generation.subterrain.SubterrainCell;
-import art.arcane.iris.generation.subterrain.SubterrainRoom;
+import art.arcane.iris.generation.mantle.CaveRoom;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -23,7 +21,7 @@ import static org.mockito.Mockito.when;
 
 public class ContextualFormationTest {
     @Test
-    public void roomVaultSizesFormationAfterAnchorWithoutUsingOrdinaryHeightRange() {
+    public void roomHeightSizesFormationAfterAnchorWithoutUsingOrdinaryHeightRange() {
         IrisFormation formation = new IrisFormation().setName("vault-spire").setRoomHeightFraction(0.5)
                 .setHeightMin(80).setHeightMax(80).setBaseWidthMin(2).setBaseWidthMax(2)
                 .setRoughness(0).setLean(0);
@@ -50,13 +48,11 @@ public class ContextualFormationTest {
                 assertNotNull(repeated);
                 assertEquals(entry.getValue().key(), repeated.key());
             }
-            assertEquals("procedural/vault-spire/cenote-room", tallRoom.getLoadKey());
+            assertEquals("procedural/vault-spire/40", tallRoom.getLoadKey());
         }
     }
 
-    private SubterrainRoom room(int vaultHeight) {
-        return new SubterrainRoom("cenote-room", "cave-biome", IrisSubterrainFamily.CENOTE,
-                0, 20, 0, 0, 12, 0, 10, 11 + vaultHeight, 20, 10,
-                false, false, SubterrainCell.Kind.AIR);
+    private CaveRoom room(int height) {
+        return new CaveRoom(11, 10 + height);
     }
 }

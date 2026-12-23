@@ -71,14 +71,16 @@ public final class BiomeDecisionCompiler {
                 .partition(List.of(dimension.getLandChance()), List.of(BiomeDecision.LAND, BiomeDecision.SEA))
                 .shared("biome/bridge");
         RegionPicks picks = build.regionPicks(dimension, bridge, undergroundIndex, context.diagnostics());
+        BiomeSlots surfaceSlots = new BiomeSlots(surfaceKeys, surfaceIndex, 0);
         List<IndexedField> chains = List.of(
-                build.implode("biome/land", IndexedField.select(region, picks.land()).shared("biome/land/pick")),
-                build.implode("biome/sea", IndexedField.select(region, picks.sea()).shared("biome/sea/pick")),
-                build.implode("biome/shore", IndexedField.select(region, picks.shore()).shared("biome/shore/pick")));
+                build.implode("biome/land", IndexedField.select(region, picks.land()).shared("biome/land/pick"), surfaceSlots),
+                build.implode("biome/sea", IndexedField.select(region, picks.sea()).shared("biome/sea/pick"), surfaceSlots),
+                build.implode("biome/shore", IndexedField.select(region, picks.shore()).shared("biome/shore/pick"), surfaceSlots));
         IndexedField baseSurface = IndexedField.select(bridge, chains.subList(0, 2));
         List<Integer> wetlandFloors = build.wetlandFloors(baseSurface);
         IndexedField wetland = build.wetland(IndexedField.select(region, picks.landBase()), baseSurface, wetlandFloors);
-        IndexedField caveSlot = IndexedField.select(region, picks.caves()).shared("biome/cave");
+        IndexedField caveSlot = build.implode("biome/cave", IndexedField.select(region, picks.caves()).shared("biome/cave"),
+                new BiomeSlots(undergroundKeys, undergroundIndex, BiomeDecision.SURFACE_SLOT + 1));
         Field caveCode = caveSlot.lookup(value -> value == BiomeDecision.SURFACE_SLOT ? 0.0 : undergroundCodes[value - 1]);
         Field requiredDepth = caveSlot.lookup(value -> value == BiomeDecision.SURFACE_SLOT
                 ? NO_CAVE_DEPTH
@@ -180,7 +182,6 @@ public final class BiomeDecisionCompiler {
         private final List<String> surfaceKeys;
         private final Map<String, Integer> surfaceIndex;
         private final SelectorCompiler selectors;
-        private final Map<String, IndexedField> hops = new HashMap<>();
 
         private Build(BiomePools pools, List<String> surfaceKeys, Map<String, Integer> surfaceIndex, SelectorCompiler selectors) {
             this.pools = pools;
@@ -291,12 +292,12 @@ public final class BiomeDecisionCompiler {
             return pools.biome(surfaceKeys.get(surfaceIndex)).getSurfaceFloorOffset();
         }
 
-        private IndexedField implode(String name, IndexedField start) {
+        private IndexedField implode(String name, IndexedField start, BiomeSlots slots) {
             IndexedField current = start;
             for (int hop = 0; hop < BiomePools.MAX_CHILD_HOPS; hop++) {
                 List<Integer> movers = new ArrayList<>();
                 for (int value : current.values()) {
-                    BiomePools.ChildPlan plan = pools.plan(surfaceKeys.get(value));
+                    BiomePools.ChildPlan plan = slots.holdsBiome(value) ? pools.plan(slots.biome(value)) : null;
                     if (plan != null && plan.moves()) {
                         movers.add(value);
                     }
@@ -306,22 +307,41 @@ public final class BiomeDecisionCompiler {
                 }
                 Map<Integer, IndexedField> moved = new HashMap<>(movers.size() * 2);
                 for (int mover : movers) {
-                    moved.put(mover, hops.computeIfAbsent(surfaceKeys.get(mover), this::hop));
+                    moved.put(mover, slots.hops().computeIfAbsent(slots.biome(mover), parent -> hop(parent, slots)));
                 }
                 current = IndexedField.advance(current, moved).shared(name + "/hop" + (hop + 1));
             }
             return current;
         }
 
-        private IndexedField hop(String parent) {
+        private IndexedField hop(String parent, BiomeSlots slots) {
             IrisBiome biome = pools.biome(parent);
             BiomePools.ChildPlan plan = pools.plan(parent);
             List<Integer> leaves = new ArrayList<>(plan.choiceByIndex().size());
             for (String choice : plan.choiceByIndex()) {
-                leaves.add(surfaceIndex.get(choice));
+                leaves.add(slots.slot(choice));
             }
             return selectors.scaled(biome.getChildStyle(), biome.getChildShrinkFactor(), CHILD_SALT)
                     .partition(plan.cuts(), leaves);
+        }
+    }
+
+    /** Where each biome of one key list sits in an indexed field. Slots before {@code first} hold no biome. */
+    private record BiomeSlots(List<String> keys, Map<String, Integer> index, int first, Map<String, IndexedField> hops) {
+        BiomeSlots(List<String> keys, Map<String, Integer> index, int first) {
+            this(keys, index, first, new HashMap<>());
+        }
+
+        boolean holdsBiome(int slot) {
+            return slot >= first;
+        }
+
+        String biome(int slot) {
+            return keys.get(slot - first);
+        }
+
+        int slot(String key) {
+            return index.get(key) + first;
         }
     }
 

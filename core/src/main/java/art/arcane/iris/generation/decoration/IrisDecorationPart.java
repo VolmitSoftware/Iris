@@ -36,4 +36,7 @@ public enum IrisDecorationPart {
 
     @Description("Decorates on cave & carving ceilings or underside of overhangs")
     CEILING,
+
+    @Description("Decorates the side faces of caves, pillars and gallery walls included. Every open block beside a solid wall is one spot, and the chance counts per spot. Blocks with a direction face away from the wall, vines and lichens cling to it, chains point out of it, and full blocks go in as written. A stack runs down along the wall and ends with its topPalette. forceBlock and slopeCondition do nothing here.")
+    WALL,
 }

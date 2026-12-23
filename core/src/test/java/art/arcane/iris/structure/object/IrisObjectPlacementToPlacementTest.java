@@ -2,6 +2,7 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.cave.IrisCaveAnchorMode;
+import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisStiltSettings;
 import art.arcane.iris.generation.decoration.tree.IrisTree;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -21,6 +22,7 @@ import static org.junit.Assert.assertTrue;
 public class IrisObjectPlacementToPlacementTest {
     @Test
     public void toPlacement_preservesInheritedPlacementMetadata() {
+        IrisHeadroom headroom = new IrisHeadroom(4, 30);
         IrisObjectPlacement source = new IrisObjectPlacement();
         IrisObjectRotation rotation = new IrisObjectRotation();
         IrisObjectLimit clamp = new IrisObjectLimit();
@@ -91,6 +93,7 @@ public class IrisObjectPlacementToPlacementTest {
         source.setAllowedCollisions(allowedCollisions);
         source.setForbiddenCollisions(forbiddenCollisions);
         source.setForcePlace(true);
+        source.setHeadroom(headroom);
 
         IrisObjectPlacement copy = source.toPlacement("objects/replaced");
 
@@ -139,5 +142,6 @@ public class IrisObjectPlacementToPlacementTest {
         assertSame(allowedCollisions, copy.getAllowedCollisions());
         assertSame(forbiddenCollisions, copy.getForbiddenCollisions());
         assertTrue(copy.isForcePlace());
+        assertSame(headroom, copy.getHeadroom());
     }
 }

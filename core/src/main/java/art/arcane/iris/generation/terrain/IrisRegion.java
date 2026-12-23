@@ -74,9 +74,13 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
 import java.awt.Color;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 
 @Accessors(chain = true)
@@ -353,6 +357,23 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
 
     public KList<String> getCaveBiomeKeys() {
         return WeightedReference.keys(caveBiomes);
+    }
+
+    /** The cave biomes this region lists and every child biome they can turn into. */
+    public Set<String> getCaveBiomeFamily(IrisData data) {
+        Set<String> family = new LinkedHashSet<>();
+        Deque<String> pending = new ArrayDeque<>(getCaveBiomeKeys());
+        while (!pending.isEmpty()) {
+            String key = pending.removeFirst();
+            if (!family.add(key)) {
+                continue;
+            }
+            IrisBiome biome = data.getBiomeLoader().load(key);
+            if (biome != null) {
+                pending.addAll(biome.getChildKeys());
+            }
+        }
+        return family;
     }
 
     public KList<String> getBiomeKeys(InferredType type) {

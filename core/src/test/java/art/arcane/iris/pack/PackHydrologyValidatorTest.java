@@ -2,6 +2,8 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.decoration.IrisDecorator;
+import art.arcane.iris.generation.hydrology.config.IrisCavePoolPolicy;
+import art.arcane.iris.generation.hydrology.config.IrisCrevasses;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPermission;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
@@ -425,7 +427,8 @@ public class PackHydrologyValidatorTest {
         IrisDecorator decorator = new IrisDecorator().setForceBlock(new IrisBlockData("minecraft:stone"));
         decorator.getStyle().setFracture(new IrisGeneratorStyle());
         hydrology.getTiers().get(0).getDecorators().add(decorator);
-        IrisHydrologyPolicy policy = new IrisHydrologyPolicy().setRainfall(1D).setWetness(new IrisHydrologyWetness()).setStreams(IrisHydrologyPermission.ALLOW);
+        IrisHydrologyPolicy policy = new IrisHydrologyPolicy().setRainfall(1D).setWetness(new IrisHydrologyWetness()).setStreams(IrisHydrologyPermission.ALLOW)
+                .setCavePools(new IrisCavePoolPolicy().setDensity(1D)).setCrevasses(new IrisCrevasses());
 
         PackHydrologyValidator.Validation written = validate(pack(dimension(gson.toJson(hydrology), "\"hydrologyPolicy\": " + gson.toJson(policy) + ",")));
 
@@ -822,14 +825,153 @@ public class PackHydrologyValidatorTest {
 
     @Test
     public void rejectsCavePoolsWiderThanTheirReach() throws Exception {
-        File pack = pack(dimension("{\"enabled\": true, \"underground\": {\"cavePools\": {\"maxArea\": 962}}}", ""));
-        write(pack, "dimensions/edge.json", dimension("{\"enabled\": true, \"underground\": {\"cavePools\": {\"maxArea\": 961}}}", ""));
+        File pack = pack(dimension("{\"enabled\": true, \"underground\": {\"cavePools\": {\"maxArea\": 2026}}}", ""));
+        write(pack, "dimensions/edge.json", dimension("{\"enabled\": true, \"underground\": {\"cavePools\": {\"maxArea\": 2025}}}", ""));
         write(pack, "dimensions/off.json", dimension("""
-                {"enabled": true, "underground": {"cavePools": {"enabled": false, "maxArea": 962}}}
+                {"enabled": true, "underground": {"cavePools": {"enabled": false, "maxArea": 2026}}}
                 """, ""));
 
-        assertEquals(List.of("Dimension 'main'.hydrology does not compile: Hydrology underground.cavePools.maxArea must not go above 961"
-                + " (31 by 31 blocks, the widest a pool can spread), got 962"), validate(pack).errors());
+        assertEquals(List.of("Dimension 'main'.hydrology does not compile: Hydrology underground.cavePools.maxArea must not go above 2025"
+                + " (45 by 45 blocks, the widest a pool can spread), got 2026"), validate(pack).errors());
+    }
+
+    @Test
+    public void rejectsCavePoolPoliciesOutsideTheirLimitsAtEveryScope() throws Exception {
+        File pack = cavePack("""
+                {"name": "Cave", "hydrologyPolicy": {"cavePools": {"radius": [3, 23], "maxDepth": 17, "crustCover": 1.5}}}
+                """);
+        write(pack, "regions/region.json", """
+                {"landBiomes": ["biome"], "caveBiomes": ["cave"], "hydrologyPolicy": {"cavePools": {"cut": 0, "steps": 3}}}
+                """);
+        write(pack, "dimensions/main.json", dimension("{\"enabled\": true}", """
+                "hydrologyPolicy": {"cavePools": {"minArea": 600, "bed": {"palette": []}}},
+                """));
+
+        List<String> errors = validate(pack).errors();
+
+        assertContains(errors, "Dimension 'main'.hydrologyPolicy.cavePools.bed has no blocks");
+        assertContains(errors, "Region 'region'.hydrologyPolicy.cavePools.steps needs a cut of 1 or more");
+        assertContains(errors, "Biome 'cave'.hydrologyPolicy.cavePools.radius must stay within 1..22, got [3, 23]");
+        assertContains(errors, "Biome 'cave'.hydrologyPolicy.cavePools.maxDepth must stay within 1..16, got 17");
+        assertContains(errors, "Biome 'cave'.hydrologyPolicy.cavePools.crustCover must stay within 0..1, got 1.5");
+        assertEquals(errors.toString(), 5, errors.size());
+    }
+
+    @Test
+    public void checksTheCavePoliciesOfChildBiomes() throws Exception {
+        File pack = cavePack("{\"name\": \"Cave\", \"children\": [\"child\"]}");
+        write(pack, "biomes/child.json", """
+                {"name": "Child", "hydrologyPolicy": {"cavePools": {"density": 9}, "crevasses": {"width": [1, 4]}}}
+                """);
+
+        List<String> errors = validate(pack).errors();
+
+        assertContains(errors, "Biome 'child'.hydrologyPolicy.cavePools.density must stay within 0..8, got 9");
+        assertContains(errors, "Biome 'child'.hydrologyPolicy.crevasses.width must stay within 2..8, got [1, 4]");
+        assertEquals(errors.toString(), 2, errors.size());
+    }
+
+    @Test
+    public void rejectsCrevassesWithAnImpossibleShapeOrBottom() throws Exception {
+        File pack = cavePack("""
+                {"name": "Cave", "hydrologyPolicy": {"crevasses": {"length": [10, 20], "depth": [8, 12],
+                  "bottom": {"fluid": "watr"}}}}
+                """);
+
+        List<String> errors = validate(pack).errors();
+
+        assertContains(errors, "Biome 'cave'.hydrologyPolicy.crevasses.depth min 8 needs a length min of 12 or more");
+        assertContains(errors, "Biome 'cave'.hydrologyPolicy.crevasses.bottom.fluid names fluid 'watr'");
+        assertEquals(errors.toString(), 2, errors.size());
+
+        write(pack, "biomes/cave.json", """
+                {"name": "Cave", "hydrologyPolicy": {"crevasses": {
+                  "bottom": {"fluid": "crust", "fill": {"palette": [{"block": "minecraft:powder_snow"}]}}}}}
+                """);
+        List<String> bottoms = validate(pack).errors();
+        assertContains(bottoms, "Biome 'cave'.hydrologyPolicy.crevasses.bottom names both a fluid and a fill");
+        assertContains(bottoms, "Biome 'cave'.hydrologyPolicy.crevasses.bottom.fluid names fluid 'crust', which is a seam profile");
+        assertEquals(bottoms.toString(), 2, bottoms.size());
+
+        write(pack, "biomes/cave.json", "{\"name\": \"Cave\", \"hydrologyPolicy\": {\"crevasses\": {\"bottom\": null}}}");
+        List<String> missing = validate(pack).errors();
+        assertContains(missing, "Biome 'cave'.hydrologyPolicy.crevasses.bottom is null");
+        assertEquals(missing.toString(), 1, missing.size());
+    }
+
+    @Test
+    public void namesACavePoolDecoratorProblemOnce() throws Exception {
+        File pack = cavePack("""
+                {"name": "Cave", "hydrologyPolicy": {"cavePools": {"decorators": [{"partOf": "SEA_SURFACE", "palette": []}]}}}
+                """);
+
+        List<String> errors = validate(pack).errors();
+
+        assertContains(errors, "Biome 'cave'.hydrologyPolicy.cavePools.decorators[0].palette has no blocks");
+        assertEquals(errors.toString(), 1, errors.size());
+    }
+
+    @Test
+    public void checksCavePoolAndCrevasseBlocksAgainstTheServer() throws Exception {
+        File pack = pack(dimension("{\"enabled\": true}", """
+                "hydrologyPolicy": {
+                  "cavePools": {"rim": {"palette": [{"block": "minecraft:water"}]},
+                    "decorators": [{"partOf": "SEA_SURFACE", "palette": [{"block": "minecraft:lily_padd"}]}]},
+                  "crevasses": {"bottom": {"fill": {"palette": [{"block": "minecraft:water"}]}}}},
+                """));
+        CompatTestPlatform platform = CompatTestPlatform.bind(temporaryFolder.newFolder("compat"),
+                List.of("minecraft:air", "minecraft:water", "minecraft:lily_pad"));
+        try {
+            List<String> errors = validate(pack).errors();
+
+            assertContains(errors, "Dimension 'main'.hydrologyPolicy.cavePools.rim.palette[0] names 'minecraft:water', which is not a solid block");
+            assertContains(errors, "Dimension 'main'.hydrologyPolicy.cavePools.decorators[0].palette[0] names the block 'minecraft:lily_padd'");
+            assertContains(errors, "Dimension 'main'.hydrologyPolicy.crevasses.bottom.fill.palette[0] names 'minecraft:water', which is a fluid");
+            assertEquals(errors.toString(), 3, errors.size());
+        } finally {
+            platform.unbind();
+        }
+    }
+
+    @Test
+    public void aCrustBlockOnlyNewerServersHaveIsNoError() throws Exception {
+        File pack = pack(dimension("{\"enabled\": true}", """
+                "hydrologyPolicy": {
+                  "cavePools": {"crust": {"palette": [{"block": "minecraft:brittle_ice"}]}},
+                  "crevasses": {"lid": {"palette": [{"block": "minecraft:brittle_ice"}]}}},
+                """));
+        CompatTestPlatform platform = CompatTestPlatform.bind(temporaryFolder.newFolder("compat"),
+                List.of("minecraft:air", "minecraft:water"));
+        try {
+            assertEquals(List.of(), validate(pack).errors());
+        } finally {
+            platform.unbind();
+        }
+    }
+
+    @Test
+    public void aHydrologyWithoutUndergroundStillHasItsPoliciesChecked() throws Exception {
+        List<String> errors = validate(pack(dimension("{\"enabled\": true, \"underground\": null}",
+                "\"hydrologyPolicy\": {\"cavePools\": {\"cut\": 5}},"))).errors();
+
+        assertContains(errors, "Dimension 'main'.hydrologyPolicy.cavePools.cut must stay within 0..4, got 5");
+    }
+
+    @Test
+    public void acceptsCavePolicyKeysAndWarnsAboutMisspeltOnes() throws Exception {
+        File pack = cavePack("""
+                {"name": "Cave", "hydrologyPolicy": {
+                  "cavePools": {"density": 1.5, "radius": [6, 20], "maxArea": 1200, "cut": 2, "steps": 3, "crustCover": 0.8, "crustCovr": 1},
+                  "crevasses": {"chance": 0.2, "length": [20, 40], "width": [2, 5], "depth": [8, 14], "bottom": {"fluid": "water", "deep": 1}}}}
+                """);
+
+        PackHydrologyValidator.Validation validation = validate(pack);
+
+        assertEquals(List.of(), validation.errors());
+        List<String> unknown = unknownKeyWarnings(validation);
+        assertContains(unknown, "Biome 'cave'.hydrologyPolicy.cavePools.crustCovr is not a known key");
+        assertContains(unknown, "Biome 'cave'.hydrologyPolicy.crevasses.bottom.deep is not a known key");
+        assertEquals(unknown.toString(), 2, unknown.size());
     }
 
     @Test
@@ -1048,6 +1190,18 @@ public class PackHydrologyValidatorTest {
 
     private static final class NamedZones {
         private Map<String, IrisHydrologyWetness> zones;
+    }
+
+    private File cavePack(String caveBiome) throws Exception {
+        File pack = pack(dimension("""
+                {"enabled": true, "fluids": [
+                  {"name": "water", "seam": "crust"},
+                  {"name": "crust", "palette": {"palette": [{"block": "minecraft:obsidian"}]}}]}
+                """, ""));
+        write(pack, "regions/region.json", "{\"landBiomes\": [\"biome\"], \"caveBiomes\": [\"cave\"]}");
+        write(pack, "biomes/biome.json", "{\"name\": \"Biome\"}");
+        write(pack, "biomes/cave.json", caveBiome);
+        return pack;
     }
 
     private PackHydrologyValidator.Validation validate(File pack) {

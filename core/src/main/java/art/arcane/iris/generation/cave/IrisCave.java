@@ -27,7 +27,9 @@ import art.arcane.volmlib.util.documentation.Description;
 import com.google.gson.GsonBuilder;
 import lombok.EqualsAndHashCode;
 
+import java.util.LinkedHashSet;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * One kind of cave, a file of a pack's {@code caves/} folder that dimensions, regions and biomes list under
@@ -118,6 +120,11 @@ public final class IrisCave extends IrisRegistrant {
     }
 
     public IrisCaveProfile noise() { return noise; }
+
+    public void bindNoise() {
+        if (noise != null) noise.setBiome(biome());
+    }
+
     public boolean shaped() { return tunnel != null || cavern != null; }
     public int priority() { return priority; }
     public CaveFluid fluid() { return fluid; }
@@ -161,6 +168,15 @@ public final class IrisCave extends IrisRegistrant {
 
     public String biome() {
         return biome == null ? "" : biome;
+    }
+
+    /** Every cave biome this cave paints with: its own and that of its pillars. */
+    public Set<String> biomes() {
+        Set<String> biomes = new LinkedHashSet<>();
+        biomes.add(biome());
+        cavern().flatMap(CaveCavern::pillars).ifPresent(pillars -> biomes.add(pillars.biome()));
+        biomes.remove("");
+        return biomes;
     }
 
     public boolean allowFluid() {

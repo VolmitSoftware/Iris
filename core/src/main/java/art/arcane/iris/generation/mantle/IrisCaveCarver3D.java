@@ -257,7 +257,7 @@ public class IrisCaveCarver3D {
     ) {
         CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
         int carved = carve(writer, chunkX, chunkZ, columnWeights, minWeight, thresholdPenalty,
-                worldYRange, precomputedSurfaceHeights, null, null, overrideVerticalRange, fluidSupportPlan);
+                worldYRange, precomputedSurfaceHeights, null, null, null, overrideVerticalRange, fluidSupportPlan);
         fluidSupportPlan.resolve(writer.acquireChunk(chunkX, chunkZ));
         return carved;
     }
@@ -273,6 +273,7 @@ public class IrisCaveCarver3D {
             int[] precomputedSurfaceHeights,
             long[] surfaceFluidBoundaries,
             int[] columnCeilings,
+            int[] cutOffCeilings,
             IrisRange overrideVerticalRange,
             CaveFluidSupportPlan fluidSupportPlan
     ) {
@@ -375,7 +376,8 @@ public class IrisCaveCarver3D {
                             : clearanceTopY;
                     boolean masked = columnCeilings != null && columnCeilings[index] < columnTopY;
 
-                    columnMaxY[index] = masked ? columnCeilings[index] : columnTopY;
+                    int shapedTopY = masked ? columnCeilings[index] : columnTopY;
+                    columnMaxY[index] = cutOffCeilings == null ? shapedTopY : Math.min(shapedTopY, cutOffCeilings[index]);
                     fluidMaxY[index] = allowFluid
                             ? Math.min(fluidHeight, columnSurfaceY - fluidMinDepthBelowSurface)
                             : Integer.MIN_VALUE;

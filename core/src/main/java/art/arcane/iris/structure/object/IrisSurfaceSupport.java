@@ -278,7 +278,7 @@ public final class IrisSurfaceSupport {
 
         private static boolean breaksFlatWater(WaterRole role) {
             return switch (role) {
-                case DAM, CASCADE, WATERFALL -> true;
+                case DAM, SILL, CASCADE, WATERFALL -> true;
                 case NONE, CHANNEL, BANK, SHORE, POND, POND_SHORE, MOUTH, INLET -> false;
             };
         }

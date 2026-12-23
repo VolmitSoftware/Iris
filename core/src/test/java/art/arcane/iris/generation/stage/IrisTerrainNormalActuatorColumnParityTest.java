@@ -92,7 +92,7 @@ public class IrisTerrainNormalActuatorColumnParityTest {
 
     private static String rolePalette(WaterRole role) {
         return switch (role) {
-            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL -> "bed";
+            case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, SILL -> "bed";
             case SHORE, POND_SHORE, DAM -> "shore";
             case BANK -> "bank";
             case NONE, INLET -> null;

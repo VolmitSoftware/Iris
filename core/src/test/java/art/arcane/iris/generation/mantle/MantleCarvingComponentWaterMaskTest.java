@@ -107,9 +107,10 @@ public class MantleCarvingComponentWaterMaskTest {
         dimension.setUpperDimensionCarving(true);
         List<Object[]> calls = new ArrayList<>();
         doAnswer(call -> {
-            calls.add(new Object[]{call.getArgument(9), call.getArgument(10)});
+            calls.add(new Object[]{call.getArgument(9), call.getArgument(11)});
             return 0;
-        }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any());
+        }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any(),
+                any());
 
         component.generateLayer(writer, 2, 2, context);
 

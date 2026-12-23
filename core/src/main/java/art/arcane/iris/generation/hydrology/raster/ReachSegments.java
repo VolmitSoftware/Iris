@@ -17,6 +17,8 @@ final class ReachSegments {
     private float[] endZ;
     private float[] startWidth;
     private float[] endWidth;
+    private float[] startWet;
+    private float[] endWet;
     private float[] radius;
     private int[] bands;
     private int size;
@@ -33,8 +35,16 @@ final class ReachSegments {
     private int coverDepth;
     private int[] coverStarts;
     private int[] coverEntries;
+    private final boolean spreading;
+    private boolean contoured;
 
     ReachSegments(int capacity) {
+        this(capacity, false);
+    }
+
+    /** Segments whose water may spread past the half-width: with {@code spreading} a contour tier offers water up to its widest spread. */
+    ReachSegments(int capacity, boolean spreading) {
+        this.spreading = spreading;
         int initial = Math.max(1, capacity);
         reaches = new Reach[initial];
         segments = new int[initial];
@@ -44,6 +54,8 @@ final class ReachSegments {
         endZ = new float[initial];
         startWidth = new float[initial];
         endWidth = new float[initial];
+        startWet = new float[initial];
+        endWet = new float[initial];
         radius = new float[initial];
         bands = new int[initial];
     }
@@ -71,9 +83,9 @@ final class ReachSegments {
         float[] xs = reach.xs();
         float[] zs = reach.zs();
         float[] halfWidth = reach.halfWidth();
-        float reachOut = Math.max(reach.tier().bankBand(), outward);
         for (int segment = 0; segment + 1 < xs.length; segment++) {
-            float grown = Math.max(halfWidth[segment], halfWidth[segment + 1]) + reachOut;
+            float widest = Math.max(halfWidth[segment], halfWidth[segment + 1]);
+            float grown = widest + Math.max(reach.tier().bankReach(widest), outward);
             if (Math.min(xs[segment], xs[segment + 1]) - grown <= maxX && Math.max(xs[segment], xs[segment + 1]) + grown >= minX
                     && Math.min(zs[segment], zs[segment + 1]) - grown <= maxZ && Math.max(zs[segment], zs[segment + 1]) + grown >= minZ) {
                 add(reach, segment);
@@ -163,7 +175,7 @@ final class ReachSegments {
             if (edge < best && edge <= reach) {
                 best = edge;
                 out.reset();
-                out.offer(reaches[index], segments[index], index, t, distance);
+                out.offer(reaches[index], segments[index], index, t, distance, x, z);
             }
         }
     }
@@ -191,7 +203,11 @@ final class ReachSegments {
         }
     }
 
-    private static double limit(double radius, int band, Scope scope, ReachCursor cursor) {
+    private double limit(double radius, int band, Scope scope, ReachCursor cursor) {
+        if (contoured && scope == Scope.SHORE) {
+            // Contour banks of several reaches blend, so none may be skipped for a nearer one.
+            return radius + Math.max(band, Math.min(ChunkWaterRaster.MAX_SHORE_DISTANCE, cursor.edge.distance));
+        }
         if (scope == Scope.CHANNEL || !cursor.waters.isEmpty()) {
             return radius;
         }
@@ -223,17 +239,24 @@ final class ReachSegments {
         double offsetZ = z - (az + t * dz);
         double distance = Math.sqrt(offsetX * offsetX + offsetZ * offsetZ);
         double width = startWidth[index] + t * (endWidth[index] - startWidth[index]);
+        double wet = startWet[index] + t * (endWet[index] - startWet[index]);
         Reach reach = reaches[index];
         int segment = segments[index];
         if (unbounded) {
-            cursor.nearest.offer(reach, segment, index, t, distance);
+            cursor.nearest.offer(reach, segment, index, t, distance, x, z);
         }
-        if (distance <= width) {
-            cursor.waters.offer(reach, segment, index, t, distance);
+        if (distance <= wet) {
+            cursor.waters.offer(reach, segment, index, t, distance, x, z);
         } else if (distance <= width + bands[index]) {
-            cursor.bank.offer(reach, segment, index, t, distance);
+            cursor.bank.offer(reach, segment, index, t, distance, x, z);
         }
-        cursor.edge.offer(reach, segment, index, t, distance - width);
+        if (contoured && distance <= width + bands[index] && reach.tier().form().contoured()) {
+            cursor.contourBanks.offer(reach, segment, index, t, distance, x, z);
+            if (reach.tier().form().hasValley()) {
+                cursor.valleyStretches.offer(reach, segment, index, t, distance, x, z);
+            }
+        }
+        cursor.edge.offer(reach, segment, index, t, distance - width, x, z);
     }
 
     private void seal() {
@@ -328,6 +351,14 @@ final class ReachSegments {
         runs++;
     }
 
+    /** Distance within which a column needs this reach to tell whether it is wet; a contour channel also keeps higher channels off its edge. */
+    private float wetReach(Reach reach, float halfWidth) {
+        if (!spreading || !reach.tier().form().contoured()) {
+            return halfWidth;
+        }
+        return reach.tier().wetHalfWidth(halfWidth) + ContourBanks.LEVEE_WIDTH;
+    }
+
     private void add(Reach reach, int segment) {
         if (size == reaches.length) {
             grow();
@@ -340,8 +371,11 @@ final class ReachSegments {
         endZ[size] = reach.zs()[segment + 1];
         startWidth[size] = reach.halfWidth()[segment];
         endWidth[size] = reach.halfWidth()[segment + 1];
-        radius[size] = Math.max(startWidth[size], endWidth[size]);
-        bands[size] = reach.tier().bankBand();
+        startWet[size] = wetReach(reach, startWidth[size]);
+        endWet[size] = wetReach(reach, endWidth[size]);
+        radius[size] = Math.max(startWet[size], endWet[size]);
+        bands[size] = reach.tier().bankReach(Math.max(startWidth[size], endWidth[size]));
+        contoured |= spreading && reach.tier().form().contoured();
         size++;
         sealed = false;
     }
@@ -356,6 +390,8 @@ final class ReachSegments {
         endZ = Arrays.copyOf(endZ, capacity);
         startWidth = Arrays.copyOf(startWidth, capacity);
         endWidth = Arrays.copyOf(endWidth, capacity);
+        startWet = Arrays.copyOf(startWet, capacity);
+        endWet = Arrays.copyOf(endWet, capacity);
         radius = Arrays.copyOf(radius, capacity);
         bands = Arrays.copyOf(bands, capacity);
     }

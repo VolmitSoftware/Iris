@@ -345,14 +345,14 @@ public class IrisTerrainSVC implements IrisService, IrisTerrainService {
         return switch (role) {
             case NONE -> IrisColumnSample.UNAVAILABLE_RIVER_DISTANCE;
             case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET -> 0D;
-            case SHORE, POND_SHORE -> 1D;
+            case SHORE, POND_SHORE, SILL -> 1D;
             case BANK, DAM -> 2D;
         };
     }
 
     static int riverFlow(WaterRole role) {
         return switch (role) {
-            case NONE, SHORE, POND_SHORE, BANK, DAM -> IrisColumnSample.UNAVAILABLE_RIVER_FLOW;
+            case NONE, SHORE, POND_SHORE, BANK, DAM, SILL -> IrisColumnSample.UNAVAILABLE_RIVER_FLOW;
             case CHANNEL, MOUTH, CASCADE, WATERFALL -> 1;
             case POND, INLET -> 0;
         };

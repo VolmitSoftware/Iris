@@ -58,7 +58,7 @@ public enum IrisEngineStreamType {
     @Description("Represents the height of the water surface: the river, stream or pond surface where water stands, otherwise the dimension fluid height.")
     WATER_HEAD((f) -> f.getComplex().getWaterHeadStream()),
 
-    @Description("Represents what hydrology made of the column, as a number: 0 dry, 1 channel, 2 bank, 3 shore, 4 pond, 5 pond shore, 6 dam, 7 river mouth, 8 cascade, 9 waterfall, 10 sea inlet.")
+    @Description("Represents what hydrology made of the column, as a number: 0 dry, 1 channel, 2 bank, 3 shore, 4 pond, 5 pond shore, 6 dam, 7 river mouth, 8 cascade, 9 waterfall, 10 sea inlet, 11 sill.")
     WATER_ROLE((f) -> f.getComplex().getWaterRoleStream().convert((role) -> (double) role.code()));
 
     private final Function<Engine, ProceduralStream<Double>> getter;

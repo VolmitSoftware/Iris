@@ -26,6 +26,8 @@ public final class ChunkWaterRaster {
     private final boolean caveMask;
     private final byte[] shoreDistance;
     private final byte[] shapedOffset;
+    private final boolean[] rock;
+    private final byte[] valleyRoof;
 
     private ChunkWaterRaster(boolean provisional) {
         this.provisional = provisional;
@@ -41,13 +43,16 @@ public final class ChunkWaterRaster {
         this.caveMask = false;
         this.shoreDistance = null;
         this.shapedOffset = null;
+        this.rock = null;
+        this.valleyRoof = null;
     }
 
     ChunkWaterRaster(int[] terrain, int[] head, byte[] role, Palette<HydrologyTier> tiers, LongPalette features, Palette<String> fluids,
-                     boolean caveMask, byte[] shoreDistance, byte[] shapedOffset) {
+                     boolean caveMask, byte[] shoreDistance, byte[] shapedOffset, boolean[] rock, byte[] valleyRoof) {
         if (terrain.length != COLUMNS || head.length != COLUMNS || role.length != COLUMNS || tiers.indices.length != COLUMNS
                 || features.indices.length != COLUMNS || fluids.indices.length != COLUMNS || shoreDistance.length != COLUMNS
-                || (shapedOffset != null && shapedOffset.length != COLUMNS)) {
+                || (shapedOffset != null && shapedOffset.length != COLUMNS) || (rock != null && rock.length != COLUMNS)
+                || (valleyRoof != null && valleyRoof.length != COLUMNS)) {
             throw new IllegalArgumentException("A chunk water raster needs " + COLUMNS + " entries per array");
         }
         this.provisional = false;
@@ -63,6 +68,14 @@ public final class ChunkWaterRaster {
         this.caveMask = caveMask;
         this.shoreDistance = shoreDistance;
         this.shapedOffset = shapedOffset;
+        this.rock = rock;
+        this.valleyRoof = valleyRoof;
+    }
+
+    /** Whether the column is part of a rock group, above or below the water. One with the bank role has bank blocks grown over its top. */
+    public boolean rock(int lx, int lz) {
+        int index = index(lx, lz);
+        return rock != null && rock[index];
     }
 
     public int terrainHeight(int lx, int lz) {
@@ -108,13 +121,20 @@ public final class ChunkWaterRaster {
         return caveMask && head[index] != Integer.MIN_VALUE ? terrain[index] - 1 : Integer.MAX_VALUE;
     }
 
+    /** The highest block a cave may carve in a dry column of a river valley, or {@link Integer#MAX_VALUE} without a limit. */
+    public int valleyCaveCeiling(int lx, int lz) {
+        int index = index(lx, lz);
+        return caveMask && valleyRoof != null && valleyRoof[index] > 0 ? terrain[index] - valleyRoof[index] : Integer.MAX_VALUE;
+    }
+
     public int shoreDistance(int lx, int lz) {
         int index = index(lx, lz);
         return shoreDistance == null ? MAX_SHORE_DISTANCE : shoreDistance[index];
     }
 
     public long retainedBytes() {
-        return HeapBytes.object(HeapBytes.references(11L) + 2L) + HeapBytes.of(terrain) + HeapBytes.of(head) + HeapBytes.of(role)
+        return HeapBytes.object(HeapBytes.references(13L) + 2L) + HeapBytes.of(rock) + HeapBytes.of(valleyRoof)
+                + HeapBytes.of(terrain) + HeapBytes.of(head) + HeapBytes.of(role)
                 + HeapBytes.of(tier) + HeapBytes.of(tiers) + HeapBytes.of(feature) + HeapBytes.of(features) + HeapBytes.of(fluid)
                 + HeapBytes.of(fluids) + HeapBytes.of(shoreDistance) + HeapBytes.of(shapedOffset);
     }

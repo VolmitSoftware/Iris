@@ -27,6 +27,9 @@ public class IrisHydrologyMaterials {
     @Description("Palette painted on the reshaped banks beyond the shore. Leave unset to keep the biome's layers.")
     private IrisMaterialPalette bank = null;
 
+    @Description("Palette of the rock groups at the water's edge. Leave unset to build them from the bed palette.")
+    private IrisMaterialPalette rock = null;
+
     @Description("Allows sand, gravel and other falling blocks in the bed, shore and banks. When false, falling blocks are kept away from the water so nothing can collapse into it.")
     private boolean allowGravityBlocks = true;
 }

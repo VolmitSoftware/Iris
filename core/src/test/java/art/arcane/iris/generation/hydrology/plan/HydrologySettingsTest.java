@@ -9,6 +9,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.config.IrisGrottos;
+import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import art.arcane.iris.generation.hydrology.config.IrisSeaInlets;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
@@ -56,6 +57,58 @@ public class HydrologySettingsTest {
 
     @Rule
     public final TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test
+    public void everyPartOfTheRiverShapeChangesThePlanIdentityOnlyOnceItIsOn() {
+        long plain = compile(new IrisHydrology()).fingerprint();
+        assertEquals("disabled riverbed", plain, edited(tier -> tier.getRiverbed().setWater(0.5D)));
+        assertEquals("disabled falls", plain, edited(tier -> tier.getFalls().setRun(1D)));
+        assertEquals("disabled valley", plain, edited(tier -> tier.getValley().setSlope(0.5D)));
+        List<Consumer<IrisHydrologyTier>> parts = List.of(
+                tier -> tier.getMeander().setShape(IrisMeanderShape.WINDING),
+                tier -> tier.getMeander().setShape(IrisMeanderShape.WINDING).setBendLength(new KList<>(50D, 200D)),
+                tier -> tier.getMeander().setShape(IrisMeanderShape.WINDING).setSmoothing(0.1D),
+                tier -> tier.getRiverbed().setEnabled(true),
+                tier -> tier.getRiverbed().setEnabled(true).setArms(0D),
+                tier -> tier.getValley().setEnabled(true),
+                tier -> tier.getValley().setEnabled(true).setPlain(12D),
+                tier -> tier.getSource().setGrowth(160),
+                tier -> tier.getSource().setMinLength(70),
+                tier -> tier.setCleanShores(true),
+                tier -> tier.getFalls().setEnabled(true),
+                tier -> tier.getFalls().setEnabled(true).setRun(0D));
+        Set<Long> fingerprints = new HashSet<>(List.of(plain));
+        parts.forEach(part -> fingerprints.add(edited(part)));
+        assertEquals(parts.size() + 1, fingerprints.size());
+    }
+
+    @Test
+    public void riverShapeSettingsAreBounded() {
+        assertTierRejected(tier -> tier.getMeander().setSmoothing(0.6D), "meander.smoothing");
+        assertTierRejected(tier -> tier.getMeander().setBendLength(new KList<>(10D, 200D)), "meander.bendLength");
+        assertTierRejected(tier -> tier.getMeander().setBendLength(new KList<>(40D, 400D)), "meander.bendLength");
+        assertTierRejected(tier -> tier.getRiverbed().setWater(0D), "riverbed.water");
+        assertTierRejected(tier -> tier.getRiverbed().setArmSize(new KList<>(0.2D, 1.5D)), "riverbed.armSize");
+        assertTierRejected(tier -> tier.getValley().setReach(200D), "valley.reach");
+        assertTierRejected(tier -> tier.getValley().setSlope(Double.NaN), "valley.slope");
+        assertTierRejected(tier -> tier.getSource().setGrowth(0), "source.growth");
+        assertTierRejected(tier -> tier.getSource().setMinLength(-1), "source.minLength");
+        assertTierRejected(tier -> tier.getFalls().setRun(3D), "falls.run");
+        assertTierRejected(tier -> tier.getFalls().setSize(1D), "falls.size");
+        assertTierRejected(tier -> tier.getFalls().setRocks(1.1D), "falls.rocks");
+    }
+
+    private static long edited(Consumer<IrisHydrologyTier> edit) {
+        IrisHydrology config = new IrisHydrology();
+        edit.accept(config.getTiers().get(1));
+        return compile(config).fingerprint();
+    }
+
+    private static void assertTierRejected(Consumer<IrisHydrologyTier> edit, String field) {
+        IrisHydrology config = new IrisHydrology();
+        edit.accept(config.getTiers().get(1));
+        assertRejected(config, field);
+    }
 
     @Test
     public void climateIsBoundedAndOnlyEnabledZonesChangeThePlanIdentity() {

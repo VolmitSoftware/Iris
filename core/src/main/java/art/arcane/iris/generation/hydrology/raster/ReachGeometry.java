@@ -45,7 +45,7 @@ final class ReachGeometry {
                 falls |= grade[segment] - grade[segment + 1] >= BRINK_MIN_DROP;
             }
         }
-        if (!falls) {
+        if (!falls || reach.tier().form().hasRoughFalls()) {
             return STRAIGHT;
         }
         double[] along = along(reach);
@@ -204,6 +204,9 @@ final class ReachGeometry {
 
     static final class Lookup {
         private final Map<Reach, ReachGeometry> geometries = new IdentityHashMap<>();
+        private final Map<Reach, StepLines> stepLines = new IdentityHashMap<>();
+        private final Map<Reach, ReachTrend> trends = new IdentityHashMap<>();
+        private final Map<Reach, BraidedWater> braids = new IdentityHashMap<>();
         private final Map<Reach, Reach> plans;
         private final long seed;
         private final int seaLevel;
@@ -229,11 +232,39 @@ final class ReachGeometry {
         }
 
         int head(ReachCursor.Choice choice) {
-            return WaterHeads.channelHead(choice, of(choice.reach), seaLevel);
+            return WaterHeads.snap(choice.reach.grade()[point(choice)], seaLevel, choice.reach.tier().stepHeight());
         }
 
         int point(ReachCursor.Choice choice) {
-            return of(choice.reach).point(choice);
+            int curved = of(choice.reach).point(choice);
+            return curved == choice.point() ? stepLines(choice.reach).point(choice) : curved;
+        }
+
+        private StepLines stepLines(Reach reach) {
+            StepLines known = stepLines.get(reach);
+            if (known == null) {
+                known = StepLines.of(reach);
+                stepLines.put(reach, known);
+            }
+            return known;
+        }
+
+        ReachTrend trend(Reach reach) {
+            ReachTrend known = trends.get(reach);
+            if (known == null) {
+                known = new ReachTrend(reach);
+                trends.put(reach, known);
+            }
+            return known;
+        }
+
+        BraidedWater braids(Reach reach) {
+            BraidedWater known = braids.get(reach);
+            if (known == null) {
+                known = new BraidedWater(reach, trend(reach), seed);
+                braids.put(reach, known);
+            }
+            return known;
         }
 
         int lowestGrade(Reach reach, int segment) {

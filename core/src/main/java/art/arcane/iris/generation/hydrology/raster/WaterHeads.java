@@ -14,10 +14,6 @@ public final class WaterHeads {
         return snap(planned, seaLevel, STANDING_STEP);
     }
 
-    static int channelHead(ReachCursor.Choice choice, ReachGeometry geometry, int seaLevel) {
-        return snap(choice.reach.grade()[geometry.point(choice)], seaLevel, choice.reach.tier().stepHeight());
-    }
-
     public static int lowestAboveSea(int seaLevel, int stepHeight) {
         return seaLevel + stepHeight;
     }

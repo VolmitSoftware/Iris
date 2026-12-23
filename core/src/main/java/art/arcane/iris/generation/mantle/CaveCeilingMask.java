@@ -54,6 +54,42 @@ public final class CaveCeilingMask {
         return masked;
     }
 
+    /**
+     * The limits under the dry ground of river valleys, or null where the chunk has none. Unlike {@link #fill} they only cut a cave
+     * off: a cave does not close under them, so it keeps its shape up to the rock left over it.
+     */
+    public static int[] valleyCeilings(int chunkX, int chunkZ, ChunkRasters rasters) {
+        ChunkWaterRaster raster = ready(rasters.raster(chunkX, chunkZ), chunkX, chunkZ);
+        if (raster.empty()) {
+            return null;
+        }
+        int[] ceilings = new int[CHUNK * CHUNK];
+        boolean limited = false;
+        for (int lz = 0; lz < CHUNK; lz++) {
+            for (int lx = 0; lx < CHUNK; lx++) {
+                int ceiling = raster.valleyCaveCeiling(lx, lz);
+                ceilings[PowerOfTwoCoordinates.packLocal16(lx, lz)] = ceiling;
+                limited |= ceiling != UNMASKED;
+            }
+        }
+        return limited ? ceilings : null;
+    }
+
+    /** The lower of two sets of column limits, either of which may be null. */
+    public static int[] lowest(int[] first, int[] second) {
+        if (first == null) {
+            return second;
+        }
+        if (second == null) {
+            return first;
+        }
+        int[] lowest = new int[first.length];
+        for (int column = 0; column < lowest.length; column++) {
+            lowest[column] = Math.min(first[column], second[column]);
+        }
+        return lowest;
+    }
+
     public static int[] grottoTops(int chunkX, int chunkZ, int shell, ChunkRasters rasters) {
         int span = CHUNK + 2 * shell;
         int field = span + 2 * CONTAINMENT;

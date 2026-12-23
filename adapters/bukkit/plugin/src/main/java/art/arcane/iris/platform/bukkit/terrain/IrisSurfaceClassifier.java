@@ -35,7 +35,7 @@ public final class IrisSurfaceClassifier {
         }
         return switch (role) {
             case NONE -> classify(engineSurfaceHeight, engineFluidHeight, inferredType);
-            case SHORE, POND_SHORE -> IrisSurfaceKind.RIVER_SHORE;
+            case SHORE, POND_SHORE, SILL -> IrisSurfaceKind.RIVER_SHORE;
             case BANK, DAM -> IrisSurfaceKind.LAND;
             case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET -> IrisSurfaceKind.RIVER;
         };

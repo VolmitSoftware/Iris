@@ -67,8 +67,12 @@ final class NamedCaveCarving {
         return ordered;
     }
 
-    record Terrain(int[] surface, long[] wet, int[] caps, int[] upper, int margin,
-                   IrisRegion[] regions, IrisBiome[] biomes, IrisBiome[] underground) {}
+    record Terrain(int[] surface, long[] wet, int[] caps, int[] cutOffCeilings, int[] upper, int margin,
+                   IrisRegion[] regions, IrisBiome[] biomes, IrisBiome[] underground) {
+        boolean cutsOff(int column, int y) {
+            return cutOffCeilings != null && y > cutOffCeilings[column];
+        }
+    }
 
     void carve(int x, int z, Terrain terrain, CaveCellSink sink, IrisDimensionCarvingResolver.State state) {
         boolean[] sealed = new boolean[256];
@@ -181,7 +185,7 @@ final class NamedCaveCarving {
         Arrays.fill(mask.weights, 1);
         long[] wet = new long[256];
         Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        Terrain terrain = new Terrain(surface, wet, null, null, 0, null, null, null);
+        Terrain terrain = new Terrain(surface, wet, null, null, null, 0, null, null, null);
         shapes.computeIfAbsent(cave.getLoadKey(), k -> new Shape(cave, seed))
                 .carve(x, z, mask, terrain, band, new boolean[256], sink, false);
     }
@@ -223,7 +227,7 @@ final class NamedCaveCarving {
             carver.carve(x, z, columns, band, (dx, y, dz) -> {
                 int c = dx * 16 + dz;
                 if (upper ? y < terrain.upper[c] + Math.max(mask.cover[c], carver.surfaceClearanceAt(x + dx, z + dz)) : y > terrain.surface[c] - mask.cover[c]
-                        || SurfaceFluidBoundaryPlan.protects(terrain.wet, c, y)) return;
+                        || terrain.cutsOff(c, y) || SurfaceFluidBoundaryPlan.protects(terrain.wet, c, y)) return;
                 MatterCavern cell = air;
                 if (y <= lavaY && cave.allowLava()) cell = lava;
                 else if (!upper && pockets != null && y <= fluidY && terrain.surface[c] - y >= cave.fluidMinDepthBelowSurface()

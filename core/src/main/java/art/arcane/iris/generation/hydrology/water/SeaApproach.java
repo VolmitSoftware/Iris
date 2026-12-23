@@ -22,6 +22,8 @@ public final class SeaApproach {
     private final List<Pond> ponds;
     private final NaturalHeights natural;
     private final int seaLevel;
+    private Pond entered;
+    private int waterLevel;
     private int base;
     private float slope;
     private float firstStep;
@@ -40,9 +42,10 @@ public final class SeaApproach {
     public static List<Reach> apply(List<Reach> reaches, List<Pond> ponds, NaturalHeights natural, int seaLevel) {
         SeaApproach approach = new SeaApproach(reaches, ponds, natural, seaLevel);
         for (Reach reach : reaches) {
-            int last = reach.style().length - 1;
-            if (reach.downstreamId() == 0L && reach.style()[last] == ReachStyle.MOUTH) {
-                approach.lowerToward(reach);
+            if (RiverEnds.endsAtSea(reach)) {
+                approach.lowerTowardSea(reach);
+            } else if (reach.tier().form().contoured()) {
+                approach.lowerTowardLake(reach, RiverEnds.lakeAtEnd(reach, ponds));
             }
         }
         if (approach.lowered.isEmpty()) {
@@ -51,18 +54,38 @@ public final class SeaApproach {
         List<Reach> result = new ArrayList<>(reaches.size());
         for (Reach reach : reaches) {
             int[] grade = approach.lowered.get(reach);
-            result.add(grade == null ? reach : rebuilt(reach, grade, seaLevel));
+            result.add(grade == null ? reach : regraded(reach, grade, seaLevel));
         }
         return result;
     }
 
-    private void lowerToward(Reach mouth) {
-        int start = estuaryStart(mouth);
+    private void lowerTowardSea(Reach mouth) {
+        entered = null;
+        waterLevel = seaLevel;
+        base = seaLevel + mouth.tier().stepHeight();
+        lowerAbove(mouth, estuaryStart(mouth));
+    }
+
+    private void lowerTowardLake(Reach mouth, Pond lake) {
+        int last = mouth.grade().length - 1;
+        if (lake == null || mouth.grade()[last] > RiverEnds.surface(lake, mouth.tier(), seaLevel)) {
+            return;
+        }
+        entered = lake;
+        waterLevel = mouth.grade()[last];
+        base = waterLevel;
+        int start = last;
+        while (start > 0 && mouth.grade()[start - 1] == waterLevel) {
+            start--;
+        }
+        lowerAbove(mouth, start);
+    }
+
+    private void lowerAbove(Reach mouth, int start) {
         if (highCoast(mouth, start)) {
             return;
         }
         float width = mouth.halfWidth()[start];
-        base = seaLevel + mouth.tier().stepHeight();
         firstStep = Math.max(FIRST_STEP, width);
         slope = slope(mouth, start, Math.min(GENTLE_SLOPE, 1f / Math.max(1f, width)));
         walk(mouth, start, 0f, mouth.grade()[start]);
@@ -93,8 +116,8 @@ public final class SeaApproach {
         float dx = reach.xs()[next] - reach.xs()[point];
         float dz = reach.zs()[next] - reach.zs()[point];
         float span = Math.max(1e-3f, (float) Math.hypot(dx, dz));
-        return bankPeak(reach, point, -dz / span, dx / span) - seaLevel >= CLIFF_HEIGHT
-                && bankPeak(reach, point, dz / span, -dx / span) - seaLevel >= CLIFF_HEIGHT;
+        return bankPeak(reach, point, -dz / span, dx / span) - waterLevel >= CLIFF_HEIGHT
+                && bankPeak(reach, point, dz / span, -dx / span) - waterLevel >= CLIFF_HEIGHT;
     }
 
     private double bankPeak(Reach reach, int point, float nx, float nz) {
@@ -170,12 +193,12 @@ public final class SeaApproach {
         if (level - below < reach.tier().waterfallMinDrop()) {
             return false;
         }
-        return along > COAST_REACH || level - seaLevel >= CLIFF_HEIGHT;
+        return entered != null || along > COAST_REACH || level - waterLevel >= CLIFF_HEIGHT;
     }
 
     private boolean besidePond(Reach reach, int point) {
         for (Pond pond : ponds) {
-            if (ReachShaper.nearLip(pond.mask(), reach.xs()[point], reach.zs()[point], reach.halfWidth()[point])) {
+            if (pond != entered && ReachShaper.nearLip(pond.mask(), reach.xs()[point], reach.zs()[point], reach.halfWidth()[point])) {
                 return true;
             }
         }
@@ -196,7 +219,7 @@ public final class SeaApproach {
         return (float) Math.hypot(reach.xs()[to] - reach.xs()[from], reach.zs()[to] - reach.zs()[from]);
     }
 
-    private static Reach rebuilt(Reach reach, int[] grade, int seaLevel) {
+    static Reach regraded(Reach reach, int[] grade, int seaLevel) {
         int count = grade.length;
         boolean[] ocean = new boolean[count];
         boolean[] outlet = new boolean[count];

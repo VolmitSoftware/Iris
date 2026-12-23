@@ -24,6 +24,10 @@ public class BurnedTrunksTest {
     private static final float DEEP_BURN = 10f;
     private static final int HOLLOW_FROM = 8;
     private static final int HOLLOW_TO = 12;
+    private static final float OUTLET = 400000f;
+    private static final float SOURCE = 100000f;
+    private static final float LOCAL_FLOW = 1000f;
+    private static final float LOW_GROUND = 3f;
 
     @Test
     public void reachRoutedBackOverItsFeederKeepsTheFeederLinked() {
@@ -118,6 +122,82 @@ public class BurnedTrunksTest {
         }
     }
 
+    @Test
+    public void trunkFromAChannelHeadStartsAtItsLocalFlowAndWidensDownstream() {
+        DemGrid raw = trench();
+        HydrologyTier major = HydrologySettings.compile(new IrisHydrology(), 1337L, 40, -64, 320).majorTier();
+        BurnedTrunks trunks = BurnedTrunks.burn(raw, List.of(reach(1L, 0L, major, 2, 30).withSourceCatchment(0f)), 3f, 0.001f,
+                land(raw, new BitSet()));
+        float[] weights = new float[SIZE * SIZE];
+        trunks.inject(weights);
+        assertEquals("a trunk that starts at a channel head injects no upstream catchment", 0f, weights[raw.index(2, TRENCH_ROW)], 0f);
+        float[] accumulation = new float[SIZE * SIZE];
+        Arrays.fill(accumulation, LOCAL_FLOW);
+        trunks.pin(accumulation);
+        assertEquals("the head keeps the flow of the stream that feeds it", LOCAL_FLOW, accumulation[raw.index(2, TRENCH_ROW)], 0f);
+        assertEquals("the outlet reaches the trunk's catchment", OUTLET, accumulation[raw.index(30, TRENCH_ROW)], 1f);
+        assertNonDecreasing(raw, accumulation, 2, 30);
+    }
+
+    @Test
+    public void fedTrunkGrowsFromItsSourceToItsOutlet() {
+        DemGrid raw = trench();
+        HydrologyTier major = HydrologySettings.compile(new IrisHydrology(), 1337L, 40, -64, 320).majorTier();
+        BurnedTrunks trunks = BurnedTrunks.burn(raw, List.of(reach(1L, 0L, major, 2, 30).withSourceCatchment(SOURCE)), 3f, 0.001f,
+                land(raw, new BitSet()));
+        float[] accumulation = new float[SIZE * SIZE];
+        Arrays.fill(accumulation, LOCAL_FLOW);
+        trunks.pin(accumulation);
+        assertEquals("the trunk starts with what its feeders deliver", SOURCE, accumulation[raw.index(2, TRENCH_ROW)], 1f);
+        assertEquals("the outlet reaches the trunk's catchment", OUTLET, accumulation[raw.index(30, TRENCH_ROW)], 1f);
+        assertNonDecreasing(raw, accumulation, 2, 30);
+    }
+
+    @Test
+    public void trunkPlannedWithoutASourceKeepsItsOutletCatchmentThroughout() {
+        DemGrid raw = trench();
+        HydrologyTier major = HydrologySettings.compile(new IrisHydrology(), 1337L, 40, -64, 320).majorTier();
+        BurnedTrunks trunks = BurnedTrunks.burn(raw, List.of(reach(1L, 0L, major, 2, 30)), 3f, 0.001f, land(raw, new BitSet()));
+        float[] accumulation = new float[SIZE * SIZE];
+        trunks.pin(accumulation);
+        for (int i = 2; i <= 30; i++) {
+            assertEquals("a trunk from a plan saved before sources keeps one catchment at " + i, OUTLET,
+                    accumulation[raw.index(i, TRENCH_ROW)], 0f);
+        }
+    }
+
+    @Test
+    public void trunkOnLowGroundJustAboveTheSeaStaysAboveTheSea() {
+        DemGrid raw = new DemGrid(0, 0, CELL, SIZE, SIZE);
+        Arrays.fill(raw.values(), 200f);
+        for (int i = 0; i < SIZE; i++) {
+            raw.set(i, TRENCH_ROW, SEA + LOW_GROUND - i * 0.05f);
+        }
+        HydrologyTier major = HydrologySettings.compile(new IrisHydrology(), 1337L, 40, -64, 320).majorTier();
+        BurnedTrunks.burn(raw, List.of(reach(1L, 0L, major, 2, 24)), DEEP_BURN, 0.001f, land(raw, new BitSet()));
+        for (int i = 2; i <= 24; i++) {
+            float height = raw.values()[raw.index(i, TRENCH_ROW)];
+            assertTrue("a trunk on low dry ground stays above the sea at " + i + ": " + height, height > SEA);
+        }
+    }
+
+    private static DemGrid trench() {
+        DemGrid raw = new DemGrid(0, 0, CELL, SIZE, SIZE);
+        Arrays.fill(raw.values(), 200f);
+        for (int i = 0; i < SIZE; i++) {
+            raw.set(i, TRENCH_ROW, 100f - i * 0.1f);
+        }
+        return raw;
+    }
+
+    private static void assertNonDecreasing(DemGrid raw, float[] accumulation, int fromI, int toI) {
+        for (int i = fromI; i < toI; i++) {
+            float here = accumulation[raw.index(i, TRENCH_ROW)];
+            float next = accumulation[raw.index(i + 1, TRENCH_ROW)];
+            assertTrue("the trunk narrows downstream at " + i + ": " + here + " then " + next, next >= here);
+        }
+    }
+
     private static BurnedTrunks.Land land(DemGrid raw, BitSet hollows) {
         return new BurnedTrunks.Land(raw.values().clone(), new boolean[raw.values().length], (int) SEA, (int) SEA + HIGH_GROUND, hollows);
     }
@@ -126,6 +206,6 @@ public class BurnedTrunksTest {
         float[] xs = {fromI * CELL, toI * CELL};
         float[] zs = {TRENCH_ROW * CELL, TRENCH_ROW * CELL};
         return new Reach(id, tier, downstreamId, xs, zs, new int[]{100, 100}, new float[]{16f, 16f}, new float[]{8f, 8f},
-                new ReachStyle[]{ReachStyle.RUN, ReachStyle.RUN}, 400000f);
+                new ReachStyle[]{ReachStyle.RUN, ReachStyle.RUN}, OUTLET);
     }
 }

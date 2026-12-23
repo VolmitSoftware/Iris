@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.water;
 
+import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.grid.Basin;
@@ -24,6 +25,7 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -169,6 +171,71 @@ public class ReachShaperTest {
         assertTrue("pooled points " + pooled + " at " + confluences + " confluences", pooled > 3 * confluences);
         assertTrue("pooled points inside the receiving channel " + inside + " at " + confluences + " confluences", inside > 3 * confluences);
         assertTrue("falls into the junction from beside the bank or a held start " + falls, falls > 0);
+    }
+
+    @Test
+    public void contourSideRiversEndWhereTheyFirstTouchTheirReceiver() {
+        HydrologySettings lined = settings(config -> {
+        });
+        HydrologySettings contoured = settings(ReachShaperTest::contoured);
+        int hookedLines = 0;
+        int hookedContours = 0;
+        for (long seed = SEED; seed < SEED + 12L; seed++) {
+            hookedLines += hookedFeeders(shape(lined, network(lined, fractal(seed), 64, 64, 2000f, false)).reaches());
+            List<Reach> reaches = shape(contoured, network(contoured, fractal(seed), 64, 64, 2000f, false)).reaches();
+            hookedContours += hookedFeeders(reaches);
+            assertLinksMeet(reaches);
+        }
+        assertTrue("terrain without hooks proves nothing, line feeders that hook: " + hookedLines, hookedLines >= 10);
+        assertTrue("contour feeders that hook " + hookedContours + " of " + hookedLines, 5 * hookedContours <= hookedLines);
+    }
+
+    private static void contoured(IrisHydrology config) {
+        for (IrisHydrologyTier tier : config.getTiers()) {
+            tier.setEdge(IrisChannelEdge.CONTOUR);
+        }
+    }
+
+    private static void assertLinksMeet(List<Reach> reaches) {
+        Map<Long, Reach> byId = byId(reaches);
+        assertEquals("reaches share an id", reaches.size(), byId.size());
+        for (Reach reach : reaches) {
+            if (reach.downstreamId() == 0L) {
+                continue;
+            }
+            Reach downstream = byId.get(reach.downstreamId());
+            assertNotNull(reach + " drains into a reach that is not there", downstream);
+            int last = reach.xs().length - 1;
+            assertEquals(reach + " into " + downstream, downstream.xs()[0], reach.xs()[last], 0f);
+            assertEquals(reach + " into " + downstream, downstream.zs()[0], reach.zs()[last], 0f);
+            assertEquals(reach + " into " + downstream, downstream.grade()[0], reach.grade()[last]);
+        }
+    }
+
+    private static int hookedFeeders(List<Reach> reaches) {
+        Map<Long, Reach> byId = byId(reaches);
+        int hooked = 0;
+        for (Map.Entry<Long, List<Reach>> junction : feeders(reaches).entrySet()) {
+            Reach main = junction.getValue().stream().max(Comparator.comparingDouble(Reach::catchment)).orElseThrow();
+            for (Reach feeder : junction.getValue()) {
+                List<ConfluenceGrader.Footprint> receiving = List.of(footprint(main), footprint(byId.get(junction.getKey())));
+                hooked += feeder != main && hooks(feeder, receiving) ? 1 : 0;
+            }
+        }
+        return hooked;
+    }
+
+    private static boolean hooks(Reach feeder, List<ConfluenceGrader.Footprint> receiving) {
+        float[] xs = feeder.xs();
+        float[] zs = feeder.zs();
+        double left = ReachShaper.distances(xs, zs)[xs.length - 1];
+        for (int point = 0; point < xs.length; point++) {
+            left -= point == 0 ? 0D : Math.hypot(xs[point] - xs[point - 1], zs[point] - zs[point - 1]);
+            if (clearance(receiving, xs[point], zs[point]) <= 0D) {
+                return point > 2 && left > 24D;
+            }
+        }
+        return false;
     }
 
     @Test
@@ -676,10 +743,97 @@ public class ReachShaperTest {
         Arrays.fill(draft.catchments, 40000f);
         draft.outletZone = new boolean[points];
         draft.style = ReachShaper.styles(draft.grade, draft.ocean, draft.outletZone, tier.waterfallMinDrop(), SEA_LEVEL, 2);
-        ReachShaper.widths(draft, 0f, 0f);
+        ReachShaper.widths(draft, 0f, 0f, 0L);
         float law = tier.halfWidth(40000f);
         assertEquals("the foot flares", 1.5f * law, draft.halfWidth[foot], 1e-3f);
         assertEquals("the channel's own width is what feeds downstream", law, draft.maxHalfWidth, 1e-3f);
+    }
+
+    @Test
+    public void aLongGrowthCarriesOnPastTheFirstJoin() {
+        for (int growth : new int[]{24, 160}) {
+            HydrologySettings settings = settings(config -> config.getTiers().forEach(tier -> tier.setHalfWidth(new KList<>(2D, 32D)).getSource().setGrowth(growth)));
+            HydrologyTier tier = settings.tiers().get(0);
+            int points = 200;
+            float[] ground = new float[points];
+            Arrays.fill(ground, 90f);
+            ReachDraft draft = draft(tier, ground);
+            draft.grade = new int[points];
+            Arrays.fill(draft.grade, 90);
+            draft.catchments = new float[points];
+            Arrays.fill(draft.catchments, 40000f);
+            draft.outletZone = new boolean[points];
+            draft.style = ReachShaper.styles(draft.grade, draft.ocean, draft.outletZone, tier.waterfallMinDrop(), SEA_LEVEL, 2);
+            draft.incoming = new int[]{1};
+            draft.fromSource = 40f;
+            ReachShaper.widths(draft, 0f, 1f, SEED);
+            float law = tier.halfWidth(40000f);
+            float[] distance = ReachShaper.distances(draft.xs, draft.zs);
+            for (int point = 0; point < points; point++) {
+                if (distance[point] < 20f) {
+                    continue;
+                }
+                float share = growth == 24 ? 1f : Math.min(1f, (40f + distance[point]) / growth);
+                assertEquals("growth " + growth + " at " + distance[point], law * share, draft.halfWidth[point], 1e-3f);
+            }
+        }
+    }
+
+    @Test
+    public void riversShorterThanTheTierAllowsAreLeftOut() {
+        HydrologySettings all = settings(config -> {
+        });
+        HydrologySettings limited = settings(config -> config.getTiers().forEach(tier -> tier.getSource().setMinLength(120)));
+        int removed = 0;
+        for (long seed = SEED; seed < SEED + 4L; seed++) {
+            Network network = network(all, fractal(seed), 64, 64, 2000f, false);
+            List<Reach> before = shape(all, network).reaches();
+            List<Reach> after = shape(limited, network).reaches();
+            removed += before.size() - after.size();
+            assertLinksMeet(after);
+            Map<Long, List<Reach>> feeders = feeders(after);
+            Map<Long, Reach> byId = byId(after);
+            for (Reach reach : after) {
+                if (feeders.containsKey(reach.id()) || !byId.containsKey(reach.downstreamId())) {
+                    continue;
+                }
+                List<Reach> joining = feeders.get(reach.downstreamId());
+                Reach main = joining.stream().max(Comparator.comparingDouble(Reach::catchment)).orElseThrow();
+                float[] along = ReachShaper.distances(reach.xs(), reach.zs());
+                assertTrue("short side river " + reach + " is " + along[along.length - 1] + " long", reach == main || along[along.length - 1] > 80f);
+            }
+        }
+        assertTrue("terrain without short rivers proves nothing, removed " + removed, removed >= 5);
+    }
+
+    @Test
+    public void widthSwingsAlongTheChannelWithoutChangingItsDepth() {
+        HydrologySettings settings = settings(config -> config.getTiers().forEach(tier -> tier.setHalfWidth(new KList<>(2D, 32D)).setWidthVariation(0.3D)));
+        HydrologyTier tier = settings.tiers().get(0);
+        int points = 400;
+        float[] ground = new float[points];
+        Arrays.fill(ground, 90f);
+        ReachDraft draft = draft(tier, ground);
+        draft.grade = new int[points];
+        Arrays.fill(draft.grade, 90);
+        draft.catchments = new float[points];
+        Arrays.fill(draft.catchments, 40000f);
+        draft.outletZone = new boolean[points];
+        draft.style = ReachShaper.styles(draft.grade, draft.ocean, draft.outletZone, tier.waterfallMinDrop(), SEA_LEVEL, 2);
+        ReachShaper.widths(draft, 0f, 0f, 1337L);
+        float law = tier.halfWidth(40000f);
+        float narrowest = Float.POSITIVE_INFINITY;
+        float widest = 0f;
+        for (int point = 0; point < points; point++) {
+            if (STATION * point < 64f) {
+                continue;
+            }
+            narrowest = Math.min(narrowest, draft.halfWidth[point]);
+            widest = Math.max(widest, draft.halfWidth[point]);
+            assertEquals("depth follows the catchment, not the swing, at " + point, tier.depth(law), draft.depth[point], 1e-3f);
+        }
+        assertTrue("narrow runs: narrowest " + narrowest + " of " + law, narrowest < 0.85f * law && narrowest >= 0.7f * law - 1e-3f);
+        assertTrue("wide pools: widest " + widest + " of " + law, widest > 1.15f * law && widest <= 1.3f * law + 1e-3f);
     }
 
     private static float[] plungeShare(Reach reach) {

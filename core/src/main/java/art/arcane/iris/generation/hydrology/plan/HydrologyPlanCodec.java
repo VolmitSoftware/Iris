@@ -21,6 +21,7 @@ import java.util.Optional;
 
 public final class HydrologyPlanCodec {
     private static final int MAGIC = 0x49485950;
+    private static final int SOURCED_MAGIC = 0x49485953;
     private static final byte WINDOW = 'W';
     private static final byte REGION = 'R';
     private static final int POINT_BYTES = 5 * Integer.BYTES + 1;
@@ -34,11 +35,11 @@ public final class HydrologyPlanCodec {
     }
 
     public static byte[] encode(HydrologySettings settings, WindowPlan plan) {
-        return encode(settings, WINDOW, plan.key().wx(), plan.key().wz(), plan.reaches(), plan.ponds(), plan.grottos());
+        return encode(settings, WINDOW, false, plan.key().wx(), plan.key().wz(), plan.reaches(), plan.ponds(), plan.grottos());
     }
 
     public static byte[] encode(HydrologySettings settings, RegionPlan plan) {
-        return encode(settings, REGION, plan.key().rx(), plan.key().rz(), plan.majorReaches(), plan.lakes(), List.of());
+        return encode(settings, REGION, true, plan.key().rx(), plan.key().rz(), plan.majorReaches(), plan.lakes(), List.of());
     }
 
     public static Optional<WindowPlan> decodeWindow(HydrologySettings settings, byte[] data) {
@@ -49,17 +50,18 @@ public final class HydrologyPlanCodec {
         return decode(settings, REGION, data).map(body -> new RegionPlan(new RegionKey(body.x(), body.z()), body.reaches(), body.ponds()));
     }
 
-    private static byte[] encode(HydrologySettings settings, byte kind, int x, int z, List<Reach> reaches, List<Pond> ponds, List<Grotto> grottos) {
+    private static byte[] encode(HydrologySettings settings, byte kind, boolean sourced, int x, int z, List<Reach> reaches, List<Pond> ponds,
+                                 List<Grotto> grottos) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
-            out.writeInt(MAGIC);
+            out.writeInt(sourced ? SOURCED_MAGIC : MAGIC);
             out.writeByte(kind);
             out.writeLong(settings.fingerprint());
             out.writeInt(x);
             out.writeInt(z);
             out.writeInt(reaches.size());
             for (Reach reach : reaches) {
-                writeReach(out, reach, tierIndex(settings, reach));
+                writeReach(out, reach, tierIndex(settings, reach), sourced);
             }
             out.writeInt(ponds.size());
             for (Pond pond : ponds) {
@@ -86,11 +88,14 @@ public final class HydrologyPlanCodec {
         return index;
     }
 
-    private static void writeReach(DataOutputStream out, Reach reach, int tier) throws IOException {
+    private static void writeReach(DataOutputStream out, Reach reach, int tier, boolean sourced) throws IOException {
         out.writeLong(reach.id());
         out.writeLong(reach.downstreamId());
         out.writeInt(tier);
         out.writeInt(Float.floatToRawIntBits(reach.catchment()));
+        if (sourced) {
+            out.writeInt(Float.floatToRawIntBits(reach.sourceCatchment()));
+        }
         out.writeInt(reach.xs().length);
         writeFloats(out, reach.xs());
         writeFloats(out, reach.zs());
@@ -173,7 +178,9 @@ public final class HydrologyPlanCodec {
     private static Optional<Body> decode(HydrologySettings settings, byte kind, byte[] data) {
         try {
             ByteBuffer in = ByteBuffer.wrap(data);
-            if (in.getInt() != MAGIC || in.get() != kind || in.getLong() != settings.fingerprint()) {
+            int magic = in.getInt();
+            boolean sourced = magic == SOURCED_MAGIC;
+            if ((magic != MAGIC && !sourced) || in.get() != kind || in.getLong() != settings.fingerprint()) {
                 return Optional.empty();
             }
             int x = in.getInt();
@@ -181,7 +188,7 @@ public final class HydrologyPlanCodec {
             int reachCount = count(in, REACH_BYTES);
             List<Reach> reaches = new ArrayList<>(reachCount);
             for (int index = 0; index < reachCount; index++) {
-                reaches.add(readReach(in, settings));
+                reaches.add(readReach(in, settings, sourced));
             }
             int pondCount = count(in, POND_BYTES);
             List<Pond> ponds = new ArrayList<>(pondCount);
@@ -229,13 +236,14 @@ public final class HydrologyPlanCodec {
         return new Grotto(id, seaLevel, roughness, coast, xs, zs, halfWidth, roof, floor, lift, holeX, holeZ, holeRadius, holeTop, plugs);
     }
 
-    private static Reach readReach(ByteBuffer in, HydrologySettings settings) {
+    private static Reach readReach(ByteBuffer in, HydrologySettings settings, boolean sourced) {
         long id = in.getLong();
         long downstreamId = in.getLong();
         List<HydrologyTier> tiers = settings.tiers();
         int tierIndex = index(in.getInt(), tiers.size() + 1);
         HydrologyTier tier = tierIndex == tiers.size() ? settings.tidalTier() : tiers.get(tierIndex);
         float catchment = Float.intBitsToFloat(in.getInt());
+        float sourceCatchment = sourced ? Float.intBitsToFloat(in.getInt()) : catchment;
         int points = count(in, POINT_BYTES);
         float[] xs = readFloats(in, points);
         float[] zs = readFloats(in, points);
@@ -253,7 +261,7 @@ public final class HydrologyPlanCodec {
         for (int fall = 0; fall < straightFalls.length; fall++) {
             straightFalls[fall] = in.getInt();
         }
-        return new Reach(id, tier, downstreamId, xs, zs, grade, halfWidth, depth, style, catchment, straightFalls);
+        return new Reach(id, tier, downstreamId, xs, zs, grade, halfWidth, depth, style, catchment, straightFalls, sourceCatchment);
     }
 
     private static Pond readPond(ByteBuffer in) {

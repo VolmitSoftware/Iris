@@ -29,7 +29,7 @@ final class ChunkFeatures {
     private final List<Pond> ponds;
     private final List<Pond> lakes;
     private final int[] lakeBoxes;
-    private final ReachSegments segments = new ReachSegments(SEGMENT_CAPACITY);
+    private final ReachSegments segments = new ReachSegments(SEGMENT_CAPACITY, true);
     private final ReachGeometry.Lookup brinks;
     private final MaskEdges pondShores = new MaskEdges(MaskEdges.Kind.WATER);
     private final MaskEdges pondBanks = new MaskEdges(MaskEdges.Kind.BANK);
@@ -342,7 +342,8 @@ final class ChunkFeatures {
             for (Reach reach : joining) {
                 feeders.add(cornerBlock(reach) == block ? resolve(reach, link) : reach);
             }
-            return link.equals(owner) || outlet ? LinkBlend.clamp(downstream, feeders, seaLevel) : LinkBlend.blend(downstream, feeders, seaLevel);
+            return link.equals(owner) || outlet ? LinkBlend.clamp(downstream, feeders, seaLevel)
+                    : LinkBlend.blend(LinkBlend.meet(downstream, feeders), feeders, seaLevel);
         }
 
         private boolean fed(Reach reach) {

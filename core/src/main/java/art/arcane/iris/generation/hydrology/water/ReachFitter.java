@@ -4,11 +4,12 @@ import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
+import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 
 import java.util.Arrays;
 
 final class ReachFitter {
-    private static final float SPACING = 4f;
+    static final float SPACING = 4f;
     private static final int RELAX_PASSES = 6;
     private static final float RELAX_MAX_SHIFT = 4f;
     private static final float RELAX_LAMBDA = 0.5f;
@@ -23,6 +24,7 @@ final class ReachFitter {
     private static final double[] MEANDER_WAVE_WEIGHTS = {0.5D, 0.3D, 0.2D};
     private static final double MEANDER_SLOPE = 0.2D;
     private static final double STEEP_MEANDER = 0.4D;
+    private static final double STEEP_KINOSHITA = 0.3D;
     private static final int DAMPING_RAMP = 8;
     private static final float SHORE_MARGIN = 2f;
     private static final int SHORE_RAMP = 4;
@@ -51,10 +53,28 @@ final class ReachFitter {
         float halfWidth = tier.halfWidth(cellCatchment[cellCatchment.length - 1]);
         Line line = relax(resample(grid, cells, cellCatchment));
         Tangents tangents = tangents(line.xs(), line.zs());
-        meander(line, tangents, shapeSeed, meanderWidth, amplitudeScale, dampOnSlopes);
+        HydrologyTier.Meander bends = tier.form().meander();
+        if (bends.shape() == IrisMeanderShape.KINOSHITA) {
+            line = kinoshita(line, tangents, bends, shapeSeed, meanderWidth);
+            tangents = tangents(line.xs(), line.zs());
+        } else {
+            meander(line, tangents, shapeSeed, meanderWidth, amplitudeScale, dampOnSlopes);
+        }
         int reach = Math.max(2, (int) Math.ceil(Math.max(VALLEY_SNAP, halfWidth + 2f) / SPACING));
         Reads reads = read(line, tangents, reach);
         Fitted fitted = place(line, tangents, reads, soften(viterbi(reads, line.xs().length, reach), reads, reach), tier);
+        seaEnd(fitted.ocean(), drainsToTheSea);
+        lowestCoveredGround(fitted, tier);
+        return fitted;
+    }
+
+    /** Reads the land under a course that is already drawn, without moving it. */
+    Fitted fit(WindingCourses.Course course, HydrologyTier tier, boolean drainsToTheSea) {
+        int count = course.xs().length;
+        Line line = new Line(course.xs(), course.zs(), course.heights(), course.catchment(), ReachShaper.distances(course.xs(), course.zs()), 0f);
+        Tangents tangents = tangents(line.xs(), line.zs());
+        int reach = Math.max(2, (int) Math.ceil((tier.halfWidth(course.catchment()[count - 1]) + 2f) / SPACING));
+        Fitted fitted = place(line, tangents, read(line, tangents, reach), new float[count], tier);
         seaEnd(fitted.ocean(), drainsToTheSea);
         lowestCoveredGround(fitted, tier);
         return fitted;
@@ -191,6 +211,41 @@ final class ReachFitter {
             line.xs()[point] -= offsets[point] * tangents.z()[point];
             line.zs()[point] += offsets[point] * tangents.x()[point];
         }
+    }
+
+    private Line kinoshita(Line line, Tangents tangents, HydrologyTier.Meander bends, long shapeSeed, float halfWidth) {
+        int count = line.xs().length;
+        if (count < 3) {
+            return line;
+        }
+        double wavelength = KinoshitaBends.wavelength(bends, halfWidth);
+        double[] lateral = KinoshitaBends.offsets(line.length(), bends, halfWidth, bendSize(line, bends.steepSlope()), shapeSeed);
+        float[] open = awayFromPonds(line, tangents, (float) (wavelength / 4D) + halfWidth + SHORE_MARGIN);
+        double ramp = Math.min(line.length() / 2D, wavelength / 4D);
+        float[] xs = line.xs().clone();
+        float[] zs = line.zs().clone();
+        for (int point = 1; point < count - 1; point++) {
+            double s = line.distance()[point];
+            double envelope = smoothstep(s / ramp) * smoothstep((line.length() - s) / ramp);
+            float offset = (float) (lateralAt(lateral, s) * envelope * open[point]);
+            xs[point] -= offset * tangents.z()[point];
+            zs[point] += offset * tangents.x()[point];
+        }
+        return respace(line, xs, zs);
+    }
+
+    private static double lateralAt(double[] lateral, double along) {
+        int below = Math.min(lateral.length - 2, (int) Math.floor(along));
+        double within = along - below;
+        return lateral[below] + within * (lateral[below + 1] - lateral[below]);
+    }
+
+    /** How much of the full bend angle a reach takes: lowland reaches bend fully, steeper reaches straighten toward a floor. */
+    private static double bendSize(Line line, double steepSlope) {
+        int last = line.xs().length - 1;
+        double drop = Math.max(0D, line.heights()[0] - line.heights()[last]);
+        double gradient = drop / Math.max(1D, line.length());
+        return Math.clamp(1D - gradient / steepSlope, STEEP_KINOSHITA, 1D);
     }
 
     private static double[] slopeDamping(Line line) {

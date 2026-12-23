@@ -68,7 +68,7 @@ public class IrisSurfaceClassifierTest {
         for (WaterRole role : WaterRole.values()) {
             IrisSurfaceKind expected = switch (role) {
                 case NONE -> IrisSurfaceKind.OCEAN;
-                case SHORE, POND_SHORE -> IrisSurfaceKind.RIVER_SHORE;
+                case SHORE, POND_SHORE, SILL -> IrisSurfaceKind.RIVER_SHORE;
                 case BANK, DAM -> IrisSurfaceKind.LAND;
                 case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET -> IrisSurfaceKind.RIVER;
             };

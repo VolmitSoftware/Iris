@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
+import art.arcane.iris.generation.hydrology.config.IrisChannelEdge;
 import art.arcane.iris.generation.hydrology.config.IrisFluidProfile;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
@@ -51,6 +52,17 @@ public class ChunkWaterRasterTest {
     private static final int MIN_Y = -64;
     private static final int MAX_Y = 320;
     private static final float SPACING = 2f;
+    private static final HydrologyTier.Form CONTOURED = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
+            HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT);
+    private static final HydrologyTier.Form BARRED = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
+            HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT, new HydrologyTier.Bars(true, 4f, 0.55f), HydrologyTier.Rocks.DEFAULT);
+    private static final HydrologyTier.Form ROCKY = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT,
+            HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, new HydrologyTier.Rocks(true, 1f, 3f));
+    private static final HydrologyTier.Form BROKEN = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR,
+            new HydrologyTier.Contour(1.35f, 0.2f, 1.5f, 6f, 2.5f), HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Meander.DEFAULT,
+            HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT);
+    private static final int FLOODPLAIN = 8;
+    private static final float BEND_RADIUS = 48f;
     private static final int GENTLE_STEP = 3;
     private static final double BRINK_HALO_LIMIT = 11D;
     private static final double BRINK_SCAN = 0.02D;
@@ -269,7 +281,7 @@ public class ChunkWaterRasterTest {
         assertTrue("the chain ends at or below the first end grade", previous <= 60);
         List<IndexedWindow> reversed = new ArrayList<>(scene.windows(31, 34));
         Collections.reverse(reversed);
-        ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(31, 34, scene.natural::applyAsInt, reversed, scene.regions(31, 34));
+        ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(31, 34, scene.natural, reversed, scene.regions(31, 34));
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 assertEquals(scene.raster(31, 34).waterHead(lx, lz), backward.waterHead(lx, lz));
@@ -764,7 +776,7 @@ public class ChunkWaterRasterTest {
         ChunkWaterRaster forward = scene.raster(31, 12);
         List<IndexedWindow> reversed = new ArrayList<>(scene.windows(31, 12));
         Collections.reverse(reversed);
-        ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(31, 12, scene.natural::applyAsInt, reversed, scene.regions(31, 12));
+        ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(31, 12, scene.natural, reversed, scene.regions(31, 12));
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 assertEquals(forward.waterHead(lx, lz), backward.waterHead(lx, lz));
@@ -2466,7 +2478,7 @@ public class ChunkWaterRasterTest {
             for (int z = minZ; z <= maxZ; z++) {
                 if (scene.water(x, z)) {
                     water++;
-                } else if (scene.terrain(x, z) > scene.natural.applyAsInt(x, z)) {
+                } else if (scene.terrain(x, z) > scene.natural.height(x, z)) {
                     raised++;
                 }
             }
@@ -2516,6 +2528,432 @@ public class ChunkWaterRasterTest {
             assertTrue(label + "the fall still has a plunge pool: bed " + scene.terrain(44, 8), scene.terrain(44, 8) <= 83 - 3);
             assertEquals(label + "leaks", 0, scene.leaks(-50, -10, 130, 30));
         }
+    }
+
+    @Test
+    public void floodplainLiesFlatOneBlockAboveTheWater() {
+        IrisHydrology config = new IrisHydrology();
+        config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);
+        HydrologySettings settings = settings(config);
+        IntBinaryOperator natural = (x, z) -> 74 + Math.abs(z - 8) / 2;
+        HydrologyTier flooded = formed(tier("river", 2f, 0.5f, 16, IrisBankStyle.SMOOTH), new HydrologyTier.Form(0f, 0f, FLOODPLAIN));
+        Scene scene = new Scene(settings, natural).reach(line(140L, flooded, 0L, -48f, 8f, 64f, 8f, (x, z) -> 69));
+        int surface = scene.head(8, 8);
+        int narrowest = FLOODPLAIN / 2;
+        int widest = FLOODPLAIN * 3 / 2;
+        for (int side = -1; side <= 1; side += 2) {
+            int previous = surface + 1;
+            for (int outward = 1; outward <= narrowest; outward++) {
+                int z = side > 0 ? 10 + outward : 6 - outward;
+                int height = scene.terrain(8, z);
+                assertTrue("floodplain at z=" + z + " sits a block or a little more above the water: " + height,
+                        height >= surface + 1 && height <= surface + 3);
+                assertTrue("floodplain at z=" + z + " never dips toward the valley wall", height >= previous);
+                previous = height;
+            }
+            int wall = side > 0 ? 10 + widest + 8 : 6 - widest - 8;
+            assertTrue("the valley wall rises past the floodplain at z=" + wall, scene.terrain(8, wall) > surface + 3);
+            int edge = side > 0 ? 10 + widest + 17 : 6 - widest - 17;
+            assertEquals("the valley wall meets natural at z=" + edge, natural.applyAsInt(8, edge), scene.terrain(8, edge));
+        }
+        assertEquals("leaks", 0, scene.leaks(-16, -32, 32, 48));
+    }
+
+    @Test
+    public void outsideOfABendGetsTheSteeperBankAndTheDeeperWater() {
+        IrisHydrology config = new IrisHydrology();
+        config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);
+        HydrologySettings settings = settings(config);
+        HydrologyTier bending = formed(tier("river", 6f, 0.6f, 16, IrisBankStyle.SMOOTH), new HydrologyTier.Form(0f, 1f, 0));
+        Scene scene = new Scene(settings, (x, z) -> 84).reach(arc(141L, bending, BEND_RADIUS, (x, z) -> 69));
+        int steeper = 0;
+        int deeper = 0;
+        StringBuilder stations = new StringBuilder();
+        for (int degrees = 60; degrees <= 120; degrees += 5) {
+            double angle = Math.toRadians(degrees);
+            int outsideBank = scene.terrain(ring(angle, BEND_RADIUS + 14, true), ring(angle, BEND_RADIUS + 14, false));
+            int insideBank = scene.terrain(ring(angle, BEND_RADIUS - 14, true), ring(angle, BEND_RADIUS - 14, false));
+            int outsideBed = scene.terrain(ring(angle, BEND_RADIUS + 3, true), ring(angle, BEND_RADIUS + 3, false));
+            int insideBed = scene.terrain(ring(angle, BEND_RADIUS - 3, true), ring(angle, BEND_RADIUS - 3, false));
+            stations.append(degrees).append(": bank ").append(outsideBank).append('/').append(insideBank)
+                    .append(" bed ").append(outsideBed).append('/').append(insideBed).append("; ");
+            steeper += outsideBank > insideBank ? 1 : 0;
+            deeper += outsideBed < insideBed ? 1 : 0;
+        }
+        assertTrue("the outside bank is steeper at " + steeper + " of 13 stations, outside/inside " + stations, steeper >= 11);
+        assertTrue("the deepest water hugs the outside at " + deeper + " of 13 stations, outside/inside " + stations, deeper >= 11);
+        assertEquals("leaks", 0, scene.leaks(-80, -24, 80, 80));
+    }
+
+    private static int ring(double angle, double radius, boolean x) {
+        return (int) Math.floor((x ? Math.cos(angle) : Math.sin(angle)) * radius);
+    }
+
+    private static Reach arc(long id, HydrologyTier tier, float radius, Grade grade) {
+        int points = (int) Math.round(Math.PI * radius / SPACING) + 1;
+        float[] xs = new float[points];
+        float[] zs = new float[points];
+        int[] grades = new int[points];
+        float[] halfWidth = new float[points];
+        float[] depth = new float[points];
+        ReachStyle[] style = new ReachStyle[points];
+        for (int point = 0; point < points; point++) {
+            double angle = Math.PI * point / (points - 1);
+            xs[point] = (float) (radius * Math.cos(angle));
+            zs[point] = (float) (radius * Math.sin(angle));
+            grades[point] = grade.at(xs[point], zs[point]);
+            halfWidth[point] = tier.minHalfWidth();
+            depth[point] = tier.depth(tier.minHalfWidth());
+            style[point] = ReachStyle.RUN;
+        }
+        return new Reach(id, tier, 0L, xs, zs, grades, halfWidth, depth, style, 1000f);
+    }
+
+    private static HydrologyTier formed(HydrologyTier tier, HydrologyTier.Form form) {
+        return new HydrologyTier(tier.name(), tier.minCatchment(), tier.minHalfWidth(), tier.maxHalfWidth(), tier.widthFactor(), tier.depthRatio(),
+                tier.inset(), tier.cascades(), tier.waterfallMinDrop(), tier.stepHeight(), tier.bankBand(), tier.bankStyle(), tier.estuary(),
+                tier.delta(), tier.materials(), tier.fluid(), tier.decorators(), form);
+    }
+
+    @Test
+    public void contourBanksNeverRiseAboveOrDipIntoAnEvenSlope() {
+        HydrologyTier tier = formed(tier("river", 5f, 0.45f, 24, IrisBankStyle.SMOOTH), CONTOURED);
+        for (double run : new double[]{6D, 12D, 20D}) {
+            NaturalHeights slope = (x, z) -> 100.6D + Math.abs(z) / run;
+            Scene scene = Scene.onSlope(settings(new IrisHydrology()), slope)
+                    .reach(line(311L, tier, 0L, -160f, 0f, 160f, 0f, (x, z) -> 99));
+            for (int x = -96; x < 96; x++) {
+                for (int z = 1; z < 60; z++) {
+                    if (scene.water(x, z)) {
+                        continue;
+                    }
+                    String at = "1 in " + run + " at " + x + "," + z;
+                    assertTrue("bank above the natural ground, " + at, scene.terrain(x, z) <= Math.max(100, Math.round(slope.height(x, z))));
+                    assertTrue("bank dips away from the water, " + at, scene.terrain(x, z + 1) >= scene.terrain(x, z));
+                }
+            }
+        }
+    }
+
+    @Test
+    public void contourShorelineHasNoSingleBlockNotches() {
+        HydrologyTier tier = formed(tier("river", 5f, 0.45f, 24, IrisBankStyle.SMOOTH), CONTOURED);
+        Scene scene = Scene.onSlope(settings(new IrisHydrology()), (x, z) -> 100.6D + Math.abs(z) / 12D + 0.4D * Math.sin(x * 1.7D) * Math.cos(z * 2.3D))
+                .reach(line(312L, tier, 0L, -160f, -40f, 160f, 40f, (x, z) -> 99));
+        for (int x = -96; x < 96; x++) {
+            for (int z = -60; z < 60; z++) {
+                assertTrue("notch at " + x + "," + z, unlikeNeighbours(scene, x, z) < 3);
+            }
+        }
+    }
+
+    @Test
+    public void stepsOfASlantedContourChannelNeedNoSills() {
+        HydrologyTier tier = formed(steppedTier(1), CONTOURED);
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104)
+                .reach(line(313L, tier, 0L, -120f, -60f, 120f, 60f, (x, z) -> 100 - Math.floorDiv((int) Math.floor(x) + 120, 12)));
+        int steps = 0;
+        for (int x = -80; x < 80; x++) {
+            for (int z = -60; z < 60; z++) {
+                if (!scene.water(x, z)) {
+                    continue;
+                }
+                assertNotEquals("sill at " + x + "," + z, WaterRole.SILL, scene.role(x, z));
+                steps += scene.water(x + 1, z) && scene.head(x + 1, z) < scene.head(x, z) ? 1 : 0;
+            }
+        }
+        assertTrue("the channel never steps down", steps > 0);
+    }
+
+    @Test
+    public void barsLieInsideABendAndNowhereElse() {
+        HydrologyTier tier = formed(tier("river", 6f, 0.45f, 24, IrisBankStyle.SMOOTH), BARRED);
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 101).reach(arc(314L, tier, 40f, (x, z) -> 99));
+        int bars = 0;
+        for (int x = -70; x < 70; x++) {
+            for (int z = 0; z < 70; z++) {
+                if (scene.role(x, z) == WaterRole.SILL) {
+                    bars++;
+                    assertTrue("bar outside the bend at " + x + "," + z, Math.hypot(x, z) < 40D);
+                }
+            }
+        }
+        assertTrue("no bar", bars > 50);
+    }
+
+    @Test
+    public void flatLandJustBelowAContourChannelBecomesAMeadow() {
+        HydrologyTier tier = formed(tier("river", 5f, 0.45f, 24, IrisBankStyle.SMOOTH), CONTOURED);
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 98).reach(line(315L, tier, 0L, -160f, 0f, 160f, 0f, (x, z) -> 99));
+        for (int x = -96; x < 96; x++) {
+            assertTrue("trench beside the river at " + x, scene.terrain(x, 12) >= 99);
+        }
+    }
+
+    @Test
+    public void groundSeparatesAContourChannelFromALowerOneBesideIt() {
+        HydrologyTier tier = formed(tier("river", 5f, 0.45f, 24, IrisBankStyle.SMOOTH), CONTOURED);
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104)
+                .reach(line(316L, tier, 0L, -160f, 0f, 160f, 0f, (x, z) -> 98))
+                .reach(line(317L, tier, 0L, -160f, 11f, 160f, 11f, (x, z) -> 102));
+        for (int x = -96; x < 96; x++) {
+            for (int z = -10; z < 24; z++) {
+                boolean wall = scene.water(x, z) && scene.water(x, z + 1) && Math.abs(scene.head(x, z) - scene.head(x, z + 1)) > 1;
+                assertFalse("water wall at " + x + "," + z, wall);
+            }
+        }
+    }
+
+    private static HydrologyTier.Form designed(boolean riverbed, boolean cleanShores) {
+        HydrologyTier.Riverbed bed = HydrologyTier.Riverbed.DEFAULT;
+        return new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true,
+                HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, new HydrologyTier.Riverbed(riverbed, bed.water(),
+                bed.lean(), bed.wander(), bed.variation(), bed.arms(), bed.smallestArm(), bed.largestArm(), bed.overgrown()),
+                HydrologyTier.Valley.DEFAULT, HydrologyTier.Source.DEFAULT, cleanShores);
+    }
+
+    @Test
+    public void waterInARiverbedNeverBreaksAndLeavesMostOfTheBedDry() {
+        HydrologyTier tier = formed(tier("river", 12f, 0.4f, 24, IrisBankStyle.SMOOTH), designed(true, false));
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104).reach(line(331L, tier, 0L, -260f, 0f, 260f, 0f, (x, z) -> 100));
+        int wet = 0;
+        int dry = 0;
+        int severalWaters = 0;
+        for (int x = -200; x < 200; x++) {
+            int waters = 0;
+            for (int z = -40; z < 40; z++) {
+                boolean water = scene.water(x, z);
+                wet += water ? 1 : 0;
+                waters += water && !scene.water(x, z - 1) ? 1 : 0;
+                if (!water && Math.abs(z) < 9) {
+                    dry++;
+                    int ground = scene.terrain(x, z);
+                    assertTrue("bed at " + ground + " at " + x + "," + z, ground >= 100 && ground <= 102);
+                }
+            }
+            assertTrue("the river breaks at " + x, waters > 0);
+            severalWaters += waters > 1 ? 1 : 0;
+        }
+        assertEquals("water beside lower ground", 0, scene.leaks(-200, -40, 200, 40));
+        assertTrue("dry bed " + dry + ", water " + wet, dry > 400 * 5 && wet > 400 * 3 && wet < 400 * 14);
+        assertTrue("side arms along " + severalWaters + " blocks", severalWaters > 30);
+    }
+
+    @Test
+    public void rapidsInARiverbedDoNotRunInAStraightLine() {
+        HydrologyTier wide = new HydrologyTier("river", 0f, 20f, 20f, 0f, 0.4f, 1, true, 6, 1, 24, IrisBankStyle.SMOOTH,
+                new HydrologyTier.Estuary(48, 2.5f), new HydrologyTier.Delta(0, 35f, 64), new IrisHydrologyMaterials(), "water", List.of(),
+                designed(true, false));
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104)
+                .reach(line(333L, wide, 0L, -260f, 0f, 260f, 0f, (x, z) -> x < -4 ? 101 : x < 0 ? 100 : x < 4 ? 99 : 98));
+        Set<Integer> starts = new HashSet<>();
+        for (int z = -18; z <= 18; z++) {
+            for (int x = -30; x < 30; x++) {
+                if (scene.water(x, z) && scene.water(x + 1, z)) {
+                    int drop = scene.head(x, z) - scene.head(x + 1, z);
+                    assertTrue("water steps by " + drop + " at " + x + "," + z, drop >= 0 && drop <= 3);
+                    if (drop > 0 && scene.head(x, z) == 101) {
+                        starts.add(x);
+                    }
+                }
+            }
+        }
+        assertTrue("the first step runs along " + starts, starts.size() > 1);
+        assertEquals("water beside lower ground", 0, scene.leaks(-60, -40, 60, 40));
+    }
+
+    @Test
+    public void noPostsStandBesideAFallInAValley() {
+        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT,
+                true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, HydrologyTier.Riverbed.DEFAULT,
+                new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f), HydrologyTier.Source.DEFAULT, false);
+        HydrologyTier tier = formed(tier("stream", 3f, 0.4f, 4, IrisBankStyle.SMOOTH), form);
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> x < 0 ? 107 : 99)
+                .reach(line(334L, tier, 0L, -200f, 0f, 200f, 0f, (x, z) -> x < 0 ? 108 : 100));
+        int beside = 0;
+        for (int x = -12; x < 12; x++) {
+            for (int z = -12; z < 12; z++) {
+                if (scene.water(x, z)) {
+                    continue;
+                }
+                int water = Integer.MIN_VALUE;
+                for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    water = scene.water(x + side[0], z + side[1]) ? Math.max(water, scene.head(x + side[0], z + side[1])) : water;
+                }
+                if (water == 108) {
+                    beside++;
+                    assertEquals("ground beside the upper water at " + x + "," + z, water, scene.terrain(x, z));
+                }
+            }
+        }
+        assertTrue("shore columns " + beside, beside > 15);
+    }
+
+    @Test
+    public void aRoughFallBreaksOverLedgesAndStaysOpen() {
+        Scene flat = fallScene(false, 0f);
+        Scene rough = fallScene(true, 0f);
+        Set<Integer> ledges = new HashSet<>();
+        int dryRocks = 0;
+        for (int x = -12; x < 24; x++) {
+            assertTrue("the fall is closed at " + x, rough.water(x, 0));
+            for (int z = -12; z < 12; z++) {
+                boolean ledge = rough.water(x, z) && rough.head(x, z) > 98 && rough.head(x, z) < 108;
+                assertFalse("the plain fall has a ledge at " + x + "," + z, flat.water(x, z) && flat.head(x, z) > 98 && flat.head(x, z) < 108);
+                if (ledge) {
+                    ledges.add(rough.head(x, z));
+                    assertEquals("water on the ledge at " + x + "," + z, rough.head(x, z) - 1, rough.terrain(x, z));
+                    assertTrue("bare ledge at " + x + "," + z, rough.rock(x, z));
+                }
+                dryRocks += rough.rock(x, z) && !rough.water(x, z) && flat.water(x, z) ? 1 : 0;
+            }
+        }
+        assertTrue("ledges at " + ledges, ledges.size() >= 3);
+        assertTrue("dry rocks in the water: " + dryRocks, dryRocks > 3);
+    }
+
+    @Test
+    public void waterOnARoughFallNeitherLeaksNorSpreads() {
+        for (float slant : new float[]{0f, 0.4f, 1f}) {
+            Scene scene = fallScene(true, slant);
+            assertEquals("water beside lower ground, slant " + slant, 0, scene.leaks(-60, -60, 60, 60));
+            for (int x = -40; x < 40; x++) {
+                for (int z = -50; z < 50; z++) {
+                    assertFalse("falling water turns into a source at " + x + "," + z + ", slant " + slant, turnsIntoSource(scene, x, z));
+                }
+            }
+        }
+    }
+
+    private static Scene fallScene(boolean rough, float slant) {
+        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT,
+                true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, HydrologyTier.Rocks.DEFAULT, HydrologyTier.Riverbed.DEFAULT,
+                new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f), HydrologyTier.Source.DEFAULT, false,
+                new HydrologyTier.Falls(rough, 0.8f, 2.4f, 0.5f));
+        HydrologyTier tier = formed(tier("stream", 5f, 0.4f, 4, IrisBankStyle.SMOOTH), form);
+        return new Scene(settings(new IrisHydrology()), (x, z) -> x < 0 ? 107 : 99)
+                .reach(line(335L, tier, 0L, -200f, -200f * slant, 200f, 200f * slant, (x, z) -> x < 0 ? 109 : 99));
+    }
+
+    /** Falling water that lands on a source while two neighbours hold sources beside it becomes a source and spreads. */
+    private static boolean turnsIntoSource(Scene scene, int x, int z) {
+        if (!scene.water(x, z)) {
+            return false;
+        }
+        int above = scene.head(x, z) + 1;
+        int sources = 0;
+        for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            int nx = x + side[0];
+            int nz = z + side[1];
+            sources += scene.water(nx, nz) && scene.head(nx, nz) >= above && scene.terrain(nx, nz) < above ? 1 : 0;
+        }
+        return sources > 1;
+    }
+
+    @Test
+    public void waterLeansToTheOutsideOfABend() {
+        HydrologyTier tier = formed(tier("river", 10f, 0.4f, 24, IrisBankStyle.SMOOTH), designed(true, false));
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104).reach(arc(332L, tier, BEND_RADIUS, (x, z) -> 99));
+        int outside = 0;
+        int inside = 0;
+        for (int x = -30; x <= 30; x++) {
+            for (int z = 20; z < 70; z++) {
+                if (scene.water(x, z)) {
+                    boolean outer = Math.hypot(x, z) > BEND_RADIUS;
+                    outside += outer ? 1 : 0;
+                    inside += outer ? 0 : 1;
+                }
+            }
+        }
+        assertTrue("outside " + outside + ", inside " + inside, outside > 2 * inside);
+    }
+
+    @Test
+    public void cleanShoresFloodStripsOneBlockWide() {
+        int standing = slivers(rockyChannel(false));
+        Scene clean = rockyChannel(true);
+        assertTrue("nothing to flood: " + standing, standing > 10);
+        assertEquals(0, slivers(clean));
+        assertEquals("water beside lower ground", 0, clean.leaks(-200, -20, 200, 30));
+    }
+
+    private static Scene rockyChannel(boolean cleanShores) {
+        HydrologyTier.Form form = new HydrologyTier.Form(0f, 0f, 0, IrisChannelEdge.CONTOUR, HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT,
+                true, HydrologyTier.Meander.DEFAULT, HydrologyTier.Bars.DEFAULT, ROCKY.rocks(), HydrologyTier.Riverbed.DEFAULT, HydrologyTier.Valley.DEFAULT,
+                HydrologyTier.Source.DEFAULT, cleanShores);
+        HydrologyTier tier = formed(tier("river", 9f, 0.4f, 24, IrisBankStyle.SMOOTH), form);
+        return new Scene(cleanShores ? cleaning() : settings(new IrisHydrology()), (x, z) -> 101)
+                .reach(line(341L, tier, 0L, -900f, 0f, 900f, 0f, (x, z) -> 100));
+    }
+
+    private static HydrologySettings cleaning() {
+        IrisHydrology config = new IrisHydrology();
+        config.getTiers().forEach(tier -> tier.setCleanShores(true));
+        return settings(config);
+    }
+
+    private static int slivers(Scene scene) {
+        int slivers = 0;
+        for (int x = -850; x < 850; x++) {
+            for (int z = -14; z < 14; z++) {
+                boolean across = scene.water(x - 1, z) && scene.water(x + 1, z);
+                boolean along = scene.water(x, z - 1) && scene.water(x, z + 1);
+                slivers += !scene.water(x, z) && (across || along) ? 1 : 0;
+            }
+        }
+        return slivers;
+    }
+
+    @Test
+    public void rocksContinueUnderWaterAndNeverCloseTheChannel() {
+        HydrologyTier tier = formed(tier("river", 5f, 0.8f, 24, IrisBankStyle.SMOOTH), ROCKY);
+        Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 101).reach(line(318L, tier, 0L, -260f, 0f, 260f, 0f, (x, z) -> 99));
+        int standing = 0;
+        int sunken = 0;
+        for (int x = -200; x < 200; x++) {
+            assertTrue("the channel is closed at " + x, scene.water(x, 0));
+            for (int z = -40; z < 40; z++) {
+                if (!scene.rock(x, z)) {
+                    continue;
+                }
+                assertTrue("rock away from the river at " + x + "," + z, Math.abs(z) < 20);
+                standing += scene.terrain(x, z) > 100 ? 1 : 0;
+                sunken += scene.water(x, z) ? 1 : 0;
+            }
+        }
+        assertTrue("no rocks above the water", standing > 40);
+        assertTrue("rocks end at the water: " + sunken + " sunken, " + standing + " standing", sunken > 40);
+        assertEquals("leaks", 0, scene.leaks(-200, -40, 200, 40));
+    }
+
+    @Test
+    public void roughStretchesBreakTheShorelineAndLeaveTheLandBehindItAlone() {
+        HydrologyTier calm = formed(tier("river", 5f, 0.45f, 24, IrisBankStyle.SMOOTH), CONTOURED);
+        HydrologyTier rough = formed(tier("river", 5f, 0.45f, 24, IrisBankStyle.SMOOTH), BROKEN);
+        NaturalHeights slope = (x, z) -> 100.6D + Math.abs(z) / 6D;
+        Scene smooth = Scene.onSlope(settings(new IrisHydrology()), slope).reach(line(319L, calm, 0L, -260f, 0f, 260f, 0f, (x, z) -> 99));
+        Scene broken = Scene.onSlope(settings(new IrisHydrology()), slope).reach(line(319L, rough, 0L, -260f, 0f, 260f, 0f, (x, z) -> 99));
+        int moved = 0;
+        for (int x = -200; x < 200; x++) {
+            for (int z = -50; z < 50; z++) {
+                boolean same = smooth.water(x, z) == broken.water(x, z) && smooth.terrain(x, z) == broken.terrain(x, z);
+                if (Math.abs(z) > 20) {
+                    assertEquals("the land changed at " + x + "," + z, smooth.terrain(x, z), broken.terrain(x, z), 1);
+                }
+                moved += !same && Math.abs(z) <= 12 ? 1 : 0;
+            }
+        }
+        assertTrue("the shoreline stayed smooth", moved > 200);
+        assertEquals("leaks", 0, broken.leaks(-200, -40, 200, 40));
+    }
+
+    private static int unlikeNeighbours(Scene scene, int x, int z) {
+        boolean wet = scene.water(x, z);
+        int unlike = 0;
+        for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            unlike += scene.water(x + side[0], z + side[1]) == wet ? 0 : 1;
+        }
+        return unlike;
     }
 
     private static HydrologyTier steppedTier(int stepHeight) {
@@ -2608,7 +3046,7 @@ public class ChunkWaterRasterTest {
             List<IndexedWindow> reversed = new ArrayList<>(scene.windows(chunkX, chunkZ));
             Collections.reverse(reversed);
             ChunkWaterRaster backward = new ChunkRasterizer(scene.settings, ChannelFluids.TIER).rasterize(chunkX, chunkZ,
-                    scene.natural::applyAsInt, reversed, scene.regions(chunkX, chunkZ));
+                    scene.natural, reversed, scene.regions(chunkX, chunkZ));
             ChunkWaterRaster forward = scene.raster(chunkX, chunkZ);
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
@@ -2679,7 +3117,7 @@ public class ChunkWaterRasterTest {
 
     private static final class Scene {
         private final HydrologySettings settings;
-        private final IntBinaryOperator natural;
+        private final NaturalHeights natural;
         private final ChunkRasterizer rasterizer;
         private final List<Reach> reaches = new ArrayList<>();
         private final List<Pond> ponds = new ArrayList<>();
@@ -2689,9 +3127,17 @@ public class ChunkWaterRasterTest {
         private boolean lakesInEveryRegion;
 
         private Scene(HydrologySettings settings, IntBinaryOperator natural) {
+            this(natural::applyAsInt, settings);
+        }
+
+        private Scene(NaturalHeights natural, HydrologySettings settings) {
             this.settings = settings;
             this.natural = natural;
             this.rasterizer = new ChunkRasterizer(settings, ChannelFluids.TIER);
+        }
+
+        private static Scene onSlope(HydrologySettings settings, NaturalHeights natural) {
+            return new Scene(natural, settings);
         }
 
         private Scene reach(Reach reach) {
@@ -2716,7 +3162,7 @@ public class ChunkWaterRasterTest {
 
         private ChunkWaterRaster raster(int chunkX, int chunkZ) {
             return rasters.computeIfAbsent(pack(chunkX, chunkZ),
-                    key -> rasterizer.rasterize(chunkX, chunkZ, natural::applyAsInt, windows(chunkX, chunkZ), regions(chunkX, chunkZ)));
+                    key -> rasterizer.rasterize(chunkX, chunkZ, natural, windows(chunkX, chunkZ), regions(chunkX, chunkZ)));
         }
 
         private List<IndexedWindow> windows(int chunkX, int chunkZ) {
@@ -2766,7 +3212,7 @@ public class ChunkWaterRasterTest {
 
         private int terrain(int x, int z) {
             ChunkWaterRaster raster = at(x, z);
-            return raster.empty() ? natural.applyAsInt(x, z) : raster.terrainHeight(Math.floorMod(x, 16), Math.floorMod(z, 16));
+            return raster.empty() ? (int) Math.round(natural.height(x, z)) : raster.terrainHeight(Math.floorMod(x, 16), Math.floorMod(z, 16));
         }
 
         private int head(int x, int z) {
@@ -2779,6 +3225,10 @@ public class ChunkWaterRasterTest {
 
         private WaterRole role(int x, int z) {
             return at(x, z).role(Math.floorMod(x, 16), Math.floorMod(z, 16));
+        }
+
+        private boolean rock(int x, int z) {
+            return at(x, z).rock(Math.floorMod(x, 16), Math.floorMod(z, 16));
         }
 
         private long feature(int x, int z) {

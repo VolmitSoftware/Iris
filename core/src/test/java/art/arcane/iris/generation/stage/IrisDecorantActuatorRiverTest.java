@@ -46,7 +46,7 @@ public class IrisDecorantActuatorRiverTest {
             IrisDecorantActuator.ShorelineDecorationMode expected = switch (role) {
                 case NONE -> IrisDecorantActuator.ShorelineDecorationMode.LEGACY;
                 case SHORE, POND_SHORE -> IrisDecorantActuator.ShorelineDecorationMode.ACCEPTED;
-                case CHANNEL, BANK, POND, DAM, MOUTH, CASCADE, WATERFALL, INLET -> IrisDecorantActuator.ShorelineDecorationMode.NONE;
+                case CHANNEL, BANK, POND, DAM, MOUTH, CASCADE, WATERFALL, INLET, SILL -> IrisDecorantActuator.ShorelineDecorationMode.NONE;
             };
             assertEquals(role.name(), expected, IrisDecorantActuator.shorelineDecorationMode(role, 65, 65));
         }
@@ -57,7 +57,8 @@ public class IrisDecorantActuatorRiverTest {
     @Test
     public void channelPondAndFallColumnsAreNeverDecorated() {
         for (WaterRole role : WaterRole.values()) {
-            boolean skipped = role == WaterRole.CHANNEL || role == WaterRole.POND || role == WaterRole.CASCADE || role == WaterRole.WATERFALL;
+            boolean skipped = role == WaterRole.CHANNEL || role == WaterRole.POND || role == WaterRole.CASCADE || role == WaterRole.WATERFALL
+                    || role == WaterRole.SILL;
             assertEquals(role.name(), skipped, IrisDecorantActuator.skipsDecoration(role));
             Decorant decorant = new Decorant(role);
 

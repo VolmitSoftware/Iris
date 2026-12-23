@@ -11,7 +11,8 @@ public enum WaterRole {
     MOUTH(7),
     CASCADE(8),
     WATERFALL(9),
-    INLET(10);
+    INLET(10),
+    SILL(11);
 
     private final int code;
 
@@ -26,14 +27,14 @@ public enum WaterRole {
     public boolean wet() {
         return switch (this) {
             case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET -> true;
-            case NONE, BANK, SHORE, POND_SHORE, DAM -> false;
+            case NONE, BANK, SHORE, POND_SHORE, DAM, SILL -> false;
         };
     }
 
     public boolean flowing() {
         return switch (this) {
             case CHANNEL, CASCADE, WATERFALL -> true;
-            case NONE, BANK, SHORE, POND, POND_SHORE, DAM, MOUTH, INLET -> false;
+            case NONE, BANK, SHORE, POND, POND_SHORE, DAM, MOUTH, INLET, SILL -> false;
         };
     }
 }

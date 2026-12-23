@@ -101,6 +101,35 @@ public class HydrologyPlanCodecTest {
     }
 
     @Test
+    public void regionPlansKeepWhereEachTrunkStarts() {
+        HydrologySettings settings = settings(new IrisHydrology());
+        HydrologyTier major = settings.majorTier();
+        Reach head = trunk(1L, major).withSourceCatchment(0f);
+        Reach fed = trunk(2L, major).withSourceCatchment(350000f);
+        RegionPlan region = new RegionPlan(new RegionKey(0, 0), List.of(head, fed), List.of());
+        RegionPlan decoded = HydrologyPlanCodec.decodeRegion(settings, HydrologyPlanCodec.encode(settings, region)).orElseThrow();
+        assertEquals(region, decoded);
+        assertTrue(decoded.majorReaches().get(0).startsAtChannelHead());
+        assertEquals(350000f, decoded.majorReaches().get(1).sourceCatchment(), 0f);
+    }
+
+    @Test
+    public void regionPlanSavedBeforeSourcesKeepsOneCatchmentPerTrunk() {
+        HydrologySettings settings = settings(new IrisHydrology());
+        Reach trunk = trunk(3L, settings.majorTier()).withSourceCatchment(0f);
+        byte[] legacy = HydrologyPlanCodec.encode(settings, new WindowPlan(new WindowKey(0, 0), List.of(trunk), List.of()));
+        legacy[Integer.BYTES] = 'R';
+        Reach decoded = HydrologyPlanCodec.decodeRegion(settings, legacy).orElseThrow().majorReaches().get(0);
+        assertEquals(trunk.catchment(), decoded.sourceCatchment(), 0f);
+        assertFalse(decoded.startsAtChannelHead());
+    }
+
+    private static Reach trunk(long id, HydrologyTier tier) {
+        return new Reach(id, tier, 0L, new float[]{0f, 64f}, new float[]{0f, 0f}, new int[]{80, 79}, new float[]{8f, 9f},
+                new float[]{4f, 4f}, new ReachStyle[]{ReachStyle.RUN, ReachStyle.MOUTH}, 400000f);
+    }
+
+    @Test
     public void grottosRoundTripBitExact() {
         HydrologySettings settings = settings(new IrisHydrology());
         Grotto grotto = new Grotto(99L, 40, 0.6f, 1, new float[]{1.5f, 5.25f, 9f}, new float[]{-2f, -3f, -4f}, new float[]{6f, 7f, 5f}, new float[]{8f, 9f, 6f}, new float[]{3f, 4f, 3f},

@@ -252,6 +252,9 @@ final class ReachSegments {
         }
         if (contoured && distance <= width + bands[index] && reach.tier().form().contoured()) {
             cursor.contourBanks.offer(reach, segment, index, t, distance, x, z);
+            if (reach.tier().form().hasValley()) {
+                cursor.valleyStretches.offer(reach, segment, index, t, distance, x, z);
+            }
         }
         cursor.edge.offer(reach, segment, index, t, distance - width, x, z);
     }

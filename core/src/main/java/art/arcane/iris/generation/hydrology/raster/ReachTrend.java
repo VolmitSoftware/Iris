@@ -89,9 +89,12 @@ final class ReachTrend {
         return narrowest[point];
     }
 
+    /** Taken from the smoothed level: a planned step entering the span would change the slope, and the valley with it, within one block. */
     private double fall(int point) {
         if (Double.isNaN(falls[point])) {
-            falls[point] = slope(point, FALL_SPAN);
+            int back = first(point, FALL_SPAN);
+            int ahead = last(point, FALL_SPAN);
+            falls[point] = Math.max(0D, level(back) - level(ahead)) / Math.max(1D, along[ahead] - along[back]);
         }
         return falls[point];
     }

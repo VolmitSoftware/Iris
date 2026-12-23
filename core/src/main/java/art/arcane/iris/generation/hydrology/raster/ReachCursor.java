@@ -6,6 +6,9 @@ import java.util.Arrays;
 import java.util.function.Predicate;
 
 final class ReachCursor {
+    /** Reach points lie about a block apart. */
+    private static final int SEGMENTS_PER_STRETCH = 32;
+
     final Choice channel = new Choice();
     final Choice bank = new Choice();
     final Choice nearest = new Choice();
@@ -13,6 +16,11 @@ final class ReachCursor {
     final Waters waters = new Waters();
     /** Every contour reach whose bank may shape this column, wet or dry. */
     final Waters contourBanks = new Waters();
+    /**
+     * As {@link #contourBanks} for reaches with a valley, but one entry for every stretch of a reach. The nearest place on a winding river
+     * jumps from one arm to another, so a valley taken from that place alone would end in a wall.
+     */
+    final Waters valleyStretches = new Waters(SEGMENTS_PER_STRETCH);
     private final ReachGeometry.Lookup brinks;
 
     ReachCursor() {
@@ -40,6 +48,7 @@ final class ReachCursor {
         edge.reset();
         waters.reset();
         contourBanks.reset();
+        valleyStretches.reset();
     }
 
     ReachHit hit() {
@@ -131,6 +140,16 @@ final class ReachCursor {
     static final class Waters {
         private Choice[] entries = {new Choice(), new Choice(), new Choice(), new Choice()};
         private int size;
+        private final int segmentsPerEntry;
+
+        /** One entry for every reach. */
+        Waters() {
+            this(Integer.MAX_VALUE);
+        }
+
+        private Waters(int segmentsPerEntry) {
+            this.segmentsPerEntry = segmentsPerEntry;
+        }
 
         void reset() {
             size = 0;
@@ -151,7 +170,7 @@ final class ReachCursor {
         void offer(Reach reach, int segment, int index, double t, double distance, double x, double z) {
             for (int entry = 0; entry < size; entry++) {
                 Choice held = entries[entry];
-                if (held.reach.id() == reach.id()) {
+                if (held.reach.id() == reach.id() && held.segment / segmentsPerEntry == segment / segmentsPerEntry) {
                     if (distance < held.distance || distance == held.distance && segment < held.segment) {
                         held.set(reach, segment, index, t, distance, x, z);
                     }

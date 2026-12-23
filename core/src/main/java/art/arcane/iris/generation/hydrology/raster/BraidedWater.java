@@ -84,6 +84,8 @@ final class BraidedWater {
     private Spot lastSpot;
     private double lastX;
     private double lastZ;
+    private int lastSegment;
+    private double lastT;
 
     BraidedWater(Reach reach, ReachTrend trend, long seed) {
         this.reach = reach;
@@ -118,12 +120,18 @@ final class BraidedWater {
     }
 
     Spot spot(ReachCursor.Choice choice) {
-        if (lastSpot == null || lastX != choice.x || lastZ != choice.z) {
+        if (lastSpot == null || !isLast(choice)) {
             lastSpot = locate(choice);
             lastX = choice.x;
             lastZ = choice.z;
+            lastSegment = choice.segment;
+            lastT = choice.t;
         }
         return lastSpot;
+    }
+
+    private boolean isLast(ReachCursor.Choice choice) {
+        return lastX == choice.x && lastZ == choice.z && lastSegment == choice.segment && lastT == choice.t;
     }
 
     private Spot locate(ReachCursor.Choice choice) {
@@ -156,6 +164,11 @@ final class BraidedWater {
         double strip = Math.min(BANK_STRIP + BANK_STRIP_PER_WIDTH * half, half);
         double bedGap = Math.min(choice.distance - half, waterGap - strip) - BED_EDGE_SWING * edge - BED_SHORE_SWING * shore;
         return new Spot(waterGap, bedGap, width, deep, midstream);
+    }
+
+    /** Half-width of the whole bed beside the column, whatever water runs in it. */
+    double bedHalfWidth(ReachCursor.Choice choice) {
+        return between(choice, bed);
     }
 
     /** Blocks the dry bed stands above the water, so bars rise away from it. */

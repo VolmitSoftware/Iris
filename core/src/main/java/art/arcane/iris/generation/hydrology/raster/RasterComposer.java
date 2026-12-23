@@ -281,7 +281,7 @@ final class RasterComposer {
         int raise = Integer.MIN_VALUE;
         double bankEdge = Double.POSITIVE_INFINITY;
         boolean tidal = cursor.bank.reach != null && cursor.bank.reach.style()[0] == ReachStyle.TIDAL;
-        ContourBanks.Shaped contourGround = tidal || cursor.contourBanks.isEmpty() ? null : contourBanks.shape(cursor.contourBanks, exact[cell]);
+        ContourBanks.Shaped contourGround = tidal || cursor.contourBanks.isEmpty() ? null : contourBanks.shape(cursor.contourBanks, cursor.valleyStretches, exact[cell]);
         ReachCursor.Choice bank = contourGround == null ? cursor.bank : contourGround.nearest();
         if (contourGround != null) {
             bankEdge = contourGround.gap();

@@ -181,9 +181,9 @@ final class ContourBanks {
         return Math.clamp((1D - dot / lengths) / 2D, 0D, 1D);
     }
 
-    Shaped shape(ReachCursor.Waters banks, double exact) {
+    Shaped shape(ReachCursor.Waters banks, ReachCursor.Waters valleyStretches, double exact) {
         ReachCursor.Choice bed = lowestBed(banks);
-        return openToSea(besideFall(bed == null ? bank(banks, exact) : dryBed(bed, banks, exact)), exact);
+        return openToSea(besideFall(bed == null ? bank(banks, valleyStretches, exact) : dryBed(bed, banks, exact)), exact);
     }
 
     /** Land under the sea stays there beside a channel at sea level, or its bank would close the channel off from the sea it runs into. */
@@ -223,47 +223,25 @@ final class ContourBanks {
         return new Shaped(Math.min(ground, exact + maxFill), bed, gap, water.overgrown(bed) ? Cover.BANK : Cover.BAR);
     }
 
-    private Shaped bank(ReachCursor.Waters banks, double exact) {
+    private Shaped bank(ReachCursor.Waters banks, ReachCursor.Waters valleyStretches, double exact) {
         ReachCursor.Choice nearest = null;
         double nearestGap = Double.POSITIVE_INFINITY;
-        double lowest = exact;
-        double held = Double.NEGATIVE_INFINITY;
-        double raised = Double.NEGATIVE_INFINITY;
-        double lowestValley = Double.POSITIVE_INFINITY;
-        ContourProfile.Land land = null;
+        Heights heights = new Heights(exact);
+        ContourProfile.Land land = land(banks.get(0), exact);
         for (int index = 0; index < banks.size(); index++) {
             ReachCursor.Choice bank = banks.get(index);
-            ContourProfile.Site site = site(bank);
-            if (land == null) {
-                land = new ContourProfile.Land(smooth.height(site.x(), site.z()), smooth.slope(site.x(), site.z()), exact);
-            }
-            HydrologyTier tier = bank.reach.tier();
-            double edge = braided(bank) ? bank.distance - channelGap(bank) : profile.edge(site, land.height());
-            double gap = Math.max(0D, bank.distance - edge);
-            double width = tier.form().hasValley() ? brinks.trend(bank.reach).valleyWidth(bank) : site.halfWidth();
-            double reach = tier.bankReach((float) width) - (edge - width);
-            double floodplain;
-            if (tier.form().hasValley()) {
-                floodplain = profile.valleyPlain(site, land, width);
-                reach = profile.valleyReach(site, land, reach);
-            } else {
-                floodplain = Math.max(0D, Floodplain.width(seed, tier.form(), site.inside(), site.x(), site.z()));
-            }
-            lowest = Math.min(lowest, profile.bank(site, gap, land, floodplain, reach));
-            if (tier.form().hasValley()) {
-                held = Math.max(held, profile.valleyLevee(site, gap));
-                raised = Math.max(raised, profile.raisedBank(site, gap, land, floodplain, reach));
-                lowestValley = Math.min(lowestValley, profile.valley(site, gap, land, floodplain));
-            } else {
-                held = Math.max(held, profile.hold(site, gap, land, reach));
-            }
-            if (gap < nearestGap) {
-                nearestGap = gap;
+            Side side = side(bank, braided(bank) ? bank.distance - channelGap(bank) : edge(bank, land), land);
+            heights.add(side, land);
+            if (side.gap() < nearestGap) {
+                nearestGap = side.gap();
                 nearest = bank;
             }
         }
-        held = Math.max(held, Math.min(raised, lowestValley));
-        double ground = Math.max(lowest, Math.min(held, exact + maxFill));
+        for (int index = 0; index < valleyStretches.size(); index++) {
+            ReachCursor.Choice stretch = valleyStretches.get(index);
+            heights.add(side(stretch, stretchEdge(stretch, land), land), land);
+        }
+        double ground = heights.ground();
         ContourProfile.Site site = site(nearest);
         double rock = rocks.top(site, nearestGap);
         if (rock > ground) {
@@ -271,6 +249,70 @@ final class ContourBanks {
         }
         boolean scree = rock != RiverRocks.NONE && rocks.scree(site, ground - rock);
         return new Shaped(ground, nearest, nearestGap, scree ? Cover.BAR : cover(site, nearestGap, ground, land.slope()));
+    }
+
+    private ContourProfile.Land land(ReachCursor.Choice column, double exact) {
+        int x = (int) column.x;
+        int z = (int) column.z;
+        return new ContourProfile.Land(smooth.height(x, z), smooth.slope(x, z), exact);
+    }
+
+    /** One channel as seen from a dry column: the blocks to its water, its flat floor and how far it shapes the land. */
+    private record Side(ContourProfile.Site site, double gap, double floodplain, double reach) {
+        boolean hasValley() {
+            return site.tier().form().hasValley();
+        }
+    }
+
+    private double edge(ReachCursor.Choice bank, ContourProfile.Land land) {
+        return profile.edge(site(bank), land.height());
+    }
+
+    /** A stretch is measured to its own part of the bed: the water nearest to the column may belong to another arm, at another level. */
+    private double stretchEdge(ReachCursor.Choice stretch, ContourProfile.Land land) {
+        return braided(stretch) ? brinks.braids(stretch.reach).bedHalfWidth(stretch) : edge(stretch, land);
+    }
+
+    private Side side(ReachCursor.Choice bank, double edge, ContourProfile.Land land) {
+        ContourProfile.Site site = site(bank);
+        HydrologyTier tier = bank.reach.tier();
+        double gap = Math.max(0D, bank.distance - edge);
+        double width = tier.form().hasValley() ? brinks.trend(bank.reach).valleyWidth(bank) : site.halfWidth();
+        double reach = tier.bankReach((float) width) - (edge - width);
+        if (tier.form().hasValley()) {
+            return new Side(site, gap, profile.valleyPlain(site, land, width), profile.valleyReach(site, land, reach));
+        }
+        return new Side(site, gap, Math.max(0D, Floodplain.width(seed, tier.form(), site.inside(), site.x(), site.z())), reach);
+    }
+
+    /** What the channels around a dry column want of its ground: the deepest cut any of them makes, and what holds their water. */
+    private final class Heights {
+        private final double exact;
+        private double lowest;
+        private double held = Double.NEGATIVE_INFINITY;
+        private double raised = Double.NEGATIVE_INFINITY;
+        private double lowestValley = Double.POSITIVE_INFINITY;
+
+        private Heights(double exact) {
+            this.exact = exact;
+            this.lowest = exact;
+        }
+
+        private void add(Side side, ContourProfile.Land land) {
+            lowest = Math.min(lowest, profile.bank(side.site(), side.gap(), land, side.floodplain(), side.reach()));
+            if (!side.hasValley()) {
+                held = Math.max(held, profile.hold(side.site(), side.gap(), land, side.reach()));
+                return;
+            }
+            held = Math.max(held, profile.valleyLevee(side.site(), side.gap()));
+            raised = Math.max(raised, profile.raisedBank(side.site(), side.gap(), land, side.floodplain(), side.reach()));
+            lowestValley = Math.min(lowestValley, profile.valley(side.site(), side.gap(), land, side.floodplain()));
+        }
+
+        private double ground() {
+            double water = Math.max(held, Math.min(raised, lowestValley));
+            return Math.max(lowest, Math.min(water, exact + maxFill));
+        }
     }
 
     private Cover cover(ContourProfile.Site site, double gap, double ground, double slope) {

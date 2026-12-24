@@ -71,7 +71,10 @@ abstract class LatticeShape {
     /** Whether the shape can carve anywhere in the cell the pass has loaded, whatever the limits allow. */
     protected abstract boolean mayCarveIn(Pass pass);
 
-    /** What the shape makes of the block {@code stepX}, {@code stepZ} blocks into the loaded cell, {@code shareY} of the way up it. */
+    /**
+     * What the shape makes of the block {@code stepX}, {@code stepZ} blocks into the loaded cell, {@code shareY} of the way up it.
+     * {@code openness} leaves out what water caves take; {@link Pass#ownOpenness} is the cave's own.
+     */
     protected abstract Cut cutAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column);
 
     final void carve(ChunkLattice lattice, CaveLimits limits, CarveSink sink) {
@@ -79,6 +82,7 @@ abstract class LatticeShape {
         pass.begin(lattice, this);
         prepare(pass);
         int firstY = limits.lowestY() - readsBelow();
+        boolean readsGround = readsBelow() > 0;
         for (int cellY = 0; cellY < lattice.cellsY(); cellY++) {
             int bottomY = lattice.baseY() + (cellY * ChunkLattice.CELL_BLOCKS);
             if (bottomY > limits.highestY() || bottomY + ChunkLattice.CELL_BLOCKS <= firstY) {
@@ -90,14 +94,14 @@ abstract class LatticeShape {
                         continue;
                     }
                     if (pass.loadGate(this, cellX, cellY, cellZ) && pass.loadFields(this, cellX, cellY, cellZ) && mayCarveIn(pass)) {
-                        carveCell(pass, limits, sink, firstY, cellX, bottomY, cellZ);
+                        carveCell(pass, limits, sink, readsGround, firstY, cellX, bottomY, cellZ);
                     }
                 }
             }
         }
     }
 
-    private void carveCell(Pass pass, CaveLimits limits, CarveSink sink, int firstY, int cellX, int bottomY, int cellZ) {
+    private void carveCell(Pass pass, CaveLimits limits, CarveSink sink, boolean readsGround, int firstY, int cellX, int bottomY, int cellZ) {
         for (int stepY = 0; stepY < ChunkLattice.CELL_BLOCKS; stepY++) {
             int y = bottomY + stepY;
             if (y < firstY || y > limits.highestY()) {
@@ -110,17 +114,23 @@ abstract class LatticeShape {
                 for (int stepZ = 0; stepZ < ChunkLattice.CELL_BLOCKS; stepZ++) {
                     int localZ = (cellZ * ChunkLattice.CELL_BLOCKS) + stepZ;
                     int column = (localX << 4) | localZ;
-                    double openness = limits.openness(column, y);
-                    if (openness <= 0D) {
+                    double ownOpenness = limits.openness(column, y);
+                    if (ownOpenness <= 0D) {
                         continue;
                     }
+                    double openness = ownOpenness * limits.shareLeftByWater(column, y);
+                    // A terrace over the water still has to find its ground down here.
+                    if (openness <= 0D && !readsGround) {
+                        continue;
+                    }
+                    pass.ownOpenness = ownOpenness;
                     if (hasGround) {
                         double low = limits.openness(column, pass.groundY);
                         double high = limits.openness(column, pass.groundY + 1);
                         pass.groundOpenness = low + ((high - low) * pass.intoGroundY);
                     }
                     Cut cut = cutAt(pass, stepX, stepZ, stepY * CELL_SHARE, openness, column);
-                    if (y < limits.lowestY()) {
+                    if (y < limits.lowestY() || openness <= 0D) {
                         continue;
                     }
                     switch (cut) {
@@ -175,6 +185,7 @@ abstract class LatticeShape {
         private final int[] openFrom = new int[CHUNK_COLUMNS];
         private final int[] openTo = new int[CHUNK_COLUMNS];
         private double groundOpenness;
+        private double ownOpenness;
         private final double[] columnValues = new double[CHUNK_COLUMNS];
         private final double[] cellValues = new double[CELL_VALUES];
         private final double[] blockValues = new double[BLOCK_VALUES];
@@ -320,6 +331,11 @@ abstract class LatticeShape {
         /** A gate field at the height {@link LatticeShape#groundUnder} names, in the column of the block being decided. */
         double ground(int field, int stepX, int stepZ) {
             return groundCells[field].at(stepX, stepZ, groundShareY);
+        }
+
+        /** How freely the cave would carve the block being decided if no water cave were near. */
+        double ownOpenness() {
+            return ownOpenness;
         }
 
         /** How freely the cave carves at that height. */

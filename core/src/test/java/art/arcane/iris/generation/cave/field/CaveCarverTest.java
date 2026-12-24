@@ -3,10 +3,14 @@ package art.arcane.iris.generation.cave.field;
 import art.arcane.iris.generation.cave.CavePillarShape;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.TestSettings;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.testsupport.TestWaterCaves;
 import org.junit.Test;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
@@ -424,6 +428,68 @@ public class CaveCarverTest {
 
         assertFalse(capped.isEmpty());
         assertTrue("a capped cave stays under its cap: " + highestCarvedY(capped), highestCarvedY(capped) <= capY);
+    }
+
+    @Test
+    public void cavesCloseAroundTheWaterOfAWaterCaveAndStayAsTheyWereElsewhere() {
+        int level = 90;
+        List<WaterCave> water = List.of(
+                TestWaterCaves.cave(5L, 0.6f, TestWaterCaves.straight(-20, 40.5f, 50, level, level, level, level, level, level, level, level, level - 20)),
+                TestWaterCaves.cave(6L, 0f, TestWaterCaves.straight(20, 90f, 20, level + 30)));
+        List<String> caves = new ArrayList<>(PINNED_CAVES);
+        caves.add(terraced(7));
+        caves.add("{\"cavern\": {\"size\": 40, \"height\": 30, \"coverage\": 0.4, \"terraces\": 11,"
+                + " \"pillars\": {\"spacing\": 14, \"thickness\": 4, \"forms\": [{\"shape\": \"HEXAGONS\"}]}}}");
+        for (String cave : caves) {
+            BitSet before = carve(cave, SEED, false);
+            BitSet after = carveBeside(water, cave);
+            int closed = 0;
+            int narrowed = 0;
+            int kept = 0;
+            for (int chunkX = 0; chunkX < CHUNKS; chunkX++) {
+                for (int chunkZ = 0; chunkZ < CHUNKS; chunkZ++) {
+                    WaterCaveCorridor corridor = WaterCaveCorridor.of(water, chunkX, chunkZ);
+                    for (int cell = 0; cell < LAYERS << 8; cell++) {
+                        int y = cell >> 8;
+                        int block = index((chunkX << 4) + (cell >> 4 & 15), y, (chunkZ << 4) + (cell & 15));
+                        double openness = corridor.openness(cell >> 4 & 15, y, cell & 15);
+                        if (openness >= 1D) {
+                            assertEquals("the corridor changes a block outside it", before.get(block), after.get(block));
+                            continue;
+                        }
+                        assertTrue("the corridor opens rock", before.get(block) || !after.get(block));
+                        if (openness <= 0D) {
+                            assertFalse("a cave cuts into the water", after.get(block));
+                            closed += before.get(block) ? 1 : 0;
+                        } else if (before.get(block)) {
+                            narrowed += after.get(block) ? 0 : 1;
+                            kept += after.get(block) ? 1 : 0;
+                        }
+                    }
+                }
+            }
+            assertTrue(cave + " closed " + closed + ", narrowed " + narrowed + ", kept " + kept, closed > 500 && narrowed > 100 && kept > 100);
+        }
+    }
+
+    private BitSet carveBeside(List<WaterCave> water, String caveJson) {
+        CaveCarver carver = new CaveCarver(TestSettings.of(IrisCave.class, caveJson), noise, SEED, WORLD_BOTTOM_Y, WORLD_HEIGHT);
+        int[] surfaceY = new int[256];
+        Arrays.fill(surfaceY, SURFACE_Y);
+        double[] weight = new double[256];
+        Arrays.fill(weight, 1D);
+        BitSet carved = new BitSet(SIZE * SIZE * LAYERS);
+        for (int chunkX = 0; chunkX < CHUNKS; chunkX++) {
+            for (int chunkZ = 0; chunkZ < CHUNKS; chunkZ++) {
+                int originX = chunkX * 16;
+                int originZ = chunkZ * 16;
+                CaveCarver.ChunkColumns columns = new CaveCarver.ChunkColumns(surfaceY, weight, new boolean[256], null, null, null,
+                        WaterCaveCorridor.of(water, chunkX, chunkZ));
+                carver.carve(originX, originZ, columns, HeightBand.UNLIMITED,
+                        (localX, y, localZ) -> carved.set(index(originX + localX, y, originZ + localZ)));
+            }
+        }
+        return carved;
     }
 
     private BitSet carveWithin(String caveJson, HeightBand band, int[] topLimitY) {

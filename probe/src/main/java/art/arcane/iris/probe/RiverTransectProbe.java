@@ -4,6 +4,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.engine.HydrologyBinding;
 import art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource;
+import art.arcane.iris.generation.hydrology.engine.PackCavePassages;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.RegionKey;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
@@ -115,7 +116,7 @@ public final class RiverTransectProbe {
             HydrologySettings settings = HydrologySettings.compile(config, engine.getSeedManager().getBodies(), dimension.getFluidHeight(), 0,
                     engine.getHeight());
             IrisHydrologyTerrainSource terrain = new IrisHydrologyTerrainSource(engine.getComplex(), dimension, settings, MultiBurst.hydrology,
-                    MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND);
+                    MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND, PackCavePassages.of(engine, settings.underground().passages()));
             HydrologyPlanHarness.Plans plans = new HydrologyPlanHarness.Plans(settings, terrain, terrain::naturalSurface, target.windows());
             List<Rendered> rendered = new ArrayList<>();
             for (WindowKey key : target.windows().keys()) {

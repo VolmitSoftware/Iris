@@ -16,8 +16,8 @@ import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
 import art.arcane.iris.generation.hydrology.underground.CaveRunoff;
 import art.arcane.iris.generation.hydrology.underground.CaveSpringPlacer;
-import art.arcane.iris.generation.hydrology.underground.Grotto;
-import art.arcane.iris.generation.hydrology.underground.GrottoRasterizer;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveRasterizer;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.PackRuntime;
@@ -31,6 +31,7 @@ import art.arcane.volmlib.util.matter.slices.UpdateMatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 @ComponentFlag(ReservedFlag.RIVER_HYDROLOGY)
@@ -40,7 +41,7 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
     private static final int CHUNK = 16;
     private static final int GRID = CHUNK + 2;
     private static final int[] SIDES = {1, -1, GRID, -GRID};
-    private static final GrottoRasterizer GROTTOS = new GrottoRasterizer();
+    private static final WaterCaveRasterizer WATER_CAVES = new WaterCaveRasterizer();
 
     private volatile Boolean crevasses;
 
@@ -104,13 +105,7 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
         }
         HydrologyRuntime runtime = complex.getHydrologyRuntime();
         ChunkWaterRaster own = CaveCeilingMask.ready(runtime.raster(chunkX, chunkZ), chunkX, chunkZ);
-        List<Grotto> grottos = runtime.grottos(chunkX, chunkZ);
-        if (!grottos.isEmpty()) {
-            GrottoRasterizer.Exclusion exclusion = grottoExclusion(writer, complex, runtime, chunkX, chunkZ);
-            for (Grotto grotto : grottos) {
-                GROTTOS.write(grotto, chunkX, chunkZ, writer, HydrologyCaveCell.SEA_FLUID, exclusion);
-            }
-        }
+        writeWaterCaves(writer, complex, runtime, chunkX, chunkZ);
         generateFalls(writer, complex, runtime, own, chunkX, chunkZ);
         if (runtime.enabled() && caveWaterActive()) {
             HydrologySettings settings = runtime.settings();
@@ -131,12 +126,30 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
         }
     }
 
-    private static GrottoRasterizer.Exclusion grottoExclusion(MantleWriter writer, IrisComplex complex, HydrologyRuntime runtime, int chunkX, int chunkZ) {
-        int shell = GrottoRasterizer.SHELL;
-        int span = CHUNK + 2 * shell;
-        int originX = (chunkX << 4) - shell;
-        int originZ = (chunkZ << 4) - shell;
-        int[] tops = CaveCeilingMask.grottoTops(chunkX, chunkZ, shell, runtime::raster);
+    static void writeWaterCaves(MantleWriter writer, IrisComplex complex, HydrologyRuntime runtime, int chunkX, int chunkZ) {
+        List<WaterCave> caves = runtime.waterCaves(chunkX, chunkZ, WaterCaveRasterizer.MEETING);
+        if (!caves.isEmpty()) {
+            WATER_CAVES.write(caves, chunkX, chunkZ, writer, waterCaveExclusion(complex, runtime, chunkX, chunkZ, () -> writer.getEngine().getWorld().minHeight()),
+                    (fluid, x, z) -> fallingFluidState(complex.resolveWaterFluid(fluid, x, z)));
+        }
+    }
+
+    /** The blocks of a chunk that its water caves and their walls take up, with heights counted from the bottom of the world. */
+    public static WaterCaveRasterizer.Blocked waterCaveBlocks(IrisComplex complex, int chunkX, int chunkZ, int minimumY) {
+        HydrologyRuntime runtime = complex.getHydrologyRuntime();
+        List<WaterCave> caves = runtime.waterCaves(chunkX, chunkZ, WaterCaveRasterizer.MEETING);
+        return caves.isEmpty() ? (x, y, z) -> false
+                : WaterCaveRasterizer.taken(caves, chunkX, chunkZ, waterCaveExclusion(complex, runtime, chunkX, chunkZ, () -> minimumY));
+    }
+
+    /** Keeps water caves under rivers, lakes and the sea floor. The river that runs into a cave opens it instead. */
+    private static WaterCaveRasterizer.Exclusion waterCaveExclusion(IrisComplex complex, HydrologyRuntime runtime, int chunkX, int chunkZ,
+                                                                    IntSupplier worldBottom) {
+        int shell = WaterCaveRasterizer.SHELL;
+        int around = WaterCaveRasterizer.MEETING;
+        int span = CHUNK + 2 * around;
+        int originX = (chunkX << 4) - around;
+        int originZ = (chunkZ << 4) - around;
         boolean[] historical = new boolean[9];
         for (int slot = 0; slot < historical.length; slot++) {
             historical[slot] = complex.isHistoricalChunk(chunkX + slot % 3 - 1, chunkZ + slot / 3 - 1);
@@ -144,14 +157,11 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
         SubterrainPlanner planner = complex.getSubterrainPlanner();
         List<SubterrainPlan> plans = planner == null || planner.isEmpty() ? List.of()
                 : planner.plansForBounds(originX, originZ, originX + span - 1, originZ + span - 1);
-        int minimumY = plans.isEmpty() ? 0 : writer.getEngine().getWorld().minHeight();
-        return (x, y, z) -> {
-            int gx = x - originX;
-            int gz = z - originZ;
-            if (y > tops[gz * span + gx] || besideHistorical(historical, x, z, chunkX, chunkZ, shell)) {
-                return true;
-            }
-            return !plans.isEmpty() && planner.sample(plans, x, y + minimumY, z).owned();
+        int minimumY = plans.isEmpty() ? 0 : worldBottom.getAsInt();
+        return cave -> {
+            int[] tops = CaveCeilingMask.waterCaveTops(chunkX, chunkZ, around, cave.riverId(), cave.mouthLevel(), runtime::raster);
+            return (x, y, z) -> y > tops[(z - originZ) * span + x - originX] || besideHistorical(historical, x, z, chunkX, chunkZ, shell)
+                    || !plans.isEmpty() && planner.sample(plans, x, y + minimumY, z).owned();
         };
     }
 

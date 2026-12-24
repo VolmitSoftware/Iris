@@ -901,12 +901,13 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         expressionLoader = registerLoader(IrisExpression.class, replacement);
         imageLoader = registerLoader(IrisImage.class, replacement);
         imageMapLoader = registerLoader(IrisImageMap.class, replacement);
+        caveLoader = registerLoader(IrisCave.class, replacement);
         builder.registerTypeAdapterFactory(KeyedType::createTypeAdapter);
         gson = builder.create();
         loaders = replacement;
         if (biomeLoader == null || regionLoader == null || dimensionLoader == null
                 || generatorLoader == null || expressionLoader == null
-                || imageLoader == null || imageMapLoader == null) {
+                || imageLoader == null || imageMapLoader == null || caveLoader == null) {
             throw new IllegalStateException("Unable to initialize Iris datapack compiler loaders for " + dataFolder);
         }
     }

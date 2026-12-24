@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.cave.field;
 
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
+
 import java.util.Arrays;
 
 /**
@@ -37,6 +39,7 @@ final class CaveLimits {
     private final boolean[] opensToSurface;
     private final double[] weight;
     private final CaveWallRelief wallRelief;
+    private final WaterCaveCorridor corridor;
     private final int originX;
     private final int originZ;
     /** Whether depth and fades are the same in every column, as they are for plain numbers; then they are read once. */
@@ -69,8 +72,9 @@ final class CaveLimits {
         }
     }
 
-    CaveLimits(Columns columns, HeightBand band, CaveWallRelief wallRelief, int originX, int originZ) {
+    CaveLimits(Columns columns, HeightBand band, CaveWallRelief wallRelief, WaterCaveCorridor corridor, int originX, int originZ) {
         this.wallRelief = wallRelief;
+        this.corridor = corridor;
         this.originX = originX;
         this.originZ = originZ;
         this.depthMinYs = columns.depthMinY();
@@ -124,6 +128,11 @@ final class CaveLimits {
     boolean cellIsClosed(int cellX, int cellZ, int bottomY) {
         int cell = (cellX * ChunkLattice.CELLS_PER_CHUNK_AXIS) + cellZ;
         return !cellHasWeight[cell] || cellTopY[cell] < bottomY;
+    }
+
+    /** The part of {@link #openness(int, int)} that the water caves nearby leave to the block, from 0 to 1. */
+    double shareLeftByWater(int column, int y) {
+        return corridor.openness(column >> 4, y, column & 15);
     }
 
     /** How freely the cave carves the block, from 0 (not at all) to 1 (at its full size). */

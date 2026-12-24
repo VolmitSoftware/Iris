@@ -3,6 +3,7 @@ package art.arcane.iris.generation.hydrology.underground;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.mantle.MantleWriter;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.matter.slices.UpdateMatter;
 
 import java.util.Collection;
@@ -19,10 +20,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
-/** The cave cells and update marks one or more placers left in the mantle. */
+/** The cave cells, blocks and update marks one or more placers left in the mantle, which like the real one takes no block over a cave cell. */
 final class RecordedCells {
     final Map<Long, HydrologyCaveCell> cells = new HashMap<>();
     final Map<Long, Object> updates = new HashMap<>();
+    final Map<Long, NativeBlockState> blocks = new HashMap<>();
     final MantleWriter writer = mock(MantleWriter.class, withSettings().stubOnly());
     private boolean fenced;
 
@@ -35,6 +37,10 @@ final class RecordedCells {
             }
             if (value instanceof HydrologyCaveCell cell) {
                 cells.put(key, cell);
+            } else if (value instanceof NativeBlockState block) {
+                if (!cells.containsKey(key)) {
+                    blocks.put(key, block);
+                }
             } else {
                 updates.put(key, value);
             }

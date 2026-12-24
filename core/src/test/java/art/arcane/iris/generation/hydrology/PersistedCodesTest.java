@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology;
 
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.PondKind;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
 import org.junit.Test;
@@ -31,7 +32,8 @@ public class PersistedCodesTest {
             Map.entry(HydrologyFeatureType.DAM, 8),
             Map.entry(HydrologyFeatureType.SEA_INLET, 9),
             Map.entry(HydrologyFeatureType.CAVE_POOL, 10),
-            Map.entry(HydrologyFeatureType.GROTTO, 11));
+            Map.entry(HydrologyFeatureType.GROTTO, 11),
+            Map.entry(HydrologyFeatureType.SINKING_RIVER, 12));
     private static final Map<ReachStyle, Integer> REACH_STYLE_CODES = Map.of(
             ReachStyle.RUN, 0,
             ReachStyle.RIFFLE, 1,
@@ -45,12 +47,14 @@ public class PersistedCodesTest {
             PondKind.SEEDED, 1,
             PondKind.CHAINED, 2,
             PondKind.LAKE, 3);
+    private static final Map<WaterCave.Kind, Integer> WATER_CAVE_CODES = Map.of(WaterCave.Kind.GROTTO, 0, WaterCave.Kind.SINKING_RIVER, 1);
 
     @Test
     public void codesAreUniqueAndPinned() {
         assertPinned(HydrologyFeatureType.class, FEATURE_TYPE_CODES, HydrologyFeatureType::code, HydrologyFeatureType::fromCode);
         assertPinned(ReachStyle.class, REACH_STYLE_CODES, ReachStyle::code, ReachStyle::fromCode);
         assertPinned(PondKind.class, POND_KIND_CODES, PondKind::code, PondKind::fromCode);
+        assertPinned(WaterCave.Kind.class, WATER_CAVE_CODES, WaterCave.Kind::code, WaterCave.Kind::fromCode);
     }
 
     @Test
@@ -58,6 +62,7 @@ public class PersistedCodesTest {
         assertUnknown("HydrologyFeatureType", FEATURE_TYPE_CODES, HydrologyFeatureType::fromCode);
         assertUnknown("ReachStyle", REACH_STYLE_CODES, ReachStyle::fromCode);
         assertUnknown("PondKind", POND_KIND_CODES, PondKind::fromCode);
+        assertUnknown("Kind", WATER_CAVE_CODES, WaterCave.Kind::fromCode);
     }
 
     @Test

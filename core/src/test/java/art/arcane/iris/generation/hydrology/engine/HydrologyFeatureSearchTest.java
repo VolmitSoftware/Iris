@@ -80,6 +80,7 @@ public class HydrologyFeatureSearchTest {
             config.getUnderground().getSeaInlets().setEnabled(false);
             config.getUnderground().getCavePools().setEnabled(false);
             config.getUnderground().getGrottos().setEnabled(false);
+            config.getUnderground().getSinkingRivers().setEnabled(false);
         });
         String ponds = "hydrology.ponds.natural and hydrology.ponds.seeded are disabled";
         assertEquals(Optional.of(ponds), HydrologyFeatureSearch.disabledReason(dry, HydrologyFeatureType.POND));
@@ -88,6 +89,8 @@ public class HydrologyFeatureSearchTest {
                 HydrologyFeatureSearch.disabledReason(dry, HydrologyFeatureType.SEA_INLET));
         assertEquals(Optional.of("hydrology.underground.grottos is disabled"),
                 HydrologyFeatureSearch.disabledReason(dry, HydrologyFeatureType.GROTTO));
+        assertEquals(Optional.of("hydrology.underground.sinkingRivers is disabled"),
+                HydrologyFeatureSearch.disabledReason(dry, HydrologyFeatureType.SINKING_RIVER));
         assertEquals(Optional.of("hydrology.underground.cavePools is disabled"),
                 HydrologyFeatureSearch.disabledReason(dry, HydrologyFeatureType.CAVE_POOL));
         assertEquals(Optional.empty(), HydrologyFeatureSearch.disabledReason(dry, HydrologyFeatureType.LAKE));

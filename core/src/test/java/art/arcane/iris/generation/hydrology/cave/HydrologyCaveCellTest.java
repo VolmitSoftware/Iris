@@ -74,6 +74,16 @@ public class HydrologyCaveCellTest {
         assertNull(new HydrologyCaveCell(HydrologyCaveAction.POOL_SOURCE, "water").block());
     }
 
+    @Test
+    public void caveBiomeIsPartOfTheCell() {
+        HydrologyCaveCell plain = cell(HydrologyCaveAction.WET_SOURCE, "water", null);
+        HydrologyCaveCell deep = plain.in("caves/deep");
+        assertNotEquals(plain, deep);
+        assertEquals("caves/deep", deep.biome());
+        assertEquals("caves/deep", deep.asCavern().getCustomBiome());
+        assertTrue("two chunks agree on one biome", deep.replaces(plain) != plain.replaces(deep));
+    }
+
     private static HydrologyCaveCell cell(HydrologyCaveAction action, String fluid, String block) {
         return action.placesBlock() ? new HydrologyCaveCell(action, fluid, new KeyedBlockState(block)) : new HydrologyCaveCell(action, fluid);
     }

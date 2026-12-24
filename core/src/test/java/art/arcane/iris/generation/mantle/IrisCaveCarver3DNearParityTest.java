@@ -8,6 +8,7 @@ import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.cave.IrisCaveFieldModule;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.testsupport.WaterScene;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -334,9 +335,9 @@ public class IrisCaveCarver3DNearParityTest {
                 WriterCapture parallel = createWriterCapture(128);
                 int[] heights = filledHeights(110);
                 int expected = carver.carve(serial.writer, -17, 19, fullWeights(), 0D, 0D,
-                        null, heights, boundaries, null, null, null, new CaveFluidSupportPlan());
+                        null, heights, boundaries, null, null, null, new CaveFluidSupportPlan(), WaterCaveCorridor.NONE);
                 int actual = pool.submit(() -> carver.carve(parallel.writer, -17, 19, fullWeights(), 0D, 0D,
-                        null, heights, boundaries, null, null, null, new CaveFluidSupportPlan())).get(20, TimeUnit.SECONDS);
+                        null, heights, boundaries, null, null, null, new CaveFluidSupportPlan(), WaterCaveCorridor.NONE)).get(20, TimeUnit.SECONDS);
                 assertTrue(expected > 0);
                 assertEquals(expected, actual);
                 assertEquals(serial.carvedCells, parallel.carvedCells);
@@ -447,9 +448,9 @@ public class IrisCaveCarver3DNearParityTest {
                             boundaries[column] = SurfaceFluidBoundaryPlan.boundary(56, 64);
                         }
                         int expected = carver.carve(serial.writer, -17, 19, weights, 0.1D, 0.15D,
-                                null, heights, boundaries, null, null, null, new CaveFluidSupportPlan());
+                                null, heights, boundaries, null, null, null, new CaveFluidSupportPlan(), WaterCaveCorridor.NONE);
                         int actual = pool.submit(() -> carver.carve(parallel.writer, -17, 19, weights, 0.1D, 0.15D,
-                                null, heights, boundaries, null, null, null, new CaveFluidSupportPlan())).get(20, TimeUnit.SECONDS);
+                                null, heights, boundaries, null, null, null, new CaveFluidSupportPlan(), WaterCaveCorridor.NONE)).get(20, TimeUnit.SECONDS);
                         assertTrue(expected > 0);
                         assertEquals(expected, actual);
                         assertEquals(serial.carvedCells, parallel.carvedCells);
@@ -655,9 +656,9 @@ public class IrisCaveCarver3DNearParityTest {
         WriterCapture open = createWriterCapture(128);
 
         carver.carve(masked.writer, 0, 0, fullWeights(), 0D, 0D, null, filledHeights(80), null, ceilings, null, null,
-                new CaveFluidSupportPlan());
+                new CaveFluidSupportPlan(), WaterCaveCorridor.NONE);
         carver.carve(open.writer, 0, 0, fullWeights(), 0D, 0D, null, filledHeights(80), null, null, null, null,
-                new CaveFluidSupportPlan());
+                new CaveFluidSupportPlan(), WaterCaveCorridor.NONE);
 
         boolean maskedBelow = false;
         boolean unmaskedAbove = false;
@@ -693,7 +694,7 @@ public class IrisCaveCarver3DNearParityTest {
                 boolean masked = CaveCeilingMask.fill(chunkX, chunkZ, scene::raster, field, ceilings);
                 WriterCapture capture = createWriterCapture(128);
                 carver.carve(capture.writer, chunkX, chunkZ, fullWeights(), 0D, 0D, null, filledHeights(80), null,
-                        masked ? ceilings : null, null, null, new CaveFluidSupportPlan());
+                        masked ? ceilings : null, null, null, new CaveFluidSupportPlan(), WaterCaveCorridor.NONE);
                 for (String cell : capture.carvedCells) {
                     int lx = coordinate(cell, 0);
                     int y = coordinate(cell, 1);
@@ -1040,7 +1041,8 @@ public class IrisCaveCarver3DNearParityTest {
         WriterCapture firstCapture = createWriterCapture(80);
         CaveFluidSupportPlan supportPlan = new CaveFluidSupportPlan();
         new IrisCaveCarver3D(engine, supportedProfile).carve(
-                firstCapture.writer, chunkX, chunkZ, fullWeights(), 0D, 0D, null, surfaceHeights, null, null, null, null, supportPlan);
+                firstCapture.writer, chunkX, chunkZ, fullWeights(), 0D, 0D, null, surfaceHeights, null, null, null, null, supportPlan,
+                WaterCaveCorridor.NONE);
         int candidateCount = countLiquid(firstCapture, (byte) 1);
         supportPlan.resolve(firstCapture.writer.acquireChunk(chunkX, chunkZ));
 
@@ -1101,13 +1103,13 @@ public class IrisCaveCarver3DNearParityTest {
 
         new IrisCaveCarver3D(engine, fluidProfile).carve(
                 capture.writer, 0, 0, fullWeights(), 0D, 0D, null, surfaceHeights,
-                null, null, null, new IrisRange(20D, 64D), fluidSupportPlan);
+                null, null, null, new IrisRange(20D, 64D), fluidSupportPlan, WaterCaveCorridor.NONE);
         String fluidCell = firstCellWithLiquid(capture, (byte) 1);
         assertTrue(fluidCell != null);
         int fluidY = coordinate(fluidCell, 1);
         new IrisCaveCarver3D(engine, airProfile).carve(
                 capture.writer, 0, 0, fullWeights(), 0D, 0D, null, surfaceHeights,
-                null, null, null, new IrisRange(fluidY - 1D, fluidY - 1D), fluidSupportPlan);
+                null, null, null, new IrisRange(fluidY - 1D, fluidY - 1D), fluidSupportPlan, WaterCaveCorridor.NONE);
 
         assertEquals(Byte.valueOf((byte) 1), capture.carvedLiquids.get(fluidCell));
         fluidSupportPlan.resolve(capture.writer.acquireChunk(0, 0));
@@ -1777,7 +1779,8 @@ public class IrisCaveCarver3DNearParityTest {
                 null,
                 null,
                 null,
-                supportPlan
+                supportPlan,
+                WaterCaveCorridor.NONE
         );
 
         assertTrue(capture.carvedCells.contains(cellKey(0, 56, 0)));

@@ -110,9 +110,7 @@ final class ModdedNativeStructurePolicy implements NativeModdedStructureStage.Po
 
     @Override
     public NativeBlockPositionPredicate protectedPositions(Engine context) {
-        return GenerationWritePolicy.protectedPositions(context.getDimension().getStaticObjectLayer(context.getData())
-                        .forTransition(context),
-                context.getDimensionStackContext(), context.getMinHeight());
+        return GenerationWritePolicy.structurePositions(context);
     }
 
     @Override

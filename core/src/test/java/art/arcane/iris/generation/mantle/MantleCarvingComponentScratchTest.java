@@ -100,7 +100,7 @@ public class MantleCarvingComponentScratchTest {
             }
             return 0;
         }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(),
-                any(), any(), any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any(), any(), any());
 
         component.generateLayer(writer, 2, 2, context);
 
@@ -114,7 +114,7 @@ public class MantleCarvingComponentScratchTest {
         doAnswer(invocation -> {
             throw new IllegalStateException("Carving failed");
         }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(),
-                any(), any(), any(), any(), any(), any(), any());
+                any(), any(), any(), any(), any(), any(), any(), any());
         assertThrows(IllegalStateException.class, () -> component.generateLayer(writer, 2, 2, context));
         assertReleased();
     }

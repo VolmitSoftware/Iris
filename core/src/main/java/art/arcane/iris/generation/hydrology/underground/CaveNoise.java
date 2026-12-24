@@ -19,6 +19,15 @@ final class CaveNoise {
         return 1.35D * wide + 0.45D * fine;
     }
 
+    /** A value from 0 to 1 that changes smoothly along a passage, once per wave. */
+    static float along(long id, long salt, float walked, float wave) {
+        int low = (int) Math.floor(walked / wave);
+        float share = walked / wave - low;
+        float from = (float) CellHash.unit(CellHash.mix(id, salt, low, 0));
+        float to = (float) CellHash.unit(CellHash.mix(id, salt, low + 1, 0));
+        return from + (to - from) * share * share * (3f - 2f * share);
+    }
+
     /** The noise value that this share of all positions stays below. */
     static double threshold(double share) {
         if (share <= 0D) {

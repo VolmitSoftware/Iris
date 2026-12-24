@@ -8,4 +8,13 @@ public interface HydrologyTerrainSource {
     int minY();
 
     int maxY();
+
+    /** World Y of the lowest block, where heights start to count. */
+    default int worldBottom() {
+        return 0;
+    }
+
+    default CavePassages passages() {
+        return CavePassages.NONE;
+    }
 }

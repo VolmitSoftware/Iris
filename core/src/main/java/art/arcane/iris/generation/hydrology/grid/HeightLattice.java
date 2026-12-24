@@ -73,6 +73,10 @@ public final class HeightLattice {
         return cell;
     }
 
+    public HydrologyTerrainSource source() {
+        return source;
+    }
+
     public void fill(int cellX0, int cellZ0, int width, int depth, HydrologySampleBuffer out) {
         fill(cellX0, cellZ0, width, depth, 1, out);
     }

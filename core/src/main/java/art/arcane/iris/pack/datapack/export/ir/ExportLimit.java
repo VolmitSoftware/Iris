@@ -40,6 +40,7 @@ public enum ExportLimit {
     RIVER_DECORATOR,
     SEA_INLET,
     GROTTO,
+    SINKING_RIVER,
     CAVE_POOL,
     DATAPACK_VERSION,
     DATAPACK_COLLISION,

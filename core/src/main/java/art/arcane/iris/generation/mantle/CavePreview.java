@@ -7,8 +7,13 @@ import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
+import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.mantle.runtime.MantleHooks;
@@ -18,6 +23,7 @@ import art.arcane.volmlib.util.matter.MatterCavern;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
 
@@ -104,6 +110,7 @@ public final class CavePreview {
         // Loose rock is found with the chunks around each one.
         int border = sweeps ? 1 : 0;
         int firstX = (x0 - 1) >> 4, lastX = (x0 + SIZE) >> 4, firstZ = (z0 - 1) >> 4, lastZ = (z0 + SIZE) >> 4;
+        boolean flooded = !shape && noise == null && MantleHydrologyComponent.isEnabledFor(engine.getDimension());
         Map<Position2, MantleChunk<Matter>> carved = new HashMap<>();
         for (int cx = firstX - border; cx <= lastX + border; cx++) {
             for (int cz = firstZ - border; cz <= lastZ + border; cz++) {
@@ -141,7 +148,15 @@ public final class CavePreview {
                 var context = new ChunkContext(ox, oz, engine.getComplex(), session, false, ChunkContext.PrefillPlan.NONE, null);
                 try (var scope = IrisContext.open(engine, session, context)) {
                     if (sweeps) {
-                        MantleLooseRockComponent.open((x, z) -> carved.get(new Position2(x, z)), bottom, height, engine.getComplex(), cx, cz);
+                        // A single design is carved as if there were no water caves.
+                        List<WaterCave> waterCaves = shape || noise != null ? List.of()
+                                : engine.getComplex().getHydrologyRuntime().waterCaves(cx, cz, MantleLooseRockComponent.WATER_CAVE_REACH);
+                        MantleLooseRockComponent.open((x, z) -> carved.get(new Position2(x, z)), bottom, height, engine.getComplex(), waterCaves, cx, cz);
+                    }
+                    if (flooded && engine.getComplex().allowsMantleChunkWrite(cx, cz)) {
+                        try (var writer = MantleWriter.around(em, em.getMantle(), carved.get(new Position2(cx, cz)), cx, cz, 0)) {
+                            MantleHydrologyComponent.writeWaterCaves(writer, engine.getComplex(), engine.getComplex().getHydrologyRuntime(), cx, cz);
+                        }
                     }
                     copy(engine, sample, stride, ox, oz, low, carved.get(new Position2(cx, cz)), noise);
                 }
@@ -160,6 +175,30 @@ public final class CavePreview {
                 case NamedCaveFluid.WATER -> Cell.WATER;
                 default -> pool ? Cell.REJECTED : Cell.OPEN;
             };
+        }
+        if (flooded) {
+            carved.forEach((at, chunk) -> fillWaterCaves(engine.getComplex(), chunk, at.getX() << 4, at.getZ() << 4, low));
+        }
+    }
+
+    /** Standing water names the fluid of its river, and falling water is a block in an open cell. */
+    private void fillWaterCaves(IrisComplex complex, MantleChunk<Matter> chunk, int ox, int oz, int low) {
+        for (int x = Math.max(0, ox - x0); x <= Math.min(SIZE - 1, ox - x0 + 15); x++) {
+            for (int z = Math.max(0, oz - z0); z <= Math.min(SIZE - 1, oz - z0 + 15); z++) {
+                int wx = x0 + x, wz = z0 + z;
+                for (int y = 0; y < SIZE && low + y < height; y++) {
+                    HydrologyCaveCell cave = TerrainMatterView.get(chunk, wx, low + y, wz, HydrologyCaveCell.class);
+                    if (cave == null || !cave.carves()) continue;
+                    NativeBlockState fluid = cave.isWet() ? complex.resolveWaterFluid(cave.fluidProfileKey(), wx, wz)
+                            : TerrainMatterView.get(chunk, wx, low + y, wz, NativeBlockState.class);
+                    if (fluid == null) continue;
+                    cells[index(x, y, z)] = switch (IrisProceduralBlocks.materialKey(fluid)) {
+                        case "minecraft:water" -> Cell.WATER;
+                        case "minecraft:lava" -> Cell.LAVA;
+                        default -> Cell.PALETTE;
+                    };
+                }
+            }
         }
     }
 

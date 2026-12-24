@@ -99,6 +99,34 @@ public class CaveCeilingMaskTest {
         }
     }
 
+    @Test
+    public void ownRiverHoldsItsCaveDownWhereItRunsAboveTheMouth() {
+        WaterScene scene = new WaterScene(new IrisHydrology(), (x, z) -> 90)
+                .reach(WaterScene.line(61L, WaterScene.tier("river", 5f, 0.5f), -40, 8, 60, 8, (x, z) -> x < 8 ? 85 : 80));
+        int span = 16 + 2 * 4;
+        int[] tops = CaveCeilingMask.waterCaveTops(0, 0, 4, 61L, 80, scene::raster);
+        int upper = 0;
+        int level = 0;
+        for (int gz = 0; gz < span; gz++) {
+            for (int gx = 0; gx < span; gx++) {
+                int x = gx - 4;
+                int z = gz - 4;
+                if (!scene.water(x, z)) {
+                    continue;
+                }
+                if (scene.head(x, z) > 80) {
+                    upper++;
+                    assertTrue("upper stretch at " + x + "," + z, tops[gz * span + gx] <= scene.terrain(x, z) - 3);
+                } else if (x > 12) {
+                    level++;
+                    assertEquals("mouth stretch at " + x + "," + z, UNMASKED, tops[gz * span + gx]);
+                }
+            }
+        }
+        assertTrue("upper columns " + upper, upper > 40);
+        assertTrue("mouth columns " + level, level > 40);
+    }
+
     static WaterScene scene(IrisHydrology config) {
         IntBinaryOperator natural = (x, z) -> 80;
         return new WaterScene(config, natural)

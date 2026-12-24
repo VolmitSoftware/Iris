@@ -66,7 +66,7 @@ public class HydrologyCaveMatterTest {
         Matter matter = Matter.read(new ByteArrayInputStream(HexFormat.of().parseHex(SAVED_CAVE_CELLS)));
         MatterSlice<HydrologyCaveCell> cells = matter.getSlice(HydrologyCaveCell.class);
 
-        assertEquals(new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, "river"), cells.get(0, 0, 0));
+        assertEquals(new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, "river").in("iris:flooded"), cells.get(0, 0, 0));
         assertEquals("a saved falling-fluid cell loads as a wet source",
                 new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, "river"), cells.get(1, 0, 0));
         assertEquals(new HydrologyCaveCell(HydrologyCaveAction.DRY_AIR, "water"), cells.get(0, 1, 1));
@@ -151,7 +151,7 @@ public class HydrologyCaveMatterTest {
     }
 
     @Test
-    public void retiredBiomeSlotAndInvalidActionRemainUnambiguous() throws IOException {
+    public void biomesAreSavedAndInvalidActionsRefused() throws IOException {
         HydrologyCaveMatter matter = new HydrologyCaveMatter();
         HydrologyCaveCell expected = new HydrologyCaveCell(HydrologyCaveAction.DRY_AIR, "water");
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -160,8 +160,11 @@ public class HydrologyCaveMatterTest {
         assertArrayEquals(new byte[]{3, 0, 5, 'w', 'a', 't', 'e', 'r', 0, 0}, bytes.toByteArray());
         assertEquals(expected, matter.readNode(
                 new DataInputStream(new ByteArrayInputStream(bytes.toByteArray()))));
-        assertEquals("a biome key saved by earlier worlds is skipped", expected, matter.readNode(new DataInputStream(
-                new ByteArrayInputStream(new byte[]{3, 0, 5, 'w', 'a', 't', 'e', 'r', 0, 4, 'i', 'r', 'i', 's'}))));
+        byte[] painted = {3, 0, 5, 'w', 'a', 't', 'e', 'r', 0, 4, 'm', 'o', 's', 's'};
+        bytes.reset();
+        matter.writeNode(expected.in("moss"), new DataOutputStream(bytes));
+        assertArrayEquals(painted, bytes.toByteArray());
+        assertEquals(expected.in("moss"), matter.readNode(new DataInputStream(new ByteArrayInputStream(painted))));
         assertThrows(IOException.class, () -> matter.readNode(
                 new DataInputStream(new ByteArrayInputStream(new byte[]{99}))));
         assertThrows(IOException.class, () -> matter.readNode(

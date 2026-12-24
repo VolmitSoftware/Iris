@@ -1,6 +1,6 @@
 package art.arcane.iris.generation.hydrology.plan;
 
-import art.arcane.iris.generation.hydrology.underground.Grotto;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.PondKind;
@@ -26,15 +26,17 @@ public final class HydrologyPlanCodec {
     private static final int POINT_BYTES = 5 * Integer.BYTES + 1;
     private static final int REACH_BYTES = 2 * Long.BYTES + 5 * Integer.BYTES + 2 * POINT_BYTES;
     private static final int POND_BYTES = 2 * Long.BYTES + 1 + 15 * Integer.BYTES;
-    private static final int GROTTO_POINT_BYTES = 6 * Integer.BYTES;
-    private static final int GROTTO_HOLE_BYTES = 4 * Integer.BYTES;
-    private static final int GROTTO_BYTES = Long.BYTES + 6 * Integer.BYTES + 2 * GROTTO_POINT_BYTES;
+    private static final int ARM_POINT_BYTES = 7 * Integer.BYTES;
+    private static final int ARM_BYTES = 2 * Integer.BYTES + 2 * ARM_POINT_BYTES;
+    private static final int HOLE_BYTES = 4 * Integer.BYTES;
+    private static final int TUNNEL_POINT_BYTES = 3 * Integer.BYTES;
+    private static final int WATER_CAVE_BYTES = 2 * Long.BYTES + 7 * Integer.BYTES + 1 + ARM_BYTES;
 
     private HydrologyPlanCodec() {
     }
 
     public static byte[] encode(HydrologySettings settings, WindowPlan plan) {
-        return encode(settings, WINDOW, plan.key().wx(), plan.key().wz(), plan.reaches(), plan.ponds(), plan.grottos());
+        return encode(settings, WINDOW, plan.key().wx(), plan.key().wz(), plan.reaches(), plan.ponds(), plan.caves());
     }
 
     public static byte[] encode(HydrologySettings settings, RegionPlan plan) {
@@ -42,7 +44,7 @@ public final class HydrologyPlanCodec {
     }
 
     public static Optional<WindowPlan> decodeWindow(HydrologySettings settings, byte[] data) {
-        return decode(settings, WINDOW, data).map(body -> new WindowPlan(new WindowKey(body.x(), body.z()), body.reaches(), body.ponds(), body.grottos()));
+        return decode(settings, WINDOW, data).map(body -> new WindowPlan(new WindowKey(body.x(), body.z()), body.reaches(), body.ponds(), body.caves()));
     }
 
     public static Optional<RegionPlan> decodeRegion(HydrologySettings settings, byte[] data) {
@@ -50,7 +52,7 @@ public final class HydrologyPlanCodec {
     }
 
     private static byte[] encode(HydrologySettings settings, byte kind, int x, int z, List<Reach> reaches, List<Pond> ponds,
-                                 List<Grotto> grottos) {
+                                 List<WaterCave> caves) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
             out.writeInt(MAGIC);
@@ -66,9 +68,9 @@ public final class HydrologyPlanCodec {
             for (Pond pond : ponds) {
                 writePond(out, pond);
             }
-            out.writeInt(grottos.size());
-            for (Grotto grotto : grottos) {
-                writeGrotto(out, grotto);
+            out.writeInt(caves.size());
+            for (WaterCave cave : caves) {
+                writeWaterCave(out, cave);
             }
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
@@ -141,29 +143,50 @@ public final class HydrologyPlanCodec {
         out.writeInt(pond.floorZ());
     }
 
-    private static void writeGrotto(DataOutputStream out, Grotto grotto) throws IOException {
-        out.writeLong(grotto.id());
-        out.writeInt(grotto.seaLevel());
-        out.writeInt(Float.floatToRawIntBits(grotto.roughness()));
-        out.writeInt(grotto.coast());
-        out.writeInt(grotto.xs().length);
-        writeFloats(out, grotto.xs());
-        writeFloats(out, grotto.zs());
-        writeFloats(out, grotto.halfWidth());
-        writeFloats(out, grotto.roof());
-        writeFloats(out, grotto.floor());
-        writeFloats(out, grotto.lift());
-        out.writeInt(grotto.holeX().length);
-        writeFloats(out, grotto.holeX());
-        writeFloats(out, grotto.holeZ());
-        writeFloats(out, grotto.holeRadius());
-        for (int top : grotto.holeTop()) {
-            out.writeInt(top);
+    private static void writeWaterCave(DataOutputStream out, WaterCave cave) throws IOException {
+        out.writeLong(cave.id());
+        out.writeByte(cave.kind().code());
+        out.writeLong(cave.riverId());
+        writeString(out, cave.fluid());
+        writeString(out, cave.biome());
+        out.writeInt(Float.floatToRawIntBits(cave.roughness()));
+        out.writeInt(cave.arms().size());
+        for (WaterCave.Arm arm : cave.arms()) {
+            out.writeInt(arm.mouth());
+            out.writeInt(arm.xs().length);
+            writeFloats(out, arm.xs());
+            writeFloats(out, arm.zs());
+            for (int level : arm.level()) {
+                out.writeInt(level);
+            }
+            writeFloats(out, arm.centre());
+            writeFloats(out, arm.halfWidth());
+            writeFloats(out, arm.roof());
+            writeFloats(out, arm.floor());
         }
-        out.writeInt(grotto.plugs().length);
-        for (long plug : grotto.plugs()) {
+        out.writeInt(cave.holes().size());
+        for (WaterCave.Hole hole : cave.holes()) {
+            writeFloats(out, new float[]{hole.x(), hole.z(), hole.radius()});
+            out.writeInt(hole.top());
+        }
+        WaterCave.Tunnel tunnel = cave.tunnel();
+        out.writeInt(tunnel == null ? 0 : tunnel.xs().length);
+        if (tunnel != null) {
+            writeFloats(out, tunnel.xs());
+            writeFloats(out, tunnel.zs());
+            writeFloats(out, tunnel.floor());
+            writeFloats(out, new float[]{tunnel.halfWidth(), tunnel.height()});
+        }
+        out.writeInt(cave.plugs().length);
+        for (long plug : cave.plugs()) {
             out.writeLong(plug);
         }
+    }
+
+    private static void writeString(DataOutputStream out, String text) throws IOException {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        out.writeInt(bytes.length);
+        out.write(bytes);
     }
 
     private static void writeFloats(DataOutputStream out, float[] values) throws IOException {
@@ -190,45 +213,65 @@ public final class HydrologyPlanCodec {
             for (int index = 0; index < pondCount; index++) {
                 ponds.add(readPond(in));
             }
-            int grottoCount = count(in, GROTTO_BYTES);
-            List<Grotto> grottos = new ArrayList<>(grottoCount);
-            for (int index = 0; index < grottoCount; index++) {
-                grottos.add(readGrotto(in));
+            int caveCount = count(in, WATER_CAVE_BYTES);
+            List<WaterCave> caves = new ArrayList<>(caveCount);
+            for (int index = 0; index < caveCount; index++) {
+                caves.add(readWaterCave(in));
             }
             if (in.hasRemaining()) {
                 return Optional.empty();
             }
-            return Optional.of(new Body(x, z, reaches, ponds, grottos));
+            return Optional.of(new Body(x, z, reaches, ponds, caves));
         } catch (BufferUnderflowException | IllegalArgumentException | IllegalStateException malformed) {
             return Optional.empty();
         }
     }
 
-    private static Grotto readGrotto(ByteBuffer in) {
+    private static WaterCave readWaterCave(ByteBuffer in) {
         long id = in.getLong();
-        int seaLevel = in.getInt();
+        WaterCave.Kind kind = WaterCave.Kind.fromCode(Byte.toUnsignedInt(in.get()));
+        long riverId = in.getLong();
+        String fluid = readString(in);
+        String biome = readString(in);
         float roughness = Float.intBitsToFloat(in.getInt());
-        int coast = in.getInt();
-        int points = count(in, GROTTO_POINT_BYTES);
-        float[] xs = readFloats(in, points);
-        float[] zs = readFloats(in, points);
-        float[] halfWidth = readFloats(in, points);
-        float[] roof = readFloats(in, points);
-        float[] floor = readFloats(in, points);
-        float[] lift = readFloats(in, points);
-        int holes = count(in, GROTTO_HOLE_BYTES);
-        float[] holeX = readFloats(in, holes);
-        float[] holeZ = readFloats(in, holes);
-        float[] holeRadius = readFloats(in, holes);
-        int[] holeTop = new int[holes];
-        for (int hole = 0; hole < holes; hole++) {
-            holeTop[hole] = in.getInt();
+        int armCount = count(in, ARM_BYTES);
+        List<WaterCave.Arm> arms = new ArrayList<>(armCount);
+        for (int arm = 0; arm < armCount; arm++) {
+            arms.add(readArm(in));
+        }
+        int holeCount = count(in, HOLE_BYTES);
+        List<WaterCave.Hole> holes = new ArrayList<>(holeCount);
+        for (int hole = 0; hole < holeCount; hole++) {
+            float[] place = readFloats(in, 3);
+            holes.add(new WaterCave.Hole(place[0], place[1], place[2], in.getInt()));
+        }
+        int tunnelPoints = count(in, TUNNEL_POINT_BYTES);
+        WaterCave.Tunnel tunnel = null;
+        if (tunnelPoints > 0) {
+            float[] xs = readFloats(in, tunnelPoints);
+            float[] zs = readFloats(in, tunnelPoints);
+            float[] floor = readFloats(in, tunnelPoints);
+            float[] size = readFloats(in, 2);
+            tunnel = new WaterCave.Tunnel(xs, zs, floor, size[0], size[1]);
         }
         long[] plugs = new long[count(in, Long.BYTES)];
         for (int plug = 0; plug < plugs.length; plug++) {
             plugs[plug] = in.getLong();
         }
-        return new Grotto(id, seaLevel, roughness, coast, xs, zs, halfWidth, roof, floor, lift, holeX, holeZ, holeRadius, holeTop, plugs);
+        return new WaterCave(id, kind, riverId, fluid, biome, roughness, arms, holes, tunnel, plugs);
+    }
+
+    private static WaterCave.Arm readArm(ByteBuffer in) {
+        int mouth = in.getInt();
+        int points = count(in, ARM_POINT_BYTES);
+        float[] xs = readFloats(in, points);
+        float[] zs = readFloats(in, points);
+        int[] level = new int[points];
+        for (int point = 0; point < points; point++) {
+            level[point] = in.getInt();
+        }
+        return new WaterCave.Arm(mouth, xs, zs, level, readFloats(in, points), readFloats(in, points), readFloats(in, points),
+                readFloats(in, points));
     }
 
     private static Reach readReach(ByteBuffer in, HydrologySettings settings) {
@@ -319,6 +362,6 @@ public final class HydrologyPlanCodec {
         return value;
     }
 
-    private record Body(int x, int z, List<Reach> reaches, List<Pond> ponds, List<Grotto> grottos) {
+    private record Body(int x, int z, List<Reach> reaches, List<Pond> ponds, List<WaterCave> caves) {
     }
 }

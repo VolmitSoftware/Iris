@@ -552,10 +552,10 @@ tasks.register('uncutTerrainDigest', JavaExec) {
     }
 }
 
-tasks.register('grottoProbe', JavaExec) {
+tasks.register('waterCaveProbe', JavaExec) {
     group = 'verification'
-    description = 'Plans real pack grottos, generates their chunks, checks containment and shape, and renders them.'
-    mainClass = 'art.arcane.iris.probe.GrottoProbe'
+    description = 'Lists the grottos and sinking rivers of a real pack, or generates, checks and draws them.'
+    mainClass = 'art.arcane.iris.probe.WaterCaveProbe'
     classpath = sourceSets.main.runtimeClasspath
     jvmArgs('--add-modules', 'jdk.incubator.vector', '-Djava.awt.headless=true')
     minHeapSize = '2g'
@@ -565,7 +565,7 @@ tasks.register('grottoProbe', JavaExec) {
         Provider<String> windows = providers.gradleProperty('probeWindows')
         Provider<String> mode = providers.gradleProperty('probeMode').orElse('plan')
         if (!probePack.isPresent() || !probeDimension.isPresent() || !windows.isPresent() || !probeOutput.isPresent()) {
-            throw new GradleException('grottoProbe requires probePack, probeDimension, probeWindows=x0..x1,z0..z1 and probeOutput')
+            throw new GradleException('waterCaveProbe requires probePack, probeDimension, probeWindows=x0..x1,z0..z1 and probeOutput')
         }
         List<String> extra = (providers.gradleProperty('probeExtra').orElse('').get() as String).tokenize(',')
         args([mode.get(), probePack.get(), probeDimension.get(), probeSeed.orElse('1337').get(), windows.get(), probeOutput.get(),

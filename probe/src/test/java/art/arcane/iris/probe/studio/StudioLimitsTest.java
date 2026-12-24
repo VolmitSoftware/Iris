@@ -176,6 +176,12 @@ public final class StudioLimitsTest {
                 generation-hydrology-config-irisseainlets meanderWidth HydrologySettings.MIN_INLET_MEANDER_WIDTH HydrologySettings.MAX_INLET_MEANDER_WIDTH
                 generation-hydrology-config-irisgrottos spacing HydrologySettings.MIN_GROTTO_SPACING -
                 generation-hydrology-config-irisgrottos roughness HydrologySettings.MIN_GROTTO_ROUGHNESS HydrologySettings.MAX_GROTTO_ROUGHNESS
+                generation-hydrology-config-irisgrottos arms HydrologySettings.MIN_GROTTO_ARMS HydrologySettings.MAX_GROTTO_ARMS
+                generation-hydrology-config-irisgrottos linkChance HydrologySettings.MIN_LINK_CHANCE HydrologySettings.MAX_LINK_CHANCE
+                generation-hydrology-config-irissinkingrivers chance HydrologySettings.MIN_SINK_CHANCE HydrologySettings.MAX_SINK_CHANCE
+                generation-hydrology-config-irissinkingrivers lowestY HydrologySettings.MIN_SINK_LOWEST_Y HydrologySettings.MAX_SINK_LOWEST_Y
+                generation-hydrology-config-irissinkingrivers linkChance HydrologySettings.MIN_LINK_CHANCE HydrologySettings.MAX_LINK_CHANCE
+                generation-hydrology-config-irissinkingrivers roughness HydrologySettings.MIN_SINK_ROUGHNESS HydrologySettings.MAX_SINK_ROUGHNESS
                 generation-hydrology-config-irishydrologywetness min IrisHydrologyWetness.MIN_WETNESS IrisHydrologyWetness.MAX_WETNESS
                 generation-hydrology-config-irishydrologypolicy rainfall IrisHydrologyPolicy.MIN_MULTIPLIER IrisHydrologyPolicy.MAX_MULTIPLIER
                 generation-hydrology-config-irishydrologypolicy pondDensity IrisHydrologyPolicy.MIN_MULTIPLIER IrisHydrologyPolicy.MAX_MULTIPLIER
@@ -296,5 +302,6 @@ public final class StudioLimitsTest {
         JsonObject ranges = limits.getAsJsonObject("hydrologyRanges");
         assertEquals("{\"whole\":true,\"allowsZero\":true}", ranges.get("ponds.freeboard").toString());
         assertEquals("{\"whole\":false,\"allowsZero\":false}", ranges.get("underground.grottos.radius").toString());
+        assertEquals("{\"whole\":true,\"allowsZero\":false}", ranges.get("underground.sinkingRivers.drop").toString());
     }
 }

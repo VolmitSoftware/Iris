@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
@@ -63,14 +64,15 @@ public final class CarveOrphanSweep {
             int maxSurfaceBreakDepth,
             int worldCeilingY,
             long[] surfaceFluidBoundaries,
-            int[] columnCeilings
+            int[] columnCeilings,
+            WaterCaveCorridor corridor
     ) {
         if (chunk == null) {
             return 0;
         }
 
         return sweep(surfaceHeights, maxSurfaceBreakDepth, 0, worldCeilingY,
-                new MantleCarveAccess(chunk, surfaceFluidBoundaries, columnCeilings));
+                new MantleCarveAccess(chunk, surfaceFluidBoundaries, columnCeilings, corridor));
     }
 
     public static int sweep(int[] surfaceHeights, int maxSurfaceBreakDepth, int worldFloorY, int worldCeilingY, CarveAccess access) {
@@ -241,13 +243,15 @@ public final class CarveOrphanSweep {
         private final MantleChunk<Matter> chunk;
         private final long[] surfaceFluidBoundaries;
         private final int[] columnCeilings;
+        private final WaterCaveCorridor corridor;
         private MatterSlice<MatterCavern> cachedSlice;
         private int cachedSectionIndex = -1;
 
-        private MantleCarveAccess(MantleChunk<Matter> chunk, long[] surfaceFluidBoundaries, int[] columnCeilings) {
+        private MantleCarveAccess(MantleChunk<Matter> chunk, long[] surfaceFluidBoundaries, int[] columnCeilings, WaterCaveCorridor corridor) {
             this.chunk = chunk;
             this.surfaceFluidBoundaries = surfaceFluidBoundaries;
             this.columnCeilings = columnCeilings;
+            this.corridor = corridor;
         }
 
         @Override
@@ -272,7 +276,8 @@ public final class CarveOrphanSweep {
         public boolean isProtected(int localX, int y, int localZ) {
             int columnIndex = PowerOfTwoCoordinates.packLocal16(localX, localZ);
             return columnCeilings != null && y > columnCeilings[columnIndex]
-                    || SurfaceFluidBoundaryPlan.protects(surfaceFluidBoundaries, columnIndex, y);
+                    || SurfaceFluidBoundaryPlan.protects(surfaceFluidBoundaries, columnIndex, y)
+                    || corridor.openness(localX, y, localZ) <= 0D;
         }
 
         @Override

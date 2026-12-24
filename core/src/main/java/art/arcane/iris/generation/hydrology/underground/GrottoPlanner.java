@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.underground;
 
+import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
@@ -13,17 +14,15 @@ import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ShapedNetwork;
 import art.arcane.iris.generation.hydrology.water.TidalPlanner;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.BitSet;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-public final class GrottoPlanner {
+final class GrottoPlanner {
     private static final int CELL = WindowPlanner.CELL;
     private static final int[] SIDE_I = {1, -1, 0, 0};
     private static final int[] SIDE_J = {0, 0, 1, -1};
@@ -31,7 +30,7 @@ public final class GrottoPlanner {
     private static final int BUILD_ATTEMPTS = 12;
     private static final int RAYS = 8;
     private static final int ROCK_MARGIN = 6;
-    private static final float STEP = 4f;
+    private static final float STEP = PassageWalker.STEP;
     private static final float OFFSHORE = 18f;
     private static final float OPEN_RUN = 56f;
     private static final float WALK_CLEAR = 9f;
@@ -63,6 +62,17 @@ public final class GrottoPlanner {
     private static final float MEANDER_RAMP = 22f;
     private static final float SELF_APART = 16f;
     private static final int SELF_SKIP = 10;
+    private static final float ARM_ODDS = 0.65f;
+    private static final int ARM_ATTEMPTS = 6;
+    private static final float ARM_LENGTH_MIN = 28f;
+    private static final float ARM_SHARE_MIN = 0.3f;
+    private static final float ARM_SHARE_SPAN = 0.3f;
+    private static final float ARM_FROM = 0.25f;
+    private static final float ARM_TO = 0.75f;
+    private static final double ARM_ANGLE_MIN = Math.toRadians(55D);
+    private static final double ARM_ANGLE_SPAN = Math.toRadians(45D);
+    private static final float ARM_APART = 20f;
+    private static final float ARM_PARTING = 0.7f;
     private static final int SMOOTH_PASSES = 3;
     private static final float CLEAR_BAND = 32f;
     private static final float CLEAR_MARGIN = 6f;
@@ -78,16 +88,12 @@ public final class GrottoPlanner {
     private static final double MEANDER_ANGLE = Math.toRadians(74D);
     private static final double SECOND_ANGLE = Math.toRadians(24D);
     private static final double SECOND_WAVE = 0.43D;
-    private static final double MAX_TURN = Math.toRadians(17D);
-    private static final double OPTION_TURN = Math.toRadians(26D);
-    private static final int OPTION_PAIRS = 4;
     private static final double RISE_WEIGHT = 0.6D;
     private static final float CROWD_SHARE = 2f;
     private static final float WALK_SHRINK = 1.15f;
     private static final float ARM_RING = 12f;
     private static final float TALL_WIDTHS = 1.5f;
     private static final float TALL_EXTRA = 1.5f;
-    private static final float CUT_OFF_SHARE = 0.03f;
     private static final long SALT_RANK = 0x4752545241L;
     private static final long SALT_ID = 0x4752544944L;
     private static final long SALT_SITE = 0x4752545354L;
@@ -100,6 +106,7 @@ public final class GrottoPlanner {
     private static final long SALT_CAVERN = 0x4752544356L;
     private static final long SALT_BEACH = 0x4752544245L;
     private static final long SALT_HOLE = 0x4752544F4CL;
+    private static final long SALT_ARM = 0x475254524DL;
 
     private final HydrologySettings settings;
     private final HydrologySettings.Grottos config;
@@ -116,7 +123,7 @@ public final class GrottoPlanner {
         }
     };
 
-    public GrottoPlanner(HydrologySettings settings, HeightLattice fine, TidalPlanner tidal) {
+    GrottoPlanner(HydrologySettings settings, HeightLattice fine, TidalPlanner tidal) {
         this.tidal = Objects.requireNonNull(tidal, "tidal");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.config = settings.underground().grottos();
@@ -127,7 +134,7 @@ public final class GrottoPlanner {
         this.territory = 2f * ((config.radius().max() + CAVERN_WIDTH_MIN + CAVERN_WIDTH_SPAN) * SHAPE_REACH) + TERRITORY_MARGIN;
     }
 
-    public List<Grotto> plan(WindowKey window, DemGrid natural, HydrologySampleBuffer samples, ShapedNetwork network, List<Reach> arms) {
+    List<WaterCave> plan(WindowKey window, DemGrid natural, HydrologySampleBuffer samples, ShapedNetwork network, List<Reach> arms) {
         Objects.requireNonNull(window, "window");
         Objects.requireNonNull(network, "network");
         if (!config.enabled() || settings.density() <= 0f) {
@@ -138,15 +145,13 @@ public final class GrottoPlanner {
             return List.of();
         }
         View view = new View(natural, samples, TidalPlanner.coastDistance(natural, samples.ocean()), blocked(natural, network, arms));
-        List<Grotto> planned = new ArrayList<>();
+        List<WaterCave> planned = new ArrayList<>();
         for (Anchor anchor : own) {
-            Grotto grotto = site(window, view, anchor, rivals(anchor));
+            WaterCave grotto = site(window, view, anchor, rivals(anchor));
             if (grotto != null) {
-                requireWithinWindow(window, grotto);
                 planned.add(grotto);
             }
         }
-        planned.sort(Comparator.comparingLong(Grotto::id));
         return List.copyOf(planned);
     }
 
@@ -374,7 +379,7 @@ public final class GrottoPlanner {
         }
     }
 
-    private Grotto site(WindowKey window, View view, Anchor anchor, List<Anchor> rivals) {
+    private WaterCave site(WindowKey window, View view, Anchor anchor, List<Anchor> rivals) {
         DemGrid grid = view.grid();
         float around = config.spacing();
         int firstI = Math.floorDiv((int) Math.floor(anchor.x() - around) - grid.originX(), CELL);
@@ -403,7 +408,7 @@ public final class GrottoPlanner {
             if (walk == null) {
                 continue;
             }
-            Grotto grotto = build(view, anchor, rivals, walk);
+            WaterCave grotto = build(window, view, anchor, rivals, walk);
             if (grotto != null) {
                 return grotto;
             }
@@ -437,74 +442,115 @@ public final class GrottoPlanner {
         int hashX = (int) startX;
         int hashZ = (int) startZ;
         float target = WALK_SHRINK * (config.length().min() + (config.length().max() - config.length().min()) * (float) CellHash.unit(CellHash.mix(seed, SALT_LENGTH, hashX, hashZ)));
-        double wave = MEANDER_MIN + MEANDER_SPAN * CellHash.unit(CellHash.mix(seed, SALT_MEANDER, hashX, hashZ));
-        double phase = 2D * Math.PI * CellHash.unit(CellHash.mix(seed, SALT_MEANDER + 1L, hashX, hashZ));
-        double phaseSecond = 2D * Math.PI * CellHash.unit(CellHash.mix(seed, SALT_MEANDER + 2L, hashX, hashZ));
-        List<float[]> stations = new ArrayList<>();
-        stations.add(new float[]{x, z});
-        double heading = seaward + Math.PI;
-        float walked = 0f;
-        float landed = -1f;
-        float covered = -1f;
-        int coast = -1;
-        int coveredFrom = -1;
-        while (walked < target + OFFSHORE) {
-            double base = landed < 0f ? seaward + Math.PI : baseHeading(view, x, z, heading);
-            float past = landed < 0f ? 0f : walked - landed;
-            double ramp = Math.min(1D, past / MEANDER_RAMP);
-            double meander = ramp * (MEANDER_ANGLE * StrictMath.sin(2D * Math.PI * past / wave + phase)
-                    + SECOND_ANGLE * StrictMath.sin(2D * Math.PI * past / (wave * SECOND_WAVE) + phaseSecond));
-            double wanted = base + meander;
-            double turn = Math.clamp(normal(wanted - heading), -MAX_TURN, MAX_TURN);
-            double sign = meander >= 0D ? 1D : -1D;
-            boolean moved = false;
-            for (int option = 0; option <= 2 * OPTION_PAIRS && !moved; option++) {
-                double offset = option == 0 ? 0D : (option % 2 == 1 ? sign : -sign) * OPTION_TURN * ((option + 1) / 2);
-                double next = heading + turn + offset;
-                float nx = x + (float) Math.cos(next) * STEP;
-                float nz = z + (float) Math.sin(next) * STEP;
-                Check check = check(window, view, anchor, rivals, stations, nx, nz, landed >= 0f, covered >= 0f, walked + STEP - landed);
-                if (check == Check.REFUSED) {
-                    continue;
-                }
-                heading = next;
-                x = nx;
-                z = nz;
-                walked += STEP;
-                stations.add(new float[]{x, z});
-                if (landed < 0f && check != Check.SEA) {
-                    landed = walked;
-                    coast = stations.size() - 1;
-                }
-                if (covered < 0f && check == Check.COVERED) {
-                    covered = walked;
-                    coveredFrom = stations.size() - 1;
-                }
-                moved = true;
-            }
-            if (!moved) {
-                break;
-            }
-        }
-        float length = walked - landed;
-        float coveredLength = walked - covered;
-        if (coast < 0 || covered < 0f) {
+        SeaWay way = new SeaWay(window, view, anchor, rivals, seaward + Math.PI);
+        List<float[]> stations = PassageWalker.walk(x, z, seaward + Math.PI, target + OFFSHORE, bends(CellHash.mix(seed, SALT_MEANDER, hashX, hashZ)), way);
+        float walked = (stations.size() - 1) * STEP;
+        float length = walked - way.landed;
+        if (way.coast < 0 || way.covered < 0f || length < config.length().min()
+                || walked - way.covered < Math.max(MIN_COVERED, COVERED_SHARE * length)) {
             return null;
         }
-        if (length < config.length().min() || coveredLength < Math.max(MIN_COVERED, COVERED_SHARE * length)) {
-            return null;
-        }
-        float[] xs = new float[stations.size()];
-        float[] zs = new float[stations.size()];
-        for (int index = 0; index < xs.length; index++) {
-            xs[index] = stations.get(index)[0];
-            zs[index] = stations.get(index)[1];
-        }
-        return new Walk(xs, zs, coast, coveredFrom, CellHash.mix(CellHash.mix(seed, SALT_ID, hashX, hashZ), SALT_SITE, (int) xs[0], (int) zs[0]));
+        float[] xs = PassageWalker.axis(stations, 0);
+        float[] zs = PassageWalker.axis(stations, 1);
+        return new Walk(xs, zs, way.coast, way.coveredFrom, CellHash.mix(CellHash.mix(seed, SALT_ID, hashX, hashZ), SALT_SITE, (int) xs[0], (int) zs[0]));
     }
 
-    private static double normal(double angle) {
-        return Math.atan2(Math.sin(angle), Math.cos(angle));
+    private static PassageWalker.Bends bends(long hash) {
+        double wave = MEANDER_MIN + MEANDER_SPAN * CellHash.unit(hash);
+        return new PassageWalker.Bends(MEANDER_ANGLE, wave, 2D * Math.PI * CellHash.unit(CellHash.mix(hash, SALT_MEANDER, 1, 0)), SECOND_ANGLE,
+                wave * SECOND_WAVE, 2D * Math.PI * CellHash.unit(CellHash.mix(hash, SALT_MEANDER, 2, 0)), MEANDER_RAMP);
+    }
+
+    /** Leads a grotto from open water over the shore line and on under the rock. */
+    private final class SeaWay implements PassageWalker.Guide {
+        private final WindowKey window;
+        private final View view;
+        private final Anchor anchor;
+        private final List<Anchor> rivals;
+        private final double inland;
+        private float landed = -1f;
+        private float covered = -1f;
+        private int coast = -1;
+        private int coveredFrom = -1;
+
+        private SeaWay(WindowKey window, View view, Anchor anchor, List<Anchor> rivals, double inland) {
+            this.window = window;
+            this.view = view;
+            this.anchor = anchor;
+            this.rivals = rivals;
+            this.inland = inland;
+        }
+
+        @Override
+        public double lead(float x, float z, double heading) {
+            return landed < 0f ? inland : baseHeading(view, x, z, heading);
+        }
+
+        @Override
+        public float winding(float walked) {
+            return landed < 0f ? 0f : walked - landed;
+        }
+
+        @Override
+        public boolean enter(List<float[]> stations, float x, float z, float walked) {
+            if (!PassageWalker.apart(stations, SELF_SKIP, x, z, SELF_APART)) {
+                return false;
+            }
+            Check check = check(window, view, anchor, rivals, x, z, landed >= 0f, covered >= 0f, walked - landed);
+            if (check == Check.REFUSED) {
+                return false;
+            }
+            if (landed < 0f && check != Check.SEA) {
+                landed = walked;
+                coast = stations.size();
+            }
+            if (covered < 0f && check == Check.COVERED) {
+                covered = walked;
+                coveredFrom = stations.size();
+            }
+            return true;
+        }
+    }
+
+    /** Leads a side passage away from the main one and keeps it from running back in. */
+    private final class SideWay implements PassageWalker.Guide {
+        private final WindowKey window;
+        private final View view;
+        private final Anchor anchor;
+        private final List<Anchor> rivals;
+        private final List<Course> others;
+        private final double away;
+
+        private SideWay(WindowKey window, View view, Anchor anchor, List<Anchor> rivals, List<Course> others, double away) {
+            this.window = window;
+            this.view = view;
+            this.anchor = anchor;
+            this.rivals = rivals;
+            this.others = others;
+            this.away = away;
+        }
+
+        @Override
+        public double lead(float x, float z, double heading) {
+            return away;
+        }
+
+        @Override
+        public boolean enter(List<float[]> stations, float x, float z, float walked) {
+            if (!PassageWalker.apart(stations, SELF_SKIP, x, z, SELF_APART)
+                    || check(window, view, anchor, rivals, x, z, true, true, 0f) == Check.REFUSED) {
+                return false;
+            }
+            float apart = Math.min(ARM_APART, walked * ARM_PARTING);
+            for (Course other : others) {
+                for (int point = 0; point < other.xs().length; point++) {
+                    if (Math.hypot(other.xs()[point] - x, other.zs()[point] - z) < apart) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
     }
 
     private double baseHeading(View view, float x, float z, double fallback) {
@@ -531,7 +577,7 @@ public final class GrottoPlanner {
         return dirX == 0D && dirZ == 0D ? fallback : Math.atan2(dirZ, dirX);
     }
 
-    private Check check(WindowKey window, View view, Anchor anchor, List<Anchor> rivals, List<float[]> stations, float x, float z, boolean landed, boolean covered, float sinceLand) {
+    private Check check(WindowKey window, View view, Anchor anchor, List<Anchor> rivals, float x, float z, boolean landed, boolean covered, float sinceLand) {
         DemGrid grid = view.grid();
         int i = Math.floorDiv((int) Math.floor(x) - grid.originX(), CELL);
         int j = Math.floorDiv((int) Math.floor(z) - grid.originZ(), CELL);
@@ -540,14 +586,6 @@ public final class GrottoPlanner {
         }
         if (!inTerritory(anchor, rivals, x, z) || foreignArmNear(window, x, z)) {
             return Check.REFUSED;
-        }
-        for (int index = 0; index < stations.size() - SELF_SKIP; index++) {
-            float[] station = stations.get(index);
-            float dx = station[0] - x;
-            float dz = station[1] - z;
-            if (dx * dx + dz * dz < SELF_APART * SELF_APART) {
-                return Check.REFUSED;
-            }
         }
         int[] columnX = new int[RAYS + 1];
         int[] columnZ = new int[RAYS + 1];
@@ -621,44 +659,86 @@ public final class GrottoPlanner {
         return samples.ocean()[0] && samples.height()[0] < sea;
     }
 
-    private Grotto build(View view, Anchor anchor, List<Anchor> rivals, Walk walk) {
-        float[] xs = walk.xs().clone();
-        float[] zs = walk.zs().clone();
-        for (int pass = 0; pass < SMOOTH_PASSES; pass++) {
-            xs = smoothed(xs);
-            zs = smoothed(zs);
-        }
-        long id = walk.id();
-        float roughness = config.roughness();
-        float[] along = new float[xs.length];
-        for (int point = 1; point < xs.length; point++) {
-            along[point] = along[point - 1] + (float) Math.hypot(xs[point] - xs[point - 1], zs[point] - zs[point - 1]);
-        }
-        float total = along[xs.length - 1];
-        float coastAt = along[walk.coast()];
-        if (total - coastAt < config.length().min()) {
+    private WaterCave build(WindowKey window, View view, Anchor anchor, List<Anchor> rivals, Walk walk) {
+        Course main = Course.of(walk.id(), walk.xs(), walk.zs(), walk.coast(), walk.coveredFrom());
+        if (main.total() - main.coastAt() < config.length().min()) {
             return null;
         }
+        WaterCave.Arm passage = passage(view, anchor, rivals, main, true);
+        List<WaterCave.Arm> arms = new ArrayList<>();
+        arms.add(passage);
+        for (Course side : sides(window, view, anchor, rivals, main)) {
+            arms.add(passage(view, anchor, rivals, side, CellHash.unit(CellHash.mix(side.id(), SALT_BEACH, 0, 0)) < BEACH_ODDS));
+        }
+        List<WaterCave.Hole> holes = holes(main, passage);
+        WaterCave whole = CutOffWater.plug(new WaterCave(walk.id(), WaterCave.Kind.GROTTO, 0L, HydrologyCaveCell.SEA_FLUID, config.biome(), config.roughness(),
+                arms, holes, null, new long[0]));
+        return whole != null || arms.size() == 1 ? whole : CutOffWater.plug(new WaterCave(walk.id(), WaterCave.Kind.GROTTO, 0L, HydrologyCaveCell.SEA_FLUID,
+                config.biome(), config.roughness(), List.of(passage), holes, null, new long[0]));
+    }
+
+    private List<Course> sides(WindowKey window, View view, Anchor anchor, List<Anchor> rivals, Course main) {
+        List<Course> others = new ArrayList<>();
+        others.add(main);
+        float span = main.total() - main.coastAt();
+        for (int arm = 0; arm < config.arms(); arm++) {
+            if (unit(main.id(), SALT_ARM, arm, 0) >= ARM_ODDS) {
+                continue;
+            }
+            float length = Math.max(ARM_LENGTH_MIN, span * (ARM_SHARE_MIN + ARM_SHARE_SPAN * unit(main.id(), SALT_ARM, arm, 1)));
+            for (int attempt = 0; attempt < ARM_ATTEMPTS; attempt++) {
+                float share = ARM_FROM + (ARM_TO - ARM_FROM) * unit(main.id(), SALT_ARM + 1L, arm, attempt);
+                int from = main.pointAt(main.coastAt() + share * span);
+                if (from < main.coveredFrom() || from >= main.xs().length - 1) {
+                    continue;
+                }
+                double side = (attempt & 1) == 0 == unit(main.id(), SALT_ARM, arm, 2) < 0.5f ? 1D : -1D;
+                double heading = Math.atan2(main.zs()[from + 1] - main.zs()[from], main.xs()[from + 1] - main.xs()[from])
+                        + side * (ARM_ANGLE_MIN + ARM_ANGLE_SPAN * unit(main.id(), SALT_ARM + 2L, arm, attempt));
+                long id = CellHash.mix(main.id(), SALT_ARM + 3L, arm, attempt);
+                List<float[]> stations = PassageWalker.walk(main.xs()[from], main.zs()[from], heading, length, bends(id),
+                        new SideWay(window, view, anchor, rivals, others, heading));
+                if ((stations.size() - 1) * STEP >= ARM_LENGTH_MIN) {
+                    others.add(Course.of(id, PassageWalker.axis(stations, 0), PassageWalker.axis(stations, 1), -1, 0));
+                    break;
+                }
+            }
+        }
+        return others.subList(1, others.size());
+    }
+
+    private static float unit(long id, long salt, int x, int z) {
+        return (float) CellHash.unit(CellHash.mix(id, salt, x, z));
+    }
+
+    private WaterCave.Arm passage(View view, Anchor anchor, List<Anchor> rivals, Course course, boolean beach) {
+        long id = course.id();
+        float[] xs = course.xs();
+        float[] zs = course.zs();
+        float[] along = course.along();
+        float coastAt = course.coastAt();
+        float total = course.total();
+        boolean side = course.coast() < 0;
         float[][] caverns = caverns(id, coastAt, total);
         int rings = (int) Math.ceil(ringReach() / STEP) + 1;
         float[] room = new float[xs.length];
         float[][] lows = new float[xs.length][rings];
         for (int point = 0; point < xs.length; point++) {
-            boolean walled = point >= walk.coveredFrom() && along[point] - coastAt > FUNNEL;
+            boolean walled = point >= course.coveredFrom() && (side || along[point] - coastAt > FUNNEL);
             room[point] = room(view, anchor, rivals, xs[point], zs[point], walled, lows[point]);
         }
         float[] halfWidth = new float[xs.length];
         float[] roof = new float[xs.length];
         float[] floor = new float[xs.length];
         float[] roofCap = new float[xs.length];
-        float mouth = config.mouthWidth().min() + (config.mouthWidth().max() - config.mouthWidth().min()) * (float) CellHash.unit(CellHash.mix(id, SALT_PROFILE, 0, 0));
-        float reach = (float) (1D + (GrottoShape.radialMax(roughness) - 1D) * 0.5D);
-        float warp = (float) GrottoShape.warp(roughness);
+        float mouth = config.mouthWidth().min() + (config.mouthWidth().max() - config.mouthWidth().min()) * unit(id, SALT_PROFILE, 0, 0);
+        float reach = (float) (1D + (WaterCaveShape.radialMax(config.roughness()) - 1D) * 0.5D);
+        float warp = (float) WaterCaveShape.warp(config.roughness());
         for (int point = 0; point < xs.length; point++) {
             float s = along[point];
-            float width = config.radius().min() + (config.radius().max() - config.radius().min()) * slow(id, SALT_PROFILE + 1L, s);
-            float high = config.headroom().min() + (config.headroom().max() - config.headroom().min()) * slow(id, SALT_PROFILE + 2L, s);
-            float deep = FLOOR_MIN + FLOOR_SPAN * slow(id, SALT_PROFILE + 3L, s);
+            float width = config.radius().min() + (config.radius().max() - config.radius().min()) * CaveNoise.along(id, SALT_PROFILE + 1L, s, PROFILE_WAVE);
+            float high = config.headroom().min() + (config.headroom().max() - config.headroom().min()) * CaveNoise.along(id, SALT_PROFILE + 2L, s, PROFILE_WAVE);
+            float deep = FLOOR_MIN + FLOOR_SPAN * CaveNoise.along(id, SALT_PROFILE + 3L, s, PROFILE_WAVE);
             for (float[] cavern : caverns) {
                 float bump = (s - cavern[0]) / cavern[1];
                 float weight = (float) StrictMath.exp(-bump * bump);
@@ -666,13 +746,13 @@ public final class GrottoPlanner {
                 high += cavern[3] * weight;
                 deep += CAVERN_FLOOR * weight;
             }
-            float funnel = s <= coastAt ? 1f : Math.max(0f, 1f - (s - coastAt) / FUNNEL);
+            float funnel = side ? 0f : s <= coastAt ? 1f : Math.max(0f, 1f - (s - coastAt) / FUNNEL);
             width = Math.max(width, width + (mouth - width) * funnel);
             high = Math.max(high, config.headroom().max() * (0.6f + 0.4f * funnel));
             float capped = (room[point] - warp - 1f) / reach;
             halfWidth[point] = Math.max(MIN_HALF_WIDTH, Math.min(width, capped));
             int ring = Math.min(rings - 1, (int) Math.ceil(halfWidth[point] / STEP));
-            float ceiling = point >= walk.coveredFrom() ? Math.max(MIN_ROOF, (lows[point][ring] - sea - ROOF_KEEP) / ROOF_REACH) : Float.POSITIVE_INFINITY;
+            float ceiling = point >= course.coveredFrom() ? Math.max(MIN_ROOF, (lows[point][ring] - sea - ROOF_KEEP) / ROOF_REACH) : Float.POSITIVE_INFINITY;
             roofCap[point] = ceiling;
             roof[point] = Math.min(Math.min(high, ceiling), TALL_WIDTHS * halfWidth[point] + TALL_EXTRA);
             floor[point] = deep;
@@ -680,24 +760,21 @@ public final class GrottoPlanner {
         halfWidth = eased(halfWidth);
         roof = eased(roof);
         floor = eased(floor);
-        float[] lift = new float[xs.length];
-        boolean beach = CellHash.unit(CellHash.mix(id, SALT_BEACH, 0, 0)) < BEACH_ODDS;
+        int[] level = new int[xs.length];
+        Arrays.fill(level, sea);
+        float[] centre = new float[xs.length];
         for (int point = 0; point < xs.length; point++) {
             roof[point] = Math.min(roof[point], roofCap[point]);
+            centre[point] = sea;
             float out = (total - along[point]) / BEACH;
             if (beach && out < 1f) {
                 float rise = 1f - out;
-                lift[point] = rise * rise * (3f - 2f * rise) * (floor[point] * 1.25f);
-                roof[point] = Math.max(MIN_ROOF, roof[point] - lift[point] * 0.5f);
+                float lift = rise * rise * (3f - 2f * rise) * (floor[point] * 1.25f);
+                centre[point] += lift;
+                roof[point] = Math.max(MIN_ROOF, roof[point] - lift * 0.5f);
             }
         }
-        Holes holes = holes(id, xs, zs, along, walk, roof, lift, total);
-        Grotto grotto = new Grotto(id, sea, roughness, walk.coast(), xs, zs, halfWidth, roof, floor, lift, holes.x(), holes.z(), holes.radius(), holes.top(), new long[0]);
-        long[] plugs = cutOff(grotto);
-        if (plugs == null) {
-            return null;
-        }
-        return new Grotto(id, sea, roughness, walk.coast(), xs, zs, halfWidth, roof, floor, lift, holes.x(), holes.z(), holes.radius(), holes.top(), plugs);
+        return new WaterCave.Arm(Math.max(0, course.coast()), xs, zs, level, centre, halfWidth, roof, floor);
     }
 
     private float ringReach() {
@@ -767,154 +844,41 @@ public final class GrottoPlanner {
         return caverns;
     }
 
-    private static float slow(long id, long salt, float s) {
-        int low = (int) Math.floor(s / PROFILE_WAVE);
-        float t = s / PROFILE_WAVE - low;
-        float fade = t * t * (3f - 2f * t);
-        float a = (float) CellHash.unit(CellHash.mix(id, salt, low, 0));
-        float b = (float) CellHash.unit(CellHash.mix(id, salt, low + 1, 0));
-        return a + (b - a) * fade;
-    }
-
-    private Holes holes(long id, float[] xs, float[] zs, float[] along, Walk walk, float[] roof, float[] lift, float total) {
-        List<float[]> holes = new ArrayList<>();
-        if (CellHash.unit(CellHash.mix(id, SALT_HOLE, 0, 0)) < HOLE_ODDS) {
-            float wanted = HOLE_FROM + (HOLE_TO - HOLE_FROM) * (float) CellHash.unit(CellHash.mix(id, SALT_HOLE, 1, 0));
-            float coastAt = along[walk.coast()];
-            int[] columnX = new int[1];
-            int[] columnZ = new int[1];
-            HydrologySampleBuffer sample = new HydrologySampleBuffer(1);
-            for (int offset = 0; offset < xs.length && holes.isEmpty(); offset++) {
-                int point = Math.floorMod(Math.round(xs.length * wanted) + offset, xs.length);
-                float share = (along[point] - coastAt) / Math.max(1f, total - coastAt);
-                if (share < HOLE_FROM || share > HOLE_TO || point < walk.coveredFrom()) {
-                    continue;
-                }
-                columnX[0] = (int) Math.floor(xs[point]);
-                columnZ[0] = (int) Math.floor(zs[point]);
-                fine.sampleColumns(columnX, columnZ, sample);
-                float cover = sample.height()[0] - sea - roof[point] - lift[point];
-                if (cover >= HOLE_COVER_MIN && cover <= HOLE_COVER_MAX) {
-                    float radius = HOLE_RADIUS_MIN + HOLE_RADIUS_SPAN * (float) CellHash.unit(CellHash.mix(id, SALT_HOLE, 2, 0));
-                    holes.add(new float[]{xs[point], zs[point], radius, sample.height()[0] + HOLE_ABOVE});
-                }
+    private List<WaterCave.Hole> holes(Course main, WaterCave.Arm passage) {
+        long id = main.id();
+        if (unit(id, SALT_HOLE, 0, 0) >= HOLE_ODDS) {
+            return List.of();
+        }
+        float[] xs = main.xs();
+        float[] zs = main.zs();
+        float wanted = HOLE_FROM + (HOLE_TO - HOLE_FROM) * unit(id, SALT_HOLE, 1, 0);
+        int[] columnX = new int[1];
+        int[] columnZ = new int[1];
+        HydrologySampleBuffer sample = new HydrologySampleBuffer(1);
+        for (int offset = 0; offset < xs.length; offset++) {
+            int point = Math.floorMod(Math.round(xs.length * wanted) + offset, xs.length);
+            float share = (main.along()[point] - main.coastAt()) / Math.max(1f, main.total() - main.coastAt());
+            if (share < HOLE_FROM || share > HOLE_TO || point < main.coveredFrom()) {
+                continue;
+            }
+            columnX[0] = (int) Math.floor(xs[point]);
+            columnZ[0] = (int) Math.floor(zs[point]);
+            fine.sampleColumns(columnX, columnZ, sample);
+            float cover = sample.height()[0] - passage.centre()[point] - passage.roof()[point];
+            if (cover >= HOLE_COVER_MIN && cover <= HOLE_COVER_MAX) {
+                float radius = HOLE_RADIUS_MIN + HOLE_RADIUS_SPAN * unit(id, SALT_HOLE, 2, 0);
+                return List.of(new WaterCave.Hole(xs[point], zs[point], radius, (int) Math.ceil(sample.height()[0] + HOLE_ABOVE)));
             }
         }
-        float[] x = new float[holes.size()];
-        float[] z = new float[holes.size()];
-        float[] radius = new float[holes.size()];
-        int[] top = new int[holes.size()];
-        for (int index = 0; index < x.length; index++) {
-            float[] hole = holes.get(index);
-            x[index] = hole[0];
-            z[index] = hole[1];
-            radius[index] = hole[2];
-            top[index] = (int) Math.ceil(hole[3]);
-        }
-        return new Holes(x, z, radius, top);
-    }
-
-    private static float[] smoothed(float[] values) {
-        float[] out = values.clone();
-        for (int point = 1; point < values.length - 1; point++) {
-            out[point] = 0.25f * values[point - 1] + 0.5f * values[point] + 0.25f * values[point + 1];
-        }
-        return out;
+        return List.of();
     }
 
     private static float[] eased(float[] values) {
-        float[] out = values;
-        for (int pass = 0; pass < SMOOTH_PASSES; pass++) {
-            out = smoothed(out);
-        }
+        float[] out = PassageWalker.smoothed(values, SMOOTH_PASSES);
         for (int point = 0; point < out.length; point++) {
             out[point] = Math.min(out[point], values[point] + 1.5f);
         }
         return out;
-    }
-
-    private long[] cutOff(Grotto grotto) {
-        GrottoShape shape = new GrottoShape(grotto);
-        int[] bounds = grotto.bounds();
-        int width = bounds[2] - bounds[0] + 1;
-        int depth = bounds[3] - bounds[1] + 1;
-        int bottom = shape.minY();
-        int layers = sea - bottom + 1;
-        BitSet wet = new BitSet(width * depth * layers);
-        long total = 0L;
-        for (int z = 0; z < depth; z++) {
-            for (int x = 0; x < width; x++) {
-                if (shape.near(bounds[0] + x, bounds[1] + z)) {
-                    for (int layer = 0; layer < layers; layer++) {
-                        if (shape.inside(bounds[0] + x, bottom + layer, bounds[1] + z)) {
-                            wet.set((layer * depth + z) * width + x);
-                            total++;
-                        }
-                    }
-                }
-            }
-        }
-        int startX = (int) Math.floor(grotto.xs()[0]) - bounds[0];
-        int startZ = (int) Math.floor(grotto.zs()[0]) - bounds[1];
-        int start = ((layers - 1) * depth + startZ) * width + startX;
-        if (!wet.get(start)) {
-            return null;
-        }
-        ArrayDeque<Integer> frontier = new ArrayDeque<>();
-        frontier.add(start);
-        wet.clear(start);
-        while (!frontier.isEmpty()) {
-            int cell = frontier.poll();
-            int x = cell % width;
-            int rest = cell / width;
-            int z = rest % depth;
-            int layer = rest / depth;
-            if (x + 1 < width) {
-                flood(wet, frontier, cell + 1);
-            }
-            if (x > 0) {
-                flood(wet, frontier, cell - 1);
-            }
-            if (z + 1 < depth) {
-                flood(wet, frontier, cell + width);
-            }
-            if (z > 0) {
-                flood(wet, frontier, cell - width);
-            }
-            if (layer + 1 < layers) {
-                flood(wet, frontier, cell + width * depth);
-            }
-            if (layer > 0) {
-                flood(wet, frontier, cell - width * depth);
-            }
-        }
-        int left = wet.cardinality();
-        if (left > CUT_OFF_SHARE * total) {
-            return null;
-        }
-        long[] plugs = new long[left];
-        int index = 0;
-        for (int cell = wet.nextSetBit(0); cell >= 0; cell = wet.nextSetBit(cell + 1)) {
-            int rest = cell / width;
-            plugs[index++] = Grotto.plug(bounds[0] + cell % width, bottom + rest / depth, bounds[1] + rest % depth);
-        }
-        Arrays.sort(plugs);
-        return plugs;
-    }
-
-    private static void flood(BitSet wet, ArrayDeque<Integer> frontier, int cell) {
-        if (wet.get(cell)) {
-            wet.clear(cell);
-            frontier.add(cell);
-        }
-    }
-
-    private void requireWithinWindow(WindowKey window, Grotto grotto) {
-        int[] bounds = grotto.bounds();
-        if (bounds[0] < (window.wx() - 1) * WindowKey.SIZE || bounds[2] >= (window.wx() + 2) * WindowKey.SIZE
-                || bounds[1] < (window.wz() - 1) * WindowKey.SIZE || bounds[3] >= (window.wz() + 2) * WindowKey.SIZE) {
-            throw new IllegalStateException("Grotto " + grotto.id() + " of window " + window + " reaches past the next window");
-        }
     }
 
     private enum Check {
@@ -933,7 +897,29 @@ public final class GrottoPlanner {
     private record Walk(float[] xs, float[] zs, int coast, int coveredFrom, long id) {
     }
 
-    private record Holes(float[] x, float[] z, float[] radius, int[] top) {
+    /** The smoothed middle line of a passage. {@code coast} is its station on the shore, or -1 for a side passage. */
+    private record Course(long id, float[] xs, float[] zs, float[] along, int coast, int coveredFrom) {
+        static Course of(long id, float[] walkedXs, float[] walkedZs, int coast, int coveredFrom) {
+            float[] xs = PassageWalker.smoothed(walkedXs, SMOOTH_PASSES);
+            float[] zs = PassageWalker.smoothed(walkedZs, SMOOTH_PASSES);
+            return new Course(id, xs, zs, WaterCaveShape.distances(xs, zs), coast, coveredFrom);
+        }
+
+        float total() {
+            return along[along.length - 1];
+        }
+
+        float coastAt() {
+            return coast < 0 ? 0f : along[coast];
+        }
+
+        int pointAt(float distance) {
+            int point = 0;
+            while (point < along.length - 1 && along[point] < distance) {
+                point++;
+            }
+            return point;
+        }
     }
 
     private record Anchor(int siteX, int siteZ, WindowKey owner, double targetX, double targetZ, boolean active, int x, int z) {

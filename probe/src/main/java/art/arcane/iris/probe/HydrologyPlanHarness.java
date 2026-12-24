@@ -1,6 +1,7 @@
 package art.arcane.iris.probe;
 
 import art.arcane.iris.generation.hydrology.engine.HydrologyPlanners;
+import art.arcane.iris.generation.hydrology.grid.CavePassages;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
 import art.arcane.iris.generation.hydrology.grid.HydrologyTerrainSource;
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCodec;
@@ -267,6 +268,16 @@ final class HydrologyPlanHarness {
         @Override
         public int maxY() {
             return delegate.maxY();
+        }
+
+        @Override
+        public int worldBottom() {
+            return delegate.worldBottom();
+        }
+
+        @Override
+        public CavePassages passages() {
+            return delegate.passages();
         }
 
         long natural() {

@@ -3,6 +3,8 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cave.IrisCaveFieldModule;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisStyledRange;
 import art.arcane.iris.generation.noise.NoiseStyle;
@@ -12,6 +14,7 @@ import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisRange;
+import art.arcane.iris.testsupport.TestWaterCaves;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
@@ -24,6 +27,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -32,6 +36,7 @@ import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
@@ -43,6 +48,11 @@ public class IrisCaveCarver3DCellKernelTest {
     private static final long CARVE_SEED = -54_777_863_784_492_918L;
     private static final int WORLD_HEIGHT = 160;
     private static final int CHUNK_SPAN = 4;
+    private static final int WATER_LEVEL = 62;
+    private static final List<WaterCave> WATER = List.of(
+            TestWaterCaves.cave(5L, 0.6f, TestWaterCaves.straight(-44, 12.5f, 30, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL,
+                    WATER_LEVEL, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL - 16)),
+            TestWaterCaves.cave(6L, 0f, TestWaterCaves.straight(-4, 34f, 6, WATER_LEVEL + 20)));
 
     @Test
     public void warpModulesProfileMatchesGoldenWriteSequence() throws Exception {
@@ -99,6 +109,53 @@ public class IrisCaveCarver3DCellKernelTest {
         assertTrue("decided=" + decided + " evaluated=" + evaluated, decided > 0L && evaluated > 0L);
     }
 
+    @Test
+    public void everyProfileClosesAroundAWaterCaveAndStaysAsItWasElsewhere() throws Exception {
+        for (Scenario scenario : Scenario.values()) {
+            Result before = run(scenario, false);
+            Result after = run(scenario, false, WATER);
+            Result parallel = run(scenario, true, WATER);
+            assertEquals(scenario + " in parallel", after.hash, parallel.hash);
+            int closed = 0;
+            int narrowed = 0;
+            int kept = 0;
+            for (Map.Entry<Long, Map<Integer, Matter>> chunk : before.chunks.entrySet()) {
+                WaterCaveCorridor corridor = WaterCaveCorridor.of(WATER, (int) (chunk.getKey() >> 32), chunk.getKey().intValue());
+                BitSet dry = openCells(chunk.getValue());
+                BitSet beside = openCells(after.chunks.get(chunk.getKey()));
+                for (int cell = 0; cell < WORLD_HEIGHT << 8; cell++) {
+                    boolean open = dry.get(cell);
+                    boolean stillOpen = beside.get(cell);
+                    double openness = corridor.openness(cell >> 4 & 15, cell >> 8, cell & 15);
+                    if (openness >= 1D) {
+                        assertEquals(scenario + " changes outside the corridor", open, stillOpen);
+                        continue;
+                    }
+                    assertTrue(scenario + " opens rock", open || !stillOpen);
+                    if (openness <= 0D) {
+                        assertFalse(scenario + " cuts into the water", stillOpen);
+                        closed += open ? 1 : 0;
+                    } else if (open) {
+                        narrowed += stillOpen ? 0 : 1;
+                        kept += stillOpen ? 1 : 0;
+                    }
+                }
+            }
+            assertTrue(scenario + " closed " + closed + ", narrowed " + narrowed + ", kept " + kept, closed > 200 && narrowed > 50 && kept > 50);
+        }
+    }
+
+    private static BitSet openCells(Map<Integer, Matter> sections) {
+        BitSet open = new BitSet(WORLD_HEIGHT << 8);
+        for (Map.Entry<Integer, Matter> section : sections.entrySet()) {
+            MatterSlice<MatterCavern> slice = section.getValue().getSlice(MatterCavern.class);
+            for (int cell = 0; cell < 4096; cell++) {
+                open.set((section.getKey() << 12) + cell, slice.get(cell >> 4 & 15, cell >> 8, cell & 15) != null);
+            }
+        }
+        return open;
+    }
+
     private void assertScenario(Scenario scenario, long expectedHash, int expectedWrites) throws Exception {
         Result serial = run(scenario, false);
         Result parallel = run(scenario, true);
@@ -111,18 +168,22 @@ public class IrisCaveCarver3DCellKernelTest {
     }
 
     private Result run(Scenario scenario, boolean parallel) throws Exception {
+        return run(scenario, parallel, List.of());
+    }
+
+    private Result run(Scenario scenario, boolean parallel, List<WaterCave> water) throws Exception {
         if (!parallel) {
-            return carveArea(scenario);
+            return carveArea(scenario, water);
         }
         ForkJoinPool pool = new ForkJoinPool(4);
         try {
-            return pool.submit(() -> carveArea(scenario)).get(120, TimeUnit.SECONDS);
+            return pool.submit(() -> carveArea(scenario, water)).get(120, TimeUnit.SECONDS);
         } finally {
             pool.shutdownNow();
         }
     }
 
-    private Result carveArea(Scenario scenario) {
+    private Result carveArea(Scenario scenario, List<WaterCave> water) {
         Engine engine = createEngine(scenario);
         CaveDensityGrid grid = new CaveDensityGrid(WORLD_HEIGHT);
         IrisCaveProfile[] profiles = scenario.profiles();
@@ -136,17 +197,18 @@ public class IrisCaveCarver3DCellKernelTest {
             for (int chunkZ = -1; chunkZ < CHUNK_SPAN - 1; chunkZ++) {
                 MantleWriter writer = capture.writer(chunkX, chunkZ);
                 CaveFluidSupportPlan supportPlan = new CaveFluidSupportPlan();
+                WaterCaveCorridor corridor = WaterCaveCorridor.of(water, chunkX, chunkZ);
                 for (int index = 0; index < carvers.length; index++) {
                     carved += carvers[index].carve(writer, chunkX, chunkZ, scenario.weights(index, chunkX, chunkZ),
                             0.08D, 0.24D, scenario.worldYRange(), scenario.surfaceHeights(chunkX, chunkZ),
-                            scenario.boundaries(chunkX, chunkZ), null, null, null, supportPlan);
+                            scenario.boundaries(chunkX, chunkZ), null, null, null, supportPlan, corridor);
                 }
                 capture.resolving = true;
                 supportPlan.resolve(writer.acquireChunk(chunkX, chunkZ));
                 capture.finishResolve();
             }
         }
-        return new Result(capture.hash, capture.writes, carved);
+        return new Result(capture.hash, capture.writes, carved, capture.chunks);
     }
 
     private Engine createEngine(Scenario scenario) {
@@ -235,6 +297,7 @@ public class IrisCaveCarver3DCellKernelTest {
         NO_WARP_MODULES,
         VERTICAL_STEP,
         LATTICE,
+        EXACT,
         FLOOR_FLUID_LAYERED;
 
         IrisCaveProfile[] profiles() {
@@ -273,6 +336,7 @@ public class IrisCaveCarver3DCellKernelTest {
                         .setFluidMinDepthBelowSurface(6).setAllowLava(false);
                 case NO_WARP_MODULES -> baseProfile(false, true);
                 case LATTICE -> baseProfile(true, true).setSampleStep(3);
+                case EXACT -> baseProfile(true, true).setAdaptiveSampling(false);
                 case FLOOR_FLUID_LAYERED, PACK_SHARED -> baseProfile(true, true);
             };
         }
@@ -325,7 +389,7 @@ public class IrisCaveCarver3DCellKernelTest {
         }
     }
 
-    private record Result(long hash, int writes, int carved) {
+    private record Result(long hash, int writes, int carved, Map<Long, Map<Integer, Matter>> chunks) {
     }
 
     private static final class Capture {

@@ -6,8 +6,9 @@ import art.arcane.iris.generation.hydrology.underground.CarvedTerrain;
 import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.CavePolicy;
 import art.arcane.iris.generation.hydrology.underground.CaveVoxel;
-import art.arcane.iris.generation.hydrology.underground.Grotto;
-import art.arcane.iris.generation.hydrology.underground.GrottoSpace;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveRasterizer;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveSpace;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
@@ -50,7 +51,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     private final SubterrainPlanner planner;
     private final List<SubterrainPlan> features;
     private final boolean terrain3D;
-    private final GrottoSpace grottos;
+    private final WaterCaveSpace waterCaves;
     private final MantleChunk<Matter>[] chunks;
     private final boolean[] existing;
     private final int[] surfaces = new int[SPAN * SPAN];
@@ -72,7 +73,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
         this.minimumY = engine.getWorld().minHeight();
         HydrologyRuntime runtime = complex.getHydrologyRuntime();
         this.policies = runtime.cavePolicies();
-        this.grottos = GrottoSpace.of(grottos(runtime, chunkX, chunkZ), originX, originZ, SPAN);
+        this.waterCaves = WaterCaveSpace.of(waterCaves(runtime, chunkX, chunkZ), originX, originZ, SPAN);
         SubterrainPlanner subterrain = complex.getSubterrainPlanner();
         List<SubterrainPlan> plans = subterrain == null || subterrain.isEmpty() ? List.of()
                 : subterrain.plansForBounds(originX, originZ, originX + SPAN - 1, originZ + SPAN - 1);
@@ -89,7 +90,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     @Override
     public CaveVoxel voxel(int x, int y, int z) {
         int column = column(x, z);
-        if (y <= 0 || y >= height || existing(x, z) || y > surface(x, z, column) || grottos.contains(x, y, z)) {
+        if (y <= 0 || y >= height || existing(x, z) || y > surface(x, z, column) || waterCaves.contains(x, y, z)) {
             return CaveVoxel.FOREIGN;
         }
         if (planner != null && planner.sample(features, x, y + minimumY, z).owned()) {
@@ -151,16 +152,16 @@ final class MantleCarvedTerrain implements CarvedTerrain {
         return false;
     }
 
-    private static Collection<Grotto> grottos(HydrologyRuntime runtime, int chunkX, int chunkZ) {
-        Map<Long, Grotto> grottos = new LinkedHashMap<>();
+    private static Collection<WaterCave> waterCaves(HydrologyRuntime runtime, int chunkX, int chunkZ) {
+        Map<Long, WaterCave> caves = new LinkedHashMap<>();
         for (int offsetZ = -1; offsetZ <= 1; offsetZ++) {
             for (int offsetX = -1; offsetX <= 1; offsetX++) {
-                for (Grotto grotto : runtime.grottos(chunkX + offsetX, chunkZ + offsetZ)) {
-                    grottos.putIfAbsent(grotto.id(), grotto);
+                for (WaterCave cave : runtime.waterCaves(chunkX + offsetX, chunkZ + offsetZ, WaterCaveRasterizer.SHELL)) {
+                    caves.putIfAbsent(cave.id(), cave);
                 }
             }
         }
-        return grottos.values();
+        return caves.values();
     }
 
     private int surface(int x, int z, int column) {

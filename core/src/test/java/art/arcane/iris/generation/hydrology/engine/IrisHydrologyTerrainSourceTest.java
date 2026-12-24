@@ -8,6 +8,7 @@ import art.arcane.iris.generation.hydrology.config.IrisFluidProfile;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyWetness;
+import art.arcane.iris.generation.hydrology.grid.CavePassages;
 import art.arcane.iris.generation.hydrology.grid.Basin;
 import art.arcane.iris.generation.hydrology.grid.BasinExtractor;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
@@ -79,11 +80,11 @@ public class IrisHydrologyTerrainSourceTest {
             HydrologySettings settings = settings(sampled);
             long[] before = sampled.complex.bakeCensus();
             HydrologySampleBuffer pooled = new HydrologySampleBuffer(COLUMNS);
-            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND).sample(xs, zs, pooled, false);
+            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, pooled, false);
             HydrologySampleBuffer serial = new HydrologySampleBuffer(COLUMNS);
-            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, null, 1, HydrologyBinding.UNBOUND).sample(xs, zs, serial, false);
+            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, serial, false);
             HydrologySampleBuffer base = new HydrologySampleBuffer(COLUMNS);
-            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND).sample(xs, zs, base, true);
+            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, base, true);
             assertLatticeFillsMatchScalar(sampled, reference, settings);
             long[] after = sampled.complex.bakeCensus();
             assertEquals(before[BakePlane.NATURAL_HEIGHT.ordinal()], after[BakePlane.NATURAL_HEIGHT.ordinal()]);
@@ -98,9 +99,9 @@ public class IrisHydrologyTerrainSourceTest {
             HydrologySettings settings = settings(sampled);
             GeneratorEvaluations.Snapshot before = GeneratorEvaluations.snapshot();
             HydrologySampleBuffer natural = new HydrologySampleBuffer(COLUMNS);
-            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND).sample(xs, zs, natural, false);
+            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, natural, false);
             HydrologySampleBuffer base = new HydrologySampleBuffer(COLUMNS);
-            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND).sample(xs, zs, base, true);
+            new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, base, true);
             GeneratorEvaluations.Snapshot spent = GeneratorEvaluations.snapshot().minus(before);
             assertTrue(String.valueOf(spent), spent.batchedEvaluations() > 0L);
             assertEquals(String.valueOf(spent), 0L, spent.scalarEvaluations());
@@ -117,7 +118,7 @@ public class IrisHydrologyTerrainSourceTest {
         try (EngineFixture.Environment ignored = EngineFixture.environment(); EngineFixture fixture = new EngineFixture(pack)) {
             HydrologySettings settings = settings(fixture);
             HydrologySampleBuffer samples = new HydrologySampleBuffer(COLUMNS);
-            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND).sample(xs, zs, samples, false);
+            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, samples, false);
             Set<String> pairs = new HashSet<>();
             int ocean = 0;
             for (int index = 0; index < COLUMNS; index++) {
@@ -160,7 +161,7 @@ public class IrisHydrologyTerrainSourceTest {
                     EngineFixture.HEIGHT);
             fixture.data.getBiomeLoader().load("meadow").getHydrologyPolicy().setClimateZones(false);
             IrisHydrologyTerrainSource source = new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1,
-                    HydrologyBinding.UNBOUND);
+                    HydrologyBinding.UNBOUND, CavePassages.NONE);
             HydrologySampleBuffer samples = new HydrologySampleBuffer(COLUMNS);
             source.sample(xs, zs, samples, false);
             int dry = 0;
@@ -205,13 +206,13 @@ public class IrisHydrologyTerrainSourceTest {
         try (EngineFixture.Environment ignored = EngineFixture.environment(); EngineFixture fixture = new EngineFixture(pack)) {
             HydrologySettings settings = climateSettings(fixture);
             HydrologySampleBuffer zoned = new HydrologySampleBuffer(xs.length);
-            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND).sample(xs, zs, zoned, false);
+            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, zoned, false);
             fixture.data.getBiomeLoader().load("meadow").getHydrologyPolicy().setWetness(new IrisHydrologyWetness().setMin(0.7D));
             fixture.data.getRegionLoader().load("beta").setHydrologyPolicy(new IrisHydrologyPolicy().setWetness(new IrisHydrologyWetness().setMax(0.35D)));
             HydrologySampleBuffer clamped = new HydrologySampleBuffer(xs.length);
-            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND).sample(xs, zs, clamped, false);
+            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, clamped, false);
             HydrologySampleBuffer unzoned = new HydrologySampleBuffer(xs.length);
-            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, lavaSettings(fixture), null, 1, HydrologyBinding.UNBOUND)
+            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, lavaSettings(fixture), null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE)
                     .sample(xs, zs, unzoned, false);
             Set<String> seen = new HashSet<>();
             for (int index = 0; index < xs.length; index++) {
@@ -272,7 +273,7 @@ public class IrisHydrologyTerrainSourceTest {
 
     private static int[] dryZoneColumn(EngineFixture fixture, HydrologySettings settings, int[][] grid, String biome) {
         HydrologySampleBuffer samples = new HydrologySampleBuffer(grid[0].length);
-        new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND)
+        new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE)
                 .sample(grid[0], grid[1], samples, false);
         for (int index = 0; index < grid[0].length; index++) {
             if (samples.rainfall()[index] < 0.1f && fixture.complex.getBaseBiomeStream().get(grid[0][index], grid[1][index]).getLoadKey().equals(biome)) {
@@ -284,7 +285,7 @@ public class IrisHydrologyTerrainSourceTest {
 
     private static Pond floorPond(EngineFixture fixture, HydrologySettings settings, int[] column) {
         HydrologySampleBuffer floor = new HydrologySampleBuffer(1);
-        new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND)
+        new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE)
                 .sample(new int[]{column[0]}, new int[]{column[1]}, floor, false);
         FloorBowl bowl = new FloorBowl(settings, floor);
         int span = 64;
@@ -333,7 +334,7 @@ public class IrisHydrologyTerrainSourceTest {
                     "Hydrology policy wetness for biome spires in region beta must have 0 <= min <= max <= 1, got min 0.0 and max 1.5");
             spires.setHydrologyPolicy(new IrisHydrologyPolicy().setRainfall(16D).setPondDensity(16D));
             HydrologySampleBuffer bounds = new HydrologySampleBuffer(1);
-            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND)
+            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE)
                     .sample(new int[]{column[0]}, new int[]{column[1]}, bounds, false);
             assertEquals(16f, bounds.rainfall()[0], 0f);
             assertEquals(16f, bounds.pondDensity()[0], 0f);
@@ -351,7 +352,7 @@ public class IrisHydrologyTerrainSourceTest {
 
     private static void assertPolicyRejected(EngineFixture fixture, HydrologySettings settings, int[] column, String message) {
         try {
-            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND)
+            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE)
                     .sample(new int[]{column[0]}, new int[]{column[1]}, new HydrologySampleBuffer(1), false);
             fail("Expected rejection: " + message);
         } catch (IllegalArgumentException expected) {
@@ -366,7 +367,7 @@ public class IrisHydrologyTerrainSourceTest {
                 continue;
             }
             try {
-                new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND)
+                new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE)
                         .sample(new int[]{xs[index]}, new int[]{zs[index]}, new HydrologySampleBuffer(1), false);
                 fail("A wetness min above its max must be rejected");
             } catch (IllegalArgumentException expected) {
@@ -387,11 +388,11 @@ public class IrisHydrologyTerrainSourceTest {
         try (EngineFixture.Environment ignored = EngineFixture.environment(); EngineFixture fixture = new EngineFixture(pack)) {
             HydrologySettings settings = lavaSettings(fixture);
             IrisHydrologyTerrainSource source = new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1,
-                    HydrologyBinding.UNBOUND);
+                    HydrologyBinding.UNBOUND, CavePassages.NONE);
             HydrologySampleBuffer samples = new HydrologySampleBuffer(xs.length);
             source.sample(xs, zs, samples, false);
             HydrologySampleBuffer pooled = new HydrologySampleBuffer(xs.length);
-            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, pool, 4, HydrologyBinding.UNBOUND).sample(xs, zs, pooled, false);
+            new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, pool, 4, HydrologyBinding.UNBOUND, CavePassages.NONE).sample(xs, zs, pooled, false);
             assertSameSamples(samples, pooled, xs.length);
             Map<String, Integer> chains = new HashMap<>();
             for (int index = 0; index < xs.length; index++) {
@@ -422,7 +423,7 @@ public class IrisHydrologyTerrainSourceTest {
         int[] zs = grid[1];
         try (EngineFixture.Environment ignored = EngineFixture.environment(); EngineFixture fixture = new EngineFixture(pack)) {
             IrisHydrologyTerrainSource source = new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, lavaSettings(fixture), null, 1,
-                    HydrologyBinding.UNBOUND);
+                    HydrologyBinding.UNBOUND, CavePassages.NONE);
             HydrologySampleBuffer samples = new HydrologySampleBuffer(xs.length);
             source.sample(xs, zs, samples, false);
             int glades = 0;
@@ -527,7 +528,7 @@ public class IrisHydrologyTerrainSourceTest {
                 continue;
             }
             try {
-                new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND)
+                new IrisHydrologyTerrainSource(fixture.complex, fixture.dimension, settings, null, 1, HydrologyBinding.UNBOUND, CavePassages.NONE)
                         .sample(new int[]{xs[index]}, new int[]{zs[index]}, new HydrologySampleBuffer(1), false);
                 fail("A policy naming an unknown fluid must be rejected");
             } catch (IllegalArgumentException expected) {
@@ -539,7 +540,7 @@ public class IrisHydrologyTerrainSourceTest {
     }
 
     private void assertLatticeFillsMatchScalar(EngineFixture sampled, EngineFixture reference, HydrologySettings settings) {
-        IrisHydrologyTerrainSource source = new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND);
+        IrisHydrologyTerrainSource source = new IrisHydrologyTerrainSource(sampled.complex, sampled.dimension, settings, pool, 4, HydrologyBinding.UNBOUND, CavePassages.NONE);
         HeightLattice fine = new HeightLattice(source, 4, false);
         HydrologySampleBuffer rect = new HydrologySampleBuffer(32 * 32);
         fine.fill(-600, 400, 32, 32, rect);

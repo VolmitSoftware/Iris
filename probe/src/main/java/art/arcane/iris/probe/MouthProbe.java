@@ -3,11 +3,12 @@ package art.arcane.iris.probe;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.engine.HydrologyBinding;
 import art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource;
+import art.arcane.iris.generation.hydrology.engine.PackCavePassages;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.hydrology.plan.WindowPlan;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
-import art.arcane.iris.generation.hydrology.underground.Grotto;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
@@ -86,7 +87,7 @@ public final class MouthProbe {
 
     private static IrisHydrologyTerrainSource terrain(Engine engine, HydrologySettings settings) {
         return new IrisHydrologyTerrainSource(engine.getComplex(), engine.getDimension(), settings, MultiBurst.hydrology,
-                MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND);
+                MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND, PackCavePassages.of(engine, settings.underground().passages()));
     }
 
     private static List<Reach> mouths(HydrologyPlanHarness.Plans plans, HydrologyWindows.WindowRange windows) {
@@ -571,10 +572,9 @@ public final class MouthProbe {
                     writer.println("P\t" + window + "\t" + pond.id() + "\t" + pond.outletReachId() + "\t" + pond.level() + "\t" + pond.floorX() + "\t" + pond.floorZ() + "\t" + pond.kind());
                     totals.merge("P", 1, Integer::sum);
                 }
-                for (Grotto grotto : entry.getValue().grottos()) {
-                    writer.println("G\t" + window + "\t" + grotto.id() + "\t" + Arrays.hashCode(grotto.xs()) + "\t" + Arrays.hashCode(grotto.zs()) + "\t" + Arrays.hashCode(grotto.halfWidth())
-                            + "\t" + Arrays.hashCode(grotto.roof()) + "\t" + Arrays.hashCode(grotto.floor()) + "\t" + Arrays.hashCode(grotto.plugs()));
-                    totals.merge("G", 1, Integer::sum);
+                for (WaterCave cave : entry.getValue().caves()) {
+                    writer.println("C\t" + window + "\t" + cave.id() + "\t" + cave.kind() + "\t" + cave.hashCode() + "\t" + Arrays.hashCode(cave.plugs()));
+                    totals.merge("C", 1, Integer::sum);
                 }
             }
             System.out.println(LOG + " seed " + target.seed() + " reaches " + totals + " planFailures " + plans.failures().size());

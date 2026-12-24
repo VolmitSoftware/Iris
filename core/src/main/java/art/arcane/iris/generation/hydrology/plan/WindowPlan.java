@@ -1,32 +1,32 @@
 package art.arcane.iris.generation.hydrology.plan;
 
 import art.arcane.iris.generation.cache.HeapBytes;
-import art.arcane.iris.generation.hydrology.underground.Grotto;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.Reach;
 
 import java.util.List;
 import java.util.Objects;
 
-public record WindowPlan(WindowKey key, List<Reach> reaches, List<Pond> ponds, List<Grotto> grottos) {
+public record WindowPlan(WindowKey key, List<Reach> reaches, List<Pond> ponds, List<WaterCave> caves) {
     public WindowPlan {
         Objects.requireNonNull(key, "key");
         reaches = List.copyOf(reaches);
         ponds = List.copyOf(ponds);
-        grottos = List.copyOf(grottos);
+        caves = List.copyOf(caves);
     }
 
     public long retainedBytes() {
         long bytes = HeapBytes.object(HeapBytes.references(4L)) + HeapBytes.object(2L * Integer.BYTES)
-                + HeapBytes.list(reaches.size()) + HeapBytes.list(ponds.size()) + HeapBytes.list(grottos.size());
+                + HeapBytes.list(reaches.size()) + HeapBytes.list(ponds.size()) + HeapBytes.list(caves.size());
         for (Reach reach : reaches) {
             bytes += reach.retainedBytes();
         }
         for (Pond pond : ponds) {
             bytes += pond.retainedBytes();
         }
-        for (Grotto grotto : grottos) {
-            bytes += grotto.retainedBytes();
+        for (WaterCave cave : caves) {
+            bytes += cave.retainedBytes();
         }
         return bytes;
     }

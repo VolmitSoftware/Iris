@@ -508,18 +508,25 @@ public class WindowPlannerTest {
 
     @Test
     public void seamAgreementOnFractalTerrain() {
-        assertSeamsAgree(settings(new IrisHydrology()), SEED);
+        assertSeamsAgree(settings(surfaceRivers()), SEED);
     }
 
     @Test
     public void contourSideRiversJoinAlikeInNeighbouringWindows() {
-        IrisHydrology config = new IrisHydrology();
+        IrisHydrology config = surfaceRivers();
         for (IrisHydrologyTier tier : config.getTiers()) {
             tier.setEdge(IrisChannelEdge.CONTOUR);
         }
         for (long seed : new long[]{SEED, SEED + 1L, SEED + 2L}) {
             assertSeamsAgree(settings(config), seed);
         }
+    }
+
+    /** Only the window that owns a river cuts it at a cave mouth, so its neighbour still sees the whole river. */
+    private static IrisHydrology surfaceRivers() {
+        IrisHydrology config = new IrisHydrology();
+        config.getUnderground().getSinkingRivers().setEnabled(false);
+        return config;
     }
 
     private static void assertSeamsAgree(HydrologySettings settings, long terrainSeed) {

@@ -5,6 +5,7 @@ import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.generation.hydrology.engine.HydrologyBinding;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPlanners;
 import art.arcane.iris.generation.hydrology.engine.IrisHydrologyTerrainSource;
+import art.arcane.iris.generation.hydrology.engine.PackCavePassages;
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCodec;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.RegionKey;
@@ -99,7 +100,7 @@ public final class TidalReachProbe {
 
     private static HydrologyPlanHarness.Plans plans(Engine engine, HydrologySettings settings, HydrologyWindows.WindowRange range) {
         IrisHydrologyTerrainSource terrain = new IrisHydrologyTerrainSource(engine.getComplex(), engine.getDimension(), settings, MultiBurst.hydrology,
-                MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND);
+                MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND, PackCavePassages.of(engine, settings.underground().passages()));
         return new HydrologyPlanHarness.Plans(settings, terrain, terrain::naturalSurface, range);
     }
 
@@ -130,7 +131,7 @@ public final class TidalReachProbe {
                 System.out.println(LOG + " plan failures " + plans.failures());
             }
             IrisHydrologyTerrainSource terrain = new IrisHydrologyTerrainSource(engine.getComplex(), engine.getDimension(), settings, MultiBurst.hydrology,
-                    MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND);
+                    MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND, PackCavePassages.of(engine, settings.underground().passages()));
             HydrologyPlanHarness.RasterCache rasters = new HydrologyPlanHarness.RasterCache(1 << 14, plans::rasterize);
             Columns columns = new Columns(rasters, terrain, plans, settings.seaLevel());
             List<Reach> arms = owned(plans, windows, true);
@@ -995,7 +996,7 @@ public final class TidalReachProbe {
             Engine engine = session.engine();
             HydrologySettings settings = settings(engine);
             IrisHydrologyTerrainSource terrain = new IrisHydrologyTerrainSource(engine.getComplex(), engine.getDimension(), settings, MultiBurst.hydrology,
-                    MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND);
+                    MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND, PackCavePassages.of(engine, settings.underground().passages()));
             String first = digest(settings, terrain, target.windows(), 1, false);
             String again = digest(settings, terrain, target.windows(), 1, false);
             String threaded = digest(settings, terrain, target.windows(), 4, false);
@@ -1018,7 +1019,7 @@ public final class TidalReachProbe {
             HydrologySettings settings = settings(engine);
             HydrologyPlanHarness.Plans plans = plans(engine, settings, target.windows().grown(1));
             IrisHydrologyTerrainSource terrain = new IrisHydrologyTerrainSource(engine.getComplex(), engine.getDimension(), settings, MultiBurst.hydrology,
-                    MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND);
+                    MultiBurst.hydrology.parallelism(), HydrologyBinding.UNBOUND, PackCavePassages.of(engine, settings.underground().passages()));
             HydrologyPlanHarness.RasterCache rasters = new HydrologyPlanHarness.RasterCache(1 << 14, plans::rasterize);
             Columns columns = new Columns(rasters, terrain, plans, settings.seaLevel());
             List<Reach> arms = new ArrayList<>(owned(plans, target.windows(), true));

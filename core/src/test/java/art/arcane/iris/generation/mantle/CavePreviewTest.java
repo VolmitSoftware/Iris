@@ -2,16 +2,24 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.TestSettings;
+import art.arcane.iris.generation.hydrology.config.IrisHydrology;
+import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
+import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.runtime.*;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.testsupport.TestWaterCaves;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.matter.MatterCavern;
+import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.Test;
@@ -105,7 +113,51 @@ public class CavePreviewTest {
         var combined = CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0);
         assertFalse(combined.hasDensity());
         assertEquals(CavePreview.Comparison.LOADED_ONLY, combined.comparison(32, 0, 27));
+        WaterCave river = TestWaterCaves.cave(5L, 0f, TestWaterCaves.straight(-60, 4F, 30,
+                50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 36));
+        HydrologyRuntime hydrology = mock(HydrologyRuntime.class);
+        when(hydrology.waterCaves(anyInt(), anyInt(), anyInt())).thenReturn(List.of(river));
+        when(hydrology.raster(anyInt(), anyInt())).thenReturn(ChunkWaterRaster.EMPTY);
+        doReturn(hydrology).when(complex).getHydrologyRuntime();
+        NativeBlockState water = mock(NativeBlockState.class);
+        when(water.key()).thenReturn("minecraft:water");
+        when(water.withProperty(anyString(), anyString())).thenReturn(water);
+        when(complex.resolveWaterFluid(anyString(), anyInt(), anyInt())).thenReturn(water);
+        assertEquals(CavePreview.Cell.ROCK, CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0).cell(3, 46, 32));
+        engine.getDimension().setHydrology(new IrisHydrology().setEnabled(true));
+        CavePreview flooded = CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0);
+        assertEquals(CavePreview.Cell.WATER, flooded.cell(3, 46, 32));
+        assertEquals(CavePreview.Cell.OPEN, flooded.cell(3, 48, 32));
+        assertEquals(CavePreview.Cell.WATER, flooded.cell(60, 32, 32));
+        assertEquals(CavePreview.Cell.OPEN, flooded.cell(60, 36, 32));
+        assertEquals("A fall joins the two levels", 1, connectedWaters(flooded));
         verify(mantle, never()).useChunk(anyInt(),anyInt());
+    }
+
+    private static int connectedWaters(CavePreview sample) {
+        int size = CavePreview.SIZE;
+        boolean[] seen = new boolean[size * size * size];
+        int[][] steps = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        int bodies = 0;
+        for (int start = 0; start < seen.length; start++) {
+            if (seen[start] || sample.cell(start % size, start / size % size, start / size / size) != CavePreview.Cell.WATER) continue;
+            bodies++;
+            seen[start] = true;
+            ArrayDeque<Integer> left = new ArrayDeque<>(List.of(start));
+            while (!left.isEmpty()) {
+                int at = left.poll();
+                for (int[] step : steps) {
+                    int x = at % size + step[0], y = at / size % size + step[1], z = at / size / size + step[2];
+                    if (x < 0 || y < 0 || z < 0 || x >= size || y >= size || z >= size) continue;
+                    int next = (z * size + y) * size + x;
+                    if (!seen[next] && sample.cell(x, y, z) == CavePreview.Cell.WATER) {
+                        seen[next] = true;
+                        left.add(next);
+                    }
+                }
+            }
+        }
+        return bodies;
     }
 
     private static Set<String> pillarBiomes(CavePreview sample) {
@@ -125,7 +177,7 @@ public class CavePreviewTest {
         for (int start = 0; start < seen.length; start++) {
             if (seen[start] || !solid(sample, start)) continue;
             seen[start] = true;
-            java.util.ArrayDeque<Integer> left = new java.util.ArrayDeque<>(java.util.List.of(start));
+            ArrayDeque<Integer> left = new ArrayDeque<>(List.of(start));
             int[] low = {size, size};
             int[] high = {0, 0};
             boolean edge = false;

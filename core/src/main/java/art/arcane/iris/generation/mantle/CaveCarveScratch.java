@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
@@ -37,6 +38,7 @@ final class CaveCarveScratch {
     final double[] passThreshold = new double[256];
     final double[] fullWeights = new double[256];
     int originX, originZ;
+    WaterCaveCorridor corridor = WaterCaveCorridor.NONE;
     final double[] wallRelief = new double[256];
     final double[] clampedColumnWeights = new double[256];
     final int[] activeColumnIndices = new int[256];
@@ -129,6 +131,7 @@ final class CaveCarveScratch {
         Arrays.fill(sectionMatter, null);
         Arrays.fill(sectionSlices, null);
         Arrays.fill(densityColumns, null);
+        corridor = WaterCaveCorridor.NONE;
         cellLattice.releaseReferences();
     }
 }

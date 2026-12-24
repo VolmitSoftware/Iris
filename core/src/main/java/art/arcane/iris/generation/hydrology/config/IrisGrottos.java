@@ -1,8 +1,11 @@
 package art.arcane.iris.generation.hydrology.config;
 
+import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
 import lombok.Data;
@@ -11,7 +14,7 @@ import lombok.experimental.Accessors;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("Sea caves: water passages at sea level that run from the sea into coastal rock, winding like a river under an irregular natural roof and opening out into caverns. They form where tall rock meets the coast and stay clear of rivers, ponds, lakes and sea inlets.")
+@Description("Sea caves: water passages at sea level that run from the sea into coastal rock, winding like a river under an irregular natural roof and opening out into caverns. They may fork, and end at a dry landing that can lead on into other caves. They form where tall rock meets the coast and stay clear of rivers, ponds, lakes and sea inlets.")
 @Data
 public class IrisGrottos {
     @Description("Cuts grottos into tall coasts.")
@@ -36,10 +39,24 @@ public class IrisGrottos {
 
     @ArrayType(type = Integer.class, min = 2)
     @Description("Length of a grotto in blocks along its winding centre line, written as [min, max]. A passage that cannot reach the min is left out. The max must not exceed 384.")
-    private KList<Integer> length = new KList<>(64, 240);
+    private KList<Integer> length = new KList<>(96, 320);
 
     @MinNumber(0)
     @MaxNumber(1)
     @Description("How irregular the walls, roof and floor are. 0 leaves smooth arched tubes; 1 gives deep overhangs, hanging rock and pockets.")
     private double roughness = 0.6D;
+
+    @MinNumber(HydrologySettings.MIN_GROTTO_ARMS)
+    @MaxNumber(HydrologySettings.MAX_GROTTO_ARMS)
+    @Description("Most side passages one grotto may have. Each one leaves the main passage where the rock has room for it.")
+    private int arms = 2;
+
+    @MinNumber(HydrologySettings.MIN_LINK_CHANCE)
+    @MaxNumber(HydrologySettings.MAX_LINK_CHANCE)
+    @Description("Chance that a dry tunnel leads from the landing of a grotto into the cave passages named by underground.passages.")
+    private double linkChance = 0.7D;
+
+    @RegistryListResource(IrisBiome.class)
+    @Description("Cave biome that paints the walls and floors of grottos. Empty keeps the cave biomes around them.")
+    private String biome = "";
 }

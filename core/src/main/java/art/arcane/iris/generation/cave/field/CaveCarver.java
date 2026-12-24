@@ -22,6 +22,7 @@ import art.arcane.iris.generation.cave.CaveDepth;
 import art.arcane.iris.generation.cave.CaveValue;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.field.CaveLimits.Columns;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -89,10 +90,12 @@ public final class CaveCarver {
      * @param sealed       columns whose surface the cave must not cut through, even if it opens to the surface
      * @param topLimitY    the highest height the cave may carve in each column, where something else caps it, such as the
      *                     ceiling of a cave pool; the cave closes under the cap like it does under the rock it keeps. Null for no caps
+     * @param corridor     the rock that water caves nearby keep around their water
      */
-    public record ChunkColumns(int[] surfaceY, double[] weight, boolean[] sealed, int[] topLimitY, int[] bandFloorY, int[] bandRoofY) {
+    public record ChunkColumns(int[] surfaceY, double[] weight, boolean[] sealed, int[] topLimitY, int[] bandFloorY, int[] bandRoofY,
+                               WaterCaveCorridor corridor) {
         public ChunkColumns(int[] surfaceY, double[] weight, boolean[] sealed, int[] topLimitY) {
-            this(surfaceY, weight, sealed, topLimitY, null, null);
+            this(surfaceY, weight, sealed, topLimitY, null, null, WaterCaveCorridor.NONE);
         }
     }
 
@@ -152,7 +155,7 @@ public final class CaveCarver {
             columns.opensToSurface()[column] = opens;
             columns.topY()[column] = topY;
         }
-        return new CaveLimits(columns, band, wallRelief, originX, originZ);
+        return new CaveLimits(columns, band, wallRelief, chunk.corridor(), originX, originZ);
     }
 
     /** Fills {@code blocks} with the value in each column of the chunk, at least 0. */

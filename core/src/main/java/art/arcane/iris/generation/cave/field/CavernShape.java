@@ -255,7 +255,8 @@ final class CavernShape extends LatticeShape {
     @Override
     protected Cut cutAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column) {
         double mostOpenHere = mostOpenField == NOT_READ ? mostOpen : pass.cell(mostOpenField).at(stepX, stepZ, shareY);
-        double open = pass.cell(ROOMS).at(stepX, stepZ, shareY) - threshold - ((1D - openness) * mostOpenHere * CLOSING_MARGIN);
+        double ownOpenness = pass.ownOpenness();
+        double open = pass.cell(ROOMS).at(stepX, stepZ, shareY) - threshold - ((1D - ownOpenness) * mostOpenHere * CLOSING_MARGIN);
         if (stepHeight > 0 && open > 0D && !pass.opensDownToGround(column)) {
             return Cut.ROCK;
         }
@@ -263,6 +264,8 @@ final class CavernShape extends LatticeShape {
             double mostOpenGround = mostOpenField == NOT_READ ? mostOpen : pass.ground(mostOpenField, stepX, stepZ);
             open = Math.min(open, pass.ground(ROOMS, stepX, stepZ) - threshold - ((1D - pass.groundOpenness()) * mostOpenGround * CLOSING_MARGIN));
         }
+        // Water caves close the room block by block, so the terraces over the water stay as they are.
+        open -= (ownOpenness - openness) * mostOpenHere * CLOSING_MARGIN;
         if (open <= 0D) {
             return Cut.ROCK;
         }

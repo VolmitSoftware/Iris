@@ -24,8 +24,7 @@ import art.arcane.iris.generation.hydrology.raster.ChunkRasterizer;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.NaturalHeights;
 import art.arcane.iris.generation.hydrology.underground.CavePolicies;
-import art.arcane.iris.generation.hydrology.underground.Grotto;
-import art.arcane.iris.generation.hydrology.underground.GrottoRasterizer;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.Reach;
@@ -174,7 +173,7 @@ public final class HydrologyRuntime {
         }
         HydrologyBinding binding = binding(engine, complex);
         IrisHydrologyTerrainSource source = new IrisHydrologyTerrainSource(complex, dimension, settings, MultiBurst.hydrology,
-                MultiBurst.hydrology.parallelism(), binding);
+                MultiBurst.hydrology.parallelism(), binding, PackCavePassages.of(engine, settings.underground().passages()));
         HydrologyPlanners planners = HydrologyPlanners.create(settings, source);
         EnginePlatformHooks hooks = engine.getPlatformHooks();
         BooleanSupplier mainThread = hooks::isMainThread;
@@ -302,7 +301,7 @@ public final class HydrologyRuntime {
         boolean complete = true;
         List<Reach> reaches = new ArrayList<>();
         List<Pond> ponds = new ArrayList<>();
-        List<Grotto> grottos = new ArrayList<>();
+        List<WaterCave> caves = new ArrayList<>();
         for (int wz = min.wz() - 1; wz <= max.wz() + 1; wz++) {
             for (int wx = min.wx() - 1; wx <= max.wx() + 1; wx++) {
                 WindowKey window = new WindowKey(wx, wz);
@@ -310,7 +309,7 @@ public final class HydrologyRuntime {
                 if (plan.isPresent()) {
                     reaches.addAll(plan.get().plan().reaches());
                     ponds.addAll(plan.get().plan().ponds());
-                    grottos.addAll(plan.get().plan().grottos());
+                    caves.addAll(plan.get().plan().caves());
                 } else {
                     complete = false;
                     requestPreview(window, windowPreviewFailures, key(wx, wz), "window " + wx + "," + wz, () -> cache.previewWindow(window));
@@ -330,7 +329,7 @@ public final class HydrologyRuntime {
                         () -> cache.previewRegion(region));
             }
         }
-        return new HydrologyPlanPreview(reaches, ponds, List.copyOf(lakes.values()), grottos, complete);
+        return new HydrologyPlanPreview(reaches, ponds, List.copyOf(lakes.values()), caves, complete);
     }
 
     public ChunkWaterRaster rasterAt(int blockX, int blockZ) {
@@ -436,22 +435,22 @@ public final class HydrologyRuntime {
         return HydrologyFeatureSearch.channelType(settings, tier);
     }
 
-    public List<Grotto> grottos(int chunkX, int chunkZ) {
-        if (cache == null || !settings.underground().grottos().enabled()) {
+    /** The water caves within some blocks of the chunk. */
+    public List<WaterCave> waterCaves(int chunkX, int chunkZ, int around) {
+        if (cache == null || !settings.underground().waterCaves()) {
             return List.of();
         }
         if (mainThread.getAsBoolean()) {
-            throw new IllegalStateException("Hydrology grottos were requested on the main thread.");
+            throw new IllegalStateException("Hydrology water caves were requested on the main thread.");
         }
         requireOpen();
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
-        int shell = GrottoRasterizer.SHELL;
-        List<Grotto> touching = new ArrayList<>(0);
+        List<WaterCave> touching = new ArrayList<>(0);
         for (CompletableFuture<IndexedWindow> window : plans(neighbourhood(chunkX, chunkZ), List.of(), PlanMode.DEMAND).windowFutures()) {
-            for (Grotto grotto : cache.awaitPlan(window).plan().grottos()) {
-                if (grotto.touches(minX - shell, minZ - shell, minX + 15 + shell, minZ + 15 + shell)) {
-                    touching.add(grotto);
+            for (WaterCave cave : cache.awaitPlan(window).plan().caves()) {
+                if (cave.touches(minX - around, minZ - around, minX + 15 + around, minZ + 15 + around)) {
+                    touching.add(cave);
                 }
             }
         }

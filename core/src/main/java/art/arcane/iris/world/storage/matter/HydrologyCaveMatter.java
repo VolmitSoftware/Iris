@@ -31,15 +31,15 @@ public final class HydrologyCaveMatter extends RawMatter<HydrologyCaveCell> {
     public void writeNode(HydrologyCaveCell hydrology, DataOutputStream output) throws IOException {
         output.writeByte(actionCode(hydrology.action()));
         output.writeUTF(hydrology.fluidProfileKey());
-        output.writeUTF(hydrology.block() == null ? "" : hydrology.block().key());
+        output.writeUTF(hydrology.block() == null ? hydrology.biome() : hydrology.block().key());
     }
 
     @Override
     public HydrologyCaveCell readNode(DataInputStream input) throws IOException {
         HydrologyCaveAction action = actionFromCode(input.readUnsignedByte());
         String fluidProfileKey = input.readUTF();
-        String block = input.readUTF();
-        return action.placesBlock() ? blockCell(action, fluidProfileKey, block) : new HydrologyCaveCell(action, fluidProfileKey);
+        String detail = input.readUTF();
+        return action.placesBlock() ? blockCell(action, fluidProfileKey, detail) : new HydrologyCaveCell(action, fluidProfileKey).in(detail);
     }
 
     private static HydrologyCaveCell blockCell(HydrologyCaveAction action, String fluidProfileKey, String block) {

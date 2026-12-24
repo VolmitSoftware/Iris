@@ -54,6 +54,7 @@ public class RiversMeetStandingWaterTest {
 
     static PlannedScene scene(Consumer<IrisHydrology> look) {
         IrisHydrology config = PlannedScene.packConfig();
+        config.getUnderground().getSinkingRivers().setEnabled(false);
         look.accept(config);
         HydrologySettings settings = HydrologySettings.compile(config, SEED, SyntheticTerrain.SEA_LEVEL, SyntheticTerrain.MIN_Y, SyntheticTerrain.MAX_Y);
         return PlannedScene.plan(SyntheticTerrain.openFractal(LAKE_TERRAIN), settings, WINDOWS, WINDOWS);

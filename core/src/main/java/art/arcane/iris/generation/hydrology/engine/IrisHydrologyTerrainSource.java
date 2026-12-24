@@ -5,6 +5,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPermission;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyWetness;
+import art.arcane.iris.generation.hydrology.grid.CavePassages;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
 import art.arcane.iris.generation.hydrology.grid.HydrologyTerrainSource;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
@@ -44,12 +45,13 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     private final BiomeBuffetLayout buffet;
     private final IrisBiome focus;
     private final HydrologyBinding binding;
+    private final CavePassages passages;
     private final HydrologySettings.Climate climate;
     private final CNG wetness;
     private final ConcurrentHashMap<PolicyKey, Policy> policies = new ConcurrentHashMap<>();
 
     public IrisHydrologyTerrainSource(IrisComplex complex, IrisDimension dimension, HydrologySettings settings, ExecutorService pool,
-                                      int parallelism, HydrologyBinding binding) {
+                                      int parallelism, HydrologyBinding binding, CavePassages passages) {
         this.complex = Objects.requireNonNull(complex, "complex");
         this.dimension = Objects.requireNonNull(dimension, "dimension");
         this.settings = Objects.requireNonNull(settings, "settings");
@@ -60,6 +62,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         this.buffet = complex.getBiomeBuffet();
         this.focus = complex.getFocusBiome();
         this.binding = Objects.requireNonNull(binding, "binding");
+        this.passages = Objects.requireNonNull(passages, "passages");
         this.climate = settings.climate();
         this.wetness = climate.enabled() ? climate.style().create(settings.seed() ^ SALT_CLIMATE, complex.getPackRuntime()) : null;
     }
@@ -107,6 +110,16 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     @Override
     public int maxY() {
         return settings.maxY();
+    }
+
+    @Override
+    public int worldBottom() {
+        return dimension.getMinHeight();
+    }
+
+    @Override
+    public CavePassages passages() {
+        return passages;
     }
 
     private void sampleParallel(int[] xs, int[] zs, HydrologySampleBuffer out, boolean baseOnly, int slices) {

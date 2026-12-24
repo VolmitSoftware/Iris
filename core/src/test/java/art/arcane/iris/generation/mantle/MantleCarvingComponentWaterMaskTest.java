@@ -8,6 +8,8 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -19,6 +21,7 @@ import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.value.IrisRange;
+import art.arcane.iris.testsupport.TestWaterCaves;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
@@ -40,6 +43,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -48,6 +52,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class MantleCarvingComponentWaterMaskTest {
@@ -110,7 +116,7 @@ public class MantleCarvingComponentWaterMaskTest {
             calls.add(new Object[]{call.getArgument(9), call.getArgument(11)});
             return 0;
         }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any(),
-                any());
+                any(), any());
 
         component.generateLayer(writer, 2, 2, context);
 
@@ -121,6 +127,53 @@ public class MantleCarvingComponentWaterMaskTest {
         assertNull(calls.get(0)[1]);
         assertNull("the upper-dimension pass ignores main-terrain water", calls.get(1)[0]);
         assertNotNull(calls.get(1)[1]);
+    }
+
+    @Test
+    public void everyNoisePassGetsTheCorridorOfTheWaterCavesNearby() throws Exception {
+        IrisCaveCarver3D carver = installProfile();
+        UpperDimensionContext upper = mock(UpperDimensionContext.class);
+        when(upper.getEffectiveSurfaceY(anyInt(), anyInt())).thenReturn(100);
+        when(engine.getUpperContext()).thenReturn(upper);
+        dimension.setUpperDimensionCarving(true);
+        List<WaterCaveCorridor> corridors = new ArrayList<>();
+        doAnswer(call -> {
+            corridors.add(call.getArgument(13));
+            return 0;
+        }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any(),
+                any(), any());
+
+        component.generateLayer(writer, 2, 2, context);
+        List<WaterCave> water = List.of(TestWaterCaves.cave(5L, 0.5f, TestWaterCaves.straight(20, 40f, 12, 50)));
+        when(hydrology.waterCaves(2, 2, WaterCaveCorridor.REACH)).thenReturn(water);
+        component.generateLayer(writer, 2, 2, context);
+
+        assertEquals(4, corridors.size());
+        assertSame(WaterCaveCorridor.NONE, corridors.get(0));
+        assertSame(WaterCaveCorridor.NONE, corridors.get(1));
+        assertEquals(0D, corridors.get(2).openness(8, 50, 8), 0D);
+        assertSame("one corridor for every pass over the chunk", corridors.get(2), corridors.get(3));
+        verify(hydrology, times(2)).waterCaves(2, 2, WaterCaveCorridor.REACH);
+    }
+
+    @Test
+    public void subterrainKeepsItsOwnRoomsNextToAWaterCave() {
+        IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("room").setFamily(IrisSubterrainFamily.CENOTE)
+                .setProbability(1).setLength(64).setRadius(12).setHeight(24).setPillarSpacing(0).setFormationFraction(0)
+                .setWorldYRange(new IrisRange(-48, 60));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "region"));
+        SubterrainPlan plan = planner.plansForBounds(-512, -512, 512, 512).getFirst();
+        int chunkX = plan.centerX() >> 4;
+        int chunkZ = plan.centerZ() >> 4;
+        when(complex.getSubterrainPlanner()).thenReturn(planner);
+        try (MockedStatic<B> blocks = mockStatic(B.class)) {
+            blocks.when(() -> B.getState(anyString())).thenReturn(mock(NativeBlockState.class));
+            List<Integer> open = openedHeights(chunkX, chunkZ);
+            assertFalse(open.isEmpty());
+            WaterCave water = TestWaterCaves.cave(5L, 0.5f, TestWaterCaves.straight(plan.centerX() - 20, plan.centerZ(), 12, open.getFirst()));
+            when(hydrology.waterCaves(anyInt(), anyInt(), anyInt())).thenReturn(List.of(water));
+            assertEquals(open, openedHeights(chunkX, chunkZ));
+        }
     }
 
     @Test

@@ -1,6 +1,8 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlan;
@@ -18,6 +20,9 @@ import java.util.List;
 /** Runs {@link LooseRock} once the caves of a chunk and its neighbours are carved, before anything is placed in them. */
 @ComponentFlag(ReservedFlag.LOOSE_ROCK)
 public final class MantleLooseRockComponent extends IrisMantleComponent {
+    /** Blocks around a chunk within which a water cave may hold rock of a piece that reaches into the chunk. */
+    static final int WATER_CAVE_REACH = LooseRock.WIDTH + WaterCaveCorridor.REACH;
+
     public MantleLooseRockComponent(EngineMantle engineMantle) {
         super(engineMantle, ReservedFlag.LOOSE_ROCK, 1);
     }
@@ -40,8 +45,10 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
     @Override
     @ChunkCoordinates
     public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
-        if (context.getComplex().allowsMantleChunkWrite(x, z)) {
-            open(writer::acquireChunk, writer.getEngine().getWorld().minHeight(), writer.getMantle().getWorldHeight(), context.getComplex(), x, z);
+        IrisComplex complex = context.getComplex();
+        if (complex.allowsMantleChunkWrite(x, z)) {
+            open(writer::acquireChunk, writer.getEngine().getWorld().minHeight(), writer.getMantle().getWorldHeight(), complex,
+                    complex.getHydrologyRuntime().waterCaves(x, z, WATER_CAVE_REACH), x, z);
         }
     }
 
@@ -51,13 +58,14 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
         MantleChunk<Matter> at(int x, int z);
     }
 
-    static void open(Chunks chunks, int minY, int height, IrisComplex complex, int x, int z) {
+    /** @param waterCaves the water caves within {@link #WATER_CAVE_REACH} that the caves were carved around */
+    static void open(Chunks chunks, int minY, int height, IrisComplex complex, List<WaterCave> waterCaves, int x, int z) {
         MantleChunk<Matter> chunk = chunks.at(x, z);
         if (!isCarved(chunk)) {
             return;
         }
         CaveCellSink sink = new MantleCaveCellSink(chunk, height);
-        new LooseRock(height, x << 4, z << 4, new Carved(chunks, minY, complex, x, z)).sweep(
+        new LooseRock(height, x << 4, z << 4, new Carved(chunks, minY, complex, waterCaves, x, z)).sweep(
                 (int blockX, int y, int blockZ, MatterCavern cavern) -> sink.set(blockX & 15, y, blockZ & 15, cavern));
     }
 
@@ -81,10 +89,12 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
         private final int minY;
         private final SubterrainPlanner planner;
         private final List<SubterrainPlan> rooms;
+        private final List<WaterCave> waterCaves;
+        private final WaterCaveCorridor[] corridors = new WaterCaveCorridor[9];
         @SuppressWarnings("unchecked")
         private final MantleChunk<Matter>[] chunks = new MantleChunk[9];
 
-        private Carved(Chunks source, int minY, IrisComplex complex, int chunkX, int chunkZ) {
+        private Carved(Chunks source, int minY, IrisComplex complex, List<WaterCave> waterCaves, int chunkX, int chunkZ) {
             this.source = source;
             this.complex = complex;
             this.chunkX = chunkX;
@@ -93,6 +103,7 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
             this.planner = complex.getSubterrainPlanner();
             this.rooms = planner == null || planner.isEmpty() ? List.of()
                     : planner.plansForBounds((chunkX - 1) << 4, (chunkZ - 1) << 4, ((chunkX + 2) << 4) - 1, ((chunkZ + 2) << 4) - 1);
+            this.waterCaves = waterCaves;
         }
 
         /** Unknown in a chunk that already stands in the world, so rock reaching into it is left as it is. */
@@ -113,6 +124,9 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
 
         @Override
         public boolean owned(int x, int y, int z) {
+            if (!waterCaves.isEmpty() && corridor(x, z).openness(x & 15, y, z & 15) <= 0D) {
+                return true;
+            }
             if (rooms.isEmpty()) {
                 return false;
             }
@@ -120,12 +134,24 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
             return cell.solid() && cell.room().reservedSolid();
         }
 
+        private WaterCaveCorridor corridor(int x, int z) {
+            int slot = slot(x, z);
+            if (corridors[slot] == null) {
+                corridors[slot] = WaterCaveCorridor.of(waterCaves, x >> 4, z >> 4);
+            }
+            return corridors[slot];
+        }
+
         private MantleChunk<Matter> chunk(int x, int z) {
-            int slot = ((z >> 4) - chunkZ + 1) * 3 + (x >> 4) - chunkX + 1;
+            int slot = slot(x, z);
             if (chunks[slot] == null) {
                 chunks[slot] = source.at(x >> 4, z >> 4);
             }
             return chunks[slot];
+        }
+
+        private int slot(int x, int z) {
+            return ((z >> 4) - chunkZ + 1) * 3 + (x >> 4) - chunkX + 1;
         }
     }
 }

@@ -73,6 +73,9 @@ final class RiverLimits {
         if (settings.underground().grottos().enabled()) {
             add(ExportLimit.GROTTO, hydrology, "", "Grottos are not exported: tall coasts have no sea caves");
         }
+        if (settings.underground().sinkingRivers().enabled()) {
+            add(ExportLimit.SINKING_RIVER, hydrology, "", "Sinking rivers are not exported: side rivers stay on the surface");
+        }
         if (settings.underground().cavePools().enabled() && settings.underground().cavePools().density() > 0.0F) {
             add(ExportLimit.CAVE_POOL, hydrology, "", "Cave pools are not exported: cave floors hold no standing water of their own");
         }

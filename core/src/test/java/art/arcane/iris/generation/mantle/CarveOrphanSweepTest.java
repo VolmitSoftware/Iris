@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
+import art.arcane.iris.testsupport.TestWaterCaves;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
@@ -185,44 +187,55 @@ public class CarveOrphanSweepTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     public void solidAboveTheCaveCeilingIsNeverSweptOpen() {
-        IrisMatterSupport.ensureRegistered();
         int[] ceilings = new int[256];
         Arrays.fill(ceilings, CaveCeilingMask.UNMASKED);
         ceilings[PowerOfTwoCoordinates.packLocal16(5, 5)] = 30;
-        for (boolean masked : new boolean[]{false, true}) {
-            Matter[] sections = new Matter[WORLD_HEIGHT >> 4];
-            MantleChunk<Matter> chunk = mock(MantleChunk.class);
-            when(chunk.sectionCount()).thenReturn(sections.length);
-            when(chunk.get(anyInt())).thenAnswer(call -> sections[call.<Integer>getArgument(0)]);
-            when(chunk.getOrCreate(anyInt())).thenAnswer(call -> {
-                int index = call.getArgument(0);
-                if (sections[index] == null) {
-                    sections[index] = new IrisMatter(16, 16, 16);
-                }
-                return sections[index];
-            });
-            MatterCavern open = new MatterCavern(true, "", (byte) 0);
-            for (int localX = 1; localX <= 14; localX++) {
-                for (int y = 25; y <= 35; y++) {
-                    for (int localZ = 1; localZ <= 14; localZ++) {
-                        if (localX != 5 || localZ != 5 || y < 33 || y > 34) {
-                            chunk.getOrCreate(y >> 4).slice(MatterCavern.class).set(localX, y & 15, localZ, open);
-                        }
+        assertHangingRock(true, null, WaterCaveCorridor.NONE);
+        assertHangingRock(false, ceilings, WaterCaveCorridor.NONE);
+    }
+
+    @Test
+    public void solidAWaterCaveNeedsIsNeverSweptOpen() {
+        WaterCaveCorridor beside = WaterCaveCorridor.of(List.of(TestWaterCaves.cave(5L, 0f, TestWaterCaves.straight(-20, 5f, 12, 33))), 0, 0);
+        WaterCaveCorridor under = WaterCaveCorridor.of(List.of(TestWaterCaves.cave(5L, 0f, TestWaterCaves.straight(-20, 5f, 12, 28))), 0, 0);
+        assertHangingRock(false, null, beside);
+        assertHangingRock(true, null, under);
+    }
+
+    /** Sweeps a chunk with two blocks of rock hanging at 33 and 34 in an open room. */
+    @SuppressWarnings("unchecked")
+    private static void assertHangingRock(boolean opened, int[] ceilings, WaterCaveCorridor corridor) {
+        IrisMatterSupport.ensureRegistered();
+        Matter[] sections = new Matter[WORLD_HEIGHT >> 4];
+        MantleChunk<Matter> chunk = mock(MantleChunk.class);
+        when(chunk.sectionCount()).thenReturn(sections.length);
+        when(chunk.get(anyInt())).thenAnswer(call -> sections[call.<Integer>getArgument(0)]);
+        when(chunk.getOrCreate(anyInt())).thenAnswer(call -> {
+            int index = call.getArgument(0);
+            if (sections[index] == null) {
+                sections[index] = new IrisMatter(16, 16, 16);
+            }
+            return sections[index];
+        });
+        MatterCavern open = new MatterCavern(true, "", (byte) 0);
+        for (int localX = 1; localX <= 14; localX++) {
+            for (int y = 25; y <= 35; y++) {
+                for (int localZ = 1; localZ <= 14; localZ++) {
+                    if (localX != 5 || localZ != 5 || y < 33 || y > 34) {
+                        chunk.getOrCreate(y >> 4).slice(MatterCavern.class).set(localX, y & 15, localZ, open);
                     }
                 }
             }
-            int[] surfaceHeights = new int[256];
-            Arrays.fill(surfaceHeights, SURFACE_Y);
-
-            int marked = CarveOrphanSweep.sweepChunk(chunk, surfaceHeights, SURFACE_BREAK_DEPTH, WORLD_CEILING_Y, null,
-                    masked ? ceilings : null);
-
-            MatterCavern swept = sections[2].<MatterCavern>slice(MatterCavern.class).get(5, 33 & 15, 5);
-            assertEquals(masked ? 0 : 2, marked);
-            assertEquals(!masked, swept != null);
         }
+        int[] surfaceHeights = new int[256];
+        Arrays.fill(surfaceHeights, SURFACE_Y);
+
+        int marked = CarveOrphanSweep.sweepChunk(chunk, surfaceHeights, SURFACE_BREAK_DEPTH, WORLD_CEILING_Y, null, ceilings, corridor);
+
+        MatterCavern swept = sections[2].<MatterCavern>slice(MatterCavern.class).get(5, 33 & 15, 5);
+        assertEquals(opened ? 2 : 0, marked);
+        assertEquals(opened, swept != null);
     }
 
     private static final class Fixture implements CarveOrphanSweep.CarveAccess {

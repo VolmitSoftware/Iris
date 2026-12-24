@@ -26,6 +26,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologySource;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyValley;
 import art.arcane.iris.generation.hydrology.config.IrisGrottos;
+import art.arcane.iris.generation.hydrology.config.IrisSinkingRivers;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyUnderground;
 import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import art.arcane.iris.generation.hydrology.config.IrisPondDams;
@@ -112,6 +113,28 @@ public final class HydrologySettings {
     public static final int MAX_GROTTO_LENGTH = 384;
     public static final double MIN_GROTTO_ROUGHNESS = 0D;
     public static final double MAX_GROTTO_ROUGHNESS = 1D;
+    public static final int MIN_GROTTO_ARMS = 0;
+    public static final int MAX_GROTTO_ARMS = 4;
+    public static final double MIN_LINK_CHANCE = 0D;
+    public static final double MAX_LINK_CHANCE = 1D;
+    public static final double MIN_SINK_CHANCE = 0D;
+    public static final double MAX_SINK_CHANCE = 1D;
+    public static final int MIN_SINK_LENGTH = 64;
+    public static final int MAX_SINK_LENGTH = 512;
+    public static final int MIN_SINK_DROP = 8;
+    public static final int MAX_SINK_DROP = 320;
+    public static final int MIN_SINK_LOWEST_Y = -2032;
+    public static final int MAX_SINK_LOWEST_Y = 2031;
+    public static final double MIN_SINK_RADIUS = 2D;
+    public static final double MAX_SINK_RADIUS = 16D;
+    public static final int MIN_SINK_HEADROOM = 3;
+    public static final int MAX_SINK_HEADROOM = 32;
+    public static final int MIN_SINK_FALL = 2;
+    public static final int MAX_SINK_FALL = 32;
+    public static final double MIN_SINK_HALL = 6D;
+    public static final double MAX_SINK_HALL = 32D;
+    public static final double MIN_SINK_ROUGHNESS = 0D;
+    public static final double MAX_SINK_ROUGHNESS = 1D;
     public static final int INLET_FLOOR = 1;
     public static final int INLET_LAST_STEP = (int) Math.ceil(WindowPlanner.CELL * Math.sqrt(2D));
     public static final double INLET_MEANDER_SCALE = 2.5D;
@@ -521,7 +544,44 @@ public final class HydrologySettings {
     }
 
     private Underground underground(IrisHydrologyUnderground config) {
-        return new Underground(seaInlets(config.getSeaInlets()), grottos(config.getGrottos()), cavePools(config.getCavePools()), caveSprings(config.getCaveSprings()));
+        return new Underground(seaInlets(config.getSeaInlets()), grottos(config.getGrottos()), sinkingRivers(config.getSinkingRivers()),
+                trimmed(config.getPassages()), cavePools(config.getCavePools()), caveSprings(config.getCaveSprings()));
+    }
+
+    private static String trimmed(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private SinkingRivers sinkingRivers(IrisSinkingRivers config) {
+        SinkingRivers rivers = new SinkingRivers(config.isEnabled(), (float) config.getChance(),
+                intRange(config.getLength(), "underground.sinkingRivers.length", RangeFloor.POSITIVE),
+                intRange(config.getDrop(), "underground.sinkingRivers.drop", RangeFloor.POSITIVE), config.getLowestY(),
+                floatRange(config.getRadius(), "underground.sinkingRivers.radius", RangeFloor.POSITIVE),
+                intRange(config.getHeadroom(), "underground.sinkingRivers.headroom", RangeFloor.POSITIVE),
+                intRange(config.getFallHeight(), "underground.sinkingRivers.fallHeight", RangeFloor.POSITIVE),
+                floatRange(config.getHallRadius(), "underground.sinkingRivers.hallRadius", RangeFloor.POSITIVE),
+                (float) config.getLinkChance(), (float) config.getRoughness(), trimmed(config.getBiome()));
+        requireScalarWithin(config.getChance(), MIN_SINK_CHANCE, MAX_SINK_CHANCE, "underground.sinkingRivers.chance");
+        requireWithin(rivers.length(), MIN_SINK_LENGTH, MAX_SINK_LENGTH, "underground.sinkingRivers.length");
+        requireWithin(rivers.drop(), MIN_SINK_DROP, MAX_SINK_DROP, "underground.sinkingRivers.drop");
+        requireWithin(rivers.lowestY(), MIN_SINK_LOWEST_Y, MAX_SINK_LOWEST_Y, "underground.sinkingRivers.lowestY");
+        requireWithin(rivers.radius(), MIN_SINK_RADIUS, MAX_SINK_RADIUS, "underground.sinkingRivers.radius", config.getRadius());
+        requireWithin(rivers.headroom(), MIN_SINK_HEADROOM, MAX_SINK_HEADROOM, "underground.sinkingRivers.headroom");
+        requireWithin(rivers.fallHeight(), MIN_SINK_FALL, MAX_SINK_FALL, "underground.sinkingRivers.fallHeight");
+        requireWithin(rivers.hallRadius(), MIN_SINK_HALL, MAX_SINK_HALL, "underground.sinkingRivers.hallRadius", config.getHallRadius());
+        requireScalarWithin(config.getLinkChance(), MIN_LINK_CHANCE, MAX_LINK_CHANCE, "underground.sinkingRivers.linkChance");
+        requireScalarWithin(config.getRoughness(), MIN_SINK_ROUGHNESS, MAX_SINK_ROUGHNESS, "underground.sinkingRivers.roughness");
+        return rivers;
+    }
+
+    private static void requireWithin(IntRange range, int min, int max, String field) {
+        requireWithin(range.min(), min, max, field);
+        requireWithin(range.max(), min, max, field);
+    }
+
+    private static void requireWithin(FloatRange range, double min, double max, String field, List<? extends Number> written) {
+        requireWithin(range.min(), min, max, field, written);
+        requireWithin(range.max(), min, max, field, written);
     }
 
     private Grottos grottos(IrisGrottos config) {
@@ -529,7 +589,8 @@ public final class HydrologySettings {
                 floatRange(config.getRadius(), "underground.grottos.radius", RangeFloor.POSITIVE),
                 intRange(config.getHeadroom(), "underground.grottos.headroom", RangeFloor.POSITIVE),
                 floatRange(config.getMouthWidth(), "underground.grottos.mouthWidth", RangeFloor.POSITIVE),
-                intRange(config.getLength(), "underground.grottos.length", RangeFloor.POSITIVE), (float) config.getRoughness());
+                intRange(config.getLength(), "underground.grottos.length", RangeFloor.POSITIVE), (float) config.getRoughness(),
+                config.getArms(), (float) config.getLinkChance(), trimmed(config.getBiome()));
         requireWithin(grottos.spacing(), MIN_GROTTO_SPACING, Integer.MAX_VALUE, "underground.grottos.spacing");
         requireWithin(grottos.radius().min(), MIN_GROTTO_RADIUS, MAX_GROTTO_RADIUS, "underground.grottos.radius", config.getRadius());
         requireWithin(grottos.radius().max(), MIN_GROTTO_RADIUS, MAX_GROTTO_RADIUS, "underground.grottos.radius", config.getRadius());
@@ -539,6 +600,8 @@ public final class HydrologySettings {
         requireWithin(grottos.mouthWidth().max(), MIN_GROTTO_MOUTH, MAX_GROTTO_MOUTH, "underground.grottos.mouthWidth", config.getMouthWidth());
         requireWithin(grottos.length().max(), MIN_GROTTO_LENGTH, MAX_GROTTO_LENGTH, "underground.grottos.length");
         requireScalarWithin(config.getRoughness(), MIN_GROTTO_ROUGHNESS, MAX_GROTTO_ROUGHNESS, "underground.grottos.roughness");
+        requireWithin(grottos.arms(), MIN_GROTTO_ARMS, MAX_GROTTO_ARMS, "underground.grottos.arms");
+        requireScalarWithin(config.getLinkChance(), MIN_LINK_CHANCE, MAX_LINK_CHANCE, "underground.grottos.linkChance");
         return grottos;
     }
 
@@ -1011,7 +1074,11 @@ public final class HydrologySettings {
         CavePools pools = underground.cavePools();
         CaveSprings springs = underground.caveSprings();
         hash.add(grottos.enabled()).add(grottos.spacing()).add(grottos.radius()).add(grottos.headroom()).add(grottos.mouthWidth())
-                .add(grottos.length()).add(grottos.roughness());
+                .add(grottos.length()).add(grottos.roughness()).add(grottos.arms()).add(grottos.linkChance()).add(grottos.biome());
+        SinkingRivers sinking = underground.sinkingRivers();
+        hash.add(underground.passages()).add(sinking.enabled()).add(sinking.chance()).add(sinking.length()).add(sinking.drop())
+                .add(sinking.lowestY()).add(sinking.radius()).add(sinking.headroom()).add(sinking.fallHeight()).add(sinking.hallRadius())
+                .add(sinking.linkChance()).add(sinking.roughness()).add(sinking.biome());
         hash.add(inlets.enabled()).add(inlets.spacing()).add(inlets.length()).add(inlets.maximumBankHeight())
                 .add(inlets.mouthHalfWidth()).add(inlets.headHalfWidth()).add(inlets.taper()).add(inlets.widthVariation())
                 .add(inlets.meanderWidth()).add(inlets.depth()).add(inlets.bankBand()).add(inlets.bankStyle())
@@ -1087,7 +1154,14 @@ public final class HydrologySettings {
                             IrisBankStyle bankStyle) {
     }
 
-    public record Grottos(boolean enabled, int spacing, FloatRange radius, IntRange headroom, FloatRange mouthWidth, IntRange length, float roughness) {
+    public record Grottos(boolean enabled, int spacing, FloatRange radius, IntRange headroom, FloatRange mouthWidth, IntRange length, float roughness,
+                          int arms, float linkChance, String biome) {
+    }
+
+    /** @param lowestY world Y, unlike the heights of a plan, which count from the bottom of the world */
+    public record SinkingRivers(boolean enabled, float chance, IntRange length, IntRange drop, int lowestY, FloatRange radius,
+                                IntRange headroom, IntRange fallHeight, FloatRange hallRadius, float linkChance, float roughness,
+                                String biome) {
     }
 
     public record CavePools(boolean enabled, float density, int minArea, int maxArea, int maxDepth, int radius,
@@ -1097,7 +1171,12 @@ public final class HydrologySettings {
     public record CaveSprings(boolean enabled, float density, String fluid, int minDepthBelowSurface) {
     }
 
-    public record Underground(SeaInlets seaInlets, Grottos grottos, CavePools cavePools, CaveSprings caveSprings) {
+    /** @param passages key of the cave shape that dry tunnels lead into, or empty */
+    public record Underground(SeaInlets seaInlets, Grottos grottos, SinkingRivers sinkingRivers, String passages, CavePools cavePools,
+                              CaveSprings caveSprings) {
+        public boolean waterCaves() {
+            return grottos.enabled() || sinkingRivers.enabled();
+        }
     }
 
     private enum RangeFloor {

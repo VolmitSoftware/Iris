@@ -14,8 +14,7 @@ import art.arcane.iris.generation.hydrology.grid.PriorityFlood;
 import art.arcane.iris.generation.hydrology.raster.PondChannelSettlement;
 import art.arcane.iris.generation.hydrology.raster.NaturalHeights;
 import art.arcane.iris.generation.hydrology.raster.TongueGuard;
-import art.arcane.iris.generation.hydrology.underground.Grotto;
-import art.arcane.iris.generation.hydrology.underground.GrottoPlanner;
+import art.arcane.iris.generation.hydrology.underground.WaterCavePlanner;
 import art.arcane.iris.generation.hydrology.water.CupSet;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.PondKind;
@@ -54,7 +53,7 @@ public final class WindowPlanner {
     private final PondPlanner ponds;
     private final ReachShaper shaper;
     private final TidalPlanner tidal;
-    private final GrottoPlanner grottos;
+    private final WaterCavePlanner caves;
 
     public WindowPlanner(HydrologySettings settings, HeightLattice fine, PondPlanner ponds, ReachShaper shaper) {
         this.settings = Objects.requireNonNull(settings, "settings");
@@ -62,7 +61,7 @@ public final class WindowPlanner {
         this.ponds = Objects.requireNonNull(ponds, "ponds");
         this.shaper = Objects.requireNonNull(shaper, "shaper");
         this.tidal = new TidalPlanner(settings, fine);
-        this.grottos = new GrottoPlanner(settings, fine, tidal);
+        this.caves = new WaterCavePlanner(settings, fine, tidal);
         if (fine.cell() != FINE_CELL) {
             throw new IllegalArgumentException("Window fine lattice cell " + fine.cell() + " must be " + FINE_CELL);
         }
@@ -138,11 +137,9 @@ public final class WindowPlanner {
         List<Reach> entering = RiverEnds.carryIntoWater(network.reaches(), network.ponds(), columnHeights(), settings.seaLevel());
         List<Reach> reaches = guarded(new ShapedNetwork(SeaApproach.apply(entering, network.ponds(), columnHeights(), settings.seaLevel()), network.ponds())).reaches();
         List<Pond> windowPonds = windowPonds(network.ponds());
-        List<Reach> ownedReaches = new ArrayList<>(ownedReaches(key, reaches));
         List<Reach> arms = tidal.plan(key, natural, samples, network);
-        ownedReaches.addAll(arms);
-        List<Grotto> ownedGrottos = grottos.plan(key, natural, samples, network, arms);
-        WindowPlan owned = new WindowPlan(key, ownedReaches, ownedPonds(key, windowPonds), ownedGrottos);
+        WaterCavePlanner.Planned underground = caves.plan(key, natural, samples, new ShapedNetwork(reaches, network.ponds()), ownedReaches(key, reaches), arms);
+        WindowPlan owned = new WindowPlan(key, underground.reaches(), ownedPonds(key, windowPonds), underground.caves());
         requireSeaConnectedHeads(owned, settings.seaLevel());
         return new WindowComputation(owned, reaches, windowPonds);
     }

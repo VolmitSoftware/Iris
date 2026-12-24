@@ -128,7 +128,6 @@ public final class IrisCave extends IrisRegistrant {
     public boolean shaped() { return tunnel != null || cavern != null; }
     public int priority() { return priority; }
     public CaveFluid fluid() { return fluid; }
-    public Integer lavaLevel() { return lavaLevel; }
     public Integer fluidLevel() { return fluidLevel; }
 
     public long generationSeed(long worldSeed) {
@@ -193,6 +192,18 @@ public final class IrisCave extends IrisRegistrant {
 
     public boolean allowLava() {
         return allowLava;
+    }
+
+    /**
+     * The highest block its lava fills, counted from the bottom of the world, or -1 without lava.
+     *
+     * @param dimensionLava the lava height of the dimension, counted the same way
+     */
+    public int lavaTop(int worldBottom, int dimensionLava) {
+        if (!allowLava) {
+            return -1;
+        }
+        return lavaLevel == null ? dimensionLava : lavaLevel - worldBottom;
     }
 
     @Override

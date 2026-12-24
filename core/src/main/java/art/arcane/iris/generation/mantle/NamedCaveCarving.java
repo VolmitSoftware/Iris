@@ -10,6 +10,7 @@ import art.arcane.iris.generation.cave.field.CarveSink;
 import art.arcane.iris.generation.cave.field.CaveCarver;
 import art.arcane.iris.generation.cave.field.CngNoiseFactory;
 import art.arcane.iris.generation.cave.field.HeightBand;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
@@ -71,7 +72,7 @@ final class NamedCaveCarving {
     }
 
     record Terrain(int[] surface, long[] wet, int[] caps, int[] cutOffCeilings, int[] upper, int margin,
-                   IrisRegion[] regions, IrisBiome[] biomes, IrisBiome[] underground) {
+                   IrisRegion[] regions, IrisBiome[] biomes, IrisBiome[] underground, WaterCaveCorridor corridor) {
         boolean cutsOff(int column, int y) {
             return cutOffCeilings != null && y > cutOffCeilings[column];
         }
@@ -192,7 +193,7 @@ final class NamedCaveCarving {
         Arrays.fill(mask.weights, 1);
         long[] wet = new long[256];
         Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        Terrain terrain = new Terrain(surface, wet, null, null, null, 0, null, null, null);
+        Terrain terrain = new Terrain(surface, wet, null, null, null, 0, null, null, null, WaterCaveCorridor.NONE);
         shapes.computeIfAbsent(cave.getLoadKey(), k -> new Shape(cave, seed))
                 .carve(x, z, mask, terrain, band, new boolean[256], sink, pillars, false);
     }
@@ -224,7 +225,7 @@ final class NamedCaveCarving {
             CavePillars pillars = cave.cavern().flatMap(CaveCavern::pillars).orElse(null);
             this.keepsPillars = pillars != null;
             this.pockets = cave.allowFluid() ? new AquiferPockets(noise, seed) : null;
-            lavaY = cave.lavaLevel() == null ? engine.getDimension().getCaveLavaHeight() : cave.lavaLevel() - bottom;
+            lavaY = cave.lavaTop(bottom, engine.getDimension().getCaveLavaHeight());
             fluidY = cave.fluidLevel() == null ? engine.getDimension().getFluidHeight() : cave.fluidLevel() - bottom;
             room = Contents.of(cave, cave.biome());
             byPillar = pillars == null || pillars.biome().isEmpty() ? room : Contents.of(cave, pillars.biome());
@@ -240,7 +241,8 @@ final class NamedCaveCarving {
                 closed = new boolean[256];
                 Arrays.fill(closed, true);
             }
-            var columns = new CaveCarver.ChunkColumns(surface, mask.weights, closed, upper ? null : terrain.caps, mask.floor, mask.roof);
+            CaveCarver.ChunkColumns columns = new CaveCarver.ChunkColumns(surface, mask.weights, closed, upper ? null : terrain.caps,
+                    mask.floor, mask.roof, terrain.corridor);
             int[] ground = surface;
             carver.carve(x, z, columns, band, new CarveSink() {
                 @Override
@@ -257,7 +259,7 @@ final class NamedCaveCarving {
                     int c = dx * 16 + dz;
                     if (keepsRock(c, y)) return;
                     MatterCavern cell = contents.air;
-                    if (y <= lavaY && cave.allowLava()) cell = contents.lava;
+                    if (y <= lavaY) cell = contents.lava;
                     else if (!upper && pockets != null && y <= fluidY && ground[c] - y >= cave.fluidMinDepthBelowSurface()
                             && pockets.holdsFluidAt(x + dx, y, z + dz, fluidY)) cell = contents.fluid;
                     sink.set(dx, y, dz, cell);

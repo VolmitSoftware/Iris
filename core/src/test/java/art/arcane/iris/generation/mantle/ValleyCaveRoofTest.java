@@ -20,6 +20,8 @@ import art.arcane.iris.generation.hydrology.raster.ChannelFluids;
 import art.arcane.iris.generation.hydrology.raster.ChunkRasterizer;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.ReachIndex;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
@@ -31,6 +33,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.testsupport.TestWaterCaves;
 import art.arcane.iris.testsupport.TierForms;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -47,6 +50,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.BiPredicate;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -74,6 +79,29 @@ public class ValleyCaveRoofTest {
         assertSolidRoofs(WATER_GRADE + 2, (ground, z) -> Math.abs(z - RIVER_Z) >= 12 && Math.abs(z - RIVER_Z) <= 18);
     }
 
+    @Test
+    public void aPackCaveCrossingAWaterCaveClosesAroundItsWater() {
+        int chunkX = 14;
+        int chunkZ = (RIVER_Z >> 4) + 3;
+        List<WaterCave> water = List.of(TestWaterCaves.cave(5L, 0.5f, TestWaterCaves.straight((chunkX << 4) - 40, (chunkZ << 4) + 2, 24, 60)));
+        boolean[] dry = carve(rasterizer(), List.of(window()), 84, chunkX, chunkZ, List.of());
+        boolean[] beside = carve(rasterizer(), List.of(window()), 84, chunkX, chunkZ, water);
+        WaterCaveCorridor corridor = WaterCaveCorridor.of(water, chunkX, chunkZ);
+        int closed = 0;
+        int kept = 0;
+        for (int cell = 0; cell < dry.length; cell++) {
+            double openness = corridor.openness(cell >> 4 & 15, cell >> 8, cell & 15);
+            if (openness <= 0D) {
+                assertFalse("open next to the water", beside[cell]);
+                closed += dry[cell] ? 1 : 0;
+            } else if (openness >= 1D) {
+                assertEquals("changed away from the water", dry[cell], beside[cell]);
+                kept += dry[cell] ? 1 : 0;
+            }
+        }
+        assertTrue("closed " + closed + ", kept " + kept, closed > 500 && kept > 500);
+    }
+
     private static void assertSolidRoofs(int land, BiPredicate<Integer, Integer> onValleyFloor) {
         ChunkRasterizer rasterizer = rasterizer();
         List<IndexedWindow> windows = List.of(window());
@@ -82,7 +110,7 @@ public class ValleyCaveRoofTest {
         int cavedUnderRoof = 0;
         for (int chunkZ = (RIVER_Z >> 4) - 3; chunkZ <= (RIVER_Z >> 4) + 3; chunkZ++) {
             ChunkWaterRaster raster = raster(rasterizer, windows, land, 14, chunkZ);
-            boolean[] carved = carve(rasterizer, windows, land, 14, chunkZ);
+            boolean[] carved = carve(rasterizer, windows, land, 14, chunkZ, List.of());
             for (int column = 0; column < 256; column++) {
                 int lx = column >> 4;
                 int lz = column & 15;
@@ -107,7 +135,7 @@ public class ValleyCaveRoofTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static boolean[] carve(ChunkRasterizer rasterizer, List<IndexedWindow> windows, int land, int chunkX, int chunkZ) {
+    private static boolean[] carve(ChunkRasterizer rasterizer, List<IndexedWindow> windows, int land, int chunkX, int chunkZ, List<WaterCave> water) {
         Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
         when(engine.getDimension()).thenReturn(new IrisDimension());
         when(engine.getWorld()).thenReturn(IrisWorld.builder().minHeight(-64).maxHeight(64).build());
@@ -126,6 +154,7 @@ public class ValleyCaveRoofTest {
         HydrologyRuntime hydrology = mock(HydrologyRuntime.class);
         when(hydrology.raster(anyInt(), anyInt()))
                 .thenAnswer(call -> raster(rasterizer, windows, land, call.getArgument(0), call.getArgument(1)));
+        when(hydrology.waterCaves(chunkX, chunkZ, WaterCaveCorridor.REACH)).thenReturn(water);
         IrisComplex complex = mock(IrisComplex.class);
         when(complex.allowsMantleChunkWrite(anyInt(), anyInt())).thenReturn(true);
         when(complex.getHydrologyRuntime()).thenReturn(hydrology);

@@ -1,6 +1,7 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.decoration.IrisDecorator;
@@ -69,6 +70,12 @@ final class PackHydrologyValidator {
             new RangeField("underground.grottos.headroom", Floor.POSITIVE, true),
             new RangeField("underground.grottos.mouthWidth", Floor.POSITIVE, false),
             new RangeField("underground.grottos.length", Floor.POSITIVE, true),
+            new RangeField("underground.sinkingRivers.length", Floor.POSITIVE, true),
+            new RangeField("underground.sinkingRivers.drop", Floor.POSITIVE, true),
+            new RangeField("underground.sinkingRivers.radius", Floor.POSITIVE, false),
+            new RangeField("underground.sinkingRivers.headroom", Floor.POSITIVE, true),
+            new RangeField("underground.sinkingRivers.fallHeight", Floor.POSITIVE, true),
+            new RangeField("underground.sinkingRivers.hallRadius", Floor.POSITIVE, false),
             new RangeField("underground.cavePools.freeboard", Floor.NON_NEGATIVE, true)
     );
     private static final List<TierRange> TIER_RANGES = List.of(
@@ -136,6 +143,7 @@ final class PackHydrologyValidator {
         }
         warnMantleOff("Dimension '" + dimensionKey + "'", loadedDimension, findings.warnings());
         validatePolicies(path, dimensionKey, loaded, loadedDimension, new PolicyFluids(fluids, seams), errors, findings.warnings());
+        validateWaterCaves(path + ".underground", loaded, loadedDimension.getHydrology(), errors);
         warnShoreBiomesWithoutWidth(dimensionKey, loaded, loadedDimension, findings.warnings());
         if (errors.size() == reported && validateCompile(path, loadedDimension, errors)) {
             validateDecoratorBlocks(path, loaded, loadedDimension.getHydrology(), errors);
@@ -269,6 +277,22 @@ final class PackHydrologyValidator {
 
     private static String reason(RuntimeException failure) {
         return failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+    }
+
+    private static void validateWaterCaves(String path, IrisData data, IrisHydrology hydrology, List<String> errors) {
+        IrisHydrologyUnderground underground = hydrology.getUnderground();
+        String passages = underground == null || underground.getPassages() == null ? "" : underground.getPassages().trim();
+        if (!passages.isEmpty()) {
+            IrisCave cave = data.getCaveLoader().load(passages, false);
+            if (cave == null || !cave.shaped()) {
+                errors.add(path + ".passages names '" + passages + "', which is not a tunnel or cavern under caves/.");
+            }
+        }
+        for (String biome : hydrology.waterCaveBiomes()) {
+            if (data.getBiomeLoader().load(biome, false) == null) {
+                errors.add(path + " paints its caves with the biome '" + biome + "', which does not exist.");
+            }
+        }
     }
 
     private static void validateRanges(String path, JSONObject hydrology, List<String> errors) {

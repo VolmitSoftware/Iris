@@ -958,6 +958,20 @@ public class PackHydrologyValidatorTest {
     }
 
     @Test
+    public void waterCavesNameACarvedShapeAndRealBiomes() throws Exception {
+        String underground = "{\"enabled\": true, \"underground\": {\"passages\": \"%s\", \"grottos\": {\"biome\": \"%s\"}}}";
+        File pack = pack(dimension(underground.formatted("deep", "nowhere"), ""));
+        List<String> errors = validate(pack).errors();
+        assertContains(errors, "Dimension 'main'.hydrology.underground.passages names 'deep', which is not a tunnel or cavern under caves/.");
+        assertContains(errors, "Dimension 'main'.hydrology.underground paints its caves with the biome 'nowhere', which does not exist.");
+
+        write(pack, "caves/deep.json", "{\"tunnel\": {}}");
+        write(pack, "dimensions/main.json", dimension(underground.formatted("deep", "biome"), ""));
+        List<String> clean = validate(pack).errors();
+        assertTrue(clean.toString(), clean.isEmpty());
+    }
+
+    @Test
     public void acceptsCavePolicyKeysAndWarnsAboutMisspeltOnes() throws Exception {
         File pack = cavePack("""
                 {"name": "Cave", "hydrologyPolicy": {

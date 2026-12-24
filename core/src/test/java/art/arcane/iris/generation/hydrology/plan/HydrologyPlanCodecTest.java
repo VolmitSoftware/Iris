@@ -4,7 +4,7 @@ import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
-import art.arcane.iris.generation.hydrology.underground.Grotto;
+import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.PondKind;
@@ -140,15 +140,23 @@ public class HydrologyPlanCodecTest {
                 new float[]{4f, 4f}, new ReachStyle[]{ReachStyle.RUN, ReachStyle.MOUTH}, 400000f);
     }
 
+    private static WaterCave.Arm arm(int mouth, int... level) {
+        float[] centre = {level[0], level[1], level[2] + 2f};
+        return new WaterCave.Arm(mouth, new float[]{1.5f, 5.25f, 9f}, new float[]{-2f, -3f, -4f}, level, centre, new float[]{6f, 7f, 5f},
+                new float[]{8f, 9f, 6f}, new float[]{3f, 4f, 3f});
+    }
+
     @Test
-    public void grottosRoundTripBitExact() {
+    public void waterCavesRoundTripBitExact() {
         HydrologySettings settings = settings(new IrisHydrology());
-        Grotto grotto = new Grotto(99L, 40, 0.6f, 1, new float[]{1.5f, 5.25f, 9f}, new float[]{-2f, -3f, -4f}, new float[]{6f, 7f, 5f}, new float[]{8f, 9f, 6f}, new float[]{3f, 4f, 3f},
-                new float[]{0f, 0f, 2f}, new float[]{5f}, new float[]{-3f}, new float[]{2f}, new int[]{70}, new long[]{Grotto.plug(3, 39, -2), Grotto.plug(4, 39, -2)});
-        WindowPlan window = new WindowPlan(new WindowKey(4, -2), List.of(), List.of(), List.of(grotto));
+        WaterCave grotto = new WaterCave(99L, WaterCave.Kind.GROTTO, 0L, "water", "", 0.6f, List.of(arm(1, 40, 40, 40), arm(0, 40, 40, 40)),
+                List.of(new WaterCave.Hole(5f, -3f, 2f, 70)), null, new long[]{274877906944L, 274877906945L});
+        WaterCave sinking = new WaterCave(98L, WaterCave.Kind.SINKING_RIVER, 5L, "lava", "caves/deep", 0.4f, List.of(arm(1, 90, 89, 62)), List.of(),
+                new WaterCave.Tunnel(new float[]{9f, 14f}, new float[]{-4f, -9f}, new float[]{64f, 61f}, 2.25f, 4f), new long[0]);
+        WindowPlan window = new WindowPlan(new WindowKey(4, -2), List.of(), List.of(), List.of(sinking, grotto));
         WindowPlan decoded = HydrologyPlanCodec.decodeWindow(settings, HydrologyPlanCodec.encode(settings, window)).orElseThrow();
         assertEquals(window, decoded);
-        assertEquals(grotto.hashCode(), decoded.grottos().get(0).hashCode());
+        assertEquals(window.hashCode(), decoded.hashCode());
     }
 
     @Test

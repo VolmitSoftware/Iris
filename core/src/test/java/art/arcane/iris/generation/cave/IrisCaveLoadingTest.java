@@ -85,6 +85,26 @@ public class IrisCaveLoadingTest {
     }
 
     @Test
+    public void lavaTopCountsFromTheBottomOfTheWorld() throws Exception {
+        Path root = temporary.newFolder("pack").toPath();
+        Files.createDirectories(root.resolve("caves"));
+        Files.writeString(root.resolve("caves/dry.json"), """
+                {"tunnel": {"coverage": 0.4}, "allowLava": false, "lavaLevel": -40}
+                """);
+        Files.writeString(root.resolve("caves/own.json"), """
+                {"tunnel": {"coverage": 0.4}, "lavaLevel": -40}
+                """);
+        Files.writeString(root.resolve("caves/plain.json"), """
+                {"tunnel": {"coverage": 0.4}}
+                """);
+        data = IrisData.get(root.toFile());
+
+        assertEquals(-1, data.getCaveLoader().load("dry").lavaTop(-64, 10));
+        assertEquals(24, data.getCaveLoader().load("own").lavaTop(-64, 10));
+        assertEquals(10, data.getCaveLoader().load("plain").lavaTop(-64, 10));
+    }
+
+    @Test
     public void aNoiseCaveCarvesInItsOwnBiome() throws Exception {
         Path root = temporary.newFolder("pack").toPath();
         Files.createDirectories(root.resolve("caves"));

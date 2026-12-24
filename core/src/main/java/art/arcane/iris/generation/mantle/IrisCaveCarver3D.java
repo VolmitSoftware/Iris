@@ -29,6 +29,7 @@ import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisStyledRange;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.iris.generation.cave.field.CaveWallRelief;
+import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.volmlib.util.noise.program.NoiseProgram;
 import art.arcane.volmlib.util.noise.program.NoiseScratch;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -257,7 +258,7 @@ public class IrisCaveCarver3D {
     ) {
         CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
         int carved = carve(writer, chunkX, chunkZ, columnWeights, minWeight, thresholdPenalty,
-                worldYRange, precomputedSurfaceHeights, null, null, null, overrideVerticalRange, fluidSupportPlan);
+                worldYRange, precomputedSurfaceHeights, null, null, null, overrideVerticalRange, fluidSupportPlan, WaterCaveCorridor.NONE);
         fluidSupportPlan.resolve(writer.acquireChunk(chunkX, chunkZ));
         return carved;
     }
@@ -275,7 +276,8 @@ public class IrisCaveCarver3D {
             int[] columnCeilings,
             int[] cutOffCeilings,
             IrisRange overrideVerticalRange,
-            CaveFluidSupportPlan fluidSupportPlan
+            CaveFluidSupportPlan fluidSupportPlan,
+            WaterCaveCorridor corridor
     ) {
         PrecisionStopwatch applyStopwatch = PrecisionStopwatch.start();
         CaveCarveScratch scratch = CaveCarveScratch.borrow();
@@ -320,6 +322,7 @@ public class IrisCaveCarver3D {
             int z0 = PowerOfTwoCoordinates.chunkToBlock(chunkZ);
             scratch.originX = x0;
             scratch.originZ = z0;
+            scratch.corridor = corridor;
             int[] columnMaxY = scratch.columnMaxY;
             int[] fluidMaxY = scratch.fluidMaxY;
             int[] surfaceBreakFloorY = scratch.surfaceBreakFloorY;
@@ -1708,6 +1711,7 @@ public class IrisCaveCarver3D {
         int fadeIndex = y - minY;
         double fade = verticalEdgeFade[fadeIndex];
         double closure = plan.surfaceClosureThreshold[fadeIndex];
+        boolean nearWater = plan.corridor.closesAt(y);
         for (int cell = 0; cell < 4; cell++) {
             if ((activeCells & (1 << cell)) == 0) {
                 continue;
@@ -1721,11 +1725,14 @@ public class IrisCaveCarver3D {
             if (y >= plan.cellCeilingFadeStart[cell]) {
                 low = Math.min(low, closure);
             }
+            if (nearWater) {
+                low = Double.NEGATIVE_INFINITY;
+            }
             double high = (y >= plan.cellBreakFloorMin[cell] ? plan.cellThresholdMaxBoost[cell] : plan.cellThresholdMax[cell]) - fade;
             int decision = CaveCellKernel.decide(d00, d01, d10, d11,
                     CaveCellKernel.threshold(low, normalizationFactor, inverseNormalization),
                     CaveCellKernel.threshold(high, normalizationFactor, inverseNormalization));
-            boolean uniform = !plan.cellProtected[cell] && y <= plan.cellMinTopY[cell];
+            boolean uniform = !nearWater && !plan.cellProtected[cell] && y <= plan.cellMinTopY[cell];
             if (decision == CaveCellKernel.NONE) {
                 scratch.solidCells++;
             } else if (decision == CaveCellKernel.ALL) {
@@ -3658,6 +3665,25 @@ public class IrisCaveCarver3D {
     }
 
     private double applyBoundaryFade(
+            CaveCarveScratch scratch,
+            double threshold,
+            int columnIndex,
+            int y,
+            int minY
+    ) {
+        double faded = applyCeilingFade(scratch, threshold, columnIndex, y, minY);
+        double openness = scratch.corridor.openness(columnIndex >> 4, y, columnIndex & 15);
+        if (openness >= 1D) {
+            return faded;
+        }
+        if (openness <= 0D) {
+            return Double.NEGATIVE_INFINITY;
+        }
+        double closureThreshold = scratch.surfaceClosureThreshold[y - minY];
+        return faded <= closureThreshold ? faded : closureThreshold + ((faded - closureThreshold) * openness);
+    }
+
+    private double applyCeilingFade(
             CaveCarveScratch scratch,
             double threshold,
             int columnIndex,

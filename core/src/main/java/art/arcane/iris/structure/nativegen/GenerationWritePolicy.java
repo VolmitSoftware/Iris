@@ -1,8 +1,11 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.generation.hydrology.underground.WaterCaveRasterizer;
+import art.arcane.iris.generation.mantle.MantleHydrologyComponent;
 import art.arcane.iris.generation.runtime.DimensionStackContext;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -38,6 +41,20 @@ public final class GenerationWritePolicy {
             }
         }
         return StructureSeaSurface.NONE;
+    }
+
+    /** What Minecraft's structures leave alone, their pieces as well as the ground they fill in around themselves. */
+    public static NativeBlockPositionPredicate structurePositions(Engine engine) {
+        NativeBlockPositionPredicate fixed = protectedPositions(engine,
+                engine.getDimension().getStaticObjectLayer(engine.getData()).forTransition(engine));
+        if (!MantleHydrologyComponent.isEnabledFor(engine.getDimension())) {
+            return fixed;
+        }
+        IrisComplex complex = engine.getComplex();
+        int minY = engine.getMinHeight();
+        Map<Long, WaterCaveRasterizer.Blocked> caves = new ConcurrentHashMap<>();
+        return (x, y, z) -> fixed.test(x, y, z) || caves.computeIfAbsent(((long) (x >> 4) << 32) | (z >> 4) & 0xFFFFFFFFL,
+                ignored -> MantleHydrologyComponent.waterCaveBlocks(complex, x >> 4, z >> 4, minY)).at(x, y - minY, z);
     }
 
     public static NativeBlockPositionPredicate protectedPositions(Engine engine, IrisStaticObjectLayer objects) {

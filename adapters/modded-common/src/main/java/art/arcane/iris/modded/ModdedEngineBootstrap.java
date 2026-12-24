@@ -393,9 +393,6 @@ public final class ModdedEngineBootstrap {
         IrisLanguage.initialize();
         if (!moddedLoader.clientEnvironment()) {
             ModdedReplacementReconciler.reconcileEarly();
-        }
-        ModdedStartup.prefetchStartupDatapack();
-        if (!moddedLoader.clientEnvironment()) {
             MainWorldService.reconcileEarly();
         }
         chunkGeneratorRegistration.run();

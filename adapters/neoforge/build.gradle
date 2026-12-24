@@ -274,6 +274,10 @@ tasks.named('test').configure {
     useJUnitPlatform()
     classpath = classpath.minus(developmentModLibraries).plus(sourceSets.modLibraries.output)
     exclude('art/arcane/volmlib/nativelib/minecraft26_2/modded/mixin/**')
+    // Each process rewrites the config/fml.toml they share when it starts, so a second one can read half a file.
+    doFirst {
+        maxParallelForks = 1
+    }
 }
 
 processResources {

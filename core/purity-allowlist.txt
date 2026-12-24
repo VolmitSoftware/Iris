@@ -33,6 +33,7 @@ art/arcane/iris/generation/runtime/GlobalCacheSVC.java
 art/arcane/iris/generation/runtime/IrisEngineEffects.java
 art/arcane/iris/generation/runtime/IrisWorldManager.java
 art/arcane/iris/generation/runtime/MarkerSpawnScanner.java
+art/arcane/iris/generation/runtime/UnfilledContainers.java
 art/arcane/iris/generation/runtime/WorldBlockDropRouter.java
 art/arcane/iris/generation/runtime/WorldChunkMaintenance.java
 art/arcane/iris/generation/runtime/WorldEntitySpawner.java
@@ -79,6 +80,7 @@ art/arcane/iris/platform/bukkit/BukkitScheduler.java
 art/arcane/iris/platform/bukkit/BukkitWorld.java
 art/arcane/iris/platform/bukkit/BukkitWorldBinding.java
 art/arcane/iris/platform/bukkit/chunk/ChunkTickets.java
+art/arcane/iris/platform/bukkit/chunk/PluginTicketRequest.java
 art/arcane/iris/platform/bukkit/chunk/TicketHolder.java
 art/arcane/iris/platform/bukkit/nms/BukkitBinding.java
 art/arcane/iris/platform/bukkit/nms/BukkitBiomePolicy.java

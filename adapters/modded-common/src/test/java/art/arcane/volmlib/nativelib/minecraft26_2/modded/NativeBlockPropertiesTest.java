@@ -8,6 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -29,6 +30,10 @@ public class NativeBlockPropertiesTest {
     public static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        // Forge works these out only when it closes its registries.
+        for (Block block : BuiltInRegistries.BLOCK) {
+            block.getStateDefinition().getPossibleStates().forEach(BlockState::initCache);
+        }
     }
 
     @Test

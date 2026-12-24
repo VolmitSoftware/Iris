@@ -24,9 +24,15 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.util.BitSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Remembers the top cave pool fluid of every generated column, because a preview has no generation history to read.
@@ -35,6 +41,12 @@ final class StudioPools {
     private static final int CHUNK_AREA = 256;
 
     private final Map<Chunk, Projection> columns = new ConcurrentHashMap<>();
+    private final AtomicLong revision = new AtomicLong();
+
+    /** Changes with every pool that a map could show. */
+    long revision() {
+        return revision.get();
+    }
 
     void record(Engine engine, RealPackProbeSupport.GeneratedChunk chunk) {
         IrisHydrology hydrology = engine.getDimension().getHydrology();
@@ -60,12 +72,51 @@ final class StudioPools {
                         fluids.lava.set(i, !block.isWater() && !block.isWaterLogged());
                     }
                 });
-        Chunk key = new Chunk(chunk.chunkX(), chunk.chunkZ());
-        if (fluids.wet.isEmpty()) {
-            columns.remove(key);
-        } else {
-            columns.put(key, fluids);
+        put(new Chunk(chunk.chunkX(), chunk.chunkZ()), fluids);
+    }
+
+    private void put(Chunk key, Projection fluids) {
+        Projection earlier = fluids.wet.isEmpty() ? columns.remove(key) : columns.put(key, fluids);
+        if (!Objects.equals(earlier, fluids.wet.isEmpty() ? null : fluids)) {
+            revision.incrementAndGet();
         }
+    }
+
+    /** Writes the pools of a square of chunks, so that {@link #read} can restore them without generating it. */
+    void write(DataOutputStream out, int cx, int cz, int size) throws IOException {
+        for (int x = cx; x < cx + size; x++) {
+            for (int z = cz; z < cz + size; z++) {
+                Projection fluids = columns.getOrDefault(new Chunk(x, z), new Projection());
+                write(out, fluids.wet);
+                write(out, fluids.lava);
+            }
+        }
+    }
+
+    void read(DataInputStream in, int cx, int cz, int size) throws IOException {
+        Map<Chunk, Projection> found = new LinkedHashMap<>();
+        for (int x = cx; x < cx + size; x++) {
+            for (int z = cz; z < cz + size; z++) {
+                found.put(new Chunk(x, z), new Projection(read(in), read(in)));
+            }
+        }
+        found.forEach(this::put);
+    }
+
+    private static void write(DataOutputStream out, BitSet bits) throws IOException {
+        long[] words = bits.toLongArray();
+        out.writeByte(words.length);
+        for (long word : words) {
+            out.writeLong(word);
+        }
+    }
+
+    private static BitSet read(DataInputStream in) throws IOException {
+        long[] words = new long[in.readUnsignedByte()];
+        for (int i = 0; i < words.length; i++) {
+            words[i] = in.readLong();
+        }
+        return BitSet.valueOf(words);
     }
 
     Projection project(int centerX, int centerZ, int size, double step) {

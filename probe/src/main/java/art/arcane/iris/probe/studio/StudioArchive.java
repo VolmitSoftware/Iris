@@ -19,6 +19,7 @@
 package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.BuildConstants;
+import art.arcane.iris.pack.datapack.DataVersion;
 import com.google.gson.JsonObject;
 
 import java.io.BufferedOutputStream;
@@ -46,6 +47,7 @@ final class StudioArchive {
         JsonObject manifest = new JsonObject();
         manifest.addProperty("irisVersion", irisVersion);
         manifest.addProperty("minecraftVersion", BuildConstants.MINECRAFT_VERSION);
+        manifest.addProperty("dataVersion", DataVersion.forMinecraftVersion(BuildConstants.MINECRAFT_VERSION).getWorldDataVersion());
         manifest.addProperty("irisCommit", BuildConstants.COMMIT);
         manifest.add("entries", hashes);
         return manifest;

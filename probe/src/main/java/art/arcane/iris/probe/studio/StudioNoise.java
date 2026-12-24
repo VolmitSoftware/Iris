@@ -27,6 +27,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -34,6 +35,7 @@ import java.nio.file.Path;
  */
 public final class StudioNoise {
     private static final int REQUEST_LENGTH = 8;
+    private static final Path RESULT = Path.of("preview.bin");
 
     private StudioNoise() {
     }
@@ -60,8 +62,8 @@ public final class StudioNoise {
             // Studio rewrites input files after READY, so no lazy reader may stay open.
             IrisData data = IrisData.openRuntime(pack);
             try {
-                StudioPreview.noise(data, Long.parseLong(request[7]),
-                        Integer.parseInt(request[1]), Integer.parseInt(request[2]), request);
+                Files.write(RESULT, StudioPreview.noise(data, Long.parseLong(request[7]), Integer.parseInt(request[1]),
+                        Integer.parseInt(request[2]), request, message -> System.out.println("STUDIO_PROGRESS " + message)));
             } finally {
                 data.close();
             }

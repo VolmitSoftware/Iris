@@ -44,7 +44,6 @@ import art.arcane.iris.structure.placement.StructureAssembler;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 import art.arcane.iris.studio.map.PackGeneratorSampler;
 import art.arcane.iris.studio.map.StudioPicks;
-import art.arcane.iris.studio.map.StudioWindow;
 import art.arcane.iris.studio.map.components.MapLabels;
 import art.arcane.iris.studio.map.components.MapLayer;
 import art.arcane.iris.studio.map.components.MapStyle;
@@ -62,15 +61,11 @@ import com.google.gson.Gson;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
-import java.io.BufferedOutputStream;
-import java.io.BufferedReader;
 import java.io.DataOutputStream;
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -78,14 +73,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.concurrent.CancellationException;
+import java.util.function.Consumer;
 
 /**
- * Serves previews of one immutable pack and seed to Iris Studio. Requests arrive on stdin; results are files in the
- * working folder, announced by a STUDIO_ line on stdout.
+ * One view of Iris Studio into a world. Answers are files in the folder of the view.
  */
 public final class StudioPreview {
     private static final Gson JSON = new Gson();
-    private static final Path RESULT = Path.of("preview.bin");
     private static final int MAX_GRID = 2048;
     private static final long PROGRESSIVE_BUDGET_NANOS = 250_000_000L;
     private static final long WATER_BUDGET_NANOS = 30_000_000_000L;
@@ -94,8 +89,9 @@ public final class StudioPreview {
     private final String dimension;
     private final long seed;
     private final Engine engine;
+    private final StudioJob.View view;
     private final MapTileRenderer renderer;
-    private final StudioPools pools = new StudioPools();
+    private final StudioPools pools;
     private TileKey last;
     private MapTile cached;
     private MapTileRenderer.TileRender pendingWater;
@@ -105,103 +101,64 @@ public final class StudioPreview {
     private MapTile withPools;
     private boolean complete;
     private long waterRevision;
+    private long poolRevision;
     private long lastSample;
     private Thread focus;
     private Partial partial;
 
-    private StudioPreview(Engine engine, String dimension, long seed) {
+    StudioPreview(Engine engine, String dimension, long seed, StudioPools pools, StudioJob.View view) {
         this.dimension = dimension;
         this.seed = seed;
         this.engine = engine;
+        this.pools = pools;
+        this.view = view;
         this.renderer = new MapTileRenderer(engine);
     }
 
-    public static void main(String[] args) {
-        int code = 0;
-        ImageIO.setUseCache(false);
-        try {
-            run(args[0], Long.parseLong(args[1]), args);
-        } catch (Throwable error) {
-            error.printStackTrace();
-            code = 1;
-        }
-        System.exit(code);
-    }
-
-    private static void run(String dimension, long seed, String[] args) throws Exception {
-        progress("Validating the draft with Iris");
-        StudioBlocks.load(Path.of("input"));
-        try (RealPackProbeSupport.Workspace workspace =
-                     RealPackProbeSupport.openWorkspace(new File("input"), dimension, "[studio]")) {
-            progress("Loading " + dimension + " and its generators");
-            try (RealPackProbeSupport.EngineSession session = workspace.openEngine(seed, false, "studio");
-                 BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
-                if (args.length > 2 && args[2].equals("window")) {
-                    new StudioWindow(session.engine(), dimension, workspace.pack().toPath())
-                            .show(Integer.parseInt(args[3]), Integer.parseInt(args[4]), args[5],
-                                    Boolean.parseBoolean(args[6]), args.length > 7 && args[7].equals("check"));
-                    return;
-                }
-                StudioPreview preview = new StudioPreview(session.engine(), dimension, seed);
-                RealPackProbeSupport.drainReported();
-                for (String line = reader.readLine(); line != null && !line.equals("quit"); line = reader.readLine()) {
-                    preview.serve(line.split(" "));
-                    for (Throwable issue : RealPackProbeSupport.drainReported()) {
-                        System.err.println("Iris reported " + issue);
-                    }
-                    System.out.println("STUDIO_READY");
-                }
-            }
-        }
-    }
-
-    private void serve(String[] request) throws Exception {
-        // Generation writes the same result file and can add cave pools.
-        if (!request[0].equals("map")) {
-            partial = null;
-        }
-        if (request[0].equals("chunk") || request[0].equals("region")) {
-            surfaceMaterials = null;
-        }
+    /** Returns false when the partial map that Studio already has did not change. */
+    boolean serve(String[] request, StudioJob job) throws Exception {
         int x = Integer.parseInt(request[1]);
         int z = Integer.parseInt(request[2]);
         switch (request[0]) {
-            case "chunk" -> chunk(x, z);
-            case "region" -> StudioRegion.write(engine, x, z, Integer.parseInt(request[3]), RESULT, pools);
-            case "map" -> map(x, z, request);
-            case "noise" -> noise(engine.getData(), seed, x, z, request);
-            case "cave" -> cave(x, z, request);
+            case "chunk" -> chunk(x, z, job);
+            case "map" -> {
+                synchronized (view) {
+                    return map(x, z, request, job);
+                }
+            }
+            case "noise" -> {
+                byte[] samples = noise(engine.getData(), seed, x, z, request, job::progress);
+                job.publish(out -> out.write(samples));
+            }
+            case "cave" -> cave(x, z, request, job);
             case "assemble" -> assemble(value(request[3]), Long.parseLong(request[4]),
-                    request[5].equals("-") ? OptionalDouble.empty() : OptionalDouble.of(Double.parseDouble(request[5])));
+                    request[5].equals("-") ? OptionalDouble.empty() : OptionalDouble.of(Double.parseDouble(request[5])), job);
             default -> throw new IllegalArgumentException("Unknown preview operation");
         }
-    }
-
-    private static void progress(String message) {
-        System.out.println("STUDIO_PROGRESS " + message);
+        return true;
     }
 
     private static String value(String token) {
         return token.equals("-") ? null : new String(Base64.getUrlDecoder().decode(token), StandardCharsets.UTF_8);
     }
 
-    private static DataOutputStream open(Path file) throws IOException {
-        return new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(file)));
-    }
-
-    private void chunk(int x, int z) throws IOException {
-        progress("Generating chunk " + x + ", " + z);
+    private void chunk(int x, int z, StudioJob job) throws IOException {
+        job.progress("Generating chunk " + x + ", " + z);
         RealPackProbeSupport.GeneratedChunk chunk = RealPackProbeSupport.generateChunk(engine, x, z);
         pools.record(engine, chunk);
-        progress("Reading " + chunk.height() + " levels");
+        job.progress("Reading " + chunk.height() + " levels");
         ChunkDump.Header header = new ChunkDump.Header(dimension, seed, engine.getMinHeight(), chunk.height());
-        try (ChunkDump.Writer writer = new ChunkDump.Writer(RESULT, header)) {
-            writer.write(ChunkDump.capture(x, z, chunk.blocks(), chunk.biomes(), chunk.height()));
+        ChunkDump.ChunkSnapshot blocks = ChunkDump.capture(x, z, chunk.blocks(), chunk.biomes(), chunk.height());
+        synchronized (view) {
+            job.check();
+            try (ChunkDump.Writer writer = new ChunkDump.Writer(view.file(StudioJob.RESULT), header)) {
+                writer.write(blocks);
+            }
         }
     }
 
-    private void assemble(String key, long assemblySeed, OptionalDouble decay) throws Exception {
-        progress("Compiling " + key);
+    private void assemble(String key, long assemblySeed, OptionalDouble decay, StudioJob job) throws Exception {
+        job.progress("Compiling " + key);
         try (GenerationSessionLease lease = engine.acquireGenerationLease("studio_replay")) {
             IrisData data = engine.getData();
             IrisStructure structure = data.getStructureLoader().load(key, false);
@@ -209,19 +166,23 @@ public final class StudioPreview {
                 throw new IllegalArgumentException("Missing structure " + key);
             }
             if (structure.getLayout() != null) {
-                progress("Planning " + key);
-                Files.writeString(RESULT, JSON.toJson(StudioLayout.sample(data, structure, assemblySeed, decay)));
+                job.progress("Planning " + key);
+                publish(job, JSON.toJson(StudioLayout.sample(data, structure, assemblySeed, decay)));
                 return;
             }
             StructureGraphCompilation graph = StructureGraphCatalog.compile(data, structure);
-            progress("Assembling " + key);
+            job.progress("Assembling " + key);
             AssemblyReplay replay = StructureAssembler.replay(graph, assemblySeed);
             // The replay has bounds but no rotations, so the same seed is placed again for the model transforms.
             StructureAssemblyResult layout = StructureAssembler.forCompilation(graph, new IrisPosition(0, 0, 0))
                     .assemble(new RNG(assemblySeed));
-            Files.writeString(RESULT, JSON.toJson(Map.of("replay", replay,
+            publish(job, JSON.toJson(Map.of("replay", replay,
                     "transforms", transforms(layout.pieces()), "diagnostics", graph.getDiagnostics())));
         }
+    }
+
+    private void publish(StudioJob job, String text) throws IOException {
+        job.publish(out -> out.write(text.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static List<Map<String, Object>> transforms(List<PlacedStructurePiece> pieces) {
@@ -231,14 +192,14 @@ public final class StudioPreview {
                 "object", piece.getPiece().getObject())).toList();
     }
 
-    private void cave(int x, int z, String[] args) throws Exception {
+    private void cave(int x, int z, String[] args, StudioJob job) throws Exception {
         int y = Integer.parseInt(args[3]);
         String key = value(args[4]);
-        progress("Sampling " + (key == null ? "combined carving" : key));
+        job.progress("Sampling " + (key == null ? "combined carving" : key));
         CavePreview volume = CavePreview.sample(engine, x, y, z, key == null ? CavePreview.COMBINED : key, Long.parseLong(args[5]));
         Map<String, Integer> biomes = new LinkedHashMap<>();
         int n = CavePreview.SIZE;
-        try (DataOutputStream out = open(RESULT)) {
+        job.publish(out -> {
             for (int j = 0; j < n; j++) {
                 for (int k = 0; k < n; k++) {
                     for (int i = 0; i < n; i++) {
@@ -251,13 +212,14 @@ public final class StudioPreview {
                     }
                 }
             }
-        }
-        Files.writeString(Path.of("cave.json"), JSON.toJson(Map.of(
-                "origin", new int[]{volume.x0(), volume.y0(), volume.z0()}, "size", n,
-                "seed", Long.toString(volume.seed()), "density", volume.hasDensity(), "biomes", biomes.keySet())));
+            Files.writeString(view.file("cave.json"), JSON.toJson(Map.of(
+                    "origin", new int[]{volume.x0(), volume.y0(), volume.z0()}, "size", n,
+                    "seed", Long.toString(volume.seed()), "density", volume.hasDensity(), "biomes", biomes.keySet())));
+        });
     }
 
-    public static void noise(IrisData data, long seed, int x, int z, String[] args) throws IOException {
+    /** Samples a field of the pack as big-endian floats. */
+    public static byte[] noise(IrisData data, long seed, int x, int z, String[] args, Consumer<String> progress) {
         String key = value(args[3]);
         double step = Double.parseDouble(args[4]);
         int size = Integer.parseInt(args[5]);
@@ -265,14 +227,14 @@ public final class StudioPreview {
             throw new IllegalArgumentException("Invalid sampling grid");
         }
         NoiseProvider sampler = sampler(data, seed, key, args[6]);
-        progress("Sampling " + key);
-        try (DataOutputStream out = open(RESULT)) {
-            for (int j = 0; j < size; j++) {
-                for (int i = 0; i < size; i++) {
-                    out.writeFloat((float) sampler.noise(x + (i - size / 2) * step, z + (j - size / 2) * step));
-                }
+        progress.accept("Sampling " + key);
+        ByteBuffer samples = ByteBuffer.allocate(4 * size * size);
+        for (int j = 0; j < size; j++) {
+            for (int i = 0; i < size; i++) {
+                samples.putFloat((float) sampler.noise(x + (i - size / 2) * step, z + (j - size / 2) * step));
             }
         }
+        return samples.array();
     }
 
     private static NoiseProvider sampler(IrisData data, long seed, String key, String type) {
@@ -297,22 +259,23 @@ public final class StudioPreview {
     }
 
     // A start is only a candidate: terrain, water and assembly checks happen during generation.
-    private void placementStarts(int x, int z, double span, String target) throws IOException {
+    private void placementStarts(int x, int z, double span, String target, StudioJob job) throws IOException {
         if (!(span > 0 && span <= 4096)) {
             throw new IllegalArgumentException("Invalid placement extent");
         }
-        progress("Checking structure placements");
+        job.progress("Checking structure placements");
         int left = (int) Math.ceil((x - span / 2 - 8) / 16);
         int top = (int) Math.ceil((z - span / 2 - 8) / 16);
         List<int[]> starts = new ArrayList<>();
         for (int cz = top; cz * 16L + 8 < z + span / 2; cz++) {
+            job.check();
             for (int cx = left; cx * 16L + 8 < x + span / 2; cx++) {
                 if (startsStructure(cx, cz, target)) {
                     starts.add(new int[]{cx, cz});
                 }
             }
         }
-        Files.writeString(Path.of("starts.json"), JSON.toJson(starts));
+        Files.writeString(view.file("starts.json"), JSON.toJson(starts));
     }
 
     private boolean startsStructure(int cx, int cz, String target) {
@@ -325,8 +288,8 @@ public final class StudioPreview {
     }
 
     // A fall at the edge of the view can start in the next chunk, so the ring around it must be planned as well.
-    private boolean waterReady(MapTileRenderer.TileRender job, TileKey key) {
-        if (!job.complete()) {
+    private boolean waterReady(MapTileRenderer.TileRender render, TileKey key) {
+        if (!render.complete()) {
             return false;
         }
         if (key.layer().type() != TileType.RIVER || key.step() > 2) {
@@ -374,7 +337,8 @@ public final class StudioPreview {
         });
     }
 
-    private void map(int x, int z, String[] args) throws Exception {
+    private boolean map(int x, int z, String[] args, StudioJob job) throws Exception {
+        job.check();
         Partial previous = partial;
         partial = null;
         TileType type = TileType.valueOf(args[3]);
@@ -388,27 +352,34 @@ public final class StudioPreview {
         String highlight = args.length > 11 ? value(args[11]) : null;
         String target = args.length > 14 ? value(args[14]) : null;
         boolean progressive = args.length > 15 && args[15].equals("progressive");
+        // Studio still has the last partial frame of this very request.
+        boolean known = args.length > 16 && args[16].equals("known");
         if (target != null) {
-            placementStarts(x, z, step * size, target);
+            placementStarts(x, z, step * size, target, job);
         }
         MapLayer layer = region == null
                 ? new MapLayer(type, null, PickDisplay.valueOf(args[9]), Boolean.parseBoolean(args[8]))
                 : MapLayer.regionPreview(region, PickDisplay.valueOf(args[9]));
         MapStyle style = style(type, shade, Boolean.parseBoolean(args[7]), highlight);
-        sample(new TileKey(x, z, step, size, layer), shade, progressive);
+        try {
+            sample(new TileKey(x, z, step, size, layer), shade, progressive, job);
+        } catch (CancellationException stopped) {
+            last = null;
+            pendingWater = null;
+            throw stopped;
+        }
         MapTile tile = cached;
         measure(layer, x, z, size * step * (args.length > 12 ? Double.parseDouble(args[12]) : 1),
-                size * step * (args.length > 13 ? Double.parseDouble(args[13]) : 1));
-        progress("Drawing " + type.name().toLowerCase().replace('_', ' '));
+                size * step * (args.length > 13 ? Double.parseDouble(args[13]) : 1), job);
+        job.progress("Drawing " + type.name().toLowerCase().replace('_', ' '));
         // The unshaded palette names the water type of a pixel whatever the shading and borders.
         BufferedImage plain = type == TileType.RIVER ? tile.image(MapStyle.PLAIN) : null;
         BufferedImage image = null;
         if (plain != null && progressive && !complete) {
             image = tile.image(style);
-            partial = new Partial(args, plain, image);
-            if (partial.matches(previous)) {
-                System.out.println("STUDIO_UNCHANGED");
-                return;
+            partial = new Partial(pools.revision(), plain, image);
+            if (known && partial.matches(previous)) {
+                return false;
             }
         }
         Map<Short, Subject> labels = new LinkedHashMap<>();
@@ -416,16 +387,18 @@ public final class StudioPreview {
         if (plain != null) {
             labelWater(labels, waterIds);
         }
-        if (surfaceMaterials == null) {
+        long revision = pools.revision();
+        if (surfaceMaterials == null || revision != poolRevision) {
+            poolRevision = revision;
             boolean water = type == TileType.RIVER || layer.waterOverlay();
             poolPixels = water && step <= 16 ? pools.project(x, z, size, step) : new StudioPools.Projection();
             withPools = StudioPoolOverlay.apply(tile, renderer, step, poolPixels.wet(),
                     plain == null ? null : waterIds.keySet());
             surfaceMaterials = plain != null && complete && step > 0 && step <= 2
-                    ? StudioWaterMaterials.write(engine, plain, waterIds.keySet(), poolPixels, size,
+                    ? StudioWaterMaterials.write(view.file("water.bin"), engine, plain, waterIds.keySet(), poolPixels, size,
                     x - size * step / 2, z - size * step / 2, step) : List.of();
         }
-        Files.writeString(Path.of("coverage.json"), JSON.toJson(Map.of(
+        Files.writeString(view.file("coverage.json"), JSON.toJson(Map.of(
                 "complete", complete, "materials", surfaceMaterials)));
         if (image == null || withPools != tile) {
             image = withPools.image(style);
@@ -442,8 +415,9 @@ public final class StudioPreview {
             }
             writeWater(plain, size, highlight, labels, waterIds, image);
         }
-        Files.writeString(Path.of("labels.json"), JSON.toJson(labels.values()));
-        ImageIO.write(image, "png", RESULT.toFile());
+        Files.writeString(view.file("labels.json"), JSON.toJson(labels.values()));
+        ImageIO.write(image, "png", view.file(StudioJob.RESULT).toFile());
+        return true;
     }
 
     private MapStyle style(TileType type, boolean shade, boolean borders, String highlight) {
@@ -456,7 +430,7 @@ public final class StudioPreview {
         return style.withHighlight(new MapStyle.Highlight(kind, key, key));
     }
 
-    private void sample(TileKey query, boolean shade, boolean progressive) throws InterruptedException {
+    private void sample(TileKey query, boolean shade, boolean progressive, StudioJob job) throws InterruptedException {
         TileType type = query.layer().type();
         long revision = revision();
         boolean water = type == TileType.RIVER || query.layer().waterOverlay();
@@ -466,23 +440,23 @@ public final class StudioPreview {
         }
         int size = query.size();
         double step = query.step();
-        progress("Sampling " + size + " × " + size + " map");
+        job.progress("Sampling " + size + " × " + size + " map");
         // Partial frames of one tile share its rasters and terrain samples; a pan or zoom starts a new tile.
         boolean resume = pendingWater != null && query.equals(last) && (!shade || cached.hasHeights());
         if (!resume && type == TileType.RIVER && step <= 2) {
             focusWater(query.x(), query.z());
         }
-        MapTileRenderer.TileRender job = resume ? pendingWater
+        MapTileRenderer.TileRender render = resume ? pendingWater
                 : renderer.prepareTile(query.x() - size * step / 2, query.z() - size * step / 2, step, size, query.layer(), shade);
         if (!resume || revision != waterRevision) {
             lastSample = System.nanoTime();
-            cached = job.render(() -> false);
-            complete = waterReady(job, query);
+            cached = render.render(job::stopped);
+            complete = waterReady(render, query);
         }
         if (type == TileType.RIVER && !complete) {
-            revision = planWater(job, query, revision, progressive ? PROGRESSIVE_BUDGET_NANOS : WATER_BUDGET_NANOS);
+            revision = planWater(render, query, revision, progressive ? PROGRESSIVE_BUDGET_NANOS : WATER_BUDGET_NANOS, job);
         }
-        pendingWater = type == TileType.RIVER && !complete ? job : null;
+        pendingWater = type == TileType.RIVER && !complete ? render : null;
         waterRevision = revision;
         last = query;
         if (!resume) {
@@ -491,12 +465,13 @@ public final class StudioPreview {
         surfaceMaterials = null;
     }
 
-    private long planWater(MapTileRenderer.TileRender job, TileKey query, long start, long budget) throws InterruptedException {
-        progress("Planning surface water");
+    private long planWater(MapTileRenderer.TileRender render, TileKey query, long start, long budget, StudioJob job) throws InterruptedException {
+        job.progress("Planning surface water");
         long revision = start;
         long started = System.nanoTime();
         while (!complete && System.nanoTime() - started < budget) {
             Thread.sleep(40);
+            job.check();
             long next = revision();
             // Iris can drop a speculative request without a new revision, so the tile also retries on a timer.
             if (next == revision && System.nanoTime() - lastSample < WATER_RETRY_NANOS) {
@@ -504,23 +479,23 @@ public final class StudioPreview {
             }
             revision = next;
             lastSample = System.nanoTime();
-            if (!job.complete()) {
-                cached = job.render(() -> false);
+            if (!render.complete()) {
+                cached = render.render(job::stopped);
             }
-            complete = waterReady(job, query);
+            complete = waterReady(render, query);
         }
         return revision;
     }
 
-    private void measure(MapLayer layer, int x, int z, double width, double height) throws IOException {
+    private void measure(MapLayer layer, int x, int z, double width, double height, StudioJob job) throws IOException {
         String area = width + "/" + height;
         if (area.equals(measurements)) {
             return;
         }
         if (layer.type().drawsPickNoise()) {
-            progress("Measuring noise and picks");
+            job.progress("Measuring noise and picks");
         }
-        Files.writeString(Path.of("picks.json"), JSON.toJson(StudioPicks.measure(engine, layer, x, z, width, height)));
+        Files.writeString(view.file("picks.json"), JSON.toJson(StudioPicks.measure(engine, layer, x, z, width, height)));
         measurements = area;
     }
 
@@ -538,7 +513,7 @@ public final class StudioPreview {
     private void writeHeights(MapTile tile, int size) throws IOException {
         // Tile heights count from the dimension floor; Studio wants world Y.
         int floor = engine.getMinHeight();
-        try (DataOutputStream out = open(Path.of("heights.bin"))) {
+        try (DataOutputStream out = view.open("heights.bin")) {
             for (int j = 0; j < size; j++) {
                 for (int i = 0; i < size; i++) {
                     out.writeShort(floor + (int) Math.round(tile.heightAt(i, j)));
@@ -548,7 +523,7 @@ public final class StudioPreview {
     }
 
     private void writeSubjects(MapTile tile, int size, MapLayer layer, Map<Short, Subject> labels) throws IOException {
-        try (DataOutputStream out = open(Path.of("labels.bin"))) {
+        try (DataOutputStream out = view.open("labels.bin")) {
             for (int j = 0; j < size; j++) {
                 for (int i = 0; i < size; i++) {
                     short id = tile.subjectAt(i, j);
@@ -565,7 +540,7 @@ public final class StudioPreview {
 
     private void writeWater(BufferedImage plain, int size, String highlight, Map<Short, Subject> labels,
                             Map<Integer, Short> waterIds, BufferedImage image) throws IOException {
-        try (DataOutputStream out = open(Path.of("labels.bin"))) {
+        try (DataOutputStream out = view.open("labels.bin")) {
             for (int j = 0; j < size; j++) {
                 for (int i = 0; i < size; i++) {
                     short id = waterIds.getOrDefault(plain.getRGB(i, j) & 0xffffff, (short) -1);
@@ -588,9 +563,9 @@ public final class StudioPreview {
     }
 
     // Shading can change without a feature change, and a dimmed highlight can hide a feature change, so both images count.
-    private record Partial(String[] command, BufferedImage labels, BufferedImage styled) {
+    private record Partial(long pools, BufferedImage labels, BufferedImage styled) {
         private boolean matches(Partial other) {
-            return other != null && Arrays.equals(command, other.command)
+            return other != null && pools == other.pools
                     && samePixels(labels, other.labels) && samePixels(styled, other.styled);
         }
 

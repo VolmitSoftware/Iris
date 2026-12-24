@@ -71,8 +71,8 @@ final class StudioWaterMaterials {
         this.distance = new double[size * size];
     }
 
-    static List<String> write(Engine engine, BufferedImage plain, Set<Integer> featureColors, StudioPools.Projection pools,
-                              int size, double left, double top, double step) throws IOException {
+    static List<String> write(Path file, Engine engine, BufferedImage plain, Set<Integer> featureColors,
+                              StudioPools.Projection pools, int size, double left, double top, double step) throws IOException {
         if (!engine.getComplex().getHydrologyRuntime().enabled()) {
             return List.of();
         }
@@ -80,7 +80,7 @@ final class StudioWaterMaterials {
         materials.surface();
         materials.pools(pools, featureColors);
         if (!materials.palette.isEmpty()) {
-            Files.write(Path.of("water.bin"), materials.indices.array());
+            Files.write(file, materials.indices.array());
         }
         return List.copyOf(materials.palette.keySet());
     }

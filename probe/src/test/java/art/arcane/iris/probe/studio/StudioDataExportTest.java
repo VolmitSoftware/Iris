@@ -19,6 +19,7 @@
 package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.BuildConstants;
+import art.arcane.iris.pack.datapack.DataVersion;
 import com.google.gson.JsonObject;
 import org.junit.Rule;
 import org.junit.Test;
@@ -95,16 +96,18 @@ public final class StudioDataExportTest {
             assertEquals(new ArrayList<>(new TreeSet<>(names)), names);
             assertTrue(names.containsAll(Set.of("manifest.json", "schemas.json", "options.json", "defaults.json", "limits.json",
                     "registries.json", "placed-blocks.json", "shapes.json", "tints.json", "engine.dart", "noise/SIMPLEX", "golden/engine.json", "golden/noise.json", "golden/expressions.json",
-                    "golden/joined.json", "golden/shapes.json", "golden/strands.json", "golden/validation.json")));
+                    "golden/joined.json", "golden/shapes.json", "golden/strands.json", "golden/validation.json",
+                    "tiles.json", "golden/tiles.json")));
         }
     }
 
     @Test
     public void theManifestNamesTheBuildAndEveryOtherEntry() throws NoSuchAlgorithmException {
         JsonObject manifest = StudioDataFixture.json("manifest.json").getAsJsonObject();
-        assertEquals(Set.of("irisVersion", "minecraftVersion", "irisCommit", "entries"), manifest.keySet());
+        assertEquals(Set.of("irisVersion", "minecraftVersion", "dataVersion", "irisCommit", "entries"), manifest.keySet());
         assertEquals(StudioDataFixture.VERSION, manifest.get("irisVersion").getAsString());
         assertEquals(BuildConstants.MINECRAFT_VERSION, manifest.get("minecraftVersion").getAsString());
+        assertEquals(DataVersion.forMinecraftVersion(BuildConstants.MINECRAFT_VERSION).getWorldDataVersion(), manifest.get("dataVersion").getAsInt());
         assertEquals(BuildConstants.COMMIT, manifest.get("irisCommit").getAsString());
         JsonObject hashes = manifest.getAsJsonObject("entries");
         Set<String> others = new TreeSet<>(StudioDataFixture.entries().keySet());

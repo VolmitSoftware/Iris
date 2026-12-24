@@ -48,6 +48,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinTask;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.locks.LockSupport;
@@ -73,16 +74,13 @@ public final class RealPackProbeSupport {
             throw new IllegalArgumentException("Pack folder not found: "
                     + (packSource == null ? "null" : packSource.getAbsolutePath()));
         }
-        if (dimensionKey == null || dimensionKey.isBlank()
-                || dimensionKey.chars().anyMatch(Character::isWhitespace)) {
-            throw new IllegalArgumentException("Dimension key must be non-blank and contain no whitespace.");
-        }
+        requireDimensionKey(dimensionKey);
         File workRoot = Files.createTempDirectory(options.parent(), "iris-real-pack-probe-").toFile();
         try {
             File pack = clonePack(packSource, workRoot);
             configureRuntime(new File(workRoot, "platform-validation"), bindings);
             validatePack(pack, logPrefix);
-            return new Workspace(workRoot, pack, dimensionKey, logPrefix, bindings);
+            return new Workspace(workRoot, pack, dimensionKey, logPrefix, bindings, true);
         } catch (Throwable failure) {
             clearRuntime();
             Throwable cleanupFailure = deleteWorkRoot(workRoot);
@@ -91,6 +89,22 @@ public final class RealPackProbeSupport {
             }
             throwAsException(failure);
             throw new IllegalStateException("Unreachable");
+        }
+    }
+
+    /**
+     * Takes a private pack copy that the caller made and keeps. The copy is validated while the engine starts,
+     * so no engine leaves {@link Workspace#openEngine} before its pack passed.
+     */
+    static Workspace adoptWorkspace(File workRoot, File pack, String dimensionKey, String logPrefix) {
+        requireDimensionKey(dimensionKey);
+        return new Workspace(workRoot, pack, dimensionKey, logPrefix, null, false);
+    }
+
+    private static void requireDimensionKey(String dimensionKey) {
+        if (dimensionKey == null || dimensionKey.isBlank()
+                || dimensionKey.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalArgumentException("Dimension key must be non-blank and contain no whitespace.");
         }
     }
 
@@ -264,6 +278,7 @@ public final class RealPackProbeSupport {
         private final String dimensionKey;
         private final String logPrefix;
         private final RuntimeBindings bindings;
+        private boolean validated;
         private int sessionSequence;
         private boolean sessionOpen;
         private boolean closed;
@@ -273,13 +288,15 @@ public final class RealPackProbeSupport {
                 File pack,
                 String dimensionKey,
                 String logPrefix,
-                RuntimeBindings bindings
+                RuntimeBindings bindings,
+                boolean validated
         ) {
             this.workRoot = workRoot;
             this.pack = pack;
             this.dimensionKey = dimensionKey;
             this.logPrefix = logPrefix;
             this.bindings = bindings;
+            this.validated = validated;
         }
 
         EngineSession openEngine(long seed, boolean studio, String runLabel) throws Exception {
@@ -295,8 +312,13 @@ public final class RealPackProbeSupport {
             File worldRoot = new File(workRoot, "world-" + sequence);
             IrisData data = null;
             Engine engine = null;
+            FutureTask<Void> validation = null;
             try {
                 configureRuntime(platformRoot, bindings);
+                if (!validated) {
+                    validation = new FutureTask<>(() -> validatePack(pack, logPrefix), null);
+                    Thread.ofPlatform().name("Iris pack validation").daemon().start(validation);
+                }
                 data = IrisData.openRuntime(pack);
                 IrisDimension dimension = data.getDimensionLoader().load(dimensionKey);
                 if (dimension == null) {
@@ -351,8 +373,13 @@ public final class RealPackProbeSupport {
                     }
                     throw failure;
                 }
+                if (validation != null) {
+                    validation.get();
+                    validated = true;
+                }
                 return new EngineSession(this, data, engine, readyNanos);
-            } catch (Throwable failure) {
+            } catch (Throwable thrown) {
+                Throwable failure = validation == null ? thrown : validationFailure(validation, thrown);
                 Throwable cleanupFailure = closeResources(engine, data);
                 clearRuntime();
                 sessionOpen = false;
@@ -536,6 +563,16 @@ public final class RealPackProbeSupport {
     }
 
     record HistoryRequest(Path worldRoot, IrisData data, IrisDimension dimension, long seed) {
+    }
+
+    // A pack that fails its validation also breaks the engine in odd ways, so its own message counts.
+    private static Throwable validationFailure(FutureTask<Void> validation, Throwable otherwise) throws InterruptedException {
+        try {
+            validation.get();
+            return otherwise;
+        } catch (ExecutionException rejected) {
+            return rejected.getCause();
+        }
     }
 
     private static void validatePack(File pack, String logPrefix) {

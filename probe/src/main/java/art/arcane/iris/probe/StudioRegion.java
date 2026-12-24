@@ -21,15 +21,17 @@ package art.arcane.iris.probe;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
-import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 /**
@@ -43,25 +45,48 @@ final class StudioRegion {
     private StudioRegion() {
     }
 
-    static void write(Engine engine, int x, int z, int size, Path file, StudioPools pools) throws IOException {
+    /** The chunk at the corner of the square that holds {@code chunk}. */
+    static int corner(int chunk, int size) {
         if (size != 32 && size != 8 && size != 4) {
             throw new IllegalArgumentException("Invalid chunk width");
         }
-        int cx = Math.floorDiv(x, size) * size;
-        int cz = Math.floorDiv(z, size) * size;
+        return Math.floorDiv(chunk, size) * size;
+    }
+
+    static byte[] generate(Engine engine, int cx, int cz, int size, StudioPools pools, BooleanSupplier stopped,
+                           Consumer<String> progress) throws IOException {
         int height = engine.getTarget().getHeight();
         int count = size * size;
         AtomicInteger done = new AtomicInteger();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
         Tile[] tiles = IntStream.range(0, count).parallel().mapToObj(i -> {
-            RealPackProbeSupport.GeneratedChunk chunk = RealPackProbeSupport.generateChunk(engine, cx + i / size, cz + i % size);
-            pools.record(engine, chunk);
-            Tile tile = tile(chunk, height);
-            int progress = done.incrementAndGet();
-            if (progress % size == 0) {
-                System.out.println("STUDIO_PROGRESS Generated " + progress + " of " + count + " chunks");
+            if (stopped.getAsBoolean() || failure.get() != null) {
+                return null;
             }
-            return tile;
+            try {
+                RealPackProbeSupport.GeneratedChunk chunk = RealPackProbeSupport.generateChunk(engine, cx + i / size, cz + i % size);
+                pools.record(engine, chunk);
+                Tile tile = tile(chunk, height);
+                int finished = done.incrementAndGet();
+                if (finished % size == 0) {
+                    progress.accept("Generated " + finished + " of " + count + " chunks");
+                }
+                return tile;
+            } catch (RuntimeException | Error thrown) {
+                // A stream that throws leaves its other chunks running, and they need an open engine.
+                failure.compareAndSet(null, thrown);
+                return null;
+            }
         }).toArray(Tile[]::new);
+        if (stopped.getAsBoolean()) {
+            throw new CancellationException("Region stopped");
+        }
+        if (failure.get() instanceof Error error) {
+            throw error;
+        }
+        if (failure.get() instanceof RuntimeException exception) {
+            throw exception;
+        }
         Map<String, Integer> palette = new LinkedHashMap<>();
         for (Tile tile : tiles) {
             for (String key : tile.names) {
@@ -71,7 +96,8 @@ final class StudioRegion {
         if (palette.size() > MAX_PALETTE) {
             throw new IOException("Region palette overflow");
         }
-        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(file)))) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(bytes)) {
             out.writeInt(MAGIC);
             out.writeInt(cx);
             out.writeInt(cz);
@@ -90,6 +116,7 @@ final class StudioRegion {
                 }
             }
         }
+        return bytes.toByteArray();
     }
 
     private static Tile tile(RealPackProbeSupport.GeneratedChunk chunk, int height) {

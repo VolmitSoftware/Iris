@@ -138,6 +138,17 @@ public final class TileEntityNbt {
         return Optional.of(nbt);
     }
 
+    /** The number type of every field that has a fixed one. */
+    public static Map<String, String> numberTypes() {
+        Map<String, String> types = new TreeMap<>();
+        for (Set<String> fields : List.of(BYTE_FIELDS, SHORT_FIELDS, LONG_FIELDS, FLOAT_FIELDS)) {
+            for (String field : fields) {
+                types.put(field, declaredKind(field).name().toLowerCase(Locale.ROOT));
+            }
+        }
+        return types;
+    }
+
     private static String normalizeBlockKey(String blockKey) {
         if (blockKey == null) {
             return "";

@@ -13,6 +13,16 @@ final class ProbeWorkspaceCleanup {
     private static final int MAXIMUM_ATTEMPTS = 4;
     private static final SimpleFileVisitor<Path> DELETE_VISITOR = new SimpleFileVisitor<>() {
         @Override
+        public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) throws IOException {
+            // A junction of Windows counts as a directory, but its content is somewhere else.
+            if (attributes.isOther()) {
+                Files.deleteIfExists(directory);
+                return FileVisitResult.SKIP_SUBTREE;
+            }
+            return FileVisitResult.CONTINUE;
+        }
+
+        @Override
         public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
             Files.deleteIfExists(file);
             return FileVisitResult.CONTINUE;

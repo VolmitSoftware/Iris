@@ -82,6 +82,8 @@ public final class StudioDataExport {
             entries.put("limits.json", json(StudioLimits.export()));
             entries.put("registries.json", registries);
             entries.put("placed-blocks.json", placedBlocks);
+            entries.put("tiles.json", json(StudioTiles.export(blocks)));
+            entries.put("golden/tiles.json", json(StudioTiles.golden()));
             entries.put("engine.dart", StudioEngine.dart(coreSources).getBytes(StandardCharsets.UTF_8));
             entries.put("golden/engine.json", json(StudioEngine.golden()));
             entries.put("shapes.json", StudioShapes.files());

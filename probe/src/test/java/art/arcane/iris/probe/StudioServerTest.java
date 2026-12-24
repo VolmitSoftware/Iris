@@ -1,0 +1,208 @@
+package art.arcane.iris.probe;
+
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public final class StudioServerTest {
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+    private final BlockingQueue<String> answers = new LinkedBlockingQueue<>();
+    private final List<FakeWorld> worlds = new ArrayList<>();
+    private StudioServer server;
+
+    private void start() throws IOException {
+        folder.newFolder("home");
+        server = new StudioServer(new StudioFolder(folder.getRoot().toPath()), (place, dimension, seed) -> {
+            FakeWorld world = new FakeWorld(dimension, seed);
+            worlds.add(world);
+            return world;
+        }, answers::add);
+    }
+
+    private void open(String name, long seed) throws IOException {
+        server.accept("open " + name + " " + Base64.getUrlEncoder().encodeToString("my world".getBytes(StandardCharsets.UTF_8)) + " " + seed);
+    }
+
+    private String next() throws InterruptedException {
+        return answers.poll(10, TimeUnit.SECONDS);
+    }
+
+    private String result(String view) throws IOException {
+        return Files.readString(folder.getRoot().toPath().resolve(view).resolve(StudioJob.RESULT));
+    }
+
+    @Test
+    public void allViewsShareOneWorld() throws Exception {
+        start();
+        open("w1", 42);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("run v1 say one");
+        assertEquals("STUDIO_READY v1", next());
+        server.accept("run v2 say two");
+        assertEquals("STUDIO_READY v2", next());
+        server.accept("run v2 same");
+        assertEquals("STUDIO_UNCHANGED v2", next());
+
+        assertEquals("one", result("v1"));
+        assertEquals("two", result("v2"));
+        assertEquals(1, worlds.size());
+        assertEquals("my world", worlds.getFirst().dimension);
+        assertEquals(42, worlds.getFirst().seed);
+    }
+
+    @Test
+    public void aStopEndsOneRequestAndTheNextStartsAtOnce() throws Exception {
+        start();
+        open("w1", 1);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("run v1 hold late");
+        assertTrue(worlds.getFirst().holding.await(10, TimeUnit.SECONDS));
+        server.accept("stop v1");
+        assertEquals("STUDIO_STOPPED v1", next());
+        server.accept("run v1 say new");
+        assertEquals("STUDIO_READY v1", next());
+
+        worlds.getFirst().release.countDown();
+        assertTrue(worlds.getFirst().ended.await(10, TimeUnit.SECONDS));
+        assertEquals("new", result("v1"));
+        server.accept("stop v1");
+        server.accept("run v1 say last");
+        assertEquals("STUDIO_READY v1", next());
+    }
+
+    @Test
+    public void aNewWorldStopsTheOldOneFirst() throws Exception {
+        start();
+        open("w1", 1);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("run v1 hold late");
+        assertTrue(worlds.getFirst().holding.await(10, TimeUnit.SECONDS));
+        worlds.getFirst().release.countDown();
+        open("w2", 2);
+        assertEquals("STUDIO_STOPPED v1", next());
+        assertEquals("STUDIO_LOADED w2", next());
+        assertTrue(worlds.getFirst().closed);
+        server.accept("run v1 say second");
+        assertEquals("STUDIO_READY v1", next());
+        assertEquals(2, worlds.size());
+        assertFalse(worlds.getLast().closed);
+    }
+
+    @Test
+    public void aFailureNamesItsReasonAndKeepsTheProcess() throws Exception {
+        start();
+        open("w1", 1);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("run v1 break");
+        assertFailure("STUDIO_FAILED v1", next(), "no such view");
+        server.accept("run v1 say fine");
+        assertEquals("STUDIO_READY v1", next());
+
+        server.accept("run v1 region");
+        assertFailure("STUDIO_FAILED v1", next(), "no such view");
+        assertFailure("STUDIO_FAILED w1", next(), "no such view");
+        open("w2", 1);
+        assertEquals("STUDIO_LOADED w2", next());
+    }
+
+    @Test
+    public void aWorldThatDoesNotOpenIsReported() throws Exception {
+        start();
+        open("w1", FakeWorld.BROKEN);
+        assertFailure("STUDIO_FAILED w1", next(), "pack error");
+        open("w2", 1);
+        assertEquals("STUDIO_LOADED w2", next());
+    }
+
+    @Test
+    public void aClosedServerAnswersThatNoWorldIsOpen() throws Exception {
+        start();
+        open("w1", 1);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("close");
+        server.accept("run v1 say late");
+        assertFailure("STUDIO_FAILED v1", next(), "No world is open");
+        open("w2", 1);
+        assertEquals("STUDIO_LOADED w2", next());
+        assertTrue(worlds.getFirst().closed);
+    }
+
+    private static void assertFailure(String start, String line, String reason) {
+        assertTrue(line, line.startsWith(start + " "));
+        String trace = new String(Base64.getDecoder().decode(line.substring(start.length() + 1)), StandardCharsets.UTF_8);
+        assertTrue(trace, trace.contains(reason));
+    }
+
+    private static final class FakeWorld implements StudioServer.World {
+        private static final long BROKEN = -1;
+        private final String dimension;
+        private final long seed;
+        private final CountDownLatch holding = new CountDownLatch(1);
+        private final CountDownLatch release = new CountDownLatch(1);
+        private final CountDownLatch ended = new CountDownLatch(1);
+        private volatile boolean closed;
+
+        private FakeWorld(String dimension, long seed) {
+            this.dimension = dimension;
+            this.seed = seed;
+        }
+
+        @Override
+        public void open(Runnable loaded, Consumer<String> progress) {
+            if (seed == BROKEN) {
+                throw new IllegalStateException("pack error: biomes/a.json");
+            }
+            loaded.run();
+        }
+
+        @Override
+        public boolean serve(String[] request, StudioJob job) throws Exception {
+            switch (request[0]) {
+                case "say" -> job.publish(out -> out.write(request[1].getBytes(StandardCharsets.UTF_8)));
+                case "same" -> {
+                    return false;
+                }
+                case "hold" -> {
+                    holding.countDown();
+                    release.await();
+                    try {
+                        job.publish(out -> out.write(request[1].getBytes(StandardCharsets.UTF_8)));
+                    } catch (CancellationException stopped) {
+                        ended.countDown();
+                        throw stopped;
+                    }
+                }
+                default -> throw new IllegalArgumentException("no such view");
+            }
+            return true;
+        }
+
+        @Override
+        public void closing() {
+        }
+
+        @Override
+        public void close() {
+            closed = true;
+        }
+    }
+}

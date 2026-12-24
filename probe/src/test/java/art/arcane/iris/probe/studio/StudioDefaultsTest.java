@@ -134,6 +134,9 @@ public final class StudioDefaultsTest {
         assertEquals("{\"setting\":\"radius\"}", unset.get("partblob.height"));
         assertEquals("\"parent\"", unset.get("partstem.pitch"));
         assertEquals("\"outward\"", unset.get("partstem.facing"));
+        assertEquals("{\"setting\":\"style\"}", unset.get("irisdungeoncorridor.fluid"));
+        assertEquals("\"fitted\"", unset.get("irisdungeonroom.ceiling"));
+        assertEquals("\"fitted\"", unset.get("irisdungeonroom.pillars"));
     }
 
     private void compare(String type, JsonObject schema) {

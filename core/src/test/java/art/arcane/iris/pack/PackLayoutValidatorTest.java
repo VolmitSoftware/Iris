@@ -94,7 +94,7 @@ public class PackLayoutValidatorTest {
                 dungeon.formatted("\"chambers\":[{\"furniture\":[{\"blocks\":[{\"out\":90}]}]}]"));
         for (Map.Entry<String, String> mistake : Map.of(
                 "\"levels\":40", "layout.dungeon.levels must be between 1 and 6.",
-                "\"corridor\":{\"style\":\"PIPE\"}", "layout.dungeon.corridor.style must be one of VAULT, TUNNEL.",
+                "\"corridors\":[{\"style\":\"PIPE\"}]", "layout.dungeon.corridors[0].style must be one of VAULT, TUNNEL, BURROW, CANAL, CHASM.",
                 "\"chambers\":[{\"width\":[2,300]}]", "layout.dungeon.chambers[0].width must be between 5 and 48.",
                 "\"chambers\":[{\"furniture\":[{\"at\":\"ATTIC\",\"blocks\":[{}]}]}]", "layout.dungeon.chambers[0].furniture[0].at must be one of ",
                 "\"rooms\":[{\"place\":[\"gone\"]}]", "layout.dungeon.rooms[0].place[0] references missing object 'gone'.",

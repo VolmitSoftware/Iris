@@ -36,7 +36,10 @@ final class DungeonSetting {
     final IrisDungeonLayout layout;
     final LayoutContext context;
     final LayoutTerrain terrain;
+    final CorridorDraw corridors;
+    /** Around the widest corridor there is. */
     final Spread spread;
+    /** Of the highest corridor there is. */
     final int height;
     final int cover;
     final int count;
@@ -51,9 +54,9 @@ final class DungeonSetting {
         this.layout = layout;
         this.context = context;
         this.terrain = context.terrain();
-        IrisDungeonCorridor corridor = layout.getCorridor();
-        this.spread = Spread.of(Math.clamp(corridor.getWidth(), PackLimits.MIN_DUNGEON_CORRIDOR_WIDTH, PackLimits.MAX_DUNGEON_CORRIDOR_WIDTH), isTunnel());
-        this.height = Math.clamp(corridor.getHeight(), PackLimits.MIN_DUNGEON_CORRIDOR_HEIGHT, PackLimits.MAX_DUNGEON_CORRIDOR_HEIGHT);
+        this.corridors = new CorridorDraw(layout.getCorridors());
+        this.spread = corridors.widest();
+        this.height = corridors.highest();
         this.cover = Math.clamp(layout.getCover(), PackLimits.MIN_DUNGEON_COVER, PackLimits.MAX_DUNGEON_COVER);
         RNG sizes = random(context.seed() + SIZE_SALT);
         this.count = roll(layout.getCount(), sizes, 0, PackLimits.MIN_DUNGEON_ROOMS, PackLimits.MAX_DUNGEON_ROOMS);
@@ -84,8 +87,9 @@ final class DungeonSetting {
         return highest;
     }
 
-    boolean isTunnel() {
-        return layout.getCorridor().getStyle() == DungeonCorridorStyle.TUNNEL;
+    /** The lowest floor that keeps out of lava and bedrock. */
+    int lowest() {
+        return Math.max(terrain.minY() + 3, terrain.lavaSurface() == LayoutTerrain.DRY ? Integer.MIN_VALUE : terrain.lavaSurface() + 2);
     }
 
     /** Random numbers for one part of the plan. Seeds next to each other give unlike ones, which {@link RNG} alone does not. */
@@ -104,7 +108,7 @@ final class DungeonSetting {
      * @param top the ground over the first room
      */
     List<Integer> floors(int top, int deeper) {
-        int lowest = Math.max(terrain.minY() + 3, terrain.lavaSurface() == LayoutTerrain.DRY ? Integer.MIN_VALUE : terrain.lavaSurface() + 2);
+        int lowest = lowest();
         int deepest = top - (levels == 1 ? endHeight : tallest) - 1 - cover;
         boolean underground = context.y() < terrain.ground(context.x(), context.z()) - PackLimits.MIN_DUNGEON_DEPTH;
         int floor = Math.min(deepest, underground ? context.y() : top - depth) - deeper;

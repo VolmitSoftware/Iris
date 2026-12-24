@@ -29,5 +29,15 @@ public enum DungeonRoomShape {
     @Description("Two halls that cross in the middle.")
     CROSS,
     @Description("A long hall with a row of pillars down each side.")
-    HALL
+    HALL,
+    @Description("Eight sides: a room with its corners cut off.")
+    OCTAGON,
+    @Description("A hall whose far end is a half circle, with a row of pillars down each side. No corridor leads out of that end.")
+    APSE,
+    @Description("A round walk around a massive core. It takes at least 9 blocks each way; a smaller one is a plain round room.")
+    RING,
+    @Description("A grown cave: its outline, its ceiling and its ground are uneven, and the ground is level where people walk through.")
+    CAVERN,
+    @Description("A maze that fills the room, walls up to the ceiling: one way through and many dead ends. A large one has a clearing in its middle. The role maze gives its walls. Its far end is never raised.")
+    LABYRINTH
 }

@@ -27,6 +27,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -77,10 +78,35 @@ public class BuiltPartsTest {
     @Test
     public void openingsGoAllTheWayThroughAWall() {
         IrisObject gate = bake("\"wall\":{\"length\":11,\"height\":6,\"thickness\":3,\"openings\":[{\"count\":1,\"width\":3,\"height\":4,\"sill\":0}]}");
-        IrisObject arched = bake("\"wall\":{\"length\":11,\"height\":6,\"thickness\":1,\"openings\":[{\"count\":2,\"width\":3,\"height\":3,\"arched\":true}]}");
+        IrisObject arched = bake("\"wall\":{\"length\":11,\"height\":6,\"thickness\":1,\"openings\":[{\"count\":2,\"width\":3,\"height\":3,\"shape\":\"ARCHED\"}]}");
 
         assertEquals(11 * 6 * 3 - 3 * 4 * 3, new BlockWalk(gate).blocks().size());
         assertEquals(4, count(arched, "_stairs"));
+    }
+
+    @Test
+    public void theEdgeOfAnOpeningFollowsItsShape() {
+        assertEquals(List.of("#######", "##< >##", "##   ##", "##   ##"), front("\"width\":3,\"height\":3,\"sill\":0,\"shape\":\"ARCHED\""));
+        assertEquals(List.of("#######", "### ###", "##< >##", "##   ##"), front("\"width\":3,\"height\":3,\"sill\":0,\"shape\":\"POINTED\""));
+        assertEquals(List.of("#######", "##< >##", "##   ##", "##{ }##"), front("\"width\":3,\"height\":3,\"sill\":0,\"shape\":\"ROUND\""));
+        assertEquals(List.of("#######", "##   ##", "##   ##", "##   ##"), front("\"width\":3,\"height\":3,\"sill\":0"));
+        assertEquals(front("\"width\":2,\"height\":2,\"sill\":0,\"shape\":\"ARCHED\""), front("\"width\":2,\"height\":2,\"sill\":0,\"shape\":\"ROUND\""));
+        assertEquals(front("\"width\":1,\"height\":3"), front("\"width\":1,\"height\":3,\"shape\":\"ARCHED\""));
+    }
+
+    /** A wall with one opening from the front, the top row first: blocks as #, stairs that hang as < and >, stairs that stand as { and }. */
+    private static List<String> front(String opening) {
+        BlockWalk walk = new BlockWalk(bake("\"wall\":{\"length\":7,\"height\":4,\"openings\":[{" + opening + "}]}"));
+        char[][] rows = new char[4][7];
+        for (char[] row : rows) {
+            Arrays.fill(row, ' ');
+        }
+        int left = walk.blocks().keySet().stream().mapToInt(BlockWalk::x).min().orElseThrow();
+        walk.blocks().forEach((at, state) -> {
+            boolean west = state.contains("facing=west");
+            rows[3 - BlockWalk.y(at) + walk.groundY()][BlockWalk.x(at) - left] = !state.contains("_stairs") ? '#' : state.contains("half=top") ? west ? '<' : '>' : west ? '{' : '}';
+        });
+        return Arrays.stream(rows).map(String::new).toList();
     }
 
     @Test

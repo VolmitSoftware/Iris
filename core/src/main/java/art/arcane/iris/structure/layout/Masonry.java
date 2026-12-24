@@ -19,6 +19,8 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.built.BlockShape;
+import art.arcane.iris.generation.procedural.built.MaterialForms;
+import art.arcane.iris.generation.procedural.part.ProceduralMaterial;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -34,18 +36,26 @@ final class Masonry {
     private final Long2ObjectOpenHashMap<Stone> stones = new Long2ObjectOpenHashMap<>();
     private final LongOpenHashSet loose = new LongOpenHashSet();
 
-    /** One kind of block: what it is made of and how it is cut. */
-    record Stone(IrisMaterialPalette blocks, BlockShape shape) {
+    /**
+     * One kind of block: what it is made of and how it is cut.
+     *
+     * @param forms the cut blocks the material names itself; null when it names none
+     */
+    record Stone(IrisMaterialPalette blocks, MaterialForms forms, BlockShape shape) {
         static Stone of(IrisMaterialPalette blocks) {
-            return new Stone(blocks, BlockShape.FULL);
+            return new Stone(blocks, null, BlockShape.FULL);
+        }
+
+        static Stone of(ProceduralMaterial material) {
+            return new Stone(material.blocks(), material.forms(), BlockShape.FULL);
         }
 
         Stone cut(BlockShape cut) {
-            return new Stone(blocks, cut);
+            return new Stone(blocks, forms, cut);
         }
 
         private boolean isSame(Stone other) {
-            return this == other || other != null && blocks == other.blocks && shape.equals(other.shape);
+            return this == other || other != null && blocks == other.blocks && forms == other.forms && shape.equals(other.shape);
         }
     }
 
@@ -60,7 +70,7 @@ final class Masonry {
     }
 
     boolean isLoose(int x, int y, int z) {
-        return loose.contains(key(x, y, z));
+        return loose.contains(key(x, y, z)) && has(x, y, z);
     }
 
     void fill(int x, int z, int from, int to, Stone stone) {
@@ -113,7 +123,7 @@ final class Masonry {
             for (int y = from + 1; y <= to + 1; y++) {
                 Stone stone = at(x, start, z);
                 if (y > to || !stone.isSame(at(x, y, z))) {
-                    draft.raise(x, z, new GroundRun(start, y - 1, stone.blocks(), stone.shape(), aged));
+                    draft.raise(x, z, new GroundRun(start, y - 1, stone.blocks(), stone.forms(), stone.shape(), aged));
                     start = y;
                 }
             }
@@ -156,19 +166,19 @@ final class Masonry {
         return keys;
     }
 
-    private static long key(int x, int y, int z) {
+    static long key(int x, int y, int z) {
         return (long) x << 38 | (z & 0x3FFFFFFL) << 12 | y - LOWEST;
     }
 
-    private static int x(long key) {
+    static int x(long key) {
         return (int) (key >> 38);
     }
 
-    private static int y(long key) {
+    static int y(long key) {
         return (int) (key & 0xFFF) + LOWEST;
     }
 
-    private static int z(long key) {
+    static int z(long key) {
         return (int) (key << 26 >> 38);
     }
 }

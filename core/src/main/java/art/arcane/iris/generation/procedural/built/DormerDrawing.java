@@ -25,18 +25,25 @@ final class DormerDrawing {
     private static final RoofStyle ROOF = new RoofStyle(RoofShape.GABLE, RoofRidge.LONG, 1, 1, 0, 0, false);
     private static final int APART = 6;
     private static final int LEAST_LENGTH = 7;
+    /** Where a window that would meet an inside wall is tried next. */
+    private static final int[] ASIDE = {0, 1, -1, 2, -2};
 
     private final Mason mason;
     private final RoofDrawing roof;
     private final boolean timber;
     private final BuildingPlan.Hearth hearth;
+    private final StoreyPlan attic;
 
-    /** @param hearth the fireplace whose chimney rises before the roof, or null */
-    DormerDrawing(Mason mason, RoofDrawing roof, boolean timber, BuildingPlan.Hearth hearth) {
+    /**
+     * @param hearth the fireplace whose chimney rises before the roof, or null
+     * @param attic  the floor under the roof, or null
+     */
+    DormerDrawing(Mason mason, RoofDrawing roof, boolean timber, BuildingPlan.Hearth hearth, StoreyPlan attic) {
         this.mason = mason;
         this.roof = roof;
         this.timber = timber;
         this.hearth = hearth;
+        this.attic = attic;
     }
 
     /** Dormers at even distances along both long sides of the wing's roof, where nothing else meets the slope. */
@@ -53,12 +60,17 @@ final class DormerDrawing {
                 int fromStart = (2 * index + 1) * length / (2 * count);
                 boolean mirrored = 2 * index + 1 > count;
                 int along = start + (mirrored ? length - 1 - (2 * (count - 1 - index) + 1) * length / (2 * count) : fromStart);
-                drawOne(wing, out, along, plot);
+                for (int shift : attic == null ? new int[]{0} : ASIDE) {
+                    if (drawOne(wing, out, along + shift, plot)) {
+                        break;
+                    }
+                }
             }
         }
     }
 
-    private void drawOne(RoofWing wing, BlockFace out, int along, BuildBox plot) {
+    /** Returns whether there was room for it. */
+    private boolean drawOne(RoofWing wing, BlockFace out, int along, BuildBox plot) {
         boolean eastWest = wing.ridgeEastWest();
         int edge = switch (out) {
             case SOUTH -> wing.maxZ();
@@ -68,28 +80,47 @@ final class DormerDrawing {
         };
         int inward = out == BlockFace.SOUTH || out == BlockFace.EAST ? -1 : 1;
         if (isBehindChimney(eastWest, along, edge, inward)) {
-            return;
+            return false;
         }
         int middle = eastWest ? (wing.minZ() + wing.maxZ()) / 2 : (wing.minX() + wing.maxX()) / 2;
         int ridgeY = topY(eastWest, along, middle);
-        for (int inset = 1; inset >= 0; inset--) {
+        // The sides of a mansard roof are too steep to stand a window on, so it stands on the eaves in front of them.
+        boolean before = roof.shape() == RoofShape.MANSARD;
+        if (before && roof.overhang() == 0) {
+            return false;
+        }
+        // An attic needs its windows low, so they stand on the wall there.
+        for (int inset : before ? new int[]{-1} : attic == null ? new int[]{1, 0} : new int[]{0, 1}) {
             int front = edge + inward * inset;
             int sillY = topY(eastWest, along, front);
-            int height = Math.min(2, ridgeY - sillY - 3);
-            if (height > 0 && isClear(wing, out, along, front) && isFree(eastWest, along, front - inward, middle, inward, sillY + height + 3)) {
+            int height = Math.min(attic == null ? 2 : Math.min(2, attic.ceilingY() - 1 - sillY), ridgeY - sillY - 3);
+            if (height > 0 && !isAtInnerWall(eastWest, along, front, middle, inward) && isClear(wing, out, along, front) && isFree(eastWest, along, front - inward, middle, inward, sillY + height + 3)) {
                 build(eastWest, along, front, middle, inward, sillY + 1, height, plot);
-                return;
+                return true;
             }
         }
+        return false;
+    }
+
+    /** Whether the first room behind the window ends in a wall right there. */
+    private boolean isAtInnerWall(boolean eastWest, int along, int front, int middle, int inward) {
+        for (int at = front; attic != null && at != middle; at += inward) {
+            int x = eastWest ? along : at;
+            int z = eastWest ? at : along;
+            if (attic.isInside(x, z)) {
+                return attic.roomAt(x, z) < 0;
+            }
+        }
+        return false;
     }
 
     private boolean isBehindChimney(boolean eastWest, int along, int edge, int inward) {
         if (hearth == null) {
             return false;
         }
-        int x = hearth.run().outsideX(hearth.position());
-        int z = hearth.run().outsideZ(hearth.position());
-        return Math.abs((eastWest ? x : z) - along) <= 2 && ((eastWest ? z : x) - edge) * inward < 0;
+        int x = hearth.top().x();
+        int z = hearth.top().z();
+        return Math.abs((eastWest ? x : z) - along) <= 2 + hearth.aside() && ((eastWest ? z : x) - edge) * inward < 0;
     }
 
     private boolean isClear(RoofWing wing, BlockFace out, int along, int front) {
@@ -133,7 +164,7 @@ final class DormerDrawing {
             for (int side = -1; side <= 1; side++) {
                 int x = eastWest ? along + side : at;
                 int z = eastWest ? at : along + side;
-                for (int y = bottomY; side == 0 && at != front && y < firstY; y++) {
+                for (int y = bottomY; side == 0 && at != front && y < firstY && !isInAttic(x, y, z); y++) {
                     // Opens the roof behind the window to the attic.
                     mason.air(x, y, z);
                 }
@@ -154,6 +185,10 @@ final class DormerDrawing {
             boolean besideWindow = (eastWest ? z : x) == front && Math.abs((eastWest ? x : z) - along) <= 1 && y < firstY;
             return besideWindow || y <= roof.topY(x, z) || ((eastWest ? z : x) - middle) * inward > 0;
         });
+    }
+
+    private boolean isInAttic(int x, int y, int z) {
+        return attic != null && attic.isInside(x, z) && y < roof.undersideY(x, z);
     }
 
     private int topY(boolean eastWest, int along, int across) {

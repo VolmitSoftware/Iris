@@ -74,6 +74,26 @@ public final class SheetRenderer {
         return sheet;
     }
 
+    /**
+     * What someone sees whose eyes are at a position in the blocks of the cell.
+     *
+     * @param yaw   degrees the view is turned from south toward east
+     * @param pitch degrees the view looks down
+     */
+    public BufferedImage look(Cell cell, double eyeX, double eyeY, double eyeZ, double yaw, double pitch, int width, int height) {
+        BufferedImage seen = InsideView.draw(ObjectMesh.build(cell.blocks(), this::modelOf), cell.blocks(), new Vec3(eyeX, eyeY, eyeZ),
+                Math.toRadians(yaw), Math.toRadians(pitch), width, height);
+        BufferedImage picture = new BufferedImage(width, height + LABEL_HEIGHT, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = picture.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        graphics.drawImage(seen, 0, LABEL_HEIGHT, null);
+        graphics.setColor(Color.WHITE);
+        graphics.drawString(cell.label(), 4, 14);
+        graphics.dispose();
+        return picture;
+    }
+
     private BufferedImage picture(Cell cell, int size, double yaw, double pitch) {
         ObjectMesh mesh = ObjectMesh.build(cell.blocks(), this::modelOf);
         OrbitCamera camera = new OrbitCamera(Math.toRadians(yaw), Math.toRadians(pitch), ZOOM, Vec3.ZERO);

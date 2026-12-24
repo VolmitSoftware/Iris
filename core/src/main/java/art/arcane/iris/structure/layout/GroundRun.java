@@ -19,6 +19,7 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.built.BlockShape;
+import art.arcane.iris.generation.procedural.built.MaterialForms;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 
 /**
@@ -28,14 +29,19 @@ import art.arcane.iris.generation.terrain.IrisMaterialPalette;
  * @param from   the world height of the lowest block
  * @param to     the world height of the highest
  * @param blocks what it is made of; fences, walls and bars connect to what stands beside them
+ * @param forms  the cut blocks its material names itself; null when Iris finds them all
  * @param shape  how its blocks are cut and turned
  * @param aged   how much of it is mossy and cracked, from 0 (as the palette has it) to 1 (most of it)
  */
-public record GroundRun(int from, int to, IrisMaterialPalette blocks, BlockShape shape, double aged) {
+public record GroundRun(int from, int to, IrisMaterialPalette blocks, MaterialForms forms, BlockShape shape, double aged) {
     public GroundRun {
         if (to < from) {
             throw new IllegalArgumentException("A run ends below its start");
         }
+    }
+
+    public GroundRun(int from, int to, IrisMaterialPalette blocks, BlockShape shape, double aged) {
+        this(from, to, blocks, null, shape, aged);
     }
 
     public boolean covers(int y) {

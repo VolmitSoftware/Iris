@@ -18,6 +18,8 @@
 package art.arcane.iris.generation.procedural.part;
 
 import art.arcane.iris.generation.procedural.BlockFace;
+import art.arcane.iris.generation.procedural.built.BuildBox;
+import art.arcane.iris.generation.procedural.built.BuildSite;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 
@@ -132,7 +134,9 @@ final class PartGrower {
         if (part.built() != null) {
             CanvasSite site = CanvasSite.at(spot, canvas, fill, place.parent().box(), recipe::holds);
             int quarters = part.quarterTurns();
-            return new BuiltShape(site.onCanvas(part.built().build(site.turned(quarters), rng).turned(quarters)));
+            BuildSite turned = site.turned(quarters);
+            BuildBox box = part.mirror() ? part.built().build(turned.mirrored(), rng).mirrored() : part.built().build(turned, rng);
+            return new BuiltShape(site.onCanvas(box.turned(quarters)));
         }
         if (!part.choose().isEmpty()) {
             return choose(part, place, Handed.by(fill), rng, nesting);

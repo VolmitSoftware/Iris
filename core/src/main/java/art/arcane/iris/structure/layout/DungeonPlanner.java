@@ -67,7 +67,7 @@ final class DungeonPlanner {
         mouths.forEach(mouth -> map.rooms().getFirst().mayOpen(mouth.ahead(), set.spread));
         for (DungeonRoom room : map.rooms()) {
             if (room.isBuilt()) {
-                room.plan(set.spread);
+                room.plan(set);
             }
         }
         new DungeonFurnisher(set, map, context.seed() + CONTENT_SALT).furnish();
@@ -77,22 +77,22 @@ final class DungeonPlanner {
     /** Hangs doors, lays rails and lets corridors fall in that are not the only way anywhere. */
     private void finish(DungeonMap map) {
         RNG rng = DungeonSetting.random(context.seed() + FINISH_SALT);
-        IrisDungeonCorridor corridor = set.layout.getCorridor();
         for (DungeonLink link : map.links()) {
+            IrisDungeonCorridor corridor = link.corridor().design();
             if (corridor.getDoors() > 0) {
                 link.doors(takesDoor(link.from()) && rng.nextDouble() < corridor.getDoors(), takesDoor(link.to()) && rng.nextDouble() < corridor.getDoors());
             }
             if (corridor.getRails() > 0 && link.isFlat()) {
-                link.railed(rng.nextDouble() < corridor.getRails());
+                link.railed(rng.nextDouble() < corridor.getRails() && link.corridor().wander() == 0 && !link.corridor().isCanal());
             }
-            if (set.decay > 0 && link.kind() == Kind.LOOP && rng.nextDouble() < set.decay) {
+            if (set.decay > 0 && link.kind() == Kind.LOOP && rng.nextDouble() < set.decay && link.chasm() == null) {
                 link.collapse();
             }
         }
     }
 
     private static boolean takesDoor(DungeonRoom room) {
-        return room != null && room.isBuilt() && !room.isRough();
+        return room != null && room.isBuilt() && !room.isRough() && !room.isSecret();
     }
 
     private LayoutPlan draft(DungeonDig dig, List<CaveWorks.Mouth> mouths) {
@@ -137,13 +137,18 @@ final class DungeonPlanner {
         draft.knownAt(first.x(), dig.surface(), first.z());
     }
 
-    private static LayoutBox space(DungeonMap map) {
+    private LayoutBox space(DungeonMap map) {
         List<LayoutBox> boxes = new ArrayList<>();
         map.rooms().forEach(room -> boxes.add(room.box()));
         map.links().forEach(link -> boxes.addAll(link.boxes()));
         LayoutBounds columns = boxes.getFirst().columns();
         for (LayoutBox box : boxes) {
             columns = columns.union(box.columns());
+        }
+        if (set.decay > 0) {
+            LayoutBounds reach = context.reach();
+            columns = new LayoutBounds(Math.max(reach.minX(), columns.minX() - 1), Math.max(reach.minZ(), columns.minZ() - 1),
+                    Math.min(reach.maxX(), columns.maxX() + 1), Math.min(reach.maxZ(), columns.maxZ() + 1));
         }
         return new LayoutBox(columns, boxes.stream().mapToInt(LayoutBox::minY).min().orElseThrow(), boxes.stream().mapToInt(LayoutBox::maxY).max().orElseThrow());
     }
@@ -157,7 +162,7 @@ final class DungeonPlanner {
         DungeonRoom start = map.rooms().getFirst();
         List<CaveWorks.Mouth> mouths = new ArrayList<>();
         for (BlockFace side : DungeonFloor.SIDES) {
-            if (start.doors().containsKey(side)) {
+            if (start.doors().containsKey(side) || !start.takesDoor(side)) {
                 continue;
             }
             int x = start.doorX(side, set.spread);

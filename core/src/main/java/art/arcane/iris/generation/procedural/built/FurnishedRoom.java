@@ -59,7 +59,7 @@ public final class FurnishedRoom {
 
     /** Ends the shape of the room. What is told after this is about its floor. */
     public void enclose() {
-        storey = new StoreyPlan(0, floorY, height, shell);
+        storey = new StoreyPlan(0, floorY, height, shell, BayLines.none());
         storey.addRoom(new RoomPlan(floor, false));
     }
 

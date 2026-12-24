@@ -29,9 +29,13 @@ final class Excavation {
     /** The six blocks a block touches. */
     static final int[][] AROUND = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
 
+    /** A stone with this many open sides holds on to nothing. */
+    private static final int LOOSE = 5;
+
     private final LongLinkedOpenHashSet lined = new LongLinkedOpenHashSet();
     private final LongLinkedOpenHashSet bare = new LongLinkedOpenHashSet();
     private final LongOpenHashSet kept = new LongOpenHashSet();
+    private final LongOpenHashSet flooded = new LongOpenHashSet();
 
     /** @param walled whether the space gets walls of its own, instead of the rock around it */
     void open(int x, int y, int z, boolean walled) {
@@ -45,9 +49,35 @@ final class Excavation {
         }
     }
 
+    /** Takes back that a block was opened. */
+    void close(int x, int y, int z) {
+        lined.remove(key(x, y, z));
+        bare.remove(key(x, y, z));
+    }
+
+    /** Tells that a fluid goes into open space. */
+    void flood(int x, int y, int z) {
+        flooded.add(key(x, y, z));
+    }
+
+    /** Whether the block holds back a fluid beside or over it. */
+    boolean isDam(int x, int y, int z) {
+        return !flooded.isEmpty() && (flooded.contains(key(x + 1, y, z)) || flooded.contains(key(x - 1, y, z)) || flooded.contains(key(x, y, z + 1))
+                || flooded.contains(key(x, y, z - 1)) || flooded.contains(key(x, y + 1, z)));
+    }
+
     boolean isOpen(int x, int y, int z) {
         long key = key(x, y, z);
         return lined.contains(key) || bare.contains(key);
+    }
+
+    /** Whether the block is a stone that sticks out into the open and holds on to one other at most. */
+    boolean isLoose(int x, int y, int z) {
+        int open = 0;
+        for (int[] step : AROUND) {
+            open += isOpen(x + step[0], y + step[1], z + step[2]) ? 1 : 0;
+        }
+        return open >= LOOSE && !isOpen(x, y, z);
     }
 
     /** Whether there is open space next to the block at its own height. */

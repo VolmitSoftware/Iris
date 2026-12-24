@@ -19,25 +19,45 @@
 package art.arcane.iris.generation.procedural.built;
 
 /**
- * A window or outside door.
+ * A window, an outside door or the way into a bay window.
  *
  * @param start  the first block along the run
  * @param bottom the height of its lowest block
+ * @param look   the kind of window; null for doors and the ways into bay windows
  * @param box    whether plants stand under the window
  */
-record WallOpening(Kind kind, WallRun run, int start, int width, int bottom, int height, boolean box) {
+record WallOpening(Kind kind, WallRun run, int start, int width, int bottom, int height, WindowLook look, boolean box) {
     enum Kind {
         FRONT_DOOR,
         /** Leads outside at the back: to a court, a flat roof or a balcony. */
         SIDE_DOOR,
-        WINDOW
+        WINDOW,
+        /** Leads into a bay window, which closes it. */
+        ORIEL
+    }
+
+    static WallOpening door(Kind kind, WallRun run, int start, int width, int bottom, int height) {
+        return new WallOpening(kind, run, start, width, bottom, height, null, false);
     }
 
     int end() {
         return start + width - 1;
     }
 
+    WallOpening movedOut(int blocks) {
+        return blocks == 0 ? this : new WallOpening(kind, run.movedOut(blocks), start, width, bottom, height, look, box);
+    }
+
+    WallOpening upTo(int rows) {
+        return new WallOpening(kind, run, start, width, bottom, rows, look, box);
+    }
+
+    /** Whether it is in a wall that runs at an angle, where no wall stands beside the glass. */
+    boolean isSlanted() {
+        return look != null && look.slanted();
+    }
+
     boolean isDoor() {
-        return kind != Kind.WINDOW;
+        return kind == Kind.FRONT_DOOR || kind == Kind.SIDE_DOOR;
     }
 }

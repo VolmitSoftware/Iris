@@ -33,8 +33,11 @@ public final class BuildingDoor {
     @Description("If true the doorway stands open, without a door in it.")
     private boolean open = false;
 
-    @Description("If true the top corners of the doorway are rounded off.")
-    private boolean arched = false;
+    @Description("The outline of the doorway. ARCHED rounds off double doors. ROUND and POINTED set the door into a wider ring of stairs and fill the rest with the door role; where the wall is too short for that the doorway is SQUARE.")
+    private OpeningShape shape = OpeningShape.SQUARE;
+
+    @Description("If true a ring of the foundation role stands out from the wall around the doorway.")
+    private boolean surround = false;
 
     @Description("What shelters it.")
     private BuildingPorch porch = BuildingPorch.NONE;
@@ -50,8 +53,17 @@ public final class BuildingDoor {
         return open || width() > 2;
     }
 
-    boolean arched() {
-        return arched;
+    OpeningShape shape() {
+        return shape == null ? OpeningShape.SQUARE : shape;
+    }
+
+    /** Whether a single or double door hangs in a wider ring of its shape. */
+    boolean isRinged() {
+        return width() <= 2 && (shape() == OpeningShape.ROUND || shape() == OpeningShape.POINTED);
+    }
+
+    boolean surround() {
+        return surround;
     }
 
     BuildingPorch porch() {

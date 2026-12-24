@@ -66,7 +66,7 @@ public final class MaterialForms {
     /** The block written for the form; null when Iris should find it. */
     String of(BlockForm form) {
         String block = switch (form) {
-            case FULL -> null;
+            case FULL, WHOLE -> null;
             case STAIRS -> stairs;
             case SLAB -> slab;
             case WALL -> wall;

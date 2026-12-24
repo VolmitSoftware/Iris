@@ -24,6 +24,8 @@ import art.arcane.volmlib.util.documentation.Description;
 public enum BlockForm {
     @Description("The block as the material names it.")
     FULL("", null, null),
+    @Description("The block that fills its whole space, for a material that names a glass pane.")
+    WHOLE("", null, null),
     @Description("Stairs.")
     STAIRS("_stairs", null, null),
     @Description("A slab.")

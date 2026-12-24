@@ -20,6 +20,9 @@ package art.arcane.iris.generation.procedural.built;
 
 import art.arcane.iris.generation.procedural.BlockFace;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The walls a stretch of roof stands on, corners included.
  *
@@ -32,6 +35,25 @@ record RoofWing(int minX, int minZ, int maxX, int maxZ, int firstY, boolean ridg
                 BlockFace leansTo) {
     static RoofWing square(int minX, int minZ, int maxX, int maxZ, int firstY, boolean ridgeEastWest, boolean openNorth, boolean openSouth) {
         return new RoofWing(minX, minZ, maxX, maxZ, firstY, ridgeEastWest, PlanShape.SQUARE, openNorth, openSouth, null);
+    }
+
+    /** The wing cut into pieces along its length that are about as long as they are wide. */
+    List<RoofWing> squares() {
+        int width = maxX - minX + 1;
+        int depth = maxZ - minZ + 1;
+        int count = Math.max(1, Math.round(Math.max(width, depth) / (float) Math.min(width, depth)));
+        List<RoofWing> squares = new ArrayList<>();
+        for (int index = 0; index < count; index++) {
+            int from = index * Math.max(width, depth) / count;
+            int to = (index + 1) * Math.max(width, depth) / count - 1;
+            squares.add(width >= depth ? new RoofWing(minX + from, minZ, minX + to, maxZ, firstY, ridgeEastWest, shape, false, false, leansTo)
+                    : new RoofWing(minX, minZ + from, maxX, minZ + to, firstY, ridgeEastWest, shape, false, false, leansTo));
+        }
+        return squares;
+    }
+
+    boolean covers(int x, int z) {
+        return x >= minX && x <= maxX && z >= minZ && z <= maxZ && (shape == PlanShape.SQUARE || inward(x, z, 0) >= 0);
     }
 
     /** How far inward of the roof's edge a column is when the roof reaches past the walls. */

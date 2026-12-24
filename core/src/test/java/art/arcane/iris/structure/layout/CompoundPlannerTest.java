@@ -475,7 +475,7 @@ public class CompoundPlannerTest {
     }
 
     private static IrisCompoundLayout monastery() {
-        IrisLayoutWall wall = new IrisLayoutWall().setHeight(4).setThickness(1).setBattlements(false).setOverhang(false)
+        IrisLayoutWall wall = new IrisLayoutWall().setHeight(4).setThickness(1).setBattlements(WallBattlements.NONE).setOverhang(false)
                 .setTowers(new IrisWallTowers().setShape(WallTowerShape.NONE)).setGates(new IrisWallGates().setFlanked(false));
         return new IrisCompoundLayout().setWall(wall).setMain(pieces("church", 1, 1)).setCloister(new IrisCompoundCloister()).setBuildings(buildings())
                 .setCount(ProceduralValue.constant(5)).setCenter(pieces("well", 1, 1)).setPath(palette());

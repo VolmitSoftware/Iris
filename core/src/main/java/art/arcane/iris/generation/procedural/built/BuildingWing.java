@@ -20,6 +20,8 @@ package art.arcane.iris.generation.procedural.built;
 
 import art.arcane.iris.generation.procedural.BlockFace;
 
+import java.util.List;
+
 /**
  * One block of a building's outline, walls included, with how many floors stand on it and which way its ridge runs.
  *
@@ -28,6 +30,8 @@ import art.arcane.iris.generation.procedural.BlockFace;
  */
 record BuildingWing(int minX, int minZ, int maxX, int maxZ, int storeys, boolean ridgeEastWest, PlanShape shape, Kind kind, BlockFace against,
                     boolean joinsNorth, boolean joinsSouth) {
+    private static final int SMALLEST = 3;
+
     enum Kind {
         WING,
         TURRET,
@@ -70,9 +74,28 @@ record BuildingWing(int minX, int minZ, int maxX, int maxZ, int storeys, boolean
         return new BuildingWing(minX, minZ, maxX, maxZ, Math.min(most, storeys), ridgeEastWest, shape, kind, against, joinsNorth, joinsSouth);
     }
 
+    /** The first and last block of the window in the wall under each end of its roof, counted across the ridge. */
+    int[] gableWindow() {
+        int least = ridgeEastWest ? minZ : minX;
+        int blocks = ridgeEastWest ? depth() : width();
+        int glass = blocks % 2 == 0 ? 2 : 1;
+        int start = least + (blocks - glass) / 2;
+        return new int[]{start, start + glass - 1};
+    }
+
     /** The wing with its walls moved out by so many blocks on every side, or in when negative. */
     BuildingWing grown(int blocks) {
         return new BuildingWing(minX - blocks, minZ - blocks, maxX + blocks, maxZ + blocks, storeys, ridgeEastWest, shape, kind, against, joinsNorth, joinsSouth);
+    }
+
+    /** The wing with its outer walls moved out by so many blocks. Its seams move along with the wings it joins. */
+    BuildingWing spread(int blocks) {
+        return new BuildingWing(minX - blocks, minZ + (joinsNorth ? blocks : -blocks), maxX + blocks, maxZ + (joinsSouth ? -blocks : blocks), storeys, ridgeEastWest,
+                shape, kind, against, joinsNorth, joinsSouth);
+    }
+
+    BuildingWing movedBy(int east, int south) {
+        return new BuildingWing(minX + east, minZ + south, maxX + east, maxZ + south, storeys, ridgeEastWest, shape, kind, against, joinsNorth, joinsSouth);
     }
 
     /** The wing with its front moved out, and its seam with the wing behind it. */
@@ -84,6 +107,44 @@ record BuildingWing(int minX, int minZ, int maxX, int maxZ, int storeys, boolean
     BuildingWing within(BuildingWing other) {
         return new BuildingWing(Math.max(minX, other.minX), Math.max(minZ, other.minZ), Math.min(maxX, other.maxX), Math.min(maxZ, other.maxZ),
                 storeys, ridgeEastWest, shape, kind, against, joinsNorth, joinsSouth);
+    }
+
+    /** The most of a wing that stands in all of its layers, which differ in place and width only. */
+    static BuildingWing shared(List<BuildingWing> layers) {
+        BuildingWing first = layers.getFirst();
+        int minX = layers.stream().mapToInt(BuildingWing::minX).max().orElseThrow();
+        int maxX = layers.stream().mapToInt(BuildingWing::maxX).min().orElseThrow();
+        // A seam lies inside the building, so there the wing may reach on into the one it joins.
+        int minZ = first.joinsNorth ? layers.stream().mapToInt(BuildingWing::minZ).min().orElseThrow() : layers.stream().mapToInt(BuildingWing::minZ).max().orElseThrow();
+        int maxZ = first.joinsSouth ? layers.stream().mapToInt(BuildingWing::maxZ).max().orElseThrow() : layers.stream().mapToInt(BuildingWing::maxZ).min().orElseThrow();
+        if (!first.isSquare()) {
+            int size = Math.min(maxX - minX, maxZ - minZ);
+            minX += (maxX - minX - size) / 2;
+            minZ += (maxZ - minZ - size) / 2;
+            maxX = minX + size;
+            maxZ = minZ + size;
+        }
+        BuildingWing shared = first.over(minX, minZ, maxX, maxZ);
+        while (!shared.isSquare() && shared.width() > SMALLEST && !layers.stream().allMatch(shared::hasRoomsIn)) {
+            shared = shared.grown(-1);
+        }
+        return shared;
+    }
+
+    /** Whether everything between the walls of this wing is between those of the other. */
+    private boolean hasRoomsIn(BuildingWing other) {
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                if (contains(x, z) && !isEdge(x, z) && (!other.contains(x, z) || other.isEdge(x, z))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private BuildingWing over(int west, int north, int east, int south) {
+        return new BuildingWing(west, north, east, south, storeys, ridgeEastWest, shape, kind, against, joinsNorth, joinsSouth);
     }
 
     boolean contains(int x, int z) {

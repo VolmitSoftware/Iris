@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
@@ -39,7 +40,20 @@ public interface SiteDrawing {
     /** The world heights of its floors from the top down, for a look inside one level at a time. */
     List<Integer> floors();
 
+    /** Its rooms and passages, for a look at each of them alone. */
+    List<Place> places();
+
     /** @param object around the drawn piece's position; null when nothing came of it */
     record Drawn(IrisObject object, CaveWorks caves) {
+    }
+
+    /**
+     * A room or a passage in world positions.
+     *
+     * @param columns its columns with its walls
+     * @param x       the column one stands in to look at it, on the block at {@code floor}
+     * @param look    the way one looks from there
+     */
+    record Place(String name, boolean passage, LayoutBounds columns, int minY, int maxY, int x, int floor, int z, BlockFace look) {
     }
 }

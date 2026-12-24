@@ -22,7 +22,9 @@ package art.arcane.iris.generation.procedural.built;
 enum PlanShape {
     SQUARE,
     OCTAGON,
-    ROUND;
+    ROUND,
+    /** As round, but as wide as a round box, which keeps a few more of its corners. */
+    DISC;
 
     /** The share of an octagon's width its corners take off each side. */
     private static final double CUT_CORNER = 0.29;
@@ -40,6 +42,7 @@ enum PlanShape {
             case SQUARE -> Math.min(acrossX, acrossZ);
             case OCTAGON -> Math.min(Math.min(acrossX, acrossZ), (acrossX + acrossZ - cutCorner(2 * radius)) * Math.sqrt(0.5));
             case ROUND -> radius - 0.08 - Math.hypot(fromMiddleX, fromMiddleZ);
+            case DISC -> radius - Math.hypot(fromMiddleX, fromMiddleZ);
         };
     }
 

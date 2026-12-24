@@ -25,5 +25,11 @@ public enum DungeonCorridorStyle {
     @Description("Paved and walled, with a vaulted ceiling and ribs.")
     VAULT,
     @Description("Dug through the rock with uneven walls, held up by timber. Only where a cave opens beside it is it closed with the theme's wall.")
-    TUNNEL
+    TUNNEL,
+    @Description("Dug by an animal: round, soft and uneven, without ribs or timber, and lined with the theme's wall, floor and ceiling.")
+    BURROW,
+    @Description("Vaulted, with a channel of fluid down the middle, a walk to either side and small bridges. Stairs have no channel.")
+    CANAL,
+    @Description("Vaulted, but where there is room it comes out on a bridge over a deep cleft in the rock, with a ladder back up. The role rock gives the walls of the cleft, or it is bare.")
+    CHASM
 }

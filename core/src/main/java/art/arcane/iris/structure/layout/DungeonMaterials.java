@@ -30,10 +30,12 @@ import java.util.List;
 
 /** The blocks a dungeon is built from: the theme's, and ones that suit where the theme has none. */
 final class DungeonMaterials {
+    static final String WATER = "minecraft:water";
     private static final String FIXTURE = "fixture";
     private static final BlockForm[] STONES = {BlockForm.FULL, BlockForm.SLAB, BlockForm.STAIRS, BlockForm.SLAB};
 
     private final List<ProceduralMaterial> materials = new ArrayList<>();
+    private final boolean trodden;
 
     /** @param theme null for none */
     DungeonMaterials(ProceduralTheme theme) {
@@ -47,6 +49,7 @@ final class DungeonMaterials {
         fallBack(DungeonRole.DOOR, "minecraft:spruce_planks");
         fallBack(DungeonRole.FRAME, "minecraft:oak_log");
         fallBack(DungeonRole.RUBBLE, "minecraft:cobblestone");
+        trodden = has(DungeonRole.PATH);
         fallBack(DungeonRole.PATH, "minecraft:gravel");
     }
 
@@ -58,6 +61,16 @@ final class DungeonMaterials {
 
     List<ProceduralMaterial> all() {
         return materials;
+    }
+
+    /** Whether the theme says what paths are made of. */
+    boolean isTrodden() {
+        return trodden;
+    }
+
+    /** Whether the theme says what the rock of a cleft is. */
+    boolean hasRock() {
+        return has(DungeonRole.ROCK);
     }
 
     private boolean has(DungeonRole role) {
@@ -76,6 +89,27 @@ final class DungeonMaterials {
 
     BuildBlock wall() {
         return of(BlockShape.FULL, DungeonRole.WALL);
+    }
+
+    BuildBlock maze() {
+        return of(BlockShape.FULL, DungeonRole.MAZE, DungeonRole.WALL);
+    }
+
+    BuildBlock rock() {
+        return of(BlockShape.FULL, DungeonRole.ROCK);
+    }
+
+    BuildBlock boards() {
+        return of(BlockShape.FULL, DungeonRole.BOARDS, DungeonRole.DOOR);
+    }
+
+    /** A railing of stone, where wood would catch fire. */
+    BuildBlock parapet() {
+        return of(BlockShape.of(BlockForm.WALL), DungeonRole.WALL);
+    }
+
+    BuildBlock fence() {
+        return of(BlockShape.of(BlockForm.FENCE), DungeonRole.FENCE, DungeonRole.FRAME);
     }
 
     BuildBlock floor() {
@@ -131,6 +165,11 @@ final class DungeonMaterials {
         return of(BlockShape.facing(BlockForm.STAIRS, uphill), DungeonRole.STEPS);
     }
 
+    /** @param shape how it turns the corner, as the game names it */
+    BuildBlock steps(BlockFace uphill, String shape) {
+        return of(BlockShape.facing(BlockForm.STAIRS, uphill).with("shape", shape), DungeonRole.STEPS);
+    }
+
     /**
      * A stair upside down under the ceiling.
      *
@@ -141,6 +180,25 @@ final class DungeonMaterials {
         return of(BlockShape.facing(BlockForm.STAIRS, wall).onUpperHalf().with("shape", shape), DungeonRole.CEILING);
     }
 
+    /** The same as {@link #cornice} for a band across the ceiling. */
+    BuildBlock rib(BlockFace wall, String shape) {
+        return of(BlockShape.facing(BlockForm.STAIRS, wall).onUpperHalf().with("shape", shape), DungeonRole.TRIM);
+    }
+
+    /** What the end of a beam rests on. */
+    BuildBlock bracket(BlockFace wall) {
+        return of(BlockShape.facing(BlockForm.STAIRS, wall).onUpperHalf(), DungeonRole.FRAME);
+    }
+
+    BuildBlock floorSlab() {
+        return of(BlockShape.of(BlockForm.SLAB), DungeonRole.FLOOR);
+    }
+
+    /** The thin end of a stone that hangs or stands. */
+    BuildBlock tip() {
+        return of(BlockShape.of(BlockForm.WALL), DungeonRole.RUBBLE);
+    }
+
     BuildBlock door(BlockFace facing, boolean upper, boolean leftHinge) {
         BlockShape shape = BlockShape.facing(BlockForm.DOOR, facing).with("hinge", leftHinge ? "left" : "right");
         return of(upper ? shape.onUpperHalf() : shape, DungeonRole.DOOR);
@@ -148,6 +206,23 @@ final class DungeonMaterials {
 
     static BuildBlock ladder(BlockFace facing) {
         return BuildBlock.exact(FIXTURE, "minecraft:ladder", BlockShape.facing(BlockForm.FULL, facing));
+    }
+
+    static BuildBlock wetLadder(BlockFace facing) {
+        return BuildBlock.exact(FIXTURE, "minecraft:ladder", BlockShape.facing(BlockForm.FULL, facing).with("waterlogged", "true"));
+    }
+
+    /** @param fluid null for none */
+    static boolean isHot(String fluid) {
+        return fluid != null && fluid.contains("lava");
+    }
+
+    static BuildBlock fluid(String block) {
+        return BuildBlock.exact(FIXTURE, block, BlockShape.FULL);
+    }
+
+    static BuildBlock chain() {
+        return BuildBlock.exact(FIXTURE, "minecraft:iron_chain[axis=y]", BlockShape.FULL);
     }
 
     static BuildBlock rail(String shape) {

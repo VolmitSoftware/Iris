@@ -35,7 +35,7 @@ import java.util.Set;
 import java.util.StringJoiner;
 import java.util.stream.Collectors;
 
-/** Which blocks carry others on which sides, and which ones need it. */
+/** Which blocks carry others on which sides, which ones need it, and which ones stand or lie. */
 final class StudioCarriers {
     private StudioCarriers() {
     }
@@ -51,6 +51,7 @@ final class StudioCarriers {
         JsonArray clinging = new JsonArray();
         JsonArray standing = new JsonArray();
         JsonArray posts = new JsonArray();
+        JsonArray along = new JsonArray();
         for (String name : blocks.names()) {
             JsonObject sides = sides(name, blocks);
             Set<Integer> counts = sides.getAsJsonObject("sides").asMap().values().stream().map(some -> some.getAsJsonArray().size()).collect(Collectors.toSet());
@@ -72,6 +73,9 @@ final class StudioCarriers {
             if (Fastening.holds(torch, state, BlockFace.UP) && !BlockForms.isWholeToward(state, BlockFace.UP)) {
                 posts.add(name);
             }
+            if (blocks.properties(name).getOrDefault("axis", List.of()).contains("y")) {
+                along.add(name);
+            }
         }
         JsonArray groups = new JsonArray();
         partly.forEach((sides, names) -> {
@@ -85,6 +89,7 @@ final class StudioCarriers {
         options.add("clingingBlocks", clinging);
         options.add("standingBlocks", standing);
         options.add("postBlocks", posts);
+        options.add("axisBlocks", along);
     }
 
     /** The whole sides of a block by the values of the properties that decide them, and what those are when none is given. */

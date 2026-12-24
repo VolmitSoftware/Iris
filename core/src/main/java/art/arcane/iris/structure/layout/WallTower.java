@@ -25,9 +25,10 @@ import art.arcane.iris.generation.procedural.BlockFace;
  *
  * @param x      its middle, on the line of the wall or beside a gate
  * @param radius from its middle to its outermost blocks, without the middle
+ * @param rise   how much higher than the walk its top is meant to be
  * @param inward the side of it that faces into the site
  */
-record WallTower(int x, int z, int radius, boolean round, BlockFace inward) {
+record WallTower(int x, int z, int radius, int rise, boolean round, BlockFace inward) {
     private static final double ROUNDING = 0.35D;
 
     boolean contains(int columnX, int columnZ) {

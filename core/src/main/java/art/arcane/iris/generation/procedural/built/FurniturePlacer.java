@@ -220,9 +220,9 @@ final class FurniturePlacer {
         return storey.isWall(wallX, wallZ) || storey.roomAt(wallX, wallZ) == StoreyPlan.INNER_WALL;
     }
 
-    private boolean isBesideOpening(int x, int z) {
+    private boolean isBesideOpening(int x, int y, int z) {
         for (BlockFace side : SIDES) {
-            if (storey.isOpening(x + side.stepX(), z + side.stepZ())) {
+            if (storey.isOpening(x + side.stepX(), y, z + side.stepZ())) {
                 return true;
             }
         }
@@ -253,10 +253,10 @@ final class FurniturePlacer {
                 boolean againstWall = AGAINST_WALL.contains(piece.at()) && block.out() == 0;
                 if (againstWall && (!isBacked(x, z, spot.back())
                         || block.isOnWall() && !mason.site().isUncut(x + spot.back().stepX(), y, z + spot.back().stepZ())
-                        || y > storey.floorY() + 1 && storey.isOpening(x + spot.back().stepX(), z + spot.back().stepZ()))) {
+                        || storey.isOpening(x + spot.back().stepX(), y, z + spot.back().stepZ()))) {
                     return false;
                 }
-                if (y > storey.floorY() + 1 && piece.at() != FurnitureSpot.CEILING && block.fillsItsSpot() && isBesideOpening(x, z)) {
+                if (piece.at() != FurnitureSpot.CEILING && block.fillsItsSpot() && isBesideOpening(x, y, z)) {
                     return false;
                 }
                 if (piece.at() == FurnitureSpot.CEILING) {

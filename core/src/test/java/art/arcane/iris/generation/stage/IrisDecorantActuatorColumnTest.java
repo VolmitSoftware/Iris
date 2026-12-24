@@ -6,11 +6,13 @@ import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.procedural.GameLikeBlocks;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.layout.GroundFinish;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.stream.ProceduralStream;
+import org.junit.After;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -39,6 +41,11 @@ public class IrisDecorantActuatorColumnTest {
     private static final int LEDGE_FLOOR_Y = 30;
     private static final int LEDGE_CEILING_Y = 40;
     private static final int NO_DRY_LEVEL = -1;
+
+    @After
+    public void unbindBlocks() {
+        IrisPlatforms.unbind();
+    }
 
     @Test
     public void caveRaysStayDisabledByDefault() {

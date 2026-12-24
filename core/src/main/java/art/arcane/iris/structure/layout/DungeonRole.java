@@ -34,7 +34,15 @@ enum DungeonRole {
     LIGHT,
     RUBBLE,
     /** The way through a tunnel. */
-    PATH;
+    PATH,
+    /** The walls of a labyrinth. */
+    MAZE,
+    /** The walls and the bottom of a cleft. */
+    ROCK,
+    /** What bridges and galleries are laid with. */
+    BOARDS,
+    /** The railings of both. */
+    FENCE;
 
     private final String key = name().toLowerCase(Locale.ROOT);
 

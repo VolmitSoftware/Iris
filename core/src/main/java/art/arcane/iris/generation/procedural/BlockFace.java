@@ -82,6 +82,11 @@ public enum BlockFace {
         return CLOCKWISE[Math.floorMod(index + quarters, CLOCKWISE.length)];
     }
 
+    /** This side with left and right swapped: east is west, the others stay. */
+    public BlockFace mirrored() {
+        return this == EAST || this == WEST ? opposite() : this;
+    }
+
     /** The clockwise quarter turns seen from above that bring {@code from} to this side; both are horizontal. */
     public int quartersFrom(BlockFace from) {
         for (int quarters = 0; quarters < CLOCKWISE.length; quarters++) {

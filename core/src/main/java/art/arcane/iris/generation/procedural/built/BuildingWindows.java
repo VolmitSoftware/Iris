@@ -50,8 +50,8 @@ public final class BuildingWindows {
     @Description("If true the wall all around each window is of the trim role.")
     private boolean surrounds = false;
 
-    @Description("If true the top corners of windows two or more blocks wide are rounded off.")
-    private boolean arched = false;
+    @Description("The outline of the glass. A window too small for it takes the nearest one that fits.")
+    private OpeningShape shape = OpeningShape.SQUARE;
 
     @MinNumber(0)
     @MaxNumber(1)
@@ -87,8 +87,8 @@ public final class BuildingWindows {
         return surrounds;
     }
 
-    boolean arched() {
-        return arched;
+    OpeningShape shape() {
+        return shape == null ? OpeningShape.SQUARE : shape;
     }
 
     double shutters() {

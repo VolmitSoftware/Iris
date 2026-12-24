@@ -64,7 +64,7 @@ final class GateDrawing {
     static int flank(IrisLayoutWall settings) {
         boolean flanked = settings.getGates().isFlanked() && settings.getTowers().getShape() != WallTowerShape.NONE
                 && settings.getKind() == WallKind.STONE;
-        return flanked ? Math.max(MIN_FLANK, settings.getTowers().getWidth() / 2 - 1) : 0;
+        return flanked ? Math.max(MIN_FLANK, settings.getTowers().widestRadius() - 1) : 0;
     }
 
     /** How far a gate reaches to either side of the middle of its road. */
@@ -91,7 +91,7 @@ final class GateDrawing {
         WallTower[] towers = new WallTower[2];
         int[] sideways = {first(settings) - radius - 1, last(settings) + radius + 1};
         for (int index = 0; index < 2; index++) {
-            towers[index] = new WallTower(gate.columnX(1, sideways[index]), gate.columnZ(1, sideways[index]), radius,
+            towers[index] = new WallTower(gate.columnX(1, sideways[index]), gate.columnZ(1, sideways[index]), radius, settings.getTowers().highestRise() - 1,
                     settings.getTowers().getShape() == WallTowerShape.ROUND, gate.out().opposite());
         }
         return towers;
@@ -142,11 +142,11 @@ final class GateDrawing {
             drawLedge(gate, opening + 2, front + 1);
         }
         drawRails(gate, level, back, front, first, last);
-        if (plain && !settings.isBattlements()) {
+        if (plain && settings.getBattlements() == WallBattlements.NONE) {
             drawCrown(gate, level + 1, settings.getThickness() == 1 ? back : front, front);
         }
         for (WallTower tower : flanks(settings, gate)) {
-            towers.draw(tower, level, settings.getTowers().getRise() - 1);
+            towers.draw(tower, level, towers.look(gate.x(), gate.z()));
         }
         for (int sideways = first; sideways <= last; sideways++) {
             for (int ahead = back - 1; ahead <= front + 2; ahead++) {

@@ -102,7 +102,7 @@ public class BuildingWalkTest {
                 + ",\"basement\":" + (rng.i(3) == 0 ? 1 : 0) + ",\"raised\":" + rng.i(3) + ",\"jetty\":" + rng.i(2) + ",\"frames\":[\"" + frame
                 + "\"],\"taper\":" + rng.i(3) / 2D + ",\"crown\":" + rng.i(2) + ",\"turret\":" + rng.i(2) + ",\"leanTo\":" + rng.i(2) + ",\"bay\":" + (2 + rng.i(4)) + ",\"balcony\":" + rng.i(2) + ",\"dormers\":" + rng.i(2) + ",\"openRoof\":" + rng.nextBoolean()
                 + ",\"beamEnds\":" + rng.nextBoolean() + ",\"windows\":[{\"width\":" + (1 + rng.i(2)) + ",\"shutters\":" + rng.i(2) + ",\"boxes\":0.5}]"
-                + ",\"doors\":[{\"width\":" + (1 + rng.i(3)) + ",\"arched\":true,\"porch\":\"" + List.of("NONE", "CANOPY", "PORCH").get(rng.i(3)) + "\"}]"
+                + ",\"doors\":[{\"width\":" + (1 + rng.i(3)) + ",\"shape\":\"ARCHED\",\"porch\":\"" + List.of("NONE", "CANOPY", "PORCH").get(rng.i(3)) + "\"}]"
                 + ",\"roofs\":[{\"shape\":\"" + shape + "\",\"overhang\":" + rng.i(3) + "}],\"wingRoofs\":[{\"shape\":\"" + ROOFS.get(rng.i(ROOFS.size())) + "\"}],\"roomSize\":" + (9 + rng.i(20)) + "," + ROOMS + "}}]}";
     }
 

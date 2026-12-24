@@ -18,52 +18,73 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.iris.generation.procedural.part.ProceduralMaterial;
 import art.arcane.iris.generation.procedural.part.ProceduralTheme;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.structure.layout.Masonry.Stone;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 /**
  * What a wall is built of, from the site's theme where it has the wall's role and from the wall's settings where not.
  *
- * @param roof   null for towers without roofs
  * @param base   holds up a palisade where the ground falls away
  * @param bars   closes openings that nobody goes through
  * @param bed    the ground under the fluid of a moat
  * @param lamp   stands beside gates without towers
+ * @param roofs  what roofs are painted with
  */
-record WallMaterials(Stone main, Stone trim, Stone base, Stone floor, Stone roof, Stone bars, Stone ladder, Stone bridge, IrisMaterialPalette fluid,
-                     IrisMaterialPalette bed, Stone lamp) {
+record WallMaterials(Stone main, Stone trim, Stone base, Stone floor, Stone bars, Stone ladder, Stone bridge, IrisMaterialPalette fluid,
+                     IrisMaterialPalette bed, Stone lamp, Map<BuildRole, Stone> roofs) {
     static WallMaterials of(IrisLayoutWall settings, ProceduralTheme theme) {
         Usual usual = settings.usual();
         boolean timber = settings.getKind() == WallKind.PALISADE;
-        IrisMaterialPalette themed = themed(theme, settings.getRole(), WallRole.MAIN);
-        IrisMaterialPalette main = themed != null ? themed : settings.getBlocks() != null ? settings.getBlocks() : timber ? usual.logs : usual.bricks;
-        IrisMaterialPalette trim = themed(theme, settings.getRole(), WallRole.TRIM);
-        IrisMaterialPalette floor = themed(theme, settings.getRole(), WallRole.FLOOR);
-        IrisMaterialPalette base = trim != null ? trim : timber && settings.getTrim() == null ? usual.rubble : settings.getTrim();
+        Stone themed = themed(theme, WallRole.MAIN.key(settings.getRole()));
+        Stone main = themed != null ? themed : Stone.of(settings.getBlocks() != null ? settings.getBlocks() : timber ? usual.logs : usual.bricks);
+        Stone trim = themed(theme, WallRole.TRIM.key(settings.getRole()));
+        Stone floor = themed(theme, WallRole.FLOOR.key(settings.getRole()));
+        Stone base = trim != null ? trim : settings.getTrim() != null ? Stone.of(settings.getTrim()) : timber ? Stone.of(usual.rubble) : null;
         if (trim == null) {
-            trim = themed != null || settings.getTrim() == null ? main : settings.getTrim();
+            trim = themed != null || settings.getTrim() == null ? main : Stone.of(settings.getTrim());
         }
         if (floor == null) {
-            floor = themed == null && settings.getFloor() != null ? settings.getFloor() : timber ? usual.planks : main;
+            floor = themed == null && settings.getFloor() != null ? Stone.of(settings.getFloor()) : timber ? Stone.of(usual.planks) : main;
         }
-        IrisMaterialPalette roof = settings.getTowers().getRoof();
         IrisWallMoat moat = settings.getMoat();
         IrisMaterialPalette bridge = moat == null || moat.getBridge() == null ? usual.planks : moat.getBridge();
         IrisMaterialPalette fluid = moat == null || moat.getFluid() == null ? usual.water : moat.getFluid();
         IrisMaterialPalette bed = moat == null || moat.getBed() == null ? usual.bed : moat.getBed();
-        return new WallMaterials(Stone.of(main), Stone.of(trim), base == null ? Stone.of(trim) : Stone.of(base), Stone.of(floor), roof == null ? null : Stone.of(roof), Stone.of(usual.bars),
-                Stone.of(usual.ladder), Stone.of(bridge), fluid, bed, Stone.of(usual.lamp));
+        return new WallMaterials(main, trim, base == null ? trim : base, floor, Stone.of(usual.bars),
+                Stone.of(usual.ladder), Stone.of(bridge), fluid, bed, Stone.of(usual.lamp), roofs(theme, main, trim));
     }
 
-    private static IrisMaterialPalette themed(ProceduralTheme theme, String role, WallRole part) {
-        if (theme == null || role == null) {
-            return null;
+    /** The theme's materials for a roof; where it has none for its walls and edges, those of the wall. */
+    private static Map<BuildRole, Stone> roofs(ProceduralTheme theme, Stone main, Stone trim) {
+        Map<BuildRole, Stone> roofs = new EnumMap<>(BuildRole.class);
+        roofs.put(BuildRole.WALL, main);
+        roofs.put(BuildRole.UPPER, main);
+        for (BuildRole role : BuildRole.values()) {
+            Stone themed = themed(theme, role.key());
+            if (themed != null) {
+                roofs.putIfAbsent(role, themed);
+            } else if (role == BuildRole.TRIM) {
+                roofs.put(role, trim);
+            } else if (role.block() != null) {
+                roofs.put(role, Stone.of(ProceduralMaterial.of(role.key(), role.block())));
+            } else if (role.next() != null) {
+                roofs.putIfAbsent(role, roofs.get(role.next()));
+            }
         }
-        for (ProceduralMaterial material : theme.materials()) {
-            if (material.role().equals(part.key(role))) {
-                return material.blocks();
+        return roofs;
+    }
+
+    private static Stone themed(ProceduralTheme theme, String role) {
+        for (ProceduralMaterial material : theme == null ? List.<ProceduralMaterial>of() : theme.materials()) {
+            if (material.role().equals(role)) {
+                return Stone.of(material);
             }
         }
         return null;

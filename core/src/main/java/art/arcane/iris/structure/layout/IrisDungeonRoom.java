@@ -25,6 +25,8 @@ import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.pack.schema.annotation.Unset;
+import art.arcane.iris.pack.schema.annotation.UnsetValue;
 import art.arcane.iris.pack.value.Weighted;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
@@ -76,6 +78,32 @@ public class IrisDungeonRoom {
     @MaxNumber(PackLimits.MAX_DUNGEON_ROOM_HEIGHT)
     @Description("How high it is from the floor to the ceiling, in blocks.")
     private ProceduralValue height = ProceduralValue.range(4, 6);
+
+    @Description("How its ceiling is built. Unset takes one that suits the room. A curved one is as high as the room in the middle and lower at the walls.")
+    @Unset(UnsetValue.FITTED)
+    private DungeonCeiling ceiling = null;
+
+    @MinNumber(PackLimits.MIN_DUNGEON_PILLARS)
+    @MaxNumber(PackLimits.MAX_DUNGEON_PILLARS)
+    @Description("How many blocks are free between two pillars, in a grid over the whole room. 0 builds no pillars. Unset gives a hall its two rows and a large room four.")
+    @Unset(UnsetValue.FITTED)
+    private Integer pillars = null;
+
+    @MinNumber(PackLimits.MIN_DUNGEON_DAIS)
+    @MaxNumber(PackLimits.MAX_DUNGEON_DAIS)
+    @Description("How many steps the far end is raised by, for an altar or a throne. No corridor leads out of a raised end. Unset raises the end room by one step where it is long enough.")
+    private Integer dais = null;
+
+    @Description("Sinks the middle of the room for a pool or a pit. Unset leaves it level. A LABYRINTH has none.")
+    private IrisDungeonBasin basin = null;
+
+    @Description("If true a walk with a railing runs along its walls halfway up, with stairs or a ladder to it. It needs a height of 8, more where the doors are higher than 3, and leaves a raised end open. A CAVERN and a LABYRINTH have none.")
+    private boolean gallery = false;
+
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("The chance that it is walled up, from 0 to 1, and only a patch of rubble at the end of a corridor shows where to dig. That is never the end room or one that leads on to others, so with 1 it only stands where the dungeon branches.")
+    private double secret = 0;
 
     @Description("If true it is hewn out of the rock: its walls are uneven and bare, and timber holds the ceiling.")
     private boolean rough = false;

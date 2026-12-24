@@ -59,6 +59,7 @@ public final class BuildingStatesProbeTest {
     private static final List<String> FOOTPRINTS = List.of("RECTANGLE", "L", "T", "U", "COURTYARD", "ROUND", "OCTAGON");
     private static final List<String> ROOFS = List.of("GABLE", "HIP", "GAMBREL", "FLAT", "SHED", "CONE", "DOME");
     private static final List<String> FRAMES = List.of("NONE", "TIMBER", "CORNERS", "QUOINS", "PILASTERS", "BUTTRESSES", "COURSES");
+    private static final List<String> SHAPES = List.of("SQUARE", "ARCHED", "POINTED", "ROUND");
 
     /** A house of tall storeys that is too narrow for stairs, so it has ladders. */
     private static final int NARROW = 8;
@@ -141,9 +142,11 @@ public final class BuildingStatesProbeTest {
                 + "\"width\":" + (index == NARROW ? 5 : 11 + index % 7) + ",\"depth\":" + (index == NARROW ? 5 : 11 + index % 9) + ",\"footprints\":[\"" + FOOTPRINTS.get(index % FOOTPRINTS.size())
                 + "\"],\"storeys\":" + (1 + index % 3) + ",\"storeyHeight\":" + (index == NARROW ? 8 : 5) + ",\"basement\":" + index % 2 + ",\"raised\":1,\"jetty\":" + index / 2 % 2 + ",\"frames\":[\"" + FRAMES.get(index % FRAMES.size())
                 + "\"],\"taper\":" + index % 2 + ",\"crown\":" + index / 2 % 2 + ",\"turret\":" + index / 3 % 2 + ",\"leanTo\":" + index / 2 % 2
+                + ",\"lean\":" + index / 3 % 2 + ",\"foot\":" + index % 3 + ",\"skirt\":" + index / 5 % 2 + ",\"oriels\":" + index / 2 % 2 + ",\"galleries\":" + index / 7 % 2 + ",\"mixedWindows\":" + (index % 4 == 3)
+                + ",\"slantedWindows\":1,\"attic\":" + index % 2 + ",\"chimneys\":[{\"width\":" + (1 + index % 3) + ",\"crooked\":" + (index % 2 == 1) + ",\"pots\":" + (index % 3 == 1) + "}]"
                 + ",\"roofs\":[{\"shape\":\"" + ROOFS.get(index % ROOFS.size()) + "\",\"battlements\":true}],\"wingRoofs\":[{\"shape\":\"CONE\"}]"
-                + ",\"balcony\":1,\"dormers\":1,\"beamEnds\":true,\"windows\":[{\"shutters\":1,\"boxes\":1,\"arched\":true}],\"doors\":[{\"width\":" + (1 + index % 3)
-                + ",\"porch\":\"" + List.of("PORCH", "CANOPY", "NONE").get(index / 3 % 3) + "\"}],\"rooms\":[{\"hearth\":true,\"furniture\":["
+                + ",\"balcony\":1,\"dormers\":1,\"beamEnds\":true,\"windows\":[{\"shutters\":1,\"boxes\":1,\"width\":" + (1 + index % 3) + ",\"height\":3,\"shape\":\"" + SHAPES.get(index % SHAPES.size()) + "\"}],\"doors\":[{\"width\":" + (1 + index % 3) + ",\"shape\":\"" + SHAPES.get(index / 3 % SHAPES.size())
+                + "\",\"porch\":\"" + List.of("PORCH", "CANOPY", "NONE").get(index / 3 % 3) + "\"}],\"rooms\":[{\"hearth\":true,\"furniture\":["
                 + "{\"at\":\"WALL\",\"count\":2,\"blocks\":[{\"fixture\":{\"block\":\"minecraft:red_bed\"}}]},{\"at\":\"CORNER\",\"blocks\":[{\"fixture\":{\"block\":\"minecraft:chest\"}}]},"
                 + "{\"at\":\"MIDDLE\",\"blocks\":[{\"form\":\"FENCE\"},{\"up\":1,\"form\":\"PRESSURE_PLATE\"},{\"out\":-1,\"form\":\"STAIRS\"}]},"
                 + "{\"at\":\"CEILING\",\"blocks\":[{\"role\":\"light\"}]}]}]}}]}";

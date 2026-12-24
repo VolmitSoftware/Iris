@@ -197,7 +197,7 @@ public final class GroundWriter {
         for (int y = Math.max(run.from(), terrain.minY()); y <= Math.min(run.to(), terrain.maxY()); y++) {
             NativeBlockState block = pick(run.blocks(), x, y, z);
             if (block != null) {
-                NativeBlockState shaped = aged(BlockForms.shaped(blocks, block, run.shape(), null), x, y, z, run.aged());
+                NativeBlockState shaped = aged(BlockForms.shaped(blocks, block, run.shape(), run.forms()), x, y, z, run.aged());
                 space.put(x, y, z, ProceduralBlocks.hasProperty(shaped, "north") ? connected(shaped, x, y, z, !isFenced(x, y + 1, z)) : shaped);
             }
         }

@@ -232,7 +232,7 @@ final class DugWorld implements GroundSpace {
 
     private boolean isBlocked(int x, int half, int z) {
         String state = block(x, Math.floorDiv(half, 2), z);
-        if (state.isEmpty()) {
+        if (state.isEmpty() || state.startsWith("minecraft:water") || state.startsWith("minecraft:lava")) {
             return false;
         }
         String name = material(x, Math.floorDiv(half, 2), z);

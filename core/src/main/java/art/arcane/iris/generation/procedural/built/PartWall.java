@@ -130,17 +130,19 @@ public final class PartWall implements BuiltPart {
         int bottomY = Rolled.blocks(gaps.sill(), 1, 0, PackLimits.MAX_BUILDING_SIZE, rng);
         int count = Math.min(Rolled.blocks(gaps.count(), 1, 0, PackLimits.MAX_BUILDING_SIZE, rng), (box.width() - 1) / (wide + 1));
         int topY = Math.min(box.maxY() - 1, bottomY + tall - 1);
+        OpeningShape shape = gaps.shape().fitting(wide, topY - bottomY + 1);
         for (int index = 0; index < count; index++) {
             int start = box.minX() + (int) Math.floor((2 * index + 1) * box.width() / (2D * count) - (wide - 1) / 2D);
             for (int x = start; x < start + wide; x++) {
                 for (int y = bottomY; y <= topY; y++) {
-                    boolean corner = gaps.arched() && wide > 1 && topY > bottomY && y == topY && (x == start || x == start + wide - 1);
+                    OpeningShape.Cell cell = shape.cell(x - start, y - bottomY, wide, topY - bottomY + 1);
                     for (int z = box.minZ(); z <= box.maxZ(); z++) {
-                        if (!site.has(x, y, z)) {
+                        if (cell == OpeningShape.Cell.WALL || !site.has(x, y, z)) {
                             continue;
                         }
-                        if (corner) {
-                            site.put(x, y, z, BuildBlock.of(null, BlockShape.facing(BlockForm.STAIRS, x == start ? BlockFace.WEST : BlockFace.EAST).onUpperHalf()));
+                        if (cell != OpeningShape.Cell.OPEN) {
+                            BlockShape stairs = BlockShape.facing(BlockForm.STAIRS, 2 * (x - start) < wide - 1 ? BlockFace.WEST : BlockFace.EAST);
+                            site.put(x, y, z, BuildBlock.of(null, cell == OpeningShape.Cell.UPPER_STAIRS ? stairs.onUpperHalf() : stairs));
                         } else if (gaps.filled() && z == (box.minZ() + box.maxZ()) / 2) {
                             site.put(x, y, z, BuildBlock.of(BuildRole.WINDOW.key(), BlockShape.of(BlockForm.PANE)));
                         } else {

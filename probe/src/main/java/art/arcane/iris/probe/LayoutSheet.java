@@ -33,6 +33,7 @@ import art.arcane.iris.structure.layout.LayoutPlan;
 import art.arcane.iris.structure.layout.LayoutSite;
 import art.arcane.iris.structure.layout.PackPieceCatalog;
 import art.arcane.iris.structure.layout.PlannedPiece;
+import art.arcane.iris.structure.layout.SiteDrawing;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.studio.map.SheetRenderer;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -61,6 +62,10 @@ import java.util.Map;
  * {@code sheet.margin} (land shown around a site), {@code sheet.yaw}, {@code sheet.pitch}, {@code sheet.registries} and
  * {@code sheet.textures}. A site that draws rooms of its own is cut open instead: its levels {@code sheet.waist} blocks over
  * the floor, seen at {@code sheet.cutPitch}, with the land over them as a small picture, and two side views.
+ * {@code sheet.levels=true} draws only its levels, each from straight above. {@code sheet.rooms} and {@code sheet.corridors}
+ * draw only single places, cut open and as one sees them walking in: {@code all}, or words out of their names, such as
+ * {@code hall,end}. {@code sheet.columns} puts several of them in one row, and {@code sheet.digest=true} prints a number that
+ * changes with any block.
  */
 public final class LayoutSheet {
     private static final int VIEW_ABOVE = 2;
@@ -135,8 +140,20 @@ public final class LayoutSheet {
         System.out.printf(Locale.ROOT, "%s: built in %.0f ms%n", label, (System.nanoTime() - built) / 1e6);
         LayoutPlan plan = site.plan();
         LayoutBounds around = plan.bounds().grown(Integer.getInteger("sheet.margin", 5));
+        if (Boolean.getBoolean("sheet.digest")) {
+            System.out.println(label + ": digest " + land.digest());
+        }
+        land.check();
         if (plan.drawing() != null) {
-            cutaways.add(cutAway(label, plan, land, around, renderer, size));
+            String rooms = System.getProperty("sheet.rooms");
+            String corridors = System.getProperty("sheet.corridors");
+            if (rooms != null || corridors != null) {
+                places(label, plan, new PlaceViews(renderer, land, size), rooms, corridors, cutaways);
+            } else if (Boolean.getBoolean("sheet.levels")) {
+                cutaways.add(beside(levels(label, plan, land, around, renderer, size, number("sheet.cutPitch", 90), 0)));
+            } else {
+                cutaways.add(cutAway(label, plan, land, around, renderer, size));
+            }
             return;
         }
         land.grow(plan.ground(), around);
@@ -154,10 +171,7 @@ public final class LayoutSheet {
         double yaw = number("sheet.yaw", 38);
         double above = number("sheet.cutPitch", 62);
         int waist = Integer.getInteger("sheet.waist", 3);
-        List<BufferedImage> levels = new ArrayList<>();
-        for (int floor : plan.drawing().floors()) {
-            levels.add(picture(renderer, label + " level at " + floor, land.inside(around, floor, floor + waist, null), size, yaw, above));
-        }
+        List<BufferedImage> levels = levels(label, plan, land, around, renderer, size, above, yaw);
         int x = plan.known().getX();
         int z = plan.known().getZ();
         levels.add(picture(renderer, label + " way in at " + plan.known().getY(),
@@ -171,6 +185,39 @@ public final class LayoutSheet {
         return stacked(List.of(top, beside(List.of(
                 trimmed(picture(renderer, label + " side view, cut at z " + z, land.inside(behindZ, plan.minY(), plan.maxY(), behindZ), half, 0, 0)),
                 trimmed(picture(renderer, label + " side view, cut at x " + x, land.inside(behindX, plan.minY(), plan.maxY(), behindX), half, 90, 0))))));
+    }
+
+    private static List<BufferedImage> levels(String label, LayoutPlan plan, SheetLand land, LayoutBounds around, SheetRenderer renderer, int size, double pitch, double yaw) {
+        int waist = Integer.getInteger("sheet.waist", 3);
+        List<BufferedImage> levels = new ArrayList<>();
+        List<Integer> floors = plan.drawing().floors();
+        for (int index = 0; index < floors.size(); index++) {
+            int floor = floors.get(index);
+            int lowest = plan.drawing().places().stream().filter(place -> place.floor() == floor).mapToInt(SiteDrawing.Place::minY).min().orElse(floor);
+            lowest = index + 1 < floors.size() ? Math.max(lowest, floors.get(index + 1) + waist + 1) : lowest;
+            BufferedImage level = picture(renderer, label + " level at " + floor, land.inside(around, Math.min(floor, lowest), floor + waist, null), size, yaw, pitch);
+            levels.add(pitch == 90 ? narrowed(trimmed(level)) : level);
+        }
+        return levels;
+    }
+
+    private static void places(String label, LayoutPlan plan, PlaceViews views, String rooms, String corridors, List<BufferedImage> rows) {
+        int columns = Integer.getInteger("sheet.columns", 1);
+        List<BufferedImage> row = new ArrayList<>();
+        int drawn = 0;
+        for (SiteDrawing.Place place : plan.drawing().places()) {
+            System.out.println(label + ": " + place.name() + " at " + place.x() + " " + (place.floor() + 1) + " " + place.z());
+            if (PlaceViews.isAsked(place, rooms, corridors)) {
+                row.addAll(views.draw(label, place));
+                if (++drawn % columns == 0) {
+                    rows.add(beside(row));
+                    row = new ArrayList<>();
+                }
+            }
+        }
+        if (!row.isEmpty()) {
+            rows.add(beside(row));
+        }
     }
 
     private static BufferedImage picture(SheetRenderer renderer, String label, Map<IrisBlockVector, NativeBlockState> blocks, int size, double yaw, double pitch) {
@@ -196,6 +243,28 @@ public final class LayoutSheet {
         graphics.drawImage(picture.getSubimage(0, first, picture.getWidth(), height), 0, SheetRenderer.LABEL_HEIGHT, null);
         graphics.dispose();
         return trimmed;
+    }
+
+    /** Cuts the empty columns off beside what a picture shows. */
+    private static BufferedImage narrowed(BufferedImage picture) {
+        BufferedImage below = picture.getSubimage(0, SheetRenderer.LABEL_HEIGHT, picture.getWidth(), picture.getHeight() - SheetRenderer.LABEL_HEIGHT);
+        BufferedImage turned = new BufferedImage(below.getHeight(), below.getWidth(), BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < below.getWidth(); x++) {
+            for (int y = 0; y < below.getHeight(); y++) {
+                turned.setRGB(y, x, below.getRGB(x, y));
+            }
+        }
+        Color empty = new Color(turned.getRGB(0, 0));
+        int first = 0;
+        int last = turned.getHeight() - 1;
+        while (first < last && isEmpty(turned, first, empty)) {
+            first++;
+        }
+        while (last > first && isEmpty(turned, last, empty)) {
+            last--;
+        }
+        first = Math.max(0, first - TRIM_MARGIN);
+        return picture.getSubimage(first, 0, Math.min(picture.getWidth(), last + TRIM_MARGIN) - first, picture.getHeight());
     }
 
     /** The lines of the grid behind the blocks count as empty. */

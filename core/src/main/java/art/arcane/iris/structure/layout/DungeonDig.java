@@ -28,7 +28,9 @@ import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * One attempt at digging a dungeon: the way in, the rooms from there to the end room, side branches, and corridors that
@@ -48,10 +50,13 @@ final class DungeonDig {
     private static final double BEND = 0.3D;
     private static final double SHIFT = 0.25D;
     private static final double LOOP_DETOUR = 1.8D;
+    /** One try in this many has no cleft, for rooms with no space for one around them. */
+    private static final int PLAIN_TRIES = 3;
+    private static final int CHASM_RUNS = 8;
 
     private final DungeonSetting set;
     private final DungeonMap map;
-    private final CorridorRouter router;
+    private final Map<CorridorKind, CorridorRouter> routers = new HashMap<>();
     private final RoomDraw draw;
     private final RNG rng;
     private final int attempt;
@@ -64,7 +69,6 @@ final class DungeonDig {
         this.attempt = attempt;
         this.rng = DungeonSetting.random(seed);
         this.map = new DungeonMap(set.context.reach());
-        this.router = new CorridorRouter(map, set.terrain, set.spread, set.height, set.cover);
         this.draw = new RoomDraw(set.chambers, new PieceDraw(set.layout.getRooms(), set.context.pieces()));
     }
 
@@ -102,7 +106,7 @@ final class DungeonDig {
             boolean end = index == main - 1;
             DungeonRoom next = null;
             for (int back = path.size() - 1; back >= 0 && next == null && (end || back == path.size() - 1); back--) {
-                next = grow(path.get(back), floor, zone, end, ROOM_TRIES);
+                next = grow(path.get(back), floor, zone, end, false);
             }
             if (next == null && end) {
                 return false;
@@ -124,7 +128,7 @@ final class DungeonDig {
         surface = set.terrain.ground(set.context.x(), set.context.z());
         List<Integer> floors = set.floors(surface, deeper());
         for (int tries = 0; tries < ROOM_TRIES && !floors.isEmpty(); tries++) {
-            RoomDraw.Choice choice = draw.draw(rng, 0);
+            RoomDraw.Choice choice = draw.draw(rng, 0, false);
             if (choice == null) {
                 return null;
             }
@@ -149,8 +153,9 @@ final class DungeonDig {
             int z = set.context.z() + rng.nextInt(2 * stray + 1) - stray;
             top = tops.draw(rng, PieceDraw.ANYWHERE);
             BlockFace ahead = side();
-            Spread spread = top == null ? set.spread : narrowed(top.size());
-            int height = Math.min(set.height, STAIR_HEADROOM);
+            CorridorKind drawn = set.corridors.draw(rng, 0).plain();
+            Spread spread = top == null ? drawn.spread() : narrowed(top.size(), drawn.spread());
+            int height = Math.min(drawn.height(), STAIR_HEADROOM);
             LayoutBounds plot = mouth(x, z, ahead, spread, height);
             surface = standing(plot);
             if (surface == Integer.MIN_VALUE) {
@@ -163,12 +168,12 @@ final class DungeonDig {
             boolean shaft = set.layout.getEntrance().getWay() == DungeonWay.SHAFT;
             List<Step> steps = shaft ? new DungeonLine(x, z, floors.getFirst(), ahead, spread).forward(spread.high() + 1 + spacing()).steps()
                     : stairs(new DungeonLine(x, z, surface, ahead, spread), spread, surface - floors.getFirst(), true).steps();
-            RoomDraw.Choice choice = draw.draw(rng, 0);
+            RoomDraw.Choice choice = draw.draw(rng, 0, false);
             if (choice == null) {
                 return null;
             }
             DungeonRoom room = room(choice, steps.getLast(), spread, false, 0);
-            DungeonLink link = new DungeonLink(Kind.ENTRANCE, null, room, steps, spread, height, shaft ? surface : DungeonLink.NO_SHAFT, 0);
+            DungeonLink link = new DungeonLink(Kind.ENTRANCE, null, room, steps, drawn.with(spread, height), shaft ? surface : DungeonLink.NO_SHAFT, 0, null);
             if (isBuried(steps, spread, height, shaft) && fits(link, room, null)) {
                 map.add(room);
                 map.add(link, null, link.steps().getLast().ahead().opposite());
@@ -198,12 +203,12 @@ final class DungeonDig {
     }
 
     /** As wide as the corridors, or narrower to leave a border of floor in the object it starts in. */
-    private Spread narrowed(PieceSize size) {
-        int width = set.spread.width();
+    private static Spread narrowed(PieceSize size, Spread spread) {
+        int width = spread.width();
         while (width > 2 && width > Math.min(size.width(), size.depth()) - 4) {
             width -= 2;
         }
-        return Spread.of(width, set.isTunnel());
+        return new Spread((width - 1) / 2, width / 2, spread.margin());
     }
 
     /** The height the columns are levelled at; {@link Integer#MIN_VALUE} when they are wet, steep or out of reach. */
@@ -253,18 +258,26 @@ final class DungeonDig {
     }
 
     /** Digs a room at the end of a new corridor or stair from {@code from}; null when none of the tries fits. */
-    private DungeonRoom grow(DungeonRoom from, int floor, double zone, boolean end, int tries) {
-        for (int index = 0; index < tries; index++) {
+    private DungeonRoom grow(DungeonRoom from, int floor, double zone, boolean end, boolean branch) {
+        for (int index = 0; index < (branch ? BRANCH_TRIES : ROOM_TRIES); index++) {
             BlockFace side = freeSide(from);
-            RoomDraw.Choice choice = end ? new RoomDraw.Choice(endObject == null ? set.layout.getEndChamber() : null, endObject) : draw.draw(rng, zone);
+            RoomDraw.Choice choice = end ? new RoomDraw.Choice(endObject == null ? set.layout.getEndChamber() : null, endObject) : draw.draw(rng, zone, branch);
             if (side == null || choice == null) {
                 return null;
             }
-            DungeonLine line = new DungeonLine(from.doorX(side, set.spread), from.doorZ(side, set.spread), from.floor(), side, set.spread);
-            List<Step> steps = (from.floor() == floor ? corridor(line) : stairs(line, set.spread, from.floor() - floor, false)).steps();
-            DungeonRoom room = room(choice, steps.getLast(), set.spread, end, zone);
-            DungeonLink link = new DungeonLink(Kind.WAY, from, room, steps, set.spread, set.height, DungeonLink.NO_SHAFT, (from.zone() + zone) / 2);
-            if (router.isCovered(steps) && fits(link, room, from)) {
+            boolean level = from.floor() == floor;
+            CorridorKind drawn = set.corridors.draw(rng, zone);
+            CorridorKind corridor = !level || drawn.isChasm() && index % PLAIN_TRIES == PLAIN_TRIES - 1 ? drawn.plain() : drawn;
+            Spread spread = corridor.spread();
+            DungeonLine line = new DungeonLine(from.doorX(side, spread), from.doorZ(side, spread), from.floor(), side, spread);
+            List<Step> steps = (level ? corridor(line, corridor) : stairs(line, spread, from.floor() - floor, false)).steps();
+            if (corridor.wander() > 0) {
+                steps = Wandering.of(steps, corridor.wander(), rng.nextLong());
+            }
+            Chasm chasm = corridor.isChasm() ? Chasm.under(steps, corridor, set.lowest(), rng) : null;
+            DungeonRoom room = room(choice, steps.getLast(), spread, end, zone);
+            DungeonLink link = new DungeonLink(Kind.WAY, from, room, steps, corridor, DungeonLink.NO_SHAFT, (from.zone() + zone) / 2, chasm);
+            if (router(corridor).isCovered(steps) && fits(link, room, from)) {
                 map.add(room);
                 map.add(link, side, steps.getLast().ahead().opposite());
                 if (!end) {
@@ -277,19 +290,26 @@ final class DungeonDig {
     }
 
     /** A straight corridor, one that shifts to a side, or one round a corner. */
-    private DungeonLine corridor(DungeonLine line) {
-        int stub = set.spread.stub();
+    private DungeonLine corridor(DungeonLine line, CorridorKind corridor) {
+        int stub = corridor.spread().stub();
         int length = Math.max(spacing(), stub);
+        if (corridor.isChasm()) {
+            return line.forward(Math.max(length, Chasm.LEAST_RUN + rng.nextInt(CHASM_RUNS)));
+        }
         double kind = rng.nextDouble();
         int turn = rng.nextBoolean() ? 1 : -1;
         if (kind < BEND) {
             return line.forward(Math.max(stub, length / 2)).turn(turn).forward(Math.max(stub, length - length / 2));
         }
         if (kind < BEND + SHIFT) {
-            int aside = set.spread.stretch() + rng.nextInt(3);
+            int aside = corridor.spread().stretch() + rng.nextInt(3);
             return line.forward(Math.max(stub, length / 2)).turn(turn).forward(aside).turn(-turn).forward(Math.max(stub, length - length / 2));
         }
         return line.forward(length);
+    }
+
+    private CorridorRouter router(CorridorKind corridor) {
+        return routers.computeIfAbsent(corridor, kind -> new CorridorRouter(map, set.terrain, kind, set.cover));
     }
 
     private int spacing() {
@@ -304,7 +324,9 @@ final class DungeonDig {
         int[] size = {side(design.getWidth(), spread, zone), side(design.getLength(), spread, zone)};
         int height = Math.max(DungeonSetting.roll(design.getHeight(), rng, zone, PackLimits.MIN_DUNGEON_ROOM_HEIGHT, PackLimits.MAX_DUNGEON_ROOM_HEIGHT),
                 Math.min(3, set.height));
-        return DungeonRoom.built(design, size, height, door.x(), door.z(), door.floor(), door.ahead(), spread, end, zone);
+        int depth = design.getBasin() == null ? 0 : Math.clamp(DungeonSetting.roll(design.getBasin().getDepth(), rng, zone, PackLimits.MIN_DUNGEON_BASIN_DEPTH, PackLimits.MAX_DUNGEON_BASIN_DEPTH),
+                0, Math.max(0, door.floor() - set.lowest()));
+        return DungeonRoom.built(design, size, height, depth, door.x(), door.z(), door.floor(), door.ahead(), spread, end, zone);
     }
 
     /** A side with its middle where a corridor of the width meets it, and room for that corridor. */
@@ -318,8 +340,11 @@ final class DungeonDig {
         if (!map.isFree(box, 1, null) || !isCovered(box)) {
             return false;
         }
+        if (link.chasm() != null && !isCovered(link.chasm().box())) {
+            return false;
+        }
         List<LayoutBox> boxes = link.boxes();
-        int arrival = boxes.size() - (link.isShaft() ? 2 : 1);
+        int arrival = link.arrival();
         for (int index = 0; index < boxes.size(); index++) {
             if (index != arrival && boxes.get(index).intersects(box, 1) || !map.isFree(boxes.get(index), 1, from) || set.terrain.isNearCaveRoom(boxes.get(index))) {
                 return false;
@@ -354,7 +379,7 @@ final class DungeonDig {
     private BlockFace freeSide(DungeonRoom room) {
         List<BlockFace> free = new ArrayList<>();
         for (BlockFace side : DungeonFloor.SIDES) {
-            if (!room.doors().containsKey(side)) {
+            if (!room.doors().containsKey(side) && room.takesDoor(side)) {
                 free.add(side);
                 if (side == room.ahead()) {
                     free.add(side);
@@ -368,8 +393,13 @@ final class DungeonDig {
         for (int index = 0; index < rooms; index++) {
             for (int parents = 0; parents < BRANCH_PARENTS; parents++) {
                 DungeonRoom from = map.rooms().get(rng.nextInt(map.rooms().size()));
-                if (!from.isEnd() && from.doors().size() < DungeonFloor.SIDES.length
-                        && grow(from, from.floor(), Math.min(1, from.zone() + 0.5D / set.count), false, BRANCH_TRIES) != null) {
+                DungeonRoom room = from.isEnd() || from.isSecret() || from.doors().size() == DungeonFloor.SIDES.length ? null
+                        : grow(from, from.floor(), Math.min(1, from.zone() + 0.5D / set.count), false, true);
+                if (room != null) {
+                    double secret = room.isBuilt() ? room.design().getSecret() : 0;
+                    if (secret > 0 && rng.nextDouble() < secret) {
+                        room.hide();
+                    }
                     break;
                 }
             }
@@ -384,7 +414,7 @@ final class DungeonDig {
             for (int other = one + 1; other < rooms.size(); other++) {
                 DungeonRoom from = rooms.get(one);
                 DungeonRoom to = rooms.get(other);
-                if (wanted > 0 && from.floor() == to.floor() && !from.isEnd() && !to.isEnd() && map.links().stream().noneMatch(link -> link.joins(from, to))) {
+                if (wanted > 0 && from.floor() == to.floor() && !from.isEnd() && !to.isEnd() && !from.isSecret() && !to.isSecret() && map.links().stream().noneMatch(link -> link.joins(from, to))) {
                     shortcuts.add(new Shortcut(from, to));
                 }
             }
@@ -400,18 +430,21 @@ final class DungeonDig {
     }
 
     private boolean shortcut(DungeonRoom from, DungeonRoom to) {
+        double zone = (from.zone() + to.zone()) / 2;
+        CorridorKind corridor = set.corridors.draw(rng, zone);
+        Spread spread = corridor.spread();
         int longest = 2 * PackLimits.MAX_DUNGEON_SPACING;
         List<Step> best = null;
         BlockFace out = null;
         BlockFace in = null;
         for (BlockFace fromSide : DungeonFloor.SIDES) {
             for (BlockFace toSide : DungeonFloor.SIDES) {
-                if (from.doors().containsKey(fromSide) || to.doors().containsKey(toSide)) {
+                if (from.doors().containsKey(fromSide) || to.doors().containsKey(toSide) || !from.takesDoor(fromSide) || !to.takesDoor(toSide)) {
                     continue;
                 }
-                int away = Math.abs(from.doorX(fromSide, set.spread) - to.doorX(toSide, set.spread)) + Math.abs(from.doorZ(fromSide, set.spread) - to.doorZ(toSide, set.spread));
-                int limit = Math.min(longest, (int) (away * LOOP_DETOUR) + 2 * set.spread.stub());
-                List<Step> route = router.route(from, fromSide, to, toSide, best == null ? limit : Math.min(limit, best.size() - 1));
+                int away = Math.abs(from.doorX(fromSide, spread) - to.doorX(toSide, spread)) + Math.abs(from.doorZ(fromSide, spread) - to.doorZ(toSide, spread));
+                int limit = Math.min(longest, (int) (away * LOOP_DETOUR) + 2 * spread.stub());
+                List<Step> route = router(corridor).route(from, fromSide, to, toSide, best == null ? limit : Math.min(limit, best.size() - 1));
                 if (route != null && (best == null || route.size() < best.size())) {
                     best = route;
                     out = fromSide;
@@ -422,8 +455,30 @@ final class DungeonDig {
         if (best == null) {
             return false;
         }
-        map.add(new DungeonLink(Kind.LOOP, from, to, best, set.spread, set.height, DungeonLink.NO_SHAFT, (from.zone() + to.zone()) / 2), out, in);
+        DungeonLink link = new DungeonLink(Kind.LOOP, from, to, best, corridor, DungeonLink.NO_SHAFT, zone, null);
+        if (corridor.wander() > 0) {
+            DungeonLink straying = new DungeonLink(Kind.LOOP, from, to, Wandering.of(best, corridor.wander(), rng.nextLong()), corridor, DungeonLink.NO_SHAFT, zone, null);
+            link = joins(straying) ? straying : link;
+        } else if (corridor.isChasm()) {
+            DungeonLink bridged = new DungeonLink(Kind.LOOP, from, to, best, corridor, DungeonLink.NO_SHAFT, zone, Chasm.under(best, corridor, set.lowest(), rng));
+            link = joins(bridged) ? bridged : link;
+        }
+        map.add(link, out, in);
         return true;
+    }
+
+    /** Whether a corridor between two rooms that are there already keeps off everything else. */
+    private boolean joins(DungeonLink link) {
+        List<LayoutBox> boxes = link.boxes();
+        int arrival = link.arrival();
+        for (int index = 0; index < boxes.size(); index++) {
+            LayoutBox box = boxes.get(index);
+            if (!map.isFree(box, 1, link.from(), link.to()) || !isCovered(box) || index > 0 && box.intersects(link.from().box(), 1)
+                    || index != arrival && box.intersects(link.to().box(), 1)) {
+                return false;
+            }
+        }
+        return !link.crossesItself();
     }
 
     /** Starts corridors that lead nowhere any more, for a dungeon that has partly fallen in. */
@@ -431,12 +486,14 @@ final class DungeonDig {
         for (int index = 0; index < wanted * 3 && wanted > 0; index++) {
             DungeonRoom from = map.rooms().get(rng.nextInt(map.rooms().size()));
             BlockFace side = freeSide(from);
-            if (from.isEnd() || side == null) {
+            if (from.isEnd() || from.isSecret() || side == null) {
                 continue;
             }
-            List<Step> steps = CorridorRouter.line(from.doorX(side, set.spread), from.doorZ(side, set.spread), from.floor(), side, set.spread.stub() + 1 + rng.nextInt(5));
-            if (router.isFree(steps, from)) {
-                DungeonLink link = new DungeonLink(Kind.DEAD_END, from, null, steps, set.spread, set.height, DungeonLink.NO_SHAFT, from.zone());
+            CorridorKind corridor = set.corridors.draw(rng, from.zone()).plain();
+            Spread spread = corridor.spread();
+            List<Step> steps = CorridorRouter.line(from.doorX(side, spread), from.doorZ(side, spread), from.floor(), side, spread.stub() + 1 + rng.nextInt(5));
+            if (router(corridor).isFree(steps, from)) {
+                DungeonLink link = new DungeonLink(Kind.DEAD_END, from, null, steps, corridor, DungeonLink.NO_SHAFT, from.zone(), null);
                 link.collapse();
                 map.add(link, side, null);
                 wanted--;

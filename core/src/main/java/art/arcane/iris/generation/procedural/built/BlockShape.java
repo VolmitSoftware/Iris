@@ -59,4 +59,11 @@ public record BlockShape(BlockForm form, BlockFace facing, boolean upper, Map<St
     public BlockShape turned(int quarters) {
         return facing == null || quarters == 0 ? this : new BlockShape(form, facing.turned(quarters), upper, properties);
     }
+
+    /** The shape with left and right swapped, also where a hinge or the corner of a stair names one of them. */
+    public BlockShape mirrored() {
+        Map<String, String> swapped = new TreeMap<>(properties);
+        swapped.replaceAll((property, value) -> value.endsWith("left") ? value.replace("left", "right") : value.replace("right", "left"));
+        return new BlockShape(form, facing == null ? null : facing.mirrored(), upper, swapped);
+    }
 }

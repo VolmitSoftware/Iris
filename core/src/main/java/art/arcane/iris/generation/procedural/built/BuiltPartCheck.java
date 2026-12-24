@@ -24,6 +24,7 @@ import art.arcane.iris.generation.procedural.part.ProceduralDecoration;
 import art.arcane.iris.generation.procedural.part.ProceduralMaterial;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
 import art.arcane.iris.generation.procedural.part.ProceduralPart;
+import art.arcane.iris.pack.PackLimits;
 
 import java.util.HashSet;
 import java.util.List;
@@ -78,6 +79,8 @@ public final class BuiltPartCheck {
             require(roof.when() == null, path + ".roof.when is for the roofs of a building; use the part's own when");
         } else if (part.built() instanceof PartBlocks single) {
             blocks(single.blocks(), path + ".blocks");
+        } else if (part.built() instanceof PartDrawing drawing) {
+            drawing(drawing, path + ".drawing");
         }
         if (part.branches() != null) {
             part(part.branches().part(), path + ".branches.part");
@@ -119,6 +122,46 @@ public final class BuiltPartCheck {
         for (FurnitureBlock block : blocks) {
             require(block != null, path + " has an empty block");
             requireRole(path, block.role());
+        }
+    }
+
+    private void drawing(PartDrawing drawing, String path) {
+        Set<Character> symbols = new HashSet<>();
+        require(!drawing.legend().isEmpty(), path + ".legend is empty");
+        for (int index = 0; index < drawing.legend().size(); index++) {
+            legend(drawing.legend().get(index), symbols, path + ".legend[" + index + "]");
+        }
+        require(!drawing.layers().isEmpty(), path + ".layers is empty");
+        for (int index = 0; index < drawing.layers().size(); index++) {
+            layer(drawing.layers().get(index), symbols, path + ".layers[" + index + "]");
+        }
+        require(drawing.layers().stream().flatMap(layer -> layer.rows().stream()).anyMatch(row -> !row.isBlank()), path + ".layers place nothing");
+        require(drawing.height() <= PackLimits.MAX_DRAWING_SIZE,
+                path + ".layers are " + drawing.height() + " blocks high, " + PackLimits.MAX_DRAWING_SIZE + " is the most");
+    }
+
+    private void legend(DrawingSymbol symbol, Set<Character> symbols, String path) {
+        require(symbol != null, path + " is empty");
+        require(symbol.isSound(), path + ": symbol must be 1 character, or 4 for the four turns, and no space");
+        for (char character : symbol.symbol().toCharArray()) {
+            require(symbols.add(character), path + ": " + character + " stands for two things");
+        }
+        requireRole(path, symbol.block(0).role());
+    }
+
+    private static void layer(DrawingLayer layer, Set<Character> symbols, String path) {
+        require(layer != null, path + " is empty");
+        require(layer.depth() <= PackLimits.MAX_DRAWING_SIZE,
+                path + " has " + layer.depth() + " rows with those left out before them, " + PackLimits.MAX_DRAWING_SIZE + " is the most");
+        for (int index = 0; index < layer.rows().size(); index++) {
+            String row = layer.rows().get(index);
+            String at = path + ".rows[" + index + "]";
+            require(layer.right() + row.length() <= PackLimits.MAX_DRAWING_SIZE,
+                    at + " reaches " + (layer.right() + row.length()) + " blocks to the right, " + PackLimits.MAX_DRAWING_SIZE + " is the most");
+            for (int column = 0; column < row.length(); column++) {
+                require(row.charAt(column) == ' ' || symbols.contains(row.charAt(column)),
+                        at + ": the legend has no " + row.charAt(column) + " (character " + (column + 1) + ")");
+            }
         }
     }
 

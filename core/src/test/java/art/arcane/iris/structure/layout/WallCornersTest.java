@@ -20,6 +20,7 @@ package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
+import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.junit.Test;
 
@@ -78,7 +79,7 @@ public class WallCornersTest {
                 for (IrisLayoutWall settings : List.of(wall(7, 28, 5), wall(9, 30, 5), wall(5, 40, 3).setKind(WallKind.PALISADE))) {
                     WallPlanner wall = planned(settings, around(8, 28 + seed % 14, 30 + seed % 10), bumpy(slope, seed), seed);
 
-                    assertTrue("a wall with towers of " + settings.getTowers().getWidth() + " on a slope of " + slope + ", seed " + seed, wall.settle());
+                    assertTrue("a wall with towers of " + settings.getTowers().widestRadius() + " on a slope of " + slope + ", seed " + seed, wall.settle());
                     assertFalse(wall.isTooTall());
                 }
             }
@@ -111,7 +112,7 @@ public class WallCornersTest {
     /** The corners that stick out with more bare wall on both sides than a tower is wide, and with no tower. */
     private static List<WallCorner> bare(Site site) {
         WallLine line = site.trace().line();
-        int width = site.settings().getTowers().getWidth();
+        int width = 2 * site.settings().getTowers().widestRadius() + 1;
         List<WallCorner> bare = new ArrayList<>();
         for (int side = 0; side < line.corners().size(); side++) {
             int corner = line.firstStep(side);
@@ -132,7 +133,7 @@ public class WallCornersTest {
     }
 
     private static boolean isCovered(Site site, WallCorner corner) {
-        int radius = site.settings().getTowers().getWidth() / 2;
+        int radius = site.settings().getTowers().widestRadius();
         return site.trace().towers().stream().anyMatch(spot -> spot.tower().contains(corner.x(), corner.z()))
                 || site.trace().gates().stream().anyMatch(spot -> Math.abs(spot.gate().sideways(corner.x(), corner.z())) <= spot.reach() + 2 * radius
                 && Math.abs(spot.gate().ahead(corner.x(), corner.z())) <= spot.front() + 2 * radius);
@@ -169,7 +170,7 @@ public class WallCornersTest {
 
     private static IrisLayoutWall wall(int width, int spacing, int thickness) {
         IrisLayoutWall settings = new IrisLayoutWall().setThickness(thickness);
-        settings.getTowers().setWidth(width).setSpacing(spacing);
+        settings.getTowers().setWidth(ProceduralValue.constant(width)).setSpacing(spacing);
         return settings;
     }
 

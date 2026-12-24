@@ -98,9 +98,14 @@ final class Decorator {
             if (decoration.max() > 0) {
                 Collections.shuffle(spots, new Random(decorationSeed ^ SPOT_SEED_SALT));
             }
+            // A ruin may be green inside, a house may not.
+            boolean outdoors = firstId < OVERGROWTH && (decoration.at() == DecorationSpot.GROUND || decoration.at() == DecorationSpot.SIDE);
             for (Spot spot : spots) {
                 if (left == 0) {
                     break;
+                }
+                if (outdoors && canvas.isIndoors(PartCanvas.key(spot.x(), spot.y(), spot.z()))) {
+                    continue;
                 }
                 if (spot.y() >= groundY && PartNoise.passes(decoration.pattern(), decoration.chance() * share, decoration.scale(), spot.x(), spot.y(), spot.z(), decorationSeed)
                         && place(decoration, choice, firstId + index, spot, rng)) {

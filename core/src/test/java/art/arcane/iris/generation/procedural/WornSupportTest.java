@@ -39,8 +39,8 @@ public class WornSupportTest {
     private static final double[] DECAYS = {0.1, 0.2, 0.35, 0.5, 0.8};
     private static final int SEEDS = 8;
     private static final List<String> SHAPES = List.of(
-            "{\"role\":\"wall\",\"wall\":{\"length\":[7,9],\"height\":[6,8],\"thickness\":[1,2],\"broken\":0.15,\"pillars\":6,\"openings\":[{\"count\":1,\"width\":[3,4],\"height\":[5,6],\"sill\":0,\"arched\":true}]}}",
-            "{\"role\":\"wall\",\"wall\":{\"length\":[7,11],\"height\":[4,6],\"broken\":0.5,\"pillars\":4,\"openings\":[{\"count\":3,\"width\":1,\"height\":3,\"sill\":1,\"arched\":true}]}}",
+            "{\"role\":\"wall\",\"wall\":{\"length\":[7,9],\"height\":[6,8],\"thickness\":[1,2],\"broken\":0.15,\"pillars\":6,\"openings\":[{\"count\":1,\"width\":[3,4],\"height\":[5,6],\"sill\":0,\"shape\":\"ARCHED\"}]}}",
+            "{\"role\":\"wall\",\"wall\":{\"length\":[7,11],\"height\":[4,6],\"broken\":0.5,\"pillars\":4,\"openings\":[{\"count\":3,\"width\":1,\"height\":3,\"sill\":1,\"shape\":\"ARCHED\"}]}}",
             "{\"role\":\"wall\",\"stem\":{\"length\":5,\"radius\":0.5,\"section\":\"SQUARE\"},\"children\":[{\"blocks\":[{},{\"right\":1,\"form\":\"STAIRS\",\"upper\":true,\"turn\":270},{\"right\":-1,\"form\":\"STAIRS\",\"upper\":true,\"turn\":90}]}]}",
             "{\"building\":{\"width\":[9,12],\"depth\":[9,12],\"footprints\":[\"RECTANGLE\",\"L\"],\"storeys\":[1,2],\"frames\":[\"TIMBER\",\"BUTTRESSES\"],\"roofs\":[{\"pitch\":[1,2]},{\"shape\":\"HIP\"},{\"shape\":\"GAMBREL\"}]}}");
     private static final String OVERGROWN = "\"wear\":{\"rubble\":0.5,\"overgrowth\":[{\"at\":\"SIDE\",\"chance\":1,\"block\":\"minecraft:vine\"},{\"at\":\"ABOVE\",\"chance\":1,\"block\":\"minecraft:moss_carpet\"},"

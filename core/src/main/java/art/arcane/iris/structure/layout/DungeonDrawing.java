@@ -18,9 +18,11 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -36,5 +38,32 @@ record DungeonDrawing(DungeonSetting set, DungeonMap map, int surface, boolean t
     @Override
     public List<Integer> floors() {
         return map.rooms().stream().map(DungeonRoom::floor).distinct().sorted(Comparator.reverseOrder()).toList();
+    }
+
+    @Override
+    public List<Place> places() {
+        List<Place> places = new ArrayList<>();
+        for (DungeonRoom room : map.rooms()) {
+            BlockFace side = room.doors().containsKey(room.ahead().opposite()) || room.doors().isEmpty() ? room.ahead().opposite() : room.doors().keySet().iterator().next();
+            Spread spread = room.doors().containsKey(side) ? room.doors().get(side).spread() : set.spread;
+            String kind = room.isBuilt() ? room.design().getShape().name() : room.object().key();
+            String name = "room %d %s%s %dx%dx%d zone %.2f".formatted(places.size() + 1, kind, room.isEnd() ? " end" : "", room.walls().width() - 2, room.walls().depth() - 2, room.height(), room.zone());
+            places.add(new Place(name, false, room.box().columns(), room.box().minY(), room.box().maxY(), room.doorX(side, spread) - 2 * side.stepX(), room.floor(),
+                    room.doorZ(side, spread) - 2 * side.stepZ(), side.opposite()));
+        }
+        for (DungeonLink link : map.links()) {
+            if (link.kind() == DungeonLink.Kind.ENTRANCE) {
+                continue;
+            }
+            List<LayoutBox> boxes = link.boxes();
+            LayoutBounds columns = boxes.getFirst().columns();
+            for (LayoutBox box : boxes) {
+                columns = columns.union(box.columns());
+            }
+            DungeonLink.Step first = link.steps().getFirst();
+            places.add(new Place("corridor %d %s zone %.2f".formatted(places.size() + 1 - map.rooms().size(), link.kind(), link.zone()), true, columns,
+                    boxes.stream().mapToInt(LayoutBox::minY).min().orElseThrow(), boxes.stream().mapToInt(LayoutBox::maxY).max().orElseThrow(), first.x(), first.floor(), first.z(), first.ahead()));
+        }
+        return places;
     }
 }

@@ -46,8 +46,8 @@ public final class WallGaps {
     @Description("Blocks of wall under each. 0 makes a doorway.")
     private ProceduralValue sill = ProceduralValue.constant(1);
 
-    @Description("If true the top corners are rounded off when it is two or more blocks wide.")
-    private boolean arched = false;
+    @Description("The outline of each.")
+    private OpeningShape shape = OpeningShape.SQUARE;
 
     @Description("If true it is filled with the window role: panes or bars.")
     private boolean filled = false;
@@ -68,8 +68,8 @@ public final class WallGaps {
         return sill;
     }
 
-    boolean arched() {
-        return arched;
+    OpeningShape shape() {
+        return shape == null ? OpeningShape.SQUARE : shape;
     }
 
     boolean filled() {

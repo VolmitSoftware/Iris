@@ -82,6 +82,9 @@ public class RecipeLimitsTest {
         assertPartRefused("blocks[1].right must be between -64 and 64", "\"blocks\":[{},{\"right\":-65}]");
         assertPartRefused("blocks[0].up must be between -64 and 64", "\"blocks\":[{\"up\":65}]");
         assertPartRefused("blocks[0].out must be between -64 and 64", "\"blocks\":[{\"out\":65}]");
+        assertPartRefused("drawing.layers[0].height must be between 1 and 128", "\"drawing\":{\"layers\":[{\"height\":129}]}");
+        assertPartRefused("drawing.layers[1].right must be between 0 and 128", "\"drawing\":{\"layers\":[{},{\"right\":-1}]}");
+        assertPartRefused("drawing.layers[0].out must be between 0 and 128", "\"drawing\":{\"layers\":[{\"out\":-1}]}");
     }
 
     @Test
@@ -95,6 +98,17 @@ public class RecipeLimitsTest {
         assertPartRefused("building.jetty must be between 0 and 1", "\"building\":{\"jetty\":2}");
         assertPartRefused("building.taper must be between 0 and 1", "\"building\":{\"taper\":2}");
         assertPartRefused("building.crown must be between 0 and 1", "\"building\":{\"crown\":2}");
+        assertPartRefused("building.lean must be between 0 and 3", "\"building\":{\"lean\":4}");
+        assertPartRefused("building.sway must be between 0 and 2", "\"building\":{\"sway\":3}");
+        assertPartRefused("building.swell must be between 0 and 2", "\"building\":{\"swell\":[1,3]}");
+        assertPartRefused("building.foot must be between 0 and 4", "\"building\":{\"foot\":5}");
+        assertPartRefused("building.skirt must be between 0 and 3", "\"building\":{\"skirt\":4}");
+        assertPartRefused("building.oriels must be between 0 and 1", "\"building\":{\"oriels\":2}");
+        assertPartRefused("building.galleries must be between 0 and 1", "\"building\":{\"galleries\":2}");
+        assertPartRefused("building.attic must be between 0 and 1", "\"building\":{\"attic\":2}");
+        assertPartRefused("building.slantedWindows must be between 0 and 1", "\"building\":{\"slantedWindows\":2}");
+        assertPartRefused("building.chimneys[0].width must be between 1 and 3", "\"building\":{\"chimneys\":[{\"width\":4}]}");
+        assertPartRefused("building.chimneys[1].rise must be between 0 and 12", "\"building\":{\"chimneys\":[{},{\"rise\":13}]}");
         assertPartRefused("building.bay must be between 1 and 9", "\"building\":{\"bay\":10}");
         assertPartRefused("building.roomSize must be between 6 and 4096", "\"building\":{\"roomSize\":5}");
         assertPartRefused("building.balcony must be between 0 and 1", "\"building\":{\"balcony\":2}");

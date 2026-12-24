@@ -40,7 +40,7 @@ record BuildingStyle(BuildingFrame frame, BuildingWindows windows, BuildingDoor 
             return new RoofStyle(RoofShape.SHED, RoofRidge.LONG, LEAN_TO_PITCH, Math.min(1, roof.overhang()), 0, 0, false);
         }
         RoofStyle style = !wing.isAddition() && wing.storeys() == outline.wings().getFirst().storeys() ? roof : wingRoof;
-        boolean fits = wing.isSquare() || style.shape() == RoofShape.FLAT || style.shape() == RoofShape.DOME;
+        boolean fits = wing.isSquare() || style.shape() == RoofShape.FLAT || style.shape() == RoofShape.DOME || style.shape() == RoofShape.MANSARD || style.shape().isRounded();
         return fits ? style : style.shaped(RoofShape.CONE);
     }
 }

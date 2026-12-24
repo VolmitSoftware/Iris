@@ -68,8 +68,8 @@ public class IrisLayoutWall {
     @Description("How thick it is, in blocks. One block leaves no room for a walk.")
     private int thickness = 3;
 
-    @Description("If true it has battlements. If false a plain ledge runs along the top.")
-    private boolean battlements = true;
+    @Description("Its battlements.")
+    private WallBattlements battlements = WallBattlements.SQUARE;
 
     @Description("If true the battlements stand out over the wall on corbels. A PALISADE has none.")
     private boolean overhang = true;

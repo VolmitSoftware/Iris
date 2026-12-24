@@ -19,12 +19,16 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
+import art.arcane.iris.generation.procedural.part.PartNoise;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import java.util.EnumMap;
 import java.util.Map;
 
 /** A room where the plan put it: one the dungeon builds itself, or an object of the pack. */
 final class DungeonRoom {
+    private static final long SEED_X = 341_873_128_712L;
+    private static final long SEED_Z = 132_897_987_541L;
+
     private final IrisDungeonRoom design;
     private final PieceDraw.Option object;
     private final LayoutBounds walls;
@@ -32,6 +36,7 @@ final class DungeonRoom {
     private final int originZ;
     private final int floor;
     private final int height;
+    private final int depth;
     private final BlockFace ahead;
     private final boolean end;
     private final double zone;
@@ -39,8 +44,9 @@ final class DungeonRoom {
     /** Where people may come in, by the side: the doors, and the sides that may open into a cave. */
     private final Map<BlockFace, Spread> ways = new EnumMap<>(BlockFace.class);
     private DungeonFloor plan;
+    private boolean secret;
 
-    private DungeonRoom(IrisDungeonRoom design, PieceDraw.Option object, LayoutBounds walls, int originX, int originZ, int floor, int height,
+    private DungeonRoom(IrisDungeonRoom design, PieceDraw.Option object, LayoutBounds walls, int originX, int originZ, int floor, int height, int depth,
                         BlockFace ahead, boolean end, double zone) {
         this.design = design;
         this.object = object;
@@ -49,6 +55,7 @@ final class DungeonRoom {
         this.originZ = originZ;
         this.floor = floor;
         this.height = height;
+        this.depth = depth;
         this.ahead = ahead;
         this.end = end;
         this.zone = zone;
@@ -60,10 +67,11 @@ final class DungeonRoom {
      * @param x      the last column of the corridor, right before the wall
      * @param ahead  the way one walks in
      * @param size   the width and length between the walls
+     * @param depth  how far its basin may go down under the floor, 0 for none
      * @param spread how the corridor lies around its middle line
      */
-    static DungeonRoom built(IrisDungeonRoom design, int[] size, int height, int x, int z, int floor, BlockFace ahead, Spread spread, boolean end, double zone) {
-        return new DungeonRoom(design, null, bounds(x, z, size[0] + 2, size[1] + 2, ahead, spread), 0, 0, floor, height, ahead, end, zone);
+    static DungeonRoom built(IrisDungeonRoom design, int[] size, int height, int depth, int x, int z, int floor, BlockFace ahead, Spread spread, boolean end, double zone) {
+        return new DungeonRoom(design, null, bounds(x, z, size[0] + 2, size[1] + 2, ahead, spread), 0, 0, floor, height, depth, ahead, end, zone);
     }
 
     static DungeonRoom object(PieceDraw.Option object, int x, int z, int floor, BlockFace ahead, Spread spread, boolean end, double zone) {
@@ -71,7 +79,7 @@ final class DungeonRoom {
         LayoutBounds walls = bounds(x, z, size.width(), size.depth(), ahead, spread);
         LayoutBounds around = size.footprint(0, 0, ahead.opposite());
         return new DungeonRoom(null, object, walls, walls.minX() - around.minX(), walls.minZ() - around.minZ(), floor,
-                Math.max(1, size.height() - object.entry().getSink()), ahead, end, zone);
+                Math.max(1, size.height() - object.entry().getSink()), 0, ahead, end, zone);
     }
 
     private static LayoutBounds bounds(int x, int z, int width, int length, BlockFace ahead, Spread spread) {
@@ -98,13 +106,13 @@ final class DungeonRoom {
             int bottom = floor + 1 - object.entry().getSink();
             return new LayoutBox(walls, Math.min(floor, bottom - object.size().below()), bottom + object.size().height() - 1);
         }
-        return new LayoutBox(design.isRough() ? walls.grown(1) : walls, floor, floor + height + (design.isRough() ? 2 : 1));
+        return new LayoutBox(design.isRough() ? walls.grown(1) : walls, floor - depth, floor + height + (design.isRough() ? 2 : 1));
     }
 
     /** What stands on its floor; only for a room built from the theme. */
-    DungeonFloor plan(Spread spread) {
+    DungeonFloor plan(DungeonSetting set) {
         if (plan == null) {
-            plan = DungeonFloor.of(this, spread);
+            plan = DungeonFloor.of(this, set);
         }
         return plan;
     }
@@ -119,6 +127,15 @@ final class DungeonRoom {
 
     boolean isEnd() {
         return end;
+    }
+
+    /** Whether its only door is walled up. */
+    boolean isSecret() {
+        return secret;
+    }
+
+    void hide() {
+        secret = true;
     }
 
     IrisDungeonRoom design() {
@@ -151,6 +168,11 @@ final class DungeonRoom {
         return height;
     }
 
+    /** How many blocks its basin may be deep; 0 when it has none. */
+    int depth() {
+        return depth;
+    }
+
     BlockFace ahead() {
         return ahead;
     }
@@ -158,6 +180,21 @@ final class DungeonRoom {
     /** How deep into the dungeon it is, from the entrance (0) to the end room (1). */
     double zone() {
         return zone;
+    }
+
+    /** Seeds what is uneven about it: the same for the same place in the same site. */
+    long seed(long site) {
+        return PartNoise.mix(PartNoise.mix(site + walls.minX() * SEED_X) + walls.minZ() * SEED_Z) + floor;
+    }
+
+    /** How high the highest of its doors is. */
+    int doorHeight() {
+        return doors.values().stream().mapToInt(link -> Math.min(link.height(), height)).max().orElse(0);
+    }
+
+    /** Whether a corridor may start or end at the side: a raised or rounded far end has none. */
+    boolean takesDoor(BlockFace side) {
+        return design == null || side != ahead || design.getShape() != DungeonRoomShape.APSE && (design.getDais() == null || design.getDais() == 0);
     }
 
     Map<BlockFace, DungeonLink> doors() {

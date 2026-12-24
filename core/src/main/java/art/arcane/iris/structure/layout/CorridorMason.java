@@ -19,12 +19,15 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
+import art.arcane.iris.generation.procedural.built.BuildBlock;
 import art.arcane.iris.generation.procedural.built.FurnishedRoom;
+import art.arcane.iris.generation.procedural.built.FurnitureSpot;
 import art.arcane.iris.generation.procedural.built.RoomFurniture;
 import art.arcane.iris.structure.layout.DungeonLink.Kind;
 import art.arcane.iris.structure.layout.DungeonLink.Step;
 import art.arcane.volmlib.util.math.RNG;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.List;
 
@@ -54,28 +57,53 @@ final class CorridorMason {
 
     private final DungeonMason mason;
     private final DungeonMaterials materials;
-    private final boolean tunnel;
+    private final Burrow burrow;
+    private final ChasmMason chasms;
     private final double decay;
 
     CorridorMason(DungeonMason mason) {
         this.mason = mason;
         this.materials = mason.materials;
-        this.tunnel = mason.set.isTunnel();
+        this.burrow = new Burrow(mason);
+        this.chasms = new ChasmMason(mason);
         this.decay = mason.set.decay;
     }
 
     void hollow(DungeonLink link) {
         List<Step> steps = link.steps();
+        boolean tunnel = link.corridor().isTunnel();
         for (int index = 0; index < steps.size(); index++) {
             Step step = steps.get(index);
-            forEach(columns(link, index), (x, z) -> {
+            boolean atShaft = link.isShaft() && index <= link.spread().high() + 1;
+            if (link.isInCleft(index)) {
+                continue;
+            }
+            if (link.corridor().isBurrow() && !atShaft && !(link.kind() == Kind.ENTRANCE && index <= link.height() + 2)) {
+                burrow.hollow(link, index);
+                continue;
+            }
+            forEach(link.columns(index), (x, z) -> {
                 for (int y = step.floor() + 1; y <= step.floor() + link.height(); y++) {
                     mason.open(x, y, z, !tunnel);
                 }
             });
-            if (tunnel && !step.stair() && !isCorner(steps, index) && !(link.isShaft() && index <= link.spread().high() + 1)) {
-                roughen(link, step, isFrame(link, index));
+            if (tunnel && !step.stair() && !link.isCorner(index) && !atShaft) {
+                roughen(link, index);
             }
+            LayoutBounds channel = link.channel(index);
+            if (channel != null) {
+                forEach(channel, (x, z) -> {
+                    for (int y = step.floor(); y > step.floor() - link.corridor().below(); y--) {
+                        mason.flood(x, y, z, true);
+                    }
+                });
+            }
+        }
+        if (link.corridor().isBurrow()) {
+            burrow.tidy(link);
+        }
+        if (link.chasm() != null) {
+            chasms.hollow(link);
         }
         if (link.isShaft()) {
             Step foot = steps.getFirst();
@@ -87,8 +115,10 @@ final class CorridorMason {
         }
     }
 
-    private void roughen(DungeonLink link, Step step, boolean frame) {
-        LayoutBounds row = link.spread().across(step.x(), step.z(), step.ahead());
+    private void roughen(DungeonLink link, int index) {
+        Step step = link.steps().get(index);
+        boolean frame = isFrame(link, index);
+        LayoutBounds row = link.columns(index);
         LayoutBounds wide = widened(row, step.ahead());
         forEach(wide, (x, z) -> {
             if (row.contains(x, z)) {
@@ -111,19 +141,9 @@ final class CorridorMason {
                 : new LayoutBounds(row.minX(), row.minZ() - 1, row.maxX(), row.maxZ() + 1);
     }
 
-    /** The columns one step takes: a row, or a square where the corridor turns. */
-    private static LayoutBounds columns(DungeonLink link, int index) {
-        Step step = link.steps().get(index);
-        return isCorner(link.steps(), index) ? link.spread().around(step.x(), step.z()) : link.spread().across(step.x(), step.z(), step.ahead());
-    }
-
-    private static boolean isCorner(List<Step> steps, int index) {
-        return index + 1 < steps.size() && steps.get(index + 1).ahead() != steps.get(index).ahead();
-    }
-
     /** Whether a rib or a timber frame stands here: at even distances along every straight, level stretch. */
     private boolean isFrame(DungeonLink link, int index) {
-        int supports = mason.set.layout.getCorridor().getSupports();
+        int supports = link.corridor().isBurrow() ? 0 : link.corridor().design().getSupports();
         List<Step> steps = link.steps();
         if (supports <= 0 || steps.get(index).stair()) {
             return false;
@@ -152,13 +172,17 @@ final class CorridorMason {
 
     void finish(DungeonLink link, RNG rng) {
         List<Step> steps = link.steps();
+        boolean tunnel = link.corridor().isTunnel();
         for (int index = 0; index < steps.size(); index++) {
             Step step = steps.get(index);
-            LayoutBounds columns = columns(link, index);
+            LayoutBounds columns = link.columns(index);
+            if (link.isInCleft(index)) {
+                continue;
+            }
             if (step.stair()) {
                 forEach(columns, (x, z) -> mason.put(x, step.floor(), z, materials.steps(step.ahead().opposite())));
             }
-            if (tunnel) {
+            if (tunnel || link.corridor().isBurrow()) {
                 tread(link, index, columns);
             } else if (!step.stair() || link.height() >= VAULT_HEADROOM) {
                 forEach(columns, (x, z) -> {
@@ -170,14 +194,20 @@ final class CorridorMason {
             }
             if (isFrame(link, index)) {
                 if (tunnel) {
-                    timber(link, step, index);
+                    timber(link, index);
                 } else {
-                    rib(link, step);
+                    rib(link, index);
                 }
             }
         }
         if (!tunnel) {
             lights(link);
+        }
+        if (link.corridor().isCanal()) {
+            channel(link);
+        }
+        if (link.chasm() != null) {
+            chasms.finish(link);
         }
         if (link.isRailed()) {
             rails(link);
@@ -205,7 +235,8 @@ final class CorridorMason {
             return;
         }
         forEach(columns, (x, z) -> {
-            if (link.isRailed() && x == step.x() && z == step.z() || mason.patches(x, 0, z, ROUGHNESS, PATH_SALT) < PATHS) {
+            boolean trodden = link.corridor().isTunnel() || materials.isTrodden();
+            if (trodden && (link.isRailed() && x == step.x() && z == step.z() || mason.patches(x, 0, z, ROUGHNESS, PATH_SALT) < PATHS)) {
                 mason.inlay(x, step.floor(), z, materials.path());
             }
             int top = step.floor() + link.height();
@@ -218,8 +249,9 @@ final class CorridorMason {
     }
 
     /** Two posts let into the walls and a beam across, with a lamp under every other one. */
-    private void timber(DungeonLink link, Step step, int index) {
-        LayoutBounds row = link.spread().across(step.x(), step.z(), step.ahead());
+    private void timber(DungeonLink link, int index) {
+        Step step = link.steps().get(index);
+        LayoutBounds row = link.columns(index);
         int beam = step.floor() + (link.height() > 3 ? link.height() : link.height() + 1);
         BlockFace along = step.ahead().turned(1);
         forEach(widened(row, step.ahead()), (x, z) -> {
@@ -237,8 +269,9 @@ final class CorridorMason {
     }
 
     /** A band of trim round the corridor that arches over it. */
-    private void rib(DungeonLink link, Step step) {
-        LayoutBounds row = link.spread().across(step.x(), step.z(), step.ahead());
+    private void rib(DungeonLink link, int index) {
+        Step step = link.steps().get(index);
+        LayoutBounds row = link.columns(index);
         BlockFace right = step.ahead().turned(1);
         int top = step.floor() + link.height();
         forEach(widened(row, step.ahead()), (x, z) -> {
@@ -267,7 +300,7 @@ final class CorridorMason {
         for (int index = LIGHT_SPACING / 2; index < steps.size() - 1; index += LIGHT_SPACING) {
             Step step = steps.get(index);
             int y = step.floor() + link.height();
-            if (!step.stair() && link.height() >= VAULT_HEADROOM && !mason.isBuilt(step.x(), y, step.z()) && mason.roll(step.x(), y, step.z(), LIGHT_SALT) < lit()) {
+            if (!step.stair() && !link.isInCleft(index) && link.height() >= VAULT_HEADROOM && !mason.isBuilt(step.x(), y, step.z()) && mason.roll(step.x(), y, step.z(), LIGHT_SALT) < lit()) {
                 mason.put(step.x(), y, step.z(), DungeonMaterials.light(true));
             }
         }
@@ -281,6 +314,33 @@ final class CorridorMason {
                 BlockFace out = index + 1 < steps.size() ? steps.get(index + 1).ahead() : step.ahead();
                 mason.put(step.x(), step.floor() + 1, step.z(), DungeonMaterials.rail(shape(step.ahead().opposite(), out)));
             }
+        }
+    }
+
+    /** Fills the middle of a CANAL and lays its bridges. */
+    private void channel(DungeonLink link) {
+        String fluid = link.corridor().design().getFluid();
+        BuildBlock block = DungeonMaterials.fluid(fluid == null ? DungeonMaterials.WATER : fluid);
+        for (int index = 0; index < link.steps().size(); index++) {
+            LayoutBounds channel = link.channel(index);
+            if (channel == null) {
+                continue;
+            }
+            int floor = link.steps().get(index).floor();
+            boolean bridge = link.isBridge(index);
+            forEach(link.columns(index), (x, z) -> {
+                if (!channel.contains(x, z)) {
+                    if (channel.grown(1).contains(x, z)) {
+                        mason.inlay(x, floor, z, materials.border());
+                    }
+                    return;
+                }
+                for (int y = floor; y > floor - link.corridor().below(); y--) {
+                    if (!mason.isBuilt(x, y, z)) {
+                        mason.put(x, y, z, bridge && y == floor ? materials.border() : block);
+                    }
+                }
+            });
         }
     }
 
@@ -304,7 +364,7 @@ final class CorridorMason {
             mason.inlay(x + back.stepX(), y, z + back.stepZ(), materials.wall());
             mason.put(x, y, z, DungeonMaterials.ladder(foot.ahead()));
         }
-        if (!tunnel) {
+        if (!link.corridor().isTunnel()) {
             return;
         }
         LayoutBounds ring = around.grown(1);
@@ -345,9 +405,10 @@ final class CorridorMason {
         for (int index = 0; index < steps.size(); index++) {
             Step step = steps.get(index);
             int distance = Math.abs(index - middle);
-            forEach(columns(link, index), (x, z) -> {
+            LayoutBounds channel = link.channel(index);
+            forEach(link.columns(index), (x, z) -> {
                 double heap = link.height() + 1.5D - distance * HEAP_SLOPE + 1.6D * (mason.patches(x, 0, z, 2, FALL_SALT) - 0.5D);
-                for (int y = 1; y <= Math.min(link.height(), heap); y++) {
+                for (int y = channel != null && channel.contains(x, z) ? 1 - link.corridor().below() : 1; heap >= 1 && y <= Math.min(link.height(), heap); y++) {
                     boolean top = y + 1 > heap && y < link.height();
                     mason.put(x, step.floor() + y, z, top ? materials.rubble(mason.roll(x, y, z, FALL_SALT), step.ahead()) : materials.heap());
                 }
@@ -364,11 +425,17 @@ final class CorridorMason {
         }
         int floor = steps.getFirst().floor();
         LongLinkedOpenHashSet cells = new LongLinkedOpenHashSet();
-        LayoutBounds around = columns(link, 0);
+        LayoutBounds around = link.columns(0);
         for (int index = 0; index < steps.size(); index++) {
-            LayoutBounds columns = columns(link, index);
+            LayoutBounds columns = link.columns(index);
             around = around.union(columns);
-            forEach(columns, (x, z) -> cells.add(GroundWorks.key(x, z)));
+            LayoutBounds channel = link.isBridge(index) ? null : link.channel(index);
+            forEach(columns, (x, z) -> {
+                boolean open = !link.corridor().isBurrow() || mason.isOpen(x, floor + 1, z) && mason.isOpen(x, floor + 2, z);
+                if (open && (channel == null || !channel.contains(x, z))) {
+                    cells.add(GroundWorks.key(x, z));
+                }
+            });
         }
         FurnishedRoom furnished = new FurnishedRoom(around.minX(), around.minZ(), around.maxX(), around.maxZ(), floor, floor + link.height() + 1);
         forEach(around.grown(1), (x, z) -> {
@@ -381,13 +448,34 @@ final class CorridorMason {
         furnished.enclose();
         for (int index = 0; index < steps.size(); index++) {
             Step step = steps.get(index);
-            if (index < 2 || index >= steps.size() - 2) {
-                forEach(columns(link, index), furnished::enterAt);
+            LayoutBounds channel = link.channel(index);
+            if (index < 2 || index >= steps.size() - 2 || link.isInCleft(index)) {
+                forEach(link.columns(index), (x, z) -> {
+                    if (cells.contains(GroundWorks.key(x, z))) {
+                        furnished.enterAt(x, z);
+                    }
+                });
+            } else if (channel != null) {
+                forEach(link.columns(index), (x, z) -> {
+                    if (channel.grown(1).contains(x, z) && cells.contains(GroundWorks.key(x, z))) {
+                        furnished.enterAt(x, z);
+                    }
+                });
             } else {
+                Step before = steps.get(index - 1);
+                if (before.ahead() == step.ahead()) {
+                    furnished.enterAt(before.x() + step.ahead().stepX(), before.z() + step.ahead().stepZ());
+                }
                 furnished.enterAt(step.x(), step.z());
             }
         }
+        if (link.corridor().isBurrow()) {
+            furniture.removeIf(piece -> piece.at() == FurnitureSpot.CEILING);
+        }
         furnished.furnish(mason.site(), furniture, link.zone(), rng);
+        if (link.corridor().isBurrow()) {
+            bumps(link, floor);
+        }
         cells.forEach((long key) -> {
             int x = GroundWorks.x(key);
             int z = GroundWorks.z(key);
@@ -395,6 +483,20 @@ final class CorridorMason {
                 mason.put(x, floor + 1, z, materials.rubble(mason.roll(x, 1, z, FALL_SALT), steps.getFirst().ahead()));
             }
         });
+    }
+
+    /** Ground that slid down along the walls of a BURROW. */
+    private void bumps(DungeonLink link, int floor) {
+        LongOpenHashSet middle = new LongOpenHashSet();
+        link.steps().forEach(step -> middle.add(GroundWorks.key(step.x(), step.z())));
+        for (int index = 2; index < link.steps().size() - 2; index++) {
+            int row = index;
+            forEach(link.columns(index), (x, z) -> {
+                if (!middle.contains(GroundWorks.key(x, z)) && mason.isOpen(x, floor + 1, z) && !mason.isBuilt(x, floor + 1, z) && burrow.isBump(link, row, x, z)) {
+                    mason.put(x, floor + 1, z, materials.floorSlab());
+                }
+            });
+        }
     }
 
     private static void forEach(LayoutBounds columns, Column visitor) {

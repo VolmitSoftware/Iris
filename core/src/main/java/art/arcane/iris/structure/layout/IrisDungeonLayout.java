@@ -36,7 +36,7 @@ import java.util.List;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("Rooms and corridors under the ground: crypts, dungeons and mines. The theme gives their materials by role: wall, floor, ceiling, trim, pillar, steps, door, light and rubble for masonry, frame and path for tunnels. A role the theme leaves out uses the wall, or a block that suits it.")
+@Description("Rooms and corridors under the ground: crypts, dungeons and mines. The theme gives their materials by role: wall, floor, ceiling, trim, pillar, steps, door, light and rubble for masonry, frame and path for tunnels, maze for the walls of a labyrinth. A role the theme leaves out uses the wall, or a block that suits it.")
 @Data
 public class IrisDungeonLayout implements LayoutPlanner {
     @MinNumber(PackLimits.MIN_DUNGEON_ROOMS)
@@ -77,8 +77,9 @@ public class IrisDungeonLayout implements LayoutPlanner {
     @Description("The way in.")
     private IrisDungeonEntrance entrance = new IrisDungeonEntrance();
 
-    @Description("The corridors between the rooms.")
-    private IrisDungeonCorridor corridor = new IrisDungeonCorridor();
+    @ArrayType(type = IrisDungeonCorridor.class)
+    @Description("The kinds of corridors between the rooms. Every corridor is one of them. Empty builds vaulted ones.")
+    private KList<IrisDungeonCorridor> corridors = new KList<>();
 
     @ArrayType(type = IrisDungeonRoom.class)
     @Description("Rooms built from the theme. Empty builds plain ones, unless rooms are given.")

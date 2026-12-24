@@ -30,8 +30,51 @@ import java.util.List;
  * @param firstCorner whether the first block is an outer corner of the building
  */
 record WallRun(BlockFace out, int startX, int startZ, int length, boolean firstCorner, boolean lastCorner) {
+    private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
+
     /** Wall between two posts, corners and posts left out. */
     record Bay(int start, int width) {
+    }
+
+    /** The straight stretches of a floor's outside walls. */
+    static List<WallRun> around(FloorGrid shell) {
+        List<WallRun> runs = new ArrayList<>();
+        for (BlockFace out : SIDES) {
+            boolean eastWest = out == BlockFace.NORTH || out == BlockFace.SOUTH;
+            int lines = eastWest ? shell.maxZ() - shell.minZ() : shell.maxX() - shell.minX();
+            int blocks = eastWest ? shell.maxX() - shell.minX() : shell.maxZ() - shell.minZ();
+            for (int line = 0; line <= lines; line++) {
+                int start = -1;
+                for (int block = 0; block <= blocks + 1; block++) {
+                    int x = shell.minX() + (eastWest ? block : line);
+                    int z = shell.minZ() + (eastWest ? line : block);
+                    boolean wall = shell.get(x, z) == StoreyPlan.WALL && shell.get(x + out.stepX(), z + out.stepZ()) == StoreyPlan.OPEN_AIR;
+                    if (wall && start < 0) {
+                        start = block;
+                    } else if (!wall && start >= 0) {
+                        int length = block - start;
+                        int runX = shell.minX() + (eastWest ? start : line);
+                        int runZ = shell.minZ() + (eastWest ? line : start);
+                        int stepX = eastWest ? 1 : 0;
+                        int stepZ = eastWest ? 0 : 1;
+                        runs.add(new WallRun(out, runX, runZ, length,
+                                shell.get(runX - stepX, runZ - stepZ) == StoreyPlan.OPEN_AIR,
+                                shell.get(runX + stepX * length, runZ + stepZ * length) == StoreyPlan.OPEN_AIR));
+                        start = -1;
+                    }
+                }
+            }
+        }
+        return runs;
+    }
+
+    WallRun movedOut(int blocks) {
+        return new WallRun(out, startX + out.stepX() * blocks, startZ + out.stepZ() * blocks, length, firstCorner, lastCorner);
+    }
+
+    /** Blocks this run stands out over another it was moved from. */
+    int beyond(WallRun from) {
+        return (startX - from.startX) * out.stepX() + (startZ - from.startZ) * out.stepZ();
     }
 
     BlockFace along() {

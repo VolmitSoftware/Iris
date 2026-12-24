@@ -317,7 +317,7 @@ final class BlockWalk {
     List<String> unframedPanes() {
         return blocks.entrySet().stream().filter(block -> nameOf(block.getValue()).endsWith("glass_pane"))
                 .filter(block -> !(block.getValue().contains("north=true") && block.getValue().contains("south=true") || block.getValue().contains("east=true") && block.getValue().contains("west=true")))
-                .map(block -> "pane at " + x(block.getKey()) + " " + (y(block.getKey()) - groundY) + " " + z(block.getKey())).sorted().toList();
+                .map(block -> "pane at " + spot(block.getKey()) + " between " + Arrays.stream(SIDES).map(side -> blocks.getOrDefault(beside(block.getKey(), side[0], 0, side[1]), "air")).toList()).sorted().toList();
     }
 
     /** Panes with a whole block right before or behind them. */

@@ -56,6 +56,11 @@ public final class ProceduralCondition {
         return theme == null ? "" : theme;
     }
 
+    /** Whether the theme and the wear are what it asks for. */
+    public boolean suits(ProceduralTheme drawn, double worn) {
+        return (theme().isBlank() || drawn != null && drawn.name().equals(theme())) && allows(worn);
+    }
+
     boolean allows(double worn) {
         return decay == null || decay.contains(worn);
     }

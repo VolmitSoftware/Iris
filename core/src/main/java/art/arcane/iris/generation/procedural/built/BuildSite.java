@@ -37,11 +37,18 @@ public interface BuildSite {
     /** Places a block unless the part's density thins it out. Returns whether it was placed. */
     boolean put(int x, int y, int z, BuildBlock block);
 
+    /** Takes away the block there and leaves the terrain as it is. */
+    void remove(int x, int y, int z);
+
     /** Empties the position and keeps it empty, carving the terrain there when the object is placed. */
     void clear(int x, int y, int z);
 
     /** Keeps the block there through any wear and the space over it open, so people can still walk there. */
     void spare(int x, int y, int z);
+
+    /** Names a spot in a room, which nothing that grows on the ground or on walls gets into. */
+    default void indoors(int x, int y, int z) {
+    }
 
     /** Names the tops of the corners of one building, each as x, y and z. One of them outlasts its other walls. */
     void corners(List<int[]> tops);
@@ -62,6 +69,10 @@ public interface BuildSite {
 
     default BuildSite turned(int quarters) {
         return Math.floorMod(quarters, 4) == 0 ? this : new TurnedSite(this, Math.floorMod(quarters, 4), 0, 0, 0);
+    }
+
+    default BuildSite mirrored() {
+        return new MirroredSite(this);
     }
 
     default BuildSite movedBy(int x, int y, int z) {

@@ -18,13 +18,41 @@
 
 package art.arcane.iris.generation.procedural.built;
 
+import art.arcane.iris.generation.procedural.BlockFace;
+
 import java.util.Arrays;
 
-/** The settings of a roof with every range rolled. */
-record RoofStyle(RoofShape shape, RoofRidge ridge, double pitch, int overhang, int flare, int parapet, boolean battlements) {
+/**
+ * The settings of a roof with every range rolled.
+ *
+ * @param even whether it holds together face to face everywhere: a straight cone is cut from an even body as a bent one is, the others are a block thicker
+ */
+record RoofStyle(RoofShape shape, RoofRidge ridge, double pitch, int overhang, int flare, int parapet, boolean battlements, RoofCurves curves, RoofOrnaments ornaments, boolean even) {
     private static final double GAMBREL_KNEE = 0.34;
     private static final double GAMBREL_STEEP = 2;
     private static final double GAMBREL_SHALLOW = 0.5;
+
+    /** A roof of straight slopes. */
+    RoofStyle(RoofShape shape, RoofRidge ridge, double pitch, int overhang, int flare, int parapet, boolean battlements) {
+        this(shape, ridge, pitch, overhang, flare, parapet, battlements, RoofCurves.NONE, RoofOrnaments.NONE, false);
+    }
+
+    /** Whether it is drawn as outlines on top of each other instead of one height for every column. */
+    boolean isRounded() {
+        return shape.isRounded() || shape == RoofShape.CONE && (even || curves.bend() > 0 || ornaments.turrets() > 0);
+    }
+
+    /** Whether its slopes curve, so that a height for every column would come out in steps. */
+    boolean isCurved() {
+        boolean slopes = shape == RoofShape.GABLE || shape == RoofShape.HIP || shape == RoofShape.GAMBREL || shape == RoofShape.SHED;
+        return shape == RoofShape.MANSARD || slopes && curves.sweep() > 0
+                || slopes && shape != RoofShape.SHED && (curves.bend() > 0 || curves.tilt() > 0 || curves.sag() > 0);
+    }
+
+    /** The side a shed roof climbs toward. */
+    BlockFace climbs(RoofWing wing) {
+        return wing.leansTo() != null ? wing.leansTo() : wing.ridgeEastWest() ? BlockFace.NORTH : BlockFace.WEST;
+    }
 
     boolean ridgeEastWest(int width, int depth) {
         return switch (ridge) {
@@ -35,11 +63,15 @@ record RoofStyle(RoofShape shape, RoofRidge ridge, double pitch, int overhang, i
     }
 
     RoofStyle withOverhang(int blocks) {
-        return new RoofStyle(shape, ridge, pitch, blocks, flare, parapet, battlements);
+        return new RoofStyle(shape, ridge, pitch, blocks, flare, parapet, battlements, curves, ornaments, even);
+    }
+
+    RoofStyle evenly() {
+        return new RoofStyle(shape, ridge, pitch, overhang, flare, parapet, battlements, curves, ornaments, true);
     }
 
     RoofStyle shaped(RoofShape other) {
-        return new RoofStyle(other, ridge, pitch, overhang, flare, parapet, battlements);
+        return new RoofStyle(other, ridge, pitch, overhang, flare, parapet, battlements, curves, ornaments, even);
     }
 
     /** How high the top of the roof is, in half blocks above the underside of its edge, for each column inward from the edge. */

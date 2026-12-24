@@ -73,6 +73,9 @@ final class BuildingDrawing {
         for (StoreyPlan storey : storeys) {
             new FurniturePlacer(storey, mason, rng).furnish();
         }
+        if (plan.attic() != null) {
+            new FurniturePlacer(plan.attic(), mason, rng).furnish();
+        }
         mason.corners(corners());
         if (plan.basement() != null) {
             spareWayDown(plan.basement(), plan.flights().getFirst());
@@ -87,7 +90,8 @@ final class BuildingDrawing {
         int tallest = plan.outline().wings().stream().filter(wing -> !wing.isAddition()).mapToInt(BuildingWing::storeys).max().orElse(1);
         StoreyPlan top = plan.storeys().get(tallest - 1);
         List<int[]> corners = new ArrayList<>();
-        for (BuildingWing wing : plan.wingsAt(tallest - 1)) {
+        FloorGrid shell = plan.shellUnderRoof(top);
+        for (BuildingWing wing : plan.wingsUnderRoof(tallest - 1)) {
             if (wing.isAddition()) {
                 continue;
             }
@@ -97,7 +101,7 @@ final class BuildingDrawing {
                     ? new int[][]{{wing.minX(), wing.minZ()}, {wing.maxX(), wing.minZ()}, {wing.minX(), wing.maxZ()}, {wing.maxX(), wing.maxZ()}}
                     : new int[][]{{middleX, wing.minZ()}, {wing.maxX(), middleZ}, {middleX, wing.maxZ()}, {wing.minX(), middleZ}};
             for (int[] spot : spots) {
-                if (top.isWall(spot[0], spot[1])) {
+                if (shell.get(spot[0], spot[1]) == StoreyPlan.WALL) {
                     corners.add(new int[]{spot[0], top.ceilingY(), spot[1]});
                 }
             }
@@ -144,7 +148,7 @@ final class BuildingDrawing {
                 if (value == StoreyPlan.WALL) {
                     mason.full(x, y, z, BuildRole.FOUNDATION);
                 } else {
-                    mason.air(x, y, z);
+                    mason.room(x, y, z);
                 }
             }
         });
@@ -153,15 +157,18 @@ final class BuildingDrawing {
 
     /** Walls reach one block into the ground, and a raised floor stands on solid ground rather than over a gap. */
     private void drawFoundation(StoreyPlan ground) {
-        ground.shell().each((x, z, value) -> {
-            if (value == StoreyPlan.OPEN_AIR) {
+        FloorGrid outline = plan.layers() == null ? ground.shell() : plan.layers().at(ground.floorY());
+        outline.each((x, z, covered) -> {
+            if (covered == StoreyPlan.OPEN_AIR) {
                 return;
             }
+            int value = ground.isInside(x, z) ? StoreyPlan.INSIDE : StoreyPlan.WALL;
             int lowestY = value == StoreyPlan.WALL ? -1 : 0;
             if (value == StoreyPlan.INSIDE && plan.basement() != null && plan.basement().shell().get(x, z) != StoreyPlan.OPEN_AIR) {
                 return;
             }
-            for (int y = lowestY; y < ground.floorY() + (value == StoreyPlan.WALL ? 1 : 0); y++) {
+            boolean overCellar = plan.basement() != null && plan.basement().isInside(x, z);
+            for (int y = overCellar ? ground.floorY() : lowestY; y < ground.floorY() + (value == StoreyPlan.WALL ? 1 : 0); y++) {
                 mason.full(x, y, z, BuildRole.FOUNDATION);
             }
         });
@@ -178,20 +185,26 @@ final class BuildingDrawing {
                 mason.air(x, storey.floorY(), z);
             }
             for (int y = storey.floorY() + 1; y < storey.ceilingY(); y++) {
-                mason.air(x, y, z);
+                mason.room(x, y, z);
             }
         });
     }
 
     private void drawWalls(StoreyPlan storey) {
         BuildRole wall = storey.level() > 0 ? BuildRole.UPPER : BuildRole.WALL;
-        storey.shell().each((x, z, value) -> {
-            if (value == StoreyPlan.WALL) {
-                for (int y = storey.floorY() + (storey.level() > 0 ? 0 : 1); y < storey.ceilingY(); y++) {
+        for (int height = storey.level() > 0 ? 0 : 1; height < storey.height(); height++) {
+            int y = storey.floorY() + height;
+            (plan.layers() == null ? storey.shell() : plan.layers().at(y)).each((x, z, value) -> {
+                if (value != StoreyPlan.OPEN_AIR && !storey.isInside(x, z) && !isRoomBelow(storey, x, y, z)) {
                     mason.full(x, y, z, wall);
                 }
-            }
-        });
+            });
+        }
+    }
+
+    /** Whether a room of the floor below ends right under the spot, which its own ceiling closes. */
+    private boolean isRoomBelow(StoreyPlan storey, int x, int y, int z) {
+        return plan.layers() != null && y == storey.floorY() && storey.level() > 0 && plan.storeys().get(storey.level() - 1).isInside(x, z);
     }
 
     private void drawInnerWalls(StoreyPlan storey) {
@@ -214,7 +227,9 @@ final class BuildingDrawing {
     /** Closes a floor above: with the next floor where there is one, with a ceiling elsewhere, and a band over the walls. */
     private void drawTop(StoreyPlan storey, StoreyPlan above) {
         int y = storey.ceilingY();
-        storey.shell().each((x, z, value) -> {
+        FloorGrid shell = plan.shellUnderRoof(storey);
+        shell.each((x, z, covered) -> {
+            int value = plan.layers() == null || covered == StoreyPlan.WALL ? covered : storey.isInside(x, z) ? StoreyPlan.INSIDE : covered == StoreyPlan.OPEN_AIR ? covered : StoreyPlan.WALL;
             int over = above == null ? StoreyPlan.OPEN_AIR : above.shell().get(x, z);
             if (value == StoreyPlan.OPEN_AIR || over == StoreyPlan.INSIDE) {
                 return;
@@ -223,7 +238,12 @@ final class BuildingDrawing {
                 mason.full(x, y, z, BuildRole.WALL);
                 return;
             }
-            if (value == StoreyPlan.INSIDE && over == StoreyPlan.OPEN_AIR && style.openRoof() && !hasFlatRoof(storey, x, z)) {
+            if (value == StoreyPlan.INSIDE && above != null && wingAt(storey, x, z).storeys() > storey.level() + 1) {
+                // The ledge an upper floor leaves when it steps in, or a room under the thick of a leaning wall.
+                mason.full(x, y, z, plan.layers() == null ? BuildRole.TRIM : BuildRole.FLOOR);
+                return;
+            }
+            if (value == StoreyPlan.INSIDE && over == StoreyPlan.OPEN_AIR && isOpenToRoof() && !hasFlatRoof(storey, x, z)) {
                 boolean beam = isBeamLine(storey, x, z);
                 if (beam) {
                     mason.beam(x, y, z, BuildRole.FRAME, beamWay(x, z));
@@ -232,13 +252,12 @@ final class BuildingDrawing {
                 }
                 return;
             }
-            if (value == StoreyPlan.INSIDE && above != null && wingAt(storey, x, z).storeys() > storey.level() + 1) {
-                // The ledge an upper floor leaves when it steps in.
-                mason.full(x, y, z, BuildRole.TRIM);
-                return;
-            }
             mason.full(x, y, z, value == StoreyPlan.WALL ? storey.level() + 1 > 0 && above != null ? BuildRole.UPPER : BuildRole.WALL : BuildRole.FLOOR);
         });
+    }
+
+    private boolean isOpenToRoof() {
+        return style.openRoof() && plan.attic() == null;
     }
 
     /** Whether the wing over the spot has a flat roof. */
@@ -257,7 +276,7 @@ final class BuildingDrawing {
 
     private boolean isBeamLine(StoreyPlan storey, int x, int z) {
         BuildingWing wing = wingAt(storey, x, z);
-        return wing.isSquare() && (wing.ridgeEastWest() ? plan.lines().hasX(x) : plan.lines().hasZ(z));
+        return wing.isSquare() && (wing.ridgeEastWest() ? storey.lines().hasX(x) : storey.lines().hasZ(z));
     }
 
     private BlockFace beamWay(int x, int z) {
@@ -284,7 +303,8 @@ final class BuildingDrawing {
     /** The roof over the wings of a kind that end after {@code storeys} floors. */
     private void drawRoof(int storeys, BuildingWing.Kind kind) {
         StoreyPlan top = plan.storeys().get(storeys - 1);
-        List<BuildingWing> standing = plan.wingsAt(storeys - 1);
+        FloorGrid shell = plan.shellUnderRoof(top);
+        List<BuildingWing> standing = plan.wingsUnderRoof(storeys - 1);
         List<BuildingWing> wings = standing.stream().filter(wing -> wing.storeys() == storeys && wing.kind() == kind).toList();
         boolean main = kind == BuildingWing.Kind.WING && plan.outline().main().storeys() == storeys;
         RoofStyle look = style.roofOf(wings.getFirst(), plan.outline());
@@ -296,31 +316,39 @@ final class BuildingDrawing {
         StoreyPlan taller = plan.storeys().size() > storeys ? plan.storeys().get(storeys) : null;
         int tallestY = plan.storeys().getLast().ceilingY();
         boolean leaning = kind == BuildingWing.Kind.LEAN_TO;
-        roof.draw((x, y, z) -> taller != null && y <= tallestY && taller.shell().get(x, z) != StoreyPlan.OPEN_AIR
+        roof.draw(plan.layers() != null ? (x, y, z) -> plan.isBeforeOriel(x, y, z) || (y < top.ceilingY() ? plan.layers().covers(x, y, z) : plan.layers().isTaller(storeys, x, y, z))
+                : (x, y, z) -> plan.isBeforeOriel(x, y, z) || taller != null && y <= tallestY && (taller.shell().get(x, z) != StoreyPlan.OPEN_AIR || isInHigherFloor(storeys, x, y, z))
                 || leaning && (mason.has(x, y, z) || isMainAbove(storeys, x, z)));
         List<int[]> posts = new ArrayList<>();
         if (style.frame() == BuildingFrame.TIMBER) {
-            for (WallRun run : top.runs()) {
-                for (int post : run.posts(plan.lines())) {
+            for (WallRun run : plan.layers() == null ? top.runs() : plan.layers().runsAt(top.ceilingY())) {
+                for (int post : run.posts(top.lines())) {
                     posts.add(new int[]{run.x(post), run.z(post)});
                 }
             }
         }
+        if (main) {
+            drawOrielRoofs(top, standing, roof, look);
+        }
         BuildingWing first = wings.getFirst();
         roof.closeGables((x, z) -> leaning ? first.isEdge(x, z) && !isMainAbove(storeys, x, z)
-                : covers(wings, x, z) && (top.isWall(x, z) || plan.outline().isBuiltAgainst(x, z)), firstY, posts);
+                : covers(wings, x, z) && (shell.get(x, z) == StoreyPlan.WALL || plan.outline().isBuiltAgainst(x, z)), firstY, posts);
+        if (main && plan.attic() != null) {
+            AtticDrawing.draw(plan.attic(), roof, mason);
+        }
         if (style.windows().chance() > 0) {
             for (BuildingWing wing : wings) {
-                gables.add(() -> openGables(wing, top, roof, look, firstY));
+                gables.add(() -> openGables(wing, shell, roof, look, firstY));
             }
         }
         if (main && plan.sizes().dormers()) {
-            new DormerDrawing(mason, roof, style.frame() == BuildingFrame.TIMBER, plan.hearth())
+            new DormerDrawing(mason, roof, style.frame() == BuildingFrame.TIMBER, plan.hearth(), plan.attic())
                     .draw(roofOf(standing.getFirst(), standing, wings, firstY), plan.sizes().plot());
         }
-        if (style.openRoof()) {
+        if (isOpenToRoof()) {
             top.shell().each((x, z, value) -> {
-                boolean open = value == StoreyPlan.INSIDE && (taller == null || taller.shell().get(x, z) == StoreyPlan.OPEN_AIR) && !plan.outline().isBuiltAgainst(x, z);
+                boolean open = value == StoreyPlan.INSIDE && shell.get(x, z) == StoreyPlan.INSIDE && (taller == null || taller.shell().get(x, z) == StoreyPlan.OPEN_AIR)
+                        && !plan.outline().isBuiltAgainst(x, z);
                 for (int y = firstY; open && y < roof.undersideY(x, z); y++) {
                     mason.air(x, y, z);
                 }
@@ -330,17 +358,28 @@ final class BuildingDrawing {
         roofs.add(roof);
     }
 
+    /** The roofs of the bay windows that end right under the roof of the house. */
+    private void drawOrielRoofs(StoreyPlan top, List<BuildingWing> standing, RoofDrawing roof, RoofStyle look) {
+        for (Oriel oriel : plan.oriels()) {
+            Oriel.Box box = oriel.top();
+            int middle = (box.start() + box.end()) / 2;
+            BuildingWing wing = !oriel.roofed() || box.storey() != top ? null
+                    : standing.stream().filter(under -> under.contains(box.x(middle, box.wall()), box.z(middle, box.wall()))).findFirst().orElse(null);
+            if (wing != null) {
+                highestY = Math.max(highestY, OrielRoof.draw(mason, plan.sizes().plot(), box, wing, roof, look));
+            }
+        }
+    }
+
     /** Puts a window in the wall under each end of the roof that is high enough for one. */
-    private void openGables(BuildingWing wing, StoreyPlan top, RoofDrawing roof, RoofStyle look, int firstY) {
+    private void openGables(BuildingWing wing, FloorGrid shell, RoofDrawing roof, RoofStyle look, int firstY) {
         if (look.shape() != RoofShape.GABLE && look.shape() != RoofShape.GAMBREL || !wing.isSquare()) {
             return;
         }
         boolean eastWest = wing.ridgeEastWest();
-        int least = eastWest ? wing.minZ() : wing.minX();
-        int most = eastWest ? wing.maxZ() : wing.maxX();
         for (int end : eastWest ? new int[]{wing.minX(), wing.maxX()} : new int[]{wing.minZ(), wing.maxZ()}) {
-            int width = (most - least + 1) % 2 == 0 ? 2 : 1;
-            int start = least + (most - least + 1 - width) / 2;
+            int start = wing.gableWindow()[0];
+            int width = wing.gableWindow()[1] - start + 1;
             int undersideY = Integer.MAX_VALUE;
             boolean open = true;
             for (int at = start; at < start + width; at++) {
@@ -349,7 +388,9 @@ final class BuildingDrawing {
                 int outsideX = x + (eastWest ? end == wing.minX() ? -1 : 1 : 0);
                 int outsideZ = z + (eastWest ? 0 : end == wing.minZ() ? -1 : 1);
                 undersideY = Math.min(undersideY, roof.undersideY(x, z));
-                open &= top.isWall(x, z) && top.shell().get(outsideX, outsideZ) == StoreyPlan.OPEN_AIR && !isChimney(outsideX, outsideZ);
+                open &= roofs.stream().noneMatch(other -> other != roof && other.topY(x, z) > firstY);
+                open &= shell.get(x, z) == StoreyPlan.WALL && shell.get(outsideX, outsideZ) == StoreyPlan.OPEN_AIR && !isChimney(outsideX, outsideZ)
+                        && plan.oriels().stream().noneMatch(oriel -> oriel.isCappedAt(outsideX, firstY + 1, outsideZ));
             }
             int height = Math.min(2, undersideY - firstY - 2);
             for (int at = start; at < start + width; at++) {
@@ -375,8 +416,7 @@ final class BuildingDrawing {
     }
 
     private boolean isChimney(int x, int z) {
-        BuildingPlan.Hearth hearth = plan.hearth();
-        return hearth != null && hearth.run().outsideX(hearth.position()) == x && hearth.run().outsideZ(hearth.position()) == z;
+        return plan.hearth() != null && plan.hearth().columns(Integer.MAX_VALUE).contains(new BuildingPlan.Column(x, z));
     }
 
     /** Whether the main wing goes on above {@code storeys} floors at the spot, as another floor or as its roof. */
@@ -385,12 +425,22 @@ final class BuildingDrawing {
         return main.storeys() == storeys ? main.contains(x, z) : plan.storeys().get(storeys).shell().get(x, z) != StoreyPlan.OPEN_AIR;
     }
 
+    /** Whether the spot is in one of the floors from {@code level} up, which may reach out over the one below them. */
+    private boolean isInHigherFloor(int level, int x, int y, int z) {
+        for (StoreyPlan storey : plan.storeys().subList(level, plan.storeys().size())) {
+            if (y >= storey.floorY() && y <= storey.ceilingY() && storey.shell().get(x, z) != StoreyPlan.OPEN_AIR) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean covers(List<BuildingWing> wings, int x, int z) {
         return wings.stream().anyMatch(wing -> wing.contains(x, z));
     }
 
     /** The stretch of roof over a wing. Where it joins a wing as tall, it runs on into that wing's slope, so the two meet in a valley. */
-    private static RoofWing roofOf(BuildingWing wing, List<BuildingWing> standing, List<BuildingWing> level, int firstY) {
+    static RoofWing roofOf(BuildingWing wing, List<BuildingWing> standing, List<BuildingWing> level, int firstY) {
         int minZ = wing.minZ();
         int maxZ = wing.maxZ();
         boolean openNorth = wing.joinsNorth() && standing.stream().anyMatch(other -> other != wing && other.maxZ() == wing.minZ());
@@ -437,10 +487,15 @@ final class BuildingDrawing {
     }
 
     private void drawHearth(BuildingPlan.Hearth hearth) {
+        if (hearth.chimney() != null) {
+            highestY = Math.max(highestY, new ChimneyDrawing(plan, mason, roofs).draw(rng));
+            return;
+        }
         WallRun run = hearth.run();
         int position = hearth.position();
         StoreyPlan ground = plan.ground();
         int floorY = ground.floorY();
+        int depth = breastDepth(hearth);
         for (int side = -1; side <= 1; side++) {
             int x = run.x(position + side);
             int z = run.z(position + side);
@@ -449,34 +504,80 @@ final class BuildingDrawing {
                 mason.full(x, y, z, BuildRole.CHIMNEY);
             }
             for (int y = -1; wall && y <= floorY + 3; y++) {
-                mason.full(run.outsideX(position + side), y, run.outsideZ(position + side), BuildRole.CHIMNEY);
+                for (int out = 1; out <= depth; out++) {
+                    mason.full(x + run.out().stepX() * out, y, z + run.out().stepZ() * out, BuildRole.CHIMNEY);
+                }
             }
         }
         BlockFace along = run.along();
         for (int side = -1; side <= 1; side += 2) {
             if (position + side >= 0 && position + side < run.length()) {
-                mason.stairs(run.outsideX(position + side), floorY + 3, run.outsideZ(position + side), BuildRole.CHIMNEY,
-                        side < 0 ? along : along.opposite());
+                BuildingPlan.Column shoulder = new BuildingPlan.Column(run.x(position + side), run.z(position + side)).beside(run.out(), depth);
+                mason.stairs(shoulder.x(), floorY + 3, shoulder.z(), BuildRole.CHIMNEY, side < 0 ? along : along.opposite());
             }
         }
         mason.exact(run.x(position), floorY + 1, run.z(position), BuildRole.CHIMNEY, "minecraft:campfire",
                 BlockShape.facing(BlockForm.FULL, run.out().opposite()));
         mason.stairsUnder(run.x(position), floorY + 2, run.z(position), BuildRole.CHIMNEY, run.out());
-        int outsideX = run.outsideX(position);
-        int outsideZ = run.outsideZ(position);
-        int roofY = floorY + 3;
+        drawStack(hearth, new BuildingPlan.Column(run.x(position), run.z(position)).beside(run.out(), depth), floorY + 4);
+    }
+
+    /** Blocks the wide foot of the chimney goes out from the wall of the room, through the thick of a wall that moves. */
+    private static int breastDepth(BuildingPlan.Hearth hearth) {
+        WallRun run = hearth.run();
+        int depth = 1;
+        for (int layer = 0; layer <= 3; layer++) {
+            BuildingPlan.Column at = hearth.at(layer);
+            depth = Math.max(depth, (at.x() - run.x(hearth.position())) * run.out().stepX() + (at.z() - run.z(hearth.position())) * run.out().stepZ());
+        }
+        return depth;
+    }
+
+    /** The chimney over the fireplace, from {@code firstY} on the column below it up to where it clears the roof. */
+    private void drawStack(BuildingPlan.Hearth hearth, BuildingPlan.Column below, int firstY) {
+        BuildingPlan.Column top = hearth.top();
+        int roofY = firstY - 1;
         for (RoofDrawing roof : roofs) {
             for (int stepX = -1; stepX <= 1; stepX++) {
                 for (int stepZ = -1; stepZ <= 1; stepZ++) {
-                    roofY = Math.max(roofY, roof.topY(outsideX + stepX, outsideZ + stepZ));
+                    roofY = Math.max(roofY, roof.topY(top.x() + stepX, top.z() + stepZ));
                 }
             }
         }
         int topY = roofY + CHIMNEY_ABOVE_ROOF;
-        for (int y = floorY + 4; y <= topY; y++) {
-            mason.full(outsideX, y, outsideZ, BuildRole.CHIMNEY);
+        BuildingPlan.Column from = below;
+        for (int y = firstY; y <= topY; y++) {
+            BuildingPlan.Column at = hearth.at(y - plan.ground().floorY());
+            if (!at.equals(from)) {
+                stepAside(from, at, y);
+            }
+            mason.full(at.x(), y, at.z(), BuildRole.CHIMNEY);
+            from = at;
         }
-        mason.put(outsideX, topY + 1, outsideZ, BuildRole.CHIMNEY, BlockShape.of(BlockForm.WALL));
+        mason.put(top.x(), topY + 1, top.z(), BuildRole.CHIMNEY, BlockShape.of(BlockForm.WALL));
         highestY = Math.max(highestY, topY + 1);
+    }
+
+    /** Joins a chimney that goes on from another column at {@code y}: on a shoulder where the old one is in the open, else over upside-down steps. */
+    private void stepAside(BuildingPlan.Column from, BuildingPlan.Column to, int y) {
+        boolean shoulder = !plan.layers().covers(from.x(), y, from.z());
+        int at = shoulder ? y : y - 1;
+        BlockFace eastWest = to.x() > from.x() ? BlockFace.EAST : BlockFace.WEST;
+        BlockFace northSouth = to.z() > from.z() ? BlockFace.SOUTH : BlockFace.NORTH;
+        BlockFace way = to.x() != from.x() ? eastWest : northSouth;
+        BuildingPlan.Column between = from.beside(way, 1);
+        if (to.x() != from.x() && to.z() != from.z() && plan.layers().covers(between.x(), at, between.z())) {
+            way = northSouth;
+            between = from.beside(way, 1);
+        }
+        if (!between.equals(to)) {
+            mason.full(between.x(), at, between.z(), BuildRole.CHIMNEY);
+        }
+        if (shoulder) {
+            mason.stairs(from.x(), at, from.z(), BuildRole.CHIMNEY, way);
+        } else {
+            BlockFace back = to.x() == between.x() && to.z() == between.z() ? way.opposite() : to.x() != between.x() ? eastWest.opposite() : northSouth.opposite();
+            mason.stairsUnder(to.x(), at, to.z(), BuildRole.CHIMNEY, back);
+        }
     }
 }

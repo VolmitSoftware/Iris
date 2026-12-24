@@ -41,6 +41,11 @@ record TurnedSite(BuildSite site, int quarters, int moveX, int moveY, int moveZ)
     }
 
     @Override
+    public void remove(int x, int y, int z) {
+        site.remove(outerX(x, z), y + moveY, outerZ(x, z));
+    }
+
+    @Override
     public void clear(int x, int y, int z) {
         site.clear(outerX(x, z), y + moveY, outerZ(x, z));
     }
@@ -48,6 +53,11 @@ record TurnedSite(BuildSite site, int quarters, int moveX, int moveY, int moveZ)
     @Override
     public void spare(int x, int y, int z) {
         site.spare(outerX(x, z), y + moveY, outerZ(x, z));
+    }
+
+    @Override
+    public void indoors(int x, int y, int z) {
+        site.indoors(outerX(x, z), y + moveY, outerZ(x, z));
     }
 
     @Override

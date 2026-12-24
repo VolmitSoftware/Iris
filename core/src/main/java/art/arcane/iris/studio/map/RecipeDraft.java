@@ -2,6 +2,7 @@ package art.arcane.iris.studio.map;
 
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
+import art.arcane.iris.generation.procedural.part.ProceduralPart;
 import art.arcane.iris.pack.ProceduralObjectValidator;
 import com.google.gson.*;
 
@@ -16,8 +17,6 @@ import java.util.List;
 final class RecipeDraft {
     /** The shapes that grow as they are, without naming anything first. */
     static final List<String> NEW_SHAPES = List.of("stem", "blob", "branches", "cluster", "colony", "field");
-    private static final List<String> SHAPES = List.of("stem", "blob", "branches", "cluster", "colony", "field", "object",
-            "box", "wall", "roof", "steps", "building", "choose");
     private static final String GROUP = "group";
     private static final Gson OUTPUT = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     final JsonObject json;
@@ -59,12 +58,12 @@ final class RecipeDraft {
     }
 
     private void visit(JsonObject part, Part parent, String path, int index) {
-        String kind = SHAPES.stream().filter(part::has).findFirst().orElse(GROUP);
+        String kind = ProceduralPart.shapeNames().stream().filter(part::has).findFirst().orElse(GROUP);
         Part node = new Part(part, parent, path, index, kind);
         parts.add(node);
         if (part.get(kind) instanceof JsonObject shape && shape.has("part"))
             visit(shape.getAsJsonObject("part"), node, path + "." + kind + ".part", -1);
-        if (part.get(kind) instanceof JsonArray choices) for (int i = 0; i < choices.size(); i++)
+        if (kind.equals("choose") && part.get(kind) instanceof JsonArray choices) for (int i = 0; i < choices.size(); i++)
             visit(choices.get(i).getAsJsonObject().getAsJsonObject("part"), node, path + "." + kind + "[" + i + "].part", -1);
         JsonArray children = part.getAsJsonArray("children");
         if (children != null) for (int i = 0; i < children.size(); i++)

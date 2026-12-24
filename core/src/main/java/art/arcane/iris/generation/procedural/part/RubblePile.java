@@ -183,7 +183,7 @@ final class RubblePile {
             return;
         }
         canvas.place(x, y, z, PartMode.ADD, stone.cell());
-        canvas.build(key, new BuildBlock(null, null, shape, null));
+        canvas.build(key, new BuildBlock(null, null, shape, null, null));
         painted.put(key, state);
     }
 }

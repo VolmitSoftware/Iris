@@ -28,6 +28,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Gives the outside of a building its depth: posts, beams and bands in the wall, then everything that stands out from it.
@@ -50,6 +51,10 @@ final class FacadeDrawing {
     private final RNG rng;
     /** The columns right outside a window, by height. */
     private final Map<Integer, Set<Long>> beforeGlass = new HashMap<>();
+    /** Side doors in the outside of the walls. */
+    private final List<WallOpening> sideDoors;
+    /** Null when the walls stand straight. */
+    private final CurvedWalls curved;
 
     FacadeDrawing(BuildingStyle style, BuildingPlan plan, Mason mason, RNG rng) {
         this.style = style;
@@ -58,15 +63,33 @@ final class FacadeDrawing {
         this.wayIn = WayIn.to(plan.door(), sizes);
         this.mason = mason;
         this.rng = rng;
+        this.sideDoors = plan.storeys().stream().flatMap(storey -> storey.openings().stream()).filter(opening -> opening.kind() == WallOpening.Kind.SIDE_DOOR).map(plan::outside).toList();
+        this.curved = plan.layers() == null ? null : new CurvedWalls(style, plan, mason);
     }
 
     void draw() {
         boolean braces = style.frame() == BuildingFrame.TIMBER && rng.nextBoolean();
-        for (StoreyPlan storey : plan.storeys()) {
-            drawFrame(storey, braces);
+        if (curved != null) {
+            curved.drawFrame();
+        } else {
+            for (StoreyPlan storey : plan.storeys()) {
+                drawFrame(storey, braces);
+            }
+        }
+        if (!plan.oriels().isEmpty()) {
+            OrielDrawing oriels = new OrielDrawing(style, plan, mason, this::isFree, this::keepLight);
+            plan.oriels().forEach(oriels::draw);
+        }
+        for (int level : sizes.galleries()) {
+            if (plan.hasGallery(level)) {
+                new GalleryDrawing(plan, mason, this::isFree, this::keepLight).draw(plan.storeys().get(level));
+            }
         }
         for (StoreyPlan storey : plan.storeys()) {
             for (WallOpening opening : List.copyOf(storey.openings())) {
+                if (opening.kind() == WallOpening.Kind.ORIEL) {
+                    continue;
+                }
                 WallOpening open = opening.isDoor() ? opening : uncovered(storey, opening);
                 if (open != null) {
                     cutOpening(storey, open);
@@ -74,25 +97,40 @@ final class FacadeDrawing {
             }
         }
         drawEntrance(plan.door());
+        if (curved != null) {
+            curved.roundOff(this::isFree);
+        }
+        if (sizes.foot() > 0) {
+            new FootDrawing(mason, this::isFree).draw(curved == null ? plan.ground().shell() : plan.layers().at(plan.ground().floorY()), sizes.foot());
+        }
+        for (int level = 1; sizes.skirt() > 0 && level < plan.storeys().size(); level++) {
+            drawSkirt(plan.storeys().get(level), plan.storeys().get(level - 1));
+        }
         for (StoreyPlan storey : plan.storeys()) {
             for (WallOpening opening : storey.openings()) {
-                if (!opening.isDoor()) {
-                    dressWindow(opening);
+                if (opening.kind() == WallOpening.Kind.WINDOW) {
+                    dressWindow(plan.outside(opening));
                 }
             }
         }
-        drawColumns();
-        if (style.frame() == BuildingFrame.QUOINS || style.frame() == BuildingFrame.PILASTERS || style.frame() == BuildingFrame.COURSES) {
-            drawLedges();
+        if (curved == null) {
+            drawColumns();
+            if (style.frame() == BuildingFrame.QUOINS || style.frame() == BuildingFrame.PILASTERS || style.frame() == BuildingFrame.COURSES) {
+                drawLedges();
+            }
+            drawJettyBrackets();
+            drawSetbacks();
         }
-        drawJettyBrackets();
-        drawSetbacks();
         drawBalcony();
         drawBarnLeaves(plan.door());
-        drawSkirt();
+        drawPlinth();
         if (style.beamEnds()) {
             drawBeamEnds();
         }
+    }
+
+    private void keepLight(int x, int y, int z) {
+        beforeGlass.computeIfAbsent(y, ignored -> new HashSet<>()).add(column(x, z));
     }
 
     private boolean isFree(int x, int y, int z) {
@@ -106,15 +144,10 @@ final class FacadeDrawing {
 
     /** Whether someone who comes out of a door for a balcony, a flat roof or a court needs the spot. */
     private boolean isBeforeSideDoor(int x, int y, int z) {
-        for (StoreyPlan storey : plan.storeys()) {
-            if (y <= storey.floorY() || y > storey.floorY() + 2) {
-                continue;
-            }
-            for (WallOpening opening : storey.openings()) {
-                for (int position = opening.start(); opening.kind() == WallOpening.Kind.SIDE_DOOR && position <= opening.end(); position++) {
-                    if (opening.run().outsideX(position) == x && opening.run().outsideZ(position) == z) {
-                        return true;
-                    }
+        for (WallOpening door : sideDoors) {
+            for (int position = door.start(); y >= door.bottom() && y < door.bottom() + 2 && position <= door.end(); position++) {
+                if (door.run().outsideX(position) == x && door.run().outsideZ(position) == z) {
+                    return true;
                 }
             }
         }
@@ -123,6 +156,12 @@ final class FacadeDrawing {
 
     /** Whether the spot is inside the building or in one of its walls. */
     private boolean isWalled(int x, int y, int z) {
+        if (plan.isInOriel(x, y, z)) {
+            return true;
+        }
+        if (plan.layers() != null) {
+            return plan.layers().covers(x, y, z);
+        }
         for (StoreyPlan storey : plan.storeys()) {
             if (y >= storey.floorY() && y <= storey.ceilingY() && storey.shell().get(x, z) != StoreyPlan.OPEN_AIR) {
                 return true;
@@ -150,7 +189,7 @@ final class FacadeDrawing {
                 }
             }
             if (timber) {
-                for (int post : run.posts(plan.lines())) {
+                for (int post : run.posts(storey.lines())) {
                     posts.add(column(run.x(post), run.z(post)));
                 }
             }
@@ -276,7 +315,7 @@ final class FacadeDrawing {
     private void drawBraces(StoreyPlan storey) {
         int y = storey.ceilingY() - 1;
         for (WallRun run : storey.runs()) {
-            for (WallRun.Bay bay : run.bays(plan.lines())) {
+            for (WallRun.Bay bay : run.bays(storey.lines())) {
                 if (bay.width() >= 3) {
                     mason.stairsUnder(run.x(bay.start()), y, run.z(bay.start()), BuildRole.FRAME, run.along().opposite());
                     int end = bay.start() + bay.width() - 1;
@@ -288,7 +327,7 @@ final class FacadeDrawing {
 
     /** The window as low as the eaves or whatever else is before the wall leaves it; null, and closed for good, where nothing is left. */
     private WallOpening uncovered(StoreyPlan storey, WallOpening window) {
-        WallRun run = window.run();
+        WallRun run = plan.outside(window).run();
         int height = 0;
         while (height < window.height() && isUncovered(run, window, window.bottom() + height)) {
             height++;
@@ -300,7 +339,7 @@ final class FacadeDrawing {
         if (height == 0) {
             return null;
         }
-        WallOpening lower = new WallOpening(window.kind(), run, window.start(), window.width(), window.bottom(), height, window.box());
+        WallOpening lower = window.upTo(height);
         storey.open(lower);
         return lower;
     }
@@ -314,31 +353,49 @@ final class FacadeDrawing {
         return true;
     }
 
-    private void cutOpening(StoreyPlan storey, WallOpening opening) {
+    /** Whether the glass of a rounded window ends before the stairs in its corners, as in every plain house. */
+    private boolean isPlainArch(WallOpening opening) {
+        return !opening.isDoor() && opening.look().kind().shape() == OpeningShape.ARCHED && plan.layers() == null && sizes.mixed().isEmpty();
+    }
+
+    private void cutOpening(StoreyPlan storey, WallOpening inside) {
+        WallOpening opening = plan.outside(inside);
         WallRun run = opening.run();
-        boolean arched = opening.width() > 1 && (opening.isDoor() ? style.door().arched() && opening.height() > 2 : style.windows().arched() && opening.height() > 1);
+        openReveal(inside, opening);
+        OpeningShape shape = shapeOf(opening);
         for (int position = opening.start(); position <= opening.end(); position++) {
             int x = run.x(position);
             int z = run.z(position);
             for (int y = opening.bottom(); y < opening.bottom() + opening.height(); y++) {
-                boolean top = y == opening.bottom() + opening.height() - 1;
-                boolean first = position == opening.start();
-                if (arched && top && (first || position == opening.end())) {
-                    mason.stairsUnder(x, y, z, BuildRole.TRIM, first ? run.along().opposite() : run.along());
+                OpeningShape.Cell cell = shape.cell(position - opening.start(), y - opening.bottom(), opening.width(), opening.height());
+                BlockFace side = 2 * position < opening.start() + opening.end() ? run.along().opposite() : run.along();
+                if (cell != OpeningShape.Cell.OPEN && isPlainArch(opening)) {
+                    mason.stairsUnder(x, y, z, BuildRole.TRIM, side);
+                } else if (cell != OpeningShape.Cell.OPEN) {
+                    mason.arch(x, y, z, BuildRole.TRIM, cell, side);
                 } else if (opening.isDoor()) {
                     mason.air(x, y, z);
                 } else {
-                    mason.put(x, y, z, BuildRole.WINDOW, BlockShape.of(BlockForm.PANE));
-                    beforeGlass.computeIfAbsent(y, ignored -> new HashSet<>()).add(column(run.outsideX(position), run.outsideZ(position)));
+                    mason.put(x, y, z, BuildRole.WINDOW, BlockShape.of(opening.isSlanted() ? BlockForm.WHOLE : BlockForm.PANE));
+                    keepLight(run.outsideX(position), y, run.outsideZ(position));
                 }
             }
         }
-        if (opening.isDoor()) {
+        if (opening.kind() == WallOpening.Kind.FRONT_DOOR && DoorRing.fits(style.door(), opening)) {
+            new DoorRing(style, plan, mason, this::isFree).draw(opening, storey);
+        } else if (opening.isDoor() && shape != OpeningShape.POINTED && shape != OpeningShape.ROUND) {
             surround(storey, opening);
-        } else if (style.windows().surrounds() || style.windows().lintels()) {
-            boolean sides = style.windows().surrounds() && !isCrowded(storey, opening);
+        } else if (opening.isDoor()) {
+            outline(opening, shape, doorFrame(style), true, false);
+        } else if (opening.look().kind().surrounds() || opening.look().kind().lintels()) {
+            boolean sides = opening.look().kind().surrounds() && !isCrowded(storey, inside);
             // The row below is left out where it would run into the window of the floor below.
-            frame(opening, sides, sides && storey.height() - opening.height() > 2);
+            boolean below = sides && storey.height() - opening.height() > 2 && opening.bottom() - 1 > storey.floorY();
+            if (shape == OpeningShape.POINTED || shape == OpeningShape.ROUND) {
+                outline(opening, shape, BuildRole.TRIM, sides, below);
+            } else {
+                frame(opening, sides, below);
+            }
         }
         if (opening.kind() == WallOpening.Kind.SIDE_DOOR || opening.isDoor() && !style.door().open()) {
             for (int position = opening.start(); position <= opening.end(); position++) {
@@ -355,10 +412,58 @@ final class FacadeDrawing {
         }
     }
 
+    private OpeningShape shapeOf(WallOpening opening) {
+        if (!opening.isDoor()) {
+            return opening.look().kind().shape().fitting(opening.width(), opening.height());
+        }
+        boolean shaped = opening.kind() == WallOpening.Kind.FRONT_DOOR && opening.height() > 2 && !style.door().isRinged();
+        return shaped ? style.door().shape().fitting(opening.width(), opening.height()) : OpeningShape.SQUARE;
+    }
+
+    /** One block in the wall along the edge of an opening that is not square: over it, and beside and below it when asked for. */
+    private void outline(WallOpening opening, OpeningShape shape, BuildRole role, boolean sides, boolean below) {
+        WallRun run = opening.run();
+        int width = opening.width();
+        int height = opening.height();
+        for (int across = -1; across <= width; across++) {
+            for (int up = below ? -1 : 0; up <= height; up++) {
+                int position = opening.start() + across;
+                boolean over = shape.covers(across, up - 1, width, height);
+                boolean beside = shape.covers(across - 1, up, width, height) || shape.covers(across + 1, up, width, height) || shape.covers(across, up + 1, width, height);
+                if (position >= 0 && position < run.length() && !shape.covers(across, up, width, height) && (over || sides && beside)) {
+                    mason.full(run.x(position), opening.bottom() + up, run.z(position), role);
+                }
+            }
+        }
+    }
+
+    /** The role of the blocks around a doorway. */
+    static BuildRole doorFrame(BuildingStyle style) {
+        return style.frame() == BuildingFrame.TIMBER || style.frame() == BuildingFrame.CORNERS ? BuildRole.FRAME : BuildRole.TRIM;
+    }
+
+    /** Clears a thick wall behind and before an opening. */
+    private void openReveal(WallOpening inside, WallOpening outside) {
+        if (plan.layers() == null) {
+            return;
+        }
+        WallRun run = inside.run();
+        int glass = outside.run().beyond(run);
+        for (int position = inside.start(); position <= inside.end(); position++) {
+            for (int y = inside.bottom(); y < inside.bottom() + inside.height(); y++) {
+                for (int out = 0; out <= plan.layers().beyond(run, position, y); out++) {
+                    if (out != glass) {
+                        mason.air(run.x(position) + run.out().stepX() * out, y, run.z(position) + run.out().stepZ() * out);
+                    }
+                }
+            }
+        }
+    }
+
     /** Trim in the wall around a doorway. */
     private void surround(StoreyPlan storey, WallOpening door) {
         WallRun run = door.run();
-        BuildRole role = style.frame() == BuildingFrame.TIMBER || style.frame() == BuildingFrame.CORNERS ? BuildRole.FRAME : BuildRole.TRIM;
+        BuildRole role = doorFrame(style);
         int lintelY = door.bottom() + door.height();
         for (int position = door.start() - 1; position <= door.end() + 1; position++) {
             boolean jamb = position < door.start() || position > door.end();
@@ -398,19 +503,21 @@ final class FacadeDrawing {
 
     private void dressWindow(WallOpening window) {
         WallRun run = window.run();
-        BuildingWindows windows = style.windows();
+        BuildingWindows windows = window.look().kind();
+        OpeningShape shape = shapeOf(window);
         int topY = window.bottom() + window.height() - 1;
         for (int position = window.start(); position <= window.end(); position++) {
             int x = run.outsideX(position);
             int z = run.outsideZ(position);
-            if ((windows.sills() || window.box()) && isFree(x, window.bottom() - 1, z)) {
+            boolean glass = shape != OpeningShape.ROUND || shape.cell(position - window.start(), 0, window.width(), window.height()) == OpeningShape.Cell.OPEN;
+            if (glass && (windows.sills() || window.box()) && isFree(x, window.bottom() - 1, z)) {
                 mason.slabUnder(x, window.bottom() - 1, z, BuildRole.TRIM);
                 if (window.box() && isOpenAir(x, window.bottom(), z)) {
                     mason.put(x, window.bottom(), z, BuildRole.PLANTS, BlockShape.FULL);
                 }
             }
         }
-        if (!sizes.shutters()) {
+        if (!window.look().shutters() || shape == OpeningShape.ROUND) {
             return;
         }
         for (int position : new int[]{window.start() - 1, window.end() + 1}) {
@@ -418,7 +525,8 @@ final class FacadeDrawing {
                 continue;
             }
             for (int y = window.bottom(); y <= topY; y++) {
-                if (isFree(run.outsideX(position), y, run.outsideZ(position))) {
+                boolean straight = shape != OpeningShape.POINTED || shape.cell(0, y - window.bottom(), window.width(), window.height()) == OpeningShape.Cell.OPEN;
+                if (straight && isFree(run.outsideX(position), y, run.outsideZ(position))) {
                     mason.put(run.outsideX(position), y, run.outsideZ(position), BuildRole.SHUTTER,
                             BlockShape.facing(BlockForm.TRAPDOOR, run.out()).with("open", "true"));
                 }
@@ -467,13 +575,13 @@ final class FacadeDrawing {
         mason.site().anchor(ObjectAnchor.ENTRANCE, run.x(door.start() + (door.width() - 1) / 2), 0, wayIn.groundZ(), BlockFace.SOUTH);
         switch (porch) {
             case PORCH -> drawPorch(from, to, z, floorY);
-            case CANOPY -> drawCanopy(from, to, z, floorY + door.height() + 1);
+            case CANOPY -> drawCanopy(from, to, z, floorY + (DoorRing.fits(style.door(), door) ? DoorRing.heightIn(style.door(), sizes) : door.height()) + 1);
             case NONE -> drawDoorLight(door, floorY);
         }
     }
 
     private boolean canStepOn(int x, int z) {
-        return sizes.plot().contains(x, 0, z) && plan.ground().shell().get(x, z) == StoreyPlan.OPEN_AIR;
+        return sizes.plot().contains(x, 0, z) && !isWalled(x, plan.ground().floorY(), z);
     }
 
     private void drawPorch(int from, int to, int z, int floorY) {
@@ -521,13 +629,16 @@ final class FacadeDrawing {
     }
 
     private void drawCanopy(int from, int to, int z, int y) {
+        // The corner of a bay window over the door holds no lantern.
+        int light = plan.oriels().isEmpty() || isFree(from, y, z + 1) ? from : to;
+        boolean held = plan.oriels().isEmpty() || isFree(light, y, z + 1);
         for (int x = from; x <= to; x++) {
             if (isFree(x, y, z + 1)) {
                 mason.stairs(x, y, z + 1, BuildRole.ROOF, BlockFace.NORTH);
             }
         }
-        if (style.door().light()) {
-            hang(from, y - 1, z + 1);
+        if (style.door().light() && held) {
+            hang(light, y - 1, z + 1);
         }
     }
 
@@ -538,7 +649,8 @@ final class FacadeDrawing {
         }
         WallRun run = door.run();
         int y = floorY + 3;
-        for (int position : new int[]{door.start() - 1, door.end() + 1}) {
+        int beside = DoorRing.fits(style.door(), door) ? 2 : 1;
+        for (int position : new int[]{door.start() - beside, door.end() + beside}) {
             if (position >= 0 && position < run.length() && isFree(run.outsideX(position), y, run.outsideZ(position))
                     && isFree(run.outsideX(position), y - 1, run.outsideZ(position))) {
                 mason.put(run.outsideX(position), y, run.outsideZ(position), BuildRole.FENCE, BlockShape.of(BlockForm.FENCE));
@@ -565,7 +677,7 @@ final class FacadeDrawing {
             if (!plan.outline().joints().isEmpty() && !plan.outline().main().contains(run.x(run.length() / 2), run.z(run.length() / 2)) || !square && run.length() < SHORTEST_FACE) {
                 continue;
             }
-            List<Integer> positions = new ArrayList<>(square ? run.posts(plan.lines()) : List.of());
+            List<Integer> positions = new ArrayList<>(square ? run.posts(ground.lines()) : List.of());
             positions.add(0);
             positions.add(run.length() - 1);
             for (int position : positions) {
@@ -625,7 +737,7 @@ final class FacadeDrawing {
             if (run.out() != BlockFace.SOUTH) {
                 continue;
             }
-            List<Integer> positions = new ArrayList<>(run.posts(plan.lines()));
+            List<Integer> positions = new ArrayList<>(run.posts(plan.ground().lines()));
             positions.add(0);
             positions.add(run.length() - 1);
             for (int position : positions) {
@@ -642,9 +754,9 @@ final class FacadeDrawing {
             return;
         }
         StoreyPlan storey = plan.storeys().get(1);
-        for (WallOpening opening : storey.openings()) {
+        for (WallOpening opening : sideDoors) {
             WallRun run = opening.run();
-            if (opening.kind() != WallOpening.Kind.SIDE_DOOR || run.out() != BlockFace.SOUTH || run.startZ() != plan.door().run().startZ()) {
+            if (opening.bottom() != storey.floorY() + 1 || run.out() != BlockFace.SOUTH || curved == null && run.startZ() != plan.door().run().startZ()) {
                 continue;
             }
             int z = run.z(0);
@@ -718,7 +830,33 @@ final class FacadeDrawing {
         }
     }
 
-    /** Sloped stones on the ledge a floor leaves when the one above it steps in. */
+    /** A small roof around the building between two floors, right under the windows of the upper one, over the ledge the lower one leaves. */
+    private void drawSkirt(StoreyPlan storey, StoreyPlan below) {
+        int level = storey.level();
+        int floorY = storey.floorY();
+        List<BuildingWing> rising = Stream.concat(standing(floorY, level), standing(floorY + 1, level)).toList();
+        List<BuildingWing> ended = plan.wingsAt(level - 1).stream().filter(wing -> wing.storeys() == level).toList();
+        BuildBox around = new BuildBox(rising.stream().mapToInt(BuildingWing::minX).min().orElseThrow(), 0, rising.stream().mapToInt(BuildingWing::minZ).min().orElseThrow(),
+                rising.stream().mapToInt(BuildingWing::maxX).max().orElseThrow(), 0, rising.stream().mapToInt(BuildingWing::maxZ).max().orElseThrow());
+        int ledge = curved == null && plan.outline().footprint().onePiece() ? Math.max(0, sizes.setback(plan.outline().main(), level) - sizes.setback(plan.outline().main(), level - 1)) : 0;
+        int reach = sizes.skirt() + ledge;
+        if (ledge > 0) {
+            below.shell().each((x, z, value) -> {
+                if (value != StoreyPlan.OPEN_AIR && storey.shell().get(x, z) == StoreyPlan.OPEN_AIR) {
+                    mason.full(x, floorY, z, BuildRole.ROOF);
+                }
+            });
+        }
+        RoofSkirt.draw(mason, sizes.plot(), (x, z) -> rising.stream().anyMatch(wing -> wing.contains(x, z)), around, floorY + 2 - reach, reach, style.roof(),
+                (x, y, z) -> !isFree(x, y, z) || ended.stream().anyMatch(wing -> wing.contains(x, z)));
+    }
+
+    /** The wings that go on over a floor line, as they stand at a height. */
+    private Stream<BuildingWing> standing(int y, int level) {
+        return (curved == null ? plan.wingsAt(level) : plan.layers().wingsAt(y)).stream().filter(wing -> wing.storeys() > level);
+    }
+
+    /** Sloped stones on the ledge a floor leaves when the one above it steps in, or the last of the roof between the two. */
     private void drawSetbacks() {
         for (int level = 1; sizes.taper() > 0 && level < plan.storeys().size(); level++) {
             StoreyPlan storey = plan.storeys().get(level);
@@ -729,7 +867,7 @@ final class FacadeDrawing {
                     int x = run.x(position);
                     int z = run.z(position);
                     if (storey.shell().get(x, z) == StoreyPlan.OPEN_AIR && storey.isWall(run.insideX(position), run.insideZ(position)) && isFree(x, y, z)) {
-                        mason.stairs(x, y, z, BuildRole.TRIM, run.out().opposite());
+                        mason.stairs(x, y, z, sizes.skirt() > 0 ? BuildRole.ROOF : BuildRole.TRIM, run.out().opposite());
                     }
                 }
             }
@@ -737,11 +875,11 @@ final class FacadeDrawing {
     }
 
     /** A sloped foot around a raised foundation. */
-    private void drawSkirt() {
-        if (sizes.raise() == 0) {
+    private void drawPlinth() {
+        if (sizes.raise() == 0 || sizes.foot() > 0) {
             return;
         }
-        for (WallRun run : plan.ground().runs()) {
+        for (WallRun run : curved == null ? plan.ground().runs() : plan.layers().runsAt(plan.ground().floorY())) {
             for (int position = 0; position < run.length(); position++) {
                 if (isFree(run.outsideX(position), 0, run.outsideZ(position))) {
                     mason.stairs(run.outsideX(position), 0, run.outsideZ(position), BuildRole.FOUNDATION, run.out().opposite());
@@ -754,8 +892,8 @@ final class FacadeDrawing {
         for (StoreyPlan storey : plan.storeys()) {
             int y = storey.ceilingY() - (style.roof().shape() == RoofShape.FLAT ? 1 : 0);
             StoreyPlan above = storey.level() + 1 < plan.storeys().size() ? plan.storeys().get(storey.level() + 1) : null;
-            for (WallRun run : storey.runs()) {
-                if (run.along() != BlockFace.EAST || above != null && above.shell().get(run.x(run.length() / 2), run.z(run.length() / 2)) != StoreyPlan.OPEN_AIR) {
+            for (WallRun run : curved == null ? storey.runs() : plan.layers().runsAt(y)) {
+                if (run.along() != BlockFace.EAST || curved != null && above != null || above != null && above.shell().get(run.x(run.length() / 2), run.z(run.length() / 2)) != StoreyPlan.OPEN_AIR) {
                     continue;
                 }
                 for (int position = run.length() % 2 == 0 ? 0 : 1; position < run.length(); position += 2) {

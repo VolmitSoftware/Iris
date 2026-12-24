@@ -36,6 +36,7 @@ import java.util.stream.IntStream;
 /** Where on its loop a wall has gates and towers and where it is left open, which is settled before it is led from one to the next. */
 final class WallPlaces {
     private static final long OBJECT_SALT = 521L;
+    private static final long SIZE_SALT = 523L;
     /** The widest water a wall crosses on an arch, in steps. */
     static final int MAX_ARCH = 7;
     private static final int END_TRIES = 10;
@@ -270,7 +271,7 @@ final class WallPlaces {
         if (radius == 0) {
             return;
         }
-        Room room = new Room(radius, 2 * radius + 3, GATE_ROOM, 1);
+        Room room = new Room(radius, 2 * (radius + settings.getTowers().eaves()) + 1, GATE_ROOM, 1);
         List<Integer> stops = new ArrayList<>();
         boolean[] gaps = open.clone();
         for (int step = 0; step < line.length(); step++) {
@@ -301,7 +302,7 @@ final class WallPlaces {
             } else if (settings.getTowers().getShape() == WallTowerShape.NONE) {
                 continue;
             }
-            towers.add(new TowerSpot(tower(step, radii.getOrDefault(step, radius)), step, object));
+            towers.add(new TowerSpot(tower(step, radii.getOrDefault(step, radius), object != null), step, object));
         }
     }
 
@@ -493,7 +494,7 @@ final class WallPlaces {
         int radius = room.radius();
         int x = line.x(step);
         int z = line.z(step);
-        if (open[wrapped(step)] || !context.reach().contains(new LayoutBounds(x - radius - 2, z - radius - 2, x + radius + 2, z + radius + 2))) {
+        if (open[wrapped(step)] || !context.reach().contains(new LayoutBounds(x, z, x, z).grown(radius + 1 + settings.getTowers().eaves()))) {
             return false;
         }
         for (int stop : stops) {
@@ -519,12 +520,15 @@ final class WallPlaces {
         return true;
     }
 
-    private WallTower tower(int step, int radius) {
+    /** The tower on a step, of a size of its own unless the entry's object or a tight spot sets how far it may reach. */
+    private WallTower tower(int step, int room, boolean isObject) {
         int side = line.side(step);
         int before = line.firstStep(side) == step ? Math.floorMod(side - 1, line.corners().size()) : side;
         BlockFace inward = WallDrawing.face(-line.outX(side) - line.outX(before) * 0.9D, -line.outZ(side) - line.outZ(before) * 0.9D);
         boolean round = settings.getTowers().getShape() == WallTowerShape.ROUND && settings.getKind() == WallKind.STONE;
-        return new WallTower(line.x(step), line.z(step), radius, round, inward);
+        RNG rng = new RNG((long) (new LayoutNoise(context.seed() + SIZE_SALT).grain(line.x(step), line.z(step)) * Long.MAX_VALUE));
+        int drawn = settings.getTowers().drawRadius(rng);
+        return new WallTower(line.x(step), line.z(step), isObject ? room : Math.min(room, drawn), settings.getTowers().drawRise(rng), round, inward);
     }
 
     private int wrapped(int step) {

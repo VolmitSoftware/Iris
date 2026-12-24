@@ -114,7 +114,7 @@ final class CompoundFit {
     }
 
     private boolean enclose(List<WallCorner> loop, IrisLayoutWall wallSettings, BlockFace favoured, RNG rng) {
-        int room = GateDrawing.reach(wallSettings) + wallSettings.getTowers().getWidth() / 2 + GATE_ROOM;
+        int room = GateDrawing.reach(wallSettings) + wallSettings.getTowers().widestRadius() + GATE_ROOM;
         WallGate gate = grounds.gate(loop, room, favoured, rng);
         if (gate == null) {
             return false;

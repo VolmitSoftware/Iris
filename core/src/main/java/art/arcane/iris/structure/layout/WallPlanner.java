@@ -109,7 +109,7 @@ public final class WallPlanner {
 
     /** How many blocks inside its corners a wall with these settings may reach. */
     public static int reachInside(IrisLayoutWall settings, PieceCatalog pieces) {
-        return WallTrace.widest(settings, pieces) + 1;
+        return WallTrace.widest(settings, pieces) + settings.getTowers().eaves();
     }
 
     /** The room the widest gate with these settings needs. */
@@ -152,7 +152,7 @@ public final class WallPlanner {
 
     /** Whether the wall, a tower, a gate or the moat needs the column. */
     boolean takes(int x, int z) {
-        return trace.takes(x, z);
+        return trace.takes(x, z) || trace.isUnderEaves(x, z);
     }
 
     /** Whether the column lies within the loop, also where the wall stands. */
@@ -162,7 +162,7 @@ public final class WallPlanner {
 
     /** Whether the column lies behind the wall and nothing of it stands there; buildings may touch the wall. */
     boolean leavesOpen(int x, int z) {
-        return trace.isFree(x, z) && isBehind(x, z);
+        return trace.isFree(x, z) && !trace.isUnderEaves(x, z) && isBehind(x, z);
     }
 
     /** The column on the road through a gate where the level ground behind it ends. */
@@ -417,12 +417,12 @@ public final class WallPlanner {
         WallLevels levels = overlooking();
         raised = levels;
         CurtainDrawing curtain = new CurtainDrawing(wall, trace, levels, context.seed() + STAKE_SALT);
-        TowerDrawing towers = new TowerDrawing(wall, trace);
+        TowerDrawing towers = new TowerDrawing(wall, trace, context);
         placeObjects(levels);
         curtain.draw();
         for (WallTrace.TowerSpot spot : trace.towers()) {
             if (spot.object() == null) {
-                towers.draw(spot.tower(), levels.level(spot.step()), settings.getTowers().getRise());
+                towers.draw(spot.tower(), levels.level(spot.step()), towers.look(spot.tower().x(), spot.tower().z()));
             }
         }
         GateDrawing gates = new GateDrawing(wall);
@@ -436,6 +436,7 @@ public final class WallPlanner {
         }
         curtain.drawRungs();
         curtain.drawStairs(ends, towers);
+        wall.pointBattlements();
         double decay = context.style().decay().orElse(0);
         if (decay > 0) {
             LayoutNoise wear = new LayoutNoise(context.seed() + WEAR_SALT);

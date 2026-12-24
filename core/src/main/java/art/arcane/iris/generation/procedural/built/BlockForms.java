@@ -98,7 +98,8 @@ public final class BlockForms {
     /** The member of the family of {@code material} with the form, as the platform makes it by default. */
     public static NativeBlockState member(NativeBlockState material, BlockForm form) {
         String key = nameOf(material);
-        if (form == BlockForm.FULL || key.endsWith(form.ending())) {
+        boolean fits = form == BlockForm.WHOLE ? !key.endsWith(BlockForm.PANE.ending()) : key.endsWith(form.ending());
+        if (form == BlockForm.FULL || fits) {
             return material;
         }
         for (BlockForm wanted : form.instead() == null ? List.of(form) : List.of(form, form.instead())) {
@@ -243,7 +244,7 @@ public final class BlockForms {
         List<String> stems = new ArrayList<>();
         String stem = name;
         for (BlockForm form : BlockForm.values()) {
-            if (form != BlockForm.FULL && stem.endsWith(form.ending())) {
+            if (!form.ending().isEmpty() && stem.endsWith(form.ending())) {
                 stem = stem.substring(0, stem.length() - form.ending().length());
                 break;
             }

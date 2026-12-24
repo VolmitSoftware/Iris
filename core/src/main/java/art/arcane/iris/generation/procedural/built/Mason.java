@@ -46,6 +46,21 @@ record Mason(BuildSite site) {
         put(x, y, z, role, BlockShape.facing(BlockForm.STAIRS, tall).onUpperHalf());
     }
 
+    /** A block on the edge of an arch, its tall side toward {@code side}. Wall stays as it is. */
+    void arch(int x, int y, int z, BuildRole role, OpeningShape.Cell cell, BlockFace side) {
+        if (cell != OpeningShape.Cell.WALL) {
+            // Naming the shape keeps the stairs straight and lets the glass beside them reach up to them.
+            BlockShape stairs = BlockShape.facing(BlockForm.STAIRS, side).with("shape", "straight");
+            put(x, y, z, role, cell == OpeningShape.Cell.UPPER_STAIRS ? stairs.onUpperHalf() : stairs);
+        }
+    }
+
+    /** Stairs that round off an edge of a wall, in its own material or in trim, and are left out when neither has any. */
+    void rounding(int x, int y, int z, BuildRole role, BlockFace tall, boolean under) {
+        BlockShape stairs = BlockShape.facing(BlockForm.STAIRS, tall);
+        site.put(x, y, z, BuildBlock.cut(role.key(), BuildRole.TRIM.key(), under ? stairs.onUpperHalf() : stairs));
+    }
+
     void slab(int x, int y, int z, BuildRole role) {
         put(x, y, z, role, BlockShape.of(BlockForm.SLAB));
     }
@@ -80,5 +95,11 @@ record Mason(BuildSite site) {
 
     void air(int x, int y, int z) {
         site.clear(x, y, z);
+    }
+
+    /** Open space in a room. */
+    void room(int x, int y, int z) {
+        site.clear(x, y, z);
+        site.indoors(x, y, z);
     }
 }

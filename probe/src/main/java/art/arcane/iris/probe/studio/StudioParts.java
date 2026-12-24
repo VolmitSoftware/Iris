@@ -111,7 +111,7 @@ final class StudioParts {
     }
 
     /** Every role named by the class of a built part or by the drawing classes it uses. */
-    private static Set<BuildRole> rolesOf(Class<?> part) throws IOException {
+    static Set<BuildRole> rolesOf(Class<?> part) throws IOException {
         Set<BuildRole> roles = EnumSet.noneOf(BuildRole.class);
         Set<String> seen = new HashSet<>(Set.of(ROLE));
         Deque<String> open = new ArrayDeque<>(Set.of(internalName(part)));

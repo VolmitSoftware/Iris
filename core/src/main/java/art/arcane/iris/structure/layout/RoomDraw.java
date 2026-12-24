@@ -34,23 +34,27 @@ final class RoomDraw {
         }
     }
 
-    /** @param zone where the room is, from the entrance (0) to the end room (1) */
-    Choice draw(RNG rng, double zone) {
-        Choice missing = draw(rng, zone, true);
-        return missing == null ? draw(rng, zone, false) : missing;
+    /**
+     * @param zone   where the room is, from the entrance (0) to the end room (1)
+     * @param branch whether it leads nowhere; what is always walled up is drawn for those alone, unless there is nothing else
+     */
+    Choice draw(RNG rng, double zone, boolean branch) {
+        Choice choice = draw(rng, zone, branch, true);
+        choice = choice == null ? draw(rng, zone, branch, false) : choice;
+        return choice == null && !branch ? draw(rng, zone, true) : choice;
     }
 
-    private Choice draw(RNG rng, double zone, boolean missing) {
+    private Choice draw(RNG rng, double zone, boolean branch, boolean missing) {
         int total = objects.weight(zone, missing);
         for (Kind kind : kinds) {
-            total += kind.weight(zone, missing);
+            total += kind.weight(zone, branch, missing);
         }
         if (total == 0) {
             return null;
         }
         int drawn = rng.nextInt(total);
         for (Kind kind : kinds) {
-            drawn -= kind.weight(zone, missing);
+            drawn -= kind.weight(zone, branch, missing);
             if (drawn < 0) {
                 return new Choice(kind.design, null);
             }
@@ -83,9 +87,9 @@ final class RoomDraw {
             this.design = design;
         }
 
-        private int weight(double zone, boolean missing) {
+        private int weight(double zone, boolean branch, boolean missing) {
             boolean open = missing ? placed < design.getMin() : design.getMax() <= 0 || placed < design.getMax();
-            return open && PieceDraw.isInZone(design.getZone(), zone) ? Math.max(1, design.getWeight()) : 0;
+            return open && (branch || design.getSecret() < 1) && PieceDraw.isInZone(design.getZone(), zone) ? Math.max(1, design.getWeight()) : 0;
         }
     }
 }

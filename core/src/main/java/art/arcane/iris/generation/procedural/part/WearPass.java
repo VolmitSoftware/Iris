@@ -741,7 +741,7 @@ final class WearPass {
             NativeBlockState cut = shape == null ? null : BlockForms.shaped(blocks, painted.get(key), shape, null);
             if (cut != null && !BlockForms.nameOf(cut).equals(BlockForms.nameOf(painted.get(key))) && attachments.carriesOn(key, cut)) {
                 painted.put(key, cut);
-                canvas.build(key, new BuildBlock(canvas.built(key).role(), null, shape, null));
+                canvas.build(key, new BuildBlock(canvas.built(key).role(), null, shape, null, null));
             }
         }
     }

@@ -41,6 +41,10 @@ public enum BuildRole {
     FRAME(TRIM, null),
     FLOOR(FRAME, null),
     ROOF(TRIM, null),
+    /** The spots on the cap of a toadstool. */
+    SPOT(TRIM, null),
+    /** What is under the brim of a toadstool. */
+    GILL(FLOOR, null),
     STEPS(FOUNDATION, null),
     CHIMNEY(FOUNDATION, null),
     DOOR(FLOOR, null),
@@ -48,6 +52,8 @@ public enum BuildRole {
     /** Tables, chairs and stairs inside. */
     FURNITURE(FLOOR, null),
     FENCE(FRAME, null),
+    /** Posts on the tips of a roof and the railing along its ridge. */
+    FINIAL(FENCE, null),
     WINDOW(null, "minecraft:glass_pane"),
     LIGHT(null, "minecraft:lantern"),
     /** What grows in window boxes. */

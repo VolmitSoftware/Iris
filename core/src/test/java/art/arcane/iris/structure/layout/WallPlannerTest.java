@@ -538,7 +538,7 @@ public class WallPlannerTest {
         for (long seed = 0; seed < 40; seed += 2) {
             BuiltPlan built = new BuiltPlan(raise(new IrisLayoutWall(), SampleLand.flat(), seed, 0.6).plan(), SampleLand.flat());
             for (int cornerX : new int[]{-34, 34}) {
-                WallTower tower = new WallTower(cornerX, 30, new IrisWallTowers().getWidth() / 2, true, BlockFace.NORTH);
+                WallTower tower = new WallTower(cornerX, 30, new IrisWallTowers().widestRadius(), new IrisWallTowers().highestRise(), true, BlockFace.NORTH);
                 List<WallCorner> ring = new ArrayList<>();
                 for (int x = tower.plot().minX(); x <= tower.plot().maxX(); x++) {
                     for (int z = tower.plot().minZ(); z <= tower.plot().maxZ(); z++) {
@@ -548,7 +548,7 @@ public class WallPlannerTest {
                     }
                 }
                 ring.sort(java.util.Comparator.comparingDouble(column -> Math.atan2(column.z() - tower.z(), column.x() - tower.x())));
-                int crown = 70 + new IrisLayoutWall().getHeight() + new IrisWallTowers().getRise();
+                int crown = 70 + new IrisLayoutWall().getHeight() + new IrisWallTowers().highestRise();
                 int breaks = 0;
                 int fallen = 0;
                 for (int index = 0; index < ring.size(); index++) {
@@ -761,7 +761,7 @@ public class WallPlannerTest {
 
     @Test
     public void aGateWithoutTowersStandsOutOfItsWall() {
-        IrisLayoutWall low = new IrisLayoutWall().setHeight(4).setThickness(1).setBattlements(false).setOverhang(false);
+        IrisLayoutWall low = new IrisLayoutWall().setHeight(4).setThickness(1).setBattlements(WallBattlements.NONE).setOverhang(false);
         low.getTowers().setShape(WallTowerShape.NONE);
         IrisLayoutWall walked = new IrisLayoutWall();
         walked.getGates().setFlanked(false);
@@ -950,9 +950,12 @@ public class WallPlannerTest {
         IrisLayoutWall square = new IrisLayoutWall().setMoat(new IrisWallMoat());
         square.getTowers().setShape(WallTowerShape.SQUARE);
         settings.add(square);
-        IrisLayoutWall plain = new IrisLayoutWall().setThickness(1).setBattlements(false);
+        IrisLayoutWall plain = new IrisLayoutWall().setThickness(1).setBattlements(WallBattlements.NONE);
         plain.getTowers().setShape(WallTowerShape.NONE);
         settings.add(plain);
+        settings.add(TowerRoofTest.roofed("{\"shape\":\"WITCH_HAT\",\"pitch\":2.5,\"overhang\":2,\"bend\":[0,3],\"finial\":2}", "{\"shape\":\"HIP\",\"overhang\":3,\"sweep\":2,\"lanterns\":true}")
+                .setBattlements(WallBattlements.POINTED));
+        settings.add(TowerRoofTest.roofed("{\"shape\":\"GABLE\",\"pitch\":1.5}").setKind(WallKind.PALISADE).setHeight(5));
         return settings;
     }
 

@@ -20,29 +20,23 @@ package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.iris.generation.procedural.BlockFace;
-import art.arcane.iris.generation.procedural.GameLikeBlocks;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
-import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.layout.DungeonLink.Kind;
 import art.arcane.iris.structure.layout.DungeonLink.Step;
 import art.arcane.iris.structure.layout.DugWorld.Spot;
+import art.arcane.iris.structure.layout.DungeonSamples.Dug;
 import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.object.ObjectDetails;
 import art.arcane.volmlib.util.math.RNG;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalDouble;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -50,116 +44,46 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.withSettings;
+
+import static art.arcane.iris.structure.layout.DungeonSamples.COVER;
+import static art.arcane.iris.structure.layout.DungeonSamples.FURNITURE;
+import static art.arcane.iris.structure.layout.DungeonSamples.LOOT;
+import static art.arcane.iris.structure.layout.DungeonSamples.PIECES;
+import static art.arcane.iris.structure.layout.DungeonSamples.X;
+import static art.arcane.iris.structure.layout.DungeonSamples.Z;
+import static art.arcane.iris.structure.layout.DungeonSamples.context;
+import static art.arcane.iris.structure.layout.DungeonSamples.cutOff;
+import static art.arcane.iris.structure.layout.DungeonSamples.data;
+import static art.arcane.iris.structure.layout.DungeonSamples.dig;
+import static art.arcane.iris.structure.layout.DungeonSamples.layout;
+import static art.arcane.iris.structure.layout.DungeonSamples.shell;
 
 /** Digs crypts, dungeons, mines and ones with settings drawn from the seed into made-up land, and walks through them. */
 public class DungeonLayoutTest {
-    private static final int X = 100;
-    private static final int Z = -60;
-    private static final int RADIUS = 80;
-    private static final int COVER = 3;
-    private static final int HUT = 11;
-
-    private static final String LOOT = """
-            {"at":"WALL","count":[[0,0],[1,4]],"blocks":[{"fixture":{"block":"minecraft:chest","loot":["chests/any"]}}]}""";
-    private static final String FURNITURE = """
-            {"at":"CORNER","count":3,"blocks":[{"fixture":{"block":"minecraft:barrel"}}]},
-            {"at":"WALL","row":[1,4],"count":[2,8],"blocks":[{"fixture":{"block":"minecraft:bookshelf"}},{"up":1,"fixture":{"block":"minecraft:bookshelf"}}]},
-            {"at":"ROWS","count":4,"blocks":[{"form":"SLAB"},{"out":1,"form":"STAIRS"}]},{"at":"MIDDLE","blocks":[{"form":"FENCE"}]}""";
     private static final String CRYPT = """
             {"count":6,"branches":0.35,"loops":0.2,"spacing":[6,9],"depth":13,"cover":3,"entrance":{"way":"STAIRS","top":[{"place":["hut"]}]},
-             "corridor":{"width":3,"height":4,"supports":4},
+             "corridors":[{"width":3,"height":4,"supports":4}],
              "chambers":[{"weight":3,"width":[7,9],"length":[7,11],"height":[4,5],"furniture":[%s]},{"shape":"CROSS","width":11,"length":11,"height":5,"max":1}],
              "endChamber":{"shape":"HALL","width":11,"length":15,"height":6},
              "contents":[{"area":"ROOMS","at":"WALL","objects":[{"place":["tomb"]}],"count":[[0,1],[1,3]]},{"area":"ROOMS","furniture":[%s]},
               {"area":"END","at":"FAR_WALL","objects":[{"place":["tomb"]}]}]}""".formatted(FURNITURE, LOOT);
     private static final String DUNGEON = """
             {"count":[16,20],"levels":3,"branches":0.4,"loops":0.3,"spacing":[7,12],"depth":[15,18],"cover":3,"entrance":{"way":"STAIRS"},
-             "corridor":{"width":3,"height":4,"supports":5,"doors":0.5},
+             "corridors":[{"width":3,"height":4,"supports":5,"doors":0.5}],
              "chambers":[{"weight":3,"width":[5,7],"length":[5,7],"height":4,"furniture":[%s]},{"shape":"ROUND","width":[9,13],"length":[9,13],"height":6},
               {"shape":"HALL","width":11,"length":[13,17],"height":6,"max":2},{"shape":"CROSS","width":13,"length":13,"height":6,"max":2}],
              "rooms":[{"place":["cell"],"min":2,"max":3,"zone":[0.2,1]}],
              "contents":[{"area":"ROOMS","furniture":[%s]},{"area":"CORRIDORS","furniture":[{"at":"WALL","chance":0.5,"blocks":[{"fixture":{"block":"minecraft:barrel"}}]}]}]}""".formatted(FURNITURE, LOOT);
     private static final String MINE = """
             {"count":[9,12],"levels":2,"branches":0.45,"loops":0.35,"spacing":[10,16],"depth":[18,24],"cover":3,"entrance":{"way":"SHAFT","top":[{"place":["hut"]}]},
-             "corridor":{"style":"TUNNEL","width":3,"height":4,"supports":5,"rails":0.8},
+             "corridors":[{"style":"TUNNEL","width":3,"height":4,"supports":5,"rails":0.8}],
              "chambers":[{"rough":true,"width":[7,11],"length":[7,11],"height":[4,5],"furniture":[%s]}],"endChamber":{"rough":true,"width":13,"length":15,"height":7},
              "contents":[{"area":"ROOMS","furniture":[%s]}]}""".formatted(FURNITURE, LOOT);
     private static final Map<String, String> KINDS = Map.of("crypt", CRYPT, "dungeon", DUNGEON, "mine", MINE);
 
     private static final long SEEDS = 10;
     private static final Map<Double, List<Dug>> DUNGEONS = new HashMap<>();
-
-    private static Gson gson;
-    private static IrisData data;
-    private static final SamplePieces PIECES = new SamplePieces().with("hut", HUT, HUT, 6).with("tomb", 2, 3, 2).with("cell", 9, 7, 6);
-
-    /** A dungeon that was planned and dug, with the way it was asked for. */
-    private record Dug(String name, LayoutPlan plan, DungeonMap map, DungeonSetting set, DugWorld world, LayoutTerrain land) {
-        /** Everywhere one gets to from the grass before the entrance. */
-        Set<Spot> walked() {
-            Step first = map.entrance().steps().getFirst();
-            boolean topped = plan.pieces().getFirst().key().equals("hut");
-            BlockFace out = topped ? plan.pieces().getFirst().front() : first.ahead().opposite();
-            int away = topped ? HUT / 2 + 1 : map.entrance().isShaft() ? 2 + map.entrance().spread().high() : 2;
-            int surface = ((DungeonDrawing) plan.drawing()).surface();
-            return world.walk(List.of(new Spot(first.x() + away * out.stepX(), 2 * surface + 2, first.z() + away * out.stepZ())));
-        }
-    }
-
-    @BeforeClass
-    public static void readPack() {
-        new GameLikeBlocks().bind();
-        data = mock(IrisData.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS));
-        doReturn(new File("no-such-pack")).when(data).getDataFolder();
-        doReturn(mock(ResourceLoader.class)).when(data).getBlockLoader();
-        doReturn(null).when(data).getEngine();
-        doReturn(null).when(data).load(eq(IrisObject.class), any(String.class), anyBoolean());
-        doReturn(shell(HUT, 6, HUT, true)).when(data).load(IrisObject.class, "hut", false);
-        doReturn(shell(9, 6, 7, false)).when(data).load(IrisObject.class, "cell", false);
-        doReturn(shell(2, 2, 3, false)).when(data).load(IrisObject.class, "tomb", false);
-        gson = new GsonBuilder().registerTypeAdapterFactory(data).create();
-        doReturn(gson).when(data).getGson();
-    }
-
-    @AfterClass
-    public static void unbindPlatform() {
-        DUNGEONS.clear();
-        IrisPlatforms.unbind();
-    }
-
-    /** Walls, a floor and a roof around nothing, with a door in the south if asked for. Its floor is the lowest layer. */
-    private static IrisObject shell(int width, int height, int depth, boolean door) {
-        IrisObject object = new IrisObject(width, height, depth);
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
-                for (int z = 0; z < depth; z++) {
-                    boolean inside = x > 0 && x < width - 1 && y > 0 && y < height - 1 && z > 0 && z < depth - 1;
-                    boolean opening = door && x == width / 2 && z == depth - 1 && y > 0 && y < 3;
-                    if (!inside && !opening) {
-                        object.getBlocks().put(new IrisBlockVector(x - width / 2, y - height / 2, z - depth / 2), B.getState("minecraft:cobblestone"));
-                    }
-                }
-            }
-        }
-        return object;
-    }
-
-    private static IrisDungeonLayout layout(String json) {
-        IrisDungeonLayout layout = gson.fromJson(json, IrisDungeonLayout.class);
-        for (IrisLayoutPiece piece : layout.pieces()) {
-            if (List.of("hut", "cell").contains(piece.getPlace().getFirst())) {
-                piece.setSink(1);
-            }
-        }
-        return layout;
-    }
 
     /** A dungeon with settings drawn from the seed. */
     private static String random(long seed) {
@@ -176,24 +100,22 @@ public class DungeonLayoutTest {
         String way = rng.nextBoolean() ? "STAIRS" : "SHAFT";
         return "{\"count\":[5,14],\"levels\":[1,4],\"branches\":" + rng.nextDouble() + ",\"loops\":" + rng.nextDouble() + ",\"spacing\":[4," + (5 + rng.nextInt(12))
                 + "],\"depth\":[10,20],\"cover\":" + COVER + ",\"lights\":1,\"entrance\":{\"way\":\"" + way + "\"" + (rng.nextBoolean() ? ",\"top\":[{\"place\":[\"hut\"]}]" : "")
-                + "},\"corridor\":{\"style\":\"" + (tunnel ? "TUNNEL" : "VAULT") + "\",\"width\":" + width + ",\"height\":" + height + ",\"supports\":" + rng.nextInt(7)
-                + ",\"doors\":" + rng.nextDouble() + ",\"rails\":" + rng.nextDouble() + "},\"chambers\":[" + shapes + "],\"endChamber\":{\"shape\":\""
+                + "},\"corridors\":[{\"style\":\"" + (tunnel ? "TUNNEL" : "VAULT") + "\",\"width\":" + width + ",\"height\":" + height + ",\"supports\":" + rng.nextInt(7)
+                + ",\"doors\":" + rng.nextDouble() + ",\"rails\":" + rng.nextDouble() + "}],\"chambers\":[" + shapes + "],\"endChamber\":{\"shape\":\""
                 + DungeonRoomShape.values()[rng.nextInt(4)] + "\",\"width\":[7,15],\"length\":[7,21],\"height\":[4,9],\"furniture\":[" + FURNITURE + "]},"
                 + "\"contents\":[{\"area\":\"ROOMS\",\"furniture\":[" + LOOT + "]},{\"area\":\"END\",\"furniture\":[" + LOOT + "]},{\"area\":\"CORRIDORS\",\"furniture\":["
                 + LOOT + "]},{\"area\":\"ROOMS\",\"at\":\"CORNER\",\"count\":[0,2],\"objects\":[{\"place\":[\"tomb\"]}]}]}";
     }
 
-    private static LayoutContext context(LayoutTerrain land, long seed, double decay, int y) {
-        return new LayoutContext(data, X, y, Z, RADIUS, seed, false, new ProceduralInputs(Map.of(), null, OptionalDouble.of(decay)), land, PIECES);
+    @BeforeClass
+    public static void readPack() {
+        DungeonSamples.bind();
     }
 
-    /** Null when the dungeon did not fit. */
-    private static Dug dig(String name, String json, LayoutTerrain land, long seed, double decay) {
-        IrisDungeonLayout layout = layout(json);
-        LayoutContext context = context(land, seed, decay, land.ground(X, Z));
-        LayoutPlan plan = layout.plan(context);
-        return plan == null ? null : new Dug(name + " seed " + seed + " decay " + decay, plan, ((DungeonDrawing) plan.drawing()).map(),
-                ((DungeonDrawing) plan.drawing()).set(), DugWorld.solid(land).build(data, "test", plan), land);
+    @AfterClass
+    public static void unbindPlatform() {
+        DUNGEONS.clear();
+        IrisPlatforms.unbind();
     }
 
     /** Dungeons of every kind over many seeds, half of them on hills, dug once for all tests. */
@@ -228,9 +150,9 @@ public class DungeonLayoutTest {
                 Dug second = dig(kind, KINDS.get(kind), SampleLand.hills(3), seed, 0.5);
                 Dug other = dig(kind, KINDS.get(kind), SampleLand.hills(3), seed + 1, 0.5);
 
-                assertEquals(first.name, first.plan.pieces().toString(), second.plan.pieces().toString());
-                assertEquals(first.name, first.world.written, second.world.written);
-                assertNotEquals(first.name, first.world.written, other.world.written);
+                assertEquals(first.name(), first.plan().pieces().toString(), second.plan().pieces().toString());
+                assertEquals(first.name(), first.world().written, second.world().written);
+                assertNotEquals(first.name(), first.world().written, other.world().written);
             }
         }
     }
@@ -249,130 +171,35 @@ public class DungeonLayoutTest {
         assertEquals(String.join("\n", failures), 0, failures.size());
     }
 
-    /** What one does not get to: rooms of which most is out of reach, open corridors that are blocked, and chests nobody can open. */
-    private static List<String> cutOff(Dug dug) {
-        List<String> failures = new ArrayList<>();
-        Set<Spot> walked = dug.walked();
-        for (DungeonLink link : dug.map.links()) {
-            if (link.isCollapsed()) {
-                continue;
-            }
-            for (Step step : link.steps()) {
-                int height = 2 * step.floor() + 2;
-                if (!walked.contains(new Spot(step.x(), height, step.z()))) {
-                    failures.add(dug.name + ": " + link.kind() + " corridor blocked at " + step + " by " + dug.world.material(step.x(), step.floor() + 1, step.z())
-                            + "/" + dug.world.material(step.x(), step.floor() + 2, step.z()));
-                    break;
-                }
-            }
-        }
-        for (DungeonRoom room : dug.map.rooms()) {
-            int floor = 0;
-            int reached = 0;
-            for (int x = room.walls().minX() + 1; x < room.walls().maxX(); x++) {
-                for (int z = room.walls().minZ() + 1; z < room.walls().maxZ(); z++) {
-                    for (int height = 2 * room.floor() + 2; height <= 2 * room.floor() + 4; height++) {
-                        boolean inside = !room.isBuilt() || room.plan(dug.set.spread).isOpen(x, z);
-                        if (inside && dug.world.isDug(x, room.floor() + 1, z) && dug.world.isStandable(x, height, z)) {
-                            floor++;
-                            reached += walked.contains(new Spot(x, height, z)) ? 1 : 0;
-                        }
-                    }
-                }
-            }
-            if (reached == 0 || reached < 0.8 * floor) {
-                failures.add(dug.name + ": " + reached + " of " + floor + " in the room at " + room.walls() + " y " + room.floor() + " " + (room.design() == null ? "object" : room.design().getShape() + " rough " + room.isRough()) + (room.isEnd() ? " end" : ""));
-            }
-        }
-        dug.world.written.forEach((long at, String state) -> {
-            if (state.startsWith("minecraft:chest")) {
-                boolean beside = false;
-                for (BlockFace side : DungeonFloor.SIDES) {
-                    for (int height = 2 * DugWorld.y(at) - 1; height <= 2 * DugWorld.y(at) + 1; height++) {
-                        beside |= walked.contains(new Spot(DugWorld.x(at) + side.stepX(), height, DugWorld.z(at) + side.stepZ()));
-                    }
-                }
-                if (!beside) {
-                    failures.add(dug.name + ": nobody gets to the chest at " + DugWorld.x(at) + "," + DugWorld.y(at) + "," + DugWorld.z(at));
-                }
-            }
-        });
-        return failures;
-    }
-
     @Test
     public void everythingStaysInReachWithRockAbove() {
-        LayoutBounds reach = new LayoutBounds(X - RADIUS, Z - RADIUS, X + RADIUS, Z + RADIUS);
-        dungeons(1).forEach(dug -> {
-            for (long at : dug.world.written.keySet()) {
-                assertTrue(dug.name + " wrote " + DugWorld.x(at) + "," + DugWorld.z(at) + " outside of " + dug.plan.bounds(), dug.plan.bounds().contains(DugWorld.x(at), DugWorld.z(at)));
-                assertTrue(dug.name + " wrote at y " + DugWorld.y(at), reach.contains(DugWorld.x(at), DugWorld.z(at)) && DugWorld.y(at) >= dug.plan.minY() && DugWorld.y(at) <= dug.plan.maxY());
-            }
-            for (DungeonRoom room : dug.map.rooms()) {
-                assertCovered(dug, room.box().columns(), room.box().maxY());
-            }
-            for (DungeonLink link : dug.map.links()) {
-                for (Step step : link.kind() == Kind.ENTRANCE ? List.<Step>of() : link.steps()) {
-                    assertCovered(dug, link.spread().across(step.x(), step.z(), step.ahead()), step.floor() + link.height() + 1);
-                }
-            }
-        });
-    }
-
-    private static void assertCovered(Dug dug, LayoutBounds columns, int ceiling) {
-        for (int x = columns.minX(); x <= columns.maxX(); x++) {
-            for (int z = columns.minZ(); z <= columns.maxZ(); z++) {
-                int rock = dug.land.ground(x, z) - ceiling;
-                assertTrue(dug.name + " " + rock + " blocks over " + columns + " at " + x + "," + ceiling + "," + z, rock >= COVER);
-            }
-        }
+        dungeons(1).forEach(DungeonSamples::assertInReach);
     }
 
     @Test
     public void roomsAndCorridorsKeepApart() {
         dungeons(0).forEach(dug -> {
-            List<DungeonRoom> rooms = dug.map.rooms();
+            List<DungeonRoom> rooms = dug.map().rooms();
             for (int one = 0; one < rooms.size(); one++) {
                 for (DungeonRoom other : rooms.subList(one + 1, rooms.size())) {
-                    assertFalse(dug.name + " " + rooms.get(one).box() + " in " + other.box(), rooms.get(one).box().intersects(other.box(), 1));
+                    assertFalse(dug.name() + " " + rooms.get(one).box() + " in " + other.box(), rooms.get(one).box().intersects(other.box(), 1));
                 }
-                assertOpensOnlyAtDoors(dug, rooms.get(one));
+                DungeonSamples.assertOpensOnlyAtDoors(dug, rooms.get(one));
             }
         });
-    }
-
-    /** Walls have openings where a corridor of the room meets them, and nowhere else. */
-    private static void assertOpensOnlyAtDoors(Dug dug, DungeonRoom room) {
-        if (!room.isBuilt() || room.isRough()) {
-            return;
-        }
-        LayoutBounds walls = room.walls();
-        for (int x = walls.minX(); x <= walls.maxX(); x++) {
-            for (int z = walls.minZ(); z <= walls.maxZ(); z++) {
-                if (walls.grown(-1).contains(x, z)) {
-                    continue;
-                }
-                int column = x;
-                int row = z;
-                boolean door = room.doors().entrySet().stream().anyMatch(entry -> RoomMason.doorway(room, entry.getKey(), entry.getValue().spread(), 1).contains(column, row));
-                for (int y = room.floor() + 1; y <= room.floor() + room.height(); y++) {
-                    assertTrue(dug.name + " " + room.box() + " is open at " + x + "," + y + "," + z, door || !dug.world.isDug(x, y, z));
-                }
-            }
-        }
     }
 
     @Test
     public void thereAreLoopsAndSideBranches() {
         dungeons(0).forEach(dug -> {
-            long ways = dug.map.links().stream().filter(link -> link.kind() == Kind.WAY).count();
-            assertEquals(dug.name + " joins every room once", dug.map.rooms().size() - 1, ways);
+            long ways = dug.map().links().stream().filter(link -> link.kind() == Kind.WAY).count();
+            assertEquals(dug.name() + " joins every room once", dug.map().rooms().size() - 1, ways);
         });
         int loops = 0;
         int rooms = 0;
         int branches = 0;
         for (long seed = 0; seed < 20; seed++) {
-            DungeonMap map = dig("dungeon", DUNGEON, SampleLand.flat(), seed, 0).map;
+            DungeonMap map = dig("dungeon", DUNGEON, SampleLand.flat(), seed, 0).map();
             loops += (int) map.links().stream().filter(link -> link.kind() == Kind.LOOP).count();
             rooms += map.rooms().size();
             branches += (int) map.rooms().stream().filter(room -> !room.isEnd() && room.doors().size() == 1).count();
@@ -386,7 +213,7 @@ public class DungeonLayoutTest {
     public void withoutLoopsThereIsOneWayToEveryRoom() {
         for (long seed = 0; seed < 10; seed++) {
             Dug dug = dig("tree", DUNGEON.replace("\"loops\":0.3", "\"loops\":0"), SampleLand.flat(), seed, 0);
-            assertTrue(dug.map.links().stream().noneMatch(link -> link.kind() == Kind.LOOP));
+            assertTrue(dug.map().links().stream().noneMatch(link -> link.kind() == Kind.LOOP));
         }
     }
 
@@ -484,8 +311,8 @@ public class DungeonLayoutTest {
             LayoutTerrain land = new HotLand(SampleLand.flat(), 38);
             Dug dug = dig("dungeon", DUNGEON, land, seed, 0.3);
             assertNotNull(dug);
-            assertTrue(dug.name + " lowest " + dug.plan.minY(), dug.plan.minY() > 38);
-            assertTrue("fewer levels fit", dug.map.rooms().stream().mapToInt(DungeonRoom::floor).distinct().count() < 3);
+            assertTrue(dug.name() + " lowest " + dug.plan().minY(), dug.plan().minY() > 38);
+            assertTrue("fewer levels fit", dug.map().rooms().stream().mapToInt(DungeonRoom::floor).distinct().count() < 3);
         }
     }
 
@@ -499,7 +326,7 @@ public class DungeonLayoutTest {
             Dug dug = dig("dungeon", DUNGEON, new CaveRoomLand(SampleLand.flat(), room, Integer.MAX_VALUE), seed, 0);
             if (dug != null) {
                 with++;
-                assertEquals("rock is left beside it, " + dug.name, 0, dugIn(room.grown(2), dug));
+                assertEquals("rock is left beside it, " + dug.name(), 0, dugIn(room.grown(2), dug));
             }
         }
         assertTrue("dug there otherwise " + without, without > 100);
@@ -513,12 +340,12 @@ public class DungeonLayoutTest {
         int with = 0;
         for (long seed = 0; seed < 12; seed++) {
             Dug open = dig("dungeon", DUNGEON, SampleLand.flat(), seed, 0);
-            int ceiling = open.plan.minY() - 1;
+            int ceiling = open.plan().minY() - 1;
             without += lowestDugIn(room, open) <= ceiling + 2 ? 1 : 0;
             Dug dug = dig("dungeon", DUNGEON, new CaveRoomLand(SampleLand.flat(), room, ceiling), seed, 0);
             if (dug != null) {
                 with++;
-                assertTrue(dug.name, lowestDugIn(room.grown(2), dug) > ceiling + 2);
+                assertTrue(dug.name(), lowestDugIn(room.grown(2), dug) > ceiling + 2);
             }
         }
         assertTrue("dug close to it otherwise " + without, without > 3);
@@ -527,7 +354,7 @@ public class DungeonLayoutTest {
 
     private static int lowestDugIn(LayoutBounds columns, Dug dug) {
         int lowest = Integer.MAX_VALUE;
-        for (long at : dug.world.dug) {
+        for (long at : dug.world().dug) {
             if (columns.contains(DugWorld.x(at), DugWorld.z(at))) {
                 lowest = Math.min(lowest, DugWorld.y(at));
             }
@@ -537,7 +364,7 @@ public class DungeonLayoutTest {
 
     private static int dugIn(LayoutBounds columns, Dug dug) {
         int blocks = 0;
-        for (long at : dug.world.dug) {
+        for (long at : dug.world().dug) {
             blocks += columns.contains(DugWorld.x(at), DugWorld.z(at)) ? 1 : 0;
         }
         return blocks;
@@ -552,12 +379,12 @@ public class DungeonLayoutTest {
             if (dug == null) {
                 continue;
             }
-            Step first = dug.map.entrance().steps().getFirst();
-            assertFalse(dug.name, land.isWater(first.x(), first.z()));
-            for (long at : dug.world.dug) {
+            Step first = dug.map().entrance().steps().getFirst();
+            assertFalse(dug.name(), land.isWater(first.x(), first.z()));
+            for (long at : dug.world().dug) {
                 if (land.isWater(DugWorld.x(at), DugWorld.z(at))) {
                     under++;
-                    assertTrue(dug.name + " y " + DugWorld.y(at), DugWorld.y(at) <= 56 - COVER);
+                    assertTrue(dug.name() + " y " + DugWorld.y(at), DugWorld.y(at) <= 56 - COVER);
                 }
             }
         }
@@ -570,8 +397,8 @@ public class DungeonLayoutTest {
         int far = 0;
         for (long seed = 0; seed < 20; seed++) {
             Dug dug = dig("dungeon", DUNGEON, SampleLand.flat(), seed, 0);
-            for (DungeonRoom room : dug.map.rooms()) {
-                long chests = dug.world.written.long2ObjectEntrySet().stream().filter(entry -> entry.getValue().startsWith("minecraft:chest")
+            for (DungeonRoom room : dug.map().rooms()) {
+                long chests = dug.world().written.long2ObjectEntrySet().stream().filter(entry -> entry.getValue().startsWith("minecraft:chest")
                         && room.walls().contains(DugWorld.x(entry.getLongKey()), DugWorld.z(entry.getLongKey())) && DugWorld.y(entry.getLongKey()) == room.floor() + 1).count();
                 if (room.zone() < 0.35) {
                     near += (int) chests;
@@ -587,9 +414,9 @@ public class DungeonLayoutTest {
     public void roomsOfThePackKeepTheirLimits() {
         for (long seed = 0; seed < 20; seed++) {
             Dug dug = dig("dungeon", DUNGEON, SampleLand.flat(), seed, 0);
-            List<DungeonRoom> cells = dug.map.rooms().stream().filter(room -> room.object() != null).toList();
+            List<DungeonRoom> cells = dug.map().rooms().stream().filter(room -> room.object() != null).toList();
 
-            assertTrue(dug.name + " has " + cells.size(), cells.size() >= 2 && cells.size() <= 3);
+            assertTrue(dug.name() + " has " + cells.size(), cells.size() >= 2 && cells.size() <= 3);
             assertTrue(cells.stream().allMatch(room -> room.zone() >= 0.2));
         }
     }
@@ -605,20 +432,56 @@ public class DungeonLayoutTest {
         try {
             for (long seed = 0; seed < 5; seed++) {
                 Dug dug = dig("dungeon", DUNGEON, SampleLand.flat(), seed, 0);
-                for (DungeonRoom room : dug.map.rooms().stream().filter(room -> room.object() != null).toList()) {
+                for (DungeonRoom room : dug.map().rooms().stream().filter(room -> room.object() != null).toList()) {
                     LayoutBounds inside = room.walls().grown(-1);
                     int full = 0;
                     for (int x = inside.minX(); x <= inside.maxX(); x++) {
                         for (int z = inside.minZ(); z <= inside.maxZ(); z++) {
-                            full += dug.world.isDug(x, room.floor() + 1, z) ? 0 : 1;
+                            full += dug.world().isDug(x, room.floor() + 1, z) ? 0 : 1;
                         }
                     }
-                    assertEquals(dug.name + " blocks standing in " + inside, 1, full);
+                    assertEquals(dug.name() + " blocks standing in " + inside, 1, full);
                 }
             }
         } finally {
             doReturn(cell).when(data).load(IrisObject.class, "cell", false);
         }
+    }
+
+    @Test
+    public void aPitInARoomOfThePackStaysOpen() {
+        IrisObject shaft = new IrisObject(9, 12, 7);
+        List<IrisBlockVector> cleared = new ArrayList<>();
+        for (int x = 0; x < 9; x++) {
+            for (int y = 0; y < 12; y++) {
+                for (int z = 0; z < 7; z++) {
+                    boolean edge = x == 0 || x == 8 || y == 0 || y == 11 || z == 0 || z == 6;
+                    boolean ledge = y == 6 && z > 3;
+                    if (edge || ledge) {
+                        shaft.getBlocks().put(new IrisBlockVector(x - 4, y - 6, z - 3), B.getState("minecraft:cobblestone"));
+                    } else if (z <= 3 || y > 6) {
+                        cleared.add(new IrisBlockVector(x - 4, y - 6, z - 3));
+                    }
+                }
+            }
+        }
+        doReturn(shaft).when(data).load(IrisObject.class, "shaft", false);
+        int seen = 0;
+        for (long seed = 0; seed < 6; seed++) {
+            shaft.setDetails(new ObjectDetails(new IrisBlockVector(0, -6, 0), Map.of(), seed % 2 == 0 ? cleared : List.of(), List.of(), true));
+            Dug dug = dig("shaft", CRYPT.replace("\"endChamber\"", "\"rooms\":[{\"place\":[\"shaft\"],\"sink\":7,\"min\":2,\"weight\":9}],\"endChamber\""), SampleLand.flat(), seed, 0.5);
+            for (DungeonRoom room : dug.map().rooms().stream().filter(room -> room.object() != null).toList()) {
+                int pit = 0;
+                for (int x = room.walls().minX() + 1; x < room.walls().maxX(); x++) {
+                    for (int z = room.walls().minZ() + 1; z < room.walls().maxZ(); z++) {
+                        pit += dug.world().block(x, room.floor(), z).isEmpty() ? 1 : 0;
+                    }
+                }
+                assertEquals(dug.name() + " open blocks at the height of the floor of " + room.box(), 21, pit);
+                seen++;
+            }
+        }
+        assertTrue("rooms with a pit " + seen, seen >= 6);
     }
 
     @Test

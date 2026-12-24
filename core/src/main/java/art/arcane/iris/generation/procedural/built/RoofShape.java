@@ -28,6 +28,8 @@ public enum RoofShape {
     HIP,
     @Description("Two slopes that start steep and flatten toward the ridge, like a barn.")
     GAMBREL,
+    @Description("Steep sides that sweep out at the eaves, around a flat top.")
+    MANSARD,
     @Description("One slope, from low at the front to high at the back.")
     SHED,
     @Description("A flat deck behind a parapet.")
@@ -35,5 +37,16 @@ public enum RoofShape {
     @Description("A pointed roof over a round tower. Over square walls it is a pyramid.")
     CONE,
     @Description("A dome.")
-    DOME
+    DOME,
+    @Description("A broad brim around a steep cone that curves inward to a long tip.")
+    WITCH_HAT,
+    @Description("A dome that swells past the walls and draws in to a needle.")
+    ONION,
+    @Description("The cap of a toadstool, with its rim curled down and gills under it.")
+    MUSHROOM;
+
+    /** Whether it is drawn as outlines on top of each other, over a floor of any plan. */
+    boolean isRounded() {
+        return this == WITCH_HAT || this == ONION || this == MUSHROOM;
+    }
 }

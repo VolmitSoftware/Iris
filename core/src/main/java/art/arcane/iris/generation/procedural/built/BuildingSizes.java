@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.procedural.built;
 
+import java.util.List;
+
 /**
  * The measures of one building with every range rolled and fitted to its plot.
  *
@@ -27,20 +29,37 @@ package art.arcane.iris.generation.procedural.built;
  * @param jetty      blocks the upper floors reach out over the front
  * @param taper      blocks each side steps in from one floor to the next
  * @param crown      blocks the top floor reaches out on every side
+ * @param curve      how the walls move as they rise
+ * @param skirt      blocks the roofs between the floors reach out from the walls
+ * @param foot       blocks the walls spread out at the ground
+ * @param oriels     whether bay windows stand out of its walls
+ * @param galleries  the floors around which a round balcony runs
+ * @param chimney    the kind of chimney; null for a plain one
+ * @param eaves      how far roofs can reach past the walls without leaving the plot
+ * @param window     the size of the windows
+ * @param mixed      the kinds of window each bay draws from; empty where all of them are alike
+ * @param slanted    the chance of a window in each slanted part of a round wall
+ * @param glass      rows of a floor its windows may take
  * @param roomFloor  floor blocks a room should have
  * @param porch      what fits in front of the door
  * @param balcony    whether the floor above the front door has a balcony
  * @param dormers    whether windows are built out of the roof
+ * @param attic      whether the space under the roof is a floor where it is high enough
  */
 record BuildingSizes(BuildBox plot, BuildBox walls, int storeys, int storeyHeight, boolean basement, int raise, int jetty, double taper, int crown,
-                     boolean turret, boolean leanTo, int bay, int windowWidth, int windowHeight, boolean shutters, int roomFloor, BuildingPorch porch,
-                     boolean balcony, boolean dormers) {
+                     WallCurve curve, int skirt, int foot, boolean oriels, List<Integer> galleries, ChimneyLook chimney, int eaves, boolean turret, boolean leanTo, int bay, WindowLook window, List<BuildingWindows> mixed, double slanted, int glass, int roomFloor, BuildingPorch porch,
+                     boolean balcony, boolean dormers, boolean attic) {
     /** The narrowest floor a tower narrows to. */
     private static final int NARROWEST_TOP = 7;
 
     BuildingSizes withoutBasement() {
-        return new BuildingSizes(plot, walls, storeys, storeyHeight, false, raise, jetty, taper, crown, turret, leanTo, bay, windowWidth, windowHeight,
-                shutters, roomFloor, porch, balcony, dormers);
+        return new BuildingSizes(plot, walls, storeys, storeyHeight, false, raise, jetty, taper, crown, curve, skirt, foot, oriels, galleries, chimney, eaves, turret, leanTo, bay,
+                window, mixed, slanted, glass, roomFloor, porch, balcony, dormers, attic);
+    }
+
+    BuildingSizes withoutAttic() {
+        return new BuildingSizes(plot, walls, storeys, storeyHeight, basement, raise, jetty, taper, crown, curve, skirt, foot, oriels, galleries, chimney, eaves, turret, leanTo, bay,
+                window, mixed, slanted, glass, roomFloor, porch, balcony, dormers, false);
     }
 
     /** Blocks the walls of a floor stand in from those of the ground floor; negative where they reach out. */

@@ -65,7 +65,7 @@ final class DungeonFurnisher {
     }
 
     private void stand(FurnitureSpot spot, PieceDraw objects, DungeonRoom room) {
-        DungeonFloor floor = room.plan(set.spread);
+        DungeonFloor floor = room.plan(set);
         PieceDraw.Option object = objects.draw(rng, room.zone());
         if (object == null) {
             return;
@@ -109,7 +109,7 @@ final class DungeonFurnisher {
         int z = ahead.stepZ() == 0 ? (inside.minZ() + inside.maxZ()) / 2 : ahead.stepZ() > 0 ? inside.maxZ() : inside.minZ();
         List<Place> places = new ArrayList<>();
         for (int stray = 0; stray <= FAR_WALL_STRAY; stray++) {
-            for (int back = floor.hasPlatform() ? 1 : 0; back >= 0; back--) {
+            for (int back = floor.dais() > 0 ? 1 : 0; back >= 0; back--) {
                 for (int side = -1; side <= (stray == 0 ? -1 : 1); side += 2) {
                     places.add(new Place(x - ahead.stepX() * back + right.stepX() * stray * side, z - ahead.stepZ() * back + right.stepZ() * stray * side,
                             ahead.opposite(), true));
@@ -137,7 +137,8 @@ final class DungeonFurnisher {
     private boolean stand(PieceDraw.Option object, DungeonRoom room, DungeonFloor floor, Place place, int gap) {
         LayoutBounds columns = place.footprint(object.size());
         boolean raised = floor.isRaised(place.x, place.z);
-        if (object.size().height() - object.entry().getSink() > room.height() - (raised ? 1 : 0) || !isFree(floor, columns, raised, gap)) {
+        int rise = floor.level(place.x, place.z);
+        if (!isFree(floor, columns, rise, gap) || object.size().height() - object.entry().getSink() > headroom(floor, columns) - rise) {
             return false;
         }
         if (!raised && !floor.staysPassable(room, columns)) {
@@ -145,22 +146,32 @@ final class DungeonFurnisher {
         }
         floor.take(columns);
         LayoutBounds around = object.size().footprint(0, 0, place.front);
-        map.stand(new DungeonMap.Standing(object, columns.minX() - around.minX(), room.floor() + (raised ? 2 : 1) - object.entry().getSink(),
+        map.stand(new DungeonMap.Standing(object, columns.minX() - around.minX(), room.floor() + rise + 1 - object.entry().getSink(),
                 columns.minZ() - around.minZ(), place.front));
         return true;
     }
 
-    private static boolean isFree(DungeonFloor floor, LayoutBounds columns, boolean raised, int gap) {
+    private static boolean isFree(DungeonFloor floor, LayoutBounds columns, int level, int gap) {
         LayoutBounds around = columns.grown(gap);
         for (int x = around.minX(); x <= around.maxX(); x++) {
             for (int z = around.minZ(); z <= around.maxZ(); z++) {
                 boolean covered = columns.contains(x, z);
-                if (covered && (!floor.isFree(x, z) || floor.isRaised(x, z) != raised) || !covered && floor.isTaken(x, z)) {
+                if (covered && (!floor.isFree(x, z) || floor.level(x, z) != level) || !covered && floor.isTaken(x, z)) {
                     return false;
                 }
             }
         }
         return true;
+    }
+
+    private static int headroom(DungeonFloor floor, LayoutBounds columns) {
+        int headroom = Integer.MAX_VALUE;
+        for (int x = columns.minX(); x <= columns.maxX(); x++) {
+            for (int z = columns.minZ(); z <= columns.maxZ(); z++) {
+                headroom = Math.min(headroom, floor.headroom(x, z));
+            }
+        }
+        return headroom;
     }
 
     private interface Cells {

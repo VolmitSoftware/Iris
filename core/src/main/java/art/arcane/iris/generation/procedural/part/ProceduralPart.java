@@ -22,6 +22,7 @@ import art.arcane.iris.generation.procedural.built.FurnitureBlock;
 import art.arcane.iris.generation.procedural.built.PartBlocks;
 import art.arcane.iris.generation.procedural.built.PartBox;
 import art.arcane.iris.generation.procedural.built.PartBuilding;
+import art.arcane.iris.generation.procedural.built.PartDrawing;
 import art.arcane.iris.generation.procedural.built.PartRoof;
 import art.arcane.iris.generation.procedural.built.PartSteps;
 import art.arcane.iris.generation.procedural.built.PartWall;
@@ -126,9 +127,15 @@ public final class ProceduralPart {
     @ArrayType(type = FurnitureBlock.class)
     private List<FurnitureBlock> blocks = List.of();
 
+    @Description("Blocks drawn layer by layer, for a house or a piece no other shape gives. Its front is to the south.")
+    private PartDrawing drawing;
+
     @IntegerOptions({0, 90, 180, 270})
-    @Description("Degrees a box, wall, roof, steps, building or set of blocks is turned clockwise, seen from above. What grows from it is not turned.")
+    @Description("Degrees a box, wall, roof, steps, building, set of blocks or drawing is turned clockwise, seen from above. What grows from it is not turned.")
     private int turn = 0;
+
+    @Description("If true a box, wall, roof, steps, building, set of blocks or drawing is drawn the other way round, left for right, before it is turned. What grows from it is not.")
+    private boolean mirror = false;
 
     @Description("Alternatives, one of which grows here instead of this part's own shape.")
     @ArrayType(type = ProceduralChoice.class)
@@ -229,12 +236,20 @@ public final class ProceduralPart {
         if (steps != null) {
             return steps;
         }
-        return building != null || blocks == null || blocks.isEmpty() ? building : new PartBlocks(blocks);
+        if (building != null) {
+            return building;
+        }
+        return blocks == null || blocks.isEmpty() ? drawing : new PartBlocks(blocks);
     }
 
     /** Quarter turns the built part makes. */
     int quarterTurns() {
         return Math.floorMod(turn / 90, 4);
+    }
+
+    /** Whether the built part is drawn with left and right swapped. */
+    boolean mirror() {
+        return mirror;
     }
 
     public List<ProceduralChoice> choose() {
@@ -286,6 +301,7 @@ public final class ProceduralPart {
         shapes.put("steps", part -> part.steps);
         shapes.put("building", part -> part.building);
         shapes.put("blocks", part -> part.blocks);
+        shapes.put("drawing", part -> part.drawing);
         shapes.put("choose", part -> part.choose);
         return shapes;
     }

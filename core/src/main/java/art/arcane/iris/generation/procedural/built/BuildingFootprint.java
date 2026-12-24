@@ -42,6 +42,11 @@ public enum BuildingFootprint {
         return this == RECTANGLE || this == OCTAGON || this == ROUND;
     }
 
+    /** Whether its upper floors can be wider without closing the yard between its wings. */
+    boolean canSwell() {
+        return this != U && this != COURTYARD;
+    }
+
     PlanShape shape() {
         return this == ROUND ? PlanShape.ROUND : this == OCTAGON ? PlanShape.OCTAGON : PlanShape.SQUARE;
     }

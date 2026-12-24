@@ -296,7 +296,7 @@ public final class EmbeddedObjects {
             }
             details.fixtures().forEach((position, fixture) -> {
                 if (placed.contains(key(position))) {
-                    canvas.build(key(position), new BuildBlock(null, null, BlockShape.FULL, fixture));
+                    canvas.build(key(position), new BuildBlock(null, null, BlockShape.FULL, fixture, null));
                 }
             });
             for (ObjectAnchor anchor : details.anchors()) {

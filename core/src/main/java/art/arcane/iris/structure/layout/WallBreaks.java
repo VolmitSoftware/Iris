@@ -63,12 +63,12 @@ final class WallBreaks implements WallRuin.Standing {
         this.lost = losses();
         for (WallTrace.TowerSpot spot : trace.towers()) {
             if (spot.object() == null) {
-                breakTower(spot.tower(), levels.level(spot.step()) + TowerDrawing.rise(wall.settings, 0));
+                breakTower(spot.tower(), levels.level(spot.step()) + TowerDrawing.rise(wall.settings, spot.tower()));
             }
         }
         for (WallTrace.GateSpot spot : trace.gates()) {
             for (WallTower flank : spot.object() == null ? GateDrawing.flanks(wall.settings, spot.gate()) : new WallTower[0]) {
-                breakTower(flank, levels.level(spot.step()) + TowerDrawing.rise(wall.settings, 1));
+                breakTower(flank, levels.level(spot.step()) + TowerDrawing.rise(wall.settings, flank));
             }
         }
     }

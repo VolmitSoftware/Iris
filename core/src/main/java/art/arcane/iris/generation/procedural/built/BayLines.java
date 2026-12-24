@@ -18,11 +18,12 @@
 
 package art.arcane.iris.generation.procedural.built;
 
+import java.util.List;
 import java.util.TreeSet;
 
 /**
- * The grid the posts of a building stand on. Every floor and both sides of a wing share it, so posts, windows and inside
- * walls line up.
+ * The grid the posts of a building stand on. Both sides of a wing and every floor that stands straight over the ground floor
+ * share it, so posts, windows and inside walls line up.
  */
 final class BayLines {
     private final TreeSet<Integer> xLines = new TreeSet<>();
@@ -31,15 +32,20 @@ final class BayLines {
     private BayLines() {
     }
 
+    /** For a floor without posts. */
+    static BayLines none() {
+        return new BayLines();
+    }
+
     /** @param bay blocks of wall wanted between two posts */
-    static BayLines of(BuildingOutline outline, int bay) {
-        BayLines lines = new BayLines();
-        if (outline.footprint() == BuildingFootprint.ROUND) {
+    static BayLines of(BuildingFootprint footprint, List<BuildingWing> wings, int bay) {
+        BayLines lines = none();
+        if (footprint == BuildingFootprint.ROUND) {
             return lines;
         }
         TreeSet<Integer> xEdges = new TreeSet<>();
         TreeSet<Integer> zEdges = new TreeSet<>();
-        for (BuildingWing wing : outline.wings()) {
+        for (BuildingWing wing : wings) {
             xEdges.add(wing.minX());
             xEdges.add(wing.maxX());
             zEdges.add(wing.minZ());

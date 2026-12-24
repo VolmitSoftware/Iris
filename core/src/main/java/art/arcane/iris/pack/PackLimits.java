@@ -165,6 +165,14 @@ public final class PackLimits {
     public static final int MAX_DUNGEON_ROOM_SIZE = 48;
     public static final int MIN_DUNGEON_ROOM_HEIGHT = 3;
     public static final int MAX_DUNGEON_ROOM_HEIGHT = 24;
+    public static final int MIN_DUNGEON_PILLARS = 0;
+    public static final int MAX_DUNGEON_PILLARS = 16;
+    public static final int MIN_DUNGEON_DAIS = 0;
+    public static final int MAX_DUNGEON_DAIS = 3;
+    public static final int MIN_DUNGEON_BASIN_DEPTH = 1;
+    public static final int MAX_DUNGEON_BASIN_DEPTH = 16;
+    public static final int MIN_DUNGEON_BASIN_EDGE = 1;
+    public static final int MAX_DUNGEON_BASIN_EDGE = 4;
     public static final int MIN_DUNGEON_CORRIDOR_WIDTH = 1;
     public static final int MAX_DUNGEON_CORRIDOR_WIDTH = 7;
     public static final int MIN_DUNGEON_CORRIDOR_HEIGHT = 3;
@@ -232,6 +240,8 @@ public final class PackLimits {
 
     public static final int MIN_BUILDING_SIZE = 5;
     public static final int MAX_BUILDING_SIZE = 64;
+    /** Blocks across, deep and high. */
+    public static final int MAX_DRAWING_SIZE = 128;
     public static final int MIN_STOREYS = 1;
     public static final int MAX_STOREYS = 12;
     public static final int MIN_STOREY_HEIGHT = 4;
@@ -240,6 +250,14 @@ public final class PackLimits {
     public static final int MAX_DOOR_WIDTH = 3;
     public static final int MAX_BAY = 9;
     public static final int MAX_BUILDING_TAPER = 1;
+    /** Blocks a floor stands off the one below. */
+    public static final int MAX_LEAN = 3;
+    public static final int MAX_SWAY = 2;
+    public static final int MAX_SWELL = 2;
+    public static final int MAX_FOOT = 4;
+    public static final int MAX_SKIRT = 3;
+    public static final int MAX_CHIMNEY_WIDTH = 3;
+    public static final int MAX_CHIMNEY_RISE = 12;
     public static final int MAX_BUILDING_ROOMS = 256;
     /** Blocks of floor. */
     public static final int MIN_ROOM_SIZE = 6;
@@ -248,6 +266,15 @@ public final class PackLimits {
     public static final double MIN_ROOF_PITCH = 0.25;
     public static final double MAX_ROOF_PITCH = 4;
     public static final int MAX_ROOF_OVERHANG = 3;
+    public static final int MAX_ROOF_BEND = 12;
+    public static final int MAX_ROOF_TILT = 8;
+    public static final int MAX_ROOF_BULGE = 6;
+    public static final int MAX_ROOF_SWEEP = 4;
+    public static final int MAX_ROOF_SAG = 4;
+    public static final int MAX_ROOF_RIBS = 24;
+    public static final double MAX_ROOF_TWIST = 2;
+    public static final int MAX_ROOF_TURRETS = 4;
+    public static final int MAX_FINIAL_HEIGHT = 8;
     public static final int MAX_SPIRAL_STEPS = 6;
 
     private PackLimits() {

@@ -43,9 +43,13 @@ final class StoreyPlan {
     private static final int HOLE = 2;
     private static final int KEEP_CLEAR = 4;
     private static final int TAKEN = 8;
+    private static final int SEAM = 16;
+    private static final int OVER_WALL = 32;
     /** How long a step is for {@link #way}. */
     private static final int BY_THE_WALL = 2;
     private static final int ACROSS = 3;
+    /** Marks a window that begins in the row over the floor. */
+    private static final int DOWN_TO_FLOOR = 2;
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
     /** A way through an inside wall; {@code through} is one of the two sides it leads to. */
@@ -56,10 +60,11 @@ final class StoreyPlan {
     private final int floorY;
     private final int height;
     private final FloorGrid shell;
+    private final BayLines lines;
     private final FloorGrid rooms;
     private final FloorGrid uses;
     private final FloorGrid windows;
-    private final List<WallRun> runs = new ArrayList<>();
+    private final List<WallRun> runs;
     private final List<WallOpening> openings = new ArrayList<>();
     private final List<RoomPlan> roomPlans = new ArrayList<>();
     private final List<InnerDoor> innerDoors = new ArrayList<>();
@@ -72,44 +77,16 @@ final class StoreyPlan {
      * @param floorY the height of the floor's blocks
      * @param height blocks from this floor to the next
      */
-    StoreyPlan(int level, int floorY, int height, FloorGrid shell) {
+    StoreyPlan(int level, int floorY, int height, FloorGrid shell, BayLines lines) {
         this.level = level;
         this.floorY = floorY;
         this.height = height;
         this.shell = shell;
+        this.lines = lines;
         this.rooms = FloorGrid.over(shell, NO_ROOM);
         this.uses = FloorGrid.over(shell, 0);
         this.windows = FloorGrid.over(shell, 0);
-        findRuns();
-    }
-
-    private void findRuns() {
-        for (BlockFace out : SIDES) {
-            boolean eastWest = out == BlockFace.NORTH || out == BlockFace.SOUTH;
-            int lines = eastWest ? shell.maxZ() - shell.minZ() : shell.maxX() - shell.minX();
-            int blocks = eastWest ? shell.maxX() - shell.minX() : shell.maxZ() - shell.minZ();
-            for (int line = 0; line <= lines; line++) {
-                int start = -1;
-                for (int block = 0; block <= blocks + 1; block++) {
-                    int x = shell.minX() + (eastWest ? block : line);
-                    int z = shell.minZ() + (eastWest ? line : block);
-                    boolean wall = shell.get(x, z) == WALL && shell.get(x + out.stepX(), z + out.stepZ()) == OPEN_AIR;
-                    if (wall && start < 0) {
-                        start = block;
-                    } else if (!wall && start >= 0) {
-                        int length = block - start;
-                        int runX = shell.minX() + (eastWest ? start : line);
-                        int runZ = shell.minZ() + (eastWest ? line : start);
-                        int stepX = eastWest ? 1 : 0;
-                        int stepZ = eastWest ? 0 : 1;
-                        runs.add(new WallRun(out, runX, runZ, length,
-                                shell.get(runX - stepX, runZ - stepZ) == OPEN_AIR,
-                                shell.get(runX + stepX * length, runZ + stepZ * length) == OPEN_AIR));
-                        start = -1;
-                    }
-                }
-            }
-        }
+        this.runs = WallRun.around(shell);
     }
 
     int level() {
@@ -131,6 +108,11 @@ final class StoreyPlan {
 
     FloorGrid shell() {
         return shell;
+    }
+
+    /** Where the posts of this floor stand. */
+    BayLines lines() {
+        return lines;
     }
 
     List<WallRun> runs() {
@@ -164,7 +146,7 @@ final class StoreyPlan {
 
     void open(WallOpening opening) {
         openings.add(opening);
-        mark(opening, 1);
+        mark(opening, opening.kind() == WallOpening.Kind.WINDOW && opening.bottom() <= floorY + 1 ? DOWN_TO_FLOOR : 1);
     }
 
     void close(WallOpening opening) {
@@ -181,6 +163,11 @@ final class StoreyPlan {
     /** Whether the wall block has a window or outside door in it. */
     boolean isOpening(int x, int z) {
         return windows.get(x, z) != 0;
+    }
+
+    /** Whether an opening takes the height {@code y} of the wall there. The row over the floor is wall under most windows. */
+    boolean isOpening(int x, int y, int z) {
+        return isOpening(x, z) && (y > floorY + 1 || windows.get(x, z) == DOWN_TO_FLOOR);
     }
 
     void clearRooms() {
@@ -232,6 +219,24 @@ final class StoreyPlan {
         return (uses.get(x, z) & STAIRS) != 0;
     }
 
+    /** Marks where the wall between two wings will stand. */
+    void seam(int x, int z) {
+        uses.set(x, z, uses.get(x, z) | SEAM);
+    }
+
+    boolean isSeam(int x, int z) {
+        return (uses.get(x, z) & SEAM) != 0;
+    }
+
+    /** Marks where a wall that moves ends right under the floor, so the floor must stay closed. */
+    void overWall(int x, int z) {
+        uses.set(x, z, uses.get(x, z) | OVER_WALL);
+    }
+
+    boolean isOverWall(int x, int z) {
+        return (uses.get(x, z) & OVER_WALL) != 0;
+    }
+
     void take(int x, int z) {
         uses.set(x, z, uses.get(x, z) | TAKEN);
     }
@@ -251,7 +256,7 @@ final class StoreyPlan {
 
     /** Whether nothing stands on the floor here and nothing may keep it from being used. */
     boolean isFree(int x, int z) {
-        return roomAt(x, z) >= 0 && uses.get(x, z) == 0;
+        return roomAt(x, z) >= 0 && (uses.get(x, z) & ~(SEAM | OVER_WALL)) == 0;
     }
 
     boolean isWalkable(int x, int z) {

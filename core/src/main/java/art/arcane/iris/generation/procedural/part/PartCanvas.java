@@ -85,6 +85,7 @@ final class PartCanvas {
     private final Set<Long> cleared = new LinkedHashSet<>();
     private final List<CanvasAnchor> anchors = new ArrayList<>();
     private final Set<Long> spared = new HashSet<>();
+    private final Set<Long> indoors = new HashSet<>();
     private final List<List<Long>> corners = new ArrayList<>();
     private final CanvasStands stands = new CanvasStands();
 
@@ -183,6 +184,15 @@ final class PartCanvas {
 
     Set<Long> spared() {
         return Collections.unmodifiableSet(spared);
+    }
+
+    /** Remembers a spot in a room of a building. */
+    void indoors(long key) {
+        indoors.add(key);
+    }
+
+    boolean isIndoors(long key) {
+        return indoors.contains(key);
     }
 
     /** Remembers the tops of the corners of one building. One of them outlasts its other walls. */

@@ -58,6 +58,11 @@ public record BuildBox(int minX, int minY, int minZ, int maxX, int maxY, int max
         return turned;
     }
 
+    /** The box with left and right swapped about the origin. */
+    public BuildBox mirrored() {
+        return new BuildBox(-maxX, minY, minZ, -minX, maxY, maxZ);
+    }
+
     public BuildBox grown(int blocks) {
         return new BuildBox(minX - blocks, minY, minZ - blocks, maxX + blocks, maxY, maxZ + blocks);
     }

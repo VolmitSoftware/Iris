@@ -71,6 +71,17 @@ public final class FurnitureBlock {
     @Description("If true a slab, stair or trapdoor takes the upper half of its spot.")
     private boolean upper = false;
 
+    /** A block whose spot is told apart from it. */
+    static FurnitureBlock of(ProceduralFixture fixture, String role, BlockForm form, int turn, boolean upper) {
+        FurnitureBlock block = new FurnitureBlock();
+        block.fixture = fixture;
+        block.role = role;
+        block.form = form;
+        block.turn = turn;
+        block.upper = upper;
+        return block;
+    }
+
     int right() {
         return right;
     }

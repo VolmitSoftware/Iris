@@ -21,7 +21,11 @@ package art.arcane.iris.structure.layout;
 import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.generation.procedural.built.BlockForm;
 import art.arcane.iris.generation.procedural.built.BlockShape;
+import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.iris.structure.layout.Masonry.Stone;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** What the parts of a wall share while they are drawn: the ground, the blocks, and how feet and battlements are made. */
 final class WallDrawing {
@@ -38,6 +42,7 @@ final class WallDrawing {
     final IrisLayoutWall settings;
     final WallMaterials materials;
     final Masonry masonry = new Masonry();
+    private final List<int[]> merlons = new ArrayList<>();
 
     WallDrawing(LayoutContext context, LayoutDraft draft, IrisLayoutWall settings) {
         this.draft = draft;
@@ -116,9 +121,40 @@ final class WallDrawing {
             corbel(x, z, floor, braced, against);
         }
         masonry.putLoose(x, floor + 1, z, materials.main());
-        if (merlon && settings.isBattlements()) {
+        if (merlon && settings.getBattlements() != WallBattlements.NONE) {
             masonry.putLoose(x, floor + 2, z, materials.main());
+            merlons.add(new int[]{x, floor + 2, z});
         }
+    }
+
+    /** Ends the raised pieces in points or spikes, once all of them stand. */
+    void pointBattlements() {
+        if (settings.getBattlements() != WallBattlements.POINTED && settings.getBattlements() != WallBattlements.SPIKED) {
+            return;
+        }
+        for (int[] merlon : merlons) {
+            int x = merlon[0];
+            int y = merlon[1];
+            int z = merlon[2];
+            if (!masonry.isLoose(x, y, z) || masonry.has(x, y + 1, z) && !masonry.isLoose(x, y + 1, z)) {
+                continue;
+            }
+            masonry.putLoose(x, y + 1, z, settings.getBattlements() == WallBattlements.SPIKED ? materials.roofs().get(BuildRole.FINIAL).cut(BlockShape.of(BlockForm.FENCE)) : pointed(x, y, z));
+        }
+    }
+
+    /** Half of a point beside the other half, or a post on a piece that stands alone. */
+    private Stone pointed(int x, int y, int z) {
+        BlockFace beside = null;
+        for (BlockFace face : FACES) {
+            if (masonry.isLoose(x + face.stepX(), y, z + face.stepZ())) {
+                if (beside != null) {
+                    return materials.main();
+                }
+                beside = face;
+            }
+        }
+        return beside == null ? materials.main().cut(BlockShape.of(BlockForm.WALL)) : stairs(materials.main(), beside);
     }
 
     /** What carries a column that stands out in front of the wall. */

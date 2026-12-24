@@ -120,7 +120,7 @@ final class WallTrace {
 
     /** How far outside the corners a wall may reach, with its towers, gates and moat. */
     static int outside(IrisLayoutWall settings, PieceCatalog pieces) {
-        return widest(settings, pieces) + 2 + (settings.getMoat() == null ? 0 : BERM + settings.getMoat().getWidth() + 1);
+        return widest(settings, pieces) + 1 + settings.getTowers().eaves() + (settings.getMoat() == null ? 0 : BERM + settings.getMoat().getWidth() + 1);
     }
 
     /** How far its widest part reaches to either side of its middle. */
@@ -131,7 +131,7 @@ final class WallTrace {
 
     static int towerRadius(IrisLayoutWall settings, PieceDraw objects) {
         return !objects.isEmpty() ? Math.max(objects.width(), objects.depth()) / 2
-                : settings.getTowers().getShape() == WallTowerShape.NONE ? 0 : settings.getTowers().getWidth() / 2;
+                : settings.getTowers().getShape() == WallTowerShape.NONE ? 0 : settings.getTowers().widestRadius();
     }
 
     private void markWet() {
@@ -539,6 +539,17 @@ final class WallTrace {
     /** Whether nothing of the wall but its foot takes the column. */
     boolean isFree(int x, int z) {
         return !area.contains(x, z) || marks[index(x, z)] == FREE || marks[index(x, z)] == BESIDE;
+    }
+
+    /** Whether the roof of a tower drawn there reaches over a column that is not beside it. */
+    boolean isUnderEaves(int x, int z) {
+        int eaves = settings.getTowers().eaves();
+        for (TowerSpot spot : eaves > 1 ? towers : List.<TowerSpot>of()) {
+            if (spot.object() == null && spot.tower().plot().grown(eaves).contains(x, z)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether somebody can stand on the column behind the wall: nothing of the wall or of anything else is in the way. */

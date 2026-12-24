@@ -24,7 +24,7 @@ import java.util.Locale;
 public enum UnsetValue {
     /** A fixed number. */
     NUMBER,
-    /** Whatever another setting beside it has. */
+    /** Whatever another setting beside it has or brings with it. */
     SETTING,
     /** What the parent has. */
     PARENT,
@@ -32,7 +32,7 @@ public enum UnsetValue {
     OUTWARD,
     /** Rolled each time. */
     RANDOM,
-    /** As many or as much as fits. */
+    /** As many or as much as fits, or the kind that suits. */
     FITTED,
     /** The outline of an ellipsoid. */
     ELLIPSOID,

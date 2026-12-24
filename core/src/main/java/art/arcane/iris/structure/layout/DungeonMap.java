@@ -36,11 +36,16 @@ final class DungeonMap {
 
     /** Whether the space is in reach and nothing but {@code except} comes closer than {@code gap} blocks to it, in any direction. */
     boolean isFree(LayoutBox box, int gap, DungeonRoom except) {
+        return isFree(box, gap, except, except);
+    }
+
+    boolean isFree(LayoutBox box, int gap, DungeonRoom except, DungeonRoom other) {
         if (!reach.contains(box.columns())) {
             return false;
         }
-        for (Taken other : taken) {
-            if ((except == null || other.room != except) && other.box.intersects(box, gap)) {
+        for (Taken space : taken) {
+            boolean counts = space.room == null || space.room != except && space.room != other;
+            if (counts && space.box.intersects(box, gap)) {
                 return false;
             }
         }

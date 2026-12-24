@@ -34,8 +34,8 @@ final class CorridorRouter {
 
     private final DungeonMap map;
     private final LayoutTerrain terrain;
+    private final CorridorKind corridor;
     private final Spread spread;
-    private final int height;
     private final int cover;
     /** Which columns of one level a corridor may take, 1 for free and 2 for taken, as long as nothing new is dug. */
     private final Long2ByteOpenHashMap known = new Long2ByteOpenHashMap();
@@ -43,11 +43,11 @@ final class CorridorRouter {
     private int knownRooms;
     private int knownLinks;
 
-    CorridorRouter(DungeonMap map, LayoutTerrain terrain, Spread spread, int height, int cover) {
+    CorridorRouter(DungeonMap map, LayoutTerrain terrain, CorridorKind corridor, int cover) {
         this.map = map;
         this.terrain = terrain;
-        this.spread = spread;
-        this.height = height;
+        this.corridor = corridor;
+        this.spread = corridor.spread();
         this.cover = cover;
     }
 
@@ -82,7 +82,7 @@ final class CorridorRouter {
 
     /** Whether a corridor that starts at a room keeps off everything else, with enough rock over it. */
     boolean isFree(List<Step> steps, DungeonRoom from) {
-        return DungeonLink.boxes(steps, spread, height, from != null, false).stream().allMatch(box -> map.isFree(box, 1, from)
+        return DungeonLink.boxes(steps, corridor, from != null, false).stream().allMatch(box -> map.isFree(box, 1, from)
                 && !terrain.isNearCaveRoom(box)) && isCovered(steps);
     }
 
@@ -92,7 +92,7 @@ final class CorridorRouter {
 
     private boolean isCovered(Step step) {
         LayoutBounds around = spread.around(step.x(), step.z()).grown(spread.margin());
-        int needed = step.floor() + height + 1 + cover;
+        int needed = step.floor() + corridor.height() + 1 + cover;
         return terrain.ground(around.minX(), around.minZ()) >= needed && terrain.ground(around.maxX(), around.minZ()) >= needed
                 && terrain.ground(around.minX(), around.maxZ()) >= needed && terrain.ground(around.maxX(), around.maxZ()) >= needed;
     }

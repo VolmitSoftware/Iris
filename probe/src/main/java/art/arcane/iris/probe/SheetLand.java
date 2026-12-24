@@ -30,10 +30,15 @@ import art.arcane.iris.structure.layout.LayoutTerrain;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
-/** A made-up piece of land to try layouts on: seeded, endless, and changed only where something was built. */
+/**
+ * A made-up piece of land to try layouts on: seeded, endless, and changed only where something was built. It is grass land,
+ * or Underworld ground once {@code land.top} is set: {@code land.top}, {@code land.under}, {@code land.rock},
+ * {@code land.shore} and {@code land.plants} each name blocks, comma separated, of which every column takes one.
+ */
 final class SheetLand implements LayoutTerrain, IObjectPlacer {
     private static final int BASE = 70;
     private static final int RIVER_LEVEL = 66;
@@ -48,16 +53,28 @@ final class SheetLand implements LayoutTerrain, IObjectPlacer {
     private final Shape shape;
     private final long seed;
     private final Map<Long, NativeBlockState> changed = new HashMap<>();
-    private final NativeBlockState grass = state("grass_block");
-    private final NativeBlockState dirt = state("dirt");
-    private final NativeBlockState stone = state("stone");
-    private final NativeBlockState sand = state("sand");
-    private final NativeBlockState water = state("water");
-    private final NativeBlockState plant = state("short_grass");
+    private final NativeBlockState[] grass = states("land.top", "grass_block", "netherrack");
+    private final NativeBlockState[] dirt = states("land.under", "dirt", "netherrack");
+    private final NativeBlockState[] stone = states("land.rock", "stone", "blackstone");
+    private final NativeBlockState[] sand = states("land.shore", "sand", "basalt,magma_block,blackstone");
+    private final NativeBlockState[] plants = states("land.plants", "short_grass", "crimson_roots,crimson_roots,crimson_fungus");
+    private final NativeBlockState water = state(isUnderworld() ? "lava" : "water");
 
     SheetLand(Shape shape, long seed) {
         this.shape = shape;
         this.seed = seed;
+    }
+
+    private static boolean isUnderworld() {
+        return System.getProperty("land.top") != null;
+    }
+
+    private static NativeBlockState[] states(String property, String above, String below) {
+        return Arrays.stream(System.getProperty(property, isUnderworld() ? below : above).split(",")).map(SheetLand::state).toArray(NativeBlockState[]::new);
+    }
+
+    private NativeBlockState pick(NativeBlockState[] states, int x, int y, int z) {
+        return states[(int) (grain(x + 31 * y, z - 17 * y) * states.length)];
     }
 
     private static NativeBlockState state(String name) {
@@ -117,6 +134,21 @@ final class SheetLand implements LayoutTerrain, IObjectPlacer {
         return ((mixed ^ mixed >>> 31) >>> 11) * 0x1.0p-53;
     }
 
+    /** A number that changes with every block that was built, whatever the order. */
+    String digest() {
+        long digest = 0;
+        for (Map.Entry<Long, NativeBlockState> entry : changed.entrySet()) {
+            long mixed = (entry.getKey() ^ (long) entry.getValue().key().hashCode() << 20) * 0x9E3779B97F4A7C15L;
+            digest += (mixed ^ mixed >>> 32) * 0xC2B2AE3D27D4EB4FL;
+        }
+        return Long.toHexString(digest) + " of " + changed.size();
+    }
+
+    /** Prints what would not stay as it was built. */
+    void check() {
+        SheetCheck.print(this, shape + " " + seed, changed);
+    }
+
     /** Lets plants grow on every column nothing keeps bare. */
     void grow(GroundWorks works, LayoutBounds around) {
         for (int x = around.minX(); x <= around.maxX(); x++) {
@@ -124,8 +156,8 @@ final class SheetLand implements LayoutTerrain, IObjectPlacer {
                 GroundColumn column = works.at(x, z);
                 int y = column == null ? ground(x, z) : column.y();
                 if ((column == null || column.surface().planted()) && !isWater(x, z) && grain(x, z + 9_999) < PLANTS
-                        && get(x, y, z) == grass && get(x, y + 1, z).isAir()) {
-                    set(x, y + 1, z, plant);
+                        && !changed.containsKey(position(x, y, z)) && get(x, y + 1, z).isAir()) {
+                    set(x, y + 1, z, pick(plants, x, y, z));
                 }
             }
         }
@@ -172,6 +204,51 @@ final class SheetLand implements LayoutTerrain, IObjectPlacer {
             }
         }
         return inside;
+    }
+
+    /**
+     * What stands in a hollow and the sides of it one looks at from above, from the south and from the east: everything
+     * that would hide its inside is left out.
+     */
+    Map<IrisBlockVector, NativeBlockState> cutOpen(LayoutBounds around, int lowest, int highest) {
+        Map<IrisBlockVector, NativeBlockState> inside = new HashMap<>();
+        for (int x = around.minX(); x <= around.maxX(); x++) {
+            for (int z = around.minZ(); z <= around.maxZ(); z++) {
+                for (int y = lowest; y <= highest; y++) {
+                    NativeBlockState state = get(x, y, z);
+                    boolean backs = isHollow(x + 1, y, z) || isHollow(x, y + 1, z) || isHollow(x, y, z + 1);
+                    boolean hangs = !state.isOccluding() && !state.isFluid() && isRock(x, y + 1, z);
+                    if (!state.isAir() && (state.isOccluding() ? backs : !hangs && changed.containsKey(position(x, y, z)))) {
+                        inside.put(new IrisBlockVector(x, y, z), state);
+                    }
+                }
+            }
+        }
+        return inside;
+    }
+
+    /** Everything around that borders on something one sees through, in world positions. */
+    Map<IrisBlockVector, NativeBlockState> around(LayoutBounds around, int lowest, int highest) {
+        Map<IrisBlockVector, NativeBlockState> seen = new HashMap<>();
+        for (int x = around.minX(); x <= around.maxX(); x++) {
+            for (int z = around.minZ(); z <= around.maxZ(); z++) {
+                for (int y = lowest; y <= highest; y++) {
+                    NativeBlockState state = get(x, y, z);
+                    if (!state.isAir() && (changed.containsKey(position(x, y, z)) || besideDugOut(x, y, z))) {
+                        seen.put(new IrisBlockVector(x, y, z), state);
+                    }
+                }
+            }
+        }
+        return seen;
+    }
+
+    private boolean isHollow(int x, int y, int z) {
+        return changed.containsKey(position(x, y, z)) && !get(x, y, z).isOccluding();
+    }
+
+    private boolean isRock(int x, int y, int z) {
+        return get(x, y, z).isOccluding();
     }
 
     private boolean besideDugOut(int x, int y, int z) {
@@ -227,11 +304,23 @@ final class SheetLand implements LayoutTerrain, IObjectPlacer {
             return isWater(x, z) && y <= waterSurface(x, z) ? water : B.getAirState();
         }
         boolean shore = shape == Shape.RIVER && ground <= RIVER_LEVEL;
-        return y < ground - 3 ? stone : shore ? sand : y == ground ? grass : dirt;
+        return pick(y < ground - 3 ? stone : shore ? sand : y == ground ? grass : dirt, x, y, z);
     }
 
     private static long position(int x, int y, int z) {
         return (long) (x & 0x3FFFFFF) << 38 | (long) (z & 0x3FFFFFF) << 12 | y & 0xFFF;
+    }
+
+    static int x(long position) {
+        return (int) (position >> 38);
+    }
+
+    static int y(long position) {
+        return (int) (position << 52 >> 52);
+    }
+
+    static int z(long position) {
+        return (int) (position << 26 >> 38);
     }
 
     @Override

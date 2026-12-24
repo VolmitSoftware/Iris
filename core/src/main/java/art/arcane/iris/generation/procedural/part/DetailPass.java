@@ -149,9 +149,16 @@ final class DetailPass {
     private NativeBlockState joinedToSides(long key, NativeBlockState state) {
         NativeBlockState joined = state;
         for (BlockFace side : SIDES) {
-            joined = blocks.withPropertyIfAccepted(joined, side.key(), Boolean.toString(joins(state, painted.get(beside(key, side)), side)));
+            boolean reaches = joins(state, painted.get(beside(key, side)), side) || isPane(state) && isArch(beside(key, side), side);
+            joined = blocks.withPropertyIfAccepted(joined, side.key(), Boolean.toString(reaches));
         }
         return joined;
+    }
+
+    /** Whether the block on {@code side} of a pane is stairs on the edge of a window, whose tall half is away from the glass. */
+    private boolean isArch(long key, BlockFace side) {
+        BuildBlock built = canvas.built(key);
+        return built != null && "straight".equals(built.shape().properties().get("shape")) && isStairs(painted.get(key)) && facing(painted.get(key)) == side;
     }
 
     private NativeBlockState joinedWall(long key, NativeBlockState state) {

@@ -69,6 +69,11 @@ record CanvasSite(PartCanvas canvas, PartFill fill, int originX, int originY, in
     }
 
     @Override
+    public void remove(int x, int y, int z) {
+        canvas.remove(PartCanvas.key(originX + x, originY + y, originZ + z));
+    }
+
+    @Override
     public void clear(int x, int y, int z) {
         canvas.clear(originX + x, originY + y, originZ + z);
     }
@@ -78,6 +83,11 @@ record CanvasSite(PartCanvas canvas, PartFill fill, int originX, int originY, in
         if (has(x, y, z)) {
             canvas.spare(PartCanvas.key(originX + x, originY + y, originZ + z));
         }
+    }
+
+    @Override
+    public void indoors(int x, int y, int z) {
+        canvas.indoors(PartCanvas.key(originX + x, originY + y, originZ + z));
     }
 
     @Override

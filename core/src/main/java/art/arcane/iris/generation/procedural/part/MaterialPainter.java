@@ -114,9 +114,23 @@ final class MaterialPainter {
             return state;
         }
         if (built != null) {
-            return BlockForms.shaped(blocks, state, built.shape(), built.block() == null ? material.forms() : null);
+            NativeBlockState shaped = BlockForms.shaped(blocks, state, built.shape(), built.block() == null ? material.forms() : null);
+            return built.instead() == null || !BlockForms.fillsBlock(shaped) ? shaped : cutFrom(BuildRole.of(built.instead()), built, x, y, z);
         }
         return alignedToAxis(state, cell.axis());
+    }
+
+    /** The cut out of the material of a role, or of the ones that stand in for it; null when none of them can be cut that way. */
+    private NativeBlockState cutFrom(BuildRole first, BuildBlock built, int x, int y, int z) {
+        for (BuildRole role = first; role != null; role = role.next()) {
+            ProceduralMaterial material = materialByRole.get(canvas.role(role.key()));
+            NativeBlockState state = material == null ? null : material.choice().at(blocks, paletteSeed, x, y, z);
+            NativeBlockState shaped = state == null || blocks.isAir(state) ? null : BlockForms.shaped(blocks, state, built.shape(), material.forms());
+            if (shaped != null && !BlockForms.fillsBlock(shaped)) {
+                return shaped;
+            }
+        }
+        return null;
     }
 
     private boolean applies(MaterialRule rule, int index, int x, int y, int z, PartCanvas.Cell cell) {

@@ -44,20 +44,23 @@ final class StairSearch {
     private final StoreyPlan lower;
     private final StoreyPlan upper;
     private final StairFlight below;
+    private final boolean crooked;
 
-    private StairSearch(StoreyPlan lower, StoreyPlan upper, StairFlight below) {
+    private StairSearch(StoreyPlan lower, StoreyPlan upper, StairFlight below, boolean crooked) {
         this.lower = lower;
         this.upper = upper;
         this.below = below;
+        this.crooked = crooked;
     }
 
     /**
      * The best flight between the floors; null when not even a ladder fits.
      *
-     * @param below the flight that leads up to {@code lower}, which this one may continue; null for none
+     * @param below   the flight that leads up to {@code lower}, which this one may continue; null for none
+     * @param crooked whether the walls move as they rise, which leaves little room and lets a ladder come up behind a wall
      */
-    static StairFlight find(StoreyPlan lower, StoreyPlan upper, StairFlight below, List<BuildingWing> wings, RNG rng) {
-        StairSearch search = new StairSearch(lower, upper, below);
+    static StairFlight find(StoreyPlan lower, StoreyPlan upper, StairFlight below, List<BuildingWing> wings, boolean crooked, RNG rng) {
+        StairSearch search = new StairSearch(lower, upper, below, crooked);
         List<Scored> flights = new ArrayList<>();
         for (int wing = 0; wing < wings.size(); wing++) {
             List<int[]> ring = search.ring(wings.get(wing));
@@ -124,9 +127,10 @@ final class StairSearch {
         return false;
     }
 
-    private static List<int[]> ring(int minX, int minZ, int maxX, int maxZ) {
+    private List<int[]> ring(int minX, int minZ, int maxX, int maxZ) {
         List<int[]> ring = new ArrayList<>();
-        if (maxX - minX < 2 || maxZ - minZ < 2) {
+        int least = crooked ? 1 : 2;
+        if (maxX - minX < least || maxZ - minZ < least) {
             return ring;
         }
         for (int x = minX; x < maxX; x++) {
@@ -181,23 +185,23 @@ final class StairSearch {
     }
 
     private boolean canStand(int x, int z, List<StairFlight.Step> steps) {
-        return upper.isInside(x, z) && !upper.isHole(x, z) && !upper.isStairs(x, z)
+        return upper.isInside(x, z) && !upper.isHole(x, z) && !upper.isStairs(x, z) && !upper.isSeam(x, z)
                 && steps.stream().noneMatch(step -> step.x() == x && step.z() == z);
     }
 
     private boolean fits(StairFlight flight) {
         boolean stacked = flight.sameWay(below);
-        if (!lower.isInside(flight.entryX(), flight.entryZ()) || lower.isHole(flight.entryX(), flight.entryZ())
+        if (!lower.isInside(flight.entryX(), flight.entryZ()) || lower.isSeam(flight.entryX(), flight.entryZ()) || lower.isHole(flight.entryX(), flight.entryZ())
                 || lower.isStairs(flight.entryX(), flight.entryZ())) {
             return false;
         }
         for (int index = 0; index < flight.steps().size(); index++) {
             StairFlight.Step step = flight.steps().get(index);
-            if (!lower.isInside(step.x(), step.z()) || lower.isKeptClear(step.x(), step.z()) || lower.isStairs(step.x(), step.z())
+            if (!lower.isInside(step.x(), step.z()) || lower.isSeam(step.x(), step.z()) || lower.isKeptClear(step.x(), step.z()) || lower.isStairs(step.x(), step.z())
                     || lower.isHole(step.x(), step.z()) && !stacked) {
                 return false;
             }
-            if (flight.opens(index) && (!upper.isInside(step.x(), step.z()) || upper.isKeptClear(step.x(), step.z()))) {
+            if (flight.opens(index) && (!upper.isInside(step.x(), step.z()) || upper.isSeam(step.x(), step.z()) || upper.isOverWall(step.x(), step.z()) || upper.isKeptClear(step.x(), step.z()))) {
                 return false;
             }
         }
@@ -241,7 +245,7 @@ final class StairSearch {
     private StairFlight ladder(RNG rng) {
         List<StairFlight> ladders = new ArrayList<>();
         lower.shell().each((x, z, value) -> {
-            if (value != StoreyPlan.INSIDE || !upper.isInside(x, z) || lower.isKeptClear(x, z) || upper.isKeptClear(x, z)
+            if (value != StoreyPlan.INSIDE || !upper.isInside(x, z) || lower.isSeam(x, z) || upper.isSeam(x, z) || upper.isOverWall(x, z) || lower.isKeptClear(x, z) || upper.isKeptClear(x, z)
                     || lower.isStairs(x, z) || lower.isHole(x, z)) {
                 return;
             }
@@ -250,8 +254,9 @@ final class StairSearch {
                 int wallZ = z + side.stepZ();
                 int standX = x - side.stepX();
                 int standZ = z - side.stepZ();
-                if (lower.isWall(wallX, wallZ) && upper.isWall(wallX, wallZ) && !lower.isOpening(wallX, wallZ) && !upper.isOpening(wallX, wallZ)
-                        && lower.isInside(standX, standZ) && !lower.isHole(standX, standZ) && !lower.isStairs(standX, standZ)
+                boolean carried = lower.isWall(wallX, wallZ) && (upper.isWall(wallX, wallZ) || crooked && upper.isInside(wallX, wallZ) && !upper.isHole(wallX, wallZ));
+                if (carried && !lower.isOpening(wallX, wallZ) && !upper.isOpening(wallX, wallZ)
+                        && lower.isInside(standX, standZ) && !lower.isSeam(standX, standZ) && !lower.isHole(standX, standZ) && !lower.isStairs(standX, standZ)
                         && canStand(standX, standZ, List.of())) {
                     StairFlight ladder = new StairFlight(lower.floorY(), lower.height(), true, List.of(new StairFlight.Step(x, z, side)),
                             standX, standZ, standX, standZ);

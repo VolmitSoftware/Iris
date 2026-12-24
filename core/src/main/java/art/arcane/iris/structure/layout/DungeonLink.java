@@ -26,6 +26,10 @@ import java.util.List;
 final class DungeonLink {
     /** What {@link #shaftTop()} returns for a link that is no shaft. */
     static final int NO_SHAFT = Integer.MIN_VALUE;
+    /** Rows before each end of a CANAL that have no channel. */
+    private static final int CANAL_END = 2;
+    /** One row in this many of a CANAL is a bridge. */
+    private static final int BRIDGES = 9;
 
     enum Kind {
         /** The way down from the surface; it starts at no room. */
@@ -51,10 +55,12 @@ final class DungeonLink {
     private final DungeonRoom from;
     private final DungeonRoom to;
     private final List<Step> steps;
+    private final CorridorKind corridor;
     private final Spread spread;
     private final int height;
     private final int shaftTop;
     private final double zone;
+    private final Chasm chasm;
     private boolean railed;
     private boolean collapsed;
     private boolean doorFrom;
@@ -65,16 +71,19 @@ final class DungeonLink {
      * @param to       null for a dead end
      * @param steps    the middle line, never going up; the first column lies right outside the wall of {@code from}
      * @param shaftTop the ground over the first column when that is a shaft
+     * @param chasm    the cleft it crosses; null for none
      */
-    DungeonLink(Kind kind, DungeonRoom from, DungeonRoom to, List<Step> steps, Spread spread, int height, int shaftTop, double zone) {
+    DungeonLink(Kind kind, DungeonRoom from, DungeonRoom to, List<Step> steps, CorridorKind corridor, int shaftTop, double zone, Chasm chasm) {
         this.kind = kind;
         this.from = from;
         this.to = to;
         this.steps = List.copyOf(steps);
-        this.spread = spread;
-        this.height = height;
+        this.corridor = corridor;
+        this.spread = corridor.spread();
+        this.height = corridor.height();
         this.shaftTop = shaftTop;
         this.zone = zone;
+        this.chasm = chasm;
     }
 
     /**
@@ -83,7 +92,8 @@ final class DungeonLink {
      * @param starts whether the first column lies at the wall of a room, so nothing is taken behind it
      * @param ends   whether the last one does
      */
-    static List<LayoutBox> boxes(List<Step> steps, Spread spread, int height, boolean starts, boolean ends) {
+    static List<LayoutBox> boxes(List<Step> steps, CorridorKind corridor, boolean starts, boolean ends) {
+        Spread spread = corridor.spread();
         List<LayoutBox> boxes = new ArrayList<>();
         int extra = spread.margin() - 1;
         int first = 0;
@@ -93,10 +103,14 @@ final class DungeonLink {
             }
             Step start = steps.get(first);
             Step last = steps.get(index - 1);
-            LayoutBounds columns = spread.around(start.x(), start.z()).union(spread.around(last.x(), last.z())).grown(spread.margin());
+            LayoutBounds columns = spread.around(start.x(), start.z());
+            for (Step step : steps.subList(first, index)) {
+                columns = columns.union(spread.around(step.x(), step.z()));
+            }
+            columns = columns.grown(spread.margin());
             columns = starts && first == 0 ? cut(columns, start, start.ahead().opposite()) : columns;
             columns = ends && index == steps.size() ? cut(columns, last, last.ahead()) : columns;
-            boxes.add(new LayoutBox(columns, last.floor() - (start.stair() ? 1 : 0), start.floor() + height + 1 + extra));
+            boxes.add(new LayoutBox(columns, last.floor() - (start.stair() ? 1 : corridor.below()), start.floor() + corridor.height() + 1 + extra));
             first = index;
         }
         return boxes;
@@ -109,12 +123,90 @@ final class DungeonLink {
     }
 
     List<LayoutBox> boxes() {
-        List<LayoutBox> boxes = boxes(steps, spread, height, from != null, to != null);
+        List<LayoutBox> boxes = boxes(steps, corridor, from != null, to != null);
         if (shaftTop != NO_SHAFT) {
             Step foot = steps.getFirst();
             boxes.add(new LayoutBox(spread.around(foot.x(), foot.z()).grown(spread.margin()), foot.floor(), Math.max(foot.floor(), shaftTop)));
         }
+        if (chasm != null) {
+            boxes.add(chasm.box());
+        }
         return boxes;
+    }
+
+    /** Which of the {@link #boxes} meets the room it leads to. */
+    int arrival() {
+        return boxes().size() - 1 - (isShaft() ? 1 : 0) - (chasm == null ? 0 : 1);
+    }
+
+    boolean isCorner(int index) {
+        return index + 1 < steps.size() && steps.get(index + 1).ahead() != steps.get(index).ahead();
+    }
+
+    /** The columns one step takes: a row, a square where the corridor turns, or a wider row where it strays to a side. */
+    LayoutBounds columns(int index) {
+        return columns(index, spread);
+    }
+
+    private LayoutBounds columns(int index, Spread wide) {
+        Step step = steps.get(index);
+        if (isCorner(index)) {
+            return wide.around(step.x(), step.z());
+        }
+        LayoutBounds row = wide.across(step.x(), step.z(), step.ahead());
+        if (index == 0 || steps.get(index - 1).ahead() != step.ahead()) {
+            return row;
+        }
+        Step before = steps.get(index - 1);
+        return row.union(wide.across(before.x() + step.ahead().stepX(), before.z() + step.ahead().stepZ(), step.ahead()));
+    }
+
+    /** How far a column is off the middle of the corridor at a step, all around where it turns. */
+    double off(int index, int x, int z) {
+        Step step = steps.get(index);
+        double middle = (spread.high() - spread.low()) / 2D;
+        double offX = Math.abs(x - step.x() - middle);
+        double offZ = Math.abs(z - step.z() - middle);
+        if (isCorner(index)) {
+            return Math.hypot(offX, offZ);
+        }
+        boolean onX = step.ahead().stepX() == 0;
+        double off = onX ? offX : offZ;
+        if (index == 0 || steps.get(index - 1).ahead() != step.ahead()) {
+            return off;
+        }
+        Step before = steps.get(index - 1);
+        return Math.min(off, onX ? Math.abs(x - before.x() - middle) : Math.abs(z - before.z() - middle));
+    }
+
+    /** The filled columns of a CANAL at a step, bridges among them; null where the floor goes from wall to wall. */
+    LayoutBounds channel(int index) {
+        return corridor.isCanal() && index >= CANAL_END && index < steps.size() - CANAL_END ? columns(index, corridor.channel()) : null;
+    }
+
+    /** Whether one gets over the channel of a CANAL at the step. */
+    boolean isBridge(int index) {
+        int turn = spread.high() + 1;
+        for (int near = Math.max(0, index - turn); near <= Math.min(steps.size() - 1, index + turn); near++) {
+            if (isCorner(near)) {
+                return false;
+            }
+        }
+        return corridor.isCanal() && index % BRIDGES == BRIDGES / 2;
+    }
+
+    CorridorKind corridor() {
+        return corridor;
+    }
+
+    /** The cleft it crosses; null for none. */
+    Chasm chasm() {
+        return chasm;
+    }
+
+    /** Whether it is out over the cleft at a step. */
+    boolean isInCleft(int index) {
+        return chasm != null && chasm.isAt(index);
     }
 
     /** Whether two stretches that do not follow each other take the same space. */

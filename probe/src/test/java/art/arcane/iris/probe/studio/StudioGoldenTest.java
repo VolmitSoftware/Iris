@@ -141,6 +141,14 @@ public final class StudioGoldenTest {
         assertTrue(blocks("postBlocks").containsAll(List.of("minecraft:oak_fence", "minecraft:iron_chain", "minecraft:cobblestone_wall")));
     }
 
+    @Test
+    public void blocksThatStandOrLieAreNamed() {
+        List<String> along = blocks("axisBlocks");
+        assertTrue(along.containsAll(List.of("minecraft:oak_log", "minecraft:stripped_oak_wood", "minecraft:hay_block", "minecraft:quartz_pillar", "minecraft:iron_chain")));
+        List<String> others = List.of("minecraft:oak_planks", "minecraft:oak_stairs", "minecraft:barrel", "minecraft:nether_portal");
+        assertEquals(List.of(), others.stream().filter(along::contains).toList());
+    }
+
     private static List<String> blocks(String option) {
         return StudioDataFixture.json("options.json").getAsJsonObject().getAsJsonArray(option).asList().stream().map(JsonElement::getAsString).toList();
     }

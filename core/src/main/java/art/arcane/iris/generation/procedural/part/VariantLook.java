@@ -31,7 +31,7 @@ interface VariantLook {
 
     /** Whether the theme and the wear are what the condition asks for. */
     default boolean suits(ProceduralCondition condition) {
-        return (condition.theme().isBlank() || theme() != null && theme().name().equals(condition.theme())) && condition.allows(decay());
+        return condition.suits(theme(), decay());
     }
 
     /** What the decoration places, from the theme when it has a material for it. */

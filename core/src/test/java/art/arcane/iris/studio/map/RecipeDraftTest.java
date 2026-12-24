@@ -11,6 +11,7 @@ import javax.swing.*;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.*;
@@ -41,6 +42,11 @@ public class RecipeDraftTest {
         assertFalse(draft.parts.getFirst().data.has("children"));
         for (String shape : RecipeDraft.NEW_SHAPES) draft.append(null, RecipeDraft.newPart(shape));
         RecipeDraft.validate(draft.json, new Gson());
+    }
+
+    @Test public void everyShapeIsNamed() {
+        var draft = new RecipeDraft(JsonParser.parseString("{\"parts\":[{\"blocks\":[{\"role\":\"wall\"}]},{\"drawing\":{\"legend\":[],\"layers\":[]}},{\"choose\":[{\"part\":{\"box\":{}}}]}]}").getAsJsonObject());
+        assertEquals(List.of("blocks", "drawing", "choose", "box"), draft.parts.stream().map(part -> part.kind).toList());
     }
 
     @Test public void editsBothAxesWithoutTouchingSourceOrUnrelatedProperties() throws Exception {

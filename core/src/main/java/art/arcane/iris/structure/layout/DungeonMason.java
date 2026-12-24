@@ -99,22 +99,36 @@ final class DungeonMason {
         if (y > surface || topped && y == surface) {
             return;
         }
+        if (!walled && y < surface && isCleft(world(x, middleX), y, world(z, middleZ))) {
+            object.site().put(x, y, z, materials.rock());
+            return;
+        }
         BuildBlock block = y == surface ? materials.trim() : switch (side) {
             case FLOOR -> materials.floor();
             case CEILING -> materials.ceiling();
             case WALL -> materials.wall();
         };
-        double strength = walled && side != Excavation.Side.FLOOR && y < surface
+        double strength = walled && side != Excavation.Side.FLOOR && y < surface && !rock.isDam(x, y, z)
                 ? patches(world(x, middleX), y, world(z, middleZ), BROKEN_PATCH, BROKEN_SALT) / BROKEN : 1;
-        if (strength < set.decay * FALLEN && side == Excavation.Side.WALL && rock.isBeside(x, y, z)) {
+        if (strength < set.decay * FALLEN && side == Excavation.Side.WALL && rock.isBeside(x, y, z) && !isSecret(world(x, middleX), world(z, middleZ))) {
             fallen.add(new int[]{x, y, z});
         }
         (walled && strength >= set.decay ? object : seals).site().put(x, y, z, block);
     }
 
+    /** Whether a secret room lies there, whose walls have no holes. */
+    private boolean isSecret(int x, int z) {
+        return map.rooms().stream().anyMatch(room -> room.isSecret() && room.walls().contains(x, z));
+    }
+
+    /** Whether the rock there belongs to a cleft the theme has a material for. */
+    private boolean isCleft(int x, int y, int z) {
+        return materials.hasRock() && map.links().stream().anyMatch(link -> link.chasm() != null && link.chasm().contains(x, y, z));
+    }
+
     /** Leaves a hole in a wall, unless something was built there or hangs on it, or it would let daylight in. */
     private void knockOut(int[] stone) {
-        if (object.site().has(stone[0], stone[1], stone[2])) {
+        if (object.site().has(stone[0], stone[1], stone[2]) || !set.context.reach().grown(-1).contains(world(stone[0], middleX), world(stone[2], middleZ))) {
             return;
         }
         for (int[] step : Excavation.AROUND) {
@@ -126,6 +140,12 @@ final class DungeonMason {
             }
         }
         rock.open(stone[0], stone[1], stone[2], false);
+        for (int[] step : Excavation.AROUND) {
+            if (rock.isLoose(stone[0] + step[0], stone[1] + step[1], stone[2] + step[2])) {
+                rock.close(stone[0], stone[1], stone[2]);
+                return;
+            }
+        }
         object.site().clear(stone[0], stone[1], stone[2]);
         seals.site().clear(stone[0], stone[1], stone[2]);
         for (int[] step : Excavation.AROUND) {
@@ -171,6 +191,16 @@ final class DungeonMason {
         }
     }
 
+    /** Hollows out what a fluid goes into. */
+    void flood(int x, int y, int z, boolean walled) {
+        open(x, y, z, walled);
+        rock.flood(x - middleX, y, z - middleZ);
+    }
+
+    boolean isLoose(int x, int y, int z) {
+        return rock.isLoose(x - middleX, y, z - middleZ);
+    }
+
     boolean isOpen(int x, int y, int z) {
         return rock.isOpen(x - middleX, y, z - middleZ);
     }
@@ -214,6 +244,11 @@ final class DungeonMason {
         return object.site().has(x - middleX, y, z - middleZ);
     }
 
+    /** Whether something was built there that is no full block, so nothing hangs from it. */
+    boolean isCut(int x, int y, int z) {
+        return isBuilt(x, y, z) && !object.site().isUncut(x - middleX, y, z - middleZ);
+    }
+
     /** Replaces a block of the hull; open space stays open. */
     void inlay(int x, int y, int z, BuildBlock block) {
         if (!isOpen(x, y, z) && !isKept(x, y, z)) {
@@ -232,6 +267,25 @@ final class DungeonMason {
 
     /** Rounds the edge between a wall and the ceiling with stairs upside down, corners included. */
     void cornice(int x, int y, int z, Solid solid) {
+        cornice(x, y, z, solid, false);
+    }
+
+    /** @param rib whether it is part of a band of trim across the ceiling */
+    void cornice(int x, int y, int z, Solid solid, boolean rib) {
+        Turn turn = turn(x, y, z, solid);
+        if (turn != null) {
+            put(x, y, z, rib ? materials.rib(turn.facing, turn.shape) : materials.cornice(turn.facing, turn.shape));
+        }
+    }
+
+    /** A step of stairs that go down into something from all sides, corners included. */
+    void step(int x, int y, int z, Solid higher) {
+        Turn turn = turn(x, y, z, higher);
+        put(x, y, z, turn == null ? materials.floorSlab() : materials.steps(turn.facing, turn.shape));
+    }
+
+    /** How a stair leans on what is solid beside it; null where none fits. */
+    private static Turn turn(int x, int y, int z, Solid solid) {
         BlockFace facing = null;
         String shape = "straight";
         int walls = 0;
@@ -252,17 +306,17 @@ final class DungeonMason {
                 BlockFace left = side.turned(-1);
                 if (solid.at(x + side.stepX() + left.stepX(), y, z + side.stepZ() + left.stepZ())) {
                     if (facing != null) {
-                        return;
+                        return null;
                     }
                     facing = side;
                     shape = "outer_left";
                 }
             }
         }
-        if (facing == null || walls > 2 || walls == 2 && "straight".equals(shape)) {
-            return;
-        }
-        put(x, y, z, materials.cornice(facing, shape));
+        return facing == null || walls > 2 || walls == 2 && "straight".equals(shape) ? null : new Turn(facing, shape);
+    }
+
+    private record Turn(BlockFace facing, String shape) {
     }
 
     interface Solid {

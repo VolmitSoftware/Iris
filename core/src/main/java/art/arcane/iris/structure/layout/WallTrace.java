@@ -23,6 +23,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 /** Where a wall, its towers, its gates and its moat stand, seen from above. Decided without looking at any height but the water's. */
@@ -76,11 +77,11 @@ final class WallTrace {
     }
 
     /** @param cliffs columns the wall ends beside, because it can not stand there */
-    WallTrace(LayoutContext context, IrisLayoutWall settings, List<WallCorner> corners, List<WallGate> roads, WallPlanner.Held held, LongOpenHashSet cliffs) {
+    WallTrace(LayoutContext context, IrisLayoutWall settings, List<WallCorner> corners, List<WallGate> roads, WallPlanner.Held held, LongOpenHashSet cliffs, WallPlaces.Lead lead) {
         this.terrain = context.terrain();
         this.settings = settings;
         this.held = held;
-        WallPlaces places = new WallPlaces(context, settings, corners, roads, held, cliffs);
+        WallPlaces places = new WallPlaces(context, settings, corners, roads, held, cliffs, lead);
         area = places.area();
         line = places.line();
         nearest = line.nearest(area, outside(settings, context.pieces()) + 2);
@@ -306,6 +307,36 @@ final class WallTrace {
             }
         }
         return true;
+    }
+
+    /** Whether the wall ends at a tower. */
+    boolean isEnd(TowerSpot spot) {
+        int reach = spot.tower().radius() + 1;
+        for (int step = spot.step() - reach; step <= spot.step() + reach; step++) {
+            if (isOpen(step)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** How far the wall sticks out where a tower stands: the longer side of its corner, or 0 on a run or in a notch. */
+    int sticksOut(TowerSpot spot) {
+        int side = line.side(spot.step());
+        return line.firstStep(side) == Math.floorMod(spot.step(), line.length()) && line.sticksOut(side) ? line.longer(side) : 0;
+    }
+
+    /** Stands with none but these of its towers. */
+    void keep(List<TowerSpot> kept) {
+        towers.clear();
+        towers.addAll(kept);
+        towers.sort(Comparator.comparingInt(TowerSpot::step));
+        numberSpans();
+        Arrays.fill(marks, FREE);
+        Arrays.fill(standing, null);
+        Arrays.fill(moatDepth, 0);
+        inner.clear();
+        mark();
     }
 
     private void mark() {

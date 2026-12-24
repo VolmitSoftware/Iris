@@ -576,7 +576,7 @@ final class TownPlanner {
             draft.pad(piece.plot().bounds(), piece.plot().y(), GroundSurface.BARE, Math.max(piece.piece().size().height(), settings.getClearance()));
             raise(piece);
         }
-        if (wall != null && wall.isTooTall()) {
+        if (wall != null && !wall.leaveOutTowers()) {
             return context.refuse(LayoutRefusal.TOO_STEEP);
         }
         if (wall != null) {

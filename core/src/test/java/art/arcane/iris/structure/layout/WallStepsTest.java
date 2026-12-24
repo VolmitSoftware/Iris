@@ -34,6 +34,7 @@ public class WallStepsTest {
     private static final int GATE = 8;
     private static final int LEAST = 3;
     private static final int DEEP = 6;
+    private static final int CORNER = 20;
     /** How far beside a corner the wall may run where that spares it a step on either side. */
     private static final int NEARLY = 4;
 
@@ -104,7 +105,7 @@ public class WallStepsTest {
         List<Stop> stops = List.of(corner(0, 0), corner(60, 24), corner(60, 90), corner(0, 90));
         LayoutBounds house = new LayoutBounds(26, 11, 34, 19);
 
-        List<WallCorner> loop = WallSteps.through(stops, 1, DEEP, (x, z) -> house.contains(x, z));
+        List<WallCorner> loop = WallSteps.through(stops, 1, DEEP, CORNER, (x, z) -> house.contains(x, z));
 
         for (int x = house.minX(); x <= house.maxX(); x++) {
             for (int z = house.minZ(); z <= house.maxZ(); z++) {
@@ -119,7 +120,7 @@ public class WallStepsTest {
     }
 
     private static List<WallCorner> loop(List<Stop> stops) {
-        return WallSteps.through(stops, 1, DEEP, (x, z) -> false);
+        return WallSteps.through(stops, 1, DEEP, CORNER, (x, z) -> false);
     }
 
     private static Stop corner(int x, int z) {

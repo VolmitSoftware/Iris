@@ -157,9 +157,9 @@ final class TownWall {
         return wall.isBehind(columnX, columnZ) || wall.takes(columnX, columnZ);
     }
 
-    /** Whether the ground as it is planned now is too steep for it. */
-    boolean isTooTall() {
-        return wall.isTooTall();
+    /** Leaves out the towers that the ground as it is planned now is too steep for; false when it is too steep without them as well. */
+    boolean leaveOutTowers() {
+        return wall.leaveOutTowers();
     }
 
     void raise() {

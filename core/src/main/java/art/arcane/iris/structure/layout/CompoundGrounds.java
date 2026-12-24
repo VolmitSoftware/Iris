@@ -228,7 +228,7 @@ final class CompoundGrounds {
         if (!level && isBroken(line, bounds)) {
             return LayoutRefusal.TOO_STEEP;
         }
-        if (new WallPlanner(context, new LayoutDraft(context), settings.getWall(), loop, List.of(), (x, z) -> false).isTooTall()) {
+        if (!new WallPlanner(context, new LayoutDraft(context), settings.getWall(), loop, List.of(), (x, z) -> false).settle()) {
             steep.add(loop);
             return LayoutRefusal.TOO_STEEP;
         }

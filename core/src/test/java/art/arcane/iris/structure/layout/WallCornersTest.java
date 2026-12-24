@@ -30,6 +30,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class WallCornersTest {
     private static final int RADIUS = 128;
@@ -68,6 +69,43 @@ public class WallCornersTest {
                 assertEquals(site.name(), 4, site.trace().line().corners().size());
             }
         }
+    }
+
+    @Test
+    public void towersNeverCostAWallItsPlace() {
+        for (double slope : new double[]{0.2, 0.4, 0.6, 0.8}) {
+            for (int seed = 0; seed < SEEDS; seed++) {
+                for (IrisLayoutWall settings : List.of(wall(7, 28, 5), wall(9, 30, 5), wall(5, 40, 3).setKind(WallKind.PALISADE))) {
+                    WallPlanner wall = planned(settings, around(8, 28 + seed % 14, 30 + seed % 10), bumpy(slope, seed), seed);
+
+                    assertTrue("a wall with towers of " + settings.getTowers().getWidth() + " on a slope of " + slope + ", seed " + seed, wall.settle());
+                    assertFalse(wall.isTooTall());
+                }
+            }
+        }
+    }
+
+    @Test
+    public void aCornerIsNotSquaredOffOverFallingGround() {
+        SampleLand land = new SampleLand((x, z) -> 90 - 2 * Math.max(0, x + z - 48), SampleLand.DRY_LEVEL);
+        WallPlanner wall = planned(wall(7, 28, 5), around(8, 30, 30), land, 1);
+
+        assertTrue(wall.isTooTall());
+        assertTrue(wall.settle());
+        assertTrue(wall.isBehind(16, 16));
+        assertFalse(wall.isBehind(27, 27));
+    }
+
+    private static WallPlanner planned(IrisLayoutWall settings, List<WallCorner> loop, SampleLand land, int seed) {
+        LayoutContext context = new LayoutContext(null, 0, 90, 0, RADIUS, seed, false, ProceduralInputs.NONE, land, new SamplePieces());
+        return new WallPlanner(context, new LayoutDraft(context), settings, loop, List.of(), (x, z) -> false);
+    }
+
+    /** A hillside with bumps and hollows, falling a different way for every seed. */
+    private static SampleLand bumpy(double slope, int seed) {
+        double turn = seed * 0.7D;
+        return new SampleLand((x, z) -> 90 + (int) Math.round(slope * (x * Math.cos(turn) + z * Math.sin(turn))
+                + 2.5D * Math.sin((x + seed * 7) / 9D) + 2 * Math.cos((z - seed * 5) / 7D)), SampleLand.DRY_LEVEL).uneven(seed);
     }
 
     /** The corners that stick out with more bare wall on both sides than a tower is wide, and with no tower. */
@@ -126,7 +164,7 @@ public class WallCornersTest {
         WallCorner from = line.corners().get(north);
         WallCorner to = line.corners().get((north + 1) % line.corners().size());
         WallGate gate = new WallGate((from.x() + to.x()) / 2, (from.z() + to.z()) / 2, BlockFace.NORTH);
-        return new Site(name, settings, new WallTrace(context, settings, loop, List.of(gate), (x, z) -> false, new LongOpenHashSet()));
+        return new Site(name, settings, new WallTrace(context, settings, loop, List.of(gate), (x, z) -> false, new LongOpenHashSet(), WallPlaces.Lead.SQUARE));
     }
 
     private static IrisLayoutWall wall(int width, int spacing, int thickness) {

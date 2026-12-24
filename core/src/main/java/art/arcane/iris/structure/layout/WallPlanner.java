@@ -94,7 +94,7 @@ public final class WallPlanner {
         this.corners = corners;
         this.roads = roads;
         this.held = held;
-        this.trace = new WallTrace(context, settings, corners, roads, held, new LongOpenHashSet());
+        this.trace = trace(new LongOpenHashSet(), WallPlaces.Lead.SQUARE);
     }
 
     /** Which columns a wall has to leave to something else. */
@@ -186,6 +186,69 @@ public final class WallPlanner {
         throw new IllegalArgumentException("The wall has no gate " + gate);
     }
 
+    /**
+     * Fits the wall to steep land before anything is laid out around it: with fewer towers, and when that is not enough, close to
+     * its loop instead of on square corners and off the columns it stands too tall on.
+     *
+     * @return false when some of it would stand much taller than it should all the same
+     */
+    boolean settle() {
+        return settle(new LongOpenHashSet());
+    }
+
+    private boolean settle(LongOpenHashSet cliffs) {
+        LongOpenHashSet tall = new LongOpenHashSet();
+        for (int close = 1; close <= WallPlaces.Lead.CLOSEST; close++) {
+            if (leaveOutTowers()) {
+                return true;
+            }
+            tall.addAll(tooTall(plain(heights())));
+            trace = trace(cliffs, new WallPlaces.Lead(close, tall));
+        }
+        return leaveOutTowers();
+    }
+
+    private WallTrace trace(LongOpenHashSet cliffs, WallPlaces.Lead lead) {
+        return new WallTrace(context, settings, corners, roads, held, cliffs, lead);
+    }
+
+    /**
+     * Leaves out the towers the land is too steep for: the walk runs level through each and has to come down between them.
+     *
+     * @return false when some of the wall would stand much taller than it should without them as well
+     */
+    boolean leaveOutTowers() {
+        if (!isTooTall()) {
+            return true;
+        }
+        List<WallTrace.TowerSpot> others = new ArrayList<>(trace.towers());
+        List<WallTrace.TowerSpot> kept = new ArrayList<>(others.stream().filter(trace::isEnd).toList());
+        others.removeAll(kept);
+        others.sort(Comparator.comparingInt(spot -> -trace.sticksOut(spot)));
+        trace.keep(kept);
+        if (isTooTall()) {
+            return false;
+        }
+        add(others, kept);
+        trace.keep(kept);
+        return true;
+    }
+
+    /** Puts back as many of the towers as the wall can stand with, the first ones first. */
+    private void add(List<WallTrace.TowerSpot> towers, List<WallTrace.TowerSpot> kept) {
+        kept.addAll(towers);
+        trace.keep(kept);
+        if (towers.isEmpty() || !isTooTall()) {
+            return;
+        }
+        kept.subList(kept.size() - towers.size(), kept.size()).clear();
+        if (towers.size() > 1) {
+            int half = (towers.size() + 1) / 2;
+            add(towers.subList(0, half), kept);
+            add(towers.subList(half, towers.size()), kept);
+        }
+    }
+
     /** Whether the land is so steep that some of the wall or of its towers would stand much taller than it should to get down to the ground. */
     boolean isTooTall() {
         return !tooSteep().isEmpty() || !tooTall(plain(heights())).isEmpty();
@@ -201,11 +264,11 @@ public final class WallPlanner {
         for (int pass = 0; pass < CLIFF_PASSES; pass++) {
             List<WallLevels.Stretch> steep = tooSteep();
             LongOpenHashSet edges = edges(steep.isEmpty() ? tall() : steep);
-            if (edges.isEmpty()) {
+            if (edges.isEmpty() || settle(cliffs)) {
                 return cliffs.isEmpty() || openShare() <= MOST_OPEN;
             }
             cliffs.addAll(edges);
-            trace = new WallTrace(context, settings, corners, roads, held, cliffs);
+            trace = trace(cliffs, WallPlaces.Lead.SQUARE);
         }
         return false;
     }

@@ -30,13 +30,10 @@ import java.util.List;
  */
 final class WallSteps {
     private static final int LEAST = 3;
-    /** How far the wall leaves its line at most to turn one square corner instead of several. */
-    private static final int CORNER = 20;
     private static final double BEND = 0.5D;
     /** A corner that far off a stop beside it is laid level with it. */
     private static final int NEARLY = 2;
     private static final double SHALLOW = 12D;
-    private static final double TOO_DEEP = 2D;
     private static final double CRAMPED = 6D;
     private static final double UNEVEN = 0.5D;
     private static final double ASIDE = 0.5D;
@@ -48,6 +45,7 @@ final class WallSteps {
     private final WallLoop.Ground ground;
     private final int beside;
     private final int deep;
+    private final int corner;
 
     /**
      * A place the wall leads through.
@@ -62,10 +60,11 @@ final class WallSteps {
     private record Way(List<WallCorner> corners, double cost) {
     }
 
-    private WallSteps(List<Stop> stops, int beside, int deep, WallLoop.Ground ground) {
+    private WallSteps(List<Stop> stops, int beside, int deep, int corner, WallLoop.Ground ground) {
         this.stops = stops;
         this.beside = beside;
         this.deep = deep;
+        this.corner = corner;
         this.ground = ground;
     }
 
@@ -73,10 +72,11 @@ final class WallSteps {
      * @param stops  at least three, in the order the wall runs through them
      * @param beside how far the wall reaches to either side
      * @param deep   how deep the steps of an aslant stretch had better be
+     * @param corner how deep a step may be to turn one square corner instead of several; 0 for none that is deeper than others
      * @param ground the columns it had better keep off
      */
-    static List<WallCorner> through(List<Stop> stops, int beside, int deep, WallLoop.Ground ground) {
-        return WallLoop.merged(new WallSteps(aligned(stops), beside, deep, ground).corners());
+    static List<WallCorner> through(List<Stop> stops, int beside, int deep, int corner, WallLoop.Ground ground) {
+        return WallLoop.merged(new WallSteps(aligned(stops), beside, deep, corner, ground).corners());
     }
 
     /** Lays corners level with a stop they are nearly level with, which saves a scrap of a step. */
@@ -275,8 +275,8 @@ final class WallSteps {
         }
         double depth = Math.min(Arrays.stream(runs).max().orElse(0), Arrays.stream(steps).max().orElse(0));
         long shallow = Arrays.stream(steps).filter(step -> step < LEAST).count() + Arrays.stream(runs).filter(run -> run < LEAST).count();
-        boolean isCorner = runs.length == 1 && steps.length == 1 && depth >= 2 * deep;
-        return (isCorner ? Math.max(0, depth - CORNER) : depth > deep ? TOO_DEEP * (depth - deep) : deep - depth) + SHALLOW * shallow;
+        boolean isCorner = corner > 0 && runs.length == 1 && steps.length == 1 && depth >= 2 * deep;
+        return (isCorner ? Math.max(0, depth - corner) : depth > deep ? steps.length * (depth - deep) : deep - depth) + SHALLOW * shallow;
     }
 
     /** How many columns the wall would take on a run, with the corner at its end, that it had better not. */

@@ -120,6 +120,7 @@ final class CompoundFit {
             return false;
         }
         WallPlanner wall = new WallPlanner(context, draft, wallSettings, loop, List.of(gate), (x, z) -> false);
+        wall.settle();
         if (wall.gates().isEmpty()) {
             return false;
         }

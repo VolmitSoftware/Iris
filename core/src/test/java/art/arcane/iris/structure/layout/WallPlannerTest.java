@@ -145,7 +145,7 @@ public class WallPlannerTest {
             SampleLand land = land(seed);
             Raised raised = raise(new IrisLayoutWall(), land, seed, 0);
             BuiltPlan built = new BuiltPlan(raised.plan(), land);
-            WallLine line = new WallTrace(context(land, seed, 0), new IrisLayoutWall(), raised.corners(), raised.gates(), (x, z) -> false, NOTHING).line();
+            WallLine line = new WallTrace(context(land, seed, 0), new IrisLayoutWall(), raised.corners(), raised.gates(), (x, z) -> false, NOTHING, WallPlaces.Lead.SQUARE).line();
             WallGate gate = raised.gates().getFirst();
             for (int step = 0; step < line.length(); step++) {
                 int x = line.x(step);

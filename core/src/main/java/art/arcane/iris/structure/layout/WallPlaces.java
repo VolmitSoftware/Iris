@@ -47,6 +47,8 @@ final class WallPlaces {
     private static final int CORNER_ROOM = 2;
     /** How deep the steps of an aslant stretch are without towers. With some they are less deep than a tower is wide, so none looks bare without one. */
     private static final int BARE_STEP = 6;
+    /** How far the wall leaves its loop at most to turn one square corner instead of several. */
+    private static final int CORNER = 20;
     /** The part of its share of a run that a tower may stand away from the middle of it. */
     private static final int ASTRAY = 3;
     /** How far a wall runs straight on before its next step from the edge of a gate, and from that of a tower where it can. */
@@ -70,6 +72,17 @@ final class WallPlaces {
     private final Int2IntOpenHashMap radii = new Int2IntOpenHashMap();
 
     /**
+     * How a wall is led along its loop.
+     *
+     * @param close how close it keeps to a loop that runs aslant: 0 turns on square corners over short stretches, 1 takes steps, {@link #CLOSEST} small ones
+     * @param off   the columns it had better keep off
+     */
+    record Lead(int close, LongOpenHashSet off) {
+        static final Lead SQUARE = new Lead(0, new LongOpenHashSet());
+        static final int CLOSEST = 2;
+    }
+
+    /**
      * What a tower needs around it.
      *
      * @param apart  how far its middle is from that of the next one at least
@@ -80,7 +93,7 @@ final class WallPlaces {
     }
 
     /** @param cliffs columns the wall ends beside, because it can not stand there */
-    WallPlaces(LayoutContext context, IrisLayoutWall settings, List<WallCorner> corners, List<WallGate> roads, WallPlanner.Held held, LongOpenHashSet cliffs) {
+    WallPlaces(LayoutContext context, IrisLayoutWall settings, List<WallCorner> corners, List<WallGate> roads, WallPlanner.Held held, LongOpenHashSet cliffs, Lead lead) {
         this.context = context;
         this.terrain = context.terrain();
         this.settings = settings;
@@ -101,7 +114,7 @@ final class WallPlaces {
         }
         PieceDraw objects = new PieceDraw(settings.getTowers().getObjects(), context.pieces());
         int radius = WallTrace.towerRadius(settings, objects);
-        line = new WallLine(WallSteps.through(stops(new WallLine(loop), planned), settings.getThickness() / 2 + 1, radius == 0 ? BARE_STEP : 2 * radius, this::isBarred));
+        line = new WallLine(WallSteps.through(stops(new WallLine(loop), planned), settings.getThickness() / 2 + 1, (radius == 0 ? BARE_STEP : 2 * radius) / Math.max(1, lead.close()), lead.close() == 0 ? CORNER : 0, (x, z) -> isBarred(x, z) || lead.off().contains(GroundWorks.key(x, z))));
         int outside = WallTrace.outside(settings, context.pieces()) + 2;
         area = overlap(bounds(line.corners()).grown(outside), context.reach());
         nearest = line.nearest(area, outside);

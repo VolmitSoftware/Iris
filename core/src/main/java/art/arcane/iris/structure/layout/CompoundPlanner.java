@@ -99,7 +99,7 @@ final class CompoundPlanner {
         drawCloister();
         Enclosure outer = fit.enclosures().getFirst();
         layRoad(outer);
-        if (fit.enclosures().stream().anyMatch(enclosure -> enclosure.wall().isTooTall())) {
+        if (!fit.enclosures().stream().allMatch(enclosure -> enclosure.wall().leaveOutTowers())) {
             return moved();
         }
         for (Enclosure enclosure : fit.enclosures().reversed()) {

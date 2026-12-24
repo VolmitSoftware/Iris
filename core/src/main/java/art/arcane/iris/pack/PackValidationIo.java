@@ -19,7 +19,9 @@
 package art.arcane.iris.pack;
 
 import art.arcane.volmlib.util.json.JSONArray;
+import art.arcane.volmlib.util.json.JSONException;
 import art.arcane.volmlib.util.json.JSONObject;
+import art.arcane.volmlib.util.json.JSONTokener;
 
 import java.io.File;
 import java.io.IOException;
@@ -58,6 +60,14 @@ public final class PackValidationIo {
     }
 
     static JSONObject parseJson(File file) throws IOException {
+        if (parseValue(file) instanceof JSONObject json) {
+            return json;
+        }
+        throw new JSONException("A list stands where settings belong");
+    }
+
+    /** What the file holds: settings, or the list of entries a snippet can stand for. */
+    static Object parseValue(File file) throws IOException {
         ValidationRunReads run = ACTIVE_RUN.get();
         if (run == null) {
             return parseFile(file);
@@ -65,8 +75,30 @@ public final class PackValidationIo {
         return run.parsedJson(file).jsonOrThrow();
     }
 
-    private static JSONObject parseFile(File file) throws IOException {
-        return new JSONObject(Files.readString(file.toPath(), StandardCharsets.UTF_8));
+    private static Object parseFile(File file) throws IOException {
+        return parse(Files.readString(file.toPath(), StandardCharsets.UTF_8));
+    }
+
+    static Object parse(String json) {
+        JSONTokener tokens = new JSONTokener(json);
+        boolean list = tokens.nextClean() == '[';
+        tokens.back();
+        return list ? new JSONArray(tokens) : new JSONObject(tokens);
+    }
+
+    /** The same JSON, indented by that many spaces. */
+    static String format(String json, int indent) {
+        Object value = parse(json);
+        return value instanceof JSONArray list ? list.toString(indent) : ((JSONObject) value).toString(indent);
+    }
+
+    /** As {@link #parseValue}, but null when the file can not be read. */
+    static Object readValue(File file) {
+        try {
+            return parseValue(file);
+        } catch (IOException | RuntimeException parseFailure) {
+            return null;
+        }
     }
 
     static JSONObject readJson(File file) {
@@ -74,7 +106,7 @@ public final class PackValidationIo {
             return parseJson(file);
         } catch (IOException | RuntimeException parseFailure) {
             // Every folder scanned through readJson is also scanned by a readGraphJson pass
-            // (validateUnsupportedStructureTransforms / validateStructureStartPools), which records the
+            // (validateUnsupportedStructureTransforms / validateStructureStarts), which records the
             // parse failure as a blocking error. Reporting here too would duplicate it per scan.
             return null;
         }
@@ -186,7 +218,7 @@ public final class PackValidationIo {
         }
     }
 
-    private record ParsedJson(JSONObject json, Exception failure) {
+    private record ParsedJson(Object json, Exception failure) {
         static ParsedJson parse(File file) {
             try {
                 return new ParsedJson(parseFile(file), null);
@@ -195,7 +227,7 @@ public final class PackValidationIo {
             }
         }
 
-        JSONObject jsonOrThrow() throws IOException {
+        Object jsonOrThrow() throws IOException {
             if (failure instanceof IOException readFailure) {
                 throw readFailure;
             }

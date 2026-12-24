@@ -1,0 +1,100 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.structure.layout;
+
+import art.arcane.iris.generation.procedural.BlockFace;
+import java.util.ArrayList;
+import java.util.List;
+
+/** The rooms and corridors dug so far, and the rock that is taken. */
+final class DungeonMap {
+    private final LayoutBounds reach;
+    private final List<DungeonRoom> rooms = new ArrayList<>();
+    private final List<DungeonLink> links = new ArrayList<>();
+    private final List<Taken> taken = new ArrayList<>();
+    private final List<Standing> standing = new ArrayList<>();
+
+    DungeonMap(LayoutBounds reach) {
+        this.reach = reach;
+    }
+
+    /** Whether the space is in reach and nothing but {@code except} comes closer than {@code gap} blocks to it, in any direction. */
+    boolean isFree(LayoutBox box, int gap, DungeonRoom except) {
+        if (!reach.contains(box.columns())) {
+            return false;
+        }
+        for (Taken other : taken) {
+            if ((except == null || other.room != except) && other.box.intersects(box, gap)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void add(DungeonRoom room) {
+        rooms.add(room);
+        taken.add(new Taken(room.box(), room));
+    }
+
+    /** Adds a corridor and opens the walls it meets. */
+    void add(DungeonLink link, BlockFace fromSide, BlockFace toSide) {
+        links.add(link);
+        for (LayoutBox box : link.boxes()) {
+            taken.add(new Taken(box, null));
+        }
+        if (link.from() != null) {
+            link.from().door(fromSide, link);
+        }
+        if (link.to() != null) {
+            link.to().door(toSide, link);
+        }
+    }
+
+    /** An object of the pack that stands in a room. */
+    void stand(Standing object) {
+        standing.add(object);
+    }
+
+    List<DungeonRoom> rooms() {
+        return rooms;
+    }
+
+    List<DungeonLink> links() {
+        return links;
+    }
+
+    List<Standing> standing() {
+        return standing;
+    }
+
+    DungeonLink entrance() {
+        return links.isEmpty() || links.getFirst().kind() != DungeonLink.Kind.ENTRANCE ? null : links.getFirst();
+    }
+
+    /**
+     * @param front the side its front faces
+     * @param y     the first layer above the floor
+     */
+    record Standing(PieceDraw.Option option, int x, int y, int z, BlockFace front) {
+    }
+
+    /** @param room null for a corridor */
+    private record Taken(LayoutBox box, DungeonRoom room) {
+    }
+}

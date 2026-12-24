@@ -9,6 +9,7 @@ import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.biome.FloatingIslandBoundarySampler;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.mantle.CaveTerrainSnapshot;
+import art.arcane.iris.generation.stage.PostChanges;
 import art.arcane.iris.world.history.FloatingBiomeOverlay;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
@@ -23,6 +24,7 @@ public class ChunkContext {
     private Hunk<NativeBiome> terrainBiomes;
     private FloatingBiomeOverlay floatingBiomes;
     private CaveTerrainSnapshot caveTerrain;
+    private PostChanges postChanges;
     private TransitionTerrainColumn[] transitionTerrain;
     private volatile ChunkWaterRaster waterRaster;
     private final int x;
@@ -169,6 +171,15 @@ public class ChunkContext {
 
     public void setCaveTerrain(CaveTerrainSnapshot caveTerrain) {
         this.caveTerrain = caveTerrain;
+    }
+
+    /** Null until the post stage ran on this chunk. */
+    public PostChanges getPostChanges() {
+        return postChanges;
+    }
+
+    public void setPostChanges(PostChanges postChanges) {
+        this.postChanges = postChanges;
     }
 
     public void setTransitionTerrain(int localX, int localZ, Terrain3DColumn solids, int fluidHeight) {

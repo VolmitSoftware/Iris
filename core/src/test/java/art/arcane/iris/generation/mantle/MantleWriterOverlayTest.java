@@ -11,6 +11,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
+import art.arcane.iris.world.storage.matter.CoveredObjects;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterSlice;
@@ -168,6 +169,21 @@ public class MantleWriterOverlayTest {
         verify(blockSlice).set(X, Y, Z, platform.block());
         verify(cavernSlice).set(X, Y, Z, cavern);
         verify(identifierSlice).set(X, Y, Z, null);
+    }
+
+    /** Or taking that object out later would put what it covered into the carved room. */
+    @Test
+    public void forcedStructureCarveTakesTheCellFromTheObjectThatStoodThere() {
+        MatterSlice<String> markers = mock(MatterSlice.class);
+        MatterSlice<CoveredObjects> covered = mock(MatterSlice.class);
+        when(matter.getSlice(String.class)).thenReturn(markers);
+        when(matter.getSlice(CoveredObjects.class)).thenReturn(covered);
+        when(markers.get(X, Y, Z)).thenReturn("trees/oak@5");
+
+        writer.setForcedCarve(X, Y, Z, new MatterCavern(true, "", (byte) 3));
+
+        verify(markers).set(X, Y, Z, null);
+        verify(covered).set(X, Y, Z, null);
     }
 
     @Test

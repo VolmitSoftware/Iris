@@ -17,39 +17,42 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 
-import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Grows a part tree onto a canvas: each part is drawn from where it sits on its parent, then its children grow from it.
  * Every part draws from its own seed, taken from its parent's in order, so adding a part only changes what grows after it.
  */
 final class PartGrower {
-    private static final double GOLDEN_ANGLE_DEGREES = 137.50776405003785;
-
     private int remainingParts = PackLimits.MAX_PROCEDURAL_PARTS;
     private final PartCanvas canvas;
-    private final String defaultRole;
-    private final PartOutline outline;
+    private final VariantRecipe recipe;
+    private final EmbeddedObjects.Drawn objects;
+    private final Set<Integer> rolledChoices = new HashSet<>();
 
-    PartGrower(PartCanvas canvas, String defaultRole, PartOutline outline) {
+    PartGrower(PartCanvas canvas, VariantRecipe recipe, EmbeddedObjects.Drawn objects) {
         this.canvas = canvas;
-        this.defaultRole = defaultRole;
-        this.outline = outline;
+        this.recipe = recipe;
+        this.objects = objects;
     }
 
-    void growRoots(List<ProceduralPart> parts, long seed) {
+    void growRoots(long seed) {
         RNG seeds = new RNG(seed);
-        for (ProceduralPart part : parts) {
-            growChild(part, PartShape.ROOT, canvas.role(defaultRole), seeds.nextLong(), 0);
+        Handed root = new Handed(canvas.role(recipe.definition().defaultRole()), recipe.definition().joined());
+        for (ProceduralPart part : recipe.definition().parts()) {
+            growChild(part, PartShape.ROOT, root, seeds.nextLong(), 0);
         }
     }
 
     /** Grows a part that sits on its parent where its own 'at' and 'offset' say. */
-    private void growChild(ProceduralPart part, PartShape parent, int parentRole, long seed, int nesting) {
+    private void growChild(ProceduralPart part, PartShape parent, Handed handed, long seed, int nesting) {
         if (part == null) {
             return;
         }
@@ -59,143 +62,185 @@ final class PartGrower {
         if (part.offset() != null) {
             spot = spot.movedBy(part.offset().roll(rng));
         }
-        grow(part, parent, spot, parentRole, rng, List.of(), nesting);
+        boolean ownSpot = part.at() != null || part.offset() != null;
+        grow(part, new Place(parent, spot, ownSpot, parent, parent.spotAt(at)), handed, rng, List.of(), nesting);
     }
 
-    /** Grows a part at {@code spot}, then its children, then any branching it repeats from its own copy. */
-    private void grow(ProceduralPart part, PartShape parent, PartSpot spot, int parentRole, RNG rng,
-                      List<Repeat> repeats, int nesting) {
+    /** Grows a copy or an alternative at a spot its host picked, moved by its own 'at' and 'offset'. */
+    private PartShape growPlaced(ProceduralPart part, Place place, Handed handed, RNG rng, List<Repeat> repeats, int nesting) {
+        Place own = part.at() == null ? place : place.slidTo(part.at().sample(rng, 0));
+        if (part.offset() != null) {
+            own = own.movedBy(part.offset().roll(rng));
+        }
+        return grow(part, own, handed, rng, repeats, nesting);
+    }
+
+    /**
+     * Grows a part, then its children, then any branching it repeats from its own copy. Returns what others can grow
+     * from; null when the part did not grow.
+     */
+    private PartShape grow(ProceduralPart part, Place place, Handed handed, RNG rng, List<Repeat> repeats, int nesting) {
         if (nesting > PackLimits.MAX_PROCEDURAL_PART_DEPTH || --remainingParts < 0) {
             throw new IllegalArgumentException("Procedural object exceeds nesting or copy budget");
         }
-        int role = part.role() == null || part.role().isBlank() ? parentRole : canvas.role(part.role());
-        PartFill fill = PartFill.of(canvas, part, outline.idOf(part), role, rng.nextLong());
-        PartShape shape = parent;
-        if (part.stem() != null) {
-            StemShape stem = StemShape.trace(part.stem(), spot, rng);
-            stem.draw(fill, part.stem().section(), part.stem().roughness(), part.stem().jitter());
-            shape = stem;
-        } else if (part.blob() != null) {
-            BlobShape blob = BlobShape.trace(part.blob(), spot, rng);
-            blob.draw(fill, part.blob().roughness(), part.blob().jitter());
-            shape = blob;
-        } else if (part.branches() != null) {
-            branch(part.branches(), parent, role, rng, part.branches().depth(), nesting);
-        } else if (part.cluster() != null) {
-            cluster(part.cluster(), spot, role, rng, nesting);
+        if (!recipe.holds(part.when())) {
+            return null;
+        }
+        double chance = part.chance().sample(rng, place.spot().parentT());
+        if (chance < 1 && rng.nextDouble() >= chance) {
+            return null;
+        }
+        Handed own = new Handed(part.role() == null || part.role().isBlank() ? handed.role() : canvas.role(part.role()),
+                part.joined() == null ? handed.joined() : part.joined());
+        PartFill fill = PartFill.of(canvas, part, recipe.outline().idOf(part), own.role(), own.joined(), place.spot().parentT(), rng);
+        if (!part.anchor().isBlank()) {
+            double[] spot = place.spot().origin();
+            canvas.anchor(new PartCanvas.CanvasAnchor(part.anchor(), PartCanvas.key((int) Math.round(spot[0]), (int) Math.round(spot[1]), (int) Math.round(spot[2])), BlockFace.SOUTH));
+        }
+        PartShape shape = shape(part, place, fill, rng, nesting);
+        if (shape == null) {
+            return null;
         }
 
         for (ProceduralPart child : part.children()) {
-            growChild(child, shape, role, rng.nextLong(), nesting + 1);
+            growChild(child, shape, own, rng.nextLong(), nesting + 1);
         }
         for (Repeat repeat : repeats) {
-            branch(repeat.branches(), shape, role, rng, repeat.depthLeft(), nesting);
+            branch(repeat.branches(), shape, own, rng, repeat.depthLeft(), nesting);
         }
+        return shape;
     }
 
-    private void branch(PartBranches branches, PartShape parent, int role, RNG rng, int depthLeft, int nesting) {
+    /** Draws the part's own shape. Without one, or with one that only places copies, others grow on its parent or its own spot. */
+    private PartShape shape(ProceduralPart part, Place place, PartFill fill, RNG rng, int nesting) {
+        PartSpot spot = place.spot();
+        if (part.stem() != null) {
+            return StemShape.grow(part.stem(), spot, fill, rng);
+        }
+        if (part.blob() != null) {
+            return BlobShape.grow(part.blob(), spot, fill, rng);
+        }
+        if (part.field() != null) {
+            return FieldShape.grow(part.field(), spot, fill, rng);
+        }
+        if (part.colony() != null) {
+            return colony(part.colony(), spot, fill, rng, nesting);
+        }
+        if (part.object() != null) {
+            return objects.place(part.object(), part.role(), spot, fill, rng);
+        }
+        if (part.built() != null) {
+            CanvasSite site = CanvasSite.at(spot, canvas, fill, place.parent().box(), recipe::holds);
+            int quarters = part.quarterTurns();
+            return new BuiltShape(site.onCanvas(part.built().build(site.turned(quarters), rng).turned(quarters)));
+        }
+        if (!part.choose().isEmpty()) {
+            return choose(part, place, Handed.by(fill), rng, nesting);
+        }
+        if (part.branches() != null) {
+            branch(part.branches(), place.parent(), Handed.by(fill), rng, part.branches().depth(), nesting);
+        } else if (part.cluster() != null) {
+            cluster(part.cluster(), place, fill, rng, nesting);
+        }
+        return place.ownSpot() ? new SpotShape(spot) : place.parent();
+    }
+
+    /** Grows one of the alternatives whose conditions hold. */
+    private PartShape choose(ProceduralPart part, Place place, Handed handed, RNG rng, int nesting) {
+        List<ProceduralChoice> open = part.choose().stream()
+                .filter(choice -> choice.part() != null && recipe.holds(choice.part().when())).toList();
+        double roll = rng.nextDouble();
+        int partId = recipe.outline().idOf(part);
+        if (rolledChoices.add(partId)) {
+            roll = recipe.choiceRoll(partId);
+        }
+        ProceduralChoice chosen = VariantRecipe.drawn(open, ProceduralChoice::weight, roll);
+        if (chosen == null || chosen.part().isEmpty()) {
+            return null;
+        }
+        return growPlaced(chosen.part(), place, handed, new RNG(rng.nextLong()), List.of(), nesting + 1);
+    }
+
+    private PartShape colony(PartColony colony, PartSpot spot, PartFill fill, RNG rng, int nesting) {
+        ColonyShape shape = ColonyShape.grow(colony, spot, fill, rng);
+        if (colony.part() != null) {
+            for (PartShape twig : shape.twigs()) {
+                growPlaced(colony.part(), Place.on(twig, twig.spotAt(1)), Handed.by(fill), new RNG(rng.nextLong()), List.of(), nesting + 1);
+            }
+        }
+        return shape;
+    }
+
+    private void branch(PartBranches branches, PartShape parent, Handed handed, RNG rng, int depthLeft, int nesting) {
         if (branches.part() == null || depthLeft <= 0) {
             return;
         }
-        List<Double> positions = branchPositions(branches, parent, rng);
+        List<Double> positions = BranchCopies.positions(branches, parent, rng);
         List<Repeat> repeats = depthLeft > 1 ? List.of(new Repeat(branches, depthLeft - 1)) : List.of();
         double azimuthOffset = branches.azimuthOffset().sample(rng, 0);
         for (int index = 0; index < positions.size(); index++) {
             double t = positions.get(index);
             PartSpot onParent = parent.spotAt(t);
             double pitch = branches.pitch().sample(rng, t);
-            double[] heading = branchHeading(branches, onParent, index, positions.size(), azimuthOffset, pitch, rng);
+            double[] heading = BranchCopies.heading(branches, onParent, index, positions.size(), azimuthOffset, pitch, rng);
             PartSpot spot = new PartSpot(onParent.origin(), heading, t, parent.length(), Vectors.azimuth(heading));
-            RNG copyRng = new RNG(rng.nextLong());
-            ProceduralPart copy = branches.part();
-            if (copy.offset() != null) {
-                spot = spot.movedBy(copy.offset().roll(copyRng));
-            }
-            grow(copy, parent, spot, role, copyRng, repeats, nesting + 1);
+            growPlaced(branches.part(), new Place(parent, spot, true, parent, onParent), handed, new RNG(rng.nextLong()), repeats, nesting + 1);
         }
     }
 
-    private static List<Double> branchPositions(PartBranches branches, PartShape parent, RNG rng) {
-        ProceduralSpan along = branches.along();
-        List<Double> positions = new ArrayList<>();
-        if (branches.chance() != null) {
-            double blocks = Math.max(1, parent.length());
-            int first = (int) Math.ceil(Math.max(0, along.from()) * blocks);
-            int last = (int) Math.floor(Math.min(1, along.to()) * blocks);
-            for (int block = first; block <= last && positions.size() < PackLimits.MAX_PROCEDURAL_COPIES; block++) {
-                double t = Math.min(1, block / blocks);
-                if (rng.nextDouble() < branches.chance().at(t)) {
-                    positions.add(t);
-                }
-            }
-            return positions;
-        }
-        int count = Math.min(PackLimits.MAX_PROCEDURAL_COPIES, Math.max(0, (int) Math.round(branches.count().sample(rng, 0))));
-        for (int index = 0; index < count; index++) {
-            double fraction = along.to() - along.from() < 1e-9 ? 0 : (index + rng.d(0.25, 0.75)) / count;
-            positions.add(along.from() + (along.to() - along.from()) * fraction);
-        }
-        return positions;
-    }
-
-    private static double[] branchHeading(PartBranches branches, PartSpot onParent, int index, int count,
-                                          double azimuthOffset, double pitch, RNG rng) {
-        double parentAzimuth = Vectors.isVertical(onParent.heading()) && onParent.hasOutward()
-                ? onParent.outward() : Vectors.azimuth(onParent.heading());
-        double turn = switch (branches.azimuth()) {
-            case RANDOM -> rng.d(0, 360);
-            case GOLDEN -> index * GOLDEN_ANGLE_DEGREES;
-            case ALTERNATE -> (index % 2) * 180.0;
-            case WHORL -> (index % branches.whorl()) * (360.0 / branches.whorl());
-            case EVEN -> index * (360.0 / Math.max(1, count));
-            case FAN -> branches.fan() * (index - (count - 1) / 2.0);
-        };
-        boolean relative = branches.relative() || branches.azimuth() == BranchAzimuth.FAN;
-        double azimuth = (relative ? parentAzimuth : 0) + turn + azimuthOffset;
-        double finalPitch = branches.relative() ? Vectors.pitch(onParent.heading()) + pitch : pitch;
-        return Vectors.direction(azimuth, Math.max(-90, Math.min(90, finalPitch)));
-    }
-
-    private void cluster(PartCluster cluster, PartSpot spot, int role, RNG rng, int nesting) {
+    private void cluster(PartCluster cluster, Place place, PartFill fill, RNG rng, int nesting) {
         if (cluster.part() == null) {
             return;
         }
-        int count = Math.min(PackLimits.MAX_PROCEDURAL_COPIES, Math.max(0, (int) Math.round(cluster.count().sample(rng, 0))));
-        double radius = Math.max(0, cluster.radius().sample(rng, 0));
-        double phase = rng.d(0, 360);
-        for (int index = 0; index < count; index++) {
-            Placed placed = placeInCluster(cluster.layout(), index, count, radius, phase, rng);
-            double[] origin = Vectors.add(spot.origin(), Vectors.scale(Vectors.direction(placed.azimuth(), 0), placed.distance()));
+        ClusterCopies copies = ClusterCopies.of(cluster, place.spot(), canvas, rng);
+        int host = canvas.stands().current();
+        for (int index = 0; index < copies.count(); index++) {
+            canvas.stands().begin(host);
+            ClusterCopies.Placed placed = copies.placed(index, rng);
             RNG copyRng = new RNG(rng.nextLong());
-            double fromCenter = radius <= 0 ? 0 : Math.min(1, placed.distance() / radius);
-            double tilt = cluster.tilt().sample(copyRng, fromCenter);
-            double[] heading = tilt == 0 ? spot.heading().clone() : Vectors.tilted(spot.heading(), placed.azimuth(), tilt);
-            PartSpot copySpot = new PartSpot(origin, heading, fromCenter, Math.max(1, radius), placed.azimuth());
-            ProceduralPart copy = cluster.part();
-            if (copy.offset() != null) {
-                copySpot = copySpot.movedBy(copy.offset().roll(copyRng));
-            }
-            grow(copy, PartShape.ROOT, copySpot, role, copyRng, List.of(), nesting + 1);
+            PartSpot copySpot = placed.spot(cluster.tilt().sample(copyRng, placed.fromCenter()), copies.radius());
+            Place copy = new Place(new SpotShape(copySpot), copySpot, true, place.host(), place.onHost());
+            growPlaced(cluster.part(), copy, Handed.by(fill), copyRng, List.of(), nesting + 1);
+        }
+        canvas.stands().resume(host);
+    }
+
+    /**
+     * Where a part grows.
+     *
+     * @param ownSpot whether the spot was picked for the part, so what grows on it stays there when it has no shape
+     * @param host    what the part's 'at' is measured along
+     * @param onHost  the spot on the host this place was picked from
+     */
+    private record Place(PartShape parent, PartSpot spot, boolean ownSpot, PartShape host, PartSpot onHost) {
+        /** A spot of its own on {@code host}. */
+        static Place on(PartShape host, PartSpot spot) {
+            return new Place(new SpotShape(spot), spot, true, host, spot);
+        }
+
+        /** The same place {@code at} of the way along the host, keeping how far it stood off and any heading it was given. */
+        Place slidTo(double at) {
+            PartSpot next = host.spotAt(at);
+            double[] origin = Vectors.add(next.origin(), Vectors.subtract(spot.origin(), onHost.origin()));
+            boolean turned = !Arrays.equals(spot.heading(), onHost.heading());
+            PartSpot slid = new PartSpot(origin, turned ? spot.heading() : next.heading(), next.parentT(), next.parentLength(),
+                    turned ? spot.outward() : next.outward());
+            return new Place(parent == host ? host : new SpotShape(slid), slid, true, host, next);
+        }
+
+        Place movedBy(double[] offset) {
+            return new Place(parent, spot.movedBy(offset), true, host, onHost);
         }
     }
 
-    private static Placed placeInCluster(ClusterLayout layout, int index, int count, double radius, double phase, RNG rng) {
-        return switch (layout) {
-            case RANDOM -> new Placed(rng.d(0, 360), radius * Math.sqrt(rng.nextDouble()));
-            case RING -> new Placed(phase + index * 360.0 / Math.max(1, count), radius);
-            case GOLDEN -> new Placed(phase + index * GOLDEN_ANGLE_DEGREES, radius * Math.sqrt((index + 0.5) / Math.max(1, count)));
-            case LINE -> {
-                double lane = count <= 1 ? 0 : -radius + 2 * radius * index / (count - 1.0);
-                yield new Placed(lane < 0 ? phase + 180 : phase, Math.abs(lane));
-            }
-        };
+    /** What a part gives those that grow from it and set nothing of their own. */
+    private record Handed(int role, boolean joined) {
+        static Handed by(PartFill fill) {
+            return new Handed(fill.role(), fill.joined());
+        }
     }
 
     /** A branching that repeats on the copies it grows, with how many more times it may. */
     private record Repeat(PartBranches branches, int depthLeft) {
-    }
-
-    /** Where a cluster copy sits: which way from the center, and how far. */
-    private record Placed(double azimuth, double distance) {
     }
 }

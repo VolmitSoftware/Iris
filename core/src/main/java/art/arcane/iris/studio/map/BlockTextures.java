@@ -419,7 +419,8 @@ final class BlockTextures {
             return true;
         }
         for (Map.Entry<String, JsonElement> requirement : condition.entrySet()) {
-            String actual = properties.get(requirement.getKey());
+            // A side the state leaves out is off.
+            String actual = properties.getOrDefault(requirement.getKey(), "false");
             boolean anyAllowed = false;
             for (String allowed : requirement.getValue().getAsString().split("\\|")) {
                 anyAllowed |= allowed.equals(actual);

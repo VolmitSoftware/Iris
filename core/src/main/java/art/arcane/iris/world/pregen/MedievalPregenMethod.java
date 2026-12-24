@@ -21,6 +21,7 @@ package art.arcane.iris.world.pregen;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
+import art.arcane.iris.world.GenerationStall;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
@@ -40,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -47,9 +49,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 public class MedievalPregenMethod implements PregeneratorMethod {
-    private static final long CHUNK_WAIT_TIMEOUT_SECONDS = 60L;
+    private static final long CLOSE_CHUNK_TIMEOUT_SECONDS = 60L;
     private static final long UNLOAD_TIMEOUT_SECONDS = 120L;
     private final World world;
     private final KList<CompletableFuture<?>> futures;
@@ -125,15 +128,16 @@ public class MedievalPregenMethod implements PregeneratorMethod {
         }
     }
 
-    private void waitForChunks() {
+    /** An interrupt ends the wait and leaves the chunks to {@link #close()}. */
+    private void waitForChunks(ChunkWait wait) {
         for (CompletableFuture<?> i : futures) {
             try {
-                i.get(CHUNK_WAIT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                wait.await(i);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                break;
+                return;
             } catch (TimeoutException e) {
-                IrisLogging.warn("Medieval pregen chunk did not finish in " + CHUNK_WAIT_TIMEOUT_SECONDS + "s, abandoning it.");
+                IrisLogging.warn("Medieval pregen abandoned a chunk that did not finish in time.");
             } catch (Throwable e) {
                 IrisLogging.reportError(e);
             }
@@ -184,13 +188,22 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     }
 
     @Override
+    public void finish(BooleanSupplier stopped) {
+        waitForChunks(stall()::await);
+    }
+
+    private GenerationStall stall() {
+        return new GenerationStall(() -> -inFlight.get(), this::resolveEngine);
+    }
+
+    @Override
     public void close() {
         closing.set(true);
         hydrology.close();
         // A stop request interrupts the pregen worker; shield the drain and save so chunks still hit disk.
         boolean interrupted = Thread.interrupted();
         try {
-            waitForChunks();
+            waitForChunks(chunk -> chunk.get(CLOSE_CHUNK_TIMEOUT_SECONDS, TimeUnit.SECONDS));
             if (prefetchPool != null) {
                 prefetchPool.shutdownNow();
             }
@@ -239,7 +252,7 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     @Override
     public void generateChunk(int x, int z, PregenListener listener) {
         if (futures.size() >= maxFutures) {
-            waitForChunks();
+            waitForChunks(stall()::await);
         }
 
         listener.onChunkGenerating(x, z);
@@ -386,5 +399,9 @@ public class MedievalPregenMethod implements PregeneratorMethod {
         }
 
         return null;
+    }
+
+    private interface ChunkWait {
+        void await(CompletableFuture<?> chunk) throws InterruptedException, ExecutionException, TimeoutException;
     }
 }

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.structure.layout.GroundFinish;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -31,6 +32,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveStorage;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.generation.block.BoundBlockState;
+import art.arcane.iris.world.storage.matter.CoveredObjects;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
@@ -44,6 +46,7 @@ import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterFluidBody;
 import art.arcane.volmlib.util.matter.MatterMarker;
 import art.arcane.volmlib.util.matter.Matter;
+import art.arcane.volmlib.util.matter.slices.MarkerMatter;
 import art.arcane.volmlib.util.matter.slices.UpdateMatter;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -53,6 +56,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public interface EngineMantle extends MatterGenerator {
     BoundBlockState AIR = BoundBlockState.of("AIR");
@@ -64,6 +68,12 @@ public interface EngineMantle extends MatterGenerator {
     int getRadius();
 
     int getRealRadius();
+
+    /**
+     * How many chunks around one have to be generated before what it stores may go. Structures reach farther than this;
+     * {@link #isAwaited} holds the chunks a start still has to build in.
+     */
+    int getCoverRadius();
 
     @UnmodifiableView
     List<MantlePass> getComponents();
@@ -276,8 +286,18 @@ public interface EngineMantle extends MatterGenerator {
 
     MantleObjectComponent getObjectComponent();
 
+    /** Whether a component that reaches past the cover radius still has to read or write what the chunk stores. */
+    default boolean isAwaited(int x, int z) {
+        for (MantleComponent component : getRegisteredComponents().values()) {
+            if (shouldGenerateComponent(component) && component.awaits(x, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     default boolean isCovered(int x, int z) {
-        int s = Math.max(getRadius(), getRealRadius());
+        int s = getCoverRadius();
 
         for (int i = -s; i <= s; i++) {
             for (int j = -s; j <= s; j++) {
@@ -289,7 +309,7 @@ public interface EngineMantle extends MatterGenerator {
             }
         }
 
-        return true;
+        return !isAwaited(x, z);
     }
 
     default boolean cleanupChunk(int x, int z) {
@@ -307,7 +327,7 @@ public interface EngineMantle extends MatterGenerator {
             ChunkCleanupCallback callback
     ) {
         Objects.requireNonNull(callback, "callback");
-        int radius = Math.max(getRadius(), getRealRadius());
+        int radius = getCoverRadius();
         for (int offsetX = -radius; offsetX <= radius; offsetX++) {
             int candidateX = newRealX + offsetX;
             for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
@@ -365,12 +385,27 @@ public interface EngineMantle extends MatterGenerator {
         MantleSliceRetention.deleteUnlessRetained(chunk, UpdateMatter.class);
         MantleSliceRetention.deleteUnlessRetained(chunk, MatterCavern.class);
         MantleSliceRetention.deleteUnlessRetained(chunk, MatterFluidBody.class);
+        MantleSliceRetention.deleteUnlessRetained(chunk, GroundFinish.class);
         if (force) {
-            MantleSliceRetention.deleteUnlessRetained(chunk, MatterMarker.class);
+            if (!holdsPackMarker(chunk)) {
+                MantleSliceRetention.deleteUnlessRetained(chunk, MatterMarker.class);
+            }
             MantleSliceRetention.deleteUnlessRetained(chunk, TreeBlockMaterial.class);
         }
         chunk.deleteSlices(PreObjectMatterCell.class);
+        chunk.deleteSlices(CoveredObjects.class);
         chunk.trimSlices();
+    }
+
+    /** A marker a pack wrote still has to bring its mobs when a player first loads the chunk. */
+    private static boolean holdsPackMarker(MantleChunk<Matter> chunk) {
+        AtomicBoolean held = new AtomicBoolean();
+        chunk.iterate(MatterMarker.class, (x, y, z, marker) -> {
+            if (!marker.equals(MarkerMatter.CAVE_FLOOR) && !marker.equals(MarkerMatter.CAVE_CEILING)) {
+                held.set(true);
+            }
+        });
+        return held.get();
     }
 
     default int getUnloadRegionCount() {

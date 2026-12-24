@@ -54,6 +54,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 @Snippet("object-rotator")
 @Accessors(chain = true)
@@ -65,6 +66,9 @@ public class IrisObjectRotation {
     private static volatile StateRotator PLATFORM_ROTATOR = null;
     private static final Object ROTATED_AWAY = new Object();
     private static final int SPIN_STEPS = 5;
+    private static final int QUARTERS = 4;
+    /** Takes 45 degrees that went through radians for exactly 45. */
+    private static final double ANGLE_PRECISION = 1.0E6D;
 
     public interface StateRotator {
         NativeBlockState rotate(IrisObjectRotation rotation, NativeBlockState state, int spinx, int spiny, int spinz);
@@ -100,6 +104,10 @@ public class IrisObjectRotation {
     @Getter(AccessLevel.NONE)
     @ToString.Exclude
     private final transient ConcurrentHashMap<NativeBlockState, Object[]> stateRotations = new ConcurrentHashMap<>();
+
+    @Getter(AccessLevel.NONE)
+    @ToString.Exclude
+    private final transient AtomicReferenceArray<IrisObjectRotation> quarterTurns = new AtomicReferenceArray<>(QUARTERS);
 
     public static IrisObjectRotation xFlip180() {
         IrisObjectRotation rt = new IrisObjectRotation();
@@ -153,6 +161,36 @@ public class IrisObjectRotation {
         rtz.minMax(z);
 
         return rt;
+    }
+
+    /**
+     * This rotation for an object that only turns by quarters: the angle rolled around y goes to the nearest one, and an
+     * axis that could tilt the object by anything else is left out. Itself when it makes no other turns.
+     */
+    public IrisObjectRotation quarterTurns(int spinY) {
+        boolean x = !canRotateX() || xAxis.onlyQuarterTurns();
+        boolean z = !canRotateZ() || zAxis.onlyQuarterTurns();
+        if (x && z && (!canRotateY() || yAxis.onlyQuarterTurns())) {
+            return this;
+        }
+        int quarter = nearestQuarter(Math.toDegrees(getYRotation(spinY)));
+        IrisObjectRotation turned = quarterTurns.get(quarter);
+        if (turned == null) {
+            turned = of(0, quarter * 90D, 0);
+            if (canRotateX() && x) {
+                turned.setXAxis(xAxis).setEnabled(true);
+            }
+            if (canRotateZ() && z) {
+                turned.setZAxis(zAxis).setEnabled(true);
+            }
+            quarterTurns.set(quarter, turned);
+        }
+        return turned;
+    }
+
+    /** How many quarter turns come closest to an angle, halfway counting as the next one. */
+    public static int nearestQuarter(double degrees) {
+        return (int) Math.floorMod(Math.round(Math.round(degrees * ANGLE_PRECISION) / ANGLE_PRECISION / 90D), (long) QUARTERS);
     }
 
     public double getYRotation(int spin) {

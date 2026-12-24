@@ -28,6 +28,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -44,6 +45,9 @@ import java.util.Set;
 public final class StructureReachability {
     /** Reachable keys of live engines; each engine invalidates its own entry when it closes. */
     private static final Cache<Engine, Set<String>> REACHABLE_CACHE = Caffeine.newBuilder().build();
+    private static final String GENERATED_BIOMES = "iris:biomes/";
+    /** A biome filter may hold thousands of keys, and formatting a message with all of them stops the server for minutes. */
+    private static final int NAMED_BIOMES = 5;
 
     private StructureReachability() {
     }
@@ -122,6 +126,13 @@ public final class StructureReachability {
             }
         }
         return missing;
+    }
+
+    /** Names a few of the missing biomes; those Iris generates have no name that would tell anybody anything. */
+    public static String named(List<String> missing) {
+        List<String> known = missing.stream().filter(key -> !key.startsWith(GENERATED_BIOMES)).toList();
+        String named = String.join("/", known.subList(0, Math.min(NAMED_BIOMES, known.size())));
+        return known.size() > NAMED_BIOMES ? named + " and " + (known.size() - NAMED_BIOMES) + " more" : named;
     }
 
     private static String normalizeStructureKey(String structureKey) {

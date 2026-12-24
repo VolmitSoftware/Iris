@@ -17,25 +17,45 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
-/** How one part writes its blocks: the mode it combines with, and the density that thins it. */
+import art.arcane.volmlib.util.math.RNG;
+
+/**
+ * How one part writes its blocks: the mode it combines with, and the density that thins it.
+ *
+ * @param joined whether its blocks are joined to those they meet at an edge or corner
+ */
 record PartFill(PartCanvas canvas, PartMode mode, int role, int partId, double density, PartPattern pattern, double scale,
-                double falloff, long seed) {
-    static PartFill of(PartCanvas canvas, ProceduralPart part, int partId, int role, long seed) {
-        return new PartFill(canvas, part.mode(), role, partId, part.density(), part.pattern(), part.scale(), part.falloff(), seed);
+                double falloff, long seed, boolean joined) {
+    static PartFill of(PartCanvas canvas, ProceduralPart part, int partId, int role, boolean joined, double parentT, RNG rng) {
+        double density = part.density().sample(rng, parentT);
+        double scale = part.scale().sample(rng, parentT);
+        double falloff = part.falloff().sample(rng, parentT);
+        return new PartFill(canvas, part.mode(), role, partId, density, part.pattern(), scale, falloff, rng.nextLong(), joined);
+    }
+
+    PartFill withRole(int painted) {
+        return painted == role ? this : new PartFill(canvas, mode, painted, partId, density, pattern, scale, falloff, seed, joined);
     }
 
     /**
      * Places the block if the density lets it; {@code edge} is how far toward the shape's edge it is, from 0 at the
-     * center to 1 at the edge, for the falloff.
+     * center to 1 at the edge, for the falloff. Returns whether it is there now and was not before.
      */
-    void place(int x, int y, int z, double edge, double along, PartCanvas.Axis axis) {
+    boolean place(int x, int y, int z, double edge, double along, PartCanvas.Axis axis) {
         double chance = density;
         if (falloff > 0) {
             chance *= Math.pow(Math.max(0, 1 - edge), falloff);
         }
         if (!PartNoise.passes(pattern, chance, scale, x, y, z, seed)) {
-            return;
+            return false;
         }
-        canvas.place(x, y, z, mode, new PartCanvas.Cell(role, (float) along, axis, partId));
+        return canvas.place(x, y, z, mode, new PartCanvas.Cell(role, (float) along, axis, partId, canvas.stands().current()));
+    }
+
+    /** Places the block like {@link #place(int, int, int, double, double, PartCanvas.Axis)}, drawn from the point {@code middle} on the part's middle line. */
+    void place(int x, int y, int z, double edge, double along, PartCanvas.Axis axis, double[] middle) {
+        if (place(x, y, z, edge, along, axis) && joined) {
+            canvas.join(PartCanvas.key(x, y, z), middle);
+        }
     }
 }

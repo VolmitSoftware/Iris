@@ -144,17 +144,18 @@ public record PlacementReach(int horizontal, int readMargin) {
                 return unrotatedReach(extent);
             }
             double maximum = 0D;
-            for (int spinX : spinsX) {
-                for (int spinY : spinsY) {
+            for (int spinY : spinsY) {
+                IrisObjectRotation turned = extent.shaped() ? rotation.quarterTurns(spinY) : rotation;
+                for (int spinX : spinsX) {
                     for (int spinZ : spinsZ) {
-                        maximum = Math.max(maximum, rotatedCornerMaximum(extent, spinX, spinY, spinZ));
+                        maximum = Math.max(maximum, rotatedCornerMaximum(extent, turned, spinX, spinY, spinZ));
                     }
                 }
             }
             return roundedBound(maximum);
         }
 
-        private double rotatedCornerMaximum(Extent extent, int spinX, int spinY, int spinZ) {
+        private double rotatedCornerMaximum(Extent extent, IrisObjectRotation rotation, int spinX, int spinY, int spinZ) {
             IrisBlockVector offset = translation == null ? null : rotation.rotate(translation, spinX, spinY, spinZ);
             double maximum = 0D;
             for (int corner = 0; corner < 8; corner++) {
@@ -234,7 +235,8 @@ public record PlacementReach(int horizontal, int readMargin) {
         Z
     }
 
-    public record Extent(Span x, Span y, Span z) {
+    /** @param shaped whether the object only turns by quarters */
+    public record Extent(Span x, Span y, Span z, boolean shaped) {
         public Extent {
             Objects.requireNonNull(x, "x");
             Objects.requireNonNull(y, "y");
@@ -248,14 +250,15 @@ public record PlacementReach(int horizontal, int readMargin) {
             return new Extent(
                     Span.of(object.getW(), center.getBlockX(), keys[0], keys[3]),
                     Span.of(object.getH(), center.getBlockY(), keys[1], keys[4]),
-                    Span.of(object.getD(), center.getBlockZ(), keys[2], keys[5]));
+                    Span.of(object.getD(), center.getBlockZ(), keys[2], keys[5]),
+                    object.getDetails() != null && object.getDetails().shaped());
         }
 
         public Extent scaled(double scale) {
             if (scale == 1D) {
                 return this;
             }
-            return new Extent(x.scaled(scale), y.scaled(scale), z.scaled(scale));
+            return new Extent(x.scaled(scale), y.scaled(scale), z.scaled(scale), shaped);
         }
 
         private static int[] keyBounds(VectorMap<NativeBlockState> blocks) {

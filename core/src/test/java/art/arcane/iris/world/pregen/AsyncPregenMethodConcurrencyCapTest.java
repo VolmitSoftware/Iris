@@ -66,8 +66,7 @@ public class AsyncPregenMethodConcurrencyCapTest {
             Future<PregenAdmissionGate.Drain> drain = executor.submit(() -> gate.awaitDrain(
                     10L,
                     TimeUnit.MILLISECONDS,
-                    5L,
-                    TimeUnit.SECONDS,
+                    () -> false,
                     warnings::incrementAndGet
             ));
 

@@ -1,0 +1,40 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.structure.layout;
+
+import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.structure.placement.PlacedStructurePiece;
+
+import java.util.Comparator;
+import java.util.List;
+
+/** The rooms, corridors and stairs of a planned dungeon. Nothing of the plan changes any more once this is made. */
+record DungeonDrawing(DungeonSetting set, DungeonMap map, int surface, boolean topped, List<CaveWorks.Mouth> mouths, long seed) implements SiteDrawing {
+    private static final String KEY = KEY_PREFIX + "dungeon";
+
+    @Override
+    public Drawn draw(IrisData data, List<PlacedStructurePiece> placed) {
+        return new DungeonMason(set, map, surface, topped, seed).build(data, placed, KEY, mouths);
+    }
+
+    @Override
+    public List<Integer> floors() {
+        return map.rooms().stream().map(DungeonRoom::floor).distinct().sorted(Comparator.reverseOrder()).toList();
+    }
+}

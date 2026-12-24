@@ -51,7 +51,6 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 final class StructureGraphPackValidator {
-    private static final Gson GSON = new GsonBuilder().create();
     private static final List<Long> GEOMETRY_SAMPLE_SEEDS = List.of(
             0L, 1L, 2L, 3L, 5L, 8L, 13L, 21L, 34L, 55L, 89L, 144L, 233L, 377L, 610L, 987L);
     private static final int GEOMETRY_SAMPLE_ORIGIN_Y = 64;
@@ -70,18 +69,29 @@ final class StructureGraphPackValidator {
         Set<String> warnings = new LinkedHashSet<>();
         Set<String> replacementOutputStructures = new LinkedHashSet<>();
         Map<String, List<SampledVerticalEnvelope>> sampledVerticalEnvelopes = new LinkedHashMap<>();
-        FileResolver resolver = new FileResolver(normalizedRoot);
+        Gson gson = new GsonBuilder().registerTypeAdapterFactory(new SnippetReferences(normalizedRoot.toFile())).create();
+        FileResolver resolver = new FileResolver(normalizedRoot, gson);
         for (Path structureFile : listJsonFiles(structuresRoot)) {
             String structureKey = resourceKey(structuresRoot, structureFile, ".json");
             if (structureKey.equals("structure-index")) {
                 continue;
             }
-            IrisStructure structure = readJson(structureFile, IrisStructure.class);
+            IrisStructure structure = readJson(gson, structureFile, IrisStructure.class);
             if (structure == null) {
                 continue;
             }
             structure.setLoadKey(structureKey);
             if (activeStructureKeys != null && !activeStructureKeys.contains(structureKey)) {
+                continue;
+            }
+            if (structure.getLayout() != null) {
+                int size = structure.getMaxSizeChunks();
+                if (size < StructureGraphCompiler.MIN_SIZE_CHUNKS || size > StructureGraphCompiler.MAX_SIZE_CHUNKS) {
+                    errors.add("Structure '" + structureKey + "' has maxSizeChunks " + size + "; it must be between "
+                            + StructureGraphCompiler.MIN_SIZE_CHUNKS + " and " + StructureGraphCompiler.MAX_SIZE_CHUNKS + ".");
+                    continue;
+                }
+                replacementOutputStructures.add(structureKey);
                 continue;
             }
             StructureGraphCompilation compilation;
@@ -215,9 +225,9 @@ final class StructureGraphPackValidator {
         return relative.substring(0, relative.length() - extension.length());
     }
 
-    private static <T> T readJson(Path file, Class<T> type) {
+    private static <T> T readJson(Gson gson, Path file, Class<T> type) {
         try {
-            return GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), type);
+            return gson.fromJson(Files.readString(file, StandardCharsets.UTF_8), type);
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -257,6 +267,7 @@ final class StructureGraphPackValidator {
 
     private static final class FileResolver implements StructureGraphResolver {
         private final Path packRoot;
+        private final Gson gson;
         private final Map<String, IrisJigsawPool> pools = new HashMap<>();
         private final Map<String, IrisJigsawPiece> pieces = new HashMap<>();
         private final Map<String, IrisObject> objects = new HashMap<>();
@@ -264,8 +275,9 @@ final class StructureGraphPackValidator {
         private final Set<String> missingPieces = new LinkedHashSet<>();
         private final Set<String> missingObjects = new LinkedHashSet<>();
 
-        private FileResolver(Path packRoot) {
+        private FileResolver(Path packRoot, Gson gson) {
             this.packRoot = packRoot;
+            this.gson = gson;
         }
 
         @Override
@@ -277,7 +289,7 @@ final class StructureGraphPackValidator {
                 return null;
             }
             Path file = resolve("jigsaw-pools", key, ".json");
-            IrisJigsawPool pool = file == null ? null : readJson(file, IrisJigsawPool.class);
+            IrisJigsawPool pool = file == null ? null : readJson(gson, file, IrisJigsawPool.class);
             if (pool == null) {
                 missingPools.add(key);
                 return null;
@@ -295,7 +307,7 @@ final class StructureGraphPackValidator {
                 return null;
             }
             Path file = resolve("jigsaw-pieces", key, ".json");
-            IrisJigsawPiece piece = file == null ? null : readJson(file, IrisJigsawPiece.class);
+            IrisJigsawPiece piece = file == null ? null : readJson(gson, file, IrisJigsawPiece.class);
             if (piece == null) {
                 missingPieces.add(key);
                 return null;

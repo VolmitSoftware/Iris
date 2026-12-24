@@ -20,6 +20,7 @@ package art.arcane.iris.studio.workspace;
 
 import com.google.gson.Gson;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.pack.ImageMapPackageClosure;
@@ -28,6 +29,7 @@ import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.pack.StructurePackageClosure;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.IrisBlockData;
+import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.generation.noise.IrisExpression;
@@ -58,7 +60,9 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 @SuppressWarnings("ALL")
@@ -89,8 +93,13 @@ public class IrisPackageCompiler {
         }
     }
 
-    private static <T> void addIfPresent(KSet<T> set, T value) {
-        if (value != null) {
+    /** Sorted, so the hash of a package stays the same, and by key, since files with the same content are equal. */
+    private static <T extends IrisRegistrant> Set<T> byKey() {
+        return new TreeSet<>(Comparator.comparing(IrisRegistrant::getLoadKey));
+    }
+
+    private static <T extends IrisRegistrant> void addIfPresent(Set<T> set, T value) {
+        if (value != null && value.getLoadKey() != null) {
             set.add(value);
         }
     }
@@ -114,17 +123,15 @@ public class IrisPackageCompiler {
                 dimensions.add(exportedDimension);
             }
         }
-        KSet<IrisRegion> regions = new KSet<>();
-        KSet<IrisBiome> biomes = new KSet<>();
-        KSet<IrisEntity> entities = new KSet<>();
-        KSet<IrisSpawner> spawners = new KSet<>();
-        KSet<IrisGenerator> generators = new KSet<>();
-        KSet<IrisExpression> expressions = new KSet<>();
-        KSet<IrisLootTable> loot = new KSet<>();
-        KSet<IrisBlockData> blocks = new KSet<>();
+        Set<IrisRegion> regions = byKey();
+        Set<IrisBiome> biomes = byKey();
+        Set<IrisEntity> entities = byKey();
+        Set<IrisSpawner> spawners = byKey();
+        Set<IrisGenerator> generators = byKey();
+        Set<IrisExpression> expressions = byKey();
+        Set<IrisLootTable> loot = byKey();
+        Set<IrisBlockData> blocks = byKey();
 
-        // KSet is ConcurrentHashMap-backed: both add(null) and remove(null) throw NPE, so a
-        // failed loader lookup must be filtered at the add site, never stripped afterwards.
         for (String i : dm.getBlockLoader().getPossibleKeys()) {
             addIfPresent(blocks, dm.getBlockLoader().load(i));
         }
@@ -145,15 +152,29 @@ public class IrisPackageCompiler {
         biomes.forEach((r) -> r.getLoot().getTables().forEach((i) -> addIfPresent(loot, dm.getLootLoader().load(i))));
         biomes.forEach((r) -> r.getEntitySpawners().forEach((sp) -> addIfPresent(spawners, dm.getSpawnerLoader().load(sp))));
         KList<IrisObjectPlacement> allPlacements = new KList<>();
-        regions.forEach((r) -> allPlacements.addAll(r.getObjects()));
-        biomes.forEach((i) -> allPlacements.addAll(i.getObjects()));
+        regions.forEach((r) -> allPlacements.addAll(PackExportClosure.placements(r)));
+        biomes.forEach((i) -> allPlacements.addAll(PackExportClosure.placements(i)));
         for (IrisDimension exportedDimension : dimensions) {
             for (IrisStaticObject placement : exportedDimension.allStaticObjectReferences()) {
                 allPlacements.add(placement.toPlacement());
             }
         }
-        KSet<IrisMarker> markers = new KSet<>();
-        for (String markerKey : PackExportClosure.collectMarkerKeys(allPlacements)) {
+        PackExportClosure.collectLootKeys(allPlacements).forEach((i) -> addIfPresent(loot, dm.getLootLoader().load(i)));
+        Set<String> structureKeys = new LinkedHashSet<>();
+        for (IrisDimension exportedDimension : dimensions) {
+            collectStructureKeys(structureKeys, exportedDimension.getStructures());
+        }
+        regions.forEach((region) -> collectStructureKeys(structureKeys, region.getStructures()));
+        biomes.forEach((biome) -> collectStructureKeys(structureKeys, biome.getStructures()));
+        List<String> recipes = PackExportClosure.recipeKeys(project.getPath(), PackExportClosure.collectObjectKeys(allPlacements));
+        StructurePackageClosure structureClosure = StructurePackageClosure.collect(project.getPath(), structureKeys, recipes, null);
+        if (!structureClosure.isValid()) {
+            throw new IllegalStateException("Structure package closure is invalid: " + String.join("; ", structureClosure.errors()));
+        }
+        Set<String> markerKeys = new TreeSet<>(PackExportClosure.collectMarkerKeys(allPlacements));
+        markerKeys.addAll(structureClosure.markers());
+        Set<IrisMarker> markers = byKey();
+        for (String markerKey : markerKeys) {
             IrisMarker marker = dm.getMarkerLoader().load(markerKey);
             if (marker == null) {
                 continue;
@@ -163,13 +184,9 @@ public class IrisPackageCompiler {
         }
         collectSpawnerEntityKeys(spawners).forEach((i) -> addIfPresent(entities, dm.getEntityLoader().load(i)));
         entities.forEach((e) -> e.getLoot().getTables().forEach((i) -> addIfPresent(loot, dm.getLootLoader().load(i))));
-        Set<String> structureKeys = new LinkedHashSet<>();
-        for (IrisDimension exportedDimension : dimensions) {
-            collectStructureKeys(structureKeys, exportedDimension.getStructures());
-        }
-        regions.forEach((region) -> collectStructureKeys(structureKeys, region.getStructures()));
-        biomes.forEach((biome) -> collectStructureKeys(structureKeys, biome.getStructures()));
+        // Recipes keep their names: what they are baked from, and the parts they name, is written as the pack has it.
         KMap<String, String> renameObjects = new KMap<>();
+        recipes.forEach((key) -> renameObjects.put(key, key));
         String a;
         StringBuilder b = new StringBuilder();
         StringBuilder c = new StringBuilder();
@@ -207,7 +224,7 @@ public class IrisPackageCompiler {
         ggg.set(0);
         O<Integer> missingObjects = new O<>();
         missingObjects.set(0);
-        allPlacements.forEach((j) -> j.getPlace().forEach((k) ->
+        allPlacements.forEach((j) -> j.getPlace().stream().filter((k) -> !recipes.contains(k)).forEach((k) ->
         {
             try {
                 KList<String> sources = lookupObjects.get(k);
@@ -244,15 +261,12 @@ public class IrisPackageCompiler {
         IrisLogging.info("Writing Dimensional Scaffold");
 
         try {
-            StructurePackageClosure structureClosure = StructurePackageClosure.collect(project.getPath(), structureKeys);
-            if (!structureClosure.isValid()) {
-                throw new IOException("Structure package closure is invalid: " + String.join("; ", structureClosure.errors()));
-            }
             b.append(structureClosure.writeTo(folder, minify));
             b.append(ImageMapPackageClosure.writeAll(dm, folder, minify));
+            b.append(PackExportClosure.copyCaves(project.getPath(), folder));
             for (IrisDimension exportedDimension : dimensions.stream()
                     .sorted(Comparator.comparing(IrisDimension::getLoadKey)).toList()) {
-                a = new JSONObject(new Gson().toJson(exportedDimension)).toString(minify ? 0 : 4);
+                a = settings(exportedDimension).toString(minify ? 0 : 4);
                 IO.writeAll(new File(folder, "dimensions/" + exportedDimension.getLoadKey() + ".json"), a);
                 b.append(IO.hash(a));
             }
@@ -263,8 +277,7 @@ public class IrisPackageCompiler {
                 b.append(IO.hash(a));
             }
 
-            for (IrisExpression i : expressions.stream()
-                    .sorted(Comparator.comparing(IrisExpression::getLoadKey)).toList()) {
+            for (IrisExpression i : expressions) {
                 a = new JSONObject(new Gson().toJson(i)).toString(minify ? 0 : 4);
                 IO.writeAll(new File(folder, "expressions/" + i.getLoadKey() + ".json"), a);
                 b.append(IO.hash(a));
@@ -274,7 +287,7 @@ public class IrisPackageCompiler {
             b = new StringBuilder();
 
             for (IrisRegion i : regions) {
-                a = new JSONObject(new Gson().toJson(i)).toString(minify ? 0 : 4);
+                a = settings(i).toString(minify ? 0 : 4);
                 IO.writeAll(new File(folder, "regions/" + i.getLoadKey() + ".json"), a);
                 b.append(IO.hash(a));
             }
@@ -286,7 +299,7 @@ public class IrisPackageCompiler {
             }
 
             for (IrisBiome i : biomes) {
-                a = new JSONObject(new Gson().toJson(i)).toString(minify ? 0 : 4);
+                a = settings(i).toString(minify ? 0 : 4);
                 IO.writeAll(new File(folder, "biomes/" + i.getLoadKey() + ".json"), a);
                 b.append(IO.hash(a));
             }
@@ -303,14 +316,13 @@ public class IrisPackageCompiler {
                 b.append(IO.hash(a));
             }
 
-            // Sorted so package.json.hash stays stable across runs.
-            for (IrisSpawner i : spawners.stream().sorted(Comparator.comparing(IrisSpawner::getLoadKey)).toList()) {
+            for (IrisSpawner i : spawners) {
                 a = new JSONObject(new Gson().toJson(i)).toString(minify ? 0 : 4);
                 IO.writeAll(new File(folder, "spawners/" + i.getLoadKey() + ".json"), a);
                 b.append(IO.hash(a));
             }
 
-            for (IrisMarker i : markers.stream().sorted(Comparator.comparing(IrisMarker::getLoadKey)).toList()) {
+            for (IrisMarker i : markers) {
                 a = new JSONObject(new Gson().toJson(i)).toString(minify ? 0 : 4);
                 IO.writeAll(new File(folder, "markers/" + i.getLoadKey() + ".json"), a);
                 b.append(IO.hash(a));
@@ -337,7 +349,16 @@ public class IrisPackageCompiler {
         return null;
     }
 
-    static KSet<String> collectSpawnerEntityKeys(KSet<IrisSpawner> spawners) {
+    /** A host may name only one noise profile, so its own is left out where one of its caves gives it. */
+    private static JSONObject settings(CaveHost host) {
+        JSONObject settings = new JSONObject(new Gson().toJson(host));
+        if (host.getCaveBindings().noise() != null) {
+            settings.remove("caveProfile");
+        }
+        return settings;
+    }
+
+    static KSet<String> collectSpawnerEntityKeys(Iterable<IrisSpawner> spawners) {
         KSet<String> entityKeys = new KSet<>();
         for (IrisSpawner spawner : spawners) {
             spawner.getSpawns().forEach((spawn) -> entityKeys.add(spawn.getEntity()));

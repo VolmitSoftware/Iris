@@ -225,6 +225,45 @@ public class StructureStageTest {
     }
 
     @Test
+    public void placementsSharingAnIdBecomeOneSetInWhichTheNearestWins() throws Exception {
+        String grid = "\"spacing\": 40, \"separation\": 10, \"salt\": 91834401";
+        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(), """
+                "structures": [{"placementId": "sites", "structures": ["test_structure"], %1$s},
+                               {"structures": ["test_structure"], "spacing": 20, "separation": 5, "salt": 7}]
+                """.formatted(grid)), "[{\"placementId\": \"sites\", \"structures\": [\"test_structure\"], " + grid + "}]");
+        CompatTestPlatform.write(pack, "biomes/Forest Land.json", "{\"name\":\"Forest Land\",\"derivative\":\"minecraft:forest\","
+                + "\"structures\":[{\"placementId\": \"sites\", \"structures\": [\"test_structure\"], " + grid + "}]}");
+        writeJigsawStructure(pack);
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = StructureTestPacks.compiled(data);
+
+            SortedMap<String, JsonElement> json = StructureTestPacks.json(context);
+            String biome = json.keySet().stream().filter((String path) -> path.contains("/worldgen/structure/placement/biome/")).findFirst().orElseThrow()
+                    .replaceAll(".*/(placement/biome/.*)/0/test_structure\\.json", "$1");
+            assertEquals(List.of("data/iris_export/worldgen/structure_set/placement/dimension/0.json",
+                            "data/iris_export/worldgen/structure_set/placement/dimension/1.json"),
+                    json.keySet().stream().filter((String path) -> path.contains("/worldgen/structure_set/")).toList());
+            assertEquals(StructureTestPacks.parse("""
+                    {"structures": [{"structure": "iris_export:placement/dimension/0/test_structure", "weight": 1},
+                                    {"structure": "iris_export:placement/region/second/0/test_structure", "weight": 1},
+                                    {"structure": "iris_export:%s/0/test_structure", "weight": 1}],
+                     "placement": {"type": "minecraft:random_spread", "spacing": 40, "separation": 10, "salt": 91834401}}
+                    """.formatted(biome)), json.get("data/iris_export/worldgen/structure_set/placement/dimension/0.json"));
+            assertEquals(List.of(StructureTestPacks.MAPPED, StructureTestPacks.OCEAN), biomesOf(json, "placement/dimension/0/test_structure"));
+            assertEquals(List.of(StructureTestPacks.DESERT, StructureTestPacks.FOREST, StructureTestPacks.MAPPED, StructureTestPacks.OCEAN),
+                    biomesOf(json, "placement/dimension/1/test_structure"));
+            assertEquals(List.of(StructureTestPacks.DESERT, StructureTestPacks.OCEAN), biomesOf(json, "placement/region/second/0/test_structure"));
+            assertEquals(List.of(StructureTestPacks.FOREST), biomesOf(json, biome + "/0/test_structure"));
+            List<String> reported = StructureTestPacks.diagnostics(context, ExportLimit.STRUCTURE_PLACEMENT).stream()
+                    .filter((ExportDiagnostic diagnostic) -> diagnostic.message().contains(StructureTestPacks.OCEAN)).map(ExportDiagnostic::resource).toList();
+            assertEquals(List.of("dimensions/main/structures[0]", "regions/second/structures[0]"), reported);
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
     public void stageOutputIsDeterministic() throws Exception {
         File bundle = StructureTestPacks.zip(temporaryFolder.newFolder("imports"), "bundle.zip", Map.of(
                 "pack.mcmeta", StructureTestPacks.metadata(121, 121),
@@ -282,6 +321,10 @@ public class StructureStageTest {
         CompatTestPlatform.write(pack, "jigsaw-pools/pools/start.json", "{\"pieces\": [{\"piece\": \"pieces/start\", \"weight\": 1}]}");
         CompatTestPlatform.write(pack, "jigsaw-pieces/pieces/start.json", "{\"object\": \"start\"}");
         CompatTestPlatform.writeObjectWithBlocks(pack, "start", "minecraft:stone");
+    }
+
+    private static List<String> biomesOf(SortedMap<String, JsonElement> json, String structure) {
+        return StructureTestPacks.biomesOf(json, json.get("data/iris_export/worldgen/structure/" + structure + ".json").getAsJsonObject());
     }
 
     private static BinaryResource binary(PackCompileContext context, String path) {

@@ -1094,6 +1094,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
             teardownRuntime("onDisable", 30L);
             removeShutdownHook();
         }
+        if (tickets != null && !deferToServerStop) {
+            tickets.releaseAll();
+        }
         if (BukkitPlatform.hasHud()) {
             BukkitPlatform.hudBar().shutdown();
             BukkitPlatform.hudLanes().shutdown();

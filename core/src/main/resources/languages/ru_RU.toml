@@ -644,7 +644,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aСтруктура '{
 could_not_resolve_pack_dimension_5 = "§cНе удалось определить пакет для измерения {value}"
 no_iris_structure_this_pack_2 = "§cВ этом пакете нет структуры Iris '{structure}'"
 structure_assembled_0_pieces = "§cСтруктура '{structure}' собрана из 0 частей"
-placed_pieces_at_your_location = "§aСтруктура '{structure}' размещена в вашем местоположении ({value} частей, {value2} изменений блоков)."
+structure_does_not_fit_here = "§cСтруктура '{structure}' здесь не помещается: {reason}"
+loading_ground = "§7Загрузка местности для '{structure}'..."
+ground_not_loaded = "§cНе удалось загрузить местность для '{structure}'."
+place_failed = "§cНе удалось разместить '{structure}'. Ошибка показана в консоли."
+placed_pieces = "§aСтруктура '{structure}' размещена в точке {x}, {y}, {z} ({value} частей, {value2} изменений блоков)."
 placement_changed_no_blocks = "§cСтруктура '{structure}' собрана из {value} частей, но в вашем местоположении изменено 0 блоков. Убедитесь, что выбранные варианты содержат блоки, отличные от воздуха, и что место размещения выше минимальной высоты мира."
 
 [iris.bukkit.commandstudio]
@@ -1007,8 +1011,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "Структура '{key
 this_command_can_only_be_used_by_players_structure_is = "Эта команда может использоваться только игроками (структура собрана на вашей позиции)."
 no_iris_structure_this_pack_2 = "В этом пакете нет структуры Iris '{key}'"
 structure_assembled_0_pieces = "Структура '{key}' собрана из 0 частей"
+structure_does_not_fit_here = "Структура '{key}' здесь не помещается: {reason}"
 place_failed_partial_changes_recorded_undo = "Не удалось разместить: {value} (частичные изменения записаны для отмены)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "Структура '{key}' размещена в вашем местоположении ({value} частей, записей: {value2}{tileNote}). Выполните /iris object undo, чтобы отменить."
+loading_ground = "Загрузка местности для '{key}'..."
+ground_not_loaded = "Не удалось загрузить местность для '{key}'."
+place_failed = "Не удалось разместить '{key}'. Ошибка показана в консоли."
+placed_pieces = "Структура '{key}' размещена в точке {x}, {y}, {z} ({value} частей, записей: {value2}{tileNote}). Выполните /iris object undo, чтобы отменить."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Горячая перезагрузка Studio завершена."
@@ -1402,6 +1410,15 @@ scanning_selection = "Сканирование выделения"
 searched_chunks = "Проверено чанков: {chunks}"
 saving_object = "Сохранение объекта"
 downloading = "Скачивание"
+
+[iris.runtime.layout]
+no_objects = "в паке нет ни одного из её объектов"
+no_room = "недостаточно места"
+too_steep = "слишком крутой склон"
+water = "слишком много воды"
+hollow_ground = "прямо под землёй находится пещера"
+wrong_biome = "слишком мало земли с подходящим биомом"
+outside_world = "она вышла бы за пределы высоты мира"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", пробный"

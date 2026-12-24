@@ -20,7 +20,6 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
-import art.arcane.iris.generation.decoration.tree.TreeBlockCanvas;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
 
 import art.arcane.iris.spi.IrisLogging;
@@ -275,14 +274,18 @@ final class IrisObjectShaping {
                 roots.add(new TreeGrounding.Root(root.x() + offset.getX(), root.y() + offset.getY(),
                         root.z() + offset.getZ(), root.state()));
             }
-            Set<TreeBlockCanvas.Vec> canopy = new HashSet<>();
-            for (TreeBlockCanvas.Vec leaf : self.getTreeGrounding().canopy()) {
-                canopy.add(new TreeBlockCanvas.Vec(leaf.x() + offset.getX(), leaf.y() + offset.getY(),
+            Set<TreeGrounding.Cell> canopy = new HashSet<>();
+            for (TreeGrounding.Cell leaf : self.getTreeGrounding().canopy()) {
+                canopy.add(new TreeGrounding.Cell(leaf.x() + offset.getX(), leaf.y() + offset.getY(),
                         leaf.z() + offset.getZ()));
             }
             self.setTreeGrounding(TreeGrounding.create(roots, self.getTreeGrounding().maxExtension(), canopy));
         }
+        if (self.getDetails() != null) {
+            self.setDetails(self.getDetails().moved(shift));
+        }
         self.surfaceSupportOffsets.reset();
+        self.standingParts.reset();
         self.floatingFootprint.reset();
     }
 
@@ -296,6 +299,7 @@ final class IrisObjectShaping {
         self.blocks = d;
         self.states = dx;
         self.surfaceSupportOffsets.reset();
+        self.standingParts.reset();
         self.floatingFootprint.reset();
     }
 

@@ -236,6 +236,7 @@ public final class IrisObjectIO {
             self.smartBoreVariant = null;
             self.aabb.reset();
             self.surfaceSupportOffsets.reset();
+            self.standingParts.reset();
             self.floatingFootprint.reset();
         } finally {
             self.writeLock.unlock();

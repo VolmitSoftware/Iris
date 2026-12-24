@@ -107,6 +107,16 @@ final class EffectiveWater {
 
         private final long[] keys = new long[SLOTS];
         private final Chunk[] chunks = new Chunk[SLOTS];
+        private final boolean outlined;
+
+        /** @param outlined whether the thread sees an outline of the water, which nobody else may be told */
+        Chunks(boolean outlined) {
+            this.outlined = outlined;
+        }
+
+        boolean outlined() {
+            return outlined;
+        }
 
         Chunk get(int chunkX, int chunkZ) {
             int slot = slot(chunkX, chunkZ);

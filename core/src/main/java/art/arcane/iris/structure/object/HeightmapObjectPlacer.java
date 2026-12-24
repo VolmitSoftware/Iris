@@ -63,6 +63,16 @@ public class HeightmapObjectPlacer implements IObjectPlacer {
     }
 
     @Override
+    public boolean beginCovered(BlockPosition position) {
+        return oplacer.beginCovered(position);
+    }
+
+    @Override
+    public void endCovered() {
+        oplacer.endCovered();
+    }
+
+    @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
         return oplacer.getTerrain(x, y, z);
     }
@@ -108,6 +118,11 @@ public class HeightmapObjectPlacer implements IObjectPlacer {
     @Override
     public <T> void setData(int xx, int yy, int zz, T data) {
         oplacer.setData(xx, yy, zz, data);
+    }
+
+    @Override
+    public void setLoot(int x, int y, int z, String objectKey, String table, IrisData data) {
+        oplacer.setLoot(x, y, z, objectKey, table, data);
     }
 
     @Override

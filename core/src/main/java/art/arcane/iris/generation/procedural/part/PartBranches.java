@@ -21,6 +21,8 @@ import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
+import art.arcane.iris.pack.schema.annotation.Unset;
+import art.arcane.iris.pack.schema.annotation.UnsetValue;
 
 @Description("Grows copies of a part out of its parent: branches off a trunk, arms off a coral stalk, forks at a tip. Values given as a curve run from the parent's base (0) to its tip (1).")
 public final class PartBranches {
@@ -28,6 +30,7 @@ public final class PartBranches {
     private ProceduralValue count = ProceduralValue.constant(4);
 
     @Description("If set, every block along the parent rolls this chance to grow a copy, such as {\"shape\": \"power\", \"exponent\": 2} for more toward the top.")
+    @Unset(UnsetValue.NONE)
     private ProceduralValue chance;
 
     @Description("The stretch of the parent copies grow from; from 1 to 1 grows them all at the tip.")
@@ -44,7 +47,7 @@ public final class PartBranches {
     private int whorl = 4;
 
     @Description("The degrees between copies for the FAN azimuth.")
-    private double fan = 40;
+    private ProceduralValue fan = ProceduralValue.constant(40);
 
     @Description("The angle in degrees above the horizon each copy grows toward; negative droops. With relative set, the angle is added to the parent's own.")
     private ProceduralValue pitch = ProceduralValue.constant(0);
@@ -85,8 +88,8 @@ public final class PartBranches {
         return Math.max(1, whorl);
     }
 
-    public double fan() {
-        return fan;
+    public ProceduralValue fan() {
+        return fan == null ? ProceduralValue.constant(40) : fan;
     }
 
     public ProceduralValue pitch() {

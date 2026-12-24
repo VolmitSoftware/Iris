@@ -8,11 +8,19 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.entity.NativeEntityType;
 import art.arcane.volmlib.nativelib.item.NativeItem;
 import art.arcane.volmlib.nativelib.terrain.NativeNumericRange;
+import art.arcane.iris.spi.IrisPlatform;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformRegistries;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -22,6 +30,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class ContentKeyValidatorTest {
+    @Rule
+    public final TemporaryFolder pack = new TemporaryFolder();
+
     private static PlatformRegistries registries() {
         return new FakeRegistries(
                 List.of("minecraft:stone", "minecraft:cobblestone", "minecraft:oak_log", "minecraft:grass_block"),
@@ -46,6 +57,31 @@ public class ContentKeyValidatorTest {
                                         new NativeNumericRange(0, 15, false, false)),
                                 new NativeBlockProperty("custom", "string", "a", List.of(), null)),
                         "create:cogwheel", List.of()));
+    }
+
+    @Test
+    public void findsUnknownKeysInEverythingAStructureIsMadeOf() throws IOException {
+        String furniture = "{\"furniture\":[{\"blocks\":[{\"fixture\":{\"block\":\"%s\",\"spawner\":\"minecraft:%s\"}}]}]}";
+        write("structures/crypt.json", "{\"layout\":{\"dungeon\":{\"contents\":[" + furniture.formatted("stone", "zombi") + "]}}}");
+        write("snippet/dungeon-room/cell.json", furniture.formatted("stone", "creper"));
+        write("snippet/dungeon-content/cages.json", "[" + furniture.formatted("cobbelstone", "zombie") + "," + furniture.formatted("stone", "skeletn") + "]");
+        IrisPlatform platform = mock(IrisPlatform.class);
+        when(platform.registries()).thenReturn(registries());
+        IrisPlatforms.bind(platform);
+        try {
+            String found = ContentKeyValidator.collectContentKeyIssues(pack.getRoot()).strict(Set.of()).toString();
+            for (String unknown : List.of("minecraft:zombi", "minecraft:creper", "minecraft:skeletn", "cobbelstone")) {
+                assertTrue(unknown + " in " + found, found.contains(unknown));
+            }
+        } finally {
+            IrisPlatforms.unbind();
+        }
+    }
+
+    private void write(String path, String content) throws IOException {
+        Path file = pack.getRoot().toPath().resolve(path);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, content);
     }
 
     @Test

@@ -1,0 +1,127 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.structure.layout;
+
+import art.arcane.iris.generation.geometry.IrisBlockVector;
+import art.arcane.iris.generation.procedural.ProceduralInputs;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
+import art.arcane.iris.generation.procedural.part.ProceduralObject;
+import art.arcane.iris.generation.procedural.part.ProceduralParam;
+import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.ObjectResourceLoader;
+import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.object.ObjectDetails;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The objects of a pack, measured on first use. A recipe is measured over its pooled variants, which are baked once per
+ * pack anyway; one that takes the size of its plot counts with the largest it rolls.
+ */
+public final class PackPieceCatalog implements PieceCatalog {
+    private final IrisData data;
+    private final Map<String, Optional<PieceSize>> sizes = new ConcurrentHashMap<>();
+
+    public PackPieceCatalog(IrisData data) {
+        this.data = data;
+    }
+
+    @Override
+    public PieceSize size(String key) {
+        if (key == null || key.isBlank()) {
+            return null;
+        }
+        Optional<PieceSize> known = sizes.get(key);
+        if (known == null) {
+            known = Optional.ofNullable(measure(key));
+            sizes.put(key, known);
+        }
+        return known.orElse(null);
+    }
+
+    @Override
+    public ParamRange param(String key, String name) {
+        ProceduralObject recipe = recipe(key);
+        if (recipe == null) {
+            return null;
+        }
+        for (ProceduralParam param : recipe.params()) {
+            if (param.name().equals(name) && param.value().params().isEmpty()) {
+                return new ParamRange(param.value().lowest(), param.value().highest());
+            }
+        }
+        return null;
+    }
+
+    private ProceduralObject recipe(String key) {
+        if (!ProceduralObjectCatalog.isProceduralKey(key) || data.getProceduralObjectLoader() == null) {
+            return null;
+        }
+        String path = ProceduralObjectCatalog.definitionPath(key);
+        return path.isEmpty() ? null : data.getProceduralObjectLoader().load(path, false);
+    }
+
+    private PieceSize measure(String key) {
+        if (!ProceduralObjectCatalog.isProceduralKey(key)) {
+            IrisObject object = data.load(IrisObject.class, key, false);
+            return object == null || object.isCompatExcluded() || object.getBlocks().isEmpty() ? null
+                    : new PieceSize(Math.max(1, object.getW()), Math.max(1, object.getD()), Math.max(1, object.getH()), 0);
+        }
+        List<IrisObject> variants = data.getObjectLoader() instanceof ObjectResourceLoader objects
+                ? objects.procedural().placeable(key) : List.of();
+        PieceSize measured = measure(variants);
+        if (measured == null) {
+            return null;
+        }
+        ParamRange width = param(key, ProceduralInputs.WIDTH);
+        ParamRange depth = param(key, ProceduralInputs.DEPTH);
+        return new PieceSize(width == null ? measured.width() : Math.max(measured.width(), (int) Math.ceil(width.max())),
+                depth == null ? measured.depth() : Math.max(measured.depth(), (int) Math.ceil(depth.max())),
+                measured.height(), measured.below());
+    }
+
+    /** The room every variant fits in, the same to both sides of the origin; null when nothing was baked. */
+    private static PieceSize measure(List<IrisObject> variants) {
+        int sideways = 0;
+        int endways = 0;
+        int highest = 0;
+        int lowest = 0;
+        boolean any = false;
+        for (IrisObject variant : variants) {
+            ObjectDetails details = variant.getDetails();
+            IrisBlockVector origin = PieceBaker.origin(variant);
+            for (IrisBlockVector block : variant.getBlocks().keys()) {
+                sideways = Math.max(sideways, Math.abs(block.getBlockX() - origin.getBlockX()));
+                endways = Math.max(endways, Math.abs(block.getBlockZ() - origin.getBlockZ()));
+                highest = Math.max(highest, block.getBlockY() - origin.getBlockY());
+                lowest = Math.min(lowest, block.getBlockY() - origin.getBlockY());
+                any = true;
+            }
+            if (details != null) {
+                for (IrisBlockVector cleared : details.cleared()) {
+                    lowest = Math.min(lowest, cleared.getBlockY() - origin.getBlockY());
+                }
+            }
+        }
+        return any ? new PieceSize(2 * sideways + 1, 2 * endways + 1, highest + 1, -lowest) : null;
+    }
+}

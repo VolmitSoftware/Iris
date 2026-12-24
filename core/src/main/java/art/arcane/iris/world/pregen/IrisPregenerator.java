@@ -256,6 +256,9 @@ public class IrisPregenerator {
                 lookAhead.run();
             }
             completed = true;
+            if (!shutdown.get()) {
+                generator.finish(shutdown::get);
+            }
         } catch (Throwable e) {
             IrisLogging.reportError(e);
             IrisLogging.error("Pregen aborted after " + Form.duration((long) p.getMilliseconds()) + " due to " + e.getClass().getSimpleName() + ": " + e.getMessage());

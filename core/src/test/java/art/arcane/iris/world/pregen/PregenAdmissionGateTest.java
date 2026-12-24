@@ -164,7 +164,7 @@ public class PregenAdmissionGateTest {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
             Future<PregenAdmissionGate.Drain> drain = executor.submit(() -> gate.awaitDrain(
-                    5L, TimeUnit.MILLISECONDS, 5L, TimeUnit.SECONDS, warnings::incrementAndGet));
+                    5L, TimeUnit.MILLISECONDS, () -> false, warnings::incrementAndGet));
 
             while (warnings.get() < 2) {
                 Thread.onSpinWait();
@@ -183,19 +183,19 @@ public class PregenAdmissionGateTest {
     }
 
     @Test
-    public void drainGivesUpAtItsDeadlineWhilePermitsStayHeld() throws Exception {
+    public void drainGivesUpWhenToldWhilePermitsStayHeld() throws Exception {
         PregenAdmissionGate gate = new PregenAdmissionGate(2, GENEROUS_BOUND_MS, System::currentTimeMillis);
         assertNotNull(gate.admit(() -> false, () -> false));
         assertNotNull(gate.admit(() -> false, () -> false));
         AtomicInteger warnings = new AtomicInteger();
 
         PregenAdmissionGate.Drain result = gate.awaitDrain(
-                5L, TimeUnit.MILLISECONDS, 80L, TimeUnit.MILLISECONDS, warnings::incrementAndGet);
+                5L, TimeUnit.MILLISECONDS, () -> warnings.get() >= 2, warnings::incrementAndGet);
 
         assertFalse(result.drained());
         assertFalse(result.interrupted());
         assertEquals(2, result.outstanding());
-        assertTrue(warnings.get() > 0);
+        assertEquals(2, warnings.get());
         assertEquals(0, gate.availablePermits());
     }
 
@@ -205,7 +205,7 @@ public class PregenAdmissionGateTest {
         AtomicInteger warnings = new AtomicInteger();
 
         PregenAdmissionGate.Drain result = gate.awaitDrain(
-                5L, TimeUnit.MILLISECONDS, 5L, TimeUnit.SECONDS, warnings::incrementAndGet);
+                5L, TimeUnit.MILLISECONDS, () -> false, warnings::incrementAndGet);
 
         assertTrue(result.drained());
         assertEquals(0, result.outstanding());

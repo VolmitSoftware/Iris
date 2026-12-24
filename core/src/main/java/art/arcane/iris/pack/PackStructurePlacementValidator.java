@@ -51,7 +51,7 @@ final class PackStructurePlacementValidator {
         if (registries == null) {
             return;
         }
-        Map<String, String> placementIds = new HashMap<>();
+        Map<String, IdentifiedPlacement> placementIds = new HashMap<>();
         Map<String, String> anonymousGridIdentities = new HashMap<>();
         for (String folderName : PackValidator.STRUCTURE_HOST_FOLDERS) {
             File resourceFolder = new File(packFolder, folderName);
@@ -88,8 +88,8 @@ final class PackStructurePlacementValidator {
                         continue;
                     }
                     validatePlacementConfiguration(placementPath, placement, blockingErrors);
-                    validatePlacementIdentity(
-                            placementPath, placement, placementIds, anonymousGridIdentities, blockingErrors);
+                    validatePlacementIdentity(new IdentifiedPlacement(resourceFile, placementPath, placement),
+                            placementIds, anonymousGridIdentities, blockingErrors);
                     JSONArray references = placement.optJSONArray("structures");
                     JSONArray nativeStructures = placement.optJSONArray("nativeStructures");
                     if (placement.has("structures") && placement.opt("structures") != JSONObject.NULL
@@ -140,10 +140,20 @@ final class PackStructurePlacementValidator {
                                     + placementIndex + "].structures[" + referenceIndex
                                     + "] references missing structure '" + structureKey + "'.");
                         }
+                        if (placement.optString("anchor").startsWith("CAVE_") && hasLayout(packFolder, structureKey)) {
+                            blockingErrors.add(placementPath + ".anchor " + placement.optString("anchor") + " cannot start '" + structureKey
+                                    + "', which has a layout; use SURFACE or HEIGHT_BAND.");
+                        }
                     }
                 }
             }
         }
+    }
+
+    /** Layouts are planned before the caves around them are carved, so they can not look for a place in one. */
+    private static boolean hasLayout(File packFolder, String structureKey) {
+        JSONObject structure = PackValidationIo.readJson(new File(packFolder, PackValidator.STRUCTURES_FOLDER + "/" + structureKey + ".json"));
+        return structure != null && structure.optJSONObject("layout") != null;
     }
 
     private static RegistrySnapshot registrySnapshot(boolean validateLiveRegistries,
@@ -262,17 +272,25 @@ final class PackStructurePlacementValidator {
         validateNativeTerrain(path, placement, blockingErrors);
     }
 
-    private static void validatePlacementIdentity(String path, JSONObject placement,
-                                                  Map<String, String> placementIds,
+    private static void validatePlacementIdentity(IdentifiedPlacement declared,
+                                                  Map<String, IdentifiedPlacement> placementIds,
                                                   Map<String, String> anonymousGridIdentities,
                                                   List<String> blockingErrors) {
+        String path = declared.path();
+        JSONObject placement = declared.placement();
         Object rawPlacementId = placement.opt("placementId");
         if (rawPlacementId instanceof String placementId && !placementId.isBlank()) {
             String normalizedId = placementId.trim();
-            String existing = placementIds.putIfAbsent(normalizedId, path);
-            if (existing != null) {
+            IdentifiedPlacement existing = placementIds.get(normalizedId);
+            if (existing == null || existing.isElsewhere(declared)) {
+                placementIds.put(normalizedId, declared);
+            }
+            if (existing != null && !existing.isElsewhere(declared)) {
                 blockingErrors.add(path + ".placementId duplicates '" + normalizedId
-                        + "' already declared by " + existing + ".");
+                        + "' already declared by " + existing.path() + ".");
+            } else if (existing != null && !gridSettings(existing.placement()).equals(gridSettings(placement))) {
+                blockingErrors.add(path + ".placementId '" + normalizedId + "' is also used by " + existing.path()
+                        + "; placements that share an id need the same distribution, spacing, separation, density, ring settings and salt.");
             }
             return;
         }
@@ -284,7 +302,7 @@ final class PackStructurePlacementValidator {
         }
     }
 
-    private static String anonymousGridIdentity(JSONObject placement) {
+    private static String gridSettings(JSONObject placement) {
         StringBuilder identity = new StringBuilder();
         appendIdentity(identity, placement.optString("distribution", "RANDOM_SPREAD"));
         appendIdentity(identity, integerValue(placement, "salt", 165745296));
@@ -296,6 +314,11 @@ final class PackStructurePlacementValidator {
         appendIdentity(identity, integerValue(placement, "ringCount", PackLimits.DEFAULT_RING_COUNT));
         appendIdentity(identity, integerValue(placement, "ringDistance", PackLimits.DEFAULT_RING_DISTANCE));
         appendIdentity(identity, integerValue(placement, "ringSpread", PackLimits.DEFAULT_RING_SPREAD));
+        return identity.toString();
+    }
+
+    private static String anonymousGridIdentity(JSONObject placement) {
+        StringBuilder identity = new StringBuilder(gridSettings(placement));
         appendIdentity(identity, integerValue(placement, "minHeight", PackLimits.DEFAULT_STRUCTURE_MIN_HEIGHT));
         appendIdentity(identity, integerValue(placement, "maxHeight", PackLimits.DEFAULT_STRUCTURE_MAX_HEIGHT));
         appendIdentity(identity, placement.opt("underground") instanceof Boolean underground && underground);
@@ -681,14 +704,15 @@ final class PackStructurePlacementValidator {
         }
     }
 
-    static void validateStructureStartPools(File structuresFolder,
-                                            Set<String> poolKeys,
-                                            List<String> blockingErrors) {
+    /** A structure starts from a pool or is generated from a layout, never both. */
+    static void validateStructureStarts(File packFolder, File structuresFolder, Set<String> poolKeys,
+                                        Set<String> objectKeys, List<String> blockingErrors) {
         if (!structuresFolder.isDirectory()) {
             return;
         }
         List<File> structureFiles = PackValidationIo.listJsonRecursive(structuresFolder);
         structureFiles.sort(Comparator.comparing(File::getPath));
+        PackLayoutValidator layouts = new PackLayoutValidator(packFolder, objectKeys, blockingErrors);
         for (File structureFile : structureFiles) {
             String structureKey = PackValidationIo.deriveKey(structuresFolder, structureFile);
             JSONObject structure = readGraphJson(structureFile, "Structure", structureKey, blockingErrors);
@@ -696,8 +720,14 @@ final class PackStructurePlacementValidator {
                 continue;
             }
             String startPool = structure.optString("startPool", "").trim();
-            if (startPool.isEmpty()) {
-                blockingErrors.add("Structure '" + structureKey + "' does not declare a startPool.");
+            JSONObject layout = structure.optJSONObject("layout");
+            if (layout != null) {
+                if (!startPool.isEmpty()) {
+                    blockingErrors.add("Structure '" + structureKey + "' sets both startPool and layout; set one of them.");
+                }
+                layouts.validate("Structure '" + structureKey + "' layout", layout);
+            } else if (startPool.isEmpty()) {
+                blockingErrors.add("Structure '" + structureKey + "' sets neither startPool nor layout.");
             } else if (!poolKeys.contains(startPool)) {
                 blockingErrors.add("Structure '" + structureKey + "' references missing start pool '"
                         + startPool + "'.");
@@ -856,5 +886,13 @@ final class PackStructurePlacementValidator {
     }
 
     private record EffectiveTerrainAdjustment(String path, JSONObject adjustment) {
+    }
+
+    /** A placement with an id, and the file that declares it. */
+    private record IdentifiedPlacement(File file, String path, JSONObject placement) {
+        /** Whether the other may use the same id: Iris structures in different files share a grid that way. */
+        boolean isElsewhere(IdentifiedPlacement other) {
+            return !file.equals(other.file) && placement.has("structures") && other.placement.has("structures");
+        }
     }
 }

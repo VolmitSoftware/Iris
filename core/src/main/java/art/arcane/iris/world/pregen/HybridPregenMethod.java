@@ -22,6 +22,7 @@ import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import org.bukkit.World;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 public class HybridPregenMethod implements PregeneratorMethod {
     private final PregeneratorMethod inWorld;
@@ -48,6 +49,11 @@ public class HybridPregenMethod implements PregeneratorMethod {
     @Override
     public void init() {
         inWorld.init();
+    }
+
+    @Override
+    public void finish(BooleanSupplier stopped) {
+        inWorld.finish(stopped);
     }
 
     @Override

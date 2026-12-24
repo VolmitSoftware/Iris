@@ -38,7 +38,7 @@ final class SyntheticHydrology implements AutoCloseable {
         this.workers = Executors.newFixedThreadPool(4);
         HydrologyPlanners planners = HydrologyPlanners.create(settings, terrain);
         this.runtime = new HydrologyRuntime(settings, HydrologyPlanCache.create(settings, planners.regions(), planners.windows(), planningPool,
-                () -> false), terrain::naturalHeight, () -> false, System::nanoTime, MemoryBudget.get());
+                () -> false), planners.windows()::compute, terrain::naturalHeight, () -> false, System::nanoTime, MemoryBudget.get());
     }
 
     HydrologyProbe.Inputs inputs() {

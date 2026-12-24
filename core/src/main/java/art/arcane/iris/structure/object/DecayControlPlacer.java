@@ -59,6 +59,16 @@ public class DecayControlPlacer implements IObjectPlacer {
     }
 
     @Override
+    public boolean beginCovered(BlockPosition position) {
+        return delegate.beginCovered(position);
+    }
+
+    @Override
+    public void endCovered() {
+        delegate.endCovered();
+    }
+
+    @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
         return delegate.getTerrain(x, y, z);
     }
@@ -111,6 +121,11 @@ public class DecayControlPlacer implements IObjectPlacer {
     @Override
     public <T> void setData(int xx, int yy, int zz, T data) {
         delegate.setData(xx, yy, zz, data);
+    }
+
+    @Override
+    public void setLoot(int x, int y, int z, String objectKey, String table, IrisData data) {
+        delegate.setLoot(x, y, z, objectKey, table, data);
     }
 
     @Override

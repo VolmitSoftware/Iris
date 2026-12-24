@@ -20,6 +20,7 @@ package art.arcane.iris.platform.bukkit.nms;
 
 import art.arcane.volmlib.nativelib.terrain.ServerShutdownBoundary;
 
+import art.arcane.volmlib.nativelib.terrain.NativeChunkRequest;
 import art.arcane.volmlib.nativelib.terrain.NativeSectionVolume;
 
 import art.arcane.volmlib.nativelib.terrain.BukkitTerrainBuffer;
@@ -42,6 +43,7 @@ import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
+import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
@@ -243,6 +245,25 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     default boolean releaseChunk(World world, int x, int z) {
         return false;
+    }
+
+    /** Whether {@link #requestChunk} holds the chunk. Where it does not, closing the request has no effect. */
+    default boolean holdsRequestedChunks() {
+        return false;
+    }
+
+    default NativeChunkRequest requestChunk(World world, int x, int z) {
+        CompletableFuture<Chunk> chunk = BukkitPlatform.chunkAtAsync(world, x, z, true);
+        return new NativeChunkRequest() {
+            @Override
+            public CompletableFuture<Chunk> chunk() {
+                return chunk;
+            }
+
+            @Override
+            public void close() {
+            }
+        };
     }
 
     default boolean pollChunkTask(World world) {

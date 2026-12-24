@@ -644,7 +644,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aמבנה '{structure}
 could_not_resolve_pack_dimension_5 = "§cלא ניתן לזהות את החבילה עבור הממד {value}"
 no_iris_structure_this_pack_2 = "§cאין מבנה Iris '{structure}' בחבילה הזו"
 structure_assembled_0_pieces = "§cהמבנה '{structure}' הרכיב 0 חלקים"
-placed_pieces_at_your_location = "§aהמבנה '{structure}' הוצב במיקום שלך ({value} חלקים, {value2} שינויי בלוקים)."
+structure_does_not_fit_here = "§cהמבנה '{structure}' לא מתאים לכאן: {reason}"
+loading_ground = "§7טוען את השטח עבור '{structure}'..."
+ground_not_loaded = "§cלא ניתן לטעון את השטח עבור '{structure}'."
+place_failed = "§cלא ניתן להציב את '{structure}'. השגיאה מופיעה במסוף."
+placed_pieces = "§aהמבנה '{structure}' הוצב במיקום {x}, {y}, {z} ({value} חלקים, {value2} שינויי בלוקים)."
 placement_changed_no_blocks = "§cהמבנה '{structure}' הרכיב {value} חלקים אך שינה 0 בלוקים במיקום שלך. יש לוודא שהווריאנטים שנבחרו מכילים בלוקים שאינם אוויר ושההצבה נמצאת מעל הגובה המינימלי של העולם."
 
 [iris.bukkit.commandstudio]
@@ -1007,8 +1011,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "מבנה '{key}': {value
 this_command_can_only_be_used_by_players_structure_is = "רק שחקנים יכולים להשתמש בפקודה זו (המבנה מורכב במיקום שלך)."
 no_iris_structure_this_pack_2 = "אין מבנה Iris '{key}' בחבילה הזו"
 structure_assembled_0_pieces = "המבנה '{key}' הרכיב 0 חלקים"
+structure_does_not_fit_here = "המבנה '{key}' לא מתאים לכאן: {reason}"
 place_failed_partial_changes_recorded_undo = "ההצבה נכשלה: {value} (שינויים חלקיים נרשמו לביטול)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "המבנה '{key}' הוצב במיקום שלך ({value} חלקים, {value2} כתיבות{tileNote}). /iris object undo לביטול."
+loading_ground = "טוען את השטח עבור '{key}'..."
+ground_not_loaded = "לא ניתן לטעון את השטח עבור '{key}'."
+place_failed = "לא ניתן להציב את '{key}'. השגיאה מופיעה במסוף."
+placed_pieces = "המבנה '{key}' הוצב במיקום {x}, {y}, {z} ({value} חלקים, {value2} כתיבות{tileNote}). /iris object undo לביטול."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio נטען מחדש."
@@ -1402,6 +1410,15 @@ scanning_selection = "סורק את הבחירה"
 searched_chunks = "נסרקו {chunks} צ'אנקים"
 saving_object = "שומר אובייקט"
 downloading = "הורדה"
+
+[iris.runtime.layout]
+no_objects = "אין בחבילה אף אחד מהאובייקטים שלו"
+no_room = "אין מספיק מקום"
+too_steep = "השטח תלול מדי"
+water = "יש יותר מדי מים"
+hollow_ground = "יש מערה ממש מתחת לקרקע"
+wrong_biome = "לחלק קטן מדי מהשטח יש ביומה מתאימה"
+outside_world = "הוא יחרוג ממגבלות הגובה של העולם"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", ניסוי"

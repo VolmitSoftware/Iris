@@ -107,10 +107,32 @@ public class MemoryBudgetTest {
         assertTrue(budget.participants().isEmpty());
     }
 
+    @Test
+    public void onlyACacheThatWasCutIsWeighedAgain() {
+        AtomicLong headroom = new AtomicLong(1_000L);
+        MemoryBudget budget = new MemoryBudget(headroom::get);
+        FakeCache kept = new FakeCache("kept", 300L);
+        FakeCache cut = new FakeCache("cut", 500L);
+        budget.register(kept);
+        budget.register(cut);
+        kept.meter().misses(1L, 1_000L);
+        kept.meter().hits(1_000L);
+        kept.weighings = 0;
+        cut.weighings = 0;
+
+        headroom.set(-200L);
+        budget.rebalance();
+
+        assertEquals(1, kept.weighings);
+        assertEquals(2, cut.weighings);
+        assertEquals(600L, budget.retainedBytes());
+    }
+
     static final class FakeCache implements MemoryBudget.Participant {
         private final String name;
         private final CacheMeter meter = new CacheMeter();
         private long weight;
+        private int weighings;
 
         FakeCache(String name, long weight) {
             this.name = name;
@@ -124,6 +146,7 @@ public class MemoryBudgetTest {
 
         @Override
         public long weightBytes() {
+            weighings++;
             return weight;
         }
 

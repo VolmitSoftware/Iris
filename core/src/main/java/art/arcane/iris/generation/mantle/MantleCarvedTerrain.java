@@ -17,7 +17,6 @@ import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
-import art.arcane.iris.structure.placement.StructurePlacementScope;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -33,7 +32,10 @@ import java.util.Map;
 final class MantleCarvedTerrain implements CarvedTerrain {
     private static final int SPAN = 48;
     private static final int UNKNOWN = Integer.MIN_VALUE;
-    private static final int STRUCTURE_REACH_CHUNKS = 8;
+    /** Runoff is written up to one chunk away, and its water runs on from there. */
+    private static final int STRUCTURE_ROOM_CHUNKS = 2;
+    /** How far below a structure its foundations may still reach. */
+    private static final int STRUCTURE_ROOM_BELOW = 16;
     private static final int IMPORTED_STRUCTURE_REACH = 32;
 
     private final MantleWriter writer;
@@ -57,6 +59,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     private final int[] surfaces = new int[SPAN * SPAN];
     private final Terrain3DColumn[] columns;
     private final boolean[] columnsKnown;
+    private Integer lowestStructureY;
 
     @SuppressWarnings("unchecked")
     MantleCarvedTerrain(MantleWriter writer, IrisComplex complex, Engine engine, int chunkX, int chunkZ) {
@@ -133,9 +136,26 @@ final class MantleCarvedTerrain implements CarvedTerrain {
             return true;
         }
         long revision = ProvisionalSampling.revision();
-        boolean near = importedStructureNear(x, y, z) || StructurePlacementScope.startsNear(engine, chunkX, chunkZ, STRUCTURE_REACH_CHUNKS);
+        boolean near = importedStructureNear(x, y, z) || lowestStructureY() <= y + minimumY + STRUCTURE_ROOM_BELOW;
         requireFinal(revision, chunkX << 4, chunkZ << 4);
         return near;
+    }
+
+    private int lowestStructureY() {
+        if (lowestStructureY != null) {
+            return lowestStructureY;
+        }
+        long revision = ProvisionalSampling.revision();
+        int lowest = Integer.MAX_VALUE;
+        for (int x = chunkX - STRUCTURE_ROOM_CHUNKS; x <= chunkX + STRUCTURE_ROOM_CHUNKS; x++) {
+            for (int z = chunkZ - STRUCTURE_ROOM_CHUNKS; z <= chunkZ + STRUCTURE_ROOM_CHUNKS; z++) {
+                lowest = Math.min(lowest, writer.lowestStructureY(x, z));
+            }
+        }
+        if (ProvisionalSampling.revision() == revision) {
+            lowestStructureY = lowest;
+        }
+        return lowest;
     }
 
     private boolean importedStructureNear(int x, int y, int z) {

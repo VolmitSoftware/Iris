@@ -18,7 +18,7 @@ final class PartControls extends JPanel {
         super(new GridBagLayout());
         this.changed = changed;
         JsonObject data = part.data;
-        JsonObject shape = data.getAsJsonObject(part.kind);
+        JsonObject shape = data.get(part.kind) instanceof JsonObject settings ? settings : new JsonObject();
         var roles = new ArrayList<String>();
         roles.add("Inherit");
         for (var value : draft.json.getAsJsonArray("materials")) {
@@ -66,6 +66,27 @@ final class PartControls extends JPanel {
                 scalar(shape, "radius", 2, 0, 64, .25);
                 scalar(shape, "tilt", 0, -180, 180, 1);
                 choice(shape, "layout", ClusterLayout.values());
+            }
+            case "colony" -> {
+                scalar(shape, "radius", 6, 1, 96, .5);
+                scalar(shape, "height", 8, 1, 128, .5);
+                choice(shape, "crown", ColonyCrown.values());
+                scalar(shape, "trunk", 4, 0, 128, 1);
+                scalar(shape, "trunkRadius", .5, 0, 16, .1);
+                scalar(shape, "points", 80, 1, 2000, 10);
+                scalar(shape, "spacing", 2, 1, 16, .25);
+                scalar(shape, "droop", 0, -4, 4, .1);
+                scalar(shape, "gnarl", .15, 0, 1, .05);
+            }
+            case "field" -> {
+                scalar(shape, "radius", 6, .5, 96, .5);
+                scalar(shape, "height", 8, -128, 128, 1);
+                scalar(shape, "erosion", .4, 0, 1, .05);
+                scalar(shape, "scale", 5, 1, 32, .5);
+                for (String field : new String[]{"ledges", "holes", "undercut"}) scalar(shape, field, 0, 0, 1, .05);
+                scalar(shape, "facets", 0, 0, 24, 1);
+                scalar(shape, "cracks", 0, 0, 12, 1);
+                curve(shape, "profile");
             }
         }
         if (part.kind.equals("stem") || part.kind.equals("blob")) {

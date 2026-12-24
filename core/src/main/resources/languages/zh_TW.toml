@@ -642,7 +642,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a結構 '{structure}'�
 could_not_resolve_pack_dimension_5 = "§c無法解析維度 {value} 的包"
 no_iris_structure_this_pack_2 = "§c此包中沒有 Iris 結構 '{structure}'"
 structure_assembled_0_pieces = "§c結構 '{structure}' 組裝了 0 個部件"
-placed_pieces_at_your_location = "§a已在你的位置放置 '{structure}'（{value} 個部件，{value2} 處方塊變更）。"
+structure_does_not_fit_here = "§c結構 '{structure}' 無法放在這裡：{reason}"
+loading_ground = "§7正在載入 '{structure}' 的地面..."
+ground_not_loaded = "§c無法載入 '{structure}' 的地面。"
+place_failed = "§c無法放置 '{structure}'。錯誤訊息請查看主控台。"
+placed_pieces = "§a已在 {x}, {y}, {z} 放置 '{structure}'（{value} 個部件，{value2} 處方塊變更）。"
 placement_changed_no_blocks = "§c結構 '{structure}' 組裝了 {value} 個部件，但在你的位置沒有變更任何方塊。請確認所選的變體包含非空氣方塊，且放置位置高於世界的最低高度。"
 
 [iris.bukkit.commandstudio]
@@ -1005,8 +1009,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "結構 '{key}'：{value}
 this_command_can_only_be_used_by_players_structure_is = "此命令只能由玩家使用（結構會在你的位置組裝）。"
 no_iris_structure_this_pack_2 = "此包中沒有 Iris 結構 '{key}'"
 structure_assembled_0_pieces = "結構 '{key}' 組裝了 0 個部件"
+structure_does_not_fit_here = "結構 '{key}' 無法放在這裡：{reason}"
 place_failed_partial_changes_recorded_undo = "放置失敗：{value}（已記錄部分變更以供復原）"
-placed_pieces_write_s_at_your_location_iris_object_undo = "已在你的位置放置 '{key}'（{value} 個部件，{value2} 次寫入{tileNote}）。使用 /iris object undo 還原。"
+loading_ground = "正在載入 '{key}' 的地面..."
+ground_not_loaded = "無法載入 '{key}' 的地面。"
+place_failed = "無法放置 '{key}'。錯誤訊息請查看主控台。"
+placed_pieces = "已在 {x}, {y}, {z} 放置 '{key}'（{value} 個部件，{value2} 次寫入{tileNote}）。使用 /iris object undo 還原。"
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio 熱重載完成。"
@@ -1400,6 +1408,15 @@ scanning_selection = "正在掃描選取範圍"
 searched_chunks = "已搜尋 {chunks} 個區塊"
 saving_object = "儲存物件"
 downloading = "正在下載"
+
+[iris.runtime.layout]
+no_objects = "包中沒有該結構的任何物件"
+no_room = "空間不足"
+too_steep = "地形太陡"
+water = "水太多"
+hollow_ground = "地面正下方有洞穴"
+wrong_biome = "合適生態域的土地太少"
+outside_world = "會超出世界的高度限制"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", 試執行"

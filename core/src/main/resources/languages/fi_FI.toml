@@ -644,7 +644,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aRakenne '{structure}'
 could_not_resolve_pack_dimension_5 = "§cUlottuvuuden {value} pakettia ei voitu selvittää"
 no_iris_structure_this_pack_2 = "§cTässä paketissa ei ole Iris-rakennetta '{structure}'"
 structure_assembled_0_pieces = "§cRakenne '{structure}' koottiin 0 osasta"
-placed_pieces_at_your_location = "§aSijoitettu '{structure}' ({value} osaa, {value2} lohkomuutosta) sijaintiisi."
+structure_does_not_fit_here = "§cRakenne '{structure}' ei mahdu tähän: {reason}"
+loading_ground = "§7Ladataan maastoa rakenteelle '{structure}'..."
+ground_not_loaded = "§cMaastoa rakenteelle '{structure}' ei voitu ladata."
+place_failed = "§cRakennetta '{structure}' ei voitu sijoittaa. Virhe näkyy konsolissa."
+placed_pieces = "§aSijoitettu '{structure}' ({value} osaa, {value2} lohkomuutosta) sijaintiin {x}, {y}, {z}."
 placement_changed_no_blocks = "§cRakenne '{structure}' koottiin {value} osasta, mutta sijainnissasi muuttui 0 lohkoa. Tarkista, että valitut variantit sisältävät muita kuin ilmalohkoja ja että sijoitus on maailman vähimmäiskorkeuden yläpuolella."
 
 [iris.bukkit.commandstudio]
@@ -1007,8 +1011,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "Rakenne '{key}': {value}
 this_command_can_only_be_used_by_players_structure_is = "Tätä komentoa voivat käyttää vain pelaajat (rakenne kootaan sijaintiisi)."
 no_iris_structure_this_pack_2 = "Tässä paketissa ei ole Iris-rakennetta '{key}'"
 structure_assembled_0_pieces = "Rakenne '{key}' koottiin 0 osasta"
+structure_does_not_fit_here = "Rakenne '{key}' ei mahdu tähän: {reason}"
 place_failed_partial_changes_recorded_undo = "Sijoitus epäonnistui: {value} (osittaiset muutokset tallennettiin kumoamista varten)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "Sijoitettu '{key}' ({value} osaa, {value2} kirjoitusta{tileNote}) sijaintiisi. Kumoa komennolla /iris object undo."
+loading_ground = "Ladataan maastoa rakenteelle '{key}'..."
+ground_not_loaded = "Maastoa rakenteelle '{key}' ei voitu ladata."
+place_failed = "Rakennetta '{key}' ei voitu sijoittaa. Virhe näkyy konsolissa."
+placed_pieces = "Sijoitettu '{key}' ({value} osaa, {value2} kirjoitusta{tileNote}) sijaintiin {x}, {y}, {z}. Kumoa komennolla /iris object undo."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio ladattu uudelleen."
@@ -1402,6 +1410,15 @@ scanning_selection = "Skannataan valintaa"
 searched_chunks = "Haettu {chunks} chunkia"
 saving_object = "Talletetaan objektia"
 downloading = "Noudetaan"
+
+[iris.runtime.layout]
+no_objects = "paketissa ei ole yhtäkään sen objekteista"
+no_room = "tilaa ei ole tarpeeksi"
+too_steep = "maasto on liian jyrkkä"
+water = "vettä on liikaa"
+hollow_ground = "heti maan alla on luola"
+wrong_biome = "liian pienellä osalla maastosta on sopiva biomi"
+outside_world = "se ylittäisi maailman korkeusrajat"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", KOEAJO"

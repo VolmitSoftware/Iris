@@ -7,6 +7,7 @@ import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.RegionKey;
 import art.arcane.iris.generation.hydrology.plan.RegionPlan;
+import art.arcane.iris.generation.hydrology.plan.WindowComputation;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.hydrology.plan.WindowPlan;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
@@ -76,7 +77,7 @@ public final class FakeHydrology implements AutoCloseable {
         });
         HydrologySettings settings = settings(seaLevel);
         HydrologyPlanCache cache = new HydrologyPlanCache(settings, this::region, this::window, pool, mainThread, TestBudgets.unbounded());
-        this.runtime = new HydrologyRuntime(settings, cache, naturalHeight::applyAsInt, mainThread, System::nanoTime, TestBudgets.unbounded());
+        this.runtime = new HydrologyRuntime(settings, cache, FakeHydrology::outline, naturalHeight::applyAsInt, mainThread, System::nanoTime, TestBudgets.unbounded());
     }
 
     public static HydrologySettings settings(int seaLevel) {
@@ -122,6 +123,11 @@ public final class FakeHydrology implements AutoCloseable {
 
     private RegionPlan region(RegionKey key) {
         return new RegionPlan(key, List.of(), key.equals(new RegionKey(0, 0)) ? lakes : List.of());
+    }
+
+    /** Shows dry land, so that it differs from what is planned. */
+    private static WindowComputation outline(WindowKey key, List<RegionPlan> regions) {
+        return new WindowComputation(new WindowPlan(key, List.of(), List.of()), List.of(), List.of());
     }
 
     private WindowPlan window(WindowKey key, List<RegionPlan> regions) {

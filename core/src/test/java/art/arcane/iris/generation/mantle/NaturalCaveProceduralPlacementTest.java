@@ -1,11 +1,8 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.cave.CarvingMode;
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
-import art.arcane.iris.generation.decoration.coral.IrisCoral;
-import art.arcane.iris.generation.decoration.coral.IrisCoralForm;
-import art.arcane.iris.generation.decoration.crystal.IrisCrystal;
-import art.arcane.iris.generation.decoration.formation.IrisFormation;
+import art.arcane.iris.generation.procedural.part.ProceduralObject;
+import art.arcane.iris.generation.procedural.part.ResolvedProceduralObject;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFeature;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFluid;
@@ -28,6 +25,7 @@ import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.nativelib.terrain.BlockStateKey;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
+import com.google.gson.Gson;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -76,28 +74,25 @@ public class NaturalCaveProceduralPlacementTest {
     @Test
     public void roomProportionalFormationRestsOnActualFloorWithoutTranslation() {
         Fixture fixture = fixture(new FixtureOptions(IrisSubterrainFluid.WATER, 0));
-        IrisFormation formation = new IrisFormation().setName("natural-vault").setRoomHeightFraction(0.3)
-                .setHeightMin(90).setHeightMax(90).setBaseWidthMin(1).setBaseWidthMax(1)
-                .setRoughness(0).setLean(0).setJitter(0).setCarvingSupport(CarvingMode.CARVING_ONLY);
-        IrisObject object = variant(formation, fixture);
-        assertTrue(object.getH() <= Math.floor(fixture.room().vaultHeight() * 0.3) + 2);
+        CaveRoom room = CaveRoom.measure(fixture.placer(), fixture.x(), fixture.floorY() + 3, fixture.z());
+        assertEquals(fixture.room().vaultHeight(), room.height());
+        ProceduralObject vault = new Gson().fromJson("""
+                {"variants":1,"params":[{"name":"room","value":300}],"materials":[{"role":"rock","block":"minecraft:stone"}],
+                 "parts":[{"stem":{"length":{"param":"room","times":0.3},"radius":0.5}}]}""", ProceduralObject.class);
+        Gson gson = new Gson();
+        when(fixture.data().getGson()).thenReturn(gson);
+        IrisObject object = new ResolvedProceduralObject("formations/vault", vault, fixture.data()).roomVariant(room.height(), 0).orElseThrow();
+
+        assertTrue(object.getH() <= Math.floor(room.height() * 0.3) + 2);
         assertTrue(object.getH() > 3);
-        assertEquals(fixture.room().vaultHeight(), measured(fixture).height());
-        assertFloorPlacement(object, formation.asPlacement().setRotation(IrisObjectRotation.of(0, 0, 0)), fixture);
+        assertFloorPlacement(object, cavePlacement(0), fixture);
     }
 
     @Test
     public void crystalBaseAndRotatedShardsRestAboveProtectedCenoteFloor() {
         for (double angle : List.of(0D, 30D)) {
             Fixture fixture = fixture(new FixtureOptions(IrisSubterrainFluid.WATER, 0));
-            IrisCrystal crystal = new IrisCrystal().setName("natural-crystal").setVariants(1)
-                    .setBaseRadius(1.5).setBaseNoise(0).setShardCountMin(3).setShardCountMax(3)
-                    .setShardLengthMin(5).setShardLengthMax(5).setShardBaseRadius(0.5)
-                    .setSpreadAngle(10).setJitter(0);
-            IrisObject object = variant(crystal, fixture);
-            assertTrue(object.getH() > 3);
-            IrisObjectPlacement placement = crystal.asPlacement().setRotation(IrisObjectRotation.of(angle, 0, 0));
-            assertFloorPlacement(object, placement, fixture);
+            assertFloorPlacement(crystal(), cavePlacement(angle), fixture);
         }
     }
 
@@ -106,9 +101,10 @@ public class NaturalCaveProceduralPlacementTest {
         for (IrisSubterrainFluid fluid : IrisSubterrainFluid.values()) {
             Fixture fixture = fixture(new FixtureOptions(fluid, 12));
             assertTrue(fixture.room().floorY() > fixture.placer().getFluidHeight(fixture.x(), fixture.z()));
-            IrisCoral coral = coral();
-            IrisObject object = variant(coral, fixture);
-            assertFloorPlacement(object, coral.asPlacement().setRotation(IrisObjectRotation.of(0, 0, 0)), fixture);
+            IrisObject coral = box(3, 6, 3, "minecraft:tube_coral[waterlogged=true]");
+            IrisObjectPlacement placement = cavePlacement(0);
+            placement.setUnderwater(true);
+            assertFloorPlacement(coral, placement, fixture);
             SubterrainCell.Kind expected = fluid == IrisSubterrainFluid.WATER ? SubterrainCell.Kind.WATER : SubterrainCell.Kind.LAVA;
             for (Map.Entry<SubterrainPosition, NativeBlockState> entry : fixture.writes().entrySet()) {
                 SubterrainPosition position = entry.getKey();
@@ -121,12 +117,8 @@ public class NaturalCaveProceduralPlacementTest {
     @Test
     public void authoredDownwardTranslationStillRejectsWholeObjectAtProtectedFloor() {
         Fixture fixture = fixture(new FixtureOptions(IrisSubterrainFluid.WATER, 0));
-        IrisCrystal crystal = new IrisCrystal().setVariants(1).setBaseRadius(1)
-                .setShardCountMin(1).setShardCountMax(1).setShardLengthMin(4).setShardLengthMax(4)
-                .setSpreadAngle(0).setJitter(0);
-        IrisObject object = variant(crystal, fixture);
-        IrisObjectPlacement placement = crystal.asPlacement().setRotation(IrisObjectRotation.of(0, 0, 0))
-                .setTranslate(new IrisObjectTranslate().setY(-1));
+        IrisObject object = crystal();
+        IrisObjectPlacement placement = cavePlacement(0).setTranslate(new IrisObjectTranslate().setY(-1));
         CaveObjectPlacementTransaction transaction = transaction(fixture);
         int firstAirY = MantleObjectComponent.proceduralFloorY(fixture.placer(), fixture.x(), fixture.floorY() + 3, fixture.z());
         int result = object.placeOnFloor(fixture.x(), firstAirY, fixture.z(), transaction, placement, new RNG(17L),
@@ -178,21 +170,40 @@ public class NaturalCaveProceduralPlacementTest {
         return new CaveObjectPlacementTransaction(fixture.placer(), fixture.floorY() + 3, 6);
     }
 
-    private IrisObject variant(IrisProceduralPlacement procedural, Fixture fixture) {
-        IrisObject object = procedural.getVariantObject(fixture.data(), new RNG(819L), measured(fixture));
-        assertNotNull(object);
-        assertFalse(object.getBlocks().isEmpty());
-        return object;
+    /** A base plate with three shards of different height on it. */
+    private IrisObject crystal() {
+        NativeBlockState block = state("minecraft:amethyst_block");
+        IrisObject shards = new IrisObject(5, 6, 5);
+        for (int x = 0; x < 5; x++) {
+            for (int z = 0; z < 5; z++) {
+                shards.setUnsigned(x, 0, z, block);
+            }
+        }
+        for (int y = 1; y < 6; y++) {
+            shards.setUnsigned(2, y, 2, block);
+            shards.setUnsigned(1, Math.min(y, 4), 1, block);
+            shards.setUnsigned(3, Math.min(y, 3), 2, block);
+        }
+        return shards;
     }
 
-    private static CaveRoom measured(Fixture fixture) {
-        return CaveRoom.measure(fixture.placer(), fixture.x(), fixture.floorY() + 3, fixture.z());
+    private IrisObject box(int width, int height, int depth, String key) {
+        NativeBlockState block = state(key);
+        IrisObject box = new IrisObject(width, height, depth);
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                for (int z = 0; z < depth; z++) {
+                    box.setUnsigned(x, y, z, block);
+                }
+            }
+        }
+        return box;
     }
 
-    private IrisCoral coral() {
-        return new IrisCoral().setName("natural-coral").setVariants(1).setForm(IrisCoralForm.PILLAR)
-                .setHeightMin(6).setHeightMax(6).setPillarRadius(1).setTipClusterRadius(0)
-                .setBlock("minecraft:tube_coral[waterlogged=true]").setCarvingSupport(CarvingMode.CARVING_ONLY);
+    private static IrisObjectPlacement cavePlacement(double angle) {
+        IrisObjectPlacement placement = new IrisObjectPlacement().setRotation(IrisObjectRotation.of(angle, 0, 0));
+        placement.setCarvingSupport(CarvingMode.CARVING_ONLY);
+        return placement;
     }
 
     private Fixture fixture(FixtureOptions options) {

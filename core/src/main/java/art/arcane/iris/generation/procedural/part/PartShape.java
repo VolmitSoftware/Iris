@@ -17,8 +17,13 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.generation.procedural.built.BuildBox;
+
 /** A drawn part that others can grow from. */
 interface PartShape {
+    /** Where children of a part with a shape of its own sit when they do not say. */
+    double TIP = 1;
+
     /** Where a child sitting at {@code t}, from the base (0) to the tip (1), starts. */
     PartSpot spotAt(double t);
 
@@ -27,6 +32,11 @@ interface PartShape {
 
     /** Where children sit when they do not say. */
     double defaultAt();
+
+    /** The box this part fills when it is drawn square to the block grid; null otherwise. */
+    default BuildBox box() {
+        return null;
+    }
 
     /** The parent of the object's root parts: a single point at the base, pointing up. */
     PartShape ROOT = new PartShape() {

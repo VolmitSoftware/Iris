@@ -28,7 +28,8 @@ public final class NativeStructurePlacementPlanner {
             return new KList<>();
         }
         Map<String, NativeStructureStartPlan> plansByStructure = new LinkedHashMap<>();
-        for (IrisStructurePlacement placement : StructurePlacementScope.placementsAt(activeEngine, chunkX, chunkZ)) {
+        for (IrisStructurePlacement placement : StructurePlacementScope.startsAt(
+                activeEngine, chunkX, chunkZ, IrisStructurePlacement::hasNativeStructures)) {
             NativeStructureStartPlan plan = planAt(activeEngine, placement, chunkX, chunkZ);
             if (plan != null) {
                 String structureKey = normalize(plan.source().getStructure());

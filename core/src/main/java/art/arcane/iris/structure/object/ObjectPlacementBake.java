@@ -10,6 +10,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -29,10 +30,15 @@ final class ObjectPlacementBake {
     private final TileData[] tileValues;
     private final int[] sources;
     private final Map<Integer, Attachment> attachments;
+    private final PlacementContents contents;
 
     record Attachment(int dx, int dy, int dz, boolean ground) {
         boolean adjacent() {
             return Math.abs(dx) + Math.abs(dy) + Math.abs(dz) == 1;
+        }
+
+        boolean liesOnGround() {
+            return ground && dy == -1 && adjacent();
         }
     }
 
@@ -41,7 +47,8 @@ final class ObjectPlacementBake {
     }
     private volatile double[] exact;
 
-    private ObjectPlacementBake(Layout layout, Key key, Cells cells, Map<Integer, Attachment> attachments) {
+    private ObjectPlacementBake(Layout layout, Key key, Cells cells, Map<Integer, Attachment> attachments,
+                                PlacementContents contents) {
         this.layout = layout;
         this.key = key;
         this.offsetX = cells.offsetX();
@@ -54,6 +61,7 @@ final class ObjectPlacementBake {
         this.tileValues = cells.tileValues();
         this.sources = cells.sources();
         this.attachments = attachments;
+        this.contents = contents;
     }
 
     static ObjectPlacementBake of(IrisObject object, SpinKernel spin, boolean ceilingHang, IrisBlockVector translateOffset) {
@@ -66,11 +74,26 @@ final class ObjectPlacementBake {
             if (cached != null && cached.layout == layout) {
                 return cached;
             }
-            Cells cells = spin.axisAligned
-                    ? transformed(object, layout, spin, ceilingHang, translateOffset)
-                    : resampled(object, layout, spin, ceilingHang, translateOffset);
+            PlacementContents.Turn turn = new PlacementContents.Turn(spin, ceilingHang, translateOffset);
+            PlacementContents contents = PlacementContents.NONE;
+            Cells cells;
+            if (spin.axisAligned) {
+                cells = transformed(object, layout, spin, ceilingHang, translateOffset);
+                if (layout.details != null) {
+                    contents = PlacementContents.turned(layout.details, layout.held, turn);
+                }
+            } else {
+                RotationResampler.Targets targets = turn.resample(layout.resampler(object));
+                if (layout.details != null) {
+                    PlacementContents.Kept kept = PlacementContents.resampled(layout.details, layout.held, targets,
+                            layout.clearedResampler(object), turn);
+                    targets = kept.targets();
+                    contents = kept.contents();
+                }
+                cells = gather(layout, targets.x(), targets.y(), targets.z(), targets.sources());
+            }
             ObjectPlacementBake built = new ObjectPlacementBake(layout, key, cells,
-                    attachments(object, cells, spin, ceilingHang, translateOffset));
+                    attachments(object, cells, spin, ceilingHang, translateOffset), contents);
             if (cached != null) {
                 variants.replace(key, cached, built);
             } else if (variants.size() < MAXIMUM_VARIANTS_PER_OBJECT) {
@@ -141,12 +164,6 @@ final class ObjectPlacementBake {
                 layout.tileValues, null);
     }
 
-    private static Cells resampled(IrisObject object, Layout layout, SpinKernel spin, boolean ceilingHang,
-                                   IrisBlockVector translateOffset) {
-        RotationResampler.Targets targets = layout.resampler(object).resample(spin, ceilingHang, translateOffset);
-        return gather(layout, targets.x(), targets.y(), targets.z(), targets.sources());
-    }
-
     private static Cells gather(Layout layout, int[] x, int[] y, int[] z, int[] sources) {
         int count = sources.length;
         short[] paletteIndexes = new short[count];
@@ -204,16 +221,22 @@ final class ObjectPlacementBake {
         return layout.palette;
     }
 
-    int[] tileBlocks() {
-        return tileBlocks;
+    TileData tile(int index) {
+        int slot = tileBlocks == null ? -1 : Arrays.binarySearch(tileBlocks, index);
+        return slot < 0 ? null : tileValues[slot];
     }
 
-    TileData[] tileValues() {
-        return tileValues;
+    PlacementContents contents() {
+        return contents;
     }
 
     boolean canopy(int index) {
         return canopy != null && (canopy[index >>> 6] & (1L << (index & 63))) != 0L;
+    }
+
+    /** Which block of the object the one at {@code index} was turned from. */
+    int source(int index) {
+        return sources == null ? index : sources[index];
     }
 
     String[] markers(String[] sourceMarkers) {
@@ -284,10 +307,14 @@ final class ObjectPlacementBake {
         private final int[] tileBlocks;
         private final TileData[] tileValues;
         private final long[] canopy;
+        private final ObjectDetails details;
+        private final Map<Integer, PlacementContents.Source> held;
         private volatile RotationResampler resampler;
+        private volatile RotationResampler clearedResampler;
 
         private Layout(long blocksRevision, long statesRevision, TreeGrounding grounding, int count, short[] paletteIndexes,
-                       NativeBlockState[] palette, int[] tileBlocks, TileData[] tileValues, long[] canopy) {
+                       NativeBlockState[] palette, int[] tileBlocks, TileData[] tileValues, long[] canopy,
+                       ObjectDetails details, Map<Integer, PlacementContents.Source> held) {
             this.blocksRevision = blocksRevision;
             this.statesRevision = statesRevision;
             this.grounding = grounding;
@@ -297,6 +324,8 @@ final class ObjectPlacementBake {
             this.tileBlocks = tileBlocks;
             this.tileValues = tileValues;
             this.canopy = canopy;
+            this.details = details;
+            this.held = held;
         }
 
         private static Layout of(IrisObject object) {
@@ -321,6 +350,10 @@ final class ObjectPlacementBake {
             long blocksRevision = blocks.modificationRevision();
             long statesRevision = states.modificationRevision();
             TreeGrounding grounding = object.getTreeGrounding();
+            ObjectDetails details = object.getDetails();
+            Map<IrisBlockVector, ObjectFixture> fixtures = details == null ? Map.of() : details.fixtures();
+            Map<IrisBlockVector, IrisBlockVector> supports = object.getAttachmentSupports();
+            Map<Integer, PlacementContents.Source> held = new HashMap<>();
             boolean hasStates = !states.isEmpty();
             int size = blocks.size();
             short[] paletteIndexes = new short[size];
@@ -358,6 +391,11 @@ final class ObjectPlacementBake {
                         tileValues.add(tile);
                     }
                 }
+                ObjectFixture fixture = fixtures.isEmpty() ? null : fixtures.get(source);
+                if (fixture != null) {
+                    held.put(index, new PlacementContents.Source(source.clone(),
+                            supports == null ? null : supports.get(source), fixture));
+                }
                 if (grounding != null && grounding.isCanopy(source.getBlockX(), source.getBlockY(), source.getBlockZ())) {
                     if (canopy == null) {
                         canopy = new long[(size + 63) >>> 6];
@@ -371,13 +409,15 @@ final class ObjectPlacementBake {
             }
             return new Layout(blocksRevision, statesRevision, grounding, index, paletteIndexes,
                     palette.toArray(new NativeBlockState[0]), tileBlocks.isEmpty() ? null : tileBlocks.toIntArray(),
-                    tileValues.isEmpty() ? null : tileValues.toArray(new TileData[0]), canopy);
+                    tileValues.isEmpty() ? null : tileValues.toArray(new TileData[0]), canopy,
+                    details, held);
         }
 
         private boolean matches(IrisObject object) {
             return object.blocks.modificationRevision() == blocksRevision
                     && object.states.modificationRevision() == statesRevision
-                    && object.getTreeGrounding() == grounding;
+                    && object.getTreeGrounding() == grounding
+                    && object.getDetails() == details;
         }
 
         private RotationResampler resampler(IrisObject object) {
@@ -385,6 +425,19 @@ final class ObjectPlacementBake {
             if (resolved == null) {
                 resolved = RotationResampler.of(object, count);
                 resampler = resolved;
+            }
+            return resolved;
+        }
+
+        private RotationResampler clearedResampler(IrisObject object) {
+            RotationResampler resolved = clearedResampler;
+            if (resolved == null) {
+                List<IrisBlockVector> cleared = details.cleared();
+                resolved = RotationResampler.of("Object " + object.getLoadKey(),
+                        cleared.stream().mapToInt(IrisBlockVector::getBlockX).toArray(),
+                        cleared.stream().mapToInt(IrisBlockVector::getBlockY).toArray(),
+                        cleared.stream().mapToInt(IrisBlockVector::getBlockZ).toArray());
+                clearedResampler = resolved;
             }
             return resolved;
         }

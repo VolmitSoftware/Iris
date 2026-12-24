@@ -5,10 +5,6 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.decoration.IrisStiltSettings;
-import art.arcane.iris.generation.block.IrisBlockData;
-import art.arcane.iris.generation.decoration.formation.FormationGenerator;
-import art.arcane.iris.generation.decoration.formation.IrisFormation;
-import art.arcane.iris.generation.decoration.formation.IrisFormationForm;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
@@ -578,22 +574,21 @@ public class IrisObjectPlacementRunnerRegressionTest {
     }
 
     @Test
-    public void generatedGlacialOverhangGrowsPackedIceRootsToTerrain() {
+    public void glacialOverhangGrowsPackedIceRootsToTerrain() {
         NativeBlockState ice = state("minecraft:ice", true);
         when(ice.isOccluding()).thenReturn(false);
         NativeBlockState packedIce = state("minecraft:packed_ice", true);
-        IrisMaterialPalette body = mock(IrisMaterialPalette.class);
-        when(body.getPalette()).thenReturn(new KList<>(new IrisBlockData("minecraft:ice")));
-        when(body.get(any(RNG.class), anyDouble(), anyDouble(), anyDouble(), any(PackRuntime.class)))
-                .thenReturn(ice);
         IrisMaterialPalette roots = mock(IrisMaterialPalette.class);
         when(roots.get(any(RNG.class), anyDouble(), anyDouble(), anyDouble(), any(PackRuntime.class)))
                 .thenReturn(packedIce);
-        IrisFormation formation = new IrisFormation().setForm(IrisFormationForm.OVERHANG)
-                .setHeightMin(16).setHeightMax(25).setBaseWidthMin(5).setBaseWidthMax(8)
-                .setOverhangReach(13).setOverhangDrop(6).setRoughness(0.3).setJitter(0.08)
-                .setBlockPalette(body);
-        IrisObject object = FormationGenerator.generate(formation, 16, new RNG(5055004L + 16L), data);
+        IrisObject object = new IrisObject(15, 10, 5);
+        for (int x = 0; x < 15; x++) {
+            for (int z = 0; z < 5; z++) {
+                for (int y = x < 5 ? 0 : 7; y < 10; y++) {
+                    object.setUnsigned(x, y, z, ice);
+                }
+            }
+        }
         RecordingPlacer placer = new RecordingPlacer(null);
         for (int x = -32; x <= 32; x++) {
             for (int z = -32; z <= 32; z++) {

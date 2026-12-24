@@ -39,8 +39,8 @@ import art.arcane.iris.structure.graph.StructureGraphCompilation;
 import art.arcane.iris.structure.placement.AssemblyReplay;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
+import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.structure.placement.StructureAssembler;
-import art.arcane.iris.structure.placement.StructurePlacementGrid;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 import art.arcane.iris.studio.map.PackGeneratorSampler;
 import art.arcane.iris.studio.map.StudioPicks;
@@ -77,6 +77,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
 
 /**
  * Serves previews of one immutable pack and seed to Iris Studio. Requests arrive on stdin; results are files in the
@@ -129,6 +130,7 @@ public final class StudioPreview {
 
     private static void run(String dimension, long seed, String[] args) throws Exception {
         progress("Validating the draft with Iris");
+        StudioBlocks.load(Path.of("input"));
         try (RealPackProbeSupport.Workspace workspace =
                      RealPackProbeSupport.openWorkspace(new File("input"), dimension, "[studio]")) {
             progress("Loading " + dimension + " and its generators");
@@ -169,7 +171,8 @@ public final class StudioPreview {
             case "map" -> map(x, z, request);
             case "noise" -> noise(engine.getData(), seed, x, z, request);
             case "cave" -> cave(x, z, request);
-            case "assemble" -> assemble(value(request[3]), Long.parseLong(request[4]));
+            case "assemble" -> assemble(value(request[3]), Long.parseLong(request[4]),
+                    request[5].equals("-") ? OptionalDouble.empty() : OptionalDouble.of(Double.parseDouble(request[5])));
             default -> throw new IllegalArgumentException("Unknown preview operation");
         }
     }
@@ -197,7 +200,7 @@ public final class StudioPreview {
         }
     }
 
-    private void assemble(String key, long assemblySeed) throws Exception {
+    private void assemble(String key, long assemblySeed, OptionalDouble decay) throws Exception {
         progress("Compiling " + key);
         try (GenerationSessionLease lease = engine.acquireGenerationLease("studio_replay")) {
             IrisData data = engine.getData();
@@ -205,19 +208,27 @@ public final class StudioPreview {
             if (structure == null) {
                 throw new IllegalArgumentException("Missing structure " + key);
             }
+            if (structure.getLayout() != null) {
+                progress("Planning " + key);
+                Files.writeString(RESULT, JSON.toJson(StudioLayout.sample(data, structure, assemblySeed, decay)));
+                return;
+            }
             StructureGraphCompilation graph = StructureGraphCatalog.compile(data, structure);
             progress("Assembling " + key);
             AssemblyReplay replay = StructureAssembler.replay(graph, assemblySeed);
             // The replay has bounds but no rotations, so the same seed is placed again for the model transforms.
             StructureAssemblyResult layout = StructureAssembler.forCompilation(graph, new IrisPosition(0, 0, 0))
                     .assemble(new RNG(assemblySeed));
-            List<Map<String, Object>> transforms = layout.pieces().stream().map(piece -> Map.<String, Object>of(
-                    "x", piece.getX(), "y", piece.getY(), "z", piece.getZ(),
-                    "north", piece.getRotation().rotate(IrisDirection.NORTH_NEGATIVE_Z).name(),
-                    "object", piece.getPiece().getObject())).toList();
             Files.writeString(RESULT, JSON.toJson(Map.of("replay", replay,
-                    "transforms", transforms, "diagnostics", graph.getDiagnostics())));
+                    "transforms", transforms(layout.pieces()), "diagnostics", graph.getDiagnostics())));
         }
+    }
+
+    private static List<Map<String, Object>> transforms(List<PlacedStructurePiece> pieces) {
+        return pieces.stream().map(piece -> Map.<String, Object>of(
+                "x", piece.getX(), "y", piece.getY(), "z", piece.getZ(),
+                "north", piece.getRotation().rotate(IrisDirection.NORTH_NEGATIVE_Z).name(),
+                "object", piece.getPiece().getObject())).toList();
     }
 
     private void cave(int x, int z, String[] args) throws Exception {
@@ -291,13 +302,12 @@ public final class StudioPreview {
             throw new IllegalArgumentException("Invalid placement extent");
         }
         progress("Checking structure placements");
-        long mantle = engine.getSeedManager().getMantle();
         int left = (int) Math.ceil((x - span / 2 - 8) / 16);
         int top = (int) Math.ceil((z - span / 2 - 8) / 16);
         List<int[]> starts = new ArrayList<>();
         for (int cz = top; cz * 16L + 8 < z + span / 2; cz++) {
             for (int cx = left; cx * 16L + 8 < x + span / 2; cx++) {
-                if (startsStructure(cx, cz, mantle, target)) {
+                if (startsStructure(cx, cz, target)) {
                     starts.add(new int[]{cx, cz});
                 }
             }
@@ -305,17 +315,9 @@ public final class StudioPreview {
         Files.writeString(Path.of("starts.json"), JSON.toJson(starts));
     }
 
-    private boolean startsStructure(int cx, int cz, long mantle, String target) {
-        for (IrisStructurePlacement placement : StructurePlacementScope.placementsAt(engine, cx, cz)) {
-            if (placement.getDistribution() == null || !placement.hasIrisStructures()
-                    || (!target.equals("*") && !placement.getStructures().contains(target))) {
-                continue;
-            }
-            if (StructurePlacementGrid.startsInChunk(placement, cx, cz, mantle)) {
-                return true;
-            }
-        }
-        return false;
+    private boolean startsStructure(int cx, int cz, String target) {
+        return !StructurePlacementScope.startsAt(engine, cx, cz, (IrisStructurePlacement placement) -> placement.hasIrisStructures()
+                && (target.equals("*") || placement.getStructures().contains(target))).isEmpty();
     }
 
     private long revision() {

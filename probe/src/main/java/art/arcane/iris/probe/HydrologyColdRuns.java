@@ -48,7 +48,7 @@ final class HydrologyColdRuns {
         });
         HydrologyPlanCache cache = new HydrologyPlanCache(settings, gauge.region(fresh.regions()::plan), gauge.window(fresh.windows()::plan),
                 inputs.planningPool(), () -> false);
-        HydrologyRuntime runtime = new HydrologyRuntime(settings, cache, inputs.naturalHeight(), () -> false, System::nanoTime, MemoryBudget.get());
+        HydrologyRuntime runtime = new HydrologyRuntime(settings, cache, fresh.windows()::compute, inputs.naturalHeight(), () -> false, System::nanoTime, MemoryBudget.get());
         long elapsed;
         try {
             long started = System.nanoTime();

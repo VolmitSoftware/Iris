@@ -642,7 +642,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a構造物 '{structure
 could_not_resolve_pack_dimension_5 = "§cディメンション {value} のパックを解決できませんでした"
 no_iris_structure_this_pack_2 = "§cこのパックには Iris 構造物 '{structure}' がありません"
 structure_assembled_0_pieces = "§c構造物 '{structure}' は 0 ピースで組み立てられました"
-placed_pieces_at_your_location = "§a現在位置に '{structure}'（{value} ピース、ブロック変更 {value2}）を配置しました。"
+structure_does_not_fit_here = "§c構造物 '{structure}' はここに収まりません: {reason}"
+loading_ground = "§7'{structure}' の地形を読み込んでいます..."
+ground_not_loaded = "§c'{structure}' の地形を読み込めませんでした。"
+place_failed = "§c'{structure}' を配置できませんでした。エラーはコンソールに表示されています。"
+placed_pieces = "§a{x}, {y}, {z} に '{structure}'（{value} ピース、ブロック変更 {value2}）を配置しました。"
 placement_changed_no_blocks = "§c構造物 '{structure}' は {value} ピースを組み立てましたが、現在位置で変更されたブロックは 0 個でした。選択したバリアントに空気以外のブロックが含まれていること、配置位置がワールドの最低高度より上であることを確認してください。"
 
 [iris.bukkit.commandstudio]
@@ -1005,8 +1009,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "構造物 '{key}': {valu
 this_command_can_only_be_used_by_players_structure_is = "このコマンドはプレイヤーのみ使用できます（現在位置に構造物を組み立てます）。"
 no_iris_structure_this_pack_2 = "このパックに Iris 構造物 '{key}' はありません"
 structure_assembled_0_pieces = "構造物 '{key}' は 0 ピースしか組み立てられませんでした"
+structure_does_not_fit_here = "構造物 '{key}' はここに収まりません: {reason}"
 place_failed_partial_changes_recorded_undo = "配置に失敗しました: {value}（途中までの変更は元に戻せるよう記録されました）"
-placed_pieces_write_s_at_your_location_iris_object_undo = "現在位置に '{key}' を配置しました（{value} ピース、書き込み {value2}{tileNote}）。元に戻すには /iris object undo を実行してください。"
+loading_ground = "'{key}' の地形を読み込んでいます..."
+ground_not_loaded = "'{key}' の地形を読み込めませんでした。"
+place_failed = "'{key}' を配置できませんでした。エラーはコンソールに表示されています。"
+placed_pieces = "{x}, {y}, {z} に '{key}' を配置しました（{value} ピース、書き込み {value2}{tileNote}）。元に戻すには /iris object undo を実行してください。"
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio のホットリロードが完了しました。"
@@ -1400,6 +1408,15 @@ scanning_selection = "選択範囲をスキャン中"
 searched_chunks = "{chunks} チャンクを検索しました"
 saving_object = "オブジェクトを保存中"
 downloading = "ダウンロード中"
+
+[iris.runtime.layout]
+no_objects = "パックにこの構造物のオブジェクトが 1 つもありません"
+no_room = "十分な広さがありません"
+too_steep = "地形が急すぎます"
+water = "水が多すぎます"
+hollow_ground = "地面のすぐ下に洞窟があります"
+wrong_biome = "適したバイオームの土地が足りません"
+outside_world = "ワールドの高さ制限を超えてしまいます"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", ドライラン"

@@ -28,6 +28,9 @@ import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 public interface MantleComponent extends Comparable<MantleComponent> {
     int getPriority();
@@ -42,21 +45,38 @@ public interface MantleComponent extends Comparable<MantleComponent> {
         return getRadius();
     }
 
+    /** How far around every chunk this component has to run. What it writes from farther away are its {@link #getDistantInvocations}. */
+    default int getCommonOutputRadius() {
+        return getOutputRadius();
+    }
+
+    /**
+     * The invocations past the common radius that touch the chunk, and the chunk's own when it touches others. Every
+     * earlier component runs in all they touch before them, so only the last pass can have any.
+     */
+    default List<DistantInvocation> getDistantInvocations(int chunkX, int chunkZ) {
+        return List.of();
+    }
+
+    /**
+     * The part of an area this component runs in where it still has blocks to read or write, null when there is none. The
+     * components before it only have to be done there.
+     */
+    default @Nullable ChunkArea getBusyArea(ChunkArea area, IrisComplex complex) {
+        return area;
+    }
+
+    /** Whether this component still has to run past its common radius and will then read or write what the chunk stores. */
+    default boolean awaits(int chunkX, int chunkZ) {
+        return false;
+    }
+
     default int getWriteRadius() {
         return getOutputRadius();
     }
 
     default int getInputRadius() {
         return 0;
-    }
-
-    default int getInputRadius(
-            int targetChunkX,
-            int targetChunkZ,
-            int invocationChunkRadius,
-            ChunkContext context
-    ) {
-        return getInputRadius();
     }
 
     /**

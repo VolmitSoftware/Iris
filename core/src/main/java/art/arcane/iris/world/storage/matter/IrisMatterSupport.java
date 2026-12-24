@@ -40,7 +40,9 @@ public final class IrisMatterSupport {
         }
 
         IrisMatter.registerSliceType(new EntityMatter());
+        IrisMatter.registerSliceType(new CoveredObjectsMatter());
         IrisMatter.registerSliceType(new CustomBlockOwnershipMatter());
+        IrisMatter.registerSliceType(new GroundFinishMatter());
         IrisMatter.registerSliceType(new ObjectContinuationMatter());
         IrisMatter.registerSliceType(new TreeCanopyMatter());
         IrisMatter.registerSliceType("art.arcane.iris.core.link.Identifier", new IdentifierMatter());

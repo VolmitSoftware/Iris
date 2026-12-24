@@ -61,7 +61,7 @@ public class AsyncPregenGenerationFailureTest {
     public void closingAbandonsRequestsThatNeverCompleteAndReturnsTheirPermits() throws Exception {
         Harness harness = Harness.withOutstanding(2);
 
-        harness.abandon(new PregenAdmissionGate.Drain(false, false, 2));
+        harness.abandon(2);
 
         assertEquals(2, harness.admission.availablePermits());
         assertEquals(2, harness.failed.get());
@@ -130,11 +130,11 @@ public class AsyncPregenGenerationFailureTest {
             complete.invoke(method, x, z, listener, chunk, throwable);
         }
 
-        void abandon(PregenAdmissionGate.Drain drain) throws Exception {
+        void abandon(int held) throws Exception {
             Method abandon = AsyncPregenMethod.class.getDeclaredMethod(
-                    "abandonOutstandingRequests", PregenAdmissionGate.Drain.class);
+                    "abandonOutstandingRequests", int.class, String.class);
             abandon.setAccessible(true);
-            abandon.invoke(method, drain);
+            abandon.invoke(method, held, "too slow");
         }
 
         private static void set(AsyncPregenMethod method, String name, Object value) throws Exception {

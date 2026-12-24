@@ -5,8 +5,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.iris.generation.decoration.IrisProceduralObjects;
-import art.arcane.iris.generation.decoration.tree.IrisProceduralTree;
 import art.arcane.iris.generation.terrain.IrisRegion;
 
 import java.util.HashSet;
@@ -30,7 +28,6 @@ public final class TreeDefinitionIndex {
                 continue;
             }
             collectPlacements(region.getObjects(), explicitObjectKeys);
-            collectProceduralTrees(region.getProceduralObjects(), proceduralTreeKeys);
         }
 
         for (IrisBiome biome : engine.getDimension().getReachableBiomes(engine)) {
@@ -38,7 +35,6 @@ public final class TreeDefinitionIndex {
                 continue;
             }
             collectPlacements(biome.getObjects(), explicitObjectKeys);
-            collectProceduralTrees(biome.getProceduralObjects(), proceduralTreeKeys);
         }
 
         if (engine.getData() != null && engine.getData().getObjectLoader() instanceof ObjectResourceLoader loader) {
@@ -81,21 +77,6 @@ public final class TreeDefinitionIndex {
                 if (objectKey != null && !objectKey.isBlank()) {
                     objectKeys.add(objectKey);
                 }
-            }
-        }
-    }
-
-    private static void collectProceduralTrees(IrisProceduralObjects proceduralObjects, Set<String> objectKeys) {
-        if (proceduralObjects == null || proceduralObjects.getTrees() == null) {
-            return;
-        }
-        for (IrisProceduralTree tree : proceduralObjects.getTrees()) {
-            if (tree == null || tree.getName() == null || tree.getName().isBlank()) {
-                continue;
-            }
-            int variants = Math.max(1, tree.getVariants());
-            for (int index = 0; index < variants; index++) {
-                objectKeys.add(tree.getVariantLoadKey(index));
             }
         }
     }

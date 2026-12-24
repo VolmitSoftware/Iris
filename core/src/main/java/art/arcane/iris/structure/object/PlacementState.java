@@ -19,6 +19,8 @@ import java.util.Objects;
 public final class PlacementState {
     IrisObjectPlacement config;
     IObjectPlacer placer;
+    /** The placement's rotation, or the quarter turn next to it for an object that makes no other. */
+    IrisObjectRotation rotation;
     SpinKernel spin;
     int spinX;
     int spinY;
@@ -33,6 +35,8 @@ public final class PlacementState {
     int y;
     TransformedBounds bounds;
     WorldBounds worldBounds;
+    /** Null when the whole object is at one height. */
+    SettledParts settled;
     IrisPaintSurfaceProjection paintProjection;
     art.arcane.volmlib.util.collection.KList<IrisBlockVector> paintSupport;
     TreeGrounding.Plan grounding;

@@ -47,6 +47,11 @@ public class ChunkTickets implements Listener {
         return false;
     }
 
+    /** Lets go of every chunk the plugin holds. */
+    public void releaseAll() {
+        holders.values().forEach(TicketHolder::releaseAll);
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void on(@NonNull WorldLoadEvent event) {
         holders.put(event.getWorld(), new TicketHolder(event.getWorld()));

@@ -112,6 +112,30 @@ public class ObjectVariantBakerTest {
     }
 
     @Test
+    public void whatHangsIsTurnedOver() {
+        TemplateVolume volume = new TemplateVolume(1, 4, 2, List.of(
+                block(0, 0, 0, "minecraft:stone"),
+                block(0, 1, 0, "minecraft:stone"),
+                block(0, 2, 0, "minecraft:oak_slab[type=bottom,waterlogged=false]"),
+                block(0, 1, 1, "minecraft:oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"),
+                block(0, 3, 0, "minecraft:pointed_dripstone[thickness=tip,vertical_direction=up,waterlogged=false]")));
+
+        BakedVariant variant = new ObjectVariantBaker().bake("iris_export:object/s/c", new ObjectSource(volume, -1, TreeRoots.NONE),
+                VariantSpec.builder().hanging(true).build());
+
+        Set<String> placed = new HashSet<>();
+        for (TemplateBlock block : variant.volume().blocks()) {
+            placed.add((block.y() + variant.baseY()) + " " + block.z() + " " + block.state().canonical());
+        }
+        assertEquals("the sunk layer is in the roof, which is at height 0", Set.of(
+                "0 0 minecraft:stone",
+                "-1 0 minecraft:stone",
+                "-1 1 minecraft:oak_stairs[facing=north,half=top,shape=straight,waterlogged=false]",
+                "-2 0 minecraft:oak_slab[type=top,waterlogged=false]",
+                "-3 0 minecraft:pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]"), placed);
+    }
+
+    @Test
     public void verticalFlipFlipsHalves() {
         TemplateVolume volume = new TemplateVolume(1, 2, 1, List.of(
                 block(0, 0, 0, "minecraft:stone"),

@@ -225,7 +225,7 @@ final class ObjectDesigner extends StudioInspector {
 
     private void insert() {
         if (draft == null) return;
-        var options = new JComboBox<>(RecipeDraft.SHAPES.toArray(String[]::new));
+        var options = new JComboBox<>(RecipeDraft.NEW_SHAPES.toArray(String[]::new));
         var root = new JCheckBox("Add as a root", selected() == null);
         if (JOptionPane.showConfirmDialog(this, row(options, root), "Add part",
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;

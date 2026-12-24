@@ -30,17 +30,21 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationPolicy;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
+import art.arcane.iris.structure.placement.PreparedStructure;
 import art.arcane.iris.structure.placement.StructureAssembler;
+import art.arcane.iris.IrisRuntime;
+import art.arcane.iris.platform.bukkit.chunk.LoadedArea;
 import art.arcane.iris.structure.placement.StructureReachability;
 import art.arcane.iris.structure.graph.StructureAssemblyResult;
-import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.nativegen.IrisNativeStructureDecision;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.pack.value.IrisPosition;
+import art.arcane.iris.structure.layout.LayoutAttempt;
+import art.arcane.iris.structure.layout.LayoutBounds;
+import art.arcane.iris.structure.layout.LayoutPlacer;
+import art.arcane.iris.structure.layout.LayoutRefusal;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationStatus;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.localization.C;
 import art.arcane.volmlib.util.director.DirectorOrigin;
@@ -67,6 +71,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Function;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessages;
@@ -74,6 +81,9 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 @Director(name = "structure", aliases = {"struct", "str"}, description = "Iris structure tools (index, import, info)", descriptionKey = "iris.director.commandstructure.director.iris_structure_tools_index_import_info")
 public class CommandStructure implements DirectorExecutor {
+    private static final long VERIFY_SEARCH_MILLIS = 10_000L;
+    private static final int GROUND_CHUNKS_PER_TICK = 4;
+
     @Director(description = "Regenerate structure-index.json listing all vanilla, datapack & iris structures", descriptionKey = "iris.director.commandstructure.director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures", aliases = {"ls"}, origin = DirectorOrigin.BOTH)
     public void list(
             @Param(description = "The dimension whose pack to index", descriptionKey = "iris.director.commandstructure.param.dimension_whose_pack_index", aliases = "dim")
@@ -203,11 +213,12 @@ public class CommandStructure implements DirectorExecutor {
             if (IrisStructureLocator.isPlaced(engine, keyName)) {
                 try {
                     IrisStructureLocator.LocateResult result =
-                            IrisStructureLocator.locate(engine, keyName, centerX, centerZ, searchRadius);
+                            IrisStructureLocator.locate(engine, keyName, centerX, centerZ, searchRadius,
+                                    (chunkX, chunkZ) -> true, VERIFY_SEARCH_MILLIS);
                     if (result.status() == IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED) {
                         searchLimited++;
                         messages.add(C.YELLOW + "[iris-search-limit] " + C.WHITE + keyName + C.YELLOW
-                                + ": unable to complete the density search before its safety limit was reached");
+                                + ": the search ended before it had covered the whole radius");
                         continue;
                     }
                     if (!result.found()) {
@@ -232,9 +243,9 @@ public class CommandStructure implements DirectorExecutor {
             }
             if (!reachable.contains(keyName.toLowerCase(Locale.ROOT))) {
                 unreachable++;
-                KList<String> missing = StructureReachability.missingBiomeKeys(engine, keyName);
+                String missing = StructureReachability.named(StructureReachability.missingBiomeKeys(engine, keyName));
                 messages.add(C.YELLOW + "[unreachable] " + C.WHITE + keyName
-                        + (missing.isEmpty() ? "" : C.YELLOW + " needs " + String.join("/", missing)));
+                        + (missing.isEmpty() ? "" : C.YELLOW + " needs " + missing));
                 continue;
             }
             nativeEligible++;
@@ -307,6 +318,16 @@ public class CommandStructure implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_NO_IRIS_STRUCTURE_THIS_PACK, MessageArgument.untrusted("structure", structure)));
             return;
         }
+        if (s.getLayout() != null) {
+            LayoutAttempt attempt = LayoutPlacer.sample(data, s, 1234);
+            if (attempt.site() == null) {
+                sendRefusal(sender(), structure, attempt.refusal());
+                return;
+            }
+            LayoutBounds bounds = attempt.site().plan().bounds();
+            sendFootprint(structure, attempt.site().plan().pieces().size(), bounds.width(), bounds.depth());
+            return;
+        }
         StructureAssembler assembler = StructureAssembler.forData(
                 data, s, new IrisPosition(0, 64, 0));
         StructureAssemblyResult assembly = assembler.assemble(new RNG(1234));
@@ -325,7 +346,15 @@ public class CommandStructure implements DirectorExecutor {
             maxX = Math.max(maxX, p.getMaxX());
             maxZ = Math.max(maxZ, p.getMaxZ());
         }
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_STRUCTURE_PIECES_FOOTPRINT_X_BLOCKS_SAMPLE_SEED_1234, MessageArgument.untrusted("structure", structure), MessageArgument.untrusted("value", pieces.size()), MessageArgument.untrusted("value2", (maxX - minX + 1)), MessageArgument.untrusted("value3", (maxZ - minZ + 1))));
+        sendFootprint(structure, pieces.size(), maxX - minX + 1, maxZ - minZ + 1);
+    }
+
+    private static void sendRefusal(VolmitSender commandSender, String structure, LayoutRefusal refusal) {
+        commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_STRUCTURE_DOES_NOT_FIT_HERE, MessageArgument.untrusted("structure", structure), MessageArgument.untrusted("reason", refusal.text())));
+    }
+
+    private void sendFootprint(String structure, int pieces, int width, int depth) {
+        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_STRUCTURE_PIECES_FOOTPRINT_X_BLOCKS_SAMPLE_SEED_1234, MessageArgument.untrusted("structure", structure), MessageArgument.untrusted("value", pieces), MessageArgument.untrusted("value2", width), MessageArgument.untrusted("value3", depth)));
     }
 
     @Director(description = "Assemble and place an iris structure at your location (studio testing)", descriptionKey = "iris.director.commandstructure.director.assemble_place_iris_structure_at_your_location_studio_testing", aliases = {"p"}, origin = DirectorOrigin.PLAYER, sync = true)
@@ -345,30 +374,82 @@ public class CommandStructure implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_NO_IRIS_STRUCTURE_THIS_PACK_2, MessageArgument.untrusted("structure", structure)));
             return;
         }
-        Location loc = player().getLocation();
-        StructureAssembler assembler = StructureAssembler.forData(
-                data, s, new IrisPosition(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()));
-        RNG rng = new RNG((long) loc.getBlockX() * 341873128712L + loc.getBlockZ());
-        StructureAssemblyResult assembly = assembler.assemble(rng);
-        List<PlacedStructurePiece> pieces = assembly.pieces();
-        if (!assembly.hasOutput()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_STRUCTURE_ASSEMBLED_0_PIECES, MessageArgument.untrusted("structure", structure)));
+        Location at = player().getLocation();
+        World world = at.getWorld();
+        int chunkX = at.getBlockX() >> 4;
+        int chunkZ = at.getBlockZ() >> 4;
+        VolmitSender commandSender = sender();
+        commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_LOADING_GROUND, MessageArgument.untrusted("structure", structure)));
+        IrisPosition origin = new IrisPosition(at.getBlockX(), at.getBlockY(), at.getBlockZ());
+        LoadedArea.load(IrisRuntime.require().tickets().getHolder(world), chunkX, chunkZ, s.getMaxSizeChunks(), () -> engineOf(world)).whenComplete((area, failure) -> {
+            if (failure != null) {
+                Iris.reportError("Could not load the ground for structure '" + structure + "'.", failure);
+                commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_GROUND_NOT_LOADED, MessageArgument.untrusted("structure", structure)));
+                return;
+            }
+            PreparedStructure.prepare(data, s, origin, CommandObject.createPlacer(world, new HashMap<>(), engineOf(world)),
+                            world.getMinHeight(), world.getMaxHeight() - 1,
+                            (x, z, turn, task) -> J.runRegion(world, x, z, task, turn / GROUND_CHUNKS_PER_TICK),
+                            (x, z) -> area.holds(x, z) ? CompletableFuture.completedFuture(null) : include(area, world, x, z))
+                    .whenComplete((prepared, planning) -> {
+                        if (planning != null) {
+                            area.close();
+                            reportFailedPlace(structure, commandSender, planning);
+                            return;
+                        }
+                        if (!J.runRegion(world, chunkX, chunkZ, () -> {
+                            try (area) {
+                                writePrepared(prepared, structure, world, commandSender);
+                            }
+                        })) {
+                            area.close();
+                            reportFailedPlace(structure, commandSender, new RejectedExecutionException("The world or the plugin is closing"));
+                        }
+                    });
+        });
+    }
+
+    private static Engine engineOf(World world) {
+        PlatformChunkGenerator generator = IrisToolbelt.access(world);
+        return generator == null ? null : generator.getEngine();
+    }
+
+    /** Spigot loads chunks on the main thread only. */
+    private static CompletableFuture<Void> include(LoadedArea area, World world, int chunkX, int chunkZ) {
+        return CompletableFuture.supplyAsync(() -> area.include(chunkX, chunkZ), task -> {
+            if (!J.runRegion(world, chunkX, chunkZ, task)) {
+                throw new RejectedExecutionException("Chunk " + chunkX + ", " + chunkZ + " can not be loaded now");
+            }
+        }).thenCompose(Function.identity());
+    }
+
+    private static void reportFailedPlace(String structure, VolmitSender commandSender, Throwable failure) {
+        Iris.reportError("Could not place structure '" + structure + "'.", failure);
+        commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_PLACE_FAILED, MessageArgument.untrusted("structure", structure)));
+    }
+
+    private static void writePrepared(PreparedStructure prepared, String structure, World world, VolmitSender commandSender) {
+        if (Bukkit.getWorld(world.getUID()) != world) {
+            reportFailedPlace(structure, commandSender, new IllegalStateException("The world was closed meanwhile"));
             return;
         }
+        if (prepared.refusal() != null) {
+            sendRefusal(commandSender, structure, prepared.refusal());
+            return;
+        }
+        List<PlacedStructurePiece> pieces = prepared.pieces();
+        IrisPosition placed = prepared.position();
         Map<Block, BlockData> future = new HashMap<>();
-        World targetWorld = player().getWorld();
-        PlatformChunkGenerator targetGenerator = IrisToolbelt.access(targetWorld);
-        Engine targetEngine = targetGenerator == null ? null : targetGenerator.getEngine();
-        IObjectPlacer placer = CommandObject.createPlacer(targetWorld, future, targetEngine);
-        for (PlacedStructurePiece p : pieces) {
-            IrisObjectPlacement config = new IrisObjectPlacement();
-            config.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
-            config.setRotation(p.getRotation());
-            config.getPlace().add(p.getObject().getLoadKey());
-            if (!s.getEdit().isEmpty()) {
-                config.setEdit(s.getEdit());
-            }
-            p.getObject().place(p.getX(), p.getY(), p.getZ(), placer, config, rng, null, null, data);
+        try {
+            prepared.write(CommandObject.createPlacer(world, future, engineOf(world)));
+        } catch (Throwable failure) {
+            J.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(future));
+            reportFailedPlace(structure, commandSender, failure);
+            return;
+        }
+        if (pieces.isEmpty()) {
+            commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_STRUCTURE_ASSEMBLED_0_PIECES, MessageArgument.untrusted("structure", structure)));
+            return;
         }
         J.runGlobal(() -> Iris.service(ObjectSVC.class).addChanges(future));
         int blockChanges = 0;
@@ -378,17 +459,20 @@ public class CommandStructure implements DirectorExecutor {
             }
         }
         if (blockChanges == 0) {
-            sender().sendMessage(IrisLanguage.text(
+            commandSender.sendMessage(IrisLanguage.text(
                     BukkitCommandMessagesExtended.COMMAND_STRUCTURE_PLACEMENT_CHANGED_NO_BLOCKS,
                     MessageArgument.untrusted("structure", structure),
                     MessageArgument.untrusted("value", pieces.size())));
             return;
         }
-        sender().sendMessage(IrisLanguage.text(
-                BukkitCommandMessagesExtended.COMMAND_STRUCTURE_PLACED_PIECES_AT_YOUR_LOCATION,
+        commandSender.sendMessage(IrisLanguage.text(
+                BukkitCommandMessagesExtended.COMMAND_STRUCTURE_PLACED_PIECES,
                 MessageArgument.untrusted("structure", structure),
                 MessageArgument.untrusted("value", pieces.size()),
-                MessageArgument.untrusted("value2", blockChanges)));
+                MessageArgument.untrusted("value2", blockChanges),
+                MessageArgument.untrusted("x", placed.getX()),
+                MessageArgument.untrusted("y", placed.getY()),
+                MessageArgument.untrusted("z", placed.getZ())));
     }
 
 }

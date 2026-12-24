@@ -4,6 +4,7 @@ import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
+import art.arcane.iris.structure.layout.GroundFinish;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.hunk.Hunk;
@@ -65,6 +66,27 @@ public class IrisDecorantActuatorColumnTest {
 
         verify(decorant.complex, never()).allowsNewDiscreteContentAt(anyInt(), anyInt());
         verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void nothingGrowsOnGroundAStructurePaved() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        decorant.mantle.set(CHUNK_X >> 4 << 4, SURFACE_Y, CHUNK_Z >> 4 << 4, GroundFinish.class, GroundFinish.BARE);
+
+        decorant.actuate();
+
+        verify(decorant.surface, never()).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void plantsStandAtTheHeightAStructureMovedTheGroundTo() {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        decorant.output.set(0, SURFACE_Y - 6, 0, DecorantFixture.stone());
+        decorant.mantle.set(CHUNK_X >> 4 << 4, SURFACE_Y - 6, CHUNK_Z >> 4 << 4, GroundFinish.class, GroundFinish.PLANTED);
+
+        decorant.actuate();
+
+        verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), any(), any(), eq(SURFACE_Y - 6), anyInt());
     }
 
     @Test

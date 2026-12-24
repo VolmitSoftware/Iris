@@ -76,10 +76,19 @@ final class MinecraftBlockTints {
         if (GROWING_STEMS.contains(blockName)) {
             return stemTint(Integer.parseInt(properties.getOrDefault("age", "0")));
         }
+        if (blockName.equals("redstone_wire")) {
+            return dustTint(Integer.parseInt(properties.getOrDefault("power", "0")) / 15F);
+        }
         return FIXED_TINTS.getOrDefault(blockName, NO_TINT);
     }
 
     private static int stemTint(int age) {
         return (age * 32) << 16 | (255 - age * 8) << 8 | (age * 4);
+    }
+
+    private static int dustTint(float power) {
+        int red = Math.round(255 * (power * 0.6F + (power > 0 ? 0.4F : 0.3F)));
+        int green = Math.round(255 * Math.max(0F, power * power * 0.7F - 0.5F));
+        return red << 16 | green << 8;
     }
 }

@@ -26,6 +26,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Predicate;
@@ -40,6 +41,7 @@ public final class GenerationHistory {
 
     private final GenerationHistoryPaths paths;
     private final GenerationPackRepository packs;
+    private final Set<String> checkedSavedPacks = ConcurrentHashMap.newKeySet();
     private final GenerationHistoryStore store;
     private final ChunkGenerationOwnership ownership;
     private final GenerationBoundaryStore boundaries;
@@ -799,6 +801,17 @@ public final class GenerationHistory {
                 epoch.packFingerprint(),
                 epoch.packFingerprintVersion()
         );
+    }
+
+    /** The pack older land was made with. Reading all of it to check it is slow, so that happens on its first use only. */
+    Path savedPackRoot(GenerationEpoch epoch) throws IOException {
+        String epochId = epoch.epochId();
+        if (checkedSavedPacks.contains(epochId)) {
+            return packs.requireSafePackRoot(epochId);
+        }
+        Path pack = packs.requireExactPack(epochId, epoch.packFingerprint(), epoch.packFingerprintVersion());
+        checkedSavedPacks.add(epochId);
+        return pack;
     }
 
     public GenerationStage openStage(int chunkX, int chunkZ) throws IOException {

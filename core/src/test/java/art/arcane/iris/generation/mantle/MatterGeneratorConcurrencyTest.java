@@ -22,6 +22,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -50,6 +51,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -397,6 +399,58 @@ public class MatterGeneratorConcurrencyTest {
     }
 
     @Test
+    public void onlyTheChunkThatHasToBuildADistantStartSharesItsWork() {
+        GeneratorFixture fixture = new GeneratorFixture(true);
+        ChunkArea touched = new ChunkArea(0, 0, 4, 3);
+        Set<String> ground = ConcurrentHashMap.newKeySet();
+        List<String> starts = Collections.synchronizedList(new ArrayList<>());
+        AtomicInteger dispatcherRuns = new AtomicInteger();
+        CountDownLatch dispatched = new CountDownLatch(1);
+        RecordingComponent carving = new RecordingComponent(ReservedFlag.CARVED, 0, 0) {
+            @Override
+            public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
+                ground.add(x + "," + z);
+                if (MatterGenerator.DISPATCHER.ownsCurrentThread()) {
+                    dispatcherRuns.incrementAndGet();
+                    dispatched.countDown();
+                } else {
+                    await(dispatched);
+                }
+            }
+        };
+        RecordingComponent structures = new RecordingComponent(ReservedFlag.JIGSAW, 1, 0) {
+            @Override
+            public List<DistantInvocation> getDistantInvocations(int chunkX, int chunkZ) {
+                return List.of(new DistantInvocation(4, 0, touched));
+            }
+
+            @Override
+            public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
+                starts.add(x + "," + z);
+            }
+        };
+        TestMatterGenerator generator = fixture.generator(List.of(
+                new MantlePass(List.of(carving), 0, 0),
+                new MantlePass(List.of(structures), 0, 0)
+        ));
+
+        generator.generateMatter(0, 0, false, fixture.context);
+
+        assertEquals(20, ground.size());
+        assertEquals(Set.of("0,0", "4,0"), Set.copyOf(starts));
+        int shared = dispatcherRuns.get();
+        assertTrue(shared > 0);
+        clearInvocations(fixture.mantle);
+
+        generator.generateMatter(9, 9, false, fixture.context);
+
+        assertEquals(21, ground.size());
+        assertEquals(List.of("9,9"), starts.subList(2, starts.size()));
+        assertEquals(shared, dispatcherRuns.get());
+        verify(fixture.mantle, never()).useChunk(4, 0);
+    }
+
+    @Test
     public void componentsReceiveTheCallerContextOnEveryThreadAndCallerScopeIsRestored() {
         GeneratorFixture fixture = new GeneratorFixture();
         Thread callerThread = Thread.currentThread();
@@ -503,6 +557,24 @@ public class MatterGeneratorConcurrencyTest {
         assertTrue(dispatcherRuns.get() > 0);
         assertEquals(fixture.openedRuntimes.get(), fixture.closedRuntimes.get());
         assertTrue(fixture.openedRuntimes.get() >= dispatcherRuns.get());
+    }
+
+    @Test
+    public void aChunkIsPlannedWhenThePackSwitchesTheLastComponentOff() {
+        GeneratorFixture fixture = new GeneratorFixture(true);
+        RecordingComponent switchedOff = new RecordingComponent(ReservedFlag.JIGSAW, 1, 0) {
+            @Override
+            public boolean isEnabled() {
+                return false;
+            }
+        };
+        TestMatterGenerator generator = fixture.generator(List.of(
+                new MantlePass(List.of(new RecordingComponent(ReservedFlag.OBJECT, 0, 0)), 0, 0),
+                new MantlePass(List.of(switchedOff), 0, 0)));
+
+        generator.generateMatter(0, 0, false, fixture.context);
+
+        assertTrue(fixture.mantle.getChunk(0, 0).isFlagged(MantleFlag.PLANNED));
     }
 
     @Test
@@ -1048,6 +1120,8 @@ public class MatterGeneratorConcurrencyTest {
             });
             when(mantle.useChunk(anyInt(), anyInt())).thenAnswer(invocation ->
                     mantle.getChunk(invocation.getArgument(0), invocation.getArgument(1)).use());
+            when(mantle.hasLoadedFlag(anyInt(), anyInt(), any())).thenAnswer(invocation ->
+                    mantle.getChunk(invocation.getArgument(0), invocation.getArgument(1)).isFlagged(invocation.getArgument(2)));
             context = mock(ChunkContext.class);
             when(context.getGenerationSessionId()).thenReturn(91L);
         }

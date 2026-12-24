@@ -644,7 +644,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aStruktura '{structure
 could_not_resolve_pack_dimension_5 = "§cNie można ustalić pakietu dla wymiaru {value}"
 no_iris_structure_this_pack_2 = "§cBrak struktury Iris '{structure}' w tym pakiecie"
 structure_assembled_0_pieces = "§cStruktura '{structure}' złożyła 0 elementów"
-placed_pieces_at_your_location = "§aUmieszczono '{structure}' ({value} elementów, {value2} zmian bloków) w twojej lokalizacji."
+structure_does_not_fit_here = "§cStruktura '{structure}' nie mieści się tutaj: {reason}"
+loading_ground = "§7Wczytywanie terenu dla '{structure}'..."
+ground_not_loaded = "§cNie udało się wczytać terenu dla '{structure}'."
+place_failed = "§cNie udało się umieścić '{structure}'. Błąd jest widoczny w konsoli."
+placed_pieces = "§aUmieszczono '{structure}' ({value} elementów, {value2} zmian bloków) w {x}, {y}, {z}."
 placement_changed_no_blocks = "§cStruktura '{structure}' złożyła {value} elementów, ale zmieniła 0 bloków w twojej lokalizacji. Sprawdź, czy wybrane warianty zawierają bloki inne niż powietrze i czy miejsce umieszczenia znajduje się powyżej minimalnej wysokości świata."
 
 [iris.bukkit.commandstudio]
@@ -1007,8 +1011,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "Struktura '{key}': {valu
 this_command_can_only_be_used_by_players_structure_is = "Polecenie to może być używane tylko przez graczy (struktura jest montowana na Twojej pozycji)."
 no_iris_structure_this_pack_2 = "Brak struktury Iris '{key}' w tym pakiecie"
 structure_assembled_0_pieces = "Struktura '{key}' złożyła 0 elementów"
+structure_does_not_fit_here = "Struktura '{key}' nie mieści się tutaj: {reason}"
 place_failed_partial_changes_recorded_undo = "Umieszczanie nie powiodło się: {value} (częściowe zmiany zapisano do cofnięcia)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "Umieszczono '{key}' ({value} elementów, zapisy: {value2}{tileNote}) w twojej lokalizacji. Użyj /iris object undo, aby cofnąć."
+loading_ground = "Wczytywanie terenu dla '{key}'..."
+ground_not_loaded = "Nie udało się wczytać terenu dla '{key}'."
+place_failed = "Nie udało się umieścić '{key}'. Błąd jest widoczny w konsoli."
+placed_pieces = "Umieszczono '{key}' ({value} elementów, zapisy: {value2}{tileNote}) w {x}, {y}, {z}. Użyj /iris object undo, aby cofnąć."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio zostało ponownie wczytane."
@@ -1402,6 +1410,15 @@ scanning_selection = "Skanowanie zaznaczenia"
 searched_chunks = "Przeszukano chunki: {chunks}"
 saving_object = "Zapisywanie obiektu"
 downloading = "Pobieranie"
+
+[iris.runtime.layout]
+no_objects = "paczka nie zawiera żadnego z jej obiektów"
+no_room = "jest za mało miejsca"
+too_steep = "teren jest zbyt stromy"
+water = "jest za dużo wody"
+hollow_ground = "tuż pod ziemią jest jaskinia"
+wrong_biome = "zbyt mało terenu ma odpowiedni biom"
+outside_world = "przekroczyłaby limity wysokości świata"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", NA SUCHO"

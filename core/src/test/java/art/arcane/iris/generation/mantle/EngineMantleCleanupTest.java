@@ -5,6 +5,7 @@ import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.PlatformBinding;
+import art.arcane.iris.world.storage.matter.CoveredObjects;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
@@ -12,6 +13,9 @@ import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
+import art.arcane.volmlib.util.matter.MatterMarker;
+import art.arcane.volmlib.util.matter.slices.MarkerMatter;
+import art.arcane.volmlib.util.function.Consumer4;
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -84,6 +88,29 @@ public class EngineMantleCleanupTest {
     }
 
     @Test
+    public void pregenKeepsTheMarkersAPackPlaced() {
+        CleanupFixture packed = cleanupFixture();
+        markers(packed.chunk(), MarkerMatter.CAVE_FLOOR, new MatterMarker("villager"));
+        packed.engineMantle().forceCleanupChunk(7, -4);
+        verify(packed.chunk(), never()).deleteSlices(MatterMarker.class);
+
+        CleanupFixture caves = cleanupFixture();
+        markers(caves.chunk(), MarkerMatter.CAVE_FLOOR, MarkerMatter.CAVE_CEILING);
+        caves.engineMantle().forceCleanupChunk(7, -4);
+        verify(caves.chunk()).deleteSlices(MatterMarker.class);
+    }
+
+    private static void markers(MantleChunk<Matter> chunk, MatterMarker... markers) {
+        doAnswer(invocation -> {
+            Consumer4<Integer, Integer, Integer, MatterMarker> consumer = invocation.getArgument(1);
+            for (int y = 0; y < markers.length; y++) {
+                consumer.accept(0, y, 0, markers[y]);
+            }
+            return null;
+        }).when(chunk).iterate(eq(MatterMarker.class), any());
+    }
+
+    @Test
     public void blockStateSliceIsNeverRetainable() {
         MantleSliceRetention.retain(NativeBlockState.class.getCanonicalName());
         CleanupFixture fixture = cleanupFixture();
@@ -101,6 +128,15 @@ public class EngineMantleCleanupTest {
         assertTrue(fixture.engineMantle().forceCleanupChunk(7, -4));
 
         verify(fixture.chunk()).deleteSlices(PreObjectMatterCell.class);
+    }
+
+    @Test
+    public void coveredObjectsAreReclaimed() {
+        CleanupFixture fixture = cleanupFixture();
+
+        assertTrue(fixture.engineMantle().forceCleanupChunk(7, -4));
+
+        verify(fixture.chunk()).deleteSlices(CoveredObjects.class);
     }
 
     @Test
@@ -136,7 +172,7 @@ public class EngineMantleCleanupTest {
     @Test
     public void laterRealNeighborRetriesCoveredFrontierAndReportsOnlyActualCleanup() {
         CleanupFixture fixture = cleanupFixture();
-        doReturn(1).when(fixture.engineMantle()).getRadius();
+        doReturn(1).when(fixture.engineMantle()).getCoverRadius();
         doReturn(false).when(fixture.engineMantle()).isCovered(7, -4);
         when(fixture.mantle().hasFlag(6, -4, MantleFlag.CLEANED)).thenReturn(true);
         List<String> cleaned = new ArrayList<>();

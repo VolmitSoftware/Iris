@@ -98,6 +98,10 @@ public final class SchemaOptions {
         putSources(target, VALUES, List.of(values(values, false)));
     }
 
+    static void describeLocal(JSONObject target, String path) {
+        putSources(target, VALUES, List.of(new Source(source("local").put("path", path), false)));
+    }
+
     static void describeSnippet(JSONObject target, String snippet) {
         putSources(target, VALUES, List.of(resource("snippet/" + snippet)));
     }

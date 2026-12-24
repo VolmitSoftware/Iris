@@ -60,7 +60,7 @@ public final class PackReferences {
                     if (!relative.endsWith(".json")) continue;
                     String kind = folder.equals("snippet") ? "snippet/" + relative.split("/", 3)[1] : folder;
                     try {
-                        var json = JsonParser.parseString(PackValidationIo.parseJson(file.toFile()).toString());
+                        var json = JsonParser.parseString(PackValidationIo.parseValue(file.toFile()).toString());
                         visit(key, "", json, types.get(kind), null);
                     } catch (IOException | RuntimeException invalid) {
                         problems.put(key, "Unable to read " + relative + " · " + invalid.getMessage());

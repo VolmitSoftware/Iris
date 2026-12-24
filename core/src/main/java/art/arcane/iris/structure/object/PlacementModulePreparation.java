@@ -30,13 +30,16 @@ final class PlacementModulePreparation implements PlacementModule {
         state.spinX = spinx;
         state.spinY = spiny;
         state.spinZ = spinz;
-        state.rty = config.getRotation().rotate(new IrisBlockVector(0, self.getCenter().getBlockY(), 0), spinx, spiny, spinz).getBlockY();
-        state.ty = config.getTranslate().translate(new IrisBlockVector(0, self.getCenter().getBlockY(), 0), config.getRotation(), spinx, spiny, spinz).getBlockY();
-        state.spin = new SpinKernel(config.getRotation(), spinx, spiny, spinz);
+        IrisObjectRotation rotation = self.getDetails() != null && self.getDetails().shaped()
+                ? config.getRotation().quarterTurns(spiny) : config.getRotation();
+        state.rotation = rotation;
+        state.rty = rotation.rotate(new IrisBlockVector(0, self.getCenter().getBlockY(), 0), spinx, spiny, spinz).getBlockY();
+        state.ty = config.getTranslate().translate(new IrisBlockVector(0, self.getCenter().getBlockY(), 0), rotation, spinx, spiny, spinz).getBlockY();
+        state.spin = new SpinKernel(rotation, spinx, spiny, spinz);
         state.ceilingHang = config.getMode() == ObjectPlaceMode.CEILING_HANG;
         IrisObjectTranslate translate = config.getTranslate();
         if (translate.canTranslate()) {
-            state.translateOffset = config.getRotation().rotate(
+            state.translateOffset = rotation.rotate(
                     new IrisBlockVector(translate.getX(), translate.getY(), translate.getZ()), spinx, spiny, spinz);
         }
         int yrand = translate.getYRandom();

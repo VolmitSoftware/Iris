@@ -246,9 +246,18 @@ final class ModIngestFixture {
                   "biomeScatter": ["minecraft:birch_forest"],
                   "children": ["temperate/plains"],
                   "objects": [{"chance": 0.4, "place": ["trees/oak"]}],
-                  "proceduralObjects": {"trees": [{"chance": 0.2}], "ruins": [{"chance": 0.01}]},
+                  "proceduralObjects": {"recipes": [
+                    {"place": ["procedural/trees/oak"], "chance": 0.2},
+                    {"place": ["procedural/ruins/wall"], "chance": 0.01},
+                    {"place": ["procedural/trees/oak#1", "procedural/ruins/wall"], "chance": 0.05}]},
                   "decorators": [{"chance": 0.3, "palette": [{"block": "minecraft:short_grass"}]}]
                 }
+                """);
+        write(pack, "procedural/trees/oak.json", """
+                {"rootRole": "trunk", "materials": [{"role": "trunk", "block": "minecraft:oak_log"}], "parts": [{"role": "trunk", "stem": {"length": 5}}]}
+                """);
+        write(pack, "procedural/ruins/wall.json", """
+                {"materials": [{"role": "stone", "block": "minecraft:cobblestone"}], "parts": [{"role": "stone", "blob": {"radius": 2}}]}
                 """);
         write(pack, "biomes/temperate/plains.json", """
                 {"name": "Plains", "derivative": "plains"}

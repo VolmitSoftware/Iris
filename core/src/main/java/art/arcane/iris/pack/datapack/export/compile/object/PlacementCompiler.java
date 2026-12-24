@@ -231,11 +231,9 @@ public final class PlacementCompiler {
         List<JsonObject> modifiers = new ArrayList<>(json.chanceAndCount(chance, density, share));
         modifiers.add(Placements.typed("minecraft:in_square"));
         if (input.anchor() == PlacementInput.Anchor.CAVE) {
-            boolean ceiling = placement.getMode() == ObjectPlaceMode.CEILING_HANG;
             modifiers.add(caveRange());
-            modifiers.add(environmentScan(ceiling));
-            int lift = ceiling ? -tallest(templates) : 0;
-            modifiers.addAll(json.offset(translateX, lift + translateY + base + spreadLow, lift + translateY + base + spreadHigh, translateZ));
+            modifiers.add(environmentScan(placement.getMode() == ObjectPlaceMode.CEILING_HANG));
+            modifiers.addAll(json.offset(translateX, translateY + base + spreadLow, translateY + base + spreadHigh, translateZ));
         } else if (placement.getMode() == ObjectPlaceMode.FLOATING) {
             modifiers.add(fixedHeight(translateY + base + spreadLow, translateY + base + spreadHigh));
         } else {
@@ -736,14 +734,6 @@ public final class PlacementCompiler {
             base = Math.min(base, template.variant().baseY());
         }
         return base;
-    }
-
-    private static int tallest(List<TemplateChoice> templates) {
-        int tallest = 1;
-        for (TemplateChoice template : templates) {
-            tallest = Math.max(tallest, template.variant().volume().sizeY());
-        }
-        return tallest;
     }
 
     private record Branching(PlacementInput input, List<JsonObject> processors, HeightAnchor.Sampling sampling, boolean grounded,

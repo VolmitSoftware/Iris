@@ -23,7 +23,6 @@ import art.arcane.iris.pack.value.IrisPosition;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
-import art.arcane.iris.generation.decoration.tree.TreeBlockCanvas;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
 import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.iris.generation.geometry.AxisAlignedBB;
@@ -69,6 +68,8 @@ final class IrisObjectTransforms {
         IrisObject output;
         TreeGrounding grounding;
         Vector3i sourceCenter;
+        ObjectDetails details;
+        DetailScale detailScale;
         self.readLock.lock();
         try {
             output = savedOrigin ? createOriginScaledObject(self, scale)
@@ -79,11 +80,20 @@ final class IrisObjectTransforms {
             voxels = new ArrayList<>(self.blocks.size());
             sourceCenter = self.getCenter().clone();
             grounding = self.getTreeGrounding();
+            details = self.getDetails();
+            detailScale = savedOrigin ? DetailScale.aroundOrigin(scale)
+                    : DetailScale.centered(scale, sourceCenter, output.getCenter());
             output.setRecipe(self.getRecipe());
             IrisBlockVector targetCenter = new IrisBlockVector(output.getCenter().getX(),
                     output.getCenter().getY(), output.getCenter().getZ());
             for (Map.Entry<IrisBlockVector, NativeBlockState> entry : self.blocks) {
                 IrisBlockVector sourcePosition = entry.getKey();
+                ObjectFixture fixture = details == null ? null : details.fixtures().get(sourcePosition);
+                if (fixture != null && fixture.single()) {
+                    detailScale.hold(sourcePosition, self.getAttachmentSupports().get(sourcePosition), entry.getValue(),
+                            self.states.get(sourcePosition));
+                    continue;
+                }
                 // Non-unit scaling can turn a one-block hanging attachment into a detached volume.
                 if (scale != 1 && self.getAttachmentSupports() != null
                         && self.getAttachmentSupports().containsKey(sourcePosition)) continue;
@@ -110,7 +120,7 @@ final class IrisObjectTransforms {
         } finally {
             self.readLock.unlock();
         }
-        Set<TreeBlockCanvas.Vec> canopy = grounding == null ? null : new HashSet<>();
+        Set<TreeGrounding.Cell> canopy = grounding == null ? null : new HashSet<>();
         if (fractional) {
             voxels.sort(Comparator.comparingInt((ScaledVoxel voxel) -> voxel.source().getBlockX())
                     .thenComparingInt(voxel -> voxel.source().getBlockY())
@@ -131,6 +141,9 @@ final class IrisObjectTransforms {
             }
         }
         removeInapplicableTiles(output, scaledBlocks);
+        if (details != null) {
+            detailScale.apply(details, output);
+        }
         if (grounding != null) {
             canopy.removeIf(cell -> !output.blocks.containsKey(new IrisBlockVector(cell.x(), cell.y(), cell.z())));
             scaleRoots(grounding, sourceCenter, output, scale, savedOrigin, canopy);
@@ -139,7 +152,7 @@ final class IrisObjectTransforms {
     }
 
     private static void scaleRoots(TreeGrounding grounding, Vector3i sourceCenter, IrisObject output,
-                                   double scale, boolean savedOrigin, Set<TreeBlockCanvas.Vec> canopy) {
+                                   double scale, boolean savedOrigin, Set<TreeGrounding.Cell> canopy) {
         List<TreeGrounding.Root> roots = new ArrayList<>();
         Vector3i targetCenter = output.getCenter();
         for (TreeGrounding.Root root : grounding.roots()) {
@@ -158,7 +171,7 @@ final class IrisObjectTransforms {
             for (int x = minimum.getBlockX(); x <= maximum.getBlockX(); x++) {
                 for (int z = minimum.getBlockZ(); z <= maximum.getBlockZ(); z++) {
                     NativeBlockState state = output.blocks.get(new IrisBlockVector(x, y, z));
-                    if (state != null && !canopy.contains(new TreeBlockCanvas.Vec(x, y, z))) {
+                    if (state != null && !canopy.contains(new TreeGrounding.Cell(x, y, z))) {
                         roots.add(new TreeGrounding.Root(x, y, z, state));
                     }
                 }
@@ -167,7 +180,7 @@ final class IrisObjectTransforms {
         output.setTreeGrounding(TreeGrounding.create(roots, (int) Math.ceil(grounding.maxExtension() * scale), canopy));
     }
 
-    private static void writeScaledVoxel(IrisObject output, ScaledVoxel voxel, Set<TreeBlockCanvas.Vec> canopy) {
+    private static void writeScaledVoxel(IrisObject output, ScaledVoxel voxel, Set<TreeGrounding.Cell> canopy) {
         IrisBlockVector minimum = voxel.minimum();
         IrisBlockVector maximum = voxel.maximum();
         IrisBlockVector position = minimum.clone();
@@ -184,7 +197,7 @@ final class IrisObjectTransforms {
     }
 
     private static void writeResampledVoxels(IrisObject output, List<ScaledVoxel> voxels, double scale,
-                                             Set<TreeBlockCanvas.Vec> canopy) {
+                                             Set<TreeGrounding.Cell> canopy) {
         VectorMap<ScaledVoxel> samples = new VectorMap<>();
         IrisBlockVector position = new IrisBlockVector();
         for (ScaledVoxel voxel : voxels) {
@@ -208,10 +221,10 @@ final class IrisObjectTransforms {
     }
 
     private static void writeScaledBlock(IrisObject output, IrisBlockVector position, ScaledVoxel voxel,
-                                         Set<TreeBlockCanvas.Vec> canopy) {
+                                         Set<TreeGrounding.Cell> canopy) {
         output.blocks.put(position, voxel.block());
         if (canopy != null) {
-            TreeBlockCanvas.Vec cell = new TreeBlockCanvas.Vec(position.getBlockX(),
+            TreeGrounding.Cell cell = new TreeGrounding.Cell(position.getBlockX(),
                     position.getBlockY(), position.getBlockZ());
             if (voxel.canopy()) {
                 canopy.add(cell);
@@ -317,6 +330,7 @@ final class IrisObjectTransforms {
 
             self.blocks = b;
             self.surfaceSupportOffsets.reset();
+            self.standingParts.reset();
             self.floatingFootprint.reset();
         } finally {
             self.writeLock.unlock();
@@ -354,6 +368,7 @@ final class IrisObjectTransforms {
 
             self.blocks = b;
             self.surfaceSupportOffsets.reset();
+            self.standingParts.reset();
             self.floatingFootprint.reset();
         } finally {
             self.writeLock.unlock();
@@ -395,6 +410,7 @@ final class IrisObjectTransforms {
 
             self.blocks = b;
             self.surfaceSupportOffsets.reset();
+            self.standingParts.reset();
             self.floatingFootprint.reset();
         } finally {
             self.writeLock.unlock();

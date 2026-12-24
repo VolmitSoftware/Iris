@@ -148,7 +148,7 @@ public class IrisStructureReplacementFailureTest {
         placement.getStructures().add("test:failing-city");
         try (MockedStatic<StructurePlacementScope> scope = mockStatic(StructurePlacementScope.class);
              MockedStatic<IrisStructureLocator> locator = mockStatic(IrisStructureLocator.class)) {
-            scope.when(() -> StructurePlacementScope.placementsAt(any(), anyInt(), anyInt()))
+            scope.when(() -> StructurePlacementScope.startsAt(any(), anyInt(), anyInt(), any()))
                     .thenReturn(new KList<>(placement));
             locator.when(() -> IrisStructureLocator.resolvePlacement(any(), any(), anyInt(), anyInt()))
                     .thenThrow(new IllegalStateException("no viable graph"));
@@ -167,7 +167,7 @@ public class IrisStructureReplacementFailureTest {
         GenerationClosedException closed = new GenerationClosedException("router closed");
         try (MockedStatic<StructurePlacementScope> scope = mockStatic(StructurePlacementScope.class);
              MockedStatic<IrisStructureLocator> locator = mockStatic(IrisStructureLocator.class)) {
-            scope.when(() -> StructurePlacementScope.placementsAt(any(), anyInt(), anyInt()))
+            scope.when(() -> StructurePlacementScope.startsAt(any(), anyInt(), anyInt(), any()))
                     .thenReturn(new KList<>(placement));
             locator.when(() -> IrisStructureLocator.resolvePlacement(any(), any(), anyInt(), anyInt())).thenThrow(closed);
 

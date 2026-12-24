@@ -31,13 +31,21 @@ import java.util.SortedMap;
 /** One export shared by the tests, because building it takes seconds. */
 final class StudioDataFixture {
     static final String VERSION = "1.2.3";
-    static final byte[] REGISTRIES = "{\"block\":{\"minecraft:stone\":{}}}".getBytes(StandardCharsets.UTF_8);
+    static final byte[] REGISTRIES = registries();
 
     static final byte[] PLACED_BLOCKS = "{\"spikes\":[\"minecraft:icicle\"]}".getBytes(StandardCharsets.UTF_8);
 
     private static SortedMap<String, byte[]> entries;
 
     private StudioDataFixture() {
+    }
+
+    private static byte[] registries() {
+        try {
+            return Files.readAllBytes(Path.of(System.getProperty("iris.studio.registries")));
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
     }
 
     static synchronized SortedMap<String, byte[]> entries() {

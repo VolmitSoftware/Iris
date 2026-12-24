@@ -85,7 +85,7 @@ public final class PartOutline {
         idsByPart.put(part, id);
         String role = roleOf(part, parentRole);
         ProceduralPart copied = copiedPart(part);
-        String copyPath = path + (part.branches() != null ? ".branches.part" : ".cluster.part");
+        String copyPath = path + copyPath(part);
         List<Node> children = new ArrayList<>();
         String shape;
         String detail;
@@ -95,6 +95,7 @@ public final class PartOutline {
             String copiedRole = roleOf(copied, role);
             shape = copiesLabel(part) + " · " + shapeName(copied);
             detail = detailOf(copied, copiedRole);
+            children.addAll(nodesInside(copied, copiedRole, copyPath));
             children.addAll(nodesFor(copied.children(), copiedRole, copyPath + ".children"));
         } else {
             shape = copied != null ? copiesLabel(part) : shapeName(part);
@@ -102,9 +103,31 @@ public final class PartOutline {
             if (copied != null) {
                 children.add(nodeFor(copied, role, copyPath));
             }
+            children.addAll(nodesInside(part, role, path));
         }
         children.addAll(nodesFor(part.children(), role, path + ".children"));
         return new Node(id, shape, detail, List.copyOf(children));
+    }
+
+    private static String copyPath(ProceduralPart part) {
+        return part.branches() != null ? ".branches.part" : ".cluster.part";
+    }
+
+    /** What a shape grows as part of itself: a colony's tips, or the alternatives to choose from. */
+    private List<Node> nodesInside(ProceduralPart part, String role, String path) {
+        List<Node> nodes = new ArrayList<>();
+        if (part.colony() != null && part.colony().part() != null) {
+            nodes.add(nodeFor(part.colony().part(), role, path + ".colony.part"));
+        }
+        int totalWeight = part.choose().stream().mapToInt(ProceduralChoice::weight).sum();
+        for (int index = 0; index < part.choose().size(); index++) {
+            ProceduralChoice choice = part.choose().get(index);
+            if (choice.part() != null) {
+                Node node = nodeFor(choice.part(), role, path + ".choose[" + index + "].part");
+                nodes.add(new Node(node.id(), node.shape(), Math.round(100F * choice.weight() / totalWeight) + "% · " + node.detail(), node.children()));
+            }
+        }
+        return nodes;
     }
 
     private static String roleOf(ProceduralPart part, String parentRole) {
@@ -126,13 +149,14 @@ public final class PartOutline {
     }
 
     private static String shapeName(ProceduralPart part) {
-        if (part.stem() != null) {
-            return "Stem";
+        if (part.shapes().isEmpty()) {
+            return "Group";
         }
-        if (part.blob() != null) {
-            return "Blob";
+        if (!part.choose().isEmpty()) {
+            return "One of " + part.choose().size();
         }
-        return "Group";
+        String shape = part.shapes().getFirst();
+        return Character.toUpperCase(shape.charAt(0)) + shape.substring(1);
     }
 
     // Carving places no blocks, so it is named to explain why nothing lights up.

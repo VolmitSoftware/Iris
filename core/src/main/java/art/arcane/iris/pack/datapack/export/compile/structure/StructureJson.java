@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.datapack.export.compile.structure;
 
+import art.arcane.iris.pack.datapack.export.compile.object.WideObjectStructures;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -43,18 +44,8 @@ final class StructureJson {
     }
 
     static void band(JsonObject structure, int minimum, int maximum) {
-        JsonObject height = new JsonObject();
-        height.addProperty("type", "minecraft:uniform");
-        height.add("min_inclusive", absolute(minimum));
-        height.add("max_inclusive", absolute(maximum));
-        structure.add(START_HEIGHT, height);
+        structure.add(START_HEIGHT, WideObjectStructures.uniformHeight(minimum, maximum));
         structure.remove("project_start_to_heightmap");
-    }
-
-    private static JsonObject absolute(int y) {
-        JsonObject anchor = new JsonObject();
-        anchor.addProperty("absolute", y);
-        return anchor;
     }
 
     private static boolean shift(JsonElement height, int offset) {

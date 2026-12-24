@@ -36,8 +36,9 @@ final class SchemaProceduralValue {
         forms.put(form("Range", pair(), new JSONArray("[0, 1]")));
         forms.put(form("Keyframes", new JSONObject().put("type", "array").put("minItems", 1)
                 .put("items", pair().put("x-example", new JSONArray("[1, 1]"))), new JSONArray("[[0, 0], [1, 1]]")));
-        forms.put(form("Min and max", object(new JSONObject().put("min", number()).put("max", number()), "min", "max"),
+        forms.put(form("Min and max", object(new JSONObject().put("min", numberOrParam()).put("max", numberOrParam()), "min", "max"),
                 new JSONObject().put("min", 0).put("max", 1)));
+        forms.put(form("Param", param(), new JSONObject().put("param", "size").put("times", 1).put("plus", 0)));
         forms.put(form("Curve", object(curve(), "shape"),
                 new JSONObject().put("shape", CurveShape.LINEAR.key()).put("from", 0).put("to", 1)));
         return new JSONObject().put("anyOf", forms);
@@ -51,8 +52,23 @@ final class SchemaProceduralValue {
         return new JSONObject().put("type", "number");
     }
 
+    private static JSONObject numberOrParam() {
+        return new JSONObject().put("anyOf", new JSONArray().put(number()).put(param()));
+    }
+
+    private static JSONObject param() {
+        JSONObject name = new JSONObject().put("type", "string");
+        SchemaOptions.describeLocal(name, "params[].name");
+        return object(new JSONObject().put("param", name).put("times", anyValue(ProceduralValue.DEFAULT_TIMES))
+                .put("plus", anyValue(ProceduralValue.DEFAULT_PLUS)), "param").put("additionalProperties", false);
+    }
+
+    private static JSONObject anyValue(double fallback) {
+        return new JSONObject().put("$ref", "#/definitions/" + KEY).put("default", fallback);
+    }
+
     private static JSONObject pair() {
-        return new JSONObject().put("type", "array").put("items", number()).put("minItems", 2).put("maxItems", 2);
+        return new JSONObject().put("type", "array").put("items", numberOrParam()).put("minItems", 2).put("maxItems", 2);
     }
 
     private static JSONObject object(JSONObject properties, String... required) {
@@ -65,12 +81,12 @@ final class SchemaProceduralValue {
         JSONObject properties = new JSONObject();
         for (CurveShape shape : CurveShape.values()) {
             shapes[shape.ordinal()] = shape.key();
-            shape.parameters().forEach((CurveShape.Parameter parameter) -> properties.put(parameter.name(), number()));
+            shape.parameters().forEach((CurveShape.Parameter parameter) -> properties.put(parameter.name(), numberOrParam()));
         }
         JSONObject shape = new JSONObject().put("type", "string").put("enum", new JSONArray(shapes));
         SchemaOptions.describeClosedValues(shape, shapes);
         return properties.put("shape", shape)
-                .put("from", number().put("default", ProceduralValue.DEFAULT_FROM))
-                .put("to", number().put("default", ProceduralValue.DEFAULT_TO));
+                .put("from", numberOrParam().put("default", ProceduralValue.DEFAULT_FROM))
+                .put("to", numberOrParam().put("default", ProceduralValue.DEFAULT_TO));
     }
 }

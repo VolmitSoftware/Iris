@@ -25,7 +25,7 @@ public enum DecorationSpot {
     ABOVE,
     @Description("Under every block that is open below; set length for hanging strands.")
     BELOW,
-    @Description("Against every open horizontal side.")
+    @Description("Against every open horizontal side; set length for hanging strands.")
     SIDE,
     @Description("On the highest block of each column.")
     TOP,

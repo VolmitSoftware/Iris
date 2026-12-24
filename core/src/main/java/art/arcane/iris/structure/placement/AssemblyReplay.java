@@ -11,13 +11,18 @@ public record AssemblyReplay(List<Step> steps, String outcome, int omitted) {
     public enum Action { CONNECT, PLACE, REJECT, FALLBACK, END }
 
     public record Footprint(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-        static Footprint of(PlacedStructurePiece p) {
+        public static Footprint of(PlacedStructurePiece p) {
             return new Footprint(p.getMinX(), p.getMinY(), p.getMinZ(), p.getMaxX(), p.getMaxY(), p.getMaxZ());
         }
     }
 
     public record Socket(int x, int y, int z, String direction, String target, String pool) {}
     public record Step(Action action, String key, String reason, Socket socket, Footprint bounds) {}
+
+    /** A number of pieces, as the outcome names it. */
+    public static String counted(int pieces) {
+        return pieces + (pieces == 1 ? " piece" : " pieces");
+    }
 
     static final class Recorder {
         // Keep the complete layout even when a pathological pool produces many failed trials.
@@ -45,7 +50,7 @@ public record AssemblyReplay(List<Step> steps, String outcome, int omitted) {
         }
 
         AssemblyReplay finish(StructureAssemblyResult result) {
-            String summary = result.status() + " · " + result.pieces().size() + " pieces"
+            String summary = result.status() + " · " + counted(result.pieces().size())
                     + (result.selectedTheme().isBlank() ? "" : " · " + result.selectedTheme())
                     + (result.detail().isBlank() ? "" : " · " + result.detail());
             return new AssemblyReplay(List.copyOf(steps), summary, omitted);

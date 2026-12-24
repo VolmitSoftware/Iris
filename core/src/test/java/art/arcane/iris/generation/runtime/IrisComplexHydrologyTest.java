@@ -1,11 +1,13 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
+import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
@@ -25,6 +27,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -84,6 +88,27 @@ public class IrisComplexHydrologyTest {
             ChunkWaterRaster sea = hydrology.runtime.raster(0, MOUTH_Z >> 4);
             assertEquals("the mouth column is mouth water", WaterRole.MOUTH, sea.role(COLUMN_X, MOUTH_Z & 15));
             assertEquals("a river mouth takes the sea biome", "ocean", complex.getTrueBiomeStream().get(COLUMN_X, MOUTH_Z).getLoadKey());
+        }
+    }
+
+    @Test(timeout = 120_000L)
+    public void whatAnOutlineOfTheWaterShowsIsForgottenWithIt() throws Exception {
+        Path pack = HydrologyFixture.pack(temporaryFolder.newFolder().toPath(), null, null);
+        Reach river = reach(901L, FakeHydrology.settings(SEA_LEVEL).tiers().get(0), RIVER_Z, ReachStyle.RUN);
+        try (HydrologyFixture fixture = new HydrologyFixture(pack);
+             FakeHydrology hydrology = new FakeHydrology(() -> false, (x, z) -> GROUND, SEA_LEVEL, List.of(river), List.of())) {
+            IrisComplex complex = fixture.complex(hydrology.runtime);
+            complex.setNaturalHeightStream(ProceduralStream.ofDouble((x, z) -> GROUND));
+            try (HydrologyRuntime.OutlineScope ignored = complex.outlineWater(COLUMN_X, RIVER_Z)) {
+                for (int look = 0; look < 2; look++) {
+                    long revision = ProvisionalSampling.revision();
+                    assertEquals("the outline shows dry land", GROUND, Math.round(complex.getHeightStream().getDouble(COLUMN_X, RIVER_Z)));
+                    assertNotEquals("the answer may be memoized", revision, ProvisionalSampling.revision());
+                }
+                assertThrows(IllegalStateException.class, () -> complex.prepareGenerationWater(0, RIVER_Z >> 4));
+            }
+            assertTrue("the river bed is cut", complex.getHeightStream().getDouble(COLUMN_X, RIVER_Z) < SEA_LEVEL);
+            assertEquals(SEA_LEVEL, Math.round(complex.getWaterHeadStream().getDouble(COLUMN_X, RIVER_Z)));
         }
     }
 

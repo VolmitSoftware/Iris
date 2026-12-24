@@ -1,12 +1,19 @@
 package art.arcane.iris.generation.block;
 
+import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.util.collection.KList;
 
+import java.util.Set;
+
 public class B {
+    private static final Set<String> SOLID_PLANTS = Set.of("minecraft:bamboo", "minecraft:cactus", "minecraft:chorus_plant", "minecraft:chorus_flower",
+            "minecraft:mangrove_roots", "minecraft:mushroom_stem", "minecraft:brown_mushroom_block", "minecraft:red_mushroom_block",
+            "minecraft:nether_wart_block", "minecraft:warped_wart_block", "minecraft:shroomlight");
+
     private static volatile BoundRegistries bound;
 
     private record BoundRegistries(IrisPlatform platform, PlatformRegistries registries) {
@@ -82,6 +89,11 @@ public class B {
 
     public static boolean isTreeBlock(NativeBlockState state) {
         return state != null && state.isTreeBlock();
+    }
+
+    /** Whether the block is part of a tree, a giant mushroom, a cactus or another plant one can stand on. */
+    public static boolean isSolidPlant(NativeBlockState state) {
+        return state != null && (state.isTreeBlock() || SOLID_PLANTS.contains(TreeBlockMaterial.of(state).materialKey()));
     }
 
     public static boolean isLog(NativeBlockState state) {

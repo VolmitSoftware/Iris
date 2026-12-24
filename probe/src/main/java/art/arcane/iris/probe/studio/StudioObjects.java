@@ -20,6 +20,7 @@ package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.probe.StudioBlocks;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
@@ -36,7 +37,7 @@ import java.util.List;
  * Writes every variant of a pack object as text for Iris Studio: pack folder, object key, output file.
  */
 public final class StudioObjects {
-    private static final Comparator<IrisBlockVector> DRAW_ORDER = Comparator.comparingInt(IrisBlockVector::getBlockY)
+    static final Comparator<IrisBlockVector> DRAW_ORDER = Comparator.comparingInt(IrisBlockVector::getBlockY)
             .thenComparingInt(position -> position.getBlockX() + position.getBlockZ())
             .thenComparingInt(IrisBlockVector::getBlockX);
 
@@ -46,6 +47,7 @@ public final class StudioObjects {
     public static void main(String[] args) {
         try {
             StudioPlatform.bind(Path.of(".").toAbsolutePath());
+            StudioBlocks.load(Path.of(args[0]));
             IrisData pack = IrisData.get(new File(args[0]));
             try (BufferedWriter out = Files.newBufferedWriter(Path.of(args[2]))) {
                 write(pack, args[1], out);

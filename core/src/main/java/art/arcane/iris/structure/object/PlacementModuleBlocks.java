@@ -23,8 +23,8 @@ final class PlacementModuleBlocks implements PlacementModule {
         state.bake = ObjectPlacementBake.of(context.self, state.spin, state.ceilingHang, state.translateOffset);
         IrisStiltSettings stiltSettings = state.config.getStiltSettings();
         Set<String> excludedStiltMaterials = stiltSettings == null ? Set.of() : stiltSettings.excludedMaterials();
-        state.palette = new PlacementPalette(state.bake.palette(), state.config.getRotation(),
-                state.spinX, state.spinY, state.spinZ, context.self.getRecipe() == null && state.placer.isPreventingDecay(),
+        state.palette = new PlacementPalette(state.bake.palette(), state.rotation,
+                state.spinX, state.spinY, state.spinZ, state.ceilingHang, context.self.getRecipe() == null && state.placer.isPreventingDecay(),
                 state.placer.isDebugSmartBore(), excludedStiltMaterials);
     }
 }

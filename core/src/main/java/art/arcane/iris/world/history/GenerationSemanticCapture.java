@@ -392,13 +392,8 @@ public final class GenerationSemanticCapture {
                 || !mantle.hasFlag(chunkX, chunkZ, ReservedFlag.JIGSAW)) {
             return;
         }
-        for (IrisStructurePlacement placement : StructurePlacementScope.placementsAt(
-                engine,
-                chunkX,
-                chunkZ)) {
-            if (placement == null || !placement.hasIrisStructures()) {
-                continue;
-            }
+        for (IrisStructurePlacement placement : StructurePlacementScope.startsAt(
+                engine, chunkX, chunkZ, IrisStructurePlacement::hasIrisStructures)) {
             IrisStructureLocator.ResolvedPlacement resolved;
             try {
                 resolved = IrisStructureLocator.resolvePlacement(

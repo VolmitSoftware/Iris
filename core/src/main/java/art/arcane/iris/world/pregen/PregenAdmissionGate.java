@@ -111,26 +111,32 @@ public final class PregenAdmissionGate {
         }
     }
 
-    public Drain awaitDrain(long warningInterval, TimeUnit warningUnit, long deadline, TimeUnit deadlineUnit, Runnable onWait) {
+    /** Waits until every permit is back or {@code giveUp} says so, and runs {@code onWait} whenever none came back for the interval. */
+    public Drain awaitDrain(long warningInterval, TimeUnit warningUnit, BooleanSupplier giveUp, Runnable onWait) {
         long warningNanos = warningUnit.toNanos(warningInterval);
-        long deadlineAt = System.nanoTime() + deadlineUnit.toNanos(deadline);
+        long warnAt = System.nanoTime() + warningNanos;
+        int held = permits;
         boolean interrupted = false;
         lock.lock();
         try {
             while (free < permits) {
-                long remaining = deadlineAt - System.nanoTime();
-                if (remaining <= 0L) {
+                if (giveUp.getAsBoolean()) {
                     return new Drain(false, interrupted, permits - free);
                 }
-                boolean signalled = false;
-                try {
-                    signalled = changed.awaitNanos(Math.min(warningNanos, remaining)) > 0L;
-                } catch (InterruptedException e) {
-                    interrupted = true;
+                if (permits - free != held) {
+                    held = permits - free;
+                    warnAt = System.nanoTime() + warningNanos;
+                }
+                long quiet = warnAt - System.nanoTime();
+                if (quiet <= 0L) {
+                    onWait.run();
+                    warnAt = System.nanoTime() + warningNanos;
                     continue;
                 }
-                if (!signalled && free < permits) {
-                    onWait.run();
+                try {
+                    changed.awaitNanos(Math.min(quiet, TimeUnit.MILLISECONDS.toNanos(boundMs)));
+                } catch (InterruptedException e) {
+                    interrupted = true;
                 }
             }
             return new Drain(true, interrupted, 0);

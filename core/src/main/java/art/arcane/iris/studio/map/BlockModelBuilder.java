@@ -209,18 +209,21 @@ final class BlockModelBuilder {
     }
 
     /**
-     * How a blockstate turns its model: around the x axis first, then the y axis, both in quarter turns against the
+     * How a blockstate turns its model: around the x axis first, then y, then z, in quarter turns against the
      * right-hand rule. With uvlock the textures stay put while the shape turns.
      */
-    private record BlockRotation(int x, int y, boolean uvlock) {
+    private record BlockRotation(int x, int y, int z, boolean uvlock) {
         static BlockRotation of(JsonObject placement) {
-            int x = placement.has("x") ? Math.floorMod(placement.get("x").getAsInt(), 360) : 0;
-            int y = placement.has("y") ? Math.floorMod(placement.get("y").getAsInt(), 360) : 0;
-            return new BlockRotation(x, y, placement.has("uvlock") && placement.get("uvlock").getAsBoolean());
+            boolean uvlock = placement.has("uvlock") && placement.get("uvlock").getAsBoolean();
+            return new BlockRotation(degrees(placement, "x"), degrees(placement, "y"), degrees(placement, "z"), uvlock);
+        }
+
+        private static int degrees(JsonObject placement, String axis) {
+            return placement.has(axis) ? Math.floorMod(placement.get(axis).getAsInt(), 360) : 0;
         }
 
         boolean locksTextures() {
-            return uvlock && (x != 0 || y != 0);
+            return uvlock && (x != 0 || y != 0 || z != 0);
         }
 
         Transform transform() {
@@ -231,11 +234,11 @@ final class BlockModelBuilder {
         }
 
         Transform turn() {
-            return Transform.IDENTITY.rotateY(-y).rotateX(-x);
+            return Transform.IDENTITY.rotateZ(-z).rotateY(-y).rotateX(-x);
         }
 
         Transform inverseTurn() {
-            return Transform.IDENTITY.rotateX(x).rotateY(y);
+            return Transform.IDENTITY.rotateX(x).rotateY(y).rotateZ(z);
         }
     }
 

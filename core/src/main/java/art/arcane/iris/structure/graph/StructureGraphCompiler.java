@@ -107,7 +107,8 @@ public final class StructureGraphCompiler {
             String startPool = normalize(structure.getStartPool());
             if (startPool.isEmpty()) {
                 addDiagnostic(StructureGraphDiagnostic.Code.MISSING_START_POOL,
-                        "Structure '" + structureKey() + "' does not declare a start pool.",
+                        "Structure '" + structureKey() + (structure.getLayout() == null ? "' does not declare a start pool."
+                                : "' is generated from its layout and has no jigsaw graph."),
                         "structure:start-pool:empty");
                 return;
             }

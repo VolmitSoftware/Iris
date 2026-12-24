@@ -33,6 +33,7 @@ import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.block.TileData;
+import art.arcane.iris.generation.block.VillagePoints;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.iris.modded.ModdedBlockResolution;
@@ -55,6 +56,8 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -68,6 +71,7 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
     private static final int PLAYER_CHUNK_RADIUS = 1;
 
     private final Set<Long> warmupQueue = ConcurrentHashMap.newKeySet();
+    private final Set<PlayerArea> finishedAreas = new HashSet<>();
     private volatile ExecutorService warmupExecutor;
     private long lastPassAt;
 
@@ -106,40 +110,80 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
             }
         }
         warmupQueue.clear();
+        finishedAreas.clear();
     }
 
     @Override
     public void onServerTick(NativeModdedServer server) {
-        long now = System.currentTimeMillis();
-        if (now - lastPassAt < PASS_PERIOD_MILLIS) {
-            return;
-        }
-        lastPassAt = now;
-
         if (!IrisSettings.get().getWorld().isPostLoadBlockUpdates()) {
             return;
         }
 
+        long now = System.currentTimeMillis();
+        boolean fullPass = now - lastPassAt >= PASS_PERIOD_MILLIS;
+        if (fullPass) {
+            lastPassAt = now;
+            finishedAreas.clear();
+        }
+
         for (NativeWorld level : server.worlds()) {
-            IrisModdedChunkGenerator generator = NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class);
-            if (generator == null) {
-                continue;
-            }
-            Engine engine = generator.engineIfBound();
-            if (engine == null || engine.isClosed() || engine.getMantle().getMantle().isClosed()) {
-                continue;
-            }
             NativeWorldMaintenance nativeWorld = new NativeWorldMaintenance(level);
-            if (!hasUpdateTargets(nativeWorld.hasPlayers(), nativeWorld.hasForcedChunks()) || isPregenActive(engine)) {
+            if (!hasUpdateTargets(nativeWorld.hasPlayers(), fullPass && nativeWorld.hasForcedChunks())) {
+                continue;
+            }
+            Engine engine = openEngine(level);
+            if (engine == null) {
                 continue;
             }
             try {
-                updateNearPlayers(engine, level);
-                updateForcedChunks(engine, level);
+                updateNearPlayers(engine, level, nativeWorld);
+                if (fullPass && !isPregenActive(engine)) {
+                    updateForcedChunks(engine, level, nativeWorld);
+                }
             } catch (Throwable e) {
                 IrisLogging.reportError(e);
             }
         }
+    }
+
+    /** Fills the container at a position if its loot is still pending, and says whether it has to stay closed because that is not possible yet. */
+    public boolean awaitsLoot(NativeWorld level, NativeBlockPoint position) {
+        if (!IrisSettings.get().getWorld().isPostLoadBlockUpdates() || !isStorageChest(level, position)) {
+            return false;
+        }
+        Engine engine = openEngine(level);
+        if (engine == null) {
+            return false;
+        }
+        int chunkX = position.x() >> 4;
+        int chunkZ = position.z() >> 4;
+        boolean filled = updatePassChunk(engine, level, chunkX, chunkZ);
+        for (NativeBlockPoint beside : besides(position)) {
+            int besideX = beside.x() >> 4;
+            int besideZ = beside.z() >> 4;
+            if ((besideX != chunkX || besideZ != chunkZ) && isStorageChest(level, beside)) {
+                filled &= updatePassChunk(engine, level, besideX, besideZ);
+            }
+        }
+        return !filled;
+    }
+
+    private static List<NativeBlockPoint> besides(NativeBlockPoint position) {
+        return List.of(new NativeBlockPoint(position.x() - 1, position.y(), position.z()),
+                new NativeBlockPoint(position.x() + 1, position.y(), position.z()),
+                new NativeBlockPoint(position.x(), position.y(), position.z() - 1),
+                new NativeBlockPoint(position.x(), position.y(), position.z() + 1));
+    }
+
+    private static boolean isStorageChest(NativeWorld level, NativeBlockPoint position) {
+        NativeBlockState state = level.getBlock(position.x(), position.y(), position.z());
+        return state != null && state.isStorageChest();
+    }
+
+    private static Engine openEngine(NativeWorld level) {
+        IrisModdedChunkGenerator generator = NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class);
+        Engine engine = generator == null ? null : generator.engineIfBound();
+        return engine == null || engine.isClosed() || engine.getMantle().getMantle().isClosed() ? null : engine;
     }
 
     static boolean hasUpdateTargets(boolean hasPlayers, boolean hasForcedChunks) {
@@ -151,20 +195,27 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
         return job != null && job.targetsWorldIdentity(engine.getWorld().identity());
     }
 
-    private void updateNearPlayers(Engine engine, NativeWorld level) {
-        new NativeWorldMaintenance(level).forEachPlayerPosition(player -> {
-            int centerX = player.x() >> 4;
-            int centerZ = player.z() >> 4;
+    /** Fills the chunks around each player as soon as they arrive, so no container is opened before it has its loot. */
+    private void updateNearPlayers(Engine engine, NativeWorld level, NativeWorldMaintenance nativeWorld) {
+        nativeWorld.forEachPlayerPosition((NativeBlockPoint player) -> {
+            PlayerArea area = new PlayerArea(level.name(), player.x() >> 4, player.z() >> 4);
+            if (finishedAreas.contains(area)) {
+                return;
+            }
+            boolean finished = true;
             for (int dx = -PLAYER_CHUNK_RADIUS; dx <= PLAYER_CHUNK_RADIUS; dx++) {
                 for (int dz = -PLAYER_CHUNK_RADIUS; dz <= PLAYER_CHUNK_RADIUS; dz++) {
-                    updatePassChunk(engine, level, centerX + dx, centerZ + dz);
+                    finished &= updatePassChunk(engine, level, area.chunkX() + dx, area.chunkZ() + dz);
                 }
+            }
+            if (finished) {
+                finishedAreas.add(area);
             }
         });
     }
 
-    private void updateForcedChunks(Engine engine, NativeWorld level) {
-        new NativeWorldMaintenance(level).forEachForcedChunk(chunkKey ->
+    private void updateForcedChunks(Engine engine, NativeWorld level, NativeWorldMaintenance nativeWorld) {
+        nativeWorld.forEachForcedChunk((long chunkKey) ->
                 updatePassChunk(engine, level, (int) chunkKey, (int) (chunkKey >> 32)));
     }
 
@@ -175,10 +226,12 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
     /**
      * One chunk of a level pass. A failed chunk keeps its flags and retries on a later pass without stopping the
      * chunks after it; only a closed engine ends the level's pass.
+     *
+     * @return whether the chunk needs no further look before the next full pass
      */
-    private void updatePassChunk(Engine engine, NativeWorld level, int chunkX, int chunkZ) {
+    private boolean updatePassChunk(Engine engine, NativeWorld level, int chunkX, int chunkZ) {
         try {
-            updateChunk(engine, level, engine.getMantle().getMantle(), chunkX, chunkZ, true);
+            return updateChunk(engine, level, engine.getMantle().getMantle(), chunkX, chunkZ, true);
         } catch (Throwable failure) {
             if (engine.isClosed() || engine.getMantle().getMantle().isClosed()) {
                 throw failure;
@@ -187,16 +240,17 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
                     "Iris chunk update failed at " + chunkX + "," + chunkZ + " in " + level.name() + ", retrying each pass: " + failure)) {
                 IrisLogging.reportError(failure);
             }
+            return true;
         }
     }
 
-    private void updateChunk(Engine engine, NativeWorld level, Mantle<Matter> mantle,
+    private boolean updateChunk(Engine engine, NativeWorld level, Mantle<Matter> mantle,
                              int chunkX, int chunkZ, boolean requireNeighbors) {
         if (requireNeighbors) {
             for (int x = -1; x <= 1; x++) {
                 for (int z = -1; z <= 1; z++) {
                     if (!level.isChunkLoaded(chunkX + x, chunkZ + z)) {
-                        return;
+                        return false;
                     }
                 }
             }
@@ -204,11 +258,11 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
 
         if (!mantle.isChunkLoaded(chunkX, chunkZ)) {
             warmupMantleChunk(mantle, chunkX, chunkZ);
-            return;
+            return false;
         }
         DeferredPlacementRecords.removeInvalidated(engine, mantle, chunkX, chunkZ);
         if (mantle.hasFlag(chunkX, chunkZ, MantleFlag.ETCHED)) {
-            return;
+            return true;
         }
 
         MantleChunk<Matter> chunk = mantle.useChunk(chunkX, chunkZ);
@@ -218,20 +272,23 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
                 chunk.raiseFlagUnchecked(MantleFlag.CUSTOM, () -> runCustomPass(engine, level, chunkX, chunkZ, chunk));
                 chunk.raiseFlagUnchecked(MantleFlag.UPDATE, () -> runUpdatePass(engine, level, chunkX, chunkZ, chunk));
             });
+            return true;
         } catch (SavedBiomeUnavailableException unavailable) {
             if (!unavailable.isLoading() || unavailable.getSuppressed().length != 0) {
                 throw unavailable;
             }
             IrisLogging.debug("Iris chunk update deferred at " + chunkX + "," + chunkZ + ": saved biomes loading");
+            return false;
         } finally {
             chunk.release();
         }
     }
 
-    private void runTilePass(Engine engine, NativeWorld level, int chunkX, int chunkZ, MantleChunk<Matter> chunk) {
+    void runTilePass(Engine engine, NativeWorld level, int chunkX, int chunkZ, MantleChunk<Matter> chunk) {
         int baseX = chunkX << 4;
         int baseZ = chunkZ << 4;
         int minHeight = engine.getWorld().minHeight();
+        resetWorkstations(level, baseX, baseZ, minHeight, chunk);
         materializeDeferredSlice(chunk, TileWrapper.class, () -> {
             for (DeferredPlacementRecords.Pending<TileWrapper> record : DeferredPlacementRecords.snapshot(chunk, TileWrapper.class)) {
                 if (!DeferredPlacementRecords.isPending(chunk, TileWrapper.class, record)) {
@@ -243,6 +300,21 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
                     continue;
                 }
                 applyTile(level, baseX + (position.x() & 15), y, baseZ + (position.z() & 15), record.value().getData());
+            }
+        });
+    }
+
+    /** Sets workstations that hold items again so villagers can claim them, before saved tiles and loot fill them. */
+    private static void resetWorkstations(NativeWorld level, int baseX, int baseZ, int minHeight, MantleChunk<Matter> chunk) {
+        chunk.iterate(MatterUpdate.class, (Integer x, Integer yf, Integer z, MatterUpdate value) -> {
+            int y = yf + minHeight;
+            if (value == null || !value.isUpdate() || y < level.minHeight() || y >= level.maxHeight() - 1) {
+                return;
+            }
+            NativeBlockPoint position = new NativeBlockPoint(baseX + (x & 15), y, baseZ + (z & 15));
+            NativeBlockState state = level.getBlock(position.x(), position.y(), position.z());
+            if (state.isStorage() && VillagePoints.contains(state)) {
+                NativeWorldMaintenance.refresh(level, position);
             }
         });
     }
@@ -450,5 +522,8 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
             }
             return IrisProceduralBlocks.materialKey(resolved.state());
         }
+    }
+
+    private record PlayerArea(String level, int chunkX, int chunkZ) {
     }
 }

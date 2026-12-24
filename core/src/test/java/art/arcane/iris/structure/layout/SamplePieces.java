@@ -1,0 +1,53 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.structure.layout;
+
+import art.arcane.iris.generation.procedural.ProceduralInputs;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Pieces known only by their size. */
+final class SamplePieces implements PieceCatalog {
+    private final Map<String, PieceSize> sizes = new HashMap<>();
+    private final Map<String, ParamRange> params = new HashMap<>();
+
+    SamplePieces with(String key, int width, int depth, int height) {
+        sizes.put(key, new PieceSize(width, depth, height, 0));
+        return this;
+    }
+
+    @Override
+    public PieceSize size(String key) {
+        return sizes.get(key);
+    }
+
+    /** Lets the object take a width and a depth from {@code least} up to the size it was given. */
+    SamplePieces sized(String key, int least) {
+        PieceSize size = sizes.get(key);
+        params.put(key + " " + ProceduralInputs.WIDTH, new ParamRange(least, size.width()));
+        params.put(key + " " + ProceduralInputs.DEPTH, new ParamRange(least, size.depth()));
+        return this;
+    }
+
+    @Override
+    public ParamRange param(String key, String name) {
+        return params.get(key + " " + name);
+    }
+}

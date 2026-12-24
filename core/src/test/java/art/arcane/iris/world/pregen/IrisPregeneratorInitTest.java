@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -161,6 +162,7 @@ public class IrisPregeneratorInitTest {
             String summary = output.toString(StandardCharsets.UTF_8);
             assertTrue(summary.contains("Pregen cancelled: generated=1 total=9 failed=0 remaining=8"));
             assertFalse(summary.contains("Pregen finished:"));
+            assertFalse("a cancelled pregen does not wait for a normal end", method.finished);
         } finally {
             System.setOut(previousOut);
             IrisSettings.settings = previousSettings;
@@ -393,9 +395,15 @@ public class IrisPregeneratorInitTest {
     private static final class CancelAfterFirstChunkMethod implements PregeneratorMethod {
         private final AtomicReference<IrisPregenerator> pregeneratorReference;
         private boolean cancelled;
+        private boolean finished;
 
         private CancelAfterFirstChunkMethod(AtomicReference<IrisPregenerator> pregeneratorReference) {
             this.pregeneratorReference = pregeneratorReference;
+        }
+
+        @Override
+        public void finish(BooleanSupplier stopped) {
+            finished = true;
         }
 
         @Override

@@ -5,6 +5,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
+import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.collection.KList;
@@ -17,14 +18,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public record TreeGrounding(List<Root> roots, int maxExtension, Set<TreeBlockCanvas.Vec> canopy) {
+public record TreeGrounding(List<Root> roots, int maxExtension, Set<Cell> canopy) {
     public TreeGrounding {
         roots = List.copyOf(roots);
         maxExtension = Math.max(0, Math.min(16, maxExtension));
         canopy = Set.copyOf(canopy);
     }
 
-    public static TreeGrounding create(List<Root> roots, int maxExtension, Set<TreeBlockCanvas.Vec> canopy) {
+    public static TreeGrounding create(List<Root> roots, int maxExtension, Set<Cell> canopy) {
         Map<Long, Root> columns = new HashMap<>();
         for (Root root : roots) {
             long key = ((long) root.x() << 32) | (root.z() & 0xffffffffL);
@@ -39,7 +40,7 @@ public record TreeGrounding(List<Root> roots, int maxExtension, Set<TreeBlockCan
     }
 
     public boolean isCanopy(int x, int y, int z) {
-        return canopy.contains(new TreeBlockCanvas.Vec(x, y, z));
+        return canopy.contains(new Cell(x, y, z));
     }
 
     public KList<IrisBlockVector> supportOffsets() {
@@ -57,9 +58,9 @@ public record TreeGrounding(List<Root> roots, int maxExtension, Set<TreeBlockCan
         BlockPosition spin = placement.spin();
         int solidDepth = Math.max(1, config.getSurfaceSupportDepth());
         for (Root root : roots) {
-            IrisBlockVector offset = config.getRotation().rotate(
+            IrisBlockVector offset = placement.rotation().rotate(
                     new IrisBlockVector(root.x(), root.y(), root.z()), spin.getX(), spin.getY(), spin.getZ());
-            offset = config.getTranslate().translate(offset, config.getRotation(), spin.getX(), spin.getY(), spin.getZ());
+            offset = config.getTranslate().translate(offset, placement.rotation(), spin.getX(), spin.getY(), spin.getZ());
             int x = origin.getX() + (int) Math.round(offset.getX());
             int y = origin.getY() + (int) Math.round(offset.getY());
             int z = origin.getZ() + (int) Math.round(offset.getZ());
@@ -74,7 +75,7 @@ public record TreeGrounding(List<Root> roots, int maxExtension, Set<TreeBlockCan
                 }
             }
             if (contact < y - 1) {
-                NativeBlockState state = config.getRotation().rotate(root.state(), spin.getX(), spin.getY(), spin.getZ());
+                NativeBlockState state = placement.rotation().rotate(root.state(), spin.getX(), spin.getY(), spin.getZ());
                 if (state == null) {
                     return Plan.UNSUPPORTED;
                 }
@@ -110,7 +111,11 @@ public record TreeGrounding(List<Root> roots, int maxExtension, Set<TreeBlockCan
     public record Root(int x, int y, int z, NativeBlockState state) {
     }
 
-    public record Placement(IrisData data, IrisObjectPlacement config, BlockPosition origin, BlockPosition spin) {
+    public record Cell(int x, int y, int z) {
+    }
+
+    /** @param rotation how the object is turned, which may differ from what the placement asked for */
+    public record Placement(IrisData data, IrisObjectPlacement config, IrisObjectRotation rotation, BlockPosition origin, BlockPosition spin) {
     }
 
     public record Extension(int x, int topY, int bottomY, int z, NativeBlockState state) {

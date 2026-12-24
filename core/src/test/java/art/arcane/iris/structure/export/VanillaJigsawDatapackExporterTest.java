@@ -14,6 +14,9 @@ import art.arcane.iris.structure.jigsaw.IrisJigsawPool;
 import art.arcane.iris.structure.jigsaw.IrisJigsawThemeSet;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectReplace;
+import art.arcane.iris.structure.object.ObjectDetails;
+import art.arcane.iris.structure.object.ObjectFixture;
+import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
@@ -349,6 +352,23 @@ public class VanillaJigsawDatapackExporterTest {
         assertTrue(hasCode(result, VanillaJigsawExportDiagnostic.Code.UNSUPPORTED_TILE_DATA));
         assertFalse(Files.exists(output));
         assertTrue(result.resources().isEmpty());
+    }
+
+    @Test
+    public void exportsAPieceWithAMarkerAndReportsWhatItWouldHaveSpawned() throws Exception {
+        TestGraph graph = terminalGraph();
+        IrisObject object = graph.objects.get("objects/start");
+        IrisBlockVector floor = object.getBlocks().keys().iterator().next();
+        object.setDetails(new ObjectDetails(new IrisBlockVector(0, 0, 0), Map.of(floor, ObjectFixture.of(List.of(), "", "markers/keeper", List.of())),
+                List.of(), List.of(), false));
+        Path output = temporaryFolder.getRoot().toPath().resolve("marker-pack");
+
+        VanillaJigsawExportResult result = new VanillaJigsawDatapackExporter().export(request(graph, output).build());
+
+        assertTrue(result.diagnostics().toString(), result.isSuccess());
+        assertEquals(List.of("Its markers are not exported, so nothing spawns at markers/keeper."), result.diagnostics().stream()
+                .filter((VanillaJigsawExportDiagnostic diagnostic) -> diagnostic.code() == VanillaJigsawExportDiagnostic.Code.UNSUPPORTED_SPAWNS)
+                .map(VanillaJigsawExportDiagnostic::message).toList());
     }
 
     @Test

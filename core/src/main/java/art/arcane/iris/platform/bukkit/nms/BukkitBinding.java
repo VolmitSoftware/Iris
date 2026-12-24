@@ -12,6 +12,7 @@ import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.iris.world.IrisEnvironment;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.nativelib.NativeAdapters;
+import art.arcane.volmlib.nativelib.terrain.NativeChunkRequest;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainAccess;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainSnapshots;
 import art.arcane.volmlib.nativelib.terrain.NativeWorldGeneration;
@@ -32,7 +33,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public final class BukkitBinding implements INMSBinding {
-    @Delegate
+    @Delegate(excludes = ChunkRequests.class)
     private final NativeTerrainAccess terrain;
     @Delegate
     private final NativeWorldLifecycleFactory.Controller worldLifecycle;
@@ -59,6 +60,14 @@ public final class BukkitBinding implements INMSBinding {
     @Override
     public PlatformGenerationRegistry generationRegistry() {
         return new BukkitGenerationRegistry(registry, "bukkit-generation-registry-v1");
+    }
+
+    @Override
+    public boolean holdsRequestedChunks() { return PaperLib.isPaper(); }
+
+    @Override
+    public NativeChunkRequest requestChunk(World world, int x, int z) {
+        return holdsRequestedChunks() ? terrain.requestChunk(world, x, z) : INMSBinding.super.requestChunk(world, x, z);
     }
 
     @Override
@@ -164,4 +173,8 @@ public final class BukkitBinding implements INMSBinding {
 
     public record Capabilities(NativeTerrainAccess terrain, NativeWorldGeneration generation,
                                NativeTerrainSnapshots snapshots, NativeGenerationRegistry registry) { }
+
+    private interface ChunkRequests {
+        NativeChunkRequest requestChunk(World world, int x, int z);
+    }
 }

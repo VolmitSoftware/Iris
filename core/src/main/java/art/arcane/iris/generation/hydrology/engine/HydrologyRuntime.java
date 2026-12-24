@@ -14,7 +14,9 @@ import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.IndexedWindow;
 import art.arcane.iris.generation.hydrology.plan.RegionKey;
 import art.arcane.iris.generation.hydrology.plan.RegionPlan;
+import art.arcane.iris.generation.hydrology.plan.WindowComputation;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
+import art.arcane.iris.generation.hydrology.plan.WindowPlanner;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureQuery;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureRef;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
@@ -36,6 +38,7 @@ import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.PreparedHydrologyCacheIdentity;
+import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisWorld;
@@ -60,6 +63,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
@@ -95,6 +99,7 @@ public final class HydrologyRuntime {
     private final HydrologyBinding binding;
     private final Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores;
     private final CavePolicies cavePolicies;
+    private final BiFunction<WindowKey, List<RegionPlan>, WindowComputation> outliner;
     private final AtomicLong rasterRevision = new AtomicLong();
     private volatile PreparedHydrologyCacheIdentity storeIdentity;
     private boolean storeOpen;
@@ -121,16 +126,18 @@ public final class HydrologyRuntime {
         this.binding = HydrologyBinding.UNBOUND;
         this.stores = identity -> null;
         this.cavePolicies = null;
+        this.outliner = null;
     }
 
-    public HydrologyRuntime(HydrologySettings settings, HydrologyPlanCache cache, NaturalHeights naturalHeight,
-                            BooleanSupplier mainThread, LongSupplier ticker, MemoryBudget budget) {
-        this(settings, cache, naturalHeight, ChannelFluids.TIER, mainThread, ticker, HydrologyBinding.UNBOUND, identity -> null,
+    /** @param outliner plans the window for {@link #outline} */
+    public HydrologyRuntime(HydrologySettings settings, HydrologyPlanCache cache, BiFunction<WindowKey, List<RegionPlan>, WindowComputation> outliner,
+                            NaturalHeights naturalHeight, BooleanSupplier mainThread, LongSupplier ticker, MemoryBudget budget) {
+        this(settings, cache, outliner, naturalHeight, ChannelFluids.TIER, mainThread, ticker, HydrologyBinding.UNBOUND, identity -> null,
                 CavePolicies.none(settings), budget);
     }
 
-    private HydrologyRuntime(HydrologySettings settings, HydrologyPlanCache cache, NaturalHeights naturalHeight,
-                             ChannelFluids channelFluids, BooleanSupplier mainThread, LongSupplier ticker, HydrologyBinding binding,
+    private HydrologyRuntime(HydrologySettings settings, HydrologyPlanCache cache, BiFunction<WindowKey, List<RegionPlan>, WindowComputation> outliner,
+                             NaturalHeights naturalHeight, ChannelFluids channelFluids, BooleanSupplier mainThread, LongSupplier ticker, HydrologyBinding binding,
                              Function<PreparedHydrologyCacheIdentity, HydrologyPlanStore> stores, CavePolicies cavePolicies,
                              MemoryBudget budget) {
         this.settings = Objects.requireNonNull(settings, "settings");
@@ -154,6 +161,7 @@ public final class HydrologyRuntime {
         this.binding = Objects.requireNonNull(binding, "binding");
         this.stores = Objects.requireNonNull(stores, "stores");
         this.cavePolicies = Objects.requireNonNull(cavePolicies, "cavePolicies");
+        this.outliner = Objects.requireNonNull(outliner, "outliner");
     }
 
     public static HydrologyRuntime create(Engine engine, IrisComplex complex) {
@@ -180,7 +188,7 @@ public final class HydrologyRuntime {
         HydrologyPlanCache cache = HydrologyPlanCache.create(settings, planners.regions(), planners.windows(), MultiBurst.hydrology, mainThread);
         String dimensionKey = dimension.getLoadKey();
         IrisWorld world = engine.getWorld();
-        return new HydrologyRuntime(settings, cache, source::naturalSurface, source, mainThread, System::nanoTime, binding,
+        return new HydrologyRuntime(settings, cache, planners.windows()::compute, source::naturalSurface, source, mainThread, System::nanoTime, binding,
                 identity -> store(world, dimensionKey, settings, identity), cavePolicies, MemoryBudget.get());
     }
 
@@ -240,6 +248,44 @@ public final class HydrologyRuntime {
         return new PreviewScope(cache == null ? null : last.get());
     }
 
+    /**
+     * Shows this thread an outline of the water around a block until the scope is closed, for a guess that can not wait for the
+     * water itself: one window is planned instead of nine, and only the regions whose rivers cross it. Everything
+     * {@link #raster} answers from it is marked as provisional, so that no shared cache keeps it.
+     */
+    public OutlineScope outline(int blockX, int blockZ) {
+        if (cache == null) {
+            return () -> {
+            };
+        }
+        if (mainThread.getAsBoolean()) {
+            throw new IllegalStateException("An outline of the water was requested on the main thread.");
+        }
+        requireOpen();
+        WindowKey key = WindowKey.containing(blockX, blockZ);
+        List<CompletableFuture<RegionPlan>> near = new ArrayList<>();
+        for (RegionKey region : WindowPlanner.regions(key)) {
+            near.add(cache.demandRegion(region));
+        }
+        Map<RegionKey, RegionPlan> regions = new HashMap<>();
+        for (CompletableFuture<RegionPlan> plan : near) {
+            RegionPlan region = cache.awaitPlan(plan);
+            regions.put(region.key(), region);
+        }
+        List<RegionPlan> all = new ArrayList<>();
+        for (RegionKey region : WindowPlanner.lakeRegions(key)) {
+            all.add(regions.getOrDefault(region, OutlinedWater.dry(region)));
+        }
+        WindowComputation window;
+        try (HydrologyBinding.Scope ignored = binding.open()) {
+            window = outliner.apply(key, all);
+        }
+        LastRaster slot = last.get();
+        OutlinedWater previous = slot.outline;
+        slot.outline = new OutlinedWater(window, regions, rasterizer, naturalHeight, binding);
+        return () -> slot.outline = previous;
+    }
+
     public ChunkWaterRaster raster(int chunkX, int chunkZ) {
         if (cache == null) {
             return ChunkWaterRaster.EMPTY;
@@ -252,6 +298,10 @@ public final class HydrologyRuntime {
             return rasterSnapshot(chunkX, chunkZ);
         }
         requireOpen();
+        if (slot.outline != null) {
+            ProvisionalSampling.mark();
+            return slot.outline.raster(chunkX, chunkZ);
+        }
         long key = key(chunkX, chunkZ);
         ChunkWaterRaster known = remembered(key, slot);
         return known != null ? known : build(chunkX, chunkZ, key, slot);
@@ -618,7 +668,6 @@ public final class HydrologyRuntime {
             try (HydrologyBinding.Scope ignored = binding.open()) {
                 raster = rasterizer.rasterize(chunkX, chunkZ, naturalHeight, windows, lakes);
             }
-            prefetch(chunkX, chunkZ);
             return raster;
         } catch (CancellationException cancelled) {
             throw cancelled;
@@ -664,9 +713,6 @@ public final class HydrologyRuntime {
         try {
             PlanSet plans = plans(neighbourhood(chunkX, chunkZ), ChunkRasterizer.lakeRegions(chunkX, chunkZ),
                     preview ? PlanMode.PREVIEW : PlanMode.PREFETCH);
-            if (!preview) {
-                prefetch(chunkX, chunkZ);
-            }
             plans.all().whenComplete((ignored, failure) -> {
                 if (failure != null || closed) {
                     unqueue(chunkX, chunkZ, key, preview, failure);
@@ -755,8 +801,9 @@ public final class HydrologyRuntime {
         }
     }
 
-    private void prefetch(int chunkX, int chunkZ) {
-        if (settings.prefetchRings() <= 0) {
+    /** Plans the windows around a chunk that is generated now, since its neighbours come next. Looking at a chunk plans no more than it needs. */
+    public void prepareAhead(int chunkX, int chunkZ) {
+        if (cache == null || closed || settings.prefetchRings() <= 0) {
             return;
         }
         WindowKey owner = WindowKey.containing(chunkX << 4, chunkZ << 4);
@@ -888,11 +935,18 @@ public final class HydrologyRuntime {
         private long key;
         private ChunkWaterRaster raster;
         private boolean preview;
+        private OutlinedWater outline;
 
         private void remember(long key, ChunkWaterRaster raster) {
             this.key = key;
             this.raster = raster;
         }
+    }
+
+    @FunctionalInterface
+    public interface OutlineScope extends AutoCloseable {
+        @Override
+        void close();
     }
 
     public static final class PreviewScope implements AutoCloseable {

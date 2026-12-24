@@ -267,10 +267,41 @@ public final class ContentGate {
             String normalizedFallback = normalizeState(fallback);
             NativeBlockState substitute = normalizedFallback == null ? null : lookup(normalizedFallback);
             if (substitute != null) {
-                return new BlockResolution(substitute, normalizedFallback, true, normalized, BlockResolution.Source.FALLBACK);
+                return new BlockResolution(withPropertiesOf(normalized, normalizedFallback, substitute), normalizedFallback, true, normalized, BlockResolution.Source.FALLBACK);
             }
         }
         return null;
+    }
+
+    /** The substitute turned and shaped like the block it stands for, except for what the fallback names itself. */
+    private static NativeBlockState withPropertiesOf(String original, String fallback, NativeBlockState substitute) {
+        Map<String, String> properties = propertiesOf(original);
+        properties.keySet().removeAll(propertiesOf(fallback).keySet());
+        NativeBlockState shaped = substitute;
+        for (Map.Entry<String, String> property : properties.entrySet()) {
+            try {
+                shaped = shaped.withProperty(property.getKey(), property.getValue());
+            } catch (IllegalArgumentException ignored) {
+                // The substitute has no such property.
+            }
+        }
+        return shaped;
+    }
+
+    private static Map<String, String> propertiesOf(String state) {
+        Map<String, String> properties = new LinkedHashMap<>();
+        int open = state.indexOf('[');
+        int close = state.lastIndexOf(']');
+        if (open < 0 || close < open) {
+            return properties;
+        }
+        for (String property : state.substring(open + 1, close).split(",")) {
+            int equals = property.indexOf('=');
+            if (equals > 0) {
+                properties.put(property.substring(0, equals).trim(), property.substring(equals + 1).trim());
+            }
+        }
+        return properties;
     }
 
     private BlockResolution resolveRename(String normalized) {

@@ -15,10 +15,12 @@ import org.mockito.ArgumentCaptor;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -62,5 +64,26 @@ public class NativePregenRuntimeTest {
         ArgumentCaptor<TicketType> released = ArgumentCaptor.forClass(TicketType.class);
         verify(chunks).removeTicketWithRadius(released.capture(), eq(new ChunkPos(-2, 7)), eq(0));
         assertSame(ticket.getValue(), released.getValue());
+    }
+
+    @Test
+    public void everyRuntimeHoldsItsChunksWithATicketOfItsOwn() {
+        assertNotSame(ticketOfANewRuntime(), ticketOfANewRuntime());
+    }
+
+    private static TicketType ticketOfANewRuntime() {
+        MinecraftServer server = mock(MinecraftServer.class);
+        doAnswer(invocation -> {
+            invocation.getArgument(0, Runnable.class).run();
+            return null;
+        }).when(server).execute(any());
+        ServerLevel level = mock(ServerLevel.class);
+        ServerChunkCache chunks = mock(ServerChunkCache.class);
+        when(level.getServer()).thenReturn(server);
+        when(level.getChunkSource()).thenReturn(chunks);
+        NativeModdedPregenRuntime.from(new ModdedPlatformWorld(level)).releaseChunk(-2, 7);
+        ArgumentCaptor<TicketType> ticket = ArgumentCaptor.forClass(TicketType.class);
+        verify(chunks).removeTicketWithRadius(ticket.capture(), eq(new ChunkPos(-2, 7)), eq(0));
+        return ticket.getValue();
     }
 }

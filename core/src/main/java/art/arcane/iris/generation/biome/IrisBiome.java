@@ -239,7 +239,7 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     @ArrayType(min = 1, type = IrisObjectPlacement.class)
     @Description("Objects define what schematics (iob files) iris will place in this biome")
     private KList<IrisObjectPlacement> objects = new KList<>();
-    @Description("Procedural objects (such as trees) iris generates from scratch and places in this biome, instead of loading them from iob files")
+    @Description("Recipes from the procedural folder that iris scatters in this biome, after the objects list")
     private IrisProceduralObjects proceduralObjects = new IrisProceduralObjects();
     @ArrayType(min = 1, type = IrisStructurePlacement.class)
     @Description("Structures define jigsaw or vanilla/datapack structures iris will place in this biome")

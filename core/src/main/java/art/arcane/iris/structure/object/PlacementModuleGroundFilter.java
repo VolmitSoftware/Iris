@@ -101,7 +101,7 @@ final class PlacementModuleGroundFilter implements PlacementModule {
 
     private static IrisBlockVector column(PlacementState state, IrisBlockVector offset) {
         IrisObjectPlacement config = state.config;
-        return IrisSurfaceSupport.transform(offset, config.getTranslate(), config.getRotation(),
+        return IrisSurfaceSupport.transform(offset, config.getTranslate(), state.rotation,
                 state.spinX, state.spinY, state.spinZ);
     }
 

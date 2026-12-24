@@ -6,12 +6,15 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
 import java.io.IOException;
@@ -61,7 +64,10 @@ public final class StudioRegistries {
 
     static JsonObject export(HeadlessNativeRegistries registries) {
         JsonObject exported = new JsonObject();
-        exported.add("block", blocks(registries.registries().lookupOrThrow(Registries.BLOCK)));
+        Registry<Block> blocks = registries.registries().lookupOrThrow(Registries.BLOCK);
+        exported.add("block", blocks(blocks));
+        exported.add("default_state", defaultStates(blocks));
+        exported.add("occluding_block", sorted("occluding_block", blocks.keySet().stream().filter(id -> isOccluding(blocks.getValue(id))).toList()));
         for (ResourceKey<? extends Registry<?>> key : REGISTRIES) {
             String name = key.identifier().getPath();
             exported.add(name, sorted(name, registries.registries().lookupOrThrow(key).keySet()));
@@ -84,6 +90,29 @@ public final class StudioRegistries {
             blocks.add(id, properties);
         }
         return blocks;
+    }
+
+    /** The value of every property when nothing else is said. */
+    private static JsonObject defaultStates(Registry<Block> registry) {
+        JsonObject states = new JsonObject();
+        for (String id : ids(registry.keySet())) {
+            BlockState usual = registry.getValue(Identifier.parse(id)).defaultBlockState();
+            if (!usual.getProperties().isEmpty()) {
+                JsonObject state = new JsonObject();
+                usual.getProperties().forEach(property -> state.addProperty(property.getName(), valueName(usual, property)));
+                states.add(id, state);
+            }
+        }
+        return states;
+    }
+
+    private static <T extends Comparable<T>> String valueName(BlockState state, Property<T> property) {
+        return property.getName(state.getValue(property));
+    }
+
+    /** As the servers and mod loaders Iris runs on answer it, from the default state alone. */
+    private static boolean isOccluding(Block block) {
+        return block.defaultBlockState().isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
     }
 
     private static <T extends Comparable<T>> JsonArray values(Property<T> property) {

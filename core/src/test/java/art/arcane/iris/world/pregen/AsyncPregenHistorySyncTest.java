@@ -43,7 +43,7 @@ public class AsyncPregenHistorySyncTest {
             method.close();
         }
         InOrder order = inOrder(admission, engine);
-        order.verify(admission).awaitDrain(anyLong(), any(), anyLong(), any(), any());
+        order.verify(admission).awaitDrain(anyLong(), any(), any(), any());
         order.verify(engine).syncGenerationHistory();
     }
 
@@ -102,7 +102,7 @@ public class AsyncPregenHistorySyncTest {
         set(method, "holdsWorkerBoost", new AtomicBoolean());
         set(method, "concurrency", new PregenConcurrencyController(1, 1, 1, 1D, System::currentTimeMillis, () -> {
         }));
-        when(admission.awaitDrain(anyLong(), any(), anyLong(), any(), any()))
+        when(admission.awaitDrain(anyLong(), any(), any(), any()))
                 .thenReturn(new PregenAdmissionGate.Drain(true, false, 0));
         set(method, "admission", admission);
         set(method, "mantleCleanup", new PregenSerialWorker("Test Mantle Cleanup", "world"));

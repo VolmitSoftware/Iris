@@ -79,6 +79,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.concurrent.MultiBurst;
+import art.arcane.iris.world.WorldMaintenance;
 
 import java.util.ArrayDeque;
 import java.util.concurrent.TimeUnit;
@@ -133,6 +134,8 @@ public final class ModdedEngineBootstrap {
         captureInitialSpawn(server);
         currentServer = server;
         bind();
+        // Chests in a pregenerated chunk find their loot through the placement markers.
+        WorldMaintenance.retainMantleDataForSlice(String.class.getCanonicalName());
         // Pair of the stopped() burst-pools stage. Load-bearing on integrated servers: once
         // closed, MultiBurst falls back to a same-thread executor, so a second world load
         // without reopen() would silently run every burst inline.

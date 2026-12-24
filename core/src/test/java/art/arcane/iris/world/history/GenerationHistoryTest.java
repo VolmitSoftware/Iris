@@ -79,6 +79,34 @@ public class GenerationHistoryTest extends GenerationHistorySupport {
     }
 
     @Test
+    public void aSavedPackIsReadInFullOnlyOnItsFirstUse() throws Exception {
+        Path world = temporaryFolder.newFolder("saved-pack-world").toPath();
+        GenerationHistory history = createHistory(world, createPack("saved-pack", "alpha"));
+        AtomicInteger hashes = new AtomicInteger();
+        try (MockedStatic<GenerationPackFingerprint> ignored = mockStatic(GenerationPackFingerprint.class, invocation -> {
+            if (invocation.getMethod().getName().equals("compute")) {
+                hashes.incrementAndGet();
+            }
+            return invocation.callRealMethod();
+        })) {
+            Path first = history.savedPackRoot(history.activeEpoch());
+            assertEquals(first, history.savedPackRoot(history.activeEpoch()));
+            assertEquals(1, hashes.get());
+        }
+    }
+
+    @Test
+    public void aSavedPackThatWasChangedIsRefusedOnItsFirstUse() throws Exception {
+        Path world = temporaryFolder.newFolder("changed-saved-pack-world").toPath();
+        GenerationHistory history = createHistory(world, createPack("changed-saved-pack", "alpha"));
+        Path installed = history.paths().packRoot(history.activeEpoch().epochId());
+        Files.writeString(installed.resolve("dimensions/main.json"), "changed");
+
+        assertThrows(IOException.class, () -> history.savedPackRoot(history.activeEpoch()));
+        assertThrows(IOException.class, () -> history.savedPackRoot(history.activeEpoch()));
+    }
+
+    @Test
     public void upperContentUpdatesPreserveLayoutAndDistinctActivationsAcrossRestarts() throws Exception {
         Path world = temporaryFolder.newFolder("upper-update-world").toPath();
         Path packA = createPack("upper-update-a", "alpha");

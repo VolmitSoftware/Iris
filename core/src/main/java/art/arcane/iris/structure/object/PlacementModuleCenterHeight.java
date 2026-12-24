@@ -1,10 +1,12 @@
 package art.arcane.iris.structure.object;
 
 public final class PlacementModuleCenterHeight implements PlacementModule {
+    static final PlacementLifecycleDependency SETTLED = new PlacementLifecycleDependency("center.settled");
 
     @Override
     public void install(PlacementLifecycleBuilder lifecycle) {
         PlacementModuleAnchor.install(lifecycle, PlacementModuleCenterHeight::sample);
+        lifecycle.add(SETTLED, PlacementStage.HEIGHT, PlacementModuleCenterHeight::settle, PlacementModuleAnchor.POSITIONED);
     }
 
     private static void sample(PlacementContext context, PlacementState state, Void ignored) {
@@ -13,6 +15,15 @@ public final class PlacementModuleCenterHeight implements PlacementModule {
             if (PlacementModuleSurfaceSupport.rejectsAnchor(context, state, context.x, state.y, context.z)) {
                 state.reject("carving-anchor");
             }
+        }
+    }
+
+    /** Vacuum modes bend the ground to the object instead, and trees grow their roots down. */
+    private static void settle(PlacementContext context, PlacementState state, Void ignored) {
+        if (context.automatic && context.caveResult == null && context.self.getRecipe() != null
+                && context.self.getTreeGrounding() == null && !state.config.isFromBottom()
+                && state.config.getMode() == ObjectPlaceMode.CENTER_HEIGHT) {
+            state.settled = SettledParts.of(context, state);
         }
     }
 }

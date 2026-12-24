@@ -179,6 +179,22 @@ public class StructureGraphPackValidatorTest {
     }
 
     @Test
+    public void aLayoutKeepsToTheSizeLimitsToo() throws Exception {
+        Path pack = temporaryFolder.newFolder("pack").toPath();
+        write(pack, "snippet/layout-piece/stones.json", "[{\"place\":[\"stone\"]}]");
+        String circle = "{\"maxSizeChunks\":%d,\"layout\":{\"site\":{\"objects\":[\"snippet/layout-piece/stones\"]}}}";
+        write(pack, "structures/none.json", circle.formatted(0));
+        write(pack, "structures/huge.json", circle.formatted(200));
+        write(pack, "structures/widest.json", circle.formatted(32));
+
+        StructureGraphPackValidator.Validation validation = StructureGraphPackValidator.validate(pack);
+
+        assertEquals(List.of("Structure 'huge' has maxSizeChunks 200; it must be between 1 and 32.",
+                "Structure 'none' has maxSizeChunks 0; it must be between 1 and 32."), validation.errors());
+        assertTrue(validation.replacementOutputStructures().contains("widest"));
+    }
+
+    @Test
     public void acceptsSignedObjectCoordinates() throws Exception {
         Path pack = temporaryFolder.newFolder("pack").toPath();
         write(pack, "structures/castle.json", "{\"startPool\":\"castle/start\"}");

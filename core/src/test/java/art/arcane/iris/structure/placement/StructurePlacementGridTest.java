@@ -20,6 +20,10 @@ package art.arcane.iris.structure.placement;
 
 import org.junit.Test;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -333,5 +337,31 @@ public class StructurePlacementGridTest {
         placement.getStructures().add("test:structure");
         placement.setSalt(31415926);
         return placement;
+    }
+
+    @Test
+    public void visitingStartsInABoxFindsTheChunksTheStartTestAccepts() {
+        List<IrisStructurePlacement> placements = List.of(
+                new IrisStructurePlacement().setDistribution(StructureDistribution.RANDOM_SPREAD).setSpacing(7).setSeparation(3),
+                new IrisStructurePlacement().setDistribution(StructureDistribution.RANDOM_SPREAD).setSpacing(1).setSeparation(0),
+                new IrisStructurePlacement().setDistribution(StructureDistribution.DENSITY).setDensity(0.02D),
+                new IrisStructurePlacement().setDistribution(StructureDistribution.CONCENTRIC_RINGS)
+                        .setRingCount(24).setRingDistance(6).setRingSpread(6));
+        for (IrisStructurePlacement placement : placements) {
+            for (int[] box : new int[][]{{-37, -21, 26, 18}, {-16, -16, -1, -1}, {0, 0, 15, 15}, {5, -9, 5, -9}}) {
+                Set<String> expected = new HashSet<>();
+                for (int x = box[0]; x <= box[2]; x++) {
+                    for (int z = box[1]; z <= box[3]; z++) {
+                        if (StructurePlacementGrid.startsInChunk(placement, x, z, 1337L)) {
+                            expected.add(x + "," + z);
+                        }
+                    }
+                }
+                Set<String> visited = new HashSet<>();
+                StructurePlacementGrid.forEachStart(placement, box[0], box[1], box[2], box[3], 1337L,
+                        (int x, int z) -> assertTrue(visited.add(x + "," + z)));
+                assertEquals(expected, visited);
+            }
+        }
     }
 }

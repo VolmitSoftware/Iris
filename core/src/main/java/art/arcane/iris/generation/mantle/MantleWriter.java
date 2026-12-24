@@ -22,6 +22,7 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.object.ObjectWaterRule;
+import art.arcane.iris.world.storage.matter.CoveredObjects;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.iris.configuration.IrisSettings;
@@ -34,11 +35,13 @@ import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
+import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
@@ -286,7 +289,9 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             }
             if (t instanceof NativeBlockState) {
                 clearTile(matter, x, y, z);
+                clearTreeMaterial(matter, x, y, z);
                 clearDeferredPlacement(matter, x, y, z);
+                disown(matter, x, y, z);
             }
             Class<?> sliceType = t instanceof NativeBlockState ? NativeBlockState.class : matter.getClass(t);
             capturePreObjectOriginal(matter, x, y, z, sliceType);
@@ -390,6 +395,7 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             clearDeferredPlacement(matter, x, y, z);
             capturePreObjectOriginal(matter, x, y, z, MatterCavern.class);
             matter.<MatterCavern>slice(MatterCavern.class).set(x & 15, y & 15, z & 15, value);
+            clearOwner(matter, x, y, z);
             recordObjectValue(x, y, z, NativeBlockState.class, AIR.get());
             recordObjectValue(x, y, z, MatterCavern.class, value);
         }
@@ -629,10 +635,40 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         }
     }
 
+    /** Whoever writes over a tree's block may record no material of its own. */
+    private static void clearTreeMaterial(Matter matter, int x, int y, int z) {
+        MatterSlice<TreeBlockMaterial> slice = matter.getSlice(TreeBlockMaterial.class);
+        if (slice != null) {
+            slice.set(x & 15, y & 15, z & 15, null);
+        }
+    }
+
     private static void clearDeferredPlacement(Matter matter, int x, int y, int z) {
         MatterSlice<Identifier> slice = matter.getSlice(Identifier.class);
         if (slice != null) {
             slice.set(x & 15, y & 15, z & 15, null);
+        }
+    }
+
+    /** A structure takes its cells from the object that stood there, or removing that object would remove the structure's block. */
+    private void disown(Matter matter, int x, int y, int z) {
+        ObjectPlacementCapture capture = objectPlacementCapture.get();
+        if (capture != null && capture.key.kind() == ObjectContinuationBundle.Kind.STRUCTURE) {
+            clearOwner(matter, x, y, z);
+        }
+    }
+
+    private void clearOwner(Matter matter, int x, int y, int z) {
+        MatterSlice<String> markers = matter.getSlice(String.class);
+        if (markers == null || markers.get(x & 15, y & 15, z & 15) == null) {
+            return;
+        }
+        capturePreObjectOriginal(matter, x, y, z, String.class);
+        markers.set(x & 15, y & 15, z & 15, null);
+        recordObjectValue(x, y, z, String.class, null);
+        MatterSlice<CoveredObjects> covered = matter.getSlice(CoveredObjects.class);
+        if (covered != null) {
+            covered.set(x & 15, y & 15, z & 15, null);
         }
     }
 
@@ -655,6 +691,8 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                 return;
             }
             clearTile(matter, x, y, z);
+            clearTreeMaterial(matter, x, y, z);
+            disown(matter, x, y, z);
             MatterSlice<NativeBlockState> blockSlice = matter.slice(NativeBlockState.class);
             MatterSlice<Identifier> identifierSlice = matter.slice(Identifier.class);
             capturePreObjectOriginal(matter, x, y, z, NativeBlockState.class);
@@ -832,6 +870,16 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         if (isCarved(x, y, z)) {
             return AIR.get();
         }
+        NativeBlockState block = terrainSampler().block(x, y, z, isCarved(x, y + 1, z), isCarved(x, y - 1, z));
+        return block == null ? AIR.get() : block;
+    }
+
+    /** The terrain block here as if no cave had been carved. */
+    NativeBlockState getUncarvedTerrain(int x, int y, int z) {
+        return terrainSampler().block(x, y, z, false, false);
+    }
+
+    private ObjectTerrainSampler terrainSampler() {
         ObjectTerrainSampler sampler = terrainSampler;
         if (sampler == null) {
             synchronized (this) {
@@ -842,8 +890,7 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                 }
             }
         }
-        NativeBlockState block = sampler.block(x, y, z, isCarved(x, y + 1, z), isCarved(x, y - 1, z));
-        return block == null ? AIR.get() : block;
+        return sampler;
     }
 
     private NativeBlockState subterrainFallback(int x, int y, int z) {
@@ -854,6 +901,18 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     @Override
     public boolean isPreventingDecay() {
         return getEngineMantle().isPreventingDecay();
+    }
+
+    /** Follows from the seed and the pack, so it is the same whatever has been generated so far. */
+    boolean isTouchedByStructure(int chunkX, int chunkZ) {
+        return engineMantle.getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent structures
+                && structures.isEnabled() && structures.touches(chunkX, chunkZ);
+    }
+
+    /** The lowest world height a structure that touches the chunk builds at, {@link Integer#MAX_VALUE} when none does. */
+    int lowestStructureY(int chunkX, int chunkZ) {
+        return engineMantle.getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent structures
+                && structures.isEnabled() ? structures.lowestTouching(chunkX, chunkZ) : Integer.MAX_VALUE;
     }
 
     @Override
@@ -1103,6 +1162,9 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         }
 
         private void set(int x, int y, int z, Class<?> type, Object value) {
+            if (type == CoveredObjects.class) {
+                return;
+            }
             long coordinate = ((long) (x >> 4) << 32) | ((z >> 4) & 0xffffffffL);
             Matter fragment = fragments.get(coordinate);
             if (fragment == null) {
@@ -1117,6 +1179,10 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                 MatterSlice<TileWrapper> tiles = fragment.getSlice(TileWrapper.class);
                 if (tiles != null) {
                     tiles.set(x & 15, y, z & 15, null);
+                }
+                MatterSlice<TreeBlockMaterial> materials = fragment.getSlice(TreeBlockMaterial.class);
+                if (materials != null) {
+                    materials.set(x & 15, y, z & 15, null);
                 }
                 fragment.slice(Identifier.class).set(x & 15, y, z & 15, null);
                 fragment.slice(type).set(x & 15, y, z & 15, value == null ? AIR.get() : value);

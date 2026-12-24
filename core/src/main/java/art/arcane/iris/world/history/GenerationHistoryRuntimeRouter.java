@@ -695,7 +695,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
         Mantle<Matter> mantle = null;
         Throwable failure = null;
         try {
-            data = IrisData.openRuntime(history.packRoot(activation.activationId()).toFile());
+            data = IrisData.openRuntime(history.savedPackRoot(epoch).toFile());
             data.bindGenerationRegistryContract(epoch.registryContract());
             data.registerEngine(engine);
             IrisData savedData = data;

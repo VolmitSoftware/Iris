@@ -40,6 +40,9 @@ public final class JigsawStudioGraphMapper {
     public static JigsawStudioLayout map(IrisData data, IrisStructure structure) {
         Objects.requireNonNull(data, "Jigsaw Studio graph mapping requires pack data");
         Objects.requireNonNull(structure, "Jigsaw Studio graph mapping requires a structure");
+        if (structure.getLayout() != null) {
+            throw new IllegalArgumentException("'" + structure.getLoadKey() + "' is generated from its layout, so it has no graph to edit");
+        }
         JigsawStudioMode mode = structure.resolvedMode() == IrisJigsawMode.PLANAR_JIGSAW
                 ? JigsawStudioMode.PLANAR_JIGSAW
                 : JigsawStudioMode.SPATIAL_JIGSAW;

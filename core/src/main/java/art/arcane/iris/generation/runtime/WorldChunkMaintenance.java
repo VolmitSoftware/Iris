@@ -72,6 +72,7 @@ final class WorldChunkMaintenance {
     private final Set<Long> chunkUpdateQueue = ConcurrentHashMap.newKeySet();
     private final Map<Long, RoutedMaterialization> materializations = new ConcurrentHashMap<>();
     private final Set<Long> completedMaterializations = Collections.synchronizedSet(new LinkedHashSet<>());
+    private final Set<Long> failedMaterializations = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean chunkUpdateScanScheduled = new AtomicBoolean();
     private final AtomicBoolean chunkDiscoveryScanScheduled = new AtomicBoolean();
     private volatile Position2[] loadedChunkPositions = new Position2[0];
@@ -90,6 +91,7 @@ final class WorldChunkMaintenance {
             }
         }
         completedMaterializations.clear();
+        failedMaterializations.clear();
         completedInitialSpawns.clear();
     }
 
@@ -101,6 +103,7 @@ final class WorldChunkMaintenance {
                 materialization.cancel();
             }
             completedMaterializations.remove(key);
+            failedMaterializations.remove(key);
         }
     }
 
@@ -169,11 +172,6 @@ final class WorldChunkMaintenance {
 
     private void raiseDiscoveredChunkFlag(World world, int chunkX, int chunkZ) {
         if (world == null) {
-            return;
-        }
-
-        if (!J.isFolia()) {
-            manager.getMantle().flag(chunkX, chunkZ, MantleFlag.DISCOVERED, true);
             return;
         }
 
@@ -289,7 +287,25 @@ final class WorldChunkMaintenance {
         forcedChunkUpdateCursor = (start + updateCount) % forcedChunkCount;
     }
 
-    private void scheduleChunkUpdate(World world, int chunkX, int chunkZ) {
+    /** Whether the blocks and loot a chunk still had pending when it was generated are in the world. */
+    boolean isUpdated(int chunkX, int chunkZ) {
+        if (router() != null) {
+            return completedMaterializations.contains(Cache.key(chunkX, chunkZ));
+        }
+        Mantle<Matter> mantle = manager.getMantle();
+        return mantle.isChunkLoaded(chunkX, chunkZ) && mantle.hasFlag(chunkX, chunkZ, MantleFlag.ETCHED);
+    }
+
+    /** Whether the last attempt to bring the pending blocks and loot of a chunk into the world went wrong. */
+    boolean hasFailed(int chunkX, int chunkZ) {
+        return failedMaterializations.contains(Cache.key(chunkX, chunkZ));
+    }
+
+    private GenerationHistoryRuntimeRouter router() {
+        return manager.getEngine() instanceof IrisEngine engine ? engine.getGenerationHistoryRuntimeRouter().orElse(null) : null;
+    }
+
+    void scheduleChunkUpdate(World world, int chunkX, int chunkZ) {
         long key = Cache.key(chunkX, chunkZ);
         if (!chunkUpdateQueue.add(key)) {
             return;
@@ -322,8 +338,7 @@ final class WorldChunkMaintenance {
         Chunk chunk = world.getChunkAt(chunkX, chunkZ);
 
         if (IrisSettings.get().getWorld().isPostLoadBlockUpdates()) {
-            GenerationHistoryRuntimeRouter router = manager.getEngine() instanceof IrisEngine engine
-                    ? engine.getGenerationHistoryRuntimeRouter().orElse(null) : null;
+            GenerationHistoryRuntimeRouter router = router();
             if (router != null && !completedMaterializations.contains(Cache.key(chunkX, chunkZ))) {
                 scheduleMaterialization(new MaterializationTarget(world, chunkX, chunkZ), router);
                 return;
@@ -390,6 +405,7 @@ final class WorldChunkMaintenance {
                 completedMaterializations.remove(completedMaterializations.iterator().next());
             }
             completedMaterializations.add(key);
+            failedMaterializations.remove(key);
         }
     }
 
@@ -521,6 +537,7 @@ final class WorldChunkMaintenance {
     }
 
     private void reportMaterializationFailure(MaterializationTarget target, Throwable failure) {
+        failedMaterializations.add(target.key());
         String context = "Failed to materialize chunk " + target.x() + "," + target.z() + " in " + target.world().getName() + ".";
         if (IrisLogging.errorOnce("chunk-materialization:" + target.world().getUID() + ":" + target.x() + "," + target.z() + ":" + failure, context)) {
             IrisLogging.reportError(context, failure);
@@ -576,6 +593,7 @@ final class WorldChunkMaintenance {
                     cancel();
                 }
             } catch (Throwable failure) {
+                failedMaterializations.add(target.key());
                 cancel();
                 IrisLogging.reportError("Failed to load saved chunk materialization at " + target.x() + "," + target.z() + ".", failure);
             } finally {
@@ -672,6 +690,7 @@ final class WorldChunkMaintenance {
                 }
             } catch (Throwable failure) {
                 completedMaterializations.remove(target.key());
+                failedMaterializations.add(target.key());
                 IrisLogging.reportError("Failed to release saved chunk materialization at " + target.x() + "," + target.z() + ".", failure);
             } finally {
                 materializations.remove(target.key(), this);

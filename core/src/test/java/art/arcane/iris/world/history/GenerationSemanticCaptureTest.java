@@ -603,7 +603,7 @@ public final class GenerationSemanticCaptureTest {
         when(resolved.structureKey()).thenReturn("iris:ruin");
         try (MockedStatic<StructurePlacementScope> scope = mockStatic(StructurePlacementScope.class);
              MockedStatic<IrisStructureLocator> locator = mockStatic(IrisStructureLocator.class)) {
-            scope.when(() -> StructurePlacementScope.placementsAt(fixture.engine, -2, 3))
+            scope.when(() -> StructurePlacementScope.startsAt(eq(fixture.engine), eq(-2), eq(3), any()))
                     .thenReturn(new KList<>(broken, working));
             locator.when(() -> IrisStructureLocator.resolvePlacement(fixture.engine, broken, -2, 3))
                     .thenThrow(new IllegalStateException("Iris structure 'iris:bad' has no runtime-viable assembly graph"));
@@ -626,7 +626,7 @@ public final class GenerationSemanticCaptureTest {
         when(fixture.mantle.hasFlag(-2, 3, ReservedFlag.JIGSAW)).thenReturn(true);
         try (MockedStatic<StructurePlacementScope> scope = mockStatic(StructurePlacementScope.class);
              MockedStatic<IrisStructureLocator> locator = mockStatic(IrisStructureLocator.class)) {
-            scope.when(() -> StructurePlacementScope.placementsAt(fixture.engine, -2, 3))
+            scope.when(() -> StructurePlacementScope.startsAt(eq(fixture.engine), eq(-2), eq(3), any()))
                     .thenReturn(new KList<>(placement));
             locator.when(() -> IrisStructureLocator.resolvePlacement(fixture.engine, placement, -2, 3))
                     .thenThrow(new OutOfMemoryError("test"));

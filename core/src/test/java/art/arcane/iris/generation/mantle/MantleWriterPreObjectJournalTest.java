@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.runtime.Engine;
@@ -120,11 +121,8 @@ public class MantleWriterPreObjectJournalTest {
 
     @Test
     public void customBlockReplacementClearsOldTileDuringReplay() {
-        NativeBlockState custom = mock(NativeBlockState.class);
-        NativeBlockState base = mock(NativeBlockState.class);
-        when(custom.isCustom()).thenReturn(true);
-        when(custom.deferredPlacementKey()).thenReturn("test:replacement");
-        when(custom.placementBaseState()).thenReturn(base);
+        NativeBlockState custom = customBlock();
+        NativeBlockState base = custom.placementBaseState();
         writer.setTile(X, Y, Z, mock(TileData.class));
         ObjectDestinationTransaction source = new ObjectDestinationTransaction(writer, 0, 0);
         source.set(X, Y, Z, custom);
@@ -134,6 +132,54 @@ public class MantleWriterPreObjectJournalTest {
         replay.commit();
         assertSame(base, writer.getDataIfPresent(X, Y, Z, NativeBlockState.class));
         assertNull(writer.getDataIfPresent(X, Y, Z, TileWrapper.class));
+    }
+
+    @Test
+    public void aBlockWrittenOverATreeDropsTheTreesMaterialInDirectAndReplayedPlacement() {
+        TreeBlockMaterial log = new TreeBlockMaterial("minecraft:oak_log");
+        for (NativeBlockState replacement : new NativeBlockState[]{mock(NativeBlockState.class), customBlock()}) {
+            writer.set(X, Y, Z, mock(NativeBlockState.class));
+            writer.setData(X, Y, Z, log);
+            assertEquals(log, writer.getDataIfPresent(X, Y, Z, TreeBlockMaterial.class));
+            writer.set(X, Y, Z, replacement);
+            assertNull(writer.getDataIfPresent(X, Y, Z, TreeBlockMaterial.class));
+
+            writer.setData(X, Y, Z, log);
+            ObjectDestinationTransaction source = new ObjectDestinationTransaction(writer, 0, 0);
+            source.set(X, Y, Z, replacement);
+            assertNull(source.getDataIfPresent(X, Y, Z, TreeBlockMaterial.class));
+            ObjectDestinationTransaction replay = new ObjectDestinationTransaction(writer, 0, 0);
+            replay.apply(source.sourcePlanSince(0));
+            replay.commit();
+            assertNull(writer.getDataIfPresent(X, Y, Z, TreeBlockMaterial.class));
+        }
+    }
+
+    @Test
+    public void failedBlockPublicationRestoresTheTreesMaterial() {
+        TreeBlockMaterial log = new TreeBlockMaterial("minecraft:oak_log");
+        writer.set(X, Y, Z, mock(NativeBlockState.class));
+        writer.setData(X, Y, Z, log);
+        MantleWriter failingWriter = spy(writer);
+        doThrow(new IllegalStateException("publication failed"))
+                .when(failingWriter).setData(X + 1, Y, Z, "fail");
+        ObjectDestinationTransaction transaction = new ObjectDestinationTransaction(failingWriter, 0, 0);
+        transaction.set(X, Y, Z, mock(NativeBlockState.class));
+        transaction.setData(X, Y, Z, new TreeBlockMaterial("minecraft:birch_log"));
+        transaction.setData(X + 1, Y, Z, "fail");
+
+        assertThrows(IllegalStateException.class, transaction::commit);
+
+        assertEquals(log, writer.getDataIfPresent(X, Y, Z, TreeBlockMaterial.class));
+    }
+
+    private static NativeBlockState customBlock() {
+        NativeBlockState custom = mock(NativeBlockState.class);
+        NativeBlockState base = mock(NativeBlockState.class);
+        when(custom.isCustom()).thenReturn(true);
+        when(custom.deferredPlacementKey()).thenReturn("test:replacement");
+        when(custom.placementBaseState()).thenReturn(base);
+        return custom;
     }
 
     @Test

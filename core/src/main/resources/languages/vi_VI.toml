@@ -642,7 +642,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aCấu trúc '{structu
 could_not_resolve_pack_dimension_5 = "§cKhông thể xác định gói cho chiều không gian {value}"
 no_iris_structure_this_pack_2 = "§cKhông có cấu trúc iris '{structure}' trong gói này"
 structure_assembled_0_pieces = "§cCấu trúc '{structure}' đã lắp ráp 0 mảnh"
-placed_pieces_at_your_location = "§aĐã đặt '{structure}' ({value} mảnh, {value2} thay đổi khối) tại vị trí của bạn."
+structure_does_not_fit_here = "§cCấu trúc '{structure}' không vừa ở đây: {reason}"
+loading_ground = "§7Đang tải khu đất cho '{structure}'..."
+ground_not_loaded = "§cKhông thể tải khu đất cho '{structure}'."
+place_failed = "§cKhông thể đặt '{structure}'. Lỗi được hiển thị trong console."
+placed_pieces = "§aĐã đặt '{structure}' ({value} mảnh, {value2} thay đổi khối) tại {x}, {y}, {z}."
 placement_changed_no_blocks = "§cCấu trúc '{structure}' đã lắp ráp {value} mảnh nhưng thay đổi 0 khối tại vị trí của bạn. Hãy kiểm tra rằng các biến thể được chọn có chứa khối không phải không khí và vị trí đặt nằm trên độ cao tối thiểu của thế giới."
 
 [iris.bukkit.commandstudio]
@@ -1005,8 +1009,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "Cấu trúc '{key}': {va
 this_command_can_only_be_used_by_players_structure_is = "Lệnh này chỉ có thể được sử dụng bởi người chơi (các cấu trúc được lắp ráp tại vị trí của bạn)."
 no_iris_structure_this_pack_2 = "Không có cấu trúc iris '{key}' trong gói này"
 structure_assembled_0_pieces = "Cấu trúc '{key}' đã lắp ráp 0 mảnh"
+structure_does_not_fit_here = "Cấu trúc '{key}' không vừa ở đây: {reason}"
 place_failed_partial_changes_recorded_undo = "Đặt thất bại: {value} (các thay đổi một phần đã được ghi lại để hoàn tác)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "Đã đặt '{key}' ({value} mảnh, {value2} lần ghi{tileNote}) tại vị trí của bạn. Dùng /iris object undo để hoàn tác."
+loading_ground = "Đang tải khu đất cho '{key}'..."
+ground_not_loaded = "Không thể tải khu đất cho '{key}'."
+place_failed = "Không thể đặt '{key}'. Lỗi được hiển thị trong console."
+placed_pieces = "Đã đặt '{key}' ({value} mảnh, {value2} lần ghi{tileNote}) tại {x}, {y}, {z}. Dùng /iris object undo để hoàn tác."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Đã tải lại Studio."
@@ -1400,6 +1408,15 @@ scanning_selection = "Đang quét vùng chọn"
 searched_chunks = "Đã tìm kiếm {chunks} chunk"
 saving_object = "Đang lưu đối tượng"
 downloading = "Đang tải về"
+
+[iris.runtime.layout]
+no_objects = "gói không có vật thể nào của cấu trúc này"
+no_room = "không đủ chỗ"
+too_steep = "địa hình quá dốc"
+water = "có quá nhiều nước"
+hollow_ground = "có hang động ngay dưới mặt đất"
+wrong_biome = "quá ít đất có quần xã sinh vật phù hợp"
+outside_world = "cấu trúc sẽ vượt quá giới hạn độ cao của thế giới"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", CHẠY THỬ"

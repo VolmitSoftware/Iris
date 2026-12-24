@@ -12,6 +12,7 @@ final class MutationLog {
     private static final byte CANOPY = 2;
     private static final byte ENTERS_WATER = 4;
     private static final byte FORCED = 8;
+    private static final byte COVERED = 16;
 
     private int size;
     private int[] x = new int[32];
@@ -42,6 +43,10 @@ final class MutationLog {
     }
 
     void add(int blockX, int blockY, int blockZ, Object value, boolean custom, boolean canopy, ObjectWaterRule rule) {
+        add(blockX, blockY, blockZ, value, custom, canopy, false, rule);
+    }
+
+    void add(int blockX, int blockY, int blockZ, Object value, boolean custom, boolean canopy, boolean covered, ObjectWaterRule rule) {
         if (size == values.length) {
             int capacity = size * 2;
             x = Arrays.copyOf(x, capacity);
@@ -54,7 +59,7 @@ final class MutationLog {
         y[size] = blockY;
         z[size] = blockZ;
         values[size] = value;
-        flags[size] = (byte) ((custom ? CUSTOM : 0) | (canopy ? CANOPY : 0) | (rule == ObjectWaterRule.ENTERS_WATER ? ENTERS_WATER : 0) | (rule == ObjectWaterRule.FORCED ? FORCED : 0));
+        flags[size] = (byte) ((custom ? CUSTOM : 0) | (canopy ? CANOPY : 0) | (covered ? COVERED : 0) | (rule == ObjectWaterRule.ENTERS_WATER ? ENTERS_WATER : 0) | (rule == ObjectWaterRule.FORCED ? FORCED : 0));
         size++;
     }
 
@@ -84,6 +89,11 @@ final class MutationLog {
 
     boolean canopy(int index) {
         return (flags[index] & CANOPY) != 0;
+    }
+
+    /** Whether the value is what an object has under another one there. */
+    boolean covered(int index) {
+        return (flags[index] & COVERED) != 0;
     }
 
     ObjectWaterRule waterRule(int index) {

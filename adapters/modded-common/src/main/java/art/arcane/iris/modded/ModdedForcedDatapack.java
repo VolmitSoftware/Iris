@@ -228,10 +228,11 @@ public final class ModdedForcedDatapack {
         Files.createDirectories(datapackRoot);
         Path stagingDirectory = Files.createTempDirectory(datapackRoot, PACK_FOLDER + ".staging-");
         try {
-            writeStagedPack(stagingDirectory);
+            boolean complete = writeStagedPack(stagingDirectory);
             requireReadablePack(stagingDirectory);
             publishDirectory(stagingDirectory, packDirectory());
-            writePublishedHash(packsHash);
+            // Without its hash the next start builds the datapack again, so a pack that was left out gets another chance.
+            writePublishedHash(complete ? packsHash : "");
             published = new PublishedState(packDirectory(), packsHash);
             // Publish the hash this run was built from as the memo too: a memo captured before staging would
             // otherwise mismatch what was just published and send the next serve straight back into buildPack.
@@ -331,11 +332,13 @@ public final class ModdedForcedDatapack {
         return HexFormat.of().formatHex(digest.digest());
     }
 
-    private static void writeStagedPack(Path stagingDirectory) throws IOException {
+    /** False when a pack was left out because it failed. */
+    private static boolean writeStagedPack(Path stagingDirectory) throws IOException {
         Map<String, KSet<String>> seenBiomes = new LinkedHashMap<>();
         IDataFixer fixer = DataVersion.getRuntime().get();
 
         int packCount = 0;
+        KList<String> excluded = new KList<>();
         KList<String> presetIds = new KList<>();
         ModdedDimensionReplacements.StagedTypes stagedDimensionTypes = ModdedDimensionReplacements.StagedTypes.create();
         Path worldRoot = worldRootOrNull();
@@ -343,7 +346,7 @@ public final class ModdedForcedDatapack {
         List<File> packRoots = compilationPackRoots(worldRoot);
         for (File pack : packRoots) {
             PackStageContext context = packStageContext(pack.toPath(), legacySelections);
-            if (stagePack(context, fixer, stagingDirectory, seenBiomes, presetIds, stagedDimensionTypes)) {
+            if (stagePack(context, fixer, stagingDirectory, seenBiomes, presetIds, stagedDimensionTypes, excluded)) {
                 packCount++;
             }
         }
@@ -368,12 +371,14 @@ public final class ModdedForcedDatapack {
         if (packCount == 0) {
             ModdedIrisLog.warn("Iris installed NO worldgen packs into the forced datapack - custom biomes and their colors will NOT generate. Install a pack with /iris download pack=overworld, /iris download pack=underworld, or /iris download link=<zip-url>, then restart before creating an Iris world.");
         }
+        return excluded.isEmpty();
     }
 
     private static boolean stagePack(PackStageContext context, IDataFixer fixer, Path stagingDirectory,
                                      Map<String, KSet<String>> seenBiomes,
                                      KList<String> presetIds,
-                                     ModdedDimensionReplacements.StagedTypes stagedDimensionTypes) throws IOException {
+                                     ModdedDimensionReplacements.StagedTypes stagedDimensionTypes,
+                                     KList<String> excluded) throws IOException {
         File sourcePack = context.packRoot().toFile();
         PackValidationResult validation;
         try {
@@ -385,6 +390,7 @@ public final class ModdedForcedDatapack {
             ModdedIrisLog.error("Iris excluded pack '{}' from Create World because validation failed",
                     sourcePack.getName(), validationFailure);
             rethrowIfUnrecoverable(validationFailure);
+            excluded.add(sourcePack.getName());
             return false;
         }
         if (!validation.isLoadable()) {
@@ -396,6 +402,7 @@ public final class ModdedForcedDatapack {
             ModdedIrisLog.error("Iris excluded pack '{}' from Create World: {} blocking validation error(s); first error: {}",
                     sourcePack.getName(), validation.getBlockingErrors().size(),
                     validation.getBlockingErrors().getFirst());
+            excluded.add(sourcePack.getName());
             return false;
         }
 
@@ -416,6 +423,7 @@ public final class ModdedForcedDatapack {
             ModdedIrisLog.error("Iris excluded pack '{}' from Create World because datapack serialization failed",
                     sourcePack.getName(), installationFailure);
             rethrowIfUnrecoverable(installationFailure);
+            excluded.add(sourcePack.getName());
             installed = false;
         }
 

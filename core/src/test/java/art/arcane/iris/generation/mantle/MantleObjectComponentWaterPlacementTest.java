@@ -7,7 +7,6 @@ import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.SeedManager;
@@ -38,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -145,6 +145,31 @@ public class MantleObjectComponentWaterPlacementTest {
         fixture.generate();
 
         fixture.assertEndedUnrecorded();
+    }
+
+    @Test
+    public void aRecipeThatCannotBeBakedLeavesTheOthersInTheChunk() {
+        Fixture fixture = new Fixture(PLACES);
+        IrisObjectPlacement broken = fixture.scatterPlacement(CarvingMode.SURFACE_ONLY);
+        when(broken.getScatteredObject(any(), any(), any())).thenThrow(new IllegalArgumentException("Stem radius too large"));
+        fixture.biome.setProceduralObjects(fixture.scattered(broken, fixture.scatterPlacement(CarvingMode.SURFACE_ONLY)));
+
+        fixture.generate();
+
+        fixture.assertRecordedThenEnded();
+    }
+
+    @Test
+    public void scatteredObjectsAreMadeForTheCaveTheyStandIn() {
+        Fixture fixture = new Fixture(PLACES);
+        IrisObjectPlacement cave = fixture.scatterPlacement(CarvingMode.CARVING_ONLY);
+        IrisObjectPlacement surface = fixture.scatterPlacement(CarvingMode.SURFACE_ONLY);
+        fixture.biome.setProceduralObjects(fixture.scattered(cave, surface));
+
+        fixture.generate();
+
+        verify(cave).getScatteredObject(any(), any(), eq(new CaveRoom(20, 27)));
+        verify(surface).getScatteredObject(any(), any(), isNull());
     }
 
     @Test
@@ -290,16 +315,19 @@ public class MantleObjectComponentWaterPlacementTest {
         }
 
         private IrisProceduralObjects proceduralObjects() {
-            IrisObjectPlacement placement = placement(CarvingMode.SURFACE_ONLY);
-            IrisProceduralPlacement procedural = mock(IrisProceduralPlacement.class);
-            when(procedural.getChance()).thenReturn(2D);
-            when(procedural.getName()).thenReturn("water-procedural");
-            when(procedural.getDensity()).thenReturn(1);
-            when(procedural.asPlacement()).thenReturn(placement);
-            when(procedural.getVariantObject(any(), any(), any())).thenReturn(object);
-            IrisProceduralObjects objects = mock(IrisProceduralObjects.class);
-            when(objects.isEmpty()).thenReturn(false);
-            when(objects.getAllPlacements()).thenReturn(new KList<>(procedural));
+            return scattered(scatterPlacement(CarvingMode.SURFACE_ONLY));
+        }
+
+        private IrisObjectPlacement scatterPlacement(CarvingMode carving) {
+            IrisObjectPlacement placement = placement(carving);
+            when(placement.getDensity()).thenReturn(1);
+            when(placement.getScatteredObject(any(), any(), any())).thenReturn(object);
+            return placement;
+        }
+
+        private IrisProceduralObjects scattered(IrisObjectPlacement... recipes) {
+            IrisProceduralObjects objects = new IrisProceduralObjects();
+            objects.setRecipes(new KList<>(recipes));
             return objects;
         }
 

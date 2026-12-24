@@ -54,6 +54,13 @@ final class BlobShape implements PartShape {
         this.outward = outward;
     }
 
+    /** Works out the blob around {@code spot} and places its blocks. */
+    static BlobShape grow(PartBlob blob, PartSpot spot, PartFill fill, RNG rng) {
+        BlobShape shape = trace(blob, spot, rng);
+        shape.draw(fill, blob.roughness().sample(rng, spot.parentT()), blob.jitter().sample(rng, spot.parentT()));
+        return shape;
+    }
+
     static BlobShape trace(PartBlob blob, PartSpot spot, RNG rng) {
         double t = spot.parentT();
         double radius = clampRadius(blob.radius().sample(rng, t));
@@ -61,16 +68,16 @@ final class BlobShape implements PartShape {
         double down = blob.depth() == null ? up : Math.max(0, Math.min(PackLimits.MAX_PROCEDURAL_BLOB_RADIUS, blob.depth().sample(rng, t)));
         double shell = Math.max(0, blob.shell().sample(rng, t));
         double outward = spot.hasOutward() ? spot.outward() : rng.d(0, 360);
-        return new BlobShape(spot.origin(), Math.max(MINIMUM_RADIUS_BLOCKS, radius * blob.stretchX()),
-                Math.max(MINIMUM_RADIUS_BLOCKS, radius * blob.stretchZ()), up, down,
+        return new BlobShape(spot.origin(), Math.max(MINIMUM_RADIUS_BLOCKS, radius * blob.stretchX().sample(rng, t)),
+                Math.max(MINIMUM_RADIUS_BLOCKS, radius * blob.stretchZ().sample(rng, t)), up, down,
                 blob.profile() == null ? null : blob.profile().fix(rng), blob.section(), shell, blob.open(), outward);
     }
 
     void draw(PartFill fill, double roughness, double jitter) {
-        int reachX = (int) Math.ceil(radiusX * (1 + roughness) + 1);
-        int reachZ = (int) Math.ceil(radiusZ * (1 + roughness) + 1);
+        int reachX = reach(radiusX, roughness);
+        int reachZ = reach(radiusZ, roughness);
         if (reachX < 0 || reachZ < 0 || Math.max(reachX, reachZ) > PackLimits.MAX_PROCEDURAL_REACH) throw new IllegalArgumentException("Blob radius too large");
-        fill.canvas().sample((2L * reachX + 1) * (2L * reachZ + 1) * (3 + (int) Math.ceil(up) + (int) Math.ceil(down)));
+        fill.canvas().sample(samples(reachX, reachZ, up, down));
         int cx = (int) Math.round(center[0]);
         int cy = (int) Math.round(center[1]);
         int cz = (int) Math.round(center[2]);
@@ -81,6 +88,15 @@ final class BlobShape implements PartShape {
                 }
             }
         }
+    }
+
+    /** How far to each side a blob is looked for, in blocks. */
+    static int reach(double radius, double roughness) {
+        return (int) Math.ceil(radius * (1 + roughness) + 1);
+    }
+
+    static long samples(int reachX, int reachZ, double up, double down) {
+        return (2L * reachX + 1) * (2L * reachZ + 1) * (3 + (int) Math.ceil(up) + (int) Math.ceil(down));
     }
 
     private void drawBlock(PartFill fill, int x, int y, int z, double roughness, double jitter) {
@@ -99,7 +115,7 @@ final class BlobShape implements PartShape {
         }
         double height = (dy + down + 0.5) / (up + down + 1);
         double falloffEdge = Math.sqrt(sq(dx / (radiusX + 1)) + sq(dy / ((dy >= 0 ? up : down) + 1)) + sq(dz / (radiusZ + 1)));
-        fill.place(x, y, z, falloffEdge, height, PartCanvas.Axis.Y);
+        fill.place(x, y, z, falloffEdge, height, PartCanvas.Axis.Y, new double[]{center[0], y, center[2]});
     }
 
     private boolean inside(int x, int y, int z, double roughness, long seed) {
@@ -149,10 +165,10 @@ final class BlobShape implements PartShape {
 
     @Override
     public double defaultAt() {
-        return 1;
+        return TIP;
     }
 
-    private static double clampRadius(double radius) {
+    static double clampRadius(double radius) {
         return Math.max(0, Math.min(PackLimits.MAX_PROCEDURAL_BLOB_RADIUS, radius));
     }
 

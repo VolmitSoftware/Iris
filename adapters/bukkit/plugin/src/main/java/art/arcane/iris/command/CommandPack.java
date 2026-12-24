@@ -405,6 +405,7 @@ public class CommandPack implements DirectorExecutor {
             if (external != null && (result.isLoadable() || !external.awaitsBlocksFor(result))) {
                 external.providerWait().validated(result.getPackName());
             }
+            result = PackValidator.withAdvice(packFolder, result);
         } else {
             result = new PackValidationResult(packFolder.getName(),
                     List.of("Pack content changed during validation."), List.of(), System.currentTimeMillis());

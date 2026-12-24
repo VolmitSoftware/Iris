@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureOwnershipRecordView;
 
@@ -231,7 +232,8 @@ public final class NativeStructureVolumeIndex {
         CompletableFuture<KList<NativeStructureVolume>> existing = builds.putIfAbsent(key, future);
         if (existing != null) {
             GenerationWait.beforeJoin(existing);
-            return NativeBuildFutures.awaitBuild(existing, "Native structure volume build");
+            KList<NativeStructureVolume> built = NativeBuildFutures.awaitBuild(existing, "Native structure volume build");
+            return built == null ? loader.get() : built;
         }
 
         // Close the check-then-claim window: a racer whose cache check missed before the
@@ -244,9 +246,14 @@ public final class NativeStructureVolumeIndex {
         }
 
         try {
+            long revision = ProvisionalSampling.revision();
             KList<NativeStructureVolume> built = loader.get();
-            volumes.publish(key, built, () -> builds.get(key) == future);
-            future.complete(built);
+            // Volumes on land whose rivers are not known yet are for this thread alone.
+            boolean isFinal = ProvisionalSampling.revision() == revision;
+            if (isFinal) {
+                volumes.publish(key, built, () -> builds.get(key) == future);
+            }
+            future.complete(isFinal ? built : null);
             return built;
         } catch (RuntimeException | Error error) {
             future.completeExceptionally(error);

@@ -28,5 +28,9 @@ public enum ClusterLayout {
     @Description("In a row across the radius.")
     LINE,
     @Description("A sunflower spiral filling the radius evenly.")
-    GOLDEN
+    GOLDEN,
+    @Description("In rows and columns.")
+    GRID,
+    @Description("Over the open faces of a role earlier parts placed, each copy growing straight out of its face, such as fungi on a log.")
+    SURFACE
 }

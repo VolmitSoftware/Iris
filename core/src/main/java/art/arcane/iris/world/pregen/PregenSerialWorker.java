@@ -36,7 +36,7 @@ import java.util.function.Consumer;
  * region flushes (a Moonrise flush parks until the level's pending IO settles; parking the shared
  * Iris IO pool starved the mantle plate loads that generation was waiting on, wedging every worker).
  */
-final class PregenSerialWorker {
+public final class PregenSerialWorker {
     private final ExecutorService executor;
     private final AtomicInteger pending = new AtomicInteger();
     private final String role;
@@ -44,7 +44,7 @@ final class PregenSerialWorker {
     private final BiConsumer<String, Throwable> failureReporter;
     private final Consumer<String> warningReporter;
 
-    PregenSerialWorker(String role, String worldName) {
+    public PregenSerialWorker(String role, String worldName) {
         this(role, worldName, IrisLogging::reportError, IrisLogging::warn);
     }
 
@@ -68,7 +68,7 @@ final class PregenSerialWorker {
         return executor;
     }
 
-    boolean submit(Runnable cleanup) {
+    public boolean submit(Runnable cleanup) {
         Objects.requireNonNull(cleanup, "cleanup");
         pending.incrementAndGet();
         try {
@@ -92,7 +92,7 @@ final class PregenSerialWorker {
         return pending.get();
     }
 
-    boolean close(long timeout, TimeUnit unit) {
+    public boolean close(long timeout, TimeUnit unit) {
         executor.shutdown();
         boolean drained = false;
         boolean interrupted = false;

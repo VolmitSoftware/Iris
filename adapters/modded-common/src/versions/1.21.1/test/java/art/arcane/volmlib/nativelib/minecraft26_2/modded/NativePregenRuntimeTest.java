@@ -18,10 +18,12 @@ import org.mockito.ArgumentCaptor;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -58,14 +60,36 @@ public class NativePregenRuntimeTest {
         loaded.complete(ChunkResult.of(mock(ChunkAccess.class)));
         assertTrue(result.join().successful());
         ArgumentCaptor<TicketType> ticket = ArgumentCaptor.forClass(TicketType.class);
-        verify(chunks).addRegionTicket(ticket.capture(), eq(new ChunkPos(-2, 7)), eq(0), eq(new ChunkPos(-2, 7)));
+        ArgumentCaptor<Object> holder = ArgumentCaptor.forClass(Object.class);
+        verify(chunks).addRegionTicket(ticket.capture(), eq(new ChunkPos(-2, 7)), eq(0), holder.capture());
 
         runtime.releaseChunk(-2, 7);
         verify(chunks, never()).removeRegionTicket(any(), any(), eq(0), any());
         verify(server, times(2)).execute(requests.capture());
         requests.getAllValues().getLast().run();
         ArgumentCaptor<TicketType> released = ArgumentCaptor.forClass(TicketType.class);
-        verify(chunks).removeRegionTicket(released.capture(), eq(new ChunkPos(-2, 7)), eq(0), eq(new ChunkPos(-2, 7)));
+        verify(chunks).removeRegionTicket(released.capture(), eq(new ChunkPos(-2, 7)), eq(0), eq(holder.getValue()));
         assertSame(ticket.getValue(), released.getValue());
+    }
+
+    @Test
+    public void everyRuntimeHoldsItsChunksWithATicketOfItsOwn() {
+        assertNotEquals(holderOfANewRuntime(), holderOfANewRuntime());
+    }
+
+    private static Object holderOfANewRuntime() {
+        MinecraftServer server = mock(MinecraftServer.class);
+        doAnswer(invocation -> {
+            invocation.getArgument(0, Runnable.class).run();
+            return null;
+        }).when(server).execute(any());
+        ServerLevel level = mock(ServerLevel.class);
+        ServerChunkCache chunks = mock(ServerChunkCache.class);
+        when(level.getServer()).thenReturn(server);
+        when(level.getChunkSource()).thenReturn(chunks);
+        NativeModdedPregenRuntime.from(new ModdedPlatformWorld(level)).releaseChunk(-2, 7);
+        ArgumentCaptor<Object> holder = ArgumentCaptor.forClass(Object.class);
+        verify(chunks).removeRegionTicket(any(), eq(new ChunkPos(-2, 7)), eq(0), holder.capture());
+        return holder.getValue();
     }
 }

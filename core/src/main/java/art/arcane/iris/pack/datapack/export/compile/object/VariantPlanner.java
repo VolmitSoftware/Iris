@@ -13,6 +13,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectReplace;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.IrisObjectScale;
+import art.arcane.iris.structure.object.ObjectMirror;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
@@ -46,6 +47,7 @@ final class VariantPlanner {
     Plan plan(IrisObjectPlacement placement, String resource, List<ExportDiagnostic> diagnostics) {
         List<ObjectEdit> baked = new ArrayList<>();
         List<ObjectEdit> processed = new ArrayList<>();
+        boolean hanging = placement.getMode() == ObjectPlaceMode.CEILING_HANG;
         for (IrisObjectReplace replace : placement.getEdit()) {
             ObjectEdit edit = edit(replace);
             if (edit == null) {
@@ -54,36 +56,43 @@ final class VariantPlanner {
             if (edit.deterministic()) {
                 baked.add(edit);
             } else {
-                processed.add(edit);
+                processed.add(hanging ? turnedOver(edit) : edit);
             }
         }
         List<Double> scales = scales(placement);
         IrisObjectRotation rotation = placement.getRotation() == null ? new IrisObjectRotation() : placement.getRotation();
         Map<Double, Integer> xAngles = angles(rotation.getXAxis(), rotation.isEnabled());
-        if (placement.getMode() == ObjectPlaceMode.CEILING_HANG) {
-            xAngles = flipped(xAngles);
-        }
         Map<Double, Integer> zAngles = angles(rotation.getZAxis(), rotation.isEnabled());
         List<YChoice> yChoices = yChoices(angles(rotation.getYAxis(), rotation.isEnabled()));
         List<VariantWarp> warps = warps(placement);
+        List<Boolean> images = placement.getMirror() == ObjectMirror.RANDOM ? List.of(false, true) : List.of(false);
+        boolean tiltX = rotation.getXAxis() == null || rotation.getXAxis().onlyQuarterTurns();
+        boolean tiltZ = rotation.getZAxis() == null || rotation.getZAxis().onlyQuarterTurns();
         List<PlannedVariant> variants = new ArrayList<>();
+        List<PlannedVariant> shaped = new ArrayList<>();
         boolean reshaped = false;
-        for (double scale : scales) {
-            for (Map.Entry<Double, Integer> x : xAngles.entrySet()) {
-                for (Map.Entry<Double, Integer> z : zAngles.entrySet()) {
-                    for (YChoice y : yChoices) {
-                        for (VariantWarp warp : warps) {
-                            VariantSpec.Rotation spin = new VariantSpec.Rotation(x.getKey(), y.residue(), z.getKey());
-                            VariantSpec spec = VariantSpec.builder()
-                                    .scale(scale)
-                                    .rotation(spin)
-                                    .warp(warp)
-                                    .snow(Math.max(0, Math.min(1, placement.getSnow())))
-                                    .edits(baked)
-                                    .preventLeafDecay(preventLeafDecay)
-                                    .build();
-                            reshaped |= scale != 1 || !spin.none() || warp != null;
-                            variants.add(new PlannedVariant(spec, y.quarters(), (long) x.getValue() * z.getValue() * y.weight()));
+        // The image loop is outermost so that a shortened list keeps as many of either side.
+        for (boolean mirrored : images) {
+            for (double scale : scales) {
+                for (Map.Entry<Double, Integer> x : xAngles.entrySet()) {
+                    for (Map.Entry<Double, Integer> z : zAngles.entrySet()) {
+                        for (YChoice y : yChoices) {
+                            for (VariantWarp warp : warps) {
+                                VariantSpec.Rotation spin = new VariantSpec.Rotation(x.getKey(), y.residue(), z.getKey());
+                                VariantSpec.Builder spec = VariantSpec.builder()
+                                        .scale(scale)
+                                        .warp(warp)
+                                        .snow(Math.max(0, Math.min(1, placement.getSnow())))
+                                        .edits(baked)
+                                        .preventLeafDecay(preventLeafDecay)
+                                        .mirrored(mirrored)
+                                        .hanging(hanging);
+                                reshaped |= scale != 1 || !spin.none() || warp != null || mirrored;
+                                long weight = (long) x.getValue() * z.getValue() * y.weight();
+                                variants.add(new PlannedVariant(spec.rotation(spin).build(), y.quarters(), weight));
+                                VariantSpec.Rotation square = new VariantSpec.Rotation(tiltX ? x.getKey() : 0, 0, tiltZ ? z.getKey() : 0);
+                                shaped.add(new PlannedVariant(spec.rotation(square).build(), y.nearestQuarters(), weight));
+                            }
                         }
                     }
                 }
@@ -92,13 +101,14 @@ final class VariantPlanner {
         int planned = variants.size();
         if (planned > MAX_VARIANTS) {
             variants = subset(variants);
+            shaped = subset(shaped);
         }
         if (reshaped) {
             diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_VARIANT, resource,
-                    "Rotation, scale and warp export as " + variants.size() + " fixed variants"
+                    "Rotation, scale, warp and mirror export as " + variants.size() + " fixed variants"
                             + (planned > variants.size() ? " out of " + planned : "")));
         }
-        return new Plan(variants, processed);
+        return new Plan(variants, shaped, processed);
     }
 
     static Map<Double, Integer> angles(IrisAxisRotationClamp clamp, boolean enabled) {
@@ -228,12 +238,10 @@ final class VariantPlanner {
         }
     }
 
-    private static Map<Double, Integer> flipped(Map<Double, Integer> angles) {
-        Map<Double, Integer> flipped = new TreeMap<>();
-        for (Map.Entry<Double, Integer> angle : angles.entrySet()) {
-            flipped.merge(normalize(angle.getKey() + FULL_TURN / 2), angle.getValue(), Integer::sum);
-        }
-        return flipped;
+    private static ObjectEdit turnedOver(ObjectEdit edit) {
+        return new ObjectEdit(edit.find().stream().map(ObjectVariantBaker::turnedOver).toList(), edit.exact(),
+                edit.replace().stream().map(state -> new WeightedState(ObjectVariantBaker.turnedOver(state.state()), state.weight())).toList(),
+                edit.chance());
     }
 
     private static List<PlannedVariant> subset(List<PlannedVariant> variants) {
@@ -252,12 +260,17 @@ final class VariantPlanner {
         return Math.round(value * ANGLE_PRECISION) / ANGLE_PRECISION;
     }
 
-    record Plan(List<PlannedVariant> variants, List<ObjectEdit> processorEdits) {
+    /** @param shaped {@code variants} one by one as objects take them that only turn by quarters */
+    record Plan(List<PlannedVariant> variants, List<PlannedVariant> shaped, List<ObjectEdit> processorEdits) {
     }
 
     record PlannedVariant(VariantSpec spec, List<Integer> quarters, long weight) {
     }
 
     record YChoice(double residue, List<Integer> quarters, int weight) {
+        List<Integer> nearestQuarters() {
+            int over = IrisObjectRotation.nearestQuarter(residue);
+            return quarters.stream().map(quarter -> (quarter + over) % 4).sorted().toList();
+        }
     }
 }

@@ -1,12 +1,5 @@
 package art.arcane.iris.structure.object;
 
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
-import art.arcane.iris.generation.decoration.coral.IrisCoral;
-import art.arcane.iris.generation.decoration.crystal.IrisCrystal;
-import art.arcane.iris.generation.decoration.formation.IrisFormation;
-import art.arcane.iris.generation.decoration.fungus.IrisFungus;
-import art.arcane.iris.generation.decoration.ruin.IrisRuin;
-import art.arcane.iris.generation.decoration.tree.IrisProceduralTree;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.testsupport.PlatformBinding;
@@ -18,7 +11,6 @@ import org.junit.Test;
 import java.util.List;
 import java.util.Set;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -83,43 +75,6 @@ public class ObjectGroundFilterTest {
 
         assertTrue(filter.accepts(state("minecraft:grass_block[snowy=true]")));
         assertFalse(filter.accepts(state("minecraft:stone")));
-    }
-
-    @Test
-    public void everyProceduralTypeCarriesItsGroundFilterIntoThePlacement() {
-        KList<String> whitelist = new KList<>("minecraft:grass_block");
-        KList<String> blacklist = new KList<>("#minecraft:sand");
-        IrisProceduralTree tree = new IrisProceduralTree();
-        tree.setGroundWhitelist(whitelist);
-        tree.setGroundBlacklist(blacklist);
-        tree.setGroundFilterFootprint(true);
-        IrisCoral coral = new IrisCoral();
-        coral.setGroundWhitelist(whitelist);
-        coral.setGroundBlacklist(blacklist);
-        coral.setGroundFilterFootprint(true);
-        IrisFungus fungus = new IrisFungus();
-        fungus.setGroundWhitelist(whitelist);
-        fungus.setGroundBlacklist(blacklist);
-        fungus.setGroundFilterFootprint(true);
-        IrisCrystal crystal = new IrisCrystal();
-        crystal.setGroundWhitelist(whitelist);
-        crystal.setGroundBlacklist(blacklist);
-        crystal.setGroundFilterFootprint(true);
-        IrisRuin ruin = new IrisRuin();
-        ruin.setGroundWhitelist(whitelist);
-        ruin.setGroundBlacklist(blacklist);
-        ruin.setGroundFilterFootprint(true);
-        IrisFormation formation = new IrisFormation();
-        formation.setGroundWhitelist(whitelist);
-        formation.setGroundBlacklist(blacklist);
-        formation.setGroundFilterFootprint(true);
-
-        for (IrisProceduralPlacement procedural : List.of(tree, coral, fungus, crystal, ruin, formation)) {
-            IrisObjectPlacement placement = procedural.asPlacement();
-            assertEquals(procedural.getClass().getSimpleName(), whitelist, placement.getGroundWhitelist());
-            assertEquals(procedural.getClass().getSimpleName(), blacklist, placement.getGroundBlacklist());
-            assertTrue(procedural.getClass().getSimpleName(), placement.isGroundFilterFootprint());
-        }
     }
 
     @Test
@@ -228,25 +183,6 @@ public class ObjectGroundFilterTest {
 
         verify(platform.platform(), times(1)).log(eq(LogLevel.WARN), contains(
                 "Ground filter never matches: place=coral_reef underwater objects rest on the floor"));
-    }
-
-    @Test
-    public void proceduralPlacementsAreNamedInWarnings() {
-        registerBlocks();
-        IrisCoral coral = new IrisCoral();
-        coral.setName("warm_reef");
-        coral.setGroundWhitelist(new KList<>("minecraft:water"));
-        IrisCoral floating = new IrisCoral();
-        floating.setName("sky_reef");
-        floating.setMode(ObjectPlaceMode.FLOATING);
-        floating.setGroundWhitelist(new KList<>("minecraft:sand"));
-
-        audit(coral.asPlacement());
-        floating.asPlacement().groundFilter();
-
-        verify(platform.platform()).log(eq(LogLevel.WARN), contains(
-                "Ground filter never matches: coral=warm_reef underwater objects rest on the floor"));
-        verify(platform.platform()).log(eq(LogLevel.WARN), contains("Ground filter ignored: coral=sky_reef mode=FLOATING"));
     }
 
     @Test

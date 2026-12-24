@@ -21,12 +21,15 @@ package art.arcane.iris.structure.placement;
 import art.arcane.iris.structure.nativegen.IrisNativeStructure;
 import art.arcane.volmlib.util.math.RNG;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 
 public final class StructurePlacementGrid {
     private static final long DENSITY_SIGNATURE = 0x6A09E667F3BCC909L;
+    private static final long PRIORITY_SIGNATURE = 0xBB67AE8584CAA73BL;
 
     private StructurePlacementGrid() {
     }
@@ -38,6 +41,43 @@ public final class StructurePlacementGrid {
             case DENSITY -> densityStart(placement, cx, cz, seed);
             case CONCENTRIC_RINGS -> concentricRingsStart(cx, cz, placement, seed);
         };
+    }
+
+    /** Visits every chunk {@link #startsInChunk} accepts inside the bounds, one spread cell or ring entry at a time where it can. */
+    public static void forEachStart(IrisStructurePlacement placement, int minX, int minZ, int maxX, int maxZ, long seed,
+                                    StartVisitor visitor) {
+        switch (placement.getDistribution()) {
+            case RANDOM_SPREAD -> {
+                int spacing = Math.max(1, placement.getSpacing());
+                int salt = placementSalt(placement);
+                for (int cellX = Math.floorDiv(minX, spacing); cellX <= Math.floorDiv(maxX, spacing); cellX++) {
+                    for (int cellZ = Math.floorDiv(minZ, spacing); cellZ <= Math.floorDiv(maxZ, spacing); cellZ++) {
+                        visitWithin(randomSpreadCellChunk(cellX, cellZ, spacing, placement.getSeparation(), salt, seed),
+                                minX, minZ, maxX, maxZ, visitor);
+                    }
+                }
+            }
+            case CONCENTRIC_RINGS -> {
+                for (int index = 0; index < Math.max(1, placement.getRingCount()); index++) {
+                    visitWithin(concentricRingChunk(placement, index, seed), minX, minZ, maxX, maxZ, visitor);
+                }
+            }
+            case DENSITY -> {
+                for (int chunkX = minX; chunkX <= maxX; chunkX++) {
+                    for (int chunkZ = minZ; chunkZ <= maxZ; chunkZ++) {
+                        if (densityStart(placement, chunkX, chunkZ, seed)) {
+                            visitor.visit(chunkX, chunkZ);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void visitWithin(int[] chunk, int minX, int minZ, int maxX, int maxZ, StartVisitor visitor) {
+        if (chunk != null && chunk[0] >= minX && chunk[0] <= maxX && chunk[1] >= minZ && chunk[1] <= maxZ) {
+            visitor.visit(chunk[0], chunk[1]);
+        }
     }
 
     public static RNG placementRng(IrisStructurePlacement placement, int cx, int cz, long seed) {
@@ -166,6 +206,11 @@ public final class StructurePlacementGrid {
         return signature;
     }
 
+    /** Which of two structures that want the same ground gets it: the one with the higher priority, compared unsigned. */
+    static long placementPriority(IrisStructurePlacement placement, int cx, int cz, long seed) {
+        return placementSeed(placement, cx, cz, seed ^ PRIORITY_SIGNATURE);
+    }
+
     private static long placementSeed(IrisStructurePlacement placement, int cx, int cz, long seed) {
         long signature = placementIdentity(placement);
         int identitySalt = (int) (signature ^ (signature >>> 32));
@@ -284,5 +329,10 @@ public final class StructurePlacementGrid {
         h *= 0xff51afd7ed558ccdL;
         h ^= (h >>> 33);
         return h;
+    }
+
+    @FunctionalInterface
+    public interface StartVisitor {
+        void visit(int chunkX, int chunkZ);
     }
 }

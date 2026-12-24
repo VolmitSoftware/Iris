@@ -22,8 +22,10 @@ import art.arcane.iris.structure.object.IrisObjectPlacementScaleInterpolator;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.IrisObjectScale;
 import art.arcane.iris.structure.object.IrisObjectTranslate;
+import art.arcane.iris.structure.object.ObjectDetails;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
+import art.arcane.iris.testsupport.PlainBlocks;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -33,7 +35,6 @@ import org.junit.ClassRule;
 import org.junit.Test;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
@@ -109,6 +110,22 @@ public class PlacementReachTest {
     }
 
     @Test
+    public void anObjectThatTurnsByQuartersReachesAsFarAsTheQuarter() {
+        IrisObject object = singleBlockObject(41, 3, 3);
+        IrisObjectPlacement placement = new IrisObjectPlacement().setRotation(IrisObjectRotation.of(0D, 45D, 0D));
+        assertEquals(15, PlacementReach.of(object, placement, 1D).horizontal());
+
+        object.setDetails(turnsByQuarters());
+
+        assertEquals(20, PlacementReach.of(object, placement, 1D).horizontal());
+        assertEquals(10, PlacementReach.of(object, placement, 0.5D).horizontal());
+    }
+
+    private static ObjectDetails turnsByQuarters() {
+        return new ObjectDetails(new IrisBlockVector(0, 0, 0), Map.of(), List.of(), List.of(), true);
+    }
+
+    @Test
     public void slopeRotationIsBoundedEvenWhenTheConfiguredRotationIsDisabled() {
         IrisObject object = singleBlockObject(21, 9, 21);
         IrisObjectPlacement placement = new IrisObjectPlacement().setRotation(IrisObjectRotation.of(0D, 0D, 0D));
@@ -161,6 +178,7 @@ public class PlacementReachTest {
         for (int trial = 0; trial < 260; trial++) {
             IrisObject object = randomObject(random, trial % 5 == 0 ? 2 : 0);
             object.setLoader(objectData);
+            object.setDetails(trial % 3 == 1 ? turnsByQuarters() : null);
             IrisObjectPlacement placement = randomPlacement(random);
             PlacementReach reach = PlacementReach.of(object, placement, placement.getMaximumScale(null));
             for (int seed = 0; seed < 12; seed++) {
@@ -306,17 +324,7 @@ public class PlacementReachTest {
     }
 
     private NativeBlockState state(String key) {
-        return states.computeIfAbsent(key, ignored -> {
-            String material = key.toLowerCase(Locale.ROOT);
-            boolean air = material.endsWith("air");
-            NativeBlockState state = mock(NativeBlockState.class, withSettings().stubOnly());
-            when(state.key()).thenReturn(key);
-            when(state.materialKey()).thenReturn(material);
-            when(state.isAir()).thenReturn(air);
-            when(state.isSolid()).thenReturn(!air);
-            when(state.isOccluding()).thenReturn(!air);
-            return state;
-        });
+        return states.computeIfAbsent(key, PlainBlocks::of);
     }
 
     private static final class RecordingPlacer implements IObjectPlacer {

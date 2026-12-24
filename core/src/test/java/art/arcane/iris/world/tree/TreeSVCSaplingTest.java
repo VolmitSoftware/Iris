@@ -18,6 +18,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorld;
+import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
@@ -39,6 +40,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -56,7 +58,7 @@ public class TreeSVCSaplingTest {
 
     @Test
     public void saplingBelowZeroGrowsAtItsOwnHeight() {
-        Fixture fixture = new Fixture(SAPLING_Y);
+        Fixture fixture = new Fixture(SAPLING_Y, "trees/oak");
         StructureGrowEvent event = fixture.event();
 
         fixture.grow(event);
@@ -70,7 +72,7 @@ public class TreeSVCSaplingTest {
 
     @Test
     public void rejectedTreeKeepsTheSapling() {
-        Fixture fixture = new Fixture(0);
+        Fixture fixture = new Fixture(0, "trees/oak");
         StructureGrowEvent event = fixture.event();
 
         fixture.grow(event);
@@ -80,6 +82,31 @@ public class TreeSVCSaplingTest {
         verify(fixture.block, never()).getState();
     }
 
+    @Test
+    public void saplingOfARecipeGrowsAnyOfItsVariants() {
+        Fixture fixture = new Fixture(SAPLING_Y, "procedural/trees/oak");
+        IrisObject variant = Fixture.tree();
+        when(fixture.data.loadObject(eq("procedural/trees/oak"), any())).thenReturn(variant);
+        StructureGrowEvent event = fixture.event();
+
+        fixture.grow(event);
+
+        verify(fixture.saplings).forEach(any());
+        verify(fixture.objects, never()).load(anyString());
+    }
+
+    @Test
+    public void saplingWaitsWhileItsBiomeIsStillLoading() {
+        Fixture fixture = new Fixture(SAPLING_Y, "trees/oak");
+        when(fixture.engine.getBiome(8, SAPLING_Y, 8)).thenThrow(new SavedBiomeUnavailableException("loading", true));
+        StructureGrowEvent event = fixture.event();
+
+        fixture.grow(event);
+
+        assertTrue(event.isCancelled());
+        verify(fixture.saplings, never()).forEach(any());
+    }
+
     private static final class Fixture {
         private final Engine engine = mock(Engine.class);
         private final World world = mock(World.class);
@@ -87,23 +114,23 @@ public class TreeSVCSaplingTest {
         private final TreeSVC service = spy(new TreeSVC());
         private final Cuboid saplings = mock(Cuboid.class);
         private final Block block = mock(Block.class);
+        private final IrisData data = mock(IrisData.class);
+        @SuppressWarnings("unchecked")
+        private final ResourceLoader<IrisObject> objects = mock(ResourceLoader.class);
 
-        private Fixture(int lowestTreeY) {
+        private Fixture(int lowestTreeY, String treeKey) {
             IrisDimension dimension = new IrisDimension();
             dimension.getTreeSettings().setEnabled(true);
             IrisComplex complex = mock(IrisComplex.class);
             when(engine.getGenerationSessions()).thenReturn(new GenerationSessionManager(true));
             when(engine.getDimension()).thenReturn(dimension);
             when(engine.getComplex()).thenReturn(complex);
-            when(engine.getBiome(8, SAPLING_Y, 8)).thenReturn(biome(lowestTreeY));
+            when(engine.getBiome(8, SAPLING_Y, 8)).thenReturn(biome(lowestTreeY, treeKey));
 
             EngineTarget target = mock(EngineTarget.class);
             when(target.getWorld()).thenReturn(mock(IrisWorld.class));
-            @SuppressWarnings("unchecked")
-            ResourceLoader<IrisObject> objects = mock(ResourceLoader.class);
             IrisObject tree = tree();
             when(objects.load(anyString())).thenReturn(tree);
-            IrisData data = mock(IrisData.class);
             when(data.getObjectLoader()).thenReturn(objects);
             when(data.getCompatReport()).thenReturn(mock(PackCompatReport.class));
             when(generator.getEngine()).thenReturn(engine);
@@ -132,12 +159,12 @@ public class TreeSVCSaplingTest {
             return object;
         }
 
-        private static IrisBiome biome(int lowestTreeY) {
+        private static IrisBiome biome(int lowestTreeY, String treeKey) {
             IrisTree tree = new IrisTree();
             tree.getTreeTypes().add(TreeType.TREE.name());
             tree.getSizes().add(new IrisTreeSize());
             IrisObjectPlacement placement = new IrisObjectPlacement();
-            placement.getPlace().add("trees/oak");
+            placement.getPlace().add(treeKey);
             placement.getTrees().add(tree);
             placement.setRequireSurfaceSupport(false);
             placement.getClamp().setMinimumHeight(lowestTreeY);

@@ -24,6 +24,7 @@ import art.arcane.iris.generation.runtime.EngineBackgroundTasks.BackgroundTaskDr
 import art.arcane.iris.generation.runtime.EngineRuntimeBuilder.RuntimeAssembly;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
+import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeMemo;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
@@ -1024,6 +1025,8 @@ public class IrisEngine implements Engine {
         }
         nativeStructureVolumeMemo.clear();
         nativeStructureVolumeQueriesEnabled.set(true);
+        // Sites judged without the native structures may stand on one.
+        IrisStructureLocator.invalidate(this);
     }
 
     @Override

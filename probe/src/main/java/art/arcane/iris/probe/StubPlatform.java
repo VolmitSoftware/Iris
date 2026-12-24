@@ -53,6 +53,7 @@ public final class StubPlatform implements IrisPlatform {
     private static volatile boolean VERBOSE = false;
     private static volatile Consumer<Throwable> ERROR_SINK = null;
     private static volatile boolean VANILLA_SOLIDITY = false;
+    private static volatile BlockTable BLOCKS = null;
 
     public static void verbose(boolean verbose) {
         VERBOSE = verbose;
@@ -60,6 +61,12 @@ public final class StubPlatform implements IrisPlatform {
 
     public static void vanillaSolidity(boolean vanilla) {
         VANILLA_SOLIDITY = vanilla;
+    }
+
+    /** Limits blocks and their properties to the ones in the table, with the defaults filled in, and takes occlusion from it; null accepts anything. */
+    public static void blocks(BlockTable table) {
+        BLOCKS = table;
+        StubBlockState.CACHE.clear();
     }
 
     public static void errorSink(Consumer<Throwable> sink) {
@@ -127,7 +134,22 @@ public final class StubPlatform implements IrisPlatform {
 
         static StubBlockState of(String key) {
             StubBlockState cached = key == null ? null : CACHE.get(key);
-            return cached == null ? of(ParsedState.parse(key)) : cached;
+            return cached == null ? of(complete(ParsedState.parse(key))) : cached;
+        }
+
+        private static ParsedState complete(ParsedState written) {
+            BlockTable table = BLOCKS;
+            if (table == null || !table.has(written.blockKey())) {
+                return written;
+            }
+            LinkedHashMap<String, String> properties = new LinkedHashMap<>(table.defaults(written.blockKey()));
+            properties.putAll(written.properties());
+            return new ParsedState(written.blockKey(), properties);
+        }
+
+        static StubBlockState orNull(String key) {
+            BlockTable table = BLOCKS;
+            return table == null || key == null || table.has(ParsedState.parse(key).blockKey()) ? of(key) : null;
         }
 
         static StubBlockState of(ParsedState parsed) {
@@ -165,7 +187,8 @@ public final class StubPlatform implements IrisPlatform {
 
         @Override
         public boolean isOccluding() {
-            return isSolid();
+            BlockTable table = BLOCKS;
+            return table == null || !table.has(blockKey) ? isSolid() : table.isOccluding(blockKey);
         }
 
         @Override
@@ -297,6 +320,10 @@ public final class StubPlatform implements IrisPlatform {
             String propertyValue = normalizeProperty(value);
             if (propertyValue.equals(properties.get(propertyName))) {
                 return this;
+            }
+            BlockTable table = BLOCKS;
+            if (table != null && !table.accepts(blockKey, propertyName, propertyValue)) {
+                throw new IllegalArgumentException(blockKey + " does not accept " + propertyName + "=" + propertyValue);
             }
             ParsedState parsed = parsed();
             parsed.properties().put(propertyName, propertyValue);
@@ -695,12 +722,12 @@ public final class StubPlatform implements IrisPlatform {
 
         @Override
         public NativeBlockState blockOrNull(String key) {
-            return StubBlockState.of(key);
+            return StubBlockState.orNull(key);
         }
 
         @Override
         public NativeBlockState blockOrNull(String key, boolean warn) {
-            return StubBlockState.of(key);
+            return StubBlockState.orNull(key);
         }
 
         @Override

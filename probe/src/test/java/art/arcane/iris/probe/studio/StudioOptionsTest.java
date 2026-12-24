@@ -23,10 +23,13 @@ import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 import art.arcane.iris.generation.mantle.ComponentFlag;
 import art.arcane.iris.generation.mantle.MantleHydrologyComponent;
 import art.arcane.iris.generation.noise.NoiseStyle;
+import art.arcane.iris.generation.procedural.built.BuildRole;
+import art.arcane.iris.generation.procedural.part.ProceduralPart;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import art.arcane.iris.studio.map.components.TileType;
 import art.arcane.volmlib.util.interpolation.InterpolationMethod;
 import art.arcane.volmlib.util.math.RNG;
+import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -35,8 +38,10 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -128,6 +133,51 @@ public final class StudioOptionsTest {
         assertEquals(shapes, texts("curveShapes", "id"));
         JsonObject sigmoid = options.getAsJsonArray("curveShapes").get(shapes.indexOf("sigmoid")).getAsJsonObject();
         assertEquals("[{\"name\":\"steepness\",\"default\":10.0},{\"name\":\"mid\",\"default\":0.5}]", sigmoid.get("parameters").toString());
+    }
+
+    @Test
+    public void everyShapeOfAPartNamesTheRolesItPaintsWith() {
+        assertEquals(ProceduralPart.shapeNames(), texts("partShapes", "id"));
+        Map<String, String> built = new LinkedHashMap<>();
+        Map<String, String> copies = new LinkedHashMap<>();
+        for (JsonElement entry : options.getAsJsonArray("partShapes")) {
+            JsonObject shape = entry.getAsJsonObject();
+            if (!shape.get("copy").isJsonNull()) {
+                copies.put(shape.get("id").getAsString(), shape.get("copy").getAsString());
+            }
+            assertEquals(shape.toString(), shape.get("built").getAsBoolean(), !shape.getAsJsonArray("roles").isEmpty());
+            if (shape.get("built").getAsBoolean()) {
+                built.put(shape.get("id").getAsString(), shape.getAsJsonArray("roles").toString());
+            }
+        }
+        List<String> every = Arrays.stream(BuildRole.values()).map(BuildRole::key).toList();
+        assertEquals(List.of("box", "wall", "roof", "steps", "building", "blocks"), List.copyOf(built.keySet()));
+        assertEquals("[\"floor\"]", built.get("box"));
+        assertEquals("[\"trim\",\"window\"]", built.get("wall"));
+        assertEquals("[\"fence\"]", built.get("steps"));
+        assertEquals("[\"furniture\"]", built.get("blocks"));
+        assertEquals(new Gson().toJson(every), built.get("building"));
+        assertEquals(Map.of("branches", "required", "cluster", "required", "colony", "optional"), copies);
+    }
+
+    @Test
+    public void everyBuildingRoleNamesWhatStandsInForIt() {
+        assertEquals(Arrays.stream(BuildRole.values()).map(BuildRole::key).toList(), texts("buildRoles", "id"));
+        assertTrue(options.getAsJsonArray("buildRoles").toString(), options.getAsJsonArray("buildRoles").toString()
+                .contains("{\"id\":\"upper\",\"next\":\"wall\",\"block\":null}"));
+        assertTrue(options.getAsJsonArray("buildRoles").toString()
+                .contains("{\"id\":\"window\",\"next\":null,\"block\":\"minecraft:glass_pane\"}"));
+    }
+
+    @Test
+    public void everyLayoutNamesTheRolesItPaintsItself() {
+        Map<String, String> painted = new LinkedHashMap<>();
+        for (JsonElement entry : options.getAsJsonArray("layoutRoles")) {
+            painted.put(entry.getAsJsonObject().get("setting").getAsString(), entry.getAsJsonObject().get("roles").toString());
+        }
+        String wall = "[\"\",\"-trim\",\"-floor\"]";
+        assertEquals(Map.of("town.wall.role", wall, "compound.wall.role", wall, "compound.ward.wall.role", wall, "dungeon",
+                "[\"wall\",\"floor\",\"ceiling\",\"trim\",\"pillar\",\"steps\",\"door\",\"frame\",\"light\",\"rubble\",\"path\"]"), painted);
     }
 
     @Test

@@ -4,6 +4,7 @@ import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
+import art.arcane.iris.generation.stream.ProvisionalSampling;
 
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
@@ -76,6 +77,21 @@ public class NativeStructureVolumeMemoTest {
     }
 
     @Test
+    public void volumesReadFromLandThatIsNotFinalAreAskedForAgain() {
+        RecordingHooks hooks = new RecordingHooks(volume(0, 64, 0, 15, 78, 15));
+        NativeStructureVolumeMemo memo = new NativeStructureVolumeMemo();
+        Engine engine = engine(1);
+
+        hooks.isProvisional = true;
+        assertEquals(1, memo.volumes(engine, hooks, 2, 2, 6, 6).size());
+        hooks.isProvisional = false;
+        memo.volumes(engine, hooks, 2, 2, 6, 6);
+        memo.volumes(engine, hooks, 2, 2, 6, 6);
+
+        assertEquals(2, hooks.queries().size());
+    }
+
+    @Test
     public void missingHooksResolveNoVolumes() {
         NativeStructureVolumeMemo memo = new NativeStructureVolumeMemo();
 
@@ -111,6 +127,7 @@ public class NativeStructureVolumeMemoTest {
     private static final class RecordingHooks implements EnginePlatformHooks {
         private final KList<List<Integer>> queries = new KList<>();
         private final List<NativeStructureVolume> answer = new ArrayList<>();
+        private boolean isProvisional;
 
         private RecordingHooks(NativeStructureVolume... volumes) {
             for (NativeStructureVolume volume : volumes) {
@@ -125,6 +142,9 @@ public class NativeStructureVolumeMemoTest {
         @Override
         public KList<NativeStructureVolume> nativeStructureVolumes(Engine engine, int minX, int minZ, int maxX, int maxZ) {
             queries.add(List.of(minX, minZ, maxX, maxZ));
+            if (isProvisional) {
+                ProvisionalSampling.mark();
+            }
             KList<NativeStructureVolume> volumes = new KList<>();
             for (NativeStructureVolume volume : answer) {
                 if (volume.intersectsRect(minX, minZ, maxX, maxZ)) {

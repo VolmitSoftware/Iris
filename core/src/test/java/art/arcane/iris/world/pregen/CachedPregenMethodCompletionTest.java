@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -130,6 +131,11 @@ public class CachedPregenMethodCompletionTest {
         wrapped.onRegionsAhead(regions);
 
         assertSame(regions, underlying.regionsAhead.get());
+
+        BooleanSupplier stopped = () -> false;
+        wrapped.finish(stopped);
+
+        assertSame(stopped, underlying.finished.get());
     }
 
     @Test
@@ -187,10 +193,16 @@ public class CachedPregenMethodCompletionTest {
         private final AtomicInteger generateRegionCalls = new AtomicInteger();
         private final AtomicReference<List<long[]>> regionsAhead = new AtomicReference<>();
         private final AtomicReference<PregenListener> capturedListener = new AtomicReference<>();
+        private final AtomicReference<BooleanSupplier> finished = new AtomicReference<>();
         private final AtomicInteger inFlight = new AtomicInteger();
 
         @Override
         public void init() {
+        }
+
+        @Override
+        public void finish(BooleanSupplier stopped) {
+            finished.set(stopped);
         }
 
         @Override

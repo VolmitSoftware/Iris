@@ -7,21 +7,27 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.world.task.J;
+import art.arcane.volmlib.util.collection.KList;
 import org.bukkit.World;
 import org.bukkit.generator.ChunkGenerator;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -33,6 +39,47 @@ import static org.mockito.Mockito.withSettings;
 
 public class MedievalPregenMethodTest {
     private static final int CONCURRENT_PREPARES = 4;
+
+    @Test(timeout = 20_000L)
+    public void aNormalEndWaitsUntilTheSlowChunksAreDone() throws Exception {
+        CompletableFuture<Object> first = new CompletableFuture<>();
+        CompletableFuture<Object> second = new CompletableFuture<>();
+        MedievalPregenMethod method = waitingFor(first, second);
+        CompletableFuture.delayedExecutor(700L, TimeUnit.MILLISECONDS).execute(() -> first.complete(null));
+        CompletableFuture.delayedExecutor(900L, TimeUnit.MILLISECONDS).execute(() -> second.complete(null));
+
+        method.finish(() -> false);
+
+        assertTrue(first.isDone() && second.isDone());
+    }
+
+    @Test(timeout = 20_000L)
+    public void aStopEndsTheWaitAndLeavesTheChunksToTheClose() throws Exception {
+        CompletableFuture<Object> chunk = new CompletableFuture<>();
+        MedievalPregenMethod method = waitingFor(chunk);
+        Thread.currentThread().interrupt();
+
+        method.finish(() -> true);
+
+        assertTrue(Thread.interrupted());
+        assertEquals(List.of(chunk), field("futures").get(method));
+    }
+
+    private static MedievalPregenMethod waitingFor(CompletableFuture<?>... chunks) throws Exception {
+        MedievalPregenMethod method = mock(MedievalPregenMethod.class, CALLS_REAL_METHODS);
+        KList<CompletableFuture<?>> futures = new KList<>();
+        futures.addAll(List.of(chunks));
+        field("world").set(method, mock(World.class));
+        field("futures").set(method, futures);
+        field("inFlight").set(method, new AtomicInteger(chunks.length));
+        return method;
+    }
+
+    private static Field field(String name) throws NoSuchFieldException {
+        Field field = MedievalPregenMethod.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
 
     @Test
     public void hydrologyPrefetchStartsOnceTheEngineExists() throws Exception {

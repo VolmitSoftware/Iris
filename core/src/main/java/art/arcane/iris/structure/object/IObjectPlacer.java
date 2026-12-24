@@ -22,6 +22,7 @@ import art.arcane.iris.generation.block.TileData;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.structure.placement.StructurePlacementMarker;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
@@ -51,6 +52,17 @@ public interface IObjectPlacer {
     }
 
     default void endTreeCanopy() {
+    }
+
+    /**
+     * Until the matching end, what is written at this position is what the object would have there if the object
+     * in its place were removed. False when this placer does not keep that, and then nothing may be written.
+     */
+    default boolean beginCovered(BlockPosition position) {
+        return false;
+    }
+
+    default void endCovered() {
     }
 
     boolean isPreventingDecay();
@@ -97,6 +109,14 @@ public interface IObjectPlacer {
     void setTile(int xx, int yy, int zz, TileData tile);
 
     <T> void setData(int xx, int yy, int zz, T data);
+
+    /**
+     * Gives the chest or barrel just placed here the loot of {@code table} and nothing else. Generation leaves it in
+     * the placement marker for when the chunk loads; placers of a live world fill the container at once.
+     */
+    default void setLoot(int x, int y, int z, String objectKey, String table, IrisData data) {
+        setData(x, y, z, StructurePlacementMarker.withLoot(getData(x, y, z, String.class), objectKey, table));
+    }
 
     <T> @Nullable T getData(int xx, int yy, int zz, Class<T> t);
 

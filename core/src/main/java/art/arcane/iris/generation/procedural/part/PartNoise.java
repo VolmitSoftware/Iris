@@ -18,14 +18,14 @@
 package art.arcane.iris.generation.procedural.part;
 
 /** Seeded noise for parts: a hash per block for speckle, and smooth value noise for patches and wandering. */
-final class PartNoise {
+public final class PartNoise {
     private static final double PATCH_CONTRAST = 1.8;
 
     private PartNoise() {
     }
 
     /** A value from 0 to 1 that is the same for the same block and seed. */
-    static double hash(int x, int y, int z, long seed) {
+    public static double hash(int x, int y, int z, long seed) {
         long h = mix(seed);
         h = mix(h + x * 0x9E3779B97F4A7C15L);
         h = mix(h + y * 0xC2B2AE3D27D4EB4FL);
@@ -34,7 +34,7 @@ final class PartNoise {
     }
 
     /** Smooth value noise from 0 to 1 with features {@code scale} blocks across, stretched so thresholds split it evenly. */
-    static double patches(double x, double y, double z, double scale, long seed) {
+    public static double patches(double x, double y, double z, double scale, long seed) {
         double size = Math.max(1, scale);
         double value = smooth(x / size, y / size, z / size, seed);
         return Math.max(0, Math.min(1, (value - 0.5) * PATCH_CONTRAST + 0.5));
@@ -83,7 +83,7 @@ final class PartNoise {
         return a + (b - a) * t;
     }
 
-    static long mix(long a) {
+    public static long mix(long a) {
         a ^= (a >>> 33);
         a *= 0xff51afd7ed558ccdL;
         a ^= (a >>> 33);

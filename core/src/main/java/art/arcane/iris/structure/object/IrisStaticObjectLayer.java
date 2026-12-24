@@ -221,6 +221,9 @@ public final class IrisStaticObjectLayer {
                     section.slice(TileWrapper.class).set(block.x(), block.y() & 15, block.z(),
                             new TileWrapper(block.tile().clone()));
                 }
+                for (Object value : block.data()) {
+                    section.slice(section.getClass(value)).set(block.x(), block.y() & 15, block.z(), value);
+                }
                 output.set(block.x(), block.y(), block.z(), state.placementBaseState());
             }
         } finally {
@@ -254,6 +257,9 @@ public final class IrisStaticObjectLayer {
             if (block.tile() != null) {
                 ObjectContinuationPersistence.put(payload, block.x(), block.y(), block.z(), block.tile().clone());
             }
+            for (Object value : block.data()) {
+                ObjectContinuationPersistence.put(payload, block.x(), block.y(), block.z(), value);
+            }
         }
         return payload;
     }
@@ -284,7 +290,8 @@ public final class IrisStaticObjectLayer {
         return ((long) x << 32) | (z & 0xffffffffL);
     }
 
-    public record Block(int x, int y, int z, NativeBlockState state, TileData tile) {
+    /** @param data the spawn marker and the loot of the block, for when its chunk loads */
+    public record Block(int x, int y, int z, NativeBlockState state, TileData tile, List<Object> data) {
     }
 
     private record Chunk(Map<Integer, Block> blocks, List<Block> ordered) {
@@ -333,7 +340,7 @@ public final class IrisStaticObjectLayer {
             maximumX = Math.max(maximumX, x);
             maximumZ = Math.max(maximumZ, z);
             Map<Integer, Block> chunk = chunks.computeIfAbsent(chunkKey(x >> 4, z >> 4), key -> new HashMap<>());
-            chunk.put(blockKey(x, y, z), new Block(x & 15, y, z & 15, state, null));
+            chunk.put(blockKey(x, y, z), new Block(x & 15, y, z & 15, state, null, List.of()));
         }
 
         @Override
@@ -352,7 +359,7 @@ public final class IrisStaticObjectLayer {
             Block block = block(x, y, z);
             if (block != null) {
                 chunks.get(chunkKey(x >> 4, z >> 4)).put(blockKey(x, y, z),
-                        new Block(block.x(), block.y(), block.z(), block.state(), tile.clone()));
+                        new Block(block.x(), block.y(), block.z(), block.state(), tile.clone(), block.data()));
             }
         }
 
@@ -398,12 +405,20 @@ public final class IrisStaticObjectLayer {
 
         @Override
         public <T> void setData(int x, int y, int z, T data) {
-            throw new IllegalStateException("Static objects cannot create placement markers");
+            Block block = block(x, y, z);
+            if (block != null) {
+                List<Object> values = new ArrayList<>(block.data());
+                values.removeIf(value -> value.getClass() == data.getClass());
+                values.add(data);
+                chunks.get(chunkKey(x >> 4, z >> 4)).put(blockKey(x, y, z),
+                        new Block(block.x(), block.y(), block.z(), block.state(), block.tile(), List.copyOf(values)));
+            }
         }
 
         @Override
         public <T> T getData(int x, int y, int z, Class<T> type) {
-            return null;
+            Block block = block(x, y, z);
+            return block == null ? null : block.data().stream().filter(type::isInstance).map(type::cast).findFirst().orElse(null);
         }
 
         @Override

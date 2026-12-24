@@ -21,7 +21,7 @@ public class JigsawReplayTest {
                 var replay = new AssemblyReplay(List.of(
                         new Step(Action.PLACE, "house", "Start", null, bounds),
                         new Step(Action.REJECT, "bridge", "Overlaps", socket, bounds),
-                        new Step(Action.END, "roads", "No fit", socket, null)), "FAILED_UNCAPPED · 1 pieces", 0);
+                        new Step(Action.END, "roads", "No fit", socket, null)), "FAILED_UNCAPPED · 1 piece", 0);
                 page.display(replay);
                 var slider = find(page, JSlider.class, null);
                 var detail = find(page, JTextArea.class, null);

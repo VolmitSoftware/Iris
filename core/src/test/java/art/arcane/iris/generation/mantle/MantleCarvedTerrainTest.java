@@ -268,13 +268,29 @@ public class MantleCarvedTerrainTest {
     }
 
     @Test
-    public void placementsThatCanStartNearbyAreNear() {
-        Scene scene = structureScene();
-        assertFalse(scene.carved().structureNear(8, 30, 8));
+    public void onlyStructuresThatStandNearbyAreNear() {
+        Scene planned = structureScene();
+        planned.engine.getDimension().setStructures(new KList<>(new IrisStructurePlacement().setDistribution(StructureDistribution.DENSITY).setDensity(1D)));
+        assertFalse(planned.carved().structureNear(8, 30, 8));
 
-        Scene dense = structureScene();
-        dense.engine.getDimension().setStructures(new KList<>(new IrisStructurePlacement().setDistribution(StructureDistribution.DENSITY).setDensity(1D)));
-        assertTrue(dense.carved().structureNear(8, 30, 8));
+        for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}}) {
+            Scene beside = structureScene();
+            when(beside.writer.lowestStructureY(2 * side[0], 2 * side[1])).thenReturn(Integer.MIN_VALUE);
+            assertTrue(beside.carved().structureNear(8, 30, 8));
+
+            Scene away = structureScene();
+            when(away.writer.lowestStructureY(3 * side[0], 3 * side[1])).thenReturn(Integer.MIN_VALUE);
+            assertFalse(away.carved().structureNear(8, 30, 8));
+        }
+    }
+
+    @Test
+    public void aStructureFarAboveLeavesTheWaterInTheCaves() {
+        for (int[] lowest : new int[][]{{-34, 1}, {-60, 1}, {-18, 1}, {-17, 0}, {70, 0}}) {
+            Scene scene = structureScene();
+            when(scene.writer.lowestStructureY(1, 0)).thenReturn(lowest[0]);
+            assertEquals("built down to " + lowest[0], lowest[1] == 1, scene.carved().structureNear(8, 30, 8));
+        }
     }
 
     @Test
@@ -424,6 +440,7 @@ public class MantleCarvedTerrainTest {
             Mantle<Matter> mantle = mock(Mantle.class);
             when(mantle.getWorldHeight()).thenReturn(HEIGHT);
             when(writer.getMantle()).thenReturn(mantle);
+            when(writer.lowestStructureY(anyInt(), anyInt())).thenReturn(Integer.MAX_VALUE);
             when(writer.acquireChunk(anyInt(), anyInt())).thenAnswer(invocation -> mantleChunk(invocation.getArgument(0), invocation.getArgument(1)));
             ProceduralStream<Double> heights = mock(ProceduralStream.class);
             when(heights.getDouble(anyDouble(), anyDouble())).thenReturn(40.4D);

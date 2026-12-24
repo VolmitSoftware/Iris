@@ -23,9 +23,11 @@ import com.google.gson.JsonObject;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
@@ -101,6 +103,37 @@ public final class StudioDefaultsTest {
                 }
             }
         }
+    }
+
+    @Test
+    public void everyNumberHasADefaultOrSaysWhatStandsInForIt() {
+        JsonObject definitions = StudioDataFixture.json("schemas.json").getAsJsonObject().getAsJsonObject("definitions");
+        List<String> silent = new ArrayList<>();
+        Map<String, String> unset = new TreeMap<>();
+        for (String name : definitions.keySet()) {
+            JsonObject definition = definitions.getAsJsonObject(name);
+            JsonObject type = definition.has("anyOf") ? definition.getAsJsonArray("anyOf").get(0).getAsJsonObject() : definition;
+            if (!name.startsWith("obj-") || !type.has("properties")) {
+                continue;
+            }
+            for (Map.Entry<String, JsonElement> property : type.getAsJsonObject("properties").entrySet()) {
+                JsonObject described = property.getValue().getAsJsonObject();
+                String setting = name.substring(name.lastIndexOf('-') + 1) + "." + property.getKey();
+                boolean value = described.has("$ref") && described.get("$ref").getAsString().endsWith("/procedural-value");
+                if (described.has("x-unset")) {
+                    unset.put(setting, described.get("x-unset").toString());
+                }
+                if (described.has("x-unset") ? described.has("default") : value && !described.has("default")) {
+                    silent.add(setting);
+                }
+            }
+        }
+        assertEquals(List.of(), silent);
+        assertEquals("2", unset.get("partcluster.radius"));
+        assertEquals("1", unset.get("proceduralpart.at"));
+        assertEquals("{\"setting\":\"radius\"}", unset.get("partblob.height"));
+        assertEquals("\"parent\"", unset.get("partstem.pitch"));
+        assertEquals("\"outward\"", unset.get("partstem.facing"));
     }
 
     private void compare(String type, JsonObject schema) {

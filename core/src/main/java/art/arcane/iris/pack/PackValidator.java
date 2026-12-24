@@ -18,6 +18,8 @@
 
 package art.arcane.iris.pack;
 
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
+import art.arcane.iris.generation.procedural.part.LooseBlocks;
 import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
 import art.arcane.iris.pack.validation.PackCompatReport;
@@ -99,6 +101,30 @@ public final class PackValidator {
     /** Only checks whose complete result is advisory belong here. */
     public static List<String> studioAdvice(File snapshot) {
         return PackValidationIo.withinValidationRun(() -> PackGeneratorDuplicateValidator.validateDuplicateGenerators(snapshot));
+    }
+
+    /**
+     * Adds what the author of a loadable pack may want to look at. This bakes every recipe, so only a check someone
+     * asked for includes it, and it is neither published nor cached.
+     */
+    public static PackValidationResult withAdvice(File packFolder, PackValidationResult result) {
+        if (!result.isLoadable()) {
+            return result;
+        }
+        List<String> warnings = new ArrayList<>(result.getWarnings());
+        IrisData data = null;
+        try {
+            data = IrisData.openRuntime(packFolder);
+            addDistinct(warnings, LooseBlocks.warnings(data, ProceduralObjectCatalog.KEY_PREFIX));
+        } catch (RuntimeException failure) {
+            IrisLogging.reportError("Failed to look for loose blocks in pack '" + packFolder.getName() + "'", failure);
+        } finally {
+            if (data != null) {
+                data.close();
+            }
+        }
+        return new PackValidationResult(result.getPackName(), result.getBlockingErrors(), warnings, result.getValidatedAtMillis(),
+                result.getCompatFindings(), result.getMinecraftVersion());
     }
 
     public static PackValidationResult validateForDatapackBootstrap(File packFolder) {

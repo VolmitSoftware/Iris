@@ -18,6 +18,8 @@
 
 package art.arcane.iris.structure.placement;
 
+import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectRotation;
@@ -40,6 +42,16 @@ public class PlacedStructurePiece {
     private final int maxY;
     private final int maxZ;
 
+    /** Visits every block of the piece where it stands in the world, except air. */
+    public void forEachBlock(BlockVisitor visitor) {
+        for (IrisBlockVector local : object.getBlocks().keys()) {
+            if (!B.isAir(object.getBlocks().get(local))) {
+                IrisBlockVector rotated = rotation.rotate(local.clone());
+                visitor.visit(x + rotated.getBlockX(), y + rotated.getBlockY(), z + rotated.getBlockZ());
+            }
+        }
+    }
+
     public boolean intersects(PlacedStructurePiece o) {
         long maxExclusiveX = (long) maxX + 1L;
         long maxExclusiveY = (long) maxY + 1L;
@@ -50,5 +62,10 @@ public class PlacedStructurePiece {
         return minX < otherMaxExclusiveX && maxExclusiveX > o.minX
                 && minY < otherMaxExclusiveY && maxExclusiveY > o.minY
                 && minZ < otherMaxExclusiveZ && maxExclusiveZ > o.minZ;
+    }
+
+    @FunctionalInterface
+    public interface BlockVisitor {
+        void visit(int x, int y, int z);
     }
 }

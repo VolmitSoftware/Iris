@@ -17,17 +17,22 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
-import art.arcane.iris.generation.procedural.ProceduralBlocks;
+import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.generation.procedural.ObjectBuilder;
+import art.arcane.iris.generation.procedural.ProceduralBlocks;
+import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.iris.pack.PackLimits;
-import art.arcane.volmlib.util.math.RNG;
+import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -36,60 +41,151 @@ import java.util.TreeSet;
  * grow toward it, directional blocks face away from it and lanterns hang under it.
  */
 final class Decorator {
+    /** The number the first overgrowth decoration goes by, past those of the recipe's own decorations. */
+    static final int OVERGROWTH = 1 << 20;
     private static final long DECORATION_SEED_STRIDE = 911L;
+    private static final long SPOT_SEED_SALT = 0x2C1B3C6DL;
     private static final BlockFace[] SIDES = {BlockFace.EAST, BlockFace.WEST, BlockFace.SOUTH, BlockFace.NORTH};
+
+    /** Where decorations may go. */
+    interface Room {
+        /** @param used whether the block holds loot, mobs or a marker */
+        boolean takes(long key, NativeBlockState state, boolean used);
+    }
 
     private final PartCanvas canvas;
     private final Map<Long, NativeBlockState> painted;
     private final ObjectBuilder blocks;
     private final long paletteSeed;
     private final int groundY;
+    private final VariantLook look;
+    private Room room = (key, state, used) -> true;
 
-    /** @param groundY the lowest height above the terrain; anything below it ends up buried, so nothing decorates there */
-    Decorator(PartCanvas canvas, Map<Long, NativeBlockState> painted, ObjectBuilder blocks, long paletteSeed, int groundY) {
+    /**
+     * @param groundY the lowest height above the terrain; anything below it ends up buried, so nothing decorates there
+     */
+    Decorator(PartCanvas canvas, Map<Long, NativeBlockState> painted, ObjectBuilder blocks, long paletteSeed, int groundY,
+              VariantLook look) {
         this.canvas = canvas;
         this.painted = painted;
         this.blocks = blocks;
         this.paletteSeed = paletteSeed;
         this.groundY = groundY;
+        this.look = look;
+    }
+
+    /** Grows decorations over a worn object where there is room; each spot's chance is scaled by {@code decay}. */
+    void overgrow(List<ProceduralDecoration> decorations, double decay, long seed, Room room) {
+        this.room = room;
+        decorate(decorations, seed, decay, OVERGROWTH);
     }
 
     void decorate(List<ProceduralDecoration> decorations, long seed) {
+        decorate(decorations, seed, 1, 0);
+    }
+
+    private void decorate(List<ProceduralDecoration> decorations, long seed, double share, int firstId) {
         for (int index = 0; index < decorations.size(); index++) {
             ProceduralDecoration decoration = decorations.get(index);
-            if (!decoration.choice().isSet()) {
+            BlockChoice choice = look.choice(decoration);
+            if (!choice.isSet() || !look.holds(decoration.when())) {
                 continue;
             }
             long decorationSeed = seed + index * DECORATION_SEED_STRIDE;
             RNG rng = new RNG(decorationSeed);
-            for (Spot spot : spots(decoration, rng)) {
-                if (spot.y() >= groundY && PartNoise.passes(decoration.pattern(), decoration.chance(), decoration.scale(), spot.x(), spot.y(), spot.z(), decorationSeed)) {
-                    place(decoration, index, spot, rng);
+            List<Spot> spots = spots(decoration, rng);
+            int left = decoration.max() > 0 ? decoration.max() : Integer.MAX_VALUE;
+            if (decoration.max() > 0) {
+                Collections.shuffle(spots, new Random(decorationSeed ^ SPOT_SEED_SALT));
+            }
+            for (Spot spot : spots) {
+                if (left == 0) {
+                    break;
+                }
+                if (spot.y() >= groundY && PartNoise.passes(decoration.pattern(), decoration.chance() * share, decoration.scale(), spot.x(), spot.y(), spot.z(), decorationSeed)
+                        && place(decoration, choice, firstId + index, spot, rng)) {
+                    left--;
                 }
             }
         }
     }
 
-    private void place(ProceduralDecoration decoration, int index, Spot spot, RNG rng) {
-        boolean hangs = decoration.at() == DecorationSpot.BELOW || decoration.at() == DecorationSpot.BOTTOM;
+    /** Whether the spot got any block. */
+    private boolean place(ProceduralDecoration decoration, BlockChoice choice, int id, Spot spot, RNG rng) {
+        ObjectFixture held = decoration.held();
+        boolean beside = decoration.at() == DecorationSpot.SIDE;
+        boolean hangs = beside || decoration.at() == DecorationSpot.BELOW || decoration.at() == DecorationSpot.BOTTOM;
         int strand = hangs ? Math.max(1, (int) Math.round(decoration.length().sample(rng, 0))) : 1;
+        BlockFace side = null;
         for (int step = 0; step < strand; step++) {
             int y = spot.y() - step;
             long key = PartCanvas.key(spot.x(), y, spot.z());
             if (y < groundY || painted.containsKey(key)) {
-                return;
+                return step > 0;
             }
-            NativeBlockState state = decoration.choice().at(blocks, paletteSeed, spot.x(), y, spot.z());
-            if (state == null || blocks.isAir(state)) {
-                return;
+            NativeBlockState state = choice.at(blocks, paletteSeed, spot.x(), y, spot.z());
+            if (state == null || blocks.isAir(state) || !room.takes(key, state, held != null)) {
+                return step > 0;
             }
-            BlockFace face = step == 0 ? spot.support() : BlockFace.UP;
-            int[] toward = stepToward(face);
-            long support = PartCanvas.key(spot.x() + toward[0], y + toward[1], spot.z() + toward[2]);
-            if (decoration.at() != DecorationSpot.GROUND && !painted.containsKey(support)) return;
-            canvas.decorate(key, index, support);
-            painted.put(key, attached(state, face));
+            // What is fastened to a wall, such as a ladder, needs the wall at every height; the rest hangs from the block above.
+            boolean fastened = beside && step > 0 && ProceduralBlocks.hasProperty(state, "facing");
+            if (fastened && !carries(spot.support(), spot.x(), y, spot.z())) return true;
+            BlockFace face = step == 0 || fastened ? spot.support() : BlockFace.UP;
+            long support = PartCanvas.key(spot.x() + face.stepX(), y + face.stepY(), spot.z() + face.stepZ());
+            if (decoration.at() != DecorationSpot.GROUND && !painted.containsKey(support)) return step > 0;
+            if (id >= OVERGROWTH && painted.containsKey(support) && step == 0 && !BlockForms.isWholeToward(painted.get(support), face.opposite())) return false;
+            if ((step == 0 || fastened) && painted.containsKey(support) && !Fastening.holds(state, painted.get(support), face.opposite())) return step > 0;
+            boolean climbs = strand > 1 && climbs(state);
+            side = !climbs ? null : beside && step == 0 ? face : hangingSide(state, side, spot.x(), y, spot.z());
+            if (climbs && step > 0 && side == null) return true;
+            if (step > 0) painted.computeIfPresent(PartCanvas.key(spot.x(), y + 1, spot.z()), (above, hanging) -> goingOn(hanging, state));
+            canvas.decorate(key, id, support);
+            NativeBlockState hung = climbs && step > 0 ? state : attached(state, face);
+            painted.put(key, side == null ? hung : attached(hung, side));
+            if (held != null) {
+                canvas.hold(key, held);
+            }
         }
+        return true;
+    }
+
+    /** The block of a strand when {@code next} hangs under it: of a plant that grows downwards, only the end is its tip. */
+    private NativeBlockState goingOn(NativeBlockState hanging, NativeBlockState next) {
+        String name = BlockForms.nameOf(hanging);
+        if (!name.equals(BlockForms.nameOf(next))) {
+            return hanging;
+        }
+        NativeBlockState stem = name.endsWith("_vines") ? blocks.block(name + "_plant") : null;
+        if (stem == null) {
+            return ProceduralBlocks.hasProperty(hanging, "tip") ? blocks.withPropertyIfAccepted(hanging, "tip", "false") : hanging;
+        }
+        String berries = ProceduralBlocks.propertyValue(hanging, "berries");
+        return berries == null ? stem : blocks.withPropertyIfAccepted(stem, "berries", berries);
+    }
+
+    /** Whether the block grows flat on the sides of its neighbours, like vines and lichen. */
+    private static boolean climbs(NativeBlockState state) {
+        return "false".equals(ProceduralBlocks.propertyValue(state, "up")) && "false".equals(ProceduralBlocks.propertyValue(state, "north"));
+    }
+
+    /** The side a climbing strand holds on by here, or null where nothing carries it. {@code above} is the side one block up. */
+    private BlockFace hangingSide(NativeBlockState state, BlockFace above, int x, int y, int z) {
+        // Vines, which have no down side, are carried by the vine above; lichen needs a block at every height.
+        boolean carriedFromAbove = !ProceduralBlocks.hasProperty(state, "down");
+        if (above != null && (carriedFromAbove || carries(above, x, y, z))) {
+            return above;
+        }
+        for (BlockFace side : SIDES) {
+            if (carries(side, x, y, z)) {
+                return side;
+            }
+        }
+        return null;
+    }
+
+    private boolean carries(BlockFace side, int x, int y, int z) {
+        NativeBlockState beside = painted.get(PartCanvas.key(x + side.stepX(), y, z + side.stepZ()));
+        return beside != null && (BlockForms.nameOf(beside).endsWith("_leaves") || BlockForms.isWholeToward(beside, side.opposite()));
     }
 
     private List<Spot> spots(ProceduralDecoration decoration, RNG rng) {
@@ -127,13 +223,12 @@ final class Decorator {
         Set<Long> taken = new HashSet<>();
         for (long key : decorated) {
             for (BlockFace face : faces) {
-                int[] step = stepToward(face);
-                int x = PartCanvas.x(key) + step[0];
-                int y = PartCanvas.y(key) + step[1];
-                int z = PartCanvas.z(key) + step[2];
+                int x = PartCanvas.x(key) + face.stepX();
+                int y = PartCanvas.y(key) + face.stepY();
+                int z = PartCanvas.z(key) + face.stepZ();
                 long spotKey = PartCanvas.key(x, y, z);
                 if (!painted.containsKey(spotKey) && taken.add(spotKey)) {
-                    spots.add(new Spot(x, y, z, opposite(face)));
+                    spots.add(new Spot(x, y, z, face.opposite()));
                 }
             }
         }
@@ -236,7 +331,7 @@ final class Decorator {
 
     /** {@code state} turned to rest on the block toward {@code support}. */
     private NativeBlockState attached(NativeBlockState state, BlockFace support) {
-        String side = support.name().toLowerCase();
+        String side = support.key();
         if ("false".equals(ProceduralBlocks.propertyValue(state, side))) {
             return blocks.withPropertyIfAccepted(state, side, "true");
         }
@@ -244,31 +339,9 @@ final class Decorator {
             return blocks.withPropertyIfAccepted(state, "hanging", "true");
         }
         if (ProceduralBlocks.hasProperty(state, "facing")) {
-            return blocks.withPropertyIfAccepted(state, "facing",opposite(support).name().toLowerCase());
+            return blocks.withPropertyIfAccepted(state, "facing", support.opposite().key());
         }
         return state;
-    }
-
-    private static int[] stepToward(BlockFace face) {
-        return switch (face) {
-            case UP -> new int[]{0, 1, 0};
-            case DOWN -> new int[]{0, -1, 0};
-            case NORTH -> new int[]{0, 0, -1};
-            case SOUTH -> new int[]{0, 0, 1};
-            case EAST -> new int[]{1, 0, 0};
-            case WEST -> new int[]{-1, 0, 0};
-        };
-    }
-
-    private static BlockFace opposite(BlockFace face) {
-        return switch (face) {
-            case UP -> BlockFace.DOWN;
-            case DOWN -> BlockFace.UP;
-            case NORTH -> BlockFace.SOUTH;
-            case SOUTH -> BlockFace.NORTH;
-            case EAST -> BlockFace.WEST;
-            case WEST -> BlockFace.EAST;
-        };
     }
 
     /** An empty block a decoration may go in, and the side its support is on. */

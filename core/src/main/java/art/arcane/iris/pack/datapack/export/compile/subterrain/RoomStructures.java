@@ -10,7 +10,6 @@ import art.arcane.iris.pack.datapack.export.compile.WorldgenSyntax;
 import art.arcane.iris.pack.datapack.export.compile.object.WideObjectStructures;
 import art.arcane.iris.pack.datapack.export.ir.BinaryResource;
 import art.arcane.iris.pack.datapack.export.ir.JsonResource;
-import art.arcane.volmlib.util.nbt.tag.CompoundTag;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -23,14 +22,12 @@ import java.util.Optional;
 final class RoomStructures {
     static final String FOLDER = "subterrain/";
     private static final String ANCHOR = "subterrain/anchor";
-    private static final String EMPTY_POOL = "minecraft:empty";
     private static final String UNDERGROUND_STEP = "underground_structures";
     private static final int GROUND_LEVEL_DELTA = 1;
     private static final int CHUNK_WIDTH = 16;
     private static final int MAX_SPACING = 4096;
     private static final long FNV_OFFSET = 0xcbf29ce484222325L;
     private static final long FNV_PRIME = 0x100000001b3L;
-    private static final VanillaBlockState JIGSAW = VanillaBlockState.parse("minecraft:jigsaw[orientation=north_up]");
     private static final VanillaBlockState CAVE_AIR = VanillaBlockState.parse("minecraft:cave_air");
     private static final VanillaBlockState WATER = VanillaBlockState.parse("minecraft:water");
     private static final VanillaBlockState LAVA = VanillaBlockState.parse("minecraft:lava");
@@ -66,16 +63,11 @@ final class RoomStructures {
                 element.add("elements", parts);
                 element.addProperty("projection", "rigid");
             }
-            JsonObject weighted = new JsonObject();
-            weighted.add("element", element);
-            weighted.addProperty("weight", 1);
-            elements.add(weighted);
+            elements.add(WideObjectStructures.weighted(element, 1));
         }
-        JsonObject pool = new JsonObject();
-        pool.addProperty("fallback", EMPTY_POOL);
-        pool.add("elements", elements);
+        JsonObject pool = WideObjectStructures.pool(elements);
         JsonObject structure = WideObjectStructures.jigsaw(new WideObjectStructures.SinglePiece(biomes, id, Math.max(1, baked.reach()),
-                startHeight(baked), Optional.empty(), Optional.of(namespace + ":" + ANCHOR), UNDERGROUND_STEP));
+                startHeight(baked), Optional.empty(), Optional.of(namespace + ":" + ANCHOR), UNDERGROUND_STEP, "none"));
         List<JsonResource> json = new ArrayList<>(3);
         json.add(new JsonResource("data/" + namespace + "/worldgen/template_pool/" + path + ".json", pool));
         json.add(new JsonResource("data/" + namespace + "/worldgen/structure/" + path + ".json", structure));
@@ -100,16 +92,7 @@ final class RoomStructures {
     private TemplateVolume anchored(BakedRoom room) {
         List<TemplateBlock> blocks = new ArrayList<>(room.core().blocks().size() + 1);
         blocks.addAll(room.core().blocks());
-        CompoundTag jigsaw = new CompoundTag();
-        jigsaw.putString("id", "minecraft:jigsaw");
-        jigsaw.putString("name", namespace + ":" + ANCHOR);
-        jigsaw.putString("target", EMPTY_POOL);
-        jigsaw.putString("pool", EMPTY_POOL);
-        jigsaw.putString("final_state", room.anchorState().canonical());
-        jigsaw.putString("joint", "rollable");
-        jigsaw.putInt("selection_priority", 0);
-        jigsaw.putInt("placement_priority", 0);
-        blocks.add(new TemplateBlock(room.anchorX(), room.anchorY(), room.anchorZ(), JIGSAW, jigsaw));
+        blocks.add(WideObjectStructures.anchor(room.anchorX(), room.anchorY(), room.anchorZ(), namespace + ":" + ANCHOR, room.anchorState()));
         return new TemplateVolume(room.core().sizeX(), room.core().sizeY(), room.core().sizeZ(), blocks);
     }
 
@@ -122,14 +105,7 @@ final class RoomStructures {
     }
 
     private JsonObject single(String path, JsonArray processors) {
-        JsonObject list = new JsonObject();
-        list.add("processors", processors);
-        JsonObject element = new JsonObject();
-        element.addProperty("element_type", "minecraft:single_pool_element");
-        element.addProperty("location", namespace + ":" + path);
-        element.add("processors", list);
-        element.addProperty("projection", "rigid");
-        return element;
+        return WideObjectStructures.element(namespace + ":" + path, WideObjectStructures.processors(processors));
     }
 
     private JsonArray guard() {
@@ -163,17 +139,7 @@ final class RoomStructures {
     }
 
     private static JsonObject startHeight(BakedFeature baked) {
-        JsonObject height = new JsonObject();
-        height.addProperty("type", "minecraft:uniform");
-        height.add("min_inclusive", absolute(baked.lowestAnchorY() + GROUND_LEVEL_DELTA));
-        height.add("max_inclusive", absolute(baked.highestAnchorY() + GROUND_LEVEL_DELTA));
-        return height;
-    }
-
-    private static JsonObject absolute(int y) {
-        JsonObject anchor = new JsonObject();
-        anchor.addProperty("absolute", y);
-        return anchor;
+        return WideObjectStructures.uniformHeight(baked.lowestAnchorY() + GROUND_LEVEL_DELTA, baked.highestAnchorY() + GROUND_LEVEL_DELTA);
     }
 
     record Compiled(List<JsonResource> json, List<BinaryResource> templates) {

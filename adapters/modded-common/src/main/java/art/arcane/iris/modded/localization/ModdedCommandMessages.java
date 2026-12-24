@@ -281,7 +281,7 @@ public final class ModdedCommandMessages {
     );
     public static final TextKey IRIS_MODDED_COMMANDS_UNABLE_LOCATE_IRIS_PLACED_STRUCTURE_DENSITY_SEARCH_SAFETY_LIMIT_WAS = TextKey.of(
             "iris.modded.irismoddedcommands.unable_locate_iris_placed_structure_density_search_safety_limit_was",
-            "Unable to locate Iris-placed structure " + "{key}" + ": the density search safety limit was reached before the full 1024-chunk radius was searched."
+            "Unable to locate Iris-placed structure " + "{key}" + ": the search ended before it had covered all 1024 chunks around you."
     );
     public static final TextKey IRIS_MODDED_COMMANDS_COULD_NOT_FIND_IRIS_PLACED_STRUCTURE_WITHIN_1024_CHUNKS = TextKey.of(
             "iris.modded.irismoddedcommands.could_not_find_iris_placed_structure_within_1024_chunks",
@@ -852,13 +852,29 @@ public final class ModdedCommandMessages {
             "iris.modded.moddedstructurecommands.structure_assembled_0_pieces",
             "Structure '" + "{key}" + "' assembled 0 pieces"
     );
+    public static final TextKey MODDED_STRUCTURE_COMMANDS_STRUCTURE_DOES_NOT_FIT_HERE = TextKey.of(
+            "iris.modded.moddedstructurecommands.structure_does_not_fit_here",
+            "Structure '" + "{key}" + "' does not fit here: " + "{reason}"
+    );
     public static final TextKey MODDED_STRUCTURE_COMMANDS_PLACE_FAILED_PARTIAL_CHANGES_RECORDED_UNDO = TextKey.of(
             "iris.modded.moddedstructurecommands.place_failed_partial_changes_recorded_undo",
             "Place failed: " + "{value}" + " (partial changes recorded for undo)"
     );
-    public static final TextKey MODDED_STRUCTURE_COMMANDS_PLACED_PIECES_WRITE_S_AT_YOUR_LOCATION_IRIS_OBJECT_UNDO = TextKey.of(
-            "iris.modded.moddedstructurecommands.placed_pieces_write_s_at_your_location_iris_object_undo",
-            "Placed '" + "{key}" + "' (" + "{value}" + " pieces, " + "{value2}" + " write(s)" + "{tileNote}" + ") at your location. /iris object undo to revert."
+    public static final TextKey MODDED_STRUCTURE_COMMANDS_LOADING_GROUND = TextKey.of(
+            "iris.modded.moddedstructurecommands.loading_ground",
+            "Loading the ground for '" + "{key}" + "'..."
+    );
+    public static final TextKey MODDED_STRUCTURE_COMMANDS_GROUND_NOT_LOADED = TextKey.of(
+            "iris.modded.moddedstructurecommands.ground_not_loaded",
+            "Could not load the ground for '" + "{key}" + "'."
+    );
+    public static final TextKey MODDED_STRUCTURE_COMMANDS_PLACE_FAILED = TextKey.of(
+            "iris.modded.moddedstructurecommands.place_failed",
+            "Could not place '" + "{key}" + "'. The console shows the error."
+    );
+    public static final TextKey MODDED_STRUCTURE_COMMANDS_PLACED_PIECES = TextKey.of(
+            "iris.modded.moddedstructurecommands.placed_pieces",
+            "Placed '" + "{key}" + "' (" + "{value}" + " pieces, " + "{value2}" + " write(s)" + "{tileNote}" + ") at {x}, {y}, {z}. /iris object undo to revert."
     );
     public static final TextKey MODDED_STUDIO_COMMANDS_PROVIDE_DIMENSION_PACK_IRIS_STUDIO_OPEN_PACK_SEED = TextKey.of(
             "iris.modded.moddedstudiocommands.provide_dimension_pack_iris_studio_open_pack_seed",
@@ -1449,8 +1465,12 @@ public final class ModdedCommandMessages {
             MODDED_STRUCTURE_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_STRUCTURE_IS,
             MODDED_STRUCTURE_COMMANDS_NO_IRIS_STRUCTURE_THIS_PACK_2,
             MODDED_STRUCTURE_COMMANDS_STRUCTURE_ASSEMBLED_0_PIECES,
+            MODDED_STRUCTURE_COMMANDS_STRUCTURE_DOES_NOT_FIT_HERE,
             MODDED_STRUCTURE_COMMANDS_PLACE_FAILED_PARTIAL_CHANGES_RECORDED_UNDO,
-            MODDED_STRUCTURE_COMMANDS_PLACED_PIECES_WRITE_S_AT_YOUR_LOCATION_IRIS_OBJECT_UNDO,
+            MODDED_STRUCTURE_COMMANDS_LOADING_GROUND,
+            MODDED_STRUCTURE_COMMANDS_GROUND_NOT_LOADED,
+            MODDED_STRUCTURE_COMMANDS_PLACE_FAILED,
+            MODDED_STRUCTURE_COMMANDS_PLACED_PIECES,
             MODDED_STUDIO_COMMANDS_PROVIDE_DIMENSION_PACK_IRIS_STUDIO_OPEN_PACK_SEED,
             MODDED_STUDIO_COMMANDS_OPENING_NOISE_EXPLORER_ON_SERVER_DISPLAY,
             MODDED_STUDIO_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_RUN_IRIS_STUDIO,

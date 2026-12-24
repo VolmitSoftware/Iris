@@ -82,4 +82,11 @@ public final class PlacementContext {
         return new PlacementContext(config, rdata, placer, null, rng, self, IrisObjectPlacementAlignment.CENTER,
                 x, z, yv, false, true, listener);
     }
+
+    /** Reports a block that was written beside the object's own, so that it belongs to the placement like they do. */
+    void report(int blockX, int blockY, int blockZ, NativeBlockState state) {
+        if (listener != null) {
+            listener.accept(new BlockPosition(blockX, blockY, blockZ), state);
+        }
+    }
 }

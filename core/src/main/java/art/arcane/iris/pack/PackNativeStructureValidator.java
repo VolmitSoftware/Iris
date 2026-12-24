@@ -138,6 +138,9 @@ final class PackNativeStructureValidator {
                                     + " be used as a fallback.");
                             continue;
                         }
+                        if (structure.optJSONObject("layout") != null) {
+                            continue;
+                        }
                         validateReplacementVerticalEnvelope(
                                 resourceKey,
                                 resource,

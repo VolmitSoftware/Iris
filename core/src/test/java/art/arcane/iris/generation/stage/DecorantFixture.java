@@ -9,11 +9,13 @@ import art.arcane.iris.generation.decoration.IrisDecorator;
 import art.arcane.iris.generation.decoration.IrisShoreLineDecorator;
 import art.arcane.iris.generation.decoration.IrisSurfaceDecorator;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
+import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineDecorator;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.testsupport.MantleChunks;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.hunk.Hunk;
@@ -46,6 +48,7 @@ final class DecorantFixture {
     final EngineDecorator seaSurface = mock(EngineDecorator.class);
     final EngineDecorator seaFloor = mock(EngineDecorator.class);
     final IrisDecorantActuator actuator = mock(IrisDecorantActuator.class, CALLS_REAL_METHODS);
+    final MantleChunks mantle = new MantleChunks(WORLD_HEIGHT);
     final Hunk<NativeBlockState> output;
 
     DecorantFixture(WaterRole role) {
@@ -59,6 +62,9 @@ final class DecorantFixture {
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getHeight()).thenReturn(WORLD_HEIGHT);
         when(engine.getMetrics()).thenReturn(metrics);
+        EngineMantle engineMantle = mock(EngineMantle.class);
+        when(engineMantle.getMantle()).thenReturn(mantle.mantle());
+        when(engine.getMantle()).thenReturn(engineMantle);
         when(complex.allowsNewDiscreteContentAt(CHUNK_X, CHUNK_Z)).thenReturn(true);
         when(complex.getWaterRoleStream()).thenReturn(ProceduralStream.of((x, z) -> role, Interpolated.of(value -> 0D, value -> role)));
         waterHead(DEFAULT_WATER_HEAD);

@@ -48,6 +48,7 @@ import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -65,6 +66,37 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
 
     public MantleFloatingObjectComponent(EngineMantle engineMantle) {
         super(engineMantle, ReservedFlag.FLOATING_OBJECT, 4);
+    }
+
+    /** Only islands get objects here, and most chunks are not below one. */
+    @Override
+    public @Nullable ChunkArea getBusyArea(ChunkArea area, IrisComplex complex) {
+        if (getRadius() == 0) {
+            return null;
+        }
+        ChunkArea busy = null;
+        for (int chunkX = area.minX(); chunkX <= area.maxX(); chunkX++) {
+            for (int chunkZ = area.minZ(); chunkZ <= area.maxZ(); chunkZ++) {
+                if ((busy == null || !busy.contains(chunkX, chunkZ)) && !getMantle().hasLoadedFlag(chunkX, chunkZ, getFlag())
+                        && complex.allowsNewGenerationChunk(chunkX, chunkZ) && hasIslands(complex, chunkX, chunkZ)) {
+                    ChunkArea chunk = ChunkArea.around(chunkX, chunkZ, 0);
+                    busy = busy == null ? chunk : busy.union(chunk);
+                }
+            }
+        }
+        return busy;
+    }
+
+    static boolean hasIslands(IrisComplex complex, int chunkX, int chunkZ) {
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                IrisBiome biome = complex.getTrueBiomeStream().get((chunkX << 4) + x, (chunkZ << 4) + z);
+                if (biome != null && biome.getFloatingChildBiomes() != null && !biome.getFloatingChildBiomes().isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     @Override

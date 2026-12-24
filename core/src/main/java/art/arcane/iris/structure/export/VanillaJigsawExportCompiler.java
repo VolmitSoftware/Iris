@@ -22,6 +22,7 @@ import art.arcane.iris.structure.jigsaw.IrisJigsawWorkcellArchetype;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructure;
+import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
@@ -41,6 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 
 public final class VanillaJigsawExportCompiler {
     private static final int MAX_DEPTH = 20;
@@ -434,6 +436,21 @@ public final class VanillaJigsawExportCompiler {
                     VanillaJigsawExportDiagnostic.Code.UNSUPPORTED_TILE_DATA,
                     pieceKey,
                     "The .iob contains tile payloads; exact registry-aware block-entity NBT export is not available in core.");
+        }
+        if (object.getDetails() != null) {
+            Set<String> markers = new TreeSet<>();
+            for (ObjectFixture fixture : object.getDetails().fixtures().values()) {
+                if (fixture.marker() != null) {
+                    markers.add(fixture.marker());
+                }
+            }
+            if (!markers.isEmpty()) {
+                diagnostics.add(new VanillaJigsawExportDiagnostic(
+                        VanillaJigsawExportDiagnostic.Severity.WARNING,
+                        VanillaJigsawExportDiagnostic.Code.UNSUPPORTED_SPAWNS,
+                        pieceKey,
+                        "Its markers are not exported, so nothing spawns at " + String.join(", ", markers) + "."));
+            }
         }
         for (Map.Entry<IrisBlockVector, NativeBlockState> entry : object.getBlocks()) {
             NativeBlockState state = entry.getValue();

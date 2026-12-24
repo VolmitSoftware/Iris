@@ -176,7 +176,7 @@ public class EffectiveWaterTest {
 
     @Test
     public void chunksSharingACacheSlotNeverAnswerForEachOther() {
-        EffectiveWater.Chunks chunks = new EffectiveWater.Chunks();
+        EffectiveWater.Chunks chunks = new EffectiveWater.Chunks(false);
         EffectiveWater.Chunk first = new EffectiveWater.Chunk(new long[256], new WaterRole[256], new boolean[256], null, null);
         EffectiveWater.Chunk second = new EffectiveWater.Chunk(new long[256], new WaterRole[256], new boolean[256], null, null);
 

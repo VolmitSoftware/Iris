@@ -72,6 +72,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 @Data
 @EqualsAndHashCode(exclude = "engine")
@@ -87,6 +88,7 @@ public class IrisEngineMantle implements EngineMantle {
     private final KMap<Integer, KList<MantleComponent>> components;
     private final KMap<MantleFlag, MantleComponent> registeredComponents = new KMap<>();
     private final AtomicCache<List<MantlePass>> componentsCache = new AtomicCache<>();
+    private final AtomicCache<Integer> coverRadius = new AtomicCache<>();
     private final AtomicCache<Set<MantleFlag>> disabledFlags = new AtomicCache<>();
     private final MantleObjectComponent object;
     @Getter(AccessLevel.NONE)
@@ -143,9 +145,17 @@ public class IrisEngineMantle implements EngineMantle {
     }
 
     @Override
+    public int getCoverRadius() {
+        return coverRadius.aquire(() -> {
+            List<MantlePass> passes = passes(MantleComponent::getCommonOutputRadius);
+            return passes.isEmpty() ? 0 : passes.getFirst().passChunkRadius();
+        });
+    }
+
+    @Override
     public void cleanupChunksCoveredBy(int newRealX, int newRealZ, boolean force, ChunkCleanupCallback callback) {
         Objects.requireNonNull(callback, "callback");
-        int radius = Math.max(getRadius(), getRealRadius());
+        int radius = getCoverRadius();
         MissingRealChunk missingChunk = radius > 0 ? new MissingRealChunk() : null;
         for (int offsetX = -radius; offsetX <= radius; offsetX++) {
             int candidateX = newRealX + offsetX;
@@ -153,7 +163,8 @@ public class IrisEngineMantle implements EngineMantle {
                 int candidateZ = newRealZ + offsetZ;
                 if (!isCoverageResident(candidateX, candidateZ, radius)
                         || getMantle().hasLoadedFlag(candidateX, candidateZ, MantleFlag.CLEANED)
-                        || !isCovered(candidateX, candidateZ, missingChunk)) {
+                        || !isCovered(candidateX, candidateZ, missingChunk)
+                        || isAwaited(candidateX, candidateZ)) {
                     continue;
                 }
                 if (getMantle().withLoadedChunk(candidateX, candidateZ,
@@ -166,36 +177,38 @@ public class IrisEngineMantle implements EngineMantle {
 
     @Override
     public List<MantlePass> getComponents() {
-        return componentsCache.aquire(() -> {
-            List<List<MantleComponent>> passes = components.keySet()
-                    .stream()
-                    .sorted()
-                    .map(components::get)
-                    .map(List::<MantleComponent>copyOf)
-                    .filter(pass -> !pass.isEmpty())
-                    .toList();
+        return componentsCache.aquire(() -> passes(MantleComponent::getOutputRadius));
+    }
 
-            MantlePass[] built = new MantlePass[passes.size()];
-            int downstreamBlockRadius = 0;
-            for (int i = passes.size() - 1; i >= 0; i--) {
-                List<MantleComponent> pass = passes.get(i);
-                int passBlockRadius = pass.stream()
-                        .filter(MantleComponent::isEnabled)
-                        .mapToInt(MantleComponent::getOutputRadius)
-                        .max()
-                        .orElse(0);
-                int passInputRadius = pass.stream()
-                        .filter(MantleComponent::isEnabled)
-                        .mapToInt(MantleComponent::getInputRadius)
-                        .max()
-                        .orElse(0);
-                int invocationRadius = downstreamBlockRadius + passBlockRadius;
-                built[i] = new MantlePass(pass, Math.ceilDiv(invocationRadius, 16), downstreamBlockRadius);
-                downstreamBlockRadius = invocationRadius + passInputRadius;
-            }
+    private List<MantlePass> passes(ToIntFunction<MantleComponent> outputRadius) {
+        List<List<MantleComponent>> passes = components.keySet()
+                .stream()
+                .sorted()
+                .map(components::get)
+                .map(List::<MantleComponent>copyOf)
+                .filter(pass -> !pass.isEmpty())
+                .toList();
 
-            return List.of(built);
-        });
+        MantlePass[] built = new MantlePass[passes.size()];
+        int downstreamBlockRadius = 0;
+        for (int i = passes.size() - 1; i >= 0; i--) {
+            List<MantleComponent> pass = passes.get(i);
+            int passBlockRadius = pass.stream()
+                    .filter(MantleComponent::isEnabled)
+                    .mapToInt(outputRadius)
+                    .max()
+                    .orElse(0);
+            int passInputRadius = pass.stream()
+                    .filter(MantleComponent::isEnabled)
+                    .mapToInt(MantleComponent::getInputRadius)
+                    .max()
+                    .orElse(0);
+            int invocationRadius = downstreamBlockRadius + passBlockRadius;
+            built[i] = new MantlePass(pass, Math.ceilDiv(invocationRadius, 16), downstreamBlockRadius);
+            downstreamBlockRadius = invocationRadius + passInputRadius;
+        }
+
+        return List.of(built);
     }
 
     @Override
@@ -209,6 +222,7 @@ public class IrisEngineMantle implements EngineMantle {
         c.setEnabled(!getDisabledFlags().contains(c.getFlag()));
         components.computeIfAbsent(c.getPriority(), k -> new KList<>()).add(c);
         componentsCache.reset();
+        coverRadius.reset();
         return true;
     }
 
@@ -226,6 +240,7 @@ public class IrisEngineMantle implements EngineMantle {
             component.setEnabled(!getDisabledFlags().contains(component.getFlag()));
         }
         componentsCache.reset();
+        coverRadius.reset();
     }
 
     private Set<MantleFlag> getDisabledFlags() {
@@ -275,7 +290,7 @@ public class IrisEngineMantle implements EngineMantle {
     }
 
     private boolean isCovered(int x, int z, MissingRealChunk missingChunk) {
-        int radius = Math.max(getRadius(), getRealRadius());
+        int radius = getCoverRadius();
         if (missingChunk != null && missingChunk.known
                 && Math.abs((long) missingChunk.x - x) <= radius
                 && Math.abs((long) missingChunk.z - z) <= radius) {

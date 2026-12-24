@@ -27,6 +27,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.modded.ModdedBlockResolution;
+import art.arcane.iris.modded.ModdedLootApplier;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
 import art.arcane.iris.modded.ModdedTileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -38,6 +39,7 @@ import org.jetbrains.annotations.Nullable;
 final class ModdedObjectPlacer implements IObjectPlacer {
     private static final int DEFAULT_FLUID_HEIGHT = 63;
 
+    private final NativeWorld world;
     private final NativeEditWorld level;
     private final Engine engine;
     private final NativeEditWorld.EditSession undo;
@@ -47,6 +49,7 @@ final class ModdedObjectPlacer implements IObjectPlacer {
     private int restoredTiles = 0;
 
     ModdedObjectPlacer(NativeWorld level, @Nullable Engine engine) {
+        this.world = level;
         this.level = new NativeEditWorld(level);
         this.undo = this.level.editSession(new NativeEditWorld.EditOptions(level.minHeight() + 1, level.maxHeight(), true));
         this.engine = engine;
@@ -163,6 +166,12 @@ final class ModdedObjectPlacer implements IObjectPlacer {
         } else {
             skippedTiles++;
         }
+    }
+
+    @Override
+    public void setLoot(int x, int y, int z, String objectKey, String table, IrisData data) {
+        ModdedLootApplier.fillPlaced(world, new NativeBlockPoint(x, y, z), level.block(x, y, z), table, data,
+                engine == null ? 0L : engine.getSeedManager().getLoot());
     }
 
     @Override

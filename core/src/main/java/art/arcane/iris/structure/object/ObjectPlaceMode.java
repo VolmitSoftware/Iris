@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 
 @Description("Object Place modes are useful for positioning objects just right. The default value is CENTER_HEIGHT.")
 public enum ObjectPlaceMode {
-    @Description("The default place mode. This mode picks a center point (where the center of the object will be) and takes the height. That height is used for the whole object.")
+    @Description("The default place mode. This mode picks a center point (where the center of the object will be) and takes the height. That height is used for the whole object. An object of a recipe rests on the ground under its own lowest blocks instead, and copies of a cluster that stand on the ground each rest on their own, so nothing hangs over a slope.")
 
     CENTER_HEIGHT(PlacementModuleCenterHeight::new),
 
@@ -72,7 +72,7 @@ public enum ObjectPlaceMode {
 
     ORGANIC_STILT(() -> new PlacementModuleStilt(PlacementModuleStilt.Mode.ORGANIC,  false)),
 
-    @Description("Hangs the object upside-down from a cave ceiling. The object is flipped vertically (its tip points down like a stalactite) and moved up until it touches the carved roof. Gaps follow the same rock rules as ORGANIC_STILT, and a placement with no roof in reach is dropped. Use inside caves; tune with stilt-settings (organicMaxScan, organicJitter, organicScratch).")
+    @Description("Hangs the object upside-down from a cave ceiling. The object is flipped vertically (its tip points down like a stalactite), stairs, slabs, buds and dripstone in it are turned over with it, and it is moved up until it touches the carved roof. Gaps follow the same rock rules as ORGANIC_STILT, and a placement with no roof in reach is dropped. Use inside caves; tune with stilt-settings (organicMaxScan, organicJitter, organicScratch).")
 
     CEILING_HANG(() -> new PlacementModuleStilt(PlacementModuleStilt.Mode.CEILING, false)),
 

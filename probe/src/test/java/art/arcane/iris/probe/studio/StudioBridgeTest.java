@@ -23,6 +23,9 @@ import art.arcane.iris.probe.StudioPreview;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.studio.render.IrisRenderer;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -78,7 +81,7 @@ public final class StudioBridgeTest {
         }
         Result result = run("", StudioObjects.class, input.toString(), "tree", folder.resolve("preview.bin").toString());
         assertEquals(result.output(), 0, result.code());
-        assertEquals(List.of("variant", "0 -1 0 minecraft:oak_log[axis=y]", "0 0 0 minecraft:oak_leaves[distance=1]"),
+        assertEquals(List.of("variant", "0 -1 0 minecraft:oak_log[axis=y]", "0 0 0 minecraft:oak_leaves[distance=1,persistent=false,waterlogged=false]"),
                 Files.readAllLines(folder.resolve("preview.bin")));
     }
 
@@ -146,6 +149,46 @@ public final class StudioBridgeTest {
     }
 
     @Test
+    public void aLayoutComesWithTheBlocksOfItsObjectsAndItsGround() throws Exception {
+        Files.createDirectories(input.resolve("procedural"));
+        Files.createDirectories(input.resolve("structures"));
+        Files.writeString(input.resolve("procedural/hut.json"), """
+                {"variants":1,"materials":[{"role":"wall","block":"minecraft:stone_bricks"}],
+                "parts":[{"box":{"width":5,"height":3,"depth":5},"children":[{"roof":{}}]}]}""");
+        Files.writeString(input.resolve("structures/ring.json"), """
+                {"layout":{"site":{"count":4,"objects":[{"place":["procedural/hut"]}],"floor":{"palette":[{"block":"minecraft:gravel"}]}}}}""");
+        String key = Base64.getUrlEncoder().withoutPadding().encodeToString("ring".getBytes(StandardCharsets.UTF_8));
+        preview("assemble 0 0 " + key + " 7 -\nquit\n");
+        JsonObject layout = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
+        JsonArray transforms = layout.getAsJsonArray("transforms");
+        assertEquals(4, transforms.size());
+        assertEquals("a pooled object is written once", 1, layout.getAsJsonArray("models").size());
+        JsonObject hut = layout.getAsJsonArray("models").get(transforms.get(0).getAsJsonObject().get("model").getAsInt()).getAsJsonObject();
+        assertTrue("walls and a roof of stairs: " + hut.get("palette"), hut.get("palette").toString().contains("minecraft:stone_brick_stairs[")
+                && hut.get("palette").toString().contains("minecraft:stone_bricks\""));
+        assertEquals(0, hut.getAsJsonArray("voxels").size() % 4);
+        assertTrue(layout.get("ground").toString(), layout.getAsJsonObject("ground").getAsJsonArray("palette").toString().contains("minecraft:gravel"));
+        assertTrue("nothing to look into", layout.getAsJsonArray("floors").isEmpty());
+        assertTrue(layout.get("land").toString(), layout.getAsJsonObject("land").getAsJsonArray("palette").toString().contains("minecraft:grass_block"));
+    }
+
+    @Test
+    public void aDungeonTellsTheHeightsOfItsFloors() throws Exception {
+        Files.createDirectories(input.resolve("structures"));
+        Files.writeString(input.resolve("structures/crypt.json"), """
+                {"layout":{"themes":[{"name":"crypt","materials":[{"role":"wall","block":"minecraft:stone_bricks"}]}],
+                "dungeon":{"count":8,"levels":2,"depth":14}}}""");
+        String key = Base64.getUrlEncoder().withoutPadding().encodeToString("crypt".getBytes(StandardCharsets.UTF_8));
+        preview("assemble 0 0 " + key + " 7 -\nquit\n");
+        JsonObject layout = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
+        assertEquals("COMPLETE · 1 piece", layout.getAsJsonObject("replay").get("outcome").getAsString());
+        JsonArray floors = layout.getAsJsonArray("floors");
+        assertEquals(floors.toString(), 2, floors.size());
+        assertEquals("the first level lies where the layout says", -14, floors.get(0).getAsInt());
+        assertTrue("from the top down: " + floors, floors.get(1).getAsInt() < floors.get(0).getAsInt());
+    }
+
+    @Test
     public void mapsWriteAnImageWithItsSubjectsHeightsAndCoverage() throws Exception {
         preview("map 0 0 HEIGHT 4 32 false false false PICKS\nquit\n");
         BufferedImage image = ImageIO.read(folder.resolve("preview.bin").toFile());
@@ -191,7 +234,7 @@ public final class StudioBridgeTest {
     private Result run(String requests, Class<?> main, String... arguments) throws Exception {
         List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "--add-modules", "jdk.incubator.vector", "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true",
-                "-Duser.home=" + folder, "-Djava.io.tmpdir=" + folder, "-cp", System.getProperty("iris.studio.engineClasspath"), main.getName()));
+                "-Diris.studio.registries=" + System.getProperty("iris.studio.registries"), "-Duser.home=" + folder, "-Djava.io.tmpdir=" + folder, "-cp", System.getProperty("iris.studio.engineClasspath"), main.getName()));
         command.addAll(List.of(arguments));
         Path output = folder.resolve("output.txt");
         Process process = new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true).redirectOutput(output.toFile()).start();

@@ -13,6 +13,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.structure.object.IObjectLoot;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
+import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.iris.world.entity.IrisEnchantment;
 import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
@@ -76,6 +77,41 @@ public final class LootCompiler {
             return Optional.empty();
         }
         JsonObject binding = chestTable(pools);
+        String id = namespace + ":" + BINDING_FOLDER + ContentIds.hash(binding);
+        tables.put(id, binding);
+        return Optional.of(id);
+    }
+
+    /** One table that fills a container from one of {@code keys}, the game's own among them; empty when there is none. */
+    public Optional<String> oneOf(List<String> keys, String resource, List<ExportDiagnostic> diagnostics) {
+        List<JsonObject> choices = new ArrayList<>();
+        String only = null;
+        for (String key : keys) {
+            String id;
+            if (ObjectFixture.isGameTable(key)) {
+                id = normalizeId(key).orElse(null);
+            } else {
+                IrisLootTable table = data == null ? null : data.getLootLoader().load(key, false);
+                id = table == null ? null : reference(table, diagnostics);
+            }
+            if (id == null) {
+                diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_CONTENTS, resource,
+                        "Loot table '" + key + "' does not exist and is not exported"));
+                continue;
+            }
+            JsonObject entry = new JsonObject();
+            entry.addProperty("type", "minecraft:loot_table");
+            entry.addProperty("value", id);
+            choices.add(entry);
+            only = id;
+        }
+        if (choices.size() < 2) {
+            return Optional.ofNullable(only);
+        }
+        JsonObject pool = new JsonObject();
+        pool.add("entries", list(choices));
+        pool.addProperty("rolls", 1);
+        JsonObject binding = chestTable(List.of(pool));
         String id = namespace + ":" + BINDING_FOLDER + ContentIds.hash(binding);
         tables.put(id, binding);
         return Optional.of(id);

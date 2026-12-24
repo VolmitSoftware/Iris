@@ -1,11 +1,10 @@
 package art.arcane.iris.pack.datapack.export.compile.object;
 
-import art.arcane.iris.generation.decoration.NamedObjectPlacement;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
-import art.arcane.iris.generation.decoration.tree.IrisProceduralTree;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
+import art.arcane.iris.generation.procedural.ProceduralVariants;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.datapack.DataVersion;
@@ -22,9 +21,11 @@ import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.JsonResource;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.volmlib.util.collection.KList;
+import art.arcane.iris.structure.object.IrisObjectPlacementScaleInterpolator;
+import art.arcane.iris.structure.object.MirrorImages;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -32,6 +33,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,7 +62,7 @@ public final class ObjectStage implements CompileStage {
     private static final class Run {
         private static final int MAX_STILT_BASES = 16;
         private static final String TREE_FOLDER = "trees/";
-        private static final String PROCEDURAL_FOLDER = "procedural/";
+        private static final int MAX_TEMPLATES = 32;
         private static final String CAVE_SUFFIX = "_cave";
 
         private final PackCompileContext context;
@@ -73,10 +75,12 @@ public final class ObjectStage implements CompileStage {
         private final VariantPlanner planner;
         private final PlacementCompiler compiler;
         private final LootCompiler loot;
+        private final FixtureCompiler fixtures;
         private final WideObjectStructures wide;
         private final StructureTemplateEncoder encoder = new StructureTemplateEncoder();
-        private final Map<String, ObjectSource> sources = new HashMap<>();
-        private final Map<IrisProceduralPlacement, IrisObjectPlacement> proceduralPlacements = new IdentityHashMap<>();
+        private final Map<String, IrisObject> objects = new HashMap<>();
+        private final Map<SourceKey, ObjectSource> sources = new HashMap<>();
+        private final Set<ExportDiagnostic> objectDiagnostics = new HashSet<>();
         private final Map<String, BakedVariant> baked = new HashMap<>();
         private final Map<IrisObjectPlacement, VariantPlanner.Plan> plans = new IdentityHashMap<>();
         private final Map<IrisObjectPlacement, List<ObjectTemplates>> templates = new IdentityHashMap<>();
@@ -100,6 +104,7 @@ public final class ObjectStage implements CompileStage {
             planner = new VariantPlanner(context.dimension(), data, preventLeafDecay());
             compiler = new PlacementCompiler(namespace, context.capabilities(), context.dimensionDef());
             loot = new LootCompiler(namespace, data);
+            fixtures = new FixtureCompiler(data, loot);
             wide = new WideObjectStructures(namespace);
         }
 
@@ -120,10 +125,10 @@ public final class ObjectStage implements CompileStage {
                 IrisRegion region = regions.get(entry.getValue());
                 LootCompiler.LootScope scope = new LootCompiler.LootScope(dimension, region, biome);
                 List<IrisObjectPlacement> placements = new ArrayList<>(biome.getObjects());
-                placements.addAll(procedural(biome.getProceduralObjects()));
+                placements.addAll(recipes(biome.getProceduralObjects()));
                 if (region != null) {
                     placements.addAll(region.getObjects());
-                    placements.addAll(procedural(region.getProceduralObjects()));
+                    placements.addAll(recipes(region.getProceduralObjects()));
                 }
                 for (IrisObjectPlacement placement : placements) {
                     if (placement == null || placement.getPlace().isEmpty()) {
@@ -144,39 +149,19 @@ public final class ObjectStage implements CompileStage {
             emit();
         }
 
-        private List<IrisObjectPlacement> procedural(IrisProceduralObjects objects) {
-            if (objects == null || objects.isEmpty()) {
-                return List.of();
-            }
-            List<IrisObjectPlacement> placements = new ArrayList<>();
-            for (IrisProceduralPlacement placement : objects.getAllPlacements()) {
-                placements.add(proceduralPlacements.computeIfAbsent(placement, this::procedural));
-            }
-            return placements;
-        }
-
-        private IrisObjectPlacement procedural(IrisProceduralPlacement source) {
-            IrisObjectPlacement placement = source.asPlacement();
-            if (source instanceof NamedObjectPlacement) placement = placement.toPlacement();
-            String folder = (source instanceof IrisProceduralTree ? TREE_FOLDER : "") + PROCEDURAL_FOLDER + source.getName() + "-";
-            KList<String> keys = new KList<>();
-            for (IrisObject variant : source.getVariantObjects(data)) {
-                ObjectSource object = ObjectSource.of(variant, variant.getLoadKey(), diagnostics);
-                String key = folder + ContentIds.hash(object.volume() + ";base=" + object.baseY()
-                        + (object.roots().present() ? ";roots=" + object.roots() : ""));
-                sources.putIfAbsent(key, object);
-                keys.add(key);
-            }
-            placement.setPlace(keys);
-            return placement;
+        private static List<IrisObjectPlacement> recipes(IrisProceduralObjects procedural) {
+            return procedural == null ? List.of() : procedural.placements();
         }
 
         private void place(String biomeId, IrisObjectPlacement placement, PlacementInput.Anchor anchor, LootCompiler.LootScope scope) {
             String name = name(placement, anchor);
             VariantPlanner.Plan plan = plans.computeIfAbsent(placement, ignored -> planner.plan(placement, name, diagnostics));
-            List<ObjectTemplates> objects = templates.computeIfAbsent(placement, ignored -> bake(placement, plan));
+            List<ObjectTemplates> objects = templates.computeIfAbsent(placement, ignored -> bake(placement, plan, name));
             if (objects.isEmpty()) {
                 return;
+            }
+            if (anchor == PlacementInput.Anchor.CAVE) {
+                reportRooms(placement, name);
             }
             reportMarkers(placement, name);
             Map<VanillaBlockState, String> bindings = bindings(placement, objects, scope);
@@ -221,26 +206,34 @@ public final class ObjectStage implements CompileStage {
             return result;
         }
 
-        private List<ObjectTemplates> bake(IrisObjectPlacement placement, VariantPlanner.Plan plan) {
+        private List<ObjectTemplates> bake(IrisObjectPlacement placement, VariantPlanner.Plan plan, String name) {
             List<String> keys = new ArrayList<>();
             List<List<TemplateChoice>> choices = new ArrayList<>();
             List<BakedVariant> all = new ArrayList<>();
             for (String objectKey : placement.getPlace()) {
-                ObjectSource source = source(objectKey);
-                if (source == null) {
+                List<String> members = members(objectKey);
+                if (members.isEmpty()) {
                     continue;
                 }
-                String objectPath = VanillaResourceIdentifier.sanitizePath(objectKey);
-                List<TemplateChoice> objectChoices = new ArrayList<>(plan.variants().size());
-                for (VariantPlanner.PlannedVariant planned : plan.variants()) {
-                    String id = ObjectVariantBaker.templateId(namespace, objectPath, planned.spec(), target);
-                    BakedVariant variant = baked.computeIfAbsent(id,
-                            ignored -> baker.bake(id, source, planned.spec()));
-                    objectChoices.add(new TemplateChoice(variant, planned.quarters(), planned.weight()));
-                    all.add(variant);
+                List<Pick> picks = picks(members.size(), plan.variants().size());
+                Map<List<Object>, TemplateChoice> merged = new LinkedHashMap<>();
+                for (Pick pick : picks) {
+                    String member = members.get(pick.member());
+                    VariantPlanner.PlannedVariant planned = planned(member, plan).get(pick.planned());
+                    BakedVariant variant = baked(member, planned.spec());
+                    merged.merge(List.of(variant.id(), planned.quarters()), new TemplateChoice(variant, planned.quarters(), planned.weight()),
+                            (first, same) -> new TemplateChoice(variant, first.quarters(), first.weight() + same.weight()));
                 }
+                int combinations = members.stream().mapToInt(member -> (int) planned(member, plan).stream()
+                        .map(planned -> List.of(planned.spec(), planned.quarters())).distinct().count()).sum();
+                if (merged.size() < combinations) {
+                    report(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_VARIANT, name,
+                            "The " + members.size() + " variants of " + objectKey + " export as " + merged.size() + " templates out of "
+                                    + combinations + " combinations with rotation, scale, warp and mirror"));
+                }
+                merged.values().forEach(choice -> all.add(choice.variant()));
                 keys.add(objectKey);
-                choices.add(objectChoices);
+                choices.add(List.copyOf(merged.values()));
             }
             Map<String, BakedVariant> aligned = new HashMap<>();
             List<BakedVariant> lifted = ObjectVariantBaker.alignBases(all);
@@ -258,18 +251,106 @@ public final class ObjectStage implements CompileStage {
             return objects;
         }
 
-        private ObjectSource source(String objectKey) {
-            if (sources.containsKey(objectKey)) {
-                return sources.get(objectKey);
+        private List<VariantPlanner.PlannedVariant> planned(String member, VariantPlanner.Plan plan) {
+            IrisObject object = object(member);
+            return object.getDetails() != null && object.getDetails().shaped() ? plan.shaped() : plan.variants();
+        }
+
+        /** The objects a key may place, all equally likely: every variant of a recipe unless the key pins one. */
+        private List<String> members(String objectKey) {
+            if (ProceduralObjectCatalog.isProceduralKey(objectKey)) {
+                return data.objectVariants(objectKey).stream().map(IrisObject::getLoadKey).toList();
             }
-            IrisObject object = data.getObjectLoader().load(objectKey, false);
-            ObjectSource source = object == null ? null : ObjectSource.of(object, "objects/" + objectKey, diagnostics);
-            sources.put(objectKey, source);
+            return object(objectKey) == null ? List.of() : List.of(objectKey);
+        }
+
+        /** At most {@link #MAX_TEMPLATES} pairs that spread evenly over both the variants and the planned shapes. */
+        private static List<Pick> picks(int members, int planned) {
+            List<Pick> picks = new ArrayList<>();
+            if (members * planned <= MAX_TEMPLATES) {
+                for (int index = 0; index < members * planned; index++) {
+                    picks.add(new Pick(index / planned, index % planned));
+                }
+                return picks;
+            }
+            for (int index = 0; index < MAX_TEMPLATES; index++) {
+                picks.add(members >= planned
+                        ? new Pick(index * members / MAX_TEMPLATES, index % planned)
+                        : new Pick(index % members, index * planned / MAX_TEMPLATES));
+            }
+            return picks;
+        }
+
+        private BakedVariant baked(String objectKey, VariantSpec spec) {
+            String path = VanillaResourceIdentifier.sanitizePath(objectKey.replace(ProceduralObjectCatalog.VARIANT_SEPARATOR, '/'));
+            String id = ObjectVariantBaker.templateId(namespace, path, spec, target);
+            BakedVariant variant = baked.get(id);
+            if (variant == null) {
+                // The engine scales what holds something as one block, so its own scaling is used for objects that do.
+                boolean scaled = spec.scale() != 1 && object(objectKey).getDetails() != null;
+                variant = baker.bake(id, source(new SourceKey(objectKey, spec.mirrored(), scaled ? spec.scale() : 1)),
+                        scaled ? spec.unscaled() : spec);
+                baked.put(id, variant);
+            }
+            return variant;
+        }
+
+        private IrisObject object(String objectKey) {
+            if (!objects.containsKey(objectKey)) {
+                objects.put(objectKey, data.getObjectLoader().load(objectKey, false));
+            }
+            return objects.get(objectKey);
+        }
+
+        private ObjectSource source(SourceKey key) {
+            ObjectSource source = sources.get(key);
+            if (source == null) {
+                IrisObject object = object(key.objectKey());
+                String resource = resource(key.objectKey());
+                if (key.equals(new SourceKey(key.objectKey(), false, 1))) {
+                    source = source(object, resource);
+                } else {
+                    IrisObject sized = key.scale() == 1 ? object : object.scaled(key.scale(), IrisObjectPlacementScaleInterpolator.NONE);
+                    // Whatever is wrong with an object is reported for the object itself.
+                    source(new SourceKey(key.objectKey(), false, 1));
+                    source = ObjectSource.of(key.mirrored() ? MirrorImages.of(sized) : sized, resource, fixtures, new ArrayList<>());
+                }
+                sources.put(key, source);
+            }
             return source;
         }
 
+        private ObjectSource source(IrisObject object, String resource) {
+            List<ExportDiagnostic> found = new ArrayList<>();
+            ObjectSource source = ObjectSource.of(object, resource, fixtures, found);
+            found.forEach(this::report);
+            return source;
+        }
+
+        /** The variants of a recipe have most of what they lose in common. */
+        private void report(ExportDiagnostic diagnostic) {
+            if (objectDiagnostics.add(diagnostic)) {
+                diagnostics.add(diagnostic);
+            }
+        }
+
+        private static String resource(String objectKey) {
+            return ProceduralObjectCatalog.isProceduralKey(objectKey)
+                    ? ProceduralObjectCatalog.KEY_PREFIX + ProceduralObjectCatalog.definitionPath(objectKey) : "objects/" + objectKey;
+        }
+
+        /** A recipe with a room param is made to fit the cave it stands in, which a saved template cannot be. */
+        private void reportRooms(IrisObjectPlacement placement, String name) {
+            for (String objectKey : placement.getPlace()) {
+                if (data.getObjectLoader() instanceof ObjectResourceLoader loader && loader.procedural().takesRoom(objectKey)) {
+                    report(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_VARIANT, name,
+                            objectKey + " is not sized to the cave it stands in"));
+                }
+            }
+        }
+
         private Map<VanillaBlockState, String> bindings(IrisObjectPlacement placement, List<ObjectTemplates> objects, LootCompiler.LootScope scope) {
-            Set<VanillaBlockState> found = containers.computeIfAbsent(placement, ignored -> containers(objects));
+            Set<VanillaBlockState> found = containers.computeIfAbsent(placement, ignored -> containers(placement, objects));
             Map<String, String> byBlock = new TreeMap<>();
             Map<VanillaBlockState, String> bindings = new LinkedHashMap<>();
             for (VanillaBlockState container : found) {
@@ -282,15 +363,24 @@ public final class ObjectStage implements CompileStage {
             return bindings;
         }
 
-        private static Set<VanillaBlockState> containers(List<ObjectTemplates> objects) {
+        /** The containers the placement fills. A processor tells them apart by block state only. */
+        private Set<VanillaBlockState> containers(IrisObjectPlacement placement, List<ObjectTemplates> objects) {
             Set<VanillaBlockState> found = new TreeSet<>((first, second) -> first.canonical().compareTo(second.canonical()));
+            Set<VanillaBlockState> filled = new HashSet<>();
             for (ObjectTemplates object : objects) {
                 for (TemplateChoice choice : object.choices()) {
                     for (TemplateBlock block : choice.variant().volume().blocks()) {
                         if (LootCompiler.container(block.state())) {
-                            found.add(block.state());
+                            (block.nbt() != null && block.nbt().containsKey("LootTable") ? filled : found).add(block.state());
                         }
                     }
+                }
+            }
+            for (VanillaBlockState state : filled) {
+                if (found.remove(state)) {
+                    report(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_CONTENTS,
+                            resource(placement.getPlace().getFirst()), "Some " + state.name() + " blocks have loot of their own, so the others"
+                                    + " facing the same way stay empty"));
                 }
             }
             return found;
@@ -433,7 +523,17 @@ public final class ObjectStage implements CompileStage {
             for (Map.Entry<String, Set<String>> structure : structureBiomes.entrySet()) {
                 addJson(wide.biomeTag(structure.getKey(), structure.getValue()));
             }
-            context.jsonResources().addAll(jsonResources.values());
+            // Structures were exported before and may fill their containers from the same tables.
+            Map<String, JsonResource> known = new HashMap<>();
+            context.jsonResources().forEach(resource -> known.put(resource.path(), resource));
+            for (JsonResource resource : jsonResources.values()) {
+                JsonResource existing = known.get(resource.path());
+                if (existing == null) {
+                    context.jsonResources().add(resource);
+                } else if (!existing.json().equals(resource.json())) {
+                    throw new IllegalStateException("The export produced two different resources at " + resource.path());
+                }
+            }
             context.binaryResources().addAll(binaryResources.values());
         }
 
@@ -444,21 +544,33 @@ public final class ObjectStage implements CompileStage {
             return anchor == PlacementInput.Anchor.CAVE ? leaf + CAVE_SUFFIX : leaf;
         }
 
-        private static boolean tree(IrisObjectPlacement placement) {
+        private boolean tree(IrisObjectPlacement placement) {
             if (placement.getTrees() != null && !placement.getTrees().isEmpty()) {
                 return true;
             }
             for (String key : placement.getPlace()) {
-                if (key != null && key.startsWith(TREE_FOLDER)) {
+                if (key != null && (key.startsWith(TREE_FOLDER) || treeRecipe(key))) {
                     return true;
                 }
             }
             return false;
         }
 
+        private boolean treeRecipe(String key) {
+            return data.getObjectLoader() instanceof ObjectResourceLoader loader
+                    && loader.procedural().variants(key).filter(ProceduralVariants::isTree).isPresent();
+        }
+
         private static boolean preventLeafDecay() {
             IrisSettings settings = IrisSettings.settings;
             return settings == null || settings.getGenerator().preventLeafDecay;
+        }
+
+        /** @param scale only for objects that hold something, which are scaled before they are baked */
+        private record SourceKey(String objectKey, boolean mirrored, double scale) {
+        }
+
+        private record Pick(int member, int planned) {
         }
     }
 }

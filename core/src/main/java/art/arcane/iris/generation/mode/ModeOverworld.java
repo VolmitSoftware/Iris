@@ -74,6 +74,7 @@ public class ModeOverworld extends IrisEngineMode implements EngineMode {
         // production path already runs them inline in this order; sequential registration
         // makes studio (the only multicore path) match production and the goldenhash baseline.
         registerStage((x, z, k, p, m, c) -> generateContentMatter(x >> 4, z >> 4, m || getEngine().isStudio(), c));
+        registerStage((x, z, k, p, m, c) -> post.leaveShapedGround(x, z, k, c));
         registerStage(sDeposit);
         registerStage(sInsertMatter);
         registerStage(sDecorant);

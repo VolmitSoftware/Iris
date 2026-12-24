@@ -43,11 +43,18 @@ final class StemShape implements PartShape {
         this.outward = outward;
     }
 
+    /** Traces the stem from {@code spot} and places its blocks. */
+    static StemShape grow(PartStem stem, PartSpot spot, PartFill fill, RNG rng) {
+        StemShape shape = trace(stem, spot, rng);
+        shape.draw(fill, stem.section(), stem.roughness().sample(rng, spot.parentT()), stem.jitter().sample(rng, spot.parentT()));
+        return shape;
+    }
+
     /** Traces the stem from {@code spot} without placing anything. */
     static StemShape trace(PartStem stem, PartSpot spot, RNG rng) {
         double length = stemLength(stem, spot, rng);
         double baseRadius = Math.max(0, stem.radius().sample(rng, spot.parentT()));
-        ProceduralValue taper = stem.taper() == null ? null : stem.taper().fix(rng);
+        ProceduralValue taper = stem.taper().fix(rng);
         double facing = stem.facing() != null ? stem.facing().sample(rng, spot.parentT())
                 : spot.hasOutward() ? spot.outward() : rng.d(0, 360);
         double[] heading = startHeading(stem, spot, facing, rng);
@@ -56,7 +63,7 @@ final class StemShape implements PartShape {
 
         Bends bends = Bends.of(stem, spot, rng, length);
         double pathLength = Math.max(0, length - 1);
-        int steps = Math.max(2, (int) Math.ceil(pathLength / SAMPLE_SPACING_BLOCKS));
+        int steps = steps(length);
         double step = pathLength / steps;
         double[][] centers = new double[steps + 1][];
         double[] radii = new double[steps + 1];
@@ -68,7 +75,7 @@ final class StemShape implements PartShape {
                 base = Vectors.addScaled(base, bends.heading(heading, toward, middle), step);
             }
             centers[i] = Vectors.add(base, bends.offset(toward, beside, t, pathLength));
-            radii[i] = baseRadius * (taper == null ? 1 : Math.max(0, taper.at(t)));
+            radii[i] = baseRadius * Math.max(0, taper.at(t));
         }
         return new StemShape(length, centers, directions(centers, heading), radii, facing);
     }
@@ -79,13 +86,41 @@ final class StemShape implements PartShape {
             double t = i / (double) (centers.length - 1);
             PartCanvas.Axis axis = PartCanvas.Axis.along(headings[i]);
             if (radii[i] <= THIN_RADIUS_BLOCKS && roughness <= 0) {
-                fill.place(round(centers[i][0]), round(centers[i][1]), round(centers[i][2]), 0, t, axis);
+                fill.place(round(centers[i][0]), round(centers[i][1]), round(centers[i][2]), 0, t, axis, centers[i]);
                 continue;
             }
             sweepSlice(fill, i, t, axis, section, roughness, jitter);
         }
         double[] tip = centers[centers.length - 1];
         fill.canvas().addTip(new PartCanvas.Tip(round(tip[0]), round(tip[1]), round(tip[2]), headings[headings.length - 1], fill.role()));
+    }
+
+    /** How far to each side one slice of a stem is looked for, in blocks. */
+    static int reach(double radius, double roughness) {
+        return (int) Math.ceil(radius * (1 + roughness) + 1.5);
+    }
+
+    private static long sliceSamples(int reach) {
+        long side = 2L * reach + 1;
+        return side * side * side;
+    }
+
+    /** How many slices a stem is drawn in, less one. */
+    private static int steps(double length) {
+        return Math.max(2, (int) Math.ceil(Math.max(0, length - 1) / SAMPLE_SPACING_BLOCKS));
+    }
+
+    /** How many blocks drawing a stem looks at. */
+    static long samples(double length, double radius, ProceduralValue taper, double roughness) {
+        int steps = steps(length);
+        long samples = 0;
+        for (int i = 0; i <= steps; i++) {
+            double here = radius * Math.max(0, taper.at(i / (double) steps));
+            if (here > THIN_RADIUS_BLOCKS || roughness > 0) {
+                samples += sliceSamples(reach(Math.max(THIN_RADIUS_BLOCKS, here), roughness));
+            }
+        }
+        return samples;
     }
 
     private void sweepSlice(PartFill fill, int index, double t, PartCanvas.Axis axis, PartSection section, double roughness, double jitter) {
@@ -99,10 +134,9 @@ final class StemShape implements PartShape {
         boolean last = index == centers.length - 1;
         int squareWidth = Math.max(1, (int) Math.round(radius * 2));
         double squareShift = section == PartSection.SQUARE && squareWidth % 2 == 0 ? 0.5 : 0;
-        int reach = (int) Math.ceil(radius * (1 + roughness) + 1.5);
+        int reach = reach(radius, roughness);
         if (reach < 0 || reach > PackLimits.MAX_PROCEDURAL_REACH) throw new IllegalArgumentException("Stem radius too large");
-        long side = 2L * reach + 1;
-        fill.canvas().sample(side * side * side);
+        fill.canvas().sample(sliceSamples(reach));
         int cx = round(center[0]);
         int cy = round(center[1]);
         int cz = round(center[2]);
@@ -131,7 +165,7 @@ final class StemShape implements PartShape {
                     if (!core && jitter > 0 && edge > limit - 1 && PartNoise.hash(x, y, z, fill.seed() + 77L) < jitter * 0.5) {
                         continue;
                     }
-                    fill.place(x, y, z, Math.min(edge, limit) / (limit + 1), t, axis);
+                    fill.place(x, y, z, Math.min(edge, limit) / (limit + 1), t, axis, center);
                 }
             }
         }
@@ -156,12 +190,13 @@ final class StemShape implements PartShape {
 
     @Override
     public double defaultAt() {
-        return 1;
+        return TIP;
     }
 
     private static double stemLength(PartStem stem, PartSpot spot, RNG rng) {
-        double length = stem.lengthScale() > 0 && spot.parentLength() > 0
-                ? spot.parentLength() * stem.lengthScale()
+        double lengthScale = stem.lengthScale().sample(rng, spot.parentT());
+        double length = lengthScale > 0 && spot.parentLength() > 0
+                ? spot.parentLength() * lengthScale
                 : stem.length().sample(rng, spot.parentT());
         return Math.max(1, Math.min(PackLimits.MAX_PROCEDURAL_STEM_LENGTH, length));
     }
@@ -198,8 +233,8 @@ final class StemShape implements PartShape {
         static Bends of(PartStem stem, PartSpot spot, RNG rng, double length) {
             double t = spot.parentT();
             double lean = Math.max(-85, Math.min(85, sample(stem.lean(), rng, t)));
-            return new Bends(Math.tan(Math.toRadians(lean)), fixed(stem.leanCurve(), rng),
-                    Math.toRadians(sample(stem.bend(), rng, t)), fixed(stem.bendCurve(), rng),
+            return new Bends(Math.tan(Math.toRadians(lean)), stem.leanCurve().fix(rng),
+                    Math.toRadians(sample(stem.bend(), rng, t)), stem.bendCurve().fix(rng),
                     sample(stem.droop(), rng, t), sample(stem.sway(), rng, t),
                     sample(stem.wave(), rng, t), sample(stem.wavePeriods(), rng, t), rng.d(0, Math.PI * 2),
                     fixed(stem.helixRadius(), rng), sample(stem.helixTurns(), rng, t), rng.nextLong());
@@ -209,12 +244,12 @@ final class StemShape implements PartShape {
             if (bendRadians == 0) {
                 return start;
             }
-            double angle = bendRadians * progress(bendCurve, t);
+            double angle = bendRadians * bendCurve.at(t);
             return Vectors.add(Vectors.scale(start, Math.cos(angle)), Vectors.scale(toward, Math.sin(angle)));
         }
 
         double[] offset(double[] toward, double[] beside, double t, double pathLength) {
-            double[] offset = Vectors.scale(toward, pathLength * leanTangent * progress(leanCurve, t));
+            double[] offset = Vectors.scale(toward, pathLength * leanTangent * leanCurve.at(t));
             offset[1] -= droop * pathLength * t * t;
             double helix = helixRadius == null ? 0 : helixRadius.at(t);
             if (helix != 0) {
@@ -231,10 +266,6 @@ final class StemShape implements PartShape {
                 offset = Vectors.addScaled(offset, beside, sway * (PartNoise.line(along, swaySeed + 1) * 2 - 1));
             }
             return offset;
-        }
-
-        private static double progress(ProceduralValue curve, double t) {
-            return curve == null ? t : curve.at(t);
         }
 
         private static double sample(ProceduralValue value, RNG rng, double t) {

@@ -1,19 +1,29 @@
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.block.BlockDataMergeSupport;
+import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
+import art.arcane.iris.structure.placement.LootResolver;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.matter.MatterMarker;
+import art.arcane.volmlib.util.matter.slices.UpdateMatter;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 
 final class ObjectBlockPass {
+    private static final long LOOT_SALT = 0x5F1D_36C5L;
+    /** How far below or above the object petals and the like may still end up on a slope. */
+    private static final int LITTER_FALL = 8;
+    private static final BoundBlockState AIR = BoundBlockState.of("AIR");
+    private static final BoundBlockState WATER = BoundBlockState.of("WATER");
 
     private final BiConsumer<BlockPosition, NativeBlockState> listener;
 
@@ -46,10 +56,9 @@ final class ObjectBlockPass {
         boolean hasEdits = !state.config.getEdit().isEmpty();
         boolean waterlogCandidate = state.config.isWaterloggable() || state.config.isUnderwater();
         double[] exact = warped || hasEdits ? bake.exact(context.self, state.spin) : null;
-        int[] tileBlocks = bake.tileBlocks();
-        TileData[] tileValues = bake.tileValues();
-        int tileCursor = 0;
         int count = bake.count();
+        PlacementContents contents = bake.contents();
+        clear(contents, warp, waterlogCandidate);
 
         var attachments = bake.attachments();
         var delayed = attachments.isEmpty() ? null : attachments.keySet().iterator();
@@ -58,10 +67,8 @@ final class ObjectBlockPass {
             int index = pass < count ? pass : delayed.next();
             if (pass < count && delayed != null && attachments.containsKey(index)) continue;
             int entry = bake.paletteIndex(index);
-            TileData tile = null;
-            if (tileBlocks != null && tileCursor < tileBlocks.length && tileBlocks[tileCursor] == index) {
-                tile = tileValues[tileCursor++];
-            }
+            ObjectFixture fixture = contents.fixtures().get(index);
+            TileData tile = fixture == null ? bake.tile(index) : null;
 
             NativeBlockState data = palette.decayed(entry);
             boolean edited = false;
@@ -70,6 +77,9 @@ final class ObjectBlockPass {
                 data = result.data();
                 tile = result.tile();
                 edited = result.edited();
+                if (fixture != null && edited && !IrisObjectShaping.materialKey(data).equals(IrisObjectShaping.materialKey(palette.decayed(entry)))) {
+                    fixture = ObjectFixture.of(List.of(), null, fixture.marker(), List.of());
+                }
             }
 
             PlacementPalette.Facts facts = edited ? palette.factsOf(data) : palette.facts(entry);
@@ -80,6 +90,16 @@ final class ObjectBlockPass {
             int xx = context.x + bake.offsetX(index);
             int yy = state.y + bake.offsetY(index);
             int zz = context.z + bake.offsetZ(index);
+            ObjectPlacementBake.Attachment attachment = pass < count ? null : attachments.get(index);
+            boolean litter = attachment != null && attachment.liesOnGround() && context.automatic && context.caveResult == null
+                    && state.paintProjection == null;
+            if (state.settled != null && !litter) {
+                int rise = state.settled.rise(bake.source(index));
+                if (rise == SettledParts.LEFT_OUT) {
+                    continue;
+                }
+                yy += rise;
+            }
 
             if (warped) {
                 double exactX = exact[index * 3];
@@ -99,12 +119,20 @@ final class ObjectBlockPass {
                 }
             }
 
+            if (litter) {
+                int ground = state.placer.getHighest(xx, zz, context.self.getLoader(), state.config.isUnderwater());
+                if (Math.abs(ground + 1 - yy) > LITTER_FALL || state.placer.isCarved(xx, ground, zz)
+                        || !state.config.isUnderwater() && state.placer.isUnderwater(xx, zz)) {
+                    continue;
+                }
+                yy = ground + 1;
+            }
+
             if (state.config.isMeld() && !is(ObjectPlaceMode.STRUCTURE_PIECE) && !state.placer.isSolid(xx, yy, zz)) {
                 continue;
             }
 
-            if (pass >= count) {
-                var attachment = attachments.get(index);
+            if (attachment != null) {
                 if (!attachment.adjacent()) continue;
                 NativeBlockState target = state.placer.get(xx, yy, zz);
                 boolean canSubmerge = facts.waterloggable() && (waterlogCandidate || facts.authoredWaterlogged());
@@ -115,7 +143,8 @@ final class ObjectBlockPass {
             }
 
             boolean canopy = bake.canopy(index);
-            if (canopy && !state.placer.beginTreeCanopy(new BlockPosition(xx, yy, zz))) {
+            boolean covered = canopy && !state.placer.beginTreeCanopy(new BlockPosition(xx, yy, zz));
+            if (covered && !state.placer.beginCovered(new BlockPosition(xx, yy, zz))) {
                 continue;
             }
 
@@ -130,9 +159,28 @@ final class ObjectBlockPass {
                 if (!is(ObjectPlaceMode.STRUCTURE_PIECE) && B.isVineBlock(data)) {
                     data = attachVineFaces(state.placer, data, xx, yy, zz);
                 }
+                if (covered) {
+                    writeCovered(data, xx, yy, zz);
+                    continue;
+                }
 
                 String marker = markers == null ? null : markers[index];
+                String table = null;
+                if (fixture != null) {
+                    marker = fixture.marker() == null ? marker : fixture.marker();
+                    table = rolledTable(fixture, xx, yy, zz);
+                    if (tile == null) {
+                        tile = FixtureTiles.of(data, fixture, B.isStorageChest(data) ? null : table, lootSeed(xx, yy, zz));
+                    }
+                }
                 if (handleCustomData(data, facts.air(), tile, marker, xx, yy, zz)) {
+                    if (table != null && B.isStorageChest(data)) {
+                        state.placer.setLoot(xx, yy, zz, context.self.getLoadKey(), table, context.rdata);
+                    }
+                    // Setting the block again when the chunk loads would empty a saved tile.
+                    if (facts.villagePoint() && tile == null) {
+                        state.placer.setData(xx, yy, zz, UpdateMatter.ON);
+                    }
                     if (written != null && !facts.air()) written.add(new BlockPosition(xx, yy, zz));
                     lifecycle.run(PlacementStage.BLOCK_WRITTEN, context, state, new PlacementBlockWrite(xx, yy, zz, data));
                     if (state.isRejected()) {
@@ -140,11 +188,57 @@ final class ObjectBlockPass {
                     }
                 }
             } finally {
-                if (canopy) {
+                if (covered) {
+                    state.placer.endCovered();
+                } else if (canopy) {
                     state.placer.endTreeCanopy();
                 }
             }
         }
+    }
+
+    /** Empties the object's cleared positions, before its blocks so a warped wall still closes. */
+    private void clear(PlacementContents contents, PlacementWarp warp, boolean keepsWater) {
+        int[] cleared = contents.cleared();
+        for (int index = 0; index < cleared.length; index += 3) {
+            int offsetX = cleared[index];
+            int offsetY = cleared[index + 1];
+            int offsetZ = cleared[index + 2];
+            int x = context.x + offsetX;
+            int y = state.y + offsetY;
+            int z = context.z + offsetZ;
+            if (warp != null) {
+                x = warp.x(x, offsetX, offsetY, offsetZ, context.x, state.y, context.z);
+                z = warp.z(z, offsetX, offsetY, offsetZ, context.x, state.y, context.z);
+            }
+            if (state.paintProjection != null) {
+                int surface = state.paintProjection.surfaceY(x, z);
+                if (surface == IrisPaintSurfaceProjection.MISSING) {
+                    continue;
+                }
+                y = offsetY + Math.floorDiv(context.self.h, 2) + surface + state.yrand;
+            }
+            NativeBlockState emptied = keepsWater && isFlooded(x, y, z) ? WATER.get() : AIR.get();
+            state.placer.set(x, y, z, emptied);
+            context.report(x, y, z, emptied);
+        }
+    }
+
+    private boolean isFlooded(int x, int y, int z) {
+        return B.isWater(state.placer.get(x, y, z))
+                || state.placer.isUnderwater(x, z) && y <= state.placer.getFluidHeight(x, z);
+    }
+
+    /** The one table a container is filled from, the same one every time it is placed there. */
+    private String rolledTable(ObjectFixture fixture, int x, int y, int z) {
+        List<String> tables = fixture.loot();
+        return tables.isEmpty() ? null : tables.get((int) Math.floorMod(lootSeed(x, y, z), (long) tables.size()));
+    }
+
+    private long lootSeed(int x, int y, int z) {
+        Engine engine = state.placer.getEngine();
+        long world = engine == null ? 0 : engine.getSeedManager().getLoot();
+        return LootResolver.containerSeed(world ^ LOOT_SALT, x, y, z);
     }
 
     private boolean is(ObjectPlaceMode mode) {
@@ -174,7 +268,21 @@ final class ObjectBlockPass {
             }
             return true;
         }
+        if (wouldReplace && state.placer.beginCovered(new BlockPosition(xx, yy, zz))) {
+            try {
+                writeCovered(data, xx, yy, zz);
+            } finally {
+                state.placer.endCovered();
+            }
+        }
         return false;
+    }
+
+    private void writeCovered(NativeBlockState data, int x, int y, int z) {
+        state.placer.set(x, y, z, data);
+        if (listener != null) {
+            listener.accept(new BlockPosition(x, y, z), data);
+        }
     }
 
     private static boolean readsExistingBlock(NativeBlockState data) {

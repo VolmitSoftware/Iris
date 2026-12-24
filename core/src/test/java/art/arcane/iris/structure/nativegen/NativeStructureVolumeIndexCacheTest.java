@@ -1,6 +1,7 @@
 package art.arcane.iris.structure.nativegen;
 
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -54,6 +56,51 @@ public class NativeStructureVolumeIndexCacheTest {
         assertEquals(distinct, builds.size());
         for (AtomicInteger count : builds.values()) {
             assertEquals(2, count.get());
+        }
+    }
+
+    @Test
+    public void volumesReadFromLandThatIsNotFinalAreBuiltAgainForEveryoneElse() throws Exception {
+        ThreadLocal<Boolean> serverThread = ThreadLocal.withInitial(() -> false);
+        CountDownLatch building = new CountDownLatch(1);
+        CountDownLatch waited = new CountDownLatch(1);
+        NativeStructureVolumeIndex index = NativeStructureVolumeIndex.forTesting((engine, chunkX, chunkZ) -> {
+            if (!serverThread.get()) {
+                return volumesAt(chunkX, chunkZ);
+            }
+            building.countDown();
+            awaitQuietly(waited);
+            ProvisionalSampling.mark();
+            return NativeStructureVolume.NONE;
+        });
+        Engine engine = mock(Engine.class);
+        when(engine.getCacheID()).thenReturn(7);
+        KList<NativeStructureVolume> expected = NativeStructureVolumeIndex.forTesting(
+                (ignored, chunkX, chunkZ) -> volumesAt(chunkX, chunkZ)).resolve(engine, 0, 0, 47, 47);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<KList<NativeStructureVolume>> early = pool.submit(() -> {
+                serverThread.set(true);
+                return index.resolve(engine, 0, 0, 47, 47);
+            });
+            assertTrue(building.await(30, TimeUnit.SECONDS));
+            Future<KList<NativeStructureVolume>> generation = pool.submit(() -> index.resolve(engine, 0, 0, 47, 47));
+            waited.countDown();
+            early.get(30, TimeUnit.SECONDS);
+            assertEquals(expected, generation.get(30, TimeUnit.SECONDS));
+            assertEquals(expected, index.resolve(engine, 0, 0, 47, 47));
+        } finally {
+            waited.countDown();
+            pool.shutdown();
+            assertTrue(pool.awaitTermination(30, TimeUnit.SECONDS));
+        }
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(30, TimeUnit.SECONDS));
+        } catch (InterruptedException interruption) {
+            throw new IllegalStateException(interruption);
         }
     }
 

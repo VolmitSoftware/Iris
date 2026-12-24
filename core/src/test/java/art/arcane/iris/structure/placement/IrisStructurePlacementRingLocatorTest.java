@@ -33,7 +33,7 @@ public class IrisStructurePlacementRingLocatorTest {
         assertTrue(expected[0] != 0 || expected[1] != 0);
 
         IrisStructureLocator.LocateResult chunkRadius = IrisStructureLocator.locate(
-                engine, STRUCTURE_KEY, 0, 0, 0);
+                engine, STRUCTURE_KEY, 0, 0, 0, (chunkX, chunkZ) -> true, 60_000);
         IrisStructureLocator.LocateResult placementRadius =
                 IrisStructureLocator.locateInPlacementRings(
                         engine, STRUCTURE_KEY, 0, 0, 0, (chunkX, chunkZ) -> true);
@@ -144,7 +144,7 @@ public class IrisStructurePlacementRingLocatorTest {
         Engine engine = engine(placement);
 
         IrisStructureLocator.LocateResult result = IrisStructureLocator.locate(
-                engine, STRUCTURE_KEY, 0, 0, 2048, (chunkX, chunkZ) -> false);
+                engine, STRUCTURE_KEY, 0, 0, 2048, (chunkX, chunkZ) -> false, 60_000);
 
         assertEquals(IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED, result.status());
     }

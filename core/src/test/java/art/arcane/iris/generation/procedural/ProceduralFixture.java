@@ -38,7 +38,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.withSettings;
 
-/** The overworld pack's {@code procedural/} folder, read the way a pack is, over registries whose blocks behave like the game's. */
+/** The sample recipes in the test resources, read the way a pack is, over registries whose blocks behave like the game's. */
 final class ProceduralFixture {
     private static final String RESOURCE = "/procedural-parts";
     private static final String DEFINITIONS = "procedural";
@@ -54,13 +54,18 @@ final class ProceduralFixture {
     }
 
     static ProceduralFixture bind() throws URISyntaxException {
-        new GameLikeBlocks().bind();
-        Path pack = Path.of(ProceduralFixture.class.getResource(RESOURCE).toURI());
+        return bind(Path.of(ProceduralFixture.class.getResource(RESOURCE).toURI()), new GameLikeBlocks());
+    }
+
+    /** Reads the pack in a folder instead. */
+    static ProceduralFixture bind(Path pack, GameLikeBlocks blocks) {
+        blocks.bind();
         IrisData data = mock(IrisData.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS));
         doReturn(pack.toFile()).when(data).getDataFolder();
         doReturn(mock(ResourceLoader.class)).when(data).getBlockLoader();
         doReturn(null).when(data).getEngine();
         Gson gson = new GsonBuilder().registerTypeAdapterFactory(data).create();
+        doReturn(gson).when(data).getGson();
         return new ProceduralFixture(pack, data, gson);
     }
 

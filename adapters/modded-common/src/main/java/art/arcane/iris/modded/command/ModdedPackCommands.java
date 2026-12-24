@@ -29,6 +29,7 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackCommandSyntax;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.modded.ModdedEngineBootstrap;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -140,7 +141,7 @@ public final class ModdedPackCommands {
             int broken = 0;
             for (File target : targets) {
                 try {
-                    PackValidationResult result = ModdedStartup.validatePack(target);
+                    PackValidationResult result = PackValidator.withAdvice(target, ModdedStartup.validatePack(target));
                     if (!result.isLoadable()) {
                         broken++;
                     }

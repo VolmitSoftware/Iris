@@ -21,6 +21,7 @@ package art.arcane.iris.world.pregen;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * Represents something that is capable of generating in chunks or regions, or both
@@ -32,7 +33,14 @@ public interface PregeneratorMethod {
     void init();
 
     /**
-     * This is called after the pregenerator is done. Save your work and stop threads
+     * This is called when everything is submitted and nobody stopped the pregenerator. Wait here until all of it is done,
+     * generation stands still, or {@code stopped} is true. A stop also interrupts this thread
+     */
+    default void finish(BooleanSupplier stopped) {
+    }
+
+    /**
+     * This is called after the pregenerator is done or stopped. Save your work and stop threads
      */
     void close();
 

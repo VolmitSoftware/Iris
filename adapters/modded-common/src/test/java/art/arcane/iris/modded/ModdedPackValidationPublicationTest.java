@@ -24,6 +24,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -122,6 +123,7 @@ public class ModdedPackValidationPublicationTest {
             assertSame(replacement, ModdedStartup.requirePackForWorldCreation(root.getName()));
 
             validator.verify(() -> PackValidator.validate(root));
+            validator.verify(() -> PackValidator.withAdvice(any(), any()), never());
             assertSame(replacement, PackValidationRegistry.requireLoadable(root.toPath()));
         }
     }

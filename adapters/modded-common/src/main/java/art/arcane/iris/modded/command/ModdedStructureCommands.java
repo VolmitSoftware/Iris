@@ -23,12 +23,15 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.StructureIndexService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
+import art.arcane.iris.structure.placement.PreparedStructure;
 import art.arcane.iris.structure.placement.StructureAssembler;
 import art.arcane.iris.structure.graph.StructureAssemblyResult;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.pack.value.IrisPosition;
+import art.arcane.iris.structure.layout.LayoutAttempt;
+import art.arcane.iris.structure.layout.LayoutBounds;
+import art.arcane.iris.structure.layout.LayoutPlacer;
+import art.arcane.iris.structure.layout.LayoutRefusal;
 import art.arcane.iris.structure.placement.IrisStructure;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.util.math.RNG;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -37,8 +40,11 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
+import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEditPlayer;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEditWorld;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedPregenRuntime;
 
 import java.io.File;
 import java.util.List;
@@ -143,6 +149,14 @@ public final class ModdedStructureCommands {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_NO_IRIS_STRUCTURE_THIS_PACK, MessageArgument.untrusted("key", key)));
             return 0;
         }
+        if (structure.getLayout() != null) {
+            LayoutAttempt attempt = LayoutPlacer.sample(data, structure, 1234);
+            if (attempt.site() == null) {
+                return refused(source, key, attempt.refusal());
+            }
+            LayoutBounds bounds = attempt.site().plan().bounds();
+            return footprint(source, key, attempt.site().plan().pieces().size(), bounds.width(), bounds.depth());
+        }
         StructureAssembler assembler = StructureAssembler.forData(
                 data, structure, new IrisPosition(0, 64, 0));
         StructureAssemblyResult assembly = assembler.assemble(new RNG(1234));
@@ -161,7 +175,16 @@ public final class ModdedStructureCommands {
             maxX = Math.max(maxX, piece.getMaxX());
             maxZ = Math.max(maxZ, piece.getMaxZ());
         }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_STRUCTURE_PIECES_FOOTPRINT_X_BLOCKS_SAMPLE_SEED_1234, MessageArgument.untrusted("key", key), MessageArgument.untrusted("value", pieces.size()), MessageArgument.untrusted("value2", (maxX - minX + 1)), MessageArgument.untrusted("value3", (maxZ - minZ + 1))));
+        return footprint(source, key, pieces.size(), maxX - minX + 1, maxZ - minZ + 1);
+    }
+
+    private static int refused(NativeCommandSource source, String key, LayoutRefusal refusal) {
+        IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_STRUCTURE_DOES_NOT_FIT_HERE, MessageArgument.untrusted("key", key), MessageArgument.untrusted("reason", refusal.text())));
+        return 0;
+    }
+
+    private static int footprint(NativeCommandSource source, String key, int pieces, int width, int depth) {
+        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_STRUCTURE_PIECES_FOOTPRINT_X_BLOCKS_SAMPLE_SEED_1234, MessageArgument.untrusted("key", key), MessageArgument.untrusted("value", pieces), MessageArgument.untrusted("value2", width), MessageArgument.untrusted("value3", depth)));
         return 1;
     }
 
@@ -183,41 +206,68 @@ public final class ModdedStructureCommands {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_NO_IRIS_STRUCTURE_THIS_PACK_2, MessageArgument.untrusted("key", key)));
             return 0;
         }
-        int originX = player.blockPosition().x();
-        int originY = player.blockPosition().y();
-        int originZ = player.blockPosition().z();
-        StructureAssembler assembler = StructureAssembler.forData(
-                data, structure, new IrisPosition(originX, originY, originZ));
-        RNG rng = new RNG((long) originX * 341873128712L + originZ);
-        StructureAssemblyResult assembly = assembler.assemble(rng);
-        List<PlacedStructurePiece> pieces = assembly.pieces();
-        if (!assembly.hasOutput()) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_STRUCTURE_ASSEMBLED_0_PIECES, MessageArgument.untrusted("key", key)));
-            return 0;
-        }
-        ModdedObjectPlacer placer = new ModdedObjectPlacer(level, engine);
+        IrisPosition origin = new IrisPosition(player.blockPosition().x(), player.blockPosition().y(), player.blockPosition().z());
         UUID owner = player.id();
-        try {
-            for (PlacedStructurePiece piece : pieces) {
-                IrisObjectPlacement config = new IrisObjectPlacement();
-                config.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
-                config.setRotation(piece.getRotation());
-                config.getPlace().add(piece.getObject().getLoadKey());
-                if (!structure.getEdit().isEmpty()) {
-                    config.setEdit(structure.getEdit());
-                }
-                piece.getObject().place(piece.getX(), piece.getY(), piece.getZ(), placer, config, rng, null, null, data);
+        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_LOADING_GROUND, MessageArgument.untrusted("key", key)));
+        NativePregenRuntime runtime = NativeModdedPregenRuntime.from(level);
+        ModdedLoadedArea.load(runtime, origin.getX() >> 4, origin.getZ() >> 4, structure.getMaxSizeChunks(), engine).whenComplete((area, failure) -> {
+            if (failure != null) {
+                ModdedIrisLog.error("Could not load the ground for structure {}", key, failure);
+                onServer(runtime, () -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_GROUND_NOT_LOADED, MessageArgument.untrusted("key", key))));
+                return;
             }
+            PreparedStructure.prepare(data, structure, origin, new ModdedObjectPlacer(level, engine), level.minHeight(), level.maxHeight() - 1,
+                            (x, z, turn, task) -> onServer(runtime, task), area::include)
+                    .whenCompleteAsync((prepared, planning) -> {
+                        try (area) {
+                            Throwable failed = planning != null || new NativeEditWorld(level).current() ? planning
+                                    : new IllegalStateException("The dimension was removed meanwhile");
+                            if (failed != null) {
+                                ModdedIrisLog.error("Could not place structure {}", key, failed);
+                                IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_PLACE_FAILED, MessageArgument.untrusted("key", key)));
+                                return;
+                            }
+                            writePrepared(source, engine, prepared, key, owner);
+                        }
+                    }, task -> onServer(runtime, task));
+        });
+        return 1;
+    }
+
+    /** Drops the task when the server is stopping: it would run on the calling thread, which must not touch the world. */
+    private static boolean onServer(NativePregenRuntime runtime, Runnable task) {
+        if (!runtime.isRunning()) {
+            return false;
+        }
+        runtime.execute(task);
+        return true;
+    }
+
+    private static void writePrepared(NativeCommandSource source, Engine engine, PreparedStructure prepared, String key, UUID owner) {
+        if (prepared.refusal() != null) {
+            refused(source, key, prepared.refusal());
+            return;
+        }
+        ModdedObjectPlacer placer = new ModdedObjectPlacer(source.world(), engine);
+        List<PlacedStructurePiece> pieces = prepared.pieces();
+        IrisPosition placed = prepared.position();
+        try {
+            prepared.write(placer);
         } catch (Throwable e) {
             ModdedIrisLog.error("Iris structure place failed for {}", key, e);
             ModdedObjectUndo.record(owner, placer.undoSnapshot());
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_PLACE_FAILED_PARTIAL_CHANGES_RECORDED_UNDO, MessageArgument.untrusted("value", e.getClass().getSimpleName())));
-            return 0;
+            return;
+        }
+        if (pieces.isEmpty()) {
+            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_STRUCTURE_ASSEMBLED_0_PIECES, MessageArgument.untrusted("key", key)));
+            return;
         }
         ModdedObjectUndo.record(owner, placer.undoSnapshot());
-        String tileNote = ModdedObjectCommands.tileNote(placer);
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_PLACED_PIECES_WRITE_S_AT_YOUR_LOCATION_IRIS_OBJECT_UNDO, MessageArgument.untrusted("key", key), MessageArgument.untrusted("value", pieces.size()), MessageArgument.untrusted("value2", placer.writes()), MessageArgument.untrusted("tileNote", tileNote)));
-        return 1;
+        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_PLACED_PIECES,
+                MessageArgument.untrusted("key", key), MessageArgument.untrusted("value", pieces.size()),
+                MessageArgument.untrusted("value2", placer.writes()), MessageArgument.untrusted("tileNote", ModdedObjectCommands.tileNote(placer)),
+                MessageArgument.untrusted("x", placed.getX()), MessageArgument.untrusted("y", placed.getY()), MessageArgument.untrusted("z", placed.getZ())));
     }
 
     private static CompletableFuture<Suggestions> suggestIrisStructureKeys(CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) {

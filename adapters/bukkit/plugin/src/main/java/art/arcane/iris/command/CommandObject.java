@@ -20,6 +20,7 @@ package art.arcane.iris.command;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.integration.WorldEditLink;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackDirectoryResolver;
@@ -281,6 +282,11 @@ public class CommandObject implements DirectorExecutor {
             @Override
             public void setTile(int xx, int yy, int zz, TileData tile) {
                 tile.toBukkitTry(world.getBlockAt(xx, yy, zz));
+            }
+
+            @Override
+            public void setLoot(int x, int y, int z, String objectKey, String table, IrisData data) {
+                EngineBukkitOps.fillPlaced(targetEngine, world.getBlockAt(x, y, z), table, data);
             }
 
             @Override

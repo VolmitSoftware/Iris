@@ -55,7 +55,6 @@ import art.arcane.iris.command.specialhandlers.StructureHandler;
 import art.arcane.iris.localization.C;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
-import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
@@ -349,10 +348,10 @@ public class CommandFind implements DirectorExecutor {
             return;
         }
         if (route == StructureLookupRoute.UNREACHABLE) {
-            KList<String> miss = StructureReachability.missingBiomeKeys(e, structureKey);
+            String missing = StructureReachability.named(StructureReachability.missingBiomeKeys(e, structureKey));
             commandSender.sendMessage(C.YELLOW + structureKey
                     + " cannot generate in this world (its required biomes are not produced by this pack"
-                    + (miss.isEmpty() ? "" : ": needs " + String.join("/", miss)) + ").");
+                    + (missing.isEmpty() ? "" : ": needs " + missing) + ").");
             return;
         }
         if (route == StructureLookupRoute.IRIS) {
@@ -772,7 +771,7 @@ public class CommandFind implements DirectorExecutor {
                 if (result.status() == IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED) {
                     sendStructureMessage(target, commandSender,
                             C.YELLOW + "Unable to locate " + structure
-                                    + ": the density search safety limit was reached before the full 1024-chunk radius was searched.");
+                                    + ": the search ended before it had covered all 1024 chunks around you.");
                     return;
                 }
                 if (!result.found()) {

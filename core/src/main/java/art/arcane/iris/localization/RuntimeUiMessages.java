@@ -51,6 +51,13 @@ public final class RuntimeUiMessages {
     public static final TextKey JOB_SEARCHED_CHUNKS = TextKey.of("iris.runtime.job.searched_chunks", "Searched {chunks} Chunks");
     public static final TextKey JOB_SAVING_OBJECT = TextKey.of("iris.runtime.job.saving_object", "Saving Object");
     public static final TextKey JOB_DOWNLOADING = TextKey.of("iris.runtime.job.downloading", "Downloading");
+    public static final TextKey LAYOUT_NO_OBJECTS = TextKey.of("iris.runtime.layout.no_objects", "the pack has none of its objects");
+    public static final TextKey LAYOUT_NO_ROOM = TextKey.of("iris.runtime.layout.no_room", "there is not enough room");
+    public static final TextKey LAYOUT_TOO_STEEP = TextKey.of("iris.runtime.layout.too_steep", "the land is too steep");
+    public static final TextKey LAYOUT_WATER = TextKey.of("iris.runtime.layout.water", "there is too much water");
+    public static final TextKey LAYOUT_HOLLOW_GROUND = TextKey.of("iris.runtime.layout.hollow_ground", "there is a cave right under the ground");
+    public static final TextKey LAYOUT_WRONG_BIOME = TextKey.of("iris.runtime.layout.wrong_biome", "too little of the land has a fitting biome");
+    public static final TextKey LAYOUT_OUTSIDE_WORLD = TextKey.of("iris.runtime.layout.outside_world", "it would go past the height limits of the world");
     public static final TextKey FORCED_DATAPACK_NAME = TextKey.of("iris.runtime.datapack.name", "Iris World Generation");
     public static final TextKey TREE_DRY_SUFFIX = TextKey.of("iris.runtime.tree_plausibilize.dry_suffix", ", DRY");
     public static final TextKey TREE_SKIP_LOAD = TextKey.of("iris.runtime.tree_plausibilize.skip_load", "skip {object}: failed to load");
@@ -179,6 +186,13 @@ public final class RuntimeUiMessages {
             JOB_SEARCHED_CHUNKS,
             JOB_SAVING_OBJECT,
             JOB_DOWNLOADING,
+            LAYOUT_NO_OBJECTS,
+            LAYOUT_NO_ROOM,
+            LAYOUT_TOO_STEEP,
+            LAYOUT_WATER,
+            LAYOUT_HOLLOW_GROUND,
+            LAYOUT_WRONG_BIOME,
+            LAYOUT_OUTSIDE_WORLD,
             FORCED_DATAPACK_NAME,
             TREE_DRY_SUFFIX,
             TREE_SKIP_LOAD,

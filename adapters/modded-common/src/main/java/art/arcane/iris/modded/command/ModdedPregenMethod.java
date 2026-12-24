@@ -22,9 +22,11 @@ import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime.ChunkLoad;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.world.GenerationStall;
 import art.arcane.iris.world.pregen.PregenHydrology;
 import art.arcane.iris.world.pregen.PregenListener;
 import art.arcane.iris.world.pregen.PregenConcurrencyController;
+import art.arcane.iris.world.pregen.PregenSerialWorker;
 import art.arcane.iris.world.pregen.PregeneratorMethod;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.ModdedGenPool;
@@ -32,7 +34,9 @@ import art.arcane.volmlib.util.mantle.runtime.Mantle;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
@@ -41,9 +45,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 public final class ModdedPregenMethod implements PregeneratorMethod {
+    private static final long CLOSE_DRAIN_TIMEOUT_SECONDS = 120L;
+    private static final long MANTLE_CLEANUP_DRAIN_SECONDS = 30L;
     private static final long FINAL_SAVE_TIMEOUT_MILLIS = 10_000L;
     private static final long FINAL_SAVE_POLL_MILLIS = 50L;
     private static final AtomicBoolean SERVER_DEAD_LOGGED = new AtomicBoolean();
@@ -64,11 +71,12 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
     private final AtomicReference<FinalSaveRequest> queuedFinalSave = new AtomicReference<>();
     private final AtomicBoolean stallHintLogged = new AtomicBoolean(false);
     private final AtomicBoolean failureDetailLogged = new AtomicBoolean(false);
-    private final int timeoutSeconds;
+    private final Set<CompletableFuture<ChunkLoad>> loading = ConcurrentHashMap.newKeySet();
     private final PauseWhenEmptyGuard pauseGuard;
     private final LongSupplier clock;
     private final AtomicBoolean closing = new AtomicBoolean();
     private final PregenHydrology hydrology;
+    private final PregenSerialWorker mantleCleanup;
 
     public ModdedPregenMethod(Configuration configuration) {
         this(configuration, System::nanoTime);
@@ -79,24 +87,23 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         runtime = configuration.runtime();
         engine = configuration.engine();
         hydrology = new PregenHydrology(() -> engine);
+        mantleCleanup = new PregenSerialWorker("Iris Pregen Mantle Cleanup", runtime.worldIdentity());
         sync = configuration.sync();
         pauseGuard = new PauseWhenEmptyGuard(runtime);
         IrisSettings.IrisSettingsPregen pregen = IrisSettings.get().getPregen();
         this.maxInFlight = Math.max(1, pregen.getModdedPregenInFlight());
         this.semaphore = new Semaphore(maxInFlight, true);
         this.concurrency = PregenConcurrencyController.forHeap(sync ? 1 : maxInFlight, this::wakeAdmission);
-        this.timeoutSeconds = Math.max(120, pregen.getChunkLoadTimeoutSeconds());
     }
 
     @Override
     public void init() {
         pauseGuard.suspend();
         concurrency.start();
-        ModdedIrisLog.info("Iris modded pregen init: dim={} mode={} inFlightCap={} timeout={}s workerPool={} chunkSystem={}",
+        ModdedIrisLog.info("Iris modded pregen init: dim={} mode={} inFlightCap={} workerPool={} chunkSystem={}",
                 runtime.worldIdentity(),
                 sync ? "sync" : "async",
                 sync ? 1 : maxInFlight,
-                timeoutSeconds,
                 describeWorkerPool(),
                 ModdedGenPool.describeChunkSystem());
         if (!sync && !ModdedGenPool.parallelChunkSystem()) {
@@ -105,12 +112,27 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
     }
 
     @Override
+    public void finish(BooleanSupplier stopped) {
+        GenerationStall stall = stall();
+        if (!awaitPendingChunks(() -> stopped.getAsBoolean() || stall.reached()) && !stopped.getAsBoolean()) {
+            abandonPendingChunks(GenerationStall.failure());
+        }
+    }
+
+    private GenerationStall stall() {
+        return new GenerationStall(() -> -inFlight.get(), () -> engine, clock);
+    }
+
+    @Override
     public void close() {
         closing.set(true);
         concurrency.stop();
         hydrology.close();
         try {
-            awaitPendingChunks();
+            long deadline = clock.getAsLong() + TimeUnit.SECONDS.toNanos(CLOSE_DRAIN_TIMEOUT_SECONDS);
+            if (!awaitPendingChunks(() -> clock.getAsLong() - deadline >= 0L)) {
+                abandonPendingChunks(new TimeoutException("The chunk did not complete within " + CLOSE_DRAIN_TIMEOUT_SECONDS + "s of closing."));
+            }
             ModdedIrisLog.info("Iris modded pregen closing: dim={} completed={} pending={} peakInFlight={} finalLimit={}",
                     runtime.worldIdentity(), completed.get(), inFlight.get(), inFlightPeak.get(), concurrency.limit());
             try {
@@ -124,6 +146,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             saveLevel(true);
         } finally {
             pauseGuard.restore();
+            mantleCleanup.close(MANTLE_CLEANUP_DRAIN_SECONDS, TimeUnit.SECONDS);
         }
     }
 
@@ -170,21 +193,19 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
                 || queuedFinalSave.get() != null;
     }
 
-    private void awaitPendingChunks() {
+    /** False when {@code giveUp} ended the wait. A stopping server ends it too, but then nothing is left to release. */
+    private boolean awaitPendingChunks(BooleanSupplier giveUp) {
         if (sync || runtime.isServerThread()) {
-            return;
+            return true;
         }
-        long deadline = clock.getAsLong() + TimeUnit.SECONDS.toNanos(timeoutSeconds)
-                + TimeUnit.MILLISECONDS.toNanos(FINAL_SAVE_TIMEOUT_MILLIS);
         boolean interrupted = false;
         try {
             while (inFlight.get() > 0) {
                 if (finalSaveOnServerThread.get() || !runtime.isRunning()) {
-                    return;
+                    return true;
                 }
-                if (clock.getAsLong() >= deadline) {
-                    throw new IllegalStateException("Iris pregen chunk callbacks did not finish for "
-                            + runtime.worldIdentity() + ": " + inFlight.get() + " pending");
+                if (giveUp.getAsBoolean()) {
+                    return false;
                 }
                 try {
                     synchronized (permitMonitor) {
@@ -196,11 +217,19 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
                     interrupted = true;
                 }
             }
+            return true;
         } finally {
             if (interrupted) {
                 Thread.currentThread().interrupt();
             }
         }
+    }
+
+    /** Failing a load releases its ticket and its place in flight. */
+    private void abandonPendingChunks(TimeoutException cause) {
+        List<CompletableFuture<ChunkLoad>> abandoned = List.copyOf(loading);
+        ModdedIrisLog.error("Iris modded pregen abandoned {} chunk(s) in {}: {}", abandoned.size(), runtime.worldIdentity(), cause.getMessage());
+        abandoned.forEach(load -> load.completeExceptionally(cause));
     }
 
     private void saveLevel(boolean wait) {
@@ -370,7 +399,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         CompletableFuture<ChunkLoad> loadFuture = runtime.loadChunk(x, z);
         markSubmitted();
         try {
-            ChunkLoad result = loadFuture.get(timeoutSeconds, TimeUnit.SECONDS);
+            ChunkLoad result = stall().await(loadFuture);
             if (result != null && !result.successful()) {
                 ModdedIrisLog.warn("Iris pregen chunk {},{} returned no chunk: {}", x, z, result.error());
                 listener.onChunkFailed(x, z);
@@ -406,13 +435,8 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         }
         listener.onChunkGenerating(x, z);
         try {
-            synchronized (permitMonitor) {
-                while (!concurrency.admits(inFlight.get())) {
-                    if (admissionCancelled()) {
-                        return;
-                    }
-                    permitMonitor.wait(500L);
-                }
+            if (!concurrency.admits(inFlight.get()) && !awaitAdmission()) {
+                return;
             }
             semaphore.acquire();
             if (admissionCancelled()) {
@@ -426,8 +450,10 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         markSubmitted();
 
         CompletableFuture<ChunkLoad> loadFuture = runtime.loadChunk(x, z);
+        loading.add(loadFuture);
 
-        loadFuture.orTimeout(timeoutSeconds, TimeUnit.SECONDS).whenComplete((ChunkLoad result, Throwable error) -> {
+        loadFuture.whenComplete((ChunkLoad result, Throwable error) -> {
+            loading.remove(loadFuture);
             runtime.releaseChunk(x, z);
             try {
                 if (error != null) {
@@ -445,12 +471,33 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
                 }
                 markCompleted();
                 listener.onChunkGenerated(x, z);
-                cleanupMantleChunksCoveredBy(x, z, listener);
+                // The chunk completes on the server thread, which must not plan the structures around it.
+                if (!mantleCleanup.submit(() -> cleanupMantleChunksCoveredBy(x, z, listener))) {
+                    cleanupMantleChunksCoveredBy(x, z, listener);
+                }
             } finally {
                 markFinished();
                 semaphore.release();
             }
         });
+    }
+
+    private boolean awaitAdmission() throws InterruptedException {
+        GenerationStall stall = stall();
+        while (!concurrency.admits(inFlight.get())) {
+            if (admissionCancelled()) {
+                return false;
+            }
+            if (stall.reached()) {
+                abandonPendingChunks(GenerationStall.failure());
+            }
+            synchronized (permitMonitor) {
+                if (!concurrency.admits(inFlight.get())) {
+                    permitMonitor.wait(500L);
+                }
+            }
+        }
+        return true;
     }
 
     private boolean admissionCancelled() {

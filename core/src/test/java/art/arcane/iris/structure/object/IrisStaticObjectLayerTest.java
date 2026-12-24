@@ -34,7 +34,9 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
+import art.arcane.volmlib.util.matter.MatterMarker;
 import art.arcane.volmlib.util.matter.MatterSlice;
+import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.After;
 import org.junit.Before;
@@ -395,6 +397,25 @@ public class IrisStaticObjectLayerTest {
 
         assertEquals(tile, block(layer, 100, 164, -100).tile());
         assertNotSame(tile, block(layer, 100, 164, -100).tile());
+    }
+
+    @Test
+    public void whatABlockHoldsIsWrittenWithIt() {
+        NativeBlockState chest = state("minecraft:chest");
+        when(chest.isStorageChest()).thenReturn(true);
+        IrisObject object = object("procedural/crypt#1", 2, 1, 1);
+        object.getBlocks().put(new IrisBlockVector(-1, 0, 0), chest);
+        object.getBlocks().put(new IrisBlockVector(0, 0, 0), state("minecraft:white_bed"));
+        object.setDetails(new ObjectDetails(new IrisBlockVector(0, 0, 0), Map.of(
+                new IrisBlockVector(-1, 0, 0), ObjectFixture.of(List.of("crypt/rare"), null, null, null),
+                new IrisBlockVector(0, 0, 0), ObjectFixture.of(null, null, "villager", null)), List.of(), List.of(), false));
+
+        IrisStaticObjectLayer layer = compile(entry("procedural/crypt#1", 100, 100, -100));
+
+        StructurePlacementMarker.Decoded marker = StructurePlacementMarker.decode((String) block(layer, 99, 164, -100).data().getFirst());
+        assertEquals("procedural/crypt#1", marker.objectKey());
+        assertEquals("crypt/rare", marker.loot());
+        assertEquals(List.of(new MatterMarker("villager")), block(layer, 100, 164, -100).data());
     }
 
     @Test

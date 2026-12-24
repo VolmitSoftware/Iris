@@ -33,6 +33,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -69,7 +70,7 @@ public final class GenerationSemanticQueriesTest {
 
         try (MockedStatic<IrisStructureLocator> structures = mockStatic(IrisStructureLocator.class)) {
             structures.when(() -> IrisStructureLocator.locate(
-                    eq(engine), eq("old-tower"), eq(0), eq(0), eq(20), any()))
+                    eq(engine), eq("old-tower"), eq(0), eq(0), eq(20), any(), anyLong()))
                     .thenAnswer(invocation -> {
                         IrisStructureLocator.CandidateFilter filter = invocation.getArgument(5);
                         assertFalse(filter.accept(0, 0));
@@ -81,19 +82,19 @@ public final class GenerationSemanticQueriesTest {
             assertSame(nearer, GenerationSemanticQueries.nearestStructure(engine, "old-tower", 0, 0, 20));
 
             structures.when(() -> IrisStructureLocator.locate(
-                    eq(engine), eq("old-tower"), eq(0), eq(0), eq(20), any()))
+                    eq(engine), eq("old-tower"), eq(0), eq(0), eq(20), any(), anyLong()))
                     .thenReturn(foundStructure(120, 90, 0));
             assertEquals(foundStructure(100, 73, 5),
                     GenerationSemanticQueries.nearestStructure(engine, "old-tower", 0, 0, 20));
 
             structures.when(() -> IrisStructureLocator.locate(
-                    eq(engine), eq("old-tower"), eq(0), eq(0), eq(20), any()))
+                    eq(engine), eq("old-tower"), eq(0), eq(0), eq(20), any(), anyLong()))
                     .thenReturn(foundStructure(100, 90, 5));
             assertEquals(foundStructure(100, 73, 5),
                     GenerationSemanticQueries.nearestStructure(engine, "old-tower", 0, 0, 20));
 
             structures.when(() -> IrisStructureLocator.locate(
-                    eq(engine), eq("old-tower"), eq(0), eq(0), eq(20), any()))
+                    eq(engine), eq("old-tower"), eq(0), eq(0), eq(20), any(), anyLong()))
                     .thenReturn(new IrisStructureLocator.LocateResult(IrisStructureLocator.LocateStatus.NOT_FOUND, 0, 0, 0));
             assertEquals(foundStructure(100, 73, 5),
                     GenerationSemanticQueries.nearestStructure(engine, "old-tower", 0, 0, 20));
@@ -118,7 +119,7 @@ public final class GenerationSemanticQueriesTest {
         });
         try (MockedStatic<IrisStructureLocator> structures = mockStatic(IrisStructureLocator.class)) {
             structures.when(() -> IrisStructureLocator.locate(
-                    eq(engine), eq("Structures/Tower+"), eq(0), eq(0), eq(20), any()))
+                    eq(engine), eq("Structures/Tower+"), eq(0), eq(0), eq(20), any(), anyLong()))
                     .thenReturn(new IrisStructureLocator.LocateResult(
                             IrisStructureLocator.LocateStatus.NOT_FOUND, 0, 0, 0));
             assertEquals(foundStructure(20, 73, 5),
@@ -137,7 +138,7 @@ public final class GenerationSemanticQueriesTest {
                 IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED, 0, 0, 0);
         try (MockedStatic<IrisStructureLocator> structures = mockStatic(IrisStructureLocator.class)) {
             structures.when(() -> IrisStructureLocator.locate(
-                    eq(engine), eq("tower"), eq(0), eq(0), eq(20), any())).thenReturn(limit);
+                    eq(engine), eq("tower"), eq(0), eq(0), eq(20), any(), anyLong())).thenReturn(limit);
             assertSame(limit, GenerationSemanticQueries.nearestStructure(engine, "tower", 0, 0, 20));
         }
     }

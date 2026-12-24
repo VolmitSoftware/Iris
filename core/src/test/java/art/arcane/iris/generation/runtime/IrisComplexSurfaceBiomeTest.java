@@ -272,6 +272,34 @@ public class IrisComplexSurfaceBiomeTest {
         }
     }
 
+    @Test(timeout = 120_000L)
+    public void theTrueBiomeIsOneOfThoseToldWithoutPlanningRivers() throws Exception {
+        Path pack = HydrologyFixture.pack(temporaryFolder.newFolder().toPath(), null, null);
+        Files.writeString(pack.resolve("regions/plain.json"), """
+                {"landBiomes":["plain"],"seaBiomes":["ocean"],"shoreBiomes":["beach"],"hydrologyPolicy":{"shoreBiomes":["sand"]}}
+                """);
+        for (String biome : List.of("ocean", "beach")) {
+            Files.writeString(pack.resolve("biomes/" + biome + ".json"), "{\"generators\":[{\"generator\":\"flat\",\"min\":10,\"max\":10}]}");
+        }
+        try (HydrologyFixture fixture = new HydrologyFixture(pack)) {
+            int sea = fixture.engine.getDimension().getFluidHeight();
+            fixture.complex.setNaturalHeightStream(ProceduralStream.ofDouble((x, z) -> x < 64 ? HydrologyFixture.NATURAL : sea + x - 84D));
+            KList<KList<IrisBiome>> possible = new KList<>();
+            for (int x = 0; x < 128; x++) {
+                possible.add(fixture.complex.possibleTrueBiomes(x, 8));
+            }
+            assertEquals(0, fixture.hydrology.windowCalls.get());
+
+            Set<String> seen = new HashSet<>();
+            for (int x = 0; x < 128; x++) {
+                IrisBiome biome = fixture.complex.getTrueBiomeStream().get(x, 8);
+                assertTrue(biome.getLoadKey() + " at " + x, possible.get(x).stream().anyMatch(told -> told == biome));
+                seen.add(biome.getLoadKey());
+            }
+            assertEquals(Set.of("plain", "ocean", "beach", "sand"), seen);
+        }
+    }
+
     private static int shoreColumn(HydrologyFixture fixture, int distance) {
         for (int x = 0; x < 64; x++) {
             ChunkWaterRaster raster = fixture.hydrology.runtime.raster(x >> 4, 0);

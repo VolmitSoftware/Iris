@@ -18,6 +18,7 @@
 package art.arcane.iris.generation.procedural.part;
 
 import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 
@@ -26,27 +27,40 @@ public final class ProceduralSpan {
     @MinNumber(0)
     @MaxNumber(1)
     @Description("Where the stretch starts.")
-    private double from = 0;
+    private ProceduralValue from = ProceduralValue.constant(0);
 
     @MinNumber(0)
     @MaxNumber(1)
     @Description("Where the stretch ends.")
-    private double to = 1;
+    private ProceduralValue to = ProceduralValue.constant(1);
 
     public ProceduralSpan() {
     }
 
     public ProceduralSpan(double from, double to) {
-        this.from = from;
-        this.to = to;
+        this.from = ProceduralValue.constant(from);
+        this.to = ProceduralValue.constant(to);
+    }
+
+    /** This stretch with any range at its ends rolled once. */
+    public ProceduralSpan rolled(RNG rng) {
+        return new ProceduralSpan(from == null ? 0 : from.sample(rng, 0), to == null ? 1 : to.sample(rng, 0));
     }
 
     public double from() {
-        return Math.min(from, to);
+        return Math.min(start(), end());
     }
 
     public double to() {
-        return Math.max(from, to);
+        return Math.max(start(), end());
+    }
+
+    private double start() {
+        return from == null ? 0 : from.at(0);
+    }
+
+    private double end() {
+        return to == null ? 1 : to.at(0);
     }
 
     public boolean contains(double t) {

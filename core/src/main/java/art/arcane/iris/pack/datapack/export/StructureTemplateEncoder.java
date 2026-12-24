@@ -12,6 +12,7 @@ import art.arcane.volmlib.util.nbt.io.NBTUtil;
 import art.arcane.volmlib.util.nbt.io.NamedTag;
 import art.arcane.volmlib.util.nbt.mca.MCABlockStateCodecSupport;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
+import art.arcane.volmlib.util.nbt.tag.DoubleTag;
 import art.arcane.volmlib.util.nbt.tag.IntTag;
 import art.arcane.volmlib.util.nbt.tag.ListTag;
 
@@ -19,6 +20,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,7 @@ import java.util.TreeSet;
 import java.util.zip.GZIPOutputStream;
 
 public final class StructureTemplateEncoder {
+    private static final VanillaBlockState AIR = VanillaBlockState.parse("minecraft:air");
     private static final Comparator<TemplateBlock> BLOCK_ORDER = Comparator
             .comparingInt(TemplateBlock::y)
             .thenComparingInt(TemplateBlock::x)
@@ -53,7 +56,28 @@ public final class StructureTemplateEncoder {
                     outside + " blocks outside the " + object.getW() + "x" + object.getH() + "x" + object.getD()
                             + " object size are left out of the template, first at " + firstOutside));
         }
-        return new TemplateVolume(object.getW(), object.getH(), object.getD(), inside);
+        List<TemplateCell> cleared = cleared(object, inside).stream()
+                .filter(cell -> cell.x() >= 0 && cell.y() >= 0 && cell.z() >= 0
+                        && cell.x() < object.getW() && cell.y() < object.getH() && cell.z() < object.getD())
+                .toList();
+        return new TemplateVolume(object.getW(), object.getH(), object.getD(), inside, cleared, List.of());
+    }
+
+    /** The cells the object has to leave empty and {@code blocks} leaves free. */
+    public static List<TemplateCell> cleared(IrisObject object, List<TemplateBlock> blocks) {
+        if (object.getDetails() == null || object.getDetails().cleared().isEmpty()) {
+            return List.of();
+        }
+        Set<TemplateCell> taken = new HashSet<>(blocks.size() * 2);
+        for (TemplateBlock block : blocks) {
+            taken.add(new TemplateCell(block.x(), block.y(), block.z()));
+        }
+        Vector3i center = object.getCenter();
+        return object.getDetails().cleared().stream()
+                .map(signed -> new TemplateCell(signed.getBlockX() + center.getX(), signed.getBlockY() + center.getY(),
+                        signed.getBlockZ() + center.getZ()))
+                .filter(cell -> !taken.contains(cell))
+                .toList();
     }
 
     public static List<TemplateBlock> blocks(IrisObject object, String resource, List<ExportDiagnostic> diagnostics) {
@@ -114,12 +138,27 @@ public final class StructureTemplateEncoder {
         for (TemplateBlock extra : extraBlocks) {
             blocks.put(new BlockPosition(extra.x(), extra.y(), extra.z()), extra);
         }
-        return encode(new TemplateVolume(volume.sizeX(), volume.sizeY(), volume.sizeZ(), new ArrayList<>(blocks.values())), target);
+        List<TemplateCell> cleared = volume.cleared().stream()
+                .filter(cell -> !blocks.containsKey(new BlockPosition(cell.x(), cell.y(), cell.z())))
+                .toList();
+        return encode(new TemplateVolume(volume.sizeX(), volume.sizeY(), volume.sizeZ(), new ArrayList<>(blocks.values()), cleared,
+                List.of()), target);
     }
 
     public byte[] encode(TemplateVolume volume, DataVersion target) throws IOException {
+        return encode(volume, 0, target);
+    }
+
+    /**
+     * @param buried how many of the volume's lowest layers lie below the template. The game measures a structure by the
+     *               template's size and places every block it lists, so the land is levelled at the layer above them.
+     */
+    public byte[] encode(TemplateVolume volume, int buried, DataVersion target) throws IOException {
         MCABlockStateCodecSupport.Format format = paletteFormat(target);
         List<TemplateBlock> orderedBlocks = new ArrayList<>(volume.blocks());
+        for (TemplateCell cell : volume.cleared()) {
+            orderedBlocks.add(new TemplateBlock(cell.x(), cell.y(), cell.z(), AIR, null));
+        }
         orderedBlocks.sort(BLOCK_ORDER);
         for (int index = 1; index < orderedBlocks.size(); index++) {
             if (BLOCK_ORDER.compare(orderedBlocks.get(index - 1), orderedBlocks.get(index)) == 0) {
@@ -139,10 +178,10 @@ public final class StructureTemplateEncoder {
         }
 
         CompoundTag root = new CompoundTag();
-        root.put("size", intList(volume.sizeX(), volume.sizeY(), volume.sizeZ()));
+        root.put("size", intList(volume.sizeX(), volume.sizeY() - buried, volume.sizeZ()));
         root.put("palette", palette(paletteStates, format));
-        root.put("blocks", blocks(orderedBlocks, paletteIndexes));
-        root.put("entities", new ListTag<>(CompoundTag.class));
+        root.put("blocks", blocks(orderedBlocks, buried, paletteIndexes));
+        root.put("entities", entities(volume.entities(), buried));
         root.putInt("DataVersion", target.getWorldDataVersion());
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -168,11 +207,27 @@ public final class StructureTemplateEncoder {
         return palette;
     }
 
-    private ListTag<CompoundTag> blocks(List<TemplateBlock> entries, Map<String, Integer> paletteIndexes) {
+    private ListTag<CompoundTag> entities(List<TemplateEntity> entries, int buried) {
+        ListTag<CompoundTag> entities = new ListTag<>(CompoundTag.class);
+        for (TemplateEntity entry : entries) {
+            ListTag<DoubleTag> position = new ListTag<>(DoubleTag.class);
+            position.add(new DoubleTag(entry.x() + 0.5));
+            position.add(new DoubleTag(entry.y() - buried));
+            position.add(new DoubleTag(entry.z() + 0.5));
+            CompoundTag entity = new CompoundTag();
+            entity.put("pos", position);
+            entity.put("blockPos", intList(entry.x(), entry.y() - buried, entry.z()));
+            entity.put("nbt", entry.nbt());
+            entities.add(entity);
+        }
+        return entities;
+    }
+
+    private ListTag<CompoundTag> blocks(List<TemplateBlock> entries, int buried, Map<String, Integer> paletteIndexes) {
         ListTag<CompoundTag> blocks = new ListTag<>(CompoundTag.class);
         for (TemplateBlock entry : entries) {
             CompoundTag block = new CompoundTag();
-            block.put("pos", intList(entry.x(), entry.y(), entry.z()));
+            block.put("pos", intList(entry.x(), entry.y() - buried, entry.z()));
             block.putInt("state", paletteIndexes.get(entry.state().canonical()));
             if (entry.nbt() != null) {
                 block.put("nbt", entry.nbt());

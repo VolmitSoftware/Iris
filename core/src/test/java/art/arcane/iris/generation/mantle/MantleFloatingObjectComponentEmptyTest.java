@@ -8,6 +8,7 @@ import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.SeedManager;
+import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
@@ -31,8 +32,10 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -184,6 +187,31 @@ public class MantleFloatingObjectComponentEmptyTest {
         }
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    public void onlyChunksBelowIslandsThatStillLackTheirObjectsAreBusy() {
+        IrisBiome islands = floatingBiome(new IrisFloatingChildBiomes().setExtraObjects(new KList<>(new IrisObjectPlacement())));
+        Fixture fixture = new Fixture(islands);
+        ProceduralStream<IrisBiome> biomes = mock(ProceduralStream.class);
+        when(fixture.complex.getTrueBiomeStream()).thenReturn(biomes);
+        when(biomes.get(anyDouble(), anyDouble())).thenReturn(new IrisBiome());
+        Mantle<Matter> mantle = mock(Mantle.class);
+        when(fixture.engineMantle.getMantle()).thenReturn(mantle);
+        ChunkArea area = ChunkArea.around(0, 0, 3);
+
+        assertNull(fixture.component.getBusyArea(area, fixture.complex));
+
+        when(biomes.get(-33D, 47D)).thenReturn(islands);
+        when(biomes.get(16D, 0D)).thenReturn(islands);
+        assertEquals(new ChunkArea(-3, 0, 1, 2), fixture.component.getBusyArea(area, fixture.complex));
+
+        when(mantle.hasLoadedFlag(-3, 2, ReservedFlag.FLOATING_OBJECT)).thenReturn(true);
+        assertEquals(new ChunkArea(1, 0, 1, 0), fixture.component.getBusyArea(area, fixture.complex));
+
+        when(fixture.complex.allowsNewGenerationChunk(1, 0)).thenReturn(false);
+        assertNull(fixture.component.getBusyArea(area, fixture.complex));
+    }
+
     private static IrisBiome floatingBiome(IrisFloatingChildBiomes entry) {
         return new IrisBiome().setFloatingChildBiomes(new KList<>(entry));
     }
@@ -238,7 +266,7 @@ public class MantleFloatingObjectComponentEmptyTest {
             MantleComponent carving = mock(MantleComponent.class);
             when(carving.isEnabled()).thenReturn(true);
             when(carving.getFlag()).thenReturn(ReservedFlag.CARVED);
-            when(carving.getOutputRadius()).thenReturn(1);
+            when(carving.getCommonOutputRadius()).thenReturn(1);
             when(carving.getGenerationPhase()).thenReturn(MatterGenerationPhase.TERRAIN);
             when(carving.getPrerequisiteFlags()).thenReturn(MantleComponent.EMPTY_PREREQUISITES);
             AtomicInteger carveCalls = new AtomicInteger();
@@ -268,6 +296,11 @@ public class MantleFloatingObjectComponentEmptyTest {
         @Override
         protected int computeRadius() {
             return Math.max(16, super.computeRadius());
+        }
+
+        @Override
+        public ChunkArea getBusyArea(ChunkArea area, IrisComplex complex) {
+            return area;
         }
     }
 

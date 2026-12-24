@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.block.VillagePoints;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
@@ -9,8 +10,8 @@ import java.util.Set;
 /** Resolves decay, rotation, waterlog, air and stilt facts once per baked palette entry for one placement. */
 final class PlacementPalette {
     record Facts(NativeBlockState rotated, boolean waterloggable, boolean authoredWaterlogged,
-                 NativeBlockState dry, boolean air) {
-        private static final Facts ROTATED_AWAY = new Facts(null, false, false, null, false);
+                 NativeBlockState dry, boolean air, boolean villagePoint) {
+        private static final Facts ROTATED_AWAY = new Facts(null, false, false, null, false, false);
     }
 
     private static final Object ROTATED_AWAY = new Object();
@@ -23,6 +24,7 @@ final class PlacementPalette {
     private final int spinX;
     private final int spinY;
     private final int spinZ;
+    private final boolean ceilingHang;
     private final boolean preventingDecay;
     private final boolean debugSmartBore;
     private final Set<String> excludedStiltMaterials;
@@ -35,13 +37,14 @@ final class PlacementPalette {
     private IdentityHashMap<NativeBlockState, Facts> editedFacts;
     private IdentityHashMap<NativeBlockState, Boolean> placedStilts;
 
-    PlacementPalette(NativeBlockState[] palette, IrisObjectRotation rotation, int spinX, int spinY, int spinZ,
+    PlacementPalette(NativeBlockState[] palette, IrisObjectRotation rotation, int spinX, int spinY, int spinZ, boolean ceilingHang,
                      boolean preventingDecay, boolean debugSmartBore, Set<String> excludedStiltMaterials) {
         this.palette = palette;
         this.rotation = rotation;
         this.spinX = spinX;
         this.spinY = spinY;
         this.spinZ = spinZ;
+        this.ceilingHang = ceilingHang;
         this.preventingDecay = preventingDecay;
         this.debugSmartBore = debugSmartBore;
         this.excludedStiltMaterials = excludedStiltMaterials;
@@ -108,7 +111,7 @@ final class PlacementPalette {
         NativeBlockState dry = waterloggable ? IrisProceduralBlocks.normalizeWaterlogging(rotated, null, false) : rotated;
         String material = IrisObjectShaping.materialKey(rotated);
         boolean air = material.equals("minecraft:air") || material.equals("minecraft:cave_air");
-        return new Facts(rotated, waterloggable, authored, dry, air);
+        return new Facts(rotated, waterloggable, authored, dry, air, VillagePoints.contains(rotated));
     }
 
     NativeBlockState rotate(NativeBlockState state) {
@@ -121,7 +124,7 @@ final class PlacementPalette {
         Object memo = rotations.get(state);
         if (memo == null) {
             NativeBlockState rotated = rotation.rotate(state, spinX, spinY, spinZ);
-            memo = rotated == null ? ROTATED_AWAY : rotated;
+            memo = rotated == null ? ROTATED_AWAY : ceilingHang ? MirrorImages.turnedOver(rotated) : rotated;
             rotations.put(state, memo);
         }
         return memo == ROTATED_AWAY ? null : (NativeBlockState) memo;

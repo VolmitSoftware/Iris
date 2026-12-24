@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
 
 /**
  * The pack's procedural objects, each read from {@code procedural/<path>.json} and placed from any object placement
@@ -66,6 +68,40 @@ public final class ProceduralObjectCatalog {
         return variantsNamedBy(parsed).flatMap(variants -> parsed.isPinned()
                 ? variants.variant(parsed.variantIndex())
                 : variants.variants().stream().findFirst());
+    }
+
+    /**
+     * The object {@code key} names for one spot: a pooled variant when the host decided nothing about it, else one baked
+     * from its inputs. A pinned variant keeps its own draw, changed by the inputs; empty when there is none.
+     */
+    public Optional<IrisObject> object(String key, ProceduralInputs inputs, long spotSeed) {
+        if (inputs.isEmpty()) {
+            return object(key, new RNG(spotSeed));
+        }
+        ObjectKey parsed = ObjectKey.parse(key);
+        return variants(key).flatMap(variants -> parsed.isPinned() ? variants.variant(parsed.variantIndex(), inputs) : variants.bake(inputs, spotSeed));
+    }
+
+    /** Whether {@code key} names a recipe with a {@code room} param, which is grown for the cave it stands in. */
+    public boolean takesRoom(String key) {
+        return variantsNamedBy(ObjectKey.parse(key)).filter(variants -> variants.takes(ProceduralInputs.ROOM)).isPresent();
+    }
+
+    /**
+     * For a recipe with a {@code room} param, a variant grown to suit a cave room of this height in blocks; the pinned
+     * one, or the one {@code rng} picks. Empty when the recipe has no such param or there is none.
+     */
+    public Optional<IrisObject> objectForRoom(String key, int roomHeight, RNG rng) {
+        ObjectKey parsed = ObjectKey.parse(key);
+        return variantsNamedBy(parsed).filter(variants -> variants.takes(ProceduralInputs.ROOM) && parsed.variantIndex() < variants.variantCount())
+                .flatMap(variants -> variants.roomVariant(roomHeight, parsed.isPinned() ? parsed.variantIndex() : rng.i(variants.variantCount())));
+    }
+
+    /** Every object {@link #objectForRoom} may give for the room heights a placement allows. */
+    public List<IrisObject> placeableInRooms(String key, IntPredicate allowed) {
+        ObjectKey parsed = ObjectKey.parse(key);
+        return variants(key).filter(variants -> variants.takes(ProceduralInputs.ROOM)).map(variants -> variants.roomVariants(allowed,
+                parsed.isPinned() ? IntStream.of(parsed.variantIndex()) : IntStream.range(0, variants.variantCount()))).orElse(List.of());
     }
 
     /** The variants {@code key} names, pinned to one or not; empty when the pack has no such object. */

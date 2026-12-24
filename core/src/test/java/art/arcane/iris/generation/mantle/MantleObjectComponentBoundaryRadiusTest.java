@@ -15,8 +15,9 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.IrisObjectScale;
 import art.arcane.iris.structure.object.IrisObjectTranslate;
+import art.arcane.iris.generation.cave.CarvingMode;
+import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 import art.arcane.iris.generation.noise.NoiseStyle;
@@ -39,6 +40,8 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -46,6 +49,7 @@ import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -55,6 +59,8 @@ import static org.mockito.Mockito.verify;
 public class MantleObjectComponentBoundaryRadiusTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
+
+    private static final String RECIPE = "procedural/trees/tall";
 
     @Before
     public void bindPlatform() {
@@ -198,17 +204,47 @@ public class MantleObjectComponentBoundaryRadiusTest {
     }
 
     @Test
-    public void proceduralTreeTransformsContributeToRadius() {
+    public void recipeTransformsContributeToRadius() {
         IrisObjectPlacement placement = new IrisObjectPlacement()
+                .setPlace(new KList<>(RECIPE))
                 .setRotation(IrisObjectRotation.of(90, 0, 0))
                 .setTranslate(new IrisObjectTranslate().setX(3).setY(4));
         IrisData data = mock(IrisData.class);
-        IrisProceduralPlacement proceduralPlacement = mock(IrisProceduralPlacement.class);
-        when(proceduralPlacement.getVariantObjects(data)).thenReturn(new KList<>(new IrisObject(5, 48, 7)));
-        when(proceduralPlacement.asPlacement()).thenReturn(placement);
-        IrisProceduralObjects proceduralObjects = mock(IrisProceduralObjects.class);
-        when(proceduralObjects.isEmpty()).thenReturn(false);
-        when(proceduralObjects.getAllPlacements()).thenReturn(new KList<>(proceduralPlacement));
+        when(data.objectVariants(RECIPE)).thenReturn(List.of(new IrisObject(5, 48, 7)));
+
+        assertEquals(27, scattering(data, placement).getRadius());
+    }
+
+    @Test
+    public void recipesInCavesReachAsFarAsTheirLargestRoomVariant() {
+        IrisObjectPlacement placement = new IrisObjectPlacement().setPlace(new KList<>(RECIPE))
+                .setRotation(IrisObjectRotation.of(0, 0, 0)).setHeadroom(new IrisHeadroom(8, 40));
+        IrisData data = mock(IrisData.class);
+        when(data.objectVariants(RECIPE)).thenReturn(List.of(new IrisObject(9, 9, 9)));
+        when(data.roomVariants(eq(RECIPE), any())).thenAnswer(call -> {
+            IntPredicate allowed = call.getArgument(1);
+            return IntStream.rangeClosed(1, 256).filter(allowed).mapToObj(height -> new IrisObject(height, height, height)).toList();
+        });
+
+        assertEquals("on the surface", 4, scattering(data, placement).getRadius());
+        placement.setCarvingSupport(CarvingMode.CARVING_ONLY);
+        assertEquals("in rooms of 8 to 40 blocks", 20, scattering(data, placement).getRadius());
+    }
+
+    @Test
+    public void aRecipeThatCannotBeBakedLeavesTheRadiusToTheOthers() {
+        IrisObjectPlacement broken = new IrisObjectPlacement().setPlace(new KList<>("procedural/broken"));
+        IrisObjectPlacement sound = new IrisObjectPlacement().setPlace(new KList<>(RECIPE)).setRotation(IrisObjectRotation.of(0, 0, 0));
+        IrisData data = mock(IrisData.class);
+        when(data.objectVariants("procedural/broken")).thenThrow(new IllegalArgumentException("Stem radius too large"));
+        when(data.objectVariants(RECIPE)).thenReturn(List.of(new IrisObject(9, 9, 9)));
+
+        assertEquals(4, scattering(data, broken, sound).getRadius());
+    }
+
+    private static MantleObjectComponent scattering(IrisData data, IrisObjectPlacement... recipes) {
+        IrisProceduralObjects proceduralObjects = new IrisProceduralObjects();
+        proceduralObjects.setRecipes(new KList<>(recipes));
         IrisRegion region = mock(IrisRegion.class);
         when(region.getObjects()).thenReturn(new KList<>());
         when(region.getProceduralObjects()).thenReturn(proceduralObjects);
@@ -221,8 +257,7 @@ public class MantleObjectComponentBoundaryRadiusTest {
         EngineMantle engineMantle = mock(EngineMantle.class);
         when(engineMantle.getEngine()).thenReturn(engine);
         when(engineMantle.getData()).thenReturn(data);
-
-        assertEquals(27, new MantleObjectComponent(engineMantle).getRadius());
+        return new MantleObjectComponent(engineMantle);
     }
 
     @Test

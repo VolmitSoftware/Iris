@@ -14,8 +14,10 @@ import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.RegionKey;
 import art.arcane.iris.generation.hydrology.plan.RegionPlan;
+import art.arcane.iris.generation.hydrology.plan.WindowComputation;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.hydrology.plan.WindowPlan;
+import art.arcane.iris.generation.hydrology.plan.WindowPlanner;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureQuery;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureRef;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
@@ -32,6 +34,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.PreparedHydrologyCacheIdentity;
 import art.arcane.iris.generation.runtime.SeedManager;
+import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.IrisRegionEntry;
@@ -82,6 +85,7 @@ import java.util.stream.Stream;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -263,7 +267,7 @@ public class HydrologyRuntimeTest {
         FakePlanners planners = new FakePlanners(settings(0, false));
         ExecutorService pool = pool(planners, 1);
         HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool, () -> false, TestBudgets.unbounded());
-        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, (x, z) -> {
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::outline, (x, z) -> {
             throw new IllegalStateException("terrain sampling failed");
         }, () -> false, planners.ticker::get, TestBudgets.unbounded());
         runtimes.add(runtime);
@@ -428,7 +432,80 @@ public class HydrologyRuntimeTest {
     }
 
     @Test(timeout = 180_000L)
-    public void chunksSharePrefetchAndRetryAfterEvictionOrFailure() {
+    public void anOutlineShowsTheWaterWithoutPlanningTheWindowsAroundIt() throws Exception {
+        FakePlanners planners = new FakePlanners(settings(1, false));
+        HydrologyRuntime runtime = runtime(planners, pool(planners, 1), () -> false);
+
+        try (HydrologyRuntime.OutlineScope ignored = runtime.outline(8, 8)) {
+            assertFalse(runtime.raster(0, 0).empty());
+            assertTrue(runtime.raster(20, 20).empty());
+        }
+
+        assertEquals(List.of(new WindowKey(0, 0)), planners.outlined);
+        assertTrue(planners.windowOrder().toString(), planners.windowOrder().isEmpty());
+        assertEquals("regions planned", WindowPlanner.regions(new WindowKey(0, 0)).size(), planners.regionArrivals.get());
+    }
+
+    @Test(timeout = 180_000L)
+    public void nothingThatAnOutlineShowsIsKept() throws Exception {
+        FakePlanners planners = new FakePlanners(settings(1, false));
+        HydrologyRuntime runtime = runtime(planners, pool(planners, 1), () -> false);
+        planners.outlinedPonds = List.of();
+
+        try (HydrologyRuntime.OutlineScope ignored = runtime.outline(8, 8)) {
+            long revision = ProvisionalSampling.revision();
+            assertTrue(runtime.raster(0, 0).empty());
+            assertNotEquals("the answer may be memoized", revision, ProvisionalSampling.revision());
+        }
+
+        long revision = ProvisionalSampling.revision();
+        assertFalse(runtime.raster(0, 0).empty());
+        assertEquals(revision, ProvisionalSampling.revision());
+    }
+
+    @Test(timeout = 180_000L)
+    public void anOutlineIsOnlySeenByTheThreadThatAskedForIt() throws Exception {
+        FakePlanners planners = new FakePlanners(settings(1, false));
+        HydrologyRuntime runtime = runtime(planners, pool(planners, 1), () -> false);
+        planners.outlinedPonds = List.of();
+
+        try (HydrologyRuntime.OutlineScope ignored = runtime.outline(8, 8)) {
+            assertFalse(CompletableFuture.supplyAsync(() -> runtime.raster(0, 0)).get(TIMEOUT_SECONDS, TimeUnit.SECONDS).empty());
+        }
+    }
+
+    @Test
+    public void theServerThreadGetsNoOutline() {
+        FakePlanners planners = new FakePlanners(settings(1, false));
+        HydrologyRuntime runtime = runtime(planners, pool(planners, 1), () -> true);
+
+        assertThrows(IllegalStateException.class, () -> runtime.outline(8, 8));
+    }
+
+    @Test(timeout = 180_000L)
+    public void lookingUpAChunkPlansNoWindowsAhead() throws Exception {
+        FakePlanners planners = new FakePlanners(settings(1, false));
+        ExecutorService pool = pool(planners, 1);
+        AtomicBoolean main = new AtomicBoolean();
+        HydrologyRuntime runtime = runtime(planners, pool, main::get);
+
+        runtime.raster(0, 0);
+        settle(planners, pool, 9);
+        assertEquals(9, planners.windowOrder().size());
+
+        main.set(true);
+        runtime.rasterSnapshot(20 * 32, 20 * 32);
+        settle(planners, pool, 18);
+        assertEquals(18, planners.windowOrder().size());
+
+        main.set(false);
+        runtime.prepareAhead(0, 0);
+        settle(planners, pool, 34);
+        assertEquals(34, planners.windowOrder().size());
+    }
+
+    @Test(timeout = 180_000L)
+    public void generatedChunksShareTheirPrefetchAndRetryAfterEvictionOrFailure() {
         FakePlanners planners = new FakePlanners(settings());
         HydrologyPlanCache cache = spy(new HydrologyPlanCache(planners.settings, planners::region, planners::window,
                 pool(planners, 2), () -> false, TestBudgets.unbounded()));
@@ -438,17 +515,17 @@ public class HydrologyRuntimeTest {
                 .when(cache).prepareWindowsAround(anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
         AtomicLong evictions = new AtomicLong();
         doAnswer(invocation -> evictions.get()).when(cache).windowEvictions();
-        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, () -> false, planners.ticker::get, TestBudgets.unbounded());
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::outline, planners::natural, () -> false, planners.ticker::get, TestBudgets.unbounded());
         runtimes.add(runtime);
-        runtime.raster(0, 0);
-        runtime.raster(1, 0);
+        runtime.prepareAhead(0, 0);
+        runtime.prepareAhead(1, 0);
         assertEquals(1, prefetches.get());
         evictions.incrementAndGet();
-        runtime.raster(2, 0);
+        runtime.prepareAhead(2, 0);
         assertEquals(2, prefetches.get());
-        runtime.raster(3, 0);
+        runtime.prepareAhead(3, 0);
         assertEquals(3, prefetches.get());
-        runtime.raster(4, 0);
+        runtime.prepareAhead(4, 0);
         assertEquals(3, prefetches.get());
     }
 
@@ -463,21 +540,21 @@ public class HydrologyRuntimeTest {
                     invocation.getArgument(4)});
             return CompletableFuture.completedFuture(null);
         }).when(cache).prepareWindowsAround(anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
-        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, () -> false, planners.ticker::get, TestBudgets.unbounded());
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::outline, planners::natural, () -> false, planners.ticker::get, TestBudgets.unbounded());
         runtimes.add(runtime);
         int chunks = WindowKey.SIZE >> 4;
         HydrologyPregeneration pregeneration = runtime.openPregeneration();
         pregeneration.bound(0, 0, 1, 1);
 
-        runtime.raster(0, 0);
+        runtime.prepareAhead(0, 0);
         assertArrayEquals(new int[]{-chunks, -chunks, 3 * chunks - 1, 3 * chunks - 1, 0}, prepared.getLast());
-        runtime.raster(chunks + 5, chunks + 5);
+        runtime.prepareAhead(chunks + 5, chunks + 5);
         assertArrayEquals(new int[]{-chunks, -chunks, 3 * chunks - 1, 3 * chunks - 1, 0}, prepared.getLast());
-        runtime.raster(-3 * chunks, 0);
+        runtime.prepareAhead(-3 * chunks, 0);
         assertArrayEquals(new int[]{-3 * chunks, 0, -3 * chunks, 0, 2}, prepared.getLast());
 
         pregeneration.close();
-        runtime.raster(1, 1);
+        runtime.prepareAhead(1, 1);
         assertArrayEquals(new int[]{1, 1, 1, 1, 2}, prepared.getLast());
     }
 
@@ -1171,7 +1248,7 @@ public class HydrologyRuntimeTest {
 
     private HydrologyRuntime runtime(FakePlanners planners, ExecutorService pool, BooleanSupplier mainThread) {
         HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool, mainThread, TestBudgets.unbounded());
-        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::natural, mainThread, planners.ticker::get, TestBudgets.unbounded());
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::outline, planners::natural, mainThread, planners.ticker::get, TestBudgets.unbounded());
         runtimes.add(runtime);
         return runtime;
     }
@@ -1231,6 +1308,8 @@ public class HydrologyRuntimeTest {
         private volatile CountDownLatch regionGate;
         private volatile RegionKey failingRegion;
         private final AtomicInteger regionFailures = new AtomicInteger();
+        private final List<WindowKey> outlined = Collections.synchronizedList(new ArrayList<>());
+        private volatile List<Pond> outlinedPonds = List.of(pond(POND, PondKind.NATURAL, 70, 2, 2, 8));
 
         private FakePlanners(HydrologySettings settings) {
             this.settings = settings;
@@ -1282,6 +1361,11 @@ public class HydrologyRuntimeTest {
                 return new WindowPlan(key, List.of(), List.of(pond(FAR_POND, PondKind.NATURAL, 75, 1700, 100, 3)));
             }
             return new WindowPlan(key, List.of(), List.of());
+        }
+
+        WindowComputation outline(WindowKey key, List<RegionPlan> plans) {
+            outlined.add(key);
+            return new WindowComputation(new WindowPlan(key, List.of(), List.of()), List.of(), outlinedPonds);
         }
 
         private void pass() {

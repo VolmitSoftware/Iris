@@ -2,6 +2,7 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -34,6 +35,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -91,6 +93,19 @@ public class EngineModeGenerationWaterTest {
             for (int slot = 0; slot < 9; slot++) {
                 assertTrue(!fixture.hydrology.runtime.rasterSnapshot(1 + slot % 3, -2 + slot / 3).provisional());
             }
+        }
+    }
+
+    @Test(timeout = 120_000L)
+    public void generatingAChunkPlansTheRiversAhead() throws Exception {
+        try (HydrologyFixture fixture = fixture()) {
+            HydrologyRuntime runtime = spy(fixture.hydrology.runtime);
+            doReturn(fixture.complex(runtime)).when(fixture.engine).getComplex();
+            Painter painter = new Painter(fixture);
+
+            assertThrows(PaintedException.class, () -> painter.mode.generate(32, -16, blocks(), biomes(), false, 7L));
+
+            verify(runtime).prepareAhead(2, -1);
         }
     }
 

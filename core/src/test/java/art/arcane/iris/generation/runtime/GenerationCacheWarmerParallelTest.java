@@ -1,11 +1,13 @@
 package art.arcane.iris.generation.runtime;
 
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
 import art.arcane.iris.generation.runtime.GenerationCacheWarmer.ProceduralWarmTask;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.volmlib.util.math.RNG;
 import org.junit.Test;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -26,24 +28,25 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class GenerationCacheWarmerParallelTest {
     @Test
     public void repeatedIdentitiesKeepTheirSeedOrderWithoutConcurrentCalls() {
         IrisData data = mock(IrisData.class);
-        IrisProceduralPlacement first = mock(IrisProceduralPlacement.class);
-        IrisProceduralPlacement second = mock(IrisProceduralPlacement.class);
+        IrisObjectPlacement first = mock(IrisObjectPlacement.class);
+        IrisObjectPlacement second = mock(IrisObjectPlacement.class);
         List<Long> firstSeeds = new ArrayList<>();
         List<Long> secondSeeds = new ArrayList<>();
         AtomicInteger activeFirst = new AtomicInteger();
-        when(first.getVariantObject(same(data), any(RNG.class), isNull())).thenAnswer(invocation -> {
+        when(first.getScatteredObject(same(data), any(RNG.class), isNull())).thenAnswer(invocation -> {
             assertEquals(1, activeFirst.incrementAndGet());
             firstSeeds.add(((RNG) invocation.getArgument(1)).getSeed());
             activeFirst.decrementAndGet();
             return null;
         });
-        when(second.getVariantObject(same(data), any(RNG.class), isNull())).thenAnswer(invocation -> {
+        when(second.getScatteredObject(same(data), any(RNG.class), isNull())).thenAnswer(invocation -> {
             secondSeeds.add(((RNG) invocation.getArgument(1)).getSeed());
             return null;
         });
@@ -67,8 +70,8 @@ public class GenerationCacheWarmerParallelTest {
         AtomicInteger completed = new AtomicInteger();
         List<ProceduralWarmTask> tasks = new ArrayList<>();
         for (int index = 0; index < 12; index++) {
-            IrisProceduralPlacement placement = mock(IrisProceduralPlacement.class);
-            when(placement.getVariantObject(isNull(), any(RNG.class), isNull())).thenAnswer(invocation -> {
+            IrisObjectPlacement placement = mock(IrisObjectPlacement.class);
+            when(placement.getScatteredObject(isNull(), any(RNG.class), isNull())).thenAnswer(invocation -> {
                 maximum.accumulateAndGet(active.incrementAndGet(), Math::max);
                 started.countDown();
                 try {
@@ -98,13 +101,13 @@ public class GenerationCacheWarmerParallelTest {
     @Test(timeout = 10000)
     public void failureWaitsForOtherBanksAndKeepsOriginalCause() throws Exception {
         assumeTrue(Runtime.getRuntime().availableProcessors() > 1);
-        IrisProceduralPlacement failing = mock(IrisProceduralPlacement.class);
-        IrisProceduralPlacement waiting = mock(IrisProceduralPlacement.class);
-        IllegalStateException failure = new IllegalStateException("variant bank failed");
+        IrisObjectPlacement failing = mock(IrisObjectPlacement.class);
+        IrisObjectPlacement waiting = mock(IrisObjectPlacement.class);
+        UncheckedIOException failure = new UncheckedIOException(new IOException("variant bank failed"));
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        when(failing.getVariantObject(isNull(), any(RNG.class), isNull())).thenThrow(failure);
-        when(waiting.getVariantObject(isNull(), any(RNG.class), isNull())).thenAnswer(invocation -> {
+        when(failing.getScatteredObject(isNull(), any(RNG.class), isNull())).thenThrow(failure);
+        when(waiting.getScatteredObject(isNull(), any(RNG.class), isNull())).thenAnswer(invocation -> {
             started.countDown();
             assertTrue(release.await(5, TimeUnit.SECONDS));
             return null;
@@ -122,5 +125,19 @@ public class GenerationCacheWarmerParallelTest {
             assertSame(failure, assertThrows(ExecutionException.class,
                     () -> warming.get(5, TimeUnit.SECONDS)).getCause());
         }
+    }
+
+    @Test
+    public void aRecipeThatCannotBeBakedIsLeftToThePlacementThatSkipsIt() {
+        IrisObjectPlacement broken = mock(IrisObjectPlacement.class);
+        IrisObjectPlacement sound = mock(IrisObjectPlacement.class);
+        when(broken.getScatteredObject(isNull(), any(RNG.class), isNull())).thenThrow(new IllegalArgumentException("Stem radius too large"));
+
+        GenerationCacheWarmer.warmProcedural(List.of(new ProceduralWarmTask(broken, new RNG(1))), null);
+        GenerationCacheWarmer.warmProcedural(List.of(
+                new ProceduralWarmTask(broken, new RNG(1)),
+                new ProceduralWarmTask(sound, new RNG(2))), null);
+
+        verify(sound).getScatteredObject(isNull(), any(RNG.class), isNull());
     }
 }

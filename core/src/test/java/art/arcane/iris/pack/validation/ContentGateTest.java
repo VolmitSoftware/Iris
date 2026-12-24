@@ -4,6 +4,7 @@ import art.arcane.iris.pack.validation.ContentGate.BlockResolution;
 import art.arcane.iris.pack.validation.ContentGate.BlockResolution.Source;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -94,6 +95,25 @@ public class ContentGateTest {
         assertEquals("minecraft:stone", resolution.resolvedKey());
         assertEquals("minecraft:sulfur[lit=true]", resolution.substitutedFrom());
         assertEquals("minecraft:stone", gate.fallbacks().get("minecraft:sulfur"));
+    }
+
+    @Test
+    public void fallbackTakesOverTheShapeOfTheBlockItStandsFor() {
+        ContentGate gate = gate(CompatFixtures.registries("minecraft:sulfur_stairs", "minecraft:snow_brick_slab"), Map.of(
+                "minecraft:sulfur_stairs", "minecraft:smooth_sandstone_stairs[half=bottom]",
+                "minecraft:snow_brick_slab", "minecraft:snow"));
+        assertEquals("the direction carries over, the half the fallback names stays",
+                "minecraft:smooth_sandstone_stairs[facing=east,half=bottom]",
+                sorted(gate.resolveBlock("minecraft:sulfur_stairs[facing=east,half=top,waterlogged=false]").state().key()));
+        assertEquals("a block without such a property goes without it",
+                "minecraft:snow", gate.resolveBlock("minecraft:snow_brick_slab[type=top]").state().key());
+    }
+
+    private static String sorted(String state) {
+        int open = state.indexOf('[');
+        String[] properties = state.substring(open + 1, state.length() - 1).split(",");
+        Arrays.sort(properties);
+        return state.substring(0, open + 1) + String.join(",", properties) + "]";
     }
 
     @Test

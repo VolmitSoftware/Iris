@@ -166,7 +166,7 @@ public class IrisComplex implements DataProvider {
     @Getter(AccessLevel.NONE)
     private final transient ThreadSlots<GridBoundsCache> gridBoundsCache = new ThreadSlots<>(GridBoundsCache::new);
     @Getter(AccessLevel.NONE)
-    private final transient ThreadSlots<EffectiveWater.Chunks> effectiveChunks = new ThreadSlots<>(EffectiveWater.Chunks::new);
+    private final transient ThreadSlots<EffectiveWater.Chunks> effectiveChunks = new ThreadSlots<>(() -> new EffectiveWater.Chunks(false));
     @Getter(AccessLevel.NONE)
     private final int biomeBoundsSamplingStep;
     private transient volatile SharedCornerBounds sharedCornerBounds;
@@ -689,9 +689,25 @@ public class IrisComplex implements DataProvider {
         return rasterWet && EffectiveWater.head(column) == EffectiveWater.DRY ? WaterRole.NONE : raster.role(x & 15, z & 15);
     }
 
+    /**
+     * Shows this thread an outline of the water around a block until the scope is closed, see {@link HydrologyRuntime#outline}.
+     * All streams that depend on water follow it and memoize nothing in the meantime.
+     */
+    public HydrologyRuntime.OutlineScope outlineWater(int blockX, int blockZ) {
+        HydrologyRuntime.OutlineScope outline = hydrologyRuntime.outline(blockX, blockZ);
+        effectiveChunks.set(new EffectiveWater.Chunks(true));
+        return () -> {
+            effectiveChunks.remove();
+            outline.close();
+        };
+    }
+
     public void prepareGenerationWater(int chunkX, int chunkZ) {
         if (!hydrologyRuntime.enabled()) {
             return;
+        }
+        if (effectiveChunks.get().outlined()) {
+            throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " cannot be generated from an outline of its water.");
         }
         ChunkWaterRaster[] around = new ChunkWaterRaster[9];
         for (int slot = 0; slot < around.length; slot++) {
@@ -704,6 +720,7 @@ public class IrisComplex implements DataProvider {
             }
         }
         effectiveChunks.get().put(chunkX, chunkZ, buildEffectiveChunk(chunkX, chunkZ, around));
+        hydrologyRuntime.prepareAhead(chunkX, chunkZ);
     }
 
     private EffectiveWater.Chunk effectiveChunk(int chunkX, int chunkZ) {
@@ -714,6 +731,9 @@ public class IrisComplex implements DataProvider {
         EffectiveWater.Chunks known = effectiveChunks.get();
         EffectiveWater.Chunk chunk = known.get(chunkX, chunkZ);
         if (chunk != null) {
+            if (known.outlined()) {
+                ProvisionalSampling.mark();
+            }
             return chunk;
         }
         ChunkWaterRaster[] around = new ChunkWaterRaster[9];
@@ -1922,6 +1942,46 @@ public class IrisComplex implements DataProvider {
                 z,
                 transitionFluidHeight(x, z, fluidHeight)
         );
+    }
+
+    /** Every biome {@link #getTrueBiomeStream} may answer with here, whatever rivers come by; none of them are planned for it. */
+    public KList<IrisBiome> possibleTrueBiomes(int x, int z) {
+        IrisBiome base = baseBiomeStream.get(x, z);
+        if (focusedBiomeAt(x, z) != null) {
+            return new KList<>(base);
+        }
+        KList<IrisBiome> possible = new KList<>();
+        IrisRegion region = regionStream.get(x, z);
+        if (shoreBands && !wetland(base)) {
+            addPossible(possible, shoreBiomes.select(baseBiomeLineage(x, z), region, x, z, 1), x, z);
+        }
+        IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
+        if (mapped != null) {
+            possible.add(mapped);
+            return possible;
+        }
+        possible.add(base);
+        if (!base.isLand()) {
+            addPossible(possible, landBiomeStream.get(x, z), x, z);
+        }
+        if (!base.isAquatic()) {
+            addPossible(possible, seaBiomeStream.get(x, z), x, z);
+        }
+        if (!base.isShore()) {
+            addPossible(possible, shoreBiomeStream.get(x, z), x, z);
+        }
+        return possible;
+    }
+
+    private void addPossible(KList<IrisBiome> possible, IrisBiome biome, int x, int z) {
+        if (biome != null) {
+            possible.add(implode(biome, x, z));
+        }
+    }
+
+    /** Whether rivers may set the ground apart from its {@link #naturalTrueHeight}. */
+    public boolean hasRivers() {
+        return hydrologyRuntime.enabled() && terrainTransform == null;
     }
 
     private boolean inlandWater(double x, double z) {

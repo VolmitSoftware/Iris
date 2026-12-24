@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.object;
 
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.math.RNG;
@@ -38,8 +39,10 @@ final class PlacementModuleSnow implements PlacementModule {
             columns.sort(java.util.Comparator.comparingInt(Position2::getX).thenComparingInt(Position2::getZ));
             for (Position2 position : columns) {
                 int height = rng.i(0, (int) (state.config.getSnow() * 7));
-                state.placer.set(position.getX(), state.snowHeights.get(position) + 1, position.getZ(),
-                        IrisObject.States.snowLayer(Math.max(Math.min(height, 7), 0)));
+                int y = state.snowHeights.get(position) + 1;
+                NativeBlockState snow = IrisObject.States.snowLayer(Math.max(Math.min(height, 7), 0));
+                state.placer.set(position.getX(), y, position.getZ(), snow);
+                context.report(position.getX(), y, position.getZ(), snow);
             }
         }, COLLECT, after);
     }

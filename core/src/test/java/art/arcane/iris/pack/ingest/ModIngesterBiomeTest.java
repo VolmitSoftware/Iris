@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack.ingest;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.junit.Before;
 import org.junit.Rule;
@@ -81,8 +82,9 @@ public class ModIngesterBiomeTest {
         assertFalse(biome.has("biomeScatter"));
         assertFalse(biome.has("children"));
         assertFalse(biome.has("objects"));
-        assertFalse(biome.getAsJsonObject("proceduralObjects").has("trees"));
-        assertTrue(biome.getAsJsonObject("proceduralObjects").has("ruins"));
+        JsonArray recipes = biome.getAsJsonObject("proceduralObjects").getAsJsonArray("recipes");
+        assertEquals("only the placement of nothing but trees goes", 2, recipes.size());
+        assertEquals(List.of("procedural/ruins/wall"), ModIngestFixture.strings(recipes.get(0).getAsJsonObject().get("place")));
         assertTrue(ModIngestFixture.strings(ModIngestFixture.readJson(target.resolve("regions/temperate.json")).get("landBiomes"))
                 .contains("ingest/examplemod/maple_woods"));
     }

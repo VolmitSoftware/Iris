@@ -42,15 +42,11 @@ public class IrisStructureComponentMarkerTest {
     }
 
     @Test
-    public void treeCollisionUsesOnlyNonAirStructureBlocks() {
-        NativeBlockState solid = mock(NativeBlockState.class);
-        NativeBlockState air = mock(NativeBlockState.class);
-        when(solid.isAir()).thenReturn(false);
-        when(air.isAir()).thenReturn(true);
-
-        assertTrue(IrisStructureComponent.isOccupiedStructureState(solid));
-        assertFalse(IrisStructureComponent.isOccupiedStructureState(air));
-        assertFalse(IrisStructureComponent.isOccupiedStructureState(null));
+    public void ordinaryMarkersAreSeparatedFromStructureMarkers() {
+        assertTrue(TouchedObjects.isObjectMarker("trees/oak@42"));
+        assertFalse(TouchedObjects.isObjectMarker("@iris-structure:v1:dHJlZXMvb2Fr:42:bWluZWNyYWZ0Om1hbnNpb24"));
+        assertFalse(TouchedObjects.isObjectMarker("not-a-marker"));
+        assertFalse(TouchedObjects.isObjectMarker(null));
     }
 
     @Test

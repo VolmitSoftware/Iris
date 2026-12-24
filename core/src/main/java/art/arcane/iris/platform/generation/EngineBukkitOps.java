@@ -35,6 +35,8 @@ import art.arcane.iris.generation.locator.CaveTargets;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.subterrain.SubterrainPosition;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
+import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.structure.placement.PlacedObject;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;
@@ -44,6 +46,7 @@ import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.block.TileData;
+import art.arcane.iris.generation.block.VillagePoints;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.IrisLogging;
@@ -79,6 +82,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Chest;
@@ -159,6 +163,7 @@ public final class EngineBukkitOps {
     }
 
     static void materializeTiles(Engine engine, Chunk chunk, MantleChunk<Matter> mantleChunk) {
+        resetWorkstations(engine, chunk, mantleChunk);
         StaleRecords stale = new StaleRecords();
         for (DeferredPlacementRecords.Pending<TileWrapper> record : DeferredPlacementRecords.snapshot(mantleChunk, TileWrapper.class)) {
             if (!DeferredPlacementRecords.isPending(mantleChunk, TileWrapper.class, record)) {
@@ -183,6 +188,23 @@ public final class EngineBukkitOps {
         }
         mantleChunk.deleteSlices(TileWrapper.class);
         stale.report("tile", chunk);
+    }
+
+    /** Sets workstations that hold items again so villagers can claim them, before saved tiles and loot fill them. */
+    static void resetWorkstations(Engine engine, Chunk chunk, MantleChunk<Matter> mantleChunk) {
+        mantleChunk.iterate(MatterUpdate.class, (x, yf, z, value) -> {
+            int y = yf + engine.getWorld().minHeight();
+            if (value == null || !value.isUpdate() || y < chunk.getWorld().getMinHeight() || y >= chunk.getWorld().getMaxHeight()) {
+                return;
+            }
+            Block block = chunk.getBlock(x & 15, y, z & 15);
+            BlockData data = block.getBlockData();
+            if (BukkitBlockResolution.isStorage(data) && VillagePoints.contains(BukkitBlockState.of(data))) {
+                // Creates the container a new chunk still has pending. Left pending, removing the block would create it from air and fail.
+                block.getState();
+                applyPhysicsUpdate(block, data);
+            }
+        });
     }
 
     static void materializeCustomBlocks(Engine engine, Chunk chunk, MantleChunk<Matter> mantleChunk) {
@@ -415,6 +437,12 @@ public final class EngineBukkitOps {
         return block.getX() < connectedX || block.getX() == connectedX && block.getZ() <= connectedZ;
     }
 
+    /** The other half of a double chest, or null for every other block. */
+    public static Block connectedHalf(Block block) {
+        return block.getBlockData() instanceof Chest chest && chest.getType() != Chest.Type.SINGLE
+                ? block.getRelative(connectedFace(chest)) : null;
+    }
+
     public static boolean hasNativeLootTable(Block block) {
         if (hasNativeLootTableAt(block)) {
             return true;
@@ -565,6 +593,20 @@ public final class EngineBukkitOps {
             return;
 
         populateInventory(engine, inv, items, LootResolver.containerRng(engine.getSeedManager().getLoot(), x, y, z));
+    }
+
+    /** Fills a container placed by hand from one table, once for both halves of a double chest. */
+    public static void fillPlaced(Engine engine, Block block, String table, IrisData data) {
+        if (!(block.getState() instanceof Container container) || !isCanonicalContainer(block)) {
+            return;
+        }
+        long seed = engine == null ? 0L : engine.getSeedManager().getLoot();
+        RNG rng = LootResolver.containerRng(seed, block.getX(), block.getY(), block.getZ());
+        IrisLootTable loot = IrisObjectPlacement.filledFrom(table).getTable(BukkitBlockState.of(block.getBlockData()), data, rng);
+        if (loot != null) {
+            populateInventory(engine, container.getInventory(), loot.getLoot(false, seed, InventorySlotType.STORAGE,
+                    block.getWorld(), block.getX(), block.getY(), block.getZ()), rng);
+        }
     }
 
     static void populateInventory(Engine engine, Inventory inv, List<ItemStack> items, RNG rng) {

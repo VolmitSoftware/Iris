@@ -111,6 +111,32 @@ public class PackValidatorStructureTerrainBackendTest {
     }
 
     @Test
+    public void aLayoutStartsOnTheGroundOrInAHeightBandButNotInACave() throws Exception {
+        File pack = temporaryFolder.newFolder("layout-anchors");
+        write(pack, "structures/crypt.json", "{\"layout\":{\"dungeon\":{}}}");
+        write(pack, "structures/tower.json", "{\"startPool\":\"tower\"}");
+        JSONArray placements = new JSONArray();
+        placements.put(new JSONObject().put("placementId", "none").put("structures", new JSONArray().put("crypt")));
+        List<String> expected = new ArrayList<>();
+        for (String anchor : List.of("LEGACY", "SURFACE", "HEIGHT_BAND", "CAVE_FLOOR", "CAVE_CEILING", "CAVE_CENTER", "CAVE_ANY")) {
+            if (anchor.startsWith("CAVE_")) {
+                expected.add("Biome 'moss' structures[" + placements.length() + "].anchor " + anchor
+                        + " cannot start 'crypt', which has a layout; use SURFACE or HEIGHT_BAND.");
+            }
+            placements.put(new JSONObject().put("placementId", "both-" + anchor).put("anchor", anchor)
+                    .put("structures", new JSONArray().put("tower").put("crypt")));
+            placements.put(new JSONObject().put("placementId", "tower-" + anchor).put("anchor", anchor)
+                    .put("structures", new JSONArray().put("tower")));
+        }
+        write(pack, "biomes/moss.json", new JSONObject().put("structures", placements).toString());
+        List<String> errors = new ArrayList<>();
+
+        PackStructurePlacementValidator.validateStructurePlacements(pack, Set.of("crypt", "tower"), false, errors);
+
+        assertEquals(expected, errors);
+    }
+
+    @Test
     public void rejectsNativeOnlyTerrainModesForEditablePlacementsAcrossEveryHost() throws Exception {
         for (String mode : List.of("VACUUM", "FLATTEN", "ENCASE")) {
             String folderName = "editable-" + mode.toLowerCase(Locale.ROOT);

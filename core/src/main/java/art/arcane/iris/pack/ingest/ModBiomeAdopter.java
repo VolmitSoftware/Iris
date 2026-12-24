@@ -19,6 +19,7 @@
 package art.arcane.iris.pack.ingest;
 
 import art.arcane.iris.generation.decoration.IrisDecorationStep;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.pack.ingest.catalog.CatalogBiome;
 import art.arcane.iris.pack.ingest.catalog.WorldgenCatalogIndex;
 import com.google.gson.JsonArray;
@@ -35,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 final class ModBiomeAdopter {
@@ -207,8 +209,32 @@ final class ModBiomeAdopter {
             return;
         }
         JsonObject withoutTrees = procedural.deepCopy();
-        withoutTrees.remove("trees");
+        if (withoutTrees.get("recipes") instanceof JsonArray recipes) {
+            JsonArray kept = new JsonArray();
+            for (JsonElement recipe : recipes) {
+                if (!placesOnlyTrees(recipe)) {
+                    kept.add(recipe);
+                }
+            }
+            withoutTrees.add("recipes", kept);
+        }
         json.add("proceduralObjects", withoutTrees);
+    }
+
+    private boolean placesOnlyTrees(JsonElement recipe) throws IOException {
+        JsonObject placement = model.pack().snippet(recipe, "object-placer");
+        if (placement == null || !(placement.get("place") instanceof JsonArray place) || place.isEmpty()) {
+            return false;
+        }
+        for (JsonElement key : place) {
+            String path = ProceduralObjectCatalog.definitionPath(key.isJsonPrimitive() ? key.getAsString() : null);
+            Optional<JsonObject> definition = path.isEmpty() ? Optional.empty()
+                    : model.pack().find(ProceduralObjectCatalog.KEY_PREFIX + path + ".json");
+            if (definition.isEmpty() || !definition.get().has("rootRole")) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean ownsVegetation(CatalogBiome biome, String namespace) {

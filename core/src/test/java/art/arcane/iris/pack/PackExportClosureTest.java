@@ -2,6 +2,7 @@ package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionStack;
 import art.arcane.iris.structure.object.IrisObjectMarker;
@@ -16,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -58,6 +60,35 @@ public class PackExportClosureTest {
         } finally {
             data.close();
         }
+    }
+
+    @Test
+    public void aSnippetThatHoldsAListIsCopiedAsOne() throws Exception {
+        Path source = temporary.newFolder("source").toPath();
+        Path target = temporary.newFolder("target").toPath();
+        Files.createDirectories(source.resolve("snippet/procedural-part"));
+        Files.writeString(source.resolve("snippet/procedural-part/walls.json"), "[ {\"role\": \"wall\"}, {\"role\": \"roof\"} ]");
+
+        PackExportClosure.copySnippets(source.toFile(), target.toFile());
+
+        assertEquals("[{\"role\":\"wall\"},{\"role\":\"roof\"}]", Files.readString(target.resolve("snippet/procedural-part/walls.json")).strip());
+    }
+
+    @Test
+    public void aBiomeAlsoPlacesWhatStandsOnItsFloatingIslands() {
+        IrisFloatingChildBiomes island = new IrisFloatingChildBiomes()
+                .setExtraObjects(new KList<>(placing("extra")))
+                .setFloatingObjects(new KList<>(placing("floating")))
+                .setTopObjectOverrides(new KList<>(placing("top")))
+                .setBottomObjectOverrides(new KList<>(placing("bottom")));
+        IrisBiome biome = new IrisBiome().setObjects(new KList<>(placing("tree"))).setFloatingChildBiomes(new KList<>(island));
+
+        assertEquals(Set.of("tree", "extra", "floating", "top", "bottom"),
+                Set.copyOf(PackExportClosure.collectObjectKeys(PackExportClosure.placements(biome))));
+    }
+
+    private static IrisObjectPlacement placing(String object) {
+        return new IrisObjectPlacement().setPlace(new KList<>(object));
     }
 
     @Test

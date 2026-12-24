@@ -639,7 +639,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aEstrutura '{structure
 could_not_resolve_pack_dimension_5 = "§cNão foi possível resolver o pacote para a dimensão {value}"
 no_iris_structure_this_pack_2 = "§cNão existe a estrutura Iris '{structure}' neste pacote"
 structure_assembled_0_pieces = "§cA estrutura '{structure}' montou 0 peças"
-placed_pieces_at_your_location = "§a'{structure}' colocada ({value} peças, {value2} alterações de blocos) na sua localização."
+structure_does_not_fit_here = "§cA estrutura '{structure}' não cabe aqui: {reason}"
+loading_ground = "§7A carregar o terreno para '{structure}'..."
+ground_not_loaded = "§cNão foi possível carregar o terreno para '{structure}'."
+place_failed = "§cNão foi possível colocar '{structure}'. O erro aparece na consola."
+placed_pieces = "§a'{structure}' colocada ({value} peças, {value2} alterações de blocos) em {x}, {y}, {z}."
 placement_changed_no_blocks = "§cA estrutura '{structure}' montou {value} peças, mas alterou 0 blocos na sua localização. Verifique se as variantes selecionadas contêm blocos que não sejam ar e se a colocação está acima da altura mínima do mundo."
 
 [iris.bukkit.commandstudio]
@@ -1002,8 +1006,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "Estrutura '{key}': {valu
 this_command_can_only_be_used_by_players_structure_is = "Este comando só pode ser usado pelos jogadores (a estrutura é montada na sua posição)."
 no_iris_structure_this_pack_2 = "Não existe a estrutura Iris '{key}' neste pacote"
 structure_assembled_0_pieces = "A estrutura '{key}' montou 0 peças"
+structure_does_not_fit_here = "A estrutura '{key}' não cabe aqui: {reason}"
 place_failed_partial_changes_recorded_undo = "Falha ao colocar: {value} (alterações parciais registadas para desfazer)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "'{key}' colocada ({value} peças, {value2} escrita(s){tileNote}) na sua localização. Use /iris object undo para reverter."
+loading_ground = "A carregar o terreno para '{key}'..."
+ground_not_loaded = "Não foi possível carregar o terreno para '{key}'."
+place_failed = "Não foi possível colocar '{key}'. O erro aparece na consola."
+placed_pieces = "'{key}' colocada ({value} peças, {value2} escrita(s){tileNote}) em {x}, {y}, {z}. Use /iris object undo para reverter."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio recarregado."
@@ -1397,6 +1405,15 @@ scanning_selection = "A analisar a seleção"
 searched_chunks = "{chunks} chunks pesquisados"
 saving_object = "A guardar o objeto"
 downloading = "A transferir"
+
+[iris.runtime.layout]
+no_objects = "o pack não tem nenhum dos seus objetos"
+no_room = "não há espaço suficiente"
+too_steep = "o terreno é demasiado íngreme"
+water = "há demasiada água"
+hollow_ground = "há uma gruta logo abaixo do chão"
+wrong_biome = "muito pouco do terreno tem um bioma adequado"
+outside_world = "ultrapassaria os limites de altura do mundo"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", DRY"

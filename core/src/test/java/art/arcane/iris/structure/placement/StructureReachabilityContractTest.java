@@ -32,6 +32,7 @@ import org.junit.Test;
 
 import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -125,6 +126,13 @@ public class StructureReachabilityContractTest {
             StructureReachability.invalidate(engine);
             IrisPlatforms.unbind();
         }
+    }
+
+    @Test
+    public void onlyAFewOfTheMissingBiomesAreNamed() {
+        assertEquals("", StructureReachability.named(List.of("iris:biomes/0004a67d57c2")));
+        assertEquals("minecraft:taiga/minecraft:plains", StructureReachability.named(List.of("minecraft:taiga", "iris:biomes/0004a67d57c2", "minecraft:plains")));
+        assertEquals("a:1/a:2/a:3/a:4/a:5 and 2 more", StructureReachability.named(List.of("a:1", "a:2", "a:3", "a:4", "a:5", "a:6", "a:7")));
     }
 
     @Test

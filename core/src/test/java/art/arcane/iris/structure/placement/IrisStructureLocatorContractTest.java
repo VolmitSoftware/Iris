@@ -63,6 +63,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -382,16 +383,16 @@ public class IrisStructureLocatorContractTest {
     @Test
     public void locateReturnsNotFoundForNullEngine() {
         assertEquals(IrisStructureLocator.LocateStatus.NOT_FOUND,
-                IrisStructureLocator.locate(null, "minecraft:village_taiga", 0, 0, 100).status());
+                IrisStructureLocator.locate(null, "minecraft:village_taiga", 0, 0, 100, (chunkX, chunkZ) -> true, 60_000).status());
     }
 
     @Test
     public void locateReturnsNotFoundForNullOrEmptyKey() {
         Engine engine = mock(Engine.class);
         assertEquals(IrisStructureLocator.LocateStatus.NOT_FOUND,
-                IrisStructureLocator.locate(engine, null, 0, 0, 100).status());
+                IrisStructureLocator.locate(engine, null, 0, 0, 100, (chunkX, chunkZ) -> true, 60_000).status());
         assertEquals(IrisStructureLocator.LocateStatus.NOT_FOUND,
-                IrisStructureLocator.locate(engine, "", 0, 0, 100).status());
+                IrisStructureLocator.locate(engine, "", 0, 0, 100, (chunkX, chunkZ) -> true, 60_000).status());
     }
 
     @Test
@@ -399,7 +400,7 @@ public class IrisStructureLocatorContractTest {
         Engine engine = densityEngine(0.0, false, -64, 384, -2032, 2032);
 
         IrisStructureLocator.LocateResult result =
-                IrisStructureLocator.locate(engine, "test:density", 0, 0, 100);
+                IrisStructureLocator.locate(engine, "test:density", 0, 0, 100, (chunkX, chunkZ) -> true, 60_000);
 
         assertEquals(IrisStructureLocator.LocateStatus.NOT_FOUND, result.status());
         verify(engine, never()).getComplex();
@@ -410,7 +411,7 @@ public class IrisStructureLocatorContractTest {
         Engine engine = densityEngine(1.0, true, -64, 384, 500, 600);
 
         IrisStructureLocator.LocateResult result =
-                IrisStructureLocator.locate(engine, "test:density", 0, 0, 100);
+                IrisStructureLocator.locate(engine, "test:density", 0, 0, 100, (chunkX, chunkZ) -> true, 60_000);
 
         assertEquals(IrisStructureLocator.LocateStatus.NOT_FOUND, result.status());
         verify(engine, never()).getComplex();
@@ -418,14 +419,18 @@ public class IrisStructureLocatorContractTest {
 
     @Test
     public void densityLocateReportsSafetyLimitAfterFixedCandidateBudget() {
+        assertEquals(callsUntilSafetyLimit(64), callsUntilSafetyLimit(2048));
+    }
+
+    private int callsUntilSafetyLimit(int radius) {
         Engine engine = densityEngine(1.0, false, -64, 384, -2032, 2032);
 
         IrisStructureLocator.LocateResult result =
-                IrisStructureLocator.locate(engine, "test:density", 0, 0, 2048);
+                IrisStructureLocator.locate(engine, "test:density", 0, 0, radius, (chunkX, chunkZ) -> true, 60_000);
 
         assertEquals(IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED, result.status());
         assertFalse(result.found());
-        verify(engine, times(16_384)).getComplex();
+        return mockingDetails(engine).getInvocations().size();
     }
 
     @Test
@@ -435,7 +440,7 @@ public class IrisStructureLocatorContractTest {
         IrisStructureLocator.LocateResult result = IrisStructureLocator.locate(
                 engine, "test:density", 0, 0, 2048,
                 (chunkX, chunkZ) -> chunkX == 31 && chunkZ == 31
-                        || chunkX == 0 && chunkZ == 32);
+                        || chunkX == 0 && chunkZ == 32, 60_000);
 
         assertEquals(IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED, result.status());
         assertFalse(result.found());
@@ -447,7 +452,7 @@ public class IrisStructureLocatorContractTest {
 
         IrisStructureLocator.LocateResult result = IrisStructureLocator.locate(
                 engine, "test:density", 0, 0, 0,
-                (chunkX, chunkZ) -> chunkX == 1 && chunkZ == 0);
+                (chunkX, chunkZ) -> chunkX == 1 && chunkZ == 0, 60_000);
 
         assertEquals(IrisStructureLocator.LocateStatus.NOT_FOUND, result.status());
     }
@@ -710,7 +715,7 @@ public class IrisStructureLocatorContractTest {
         IrisStructureLocator.LocateResult result = IrisStructureLocator.locate(
                 engine, "test:density", scenario.fromBlockX(), scenario.fromBlockZ(), 1,
                 (chunkX, chunkZ) -> chunkX == scenario.firstChunkX() && chunkZ == scenario.firstChunkZ()
-                        || chunkX == scenario.nearestChunkX() && chunkZ == scenario.nearestChunkZ());
+                        || chunkX == scenario.nearestChunkX() && chunkZ == scenario.nearestChunkZ(), 60_000);
 
         assertEquals(IrisStructureLocator.LocateStatus.FOUND, result.status());
         assertEquals(scenario.nearestOriginX(), result.originX());

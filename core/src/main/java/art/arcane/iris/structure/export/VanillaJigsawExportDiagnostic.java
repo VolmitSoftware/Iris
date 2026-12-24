@@ -41,6 +41,7 @@ public record VanillaJigsawExportDiagnostic(Severity severity, Code code, String
         UNSUPPORTED_BLOCK_ENTITY,
         UNSUPPORTED_CUSTOM_BLOCK,
         UNSUPPORTED_MARKER_BLOCK,
+        UNSUPPORTED_SPAWNS,
         INVALID_MAX_DEPTH,
         INVALID_MAX_DISTANCE,
         INVALID_POOL_WEIGHT,

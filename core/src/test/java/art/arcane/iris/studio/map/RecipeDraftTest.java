@@ -39,7 +39,7 @@ public class RecipeDraftTest {
             assertTrue(draft.parts.stream().anyMatch(p -> p.path.equals(path)));
         }
         assertFalse(draft.parts.getFirst().data.has("children"));
-        for (String shape : RecipeDraft.SHAPES) draft.append(null, RecipeDraft.newPart(shape));
+        for (String shape : RecipeDraft.NEW_SHAPES) draft.append(null, RecipeDraft.newPart(shape));
         RecipeDraft.validate(draft.json, new Gson());
     }
 

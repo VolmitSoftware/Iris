@@ -20,6 +20,7 @@ package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
+import art.arcane.volmlib.nativelib.terrain.NativeChunkRequest;
 import art.arcane.volmlib.nativelib.terrain.NativeWorkerPool;
 import java.util.Map;
 import java.util.Objects;
@@ -28,6 +29,7 @@ import art.arcane.iris.world.IrisRuntimeSchedulerMode;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.memory.HeapHeadroomMonitor;
 import art.arcane.iris.generation.memory.MemoryBudget;
+import art.arcane.iris.world.GenerationStall;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
@@ -41,8 +43,6 @@ import io.papermc.lib.PaperLib;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -58,6 +58,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 public class AsyncPregenMethod implements PregeneratorMethod {
     // THREAD_COUNT records the pool's original size while boosted; BOOST_HOLDERS counts live
@@ -65,7 +66,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     // land minutes after its replacement started) from shrinking the pool under the live job.
     private static final AtomicInteger THREAD_COUNT = new AtomicInteger();
     private static final AtomicInteger BOOST_HOLDERS = new AtomicInteger();
-    private static final long CLOSE_DRAIN_WARNING_SECONDS = 20L;
+    private static final long DRAIN_WARNING_SECONDS = 20L;
     private static final long CLOSE_DRAIN_TIMEOUT_SECONDS = 60L;
     private static final long FLUSH_TIMEOUT_SECONDS = 120L;
     private static final long MANTLE_CLEANUP_DRAIN_SECONDS = 60L;
@@ -79,9 +80,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private final int workerPoolThreads;
     private final int runtimeCpuThreads;
     private final int pregenWorkerThreads;
-    private final Method directChunkAtAsyncUrgentMethod;
-    private final Method directChunkAtAsyncMethod;
-    private final String chunkAccessMode;
     private final ChunkRequestExecutor executor;
     private final Executor slowRequestExecutor;
     private final PregenChunkFlush chunkIoFlush;
@@ -90,7 +88,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private final PregenAdmissionGate admission;
     private final int slowRequestWarningSeconds;
     private final int slowRequestWarnIntervalMs;
-    private final boolean urgent;
     private final ConcurrentHashMap<Long, AtomicInteger> regionPending;
     private final ConcurrentHashMap<Long, Queue<Chunk>> regionChunks;
     private final Queue<CompletableFuture<Void>> pendingEvictions;
@@ -127,10 +124,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         IrisSettings.IrisSettingsPregen pregen = IrisSettings.get().getPregen();
         this.runtimeSchedulerMode = IrisRuntimeSchedulerMode.resolve(pregen);
         this.foliaRuntime = runtimeSchedulerMode == IrisRuntimeSchedulerMode.FOLIA;
-        ChunkAsyncMethodSelection chunkAsyncMethodSelection = resolveChunkAsyncMethodSelection(world);
-        this.directChunkAtAsyncUrgentMethod = chunkAsyncMethodSelection.urgentMethod();
-        this.directChunkAtAsyncMethod = chunkAsyncMethodSelection.standardMethod();
-        this.chunkAccessMode = chunkAsyncMethodSelection.mode();
         int detectedWorkerPoolThreads = resolveWorkerPoolThreads();
         int detectedCpuThreads = Math.max(1, Runtime.getRuntime().availableProcessors());
         this.pregenWorkerThreads = workerThreadTarget(!foliaRuntime && !strictSerial && detectedWorkerPoolThreads > 0);
@@ -162,7 +155,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         this.chunkIoFlush = new PregenChunkFlush(chunkFlush.executor(), () -> INMS.get().flushChunkIO(world));
         this.mantleCleanup = new PregenSerialWorker("Iris Pregen Mantle Cleanup", world.getName());
         this.slowRequestWarnIntervalMs = pregen.getTimeoutWarnIntervalMs();
-        this.urgent = false;
         this.regionPending = new ConcurrentHashMap<>();
         this.regionChunks = new ConcurrentHashMap<>();
         this.pendingEvictions = new ConcurrentLinkedQueue<>();
@@ -625,13 +617,12 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         }
     }
 
-    private void abandonOutstandingRequests(PregenAdmissionGate.Drain drain) {
+    private void abandonOutstandingRequests(int held, String reason) {
         Map<Long, PregenListener> abandoned = inFlightRequests.drain();
-        IrisLogging.error("Async pregen abandoned " + abandoned.size() + " chunk request(s) that did not complete within "
-                + CLOSE_DRAIN_TIMEOUT_SECONDS + "s of closing (" + drain.outstanding()
+        IrisLogging.error("Async pregen abandoned " + abandoned.size() + " chunk request(s): " + reason + " (" + held
                 + " permit(s) still held). They are not cached and regenerate on the next run. " + metricsSnapshot());
         IllegalStateException cause = new IllegalStateException(
-                "Async chunk request never completed before the pregen closed in world " + world.getName() + ".");
+                "Async chunk request never completed in world " + world.getName() + ".");
         for (Map.Entry<Long, PregenListener> entry : abandoned.entrySet()) {
             long key = entry.getKey();
             settleChunk(PregenInFlightRequests.chunkX(key), PregenInFlightRequests.chunkZ(key), entry.getValue(),
@@ -708,12 +699,10 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         IrisLogging.info("Async pregen init: world=" + world.getName()
                 + ", mode=" + runtimeSchedulerMode.name().toLowerCase(Locale.ROOT)
                 + ", backend=" + backendMode
-                + ", chunkAccess=" + chunkAccessMode
                 + ", limit=" + concurrency.limit()
                 + ", workerPoolThreads=" + workerPoolThreads
                 + ", cpuThreads=" + runtimeCpuThreads
                 + ", pregenWorkerThreads=" + pregenWorkerThreads
-                + ", urgent=" + urgent
                 + ", slowWarning=" + slowRequestWarningSeconds + "s");
         synchronized (this) {
             if (!closing.get() && workerPoolThreads > 0 && holdsWorkerBoost.compareAndSet(false, true)) {
@@ -735,6 +724,31 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     @Override
+    public void finish(BooleanSupplier stopped) {
+        GenerationStall stall = stall();
+        PregenAdmissionGate.Drain drain = awaitDrain(() -> stopped.getAsBoolean() || stall.reached());
+        if (drain.interrupted()) {
+            Thread.currentThread().interrupt();
+        }
+        if (!drain.drained() && !stopped.getAsBoolean()) {
+            abandonStalledRequests(drain.outstanding());
+        }
+    }
+
+    GenerationStall stall() {
+        return new GenerationStall(() -> completed.get() + failed.get(), this::resolveMetricsEngine);
+    }
+
+    private void abandonStalledRequests(int held) {
+        abandonOutstandingRequests(held, "nothing was generated for " + GenerationStall.LIMIT_MINUTES + " minutes");
+    }
+
+    private PregenAdmissionGate.Drain awaitDrain(BooleanSupplier giveUp) {
+        return admission.awaitDrain(DRAIN_WARNING_SECONDS, TimeUnit.SECONDS, giveUp,
+                () -> IrisLogging.warn("Async pregen is still draining outstanding chunks. " + metricsSnapshot()));
+    }
+
+    @Override
     public void close() {
         closing.set(true);
         concurrency.stop();
@@ -745,16 +759,11 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         // A stop request interrupts the pregen worker; shield the drain and flush so chunks still hit disk.
         boolean interrupted = Thread.interrupted();
         try {
-            PregenAdmissionGate.Drain drain = admission.awaitDrain(
-                    CLOSE_DRAIN_WARNING_SECONDS,
-                    TimeUnit.SECONDS,
-                    CLOSE_DRAIN_TIMEOUT_SECONDS,
-                    TimeUnit.SECONDS,
-                    () -> IrisLogging.warn("Async pregen is still draining outstanding chunks. " + metricsSnapshot())
-            );
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(CLOSE_DRAIN_TIMEOUT_SECONDS);
+            PregenAdmissionGate.Drain drain = awaitDrain(() -> System.nanoTime() - deadline >= 0L);
             interrupted |= drain.interrupted();
             if (!drain.drained()) {
-                abandonOutstandingRequests(drain);
+                abandonOutstandingRequests(drain.outstanding(), "they did not complete within " + CLOSE_DRAIN_TIMEOUT_SECONDS + "s of closing");
             }
             syncGenerationHistory();
 
@@ -809,6 +818,19 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         throw new UnsupportedOperationException();
     }
 
+    /** Null once the pregen is cancelled. When generation stands still, the lost requests give their places back. */
+    private PregenAdmissionGate.Wait awaitAdmission() throws InterruptedException {
+        while (true) {
+            GenerationStall stall = stall();
+            PregenAdmissionGate.Wait waited = admission.admit(() -> !concurrency.admits(inFlight.get()),
+                    () -> isCancelled() || stall.reached());
+            if (waited != null || isCancelled()) {
+                return waited;
+            }
+            abandonStalledRequests(admission.permits() - admission.availablePermits());
+        }
+    }
+
     @Override
     public void generateChunk(int x, int z, PregenListener listener) {
         throwIfGenerationFailed();
@@ -819,7 +841,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
 
         PregenAdmissionGate.Wait waited;
         try {
-            waited = admission.admit(() -> !concurrency.admits(inFlight.get()), this::isCancelled);
+            waited = awaitAdmission();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return;
@@ -848,98 +870,10 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         }
     }
 
-    private CompletableFuture<Chunk> requestChunkAsync(int x, int z) {
-        Throwable failure = null;
-
-        if (directChunkAtAsyncUrgentMethod != null) {
-            try {
-                return invokeChunkFuture(directChunkAtAsyncUrgentMethod, x, z, true, urgent);
-            } catch (Throwable e) {
-                failure = e;
-            }
-        }
-
-        if (directChunkAtAsyncMethod != null) {
-            try {
-                return invokeChunkFuture(directChunkAtAsyncMethod, x, z, true, urgent);
-            } catch (Throwable e) {
-                if (failure == null) {
-                    failure = e;
-                }
-            }
-        }
-
-        try {
-            CompletableFuture<Chunk> future = PaperLib.getChunkAtAsync(world, x, z, true, urgent);
-            if (future != null) {
-                return future;
-            }
-        } catch (Throwable e) {
-            if (failure == null) {
-                failure = e;
-            }
-        }
-
-        if (failure == null) {
-            failure = new IllegalStateException("Chunk async access returned no future.");
-        }
-
-        return CompletableFuture.failedFuture(new IllegalStateException("Failed to request async chunk " + x + "," + z + " in world " + world.getName(), failure));
-    }
-
     private CompletableFuture<Chunk> requestMonitoredChunkAsync(int x, int z) {
-        return observeSlowRequest(requestChunkAsync(x, z), slowRequestExecutor, () -> onSlowRequest(x, z));
-    }
-
-    @SuppressWarnings("unchecked")
-    private CompletableFuture<Chunk> invokeChunkFuture(Method method, int x, int z, boolean generate, boolean urgentRequest) throws Throwable {
-        Object result;
-        try {
-            if (method.getParameterCount() == 4) {
-                result = method.invoke(world, x, z, generate, urgentRequest);
-            } else {
-                result = method.invoke(world, x, z, generate);
-            }
-        } catch (InvocationTargetException e) {
-            throw e.getCause() == null ? e : e.getCause();
-        }
-
-        if (result instanceof CompletableFuture<?>) {
-            return (CompletableFuture<Chunk>) result;
-        }
-
-        throw new IllegalStateException("Chunk async method returned a non-future result.");
-    }
-
-    private static ChunkAsyncMethodSelection resolveChunkAsyncMethodSelection(World world) {
-        if (world == null) {
-            return new ChunkAsyncMethodSelection(null, null, "paperlib");
-        }
-
-        Class<?> worldClass = world.getClass();
-        Method urgentMethod = resolveChunkAsyncMethod(worldClass, int.class, int.class, boolean.class, boolean.class);
-        Method standardMethod = resolveChunkAsyncMethod(worldClass, int.class, int.class, boolean.class);
-        if (urgentMethod != null) {
-            return new ChunkAsyncMethodSelection(urgentMethod, standardMethod, "world#getChunkAtAsync(int,int,boolean,boolean)");
-        }
-        if (standardMethod != null) {
-            return new ChunkAsyncMethodSelection(null, standardMethod, "world#getChunkAtAsync(int,int,boolean)");
-        }
-        return new ChunkAsyncMethodSelection(null, null, "paperlib");
-    }
-
-    private static Method resolveChunkAsyncMethod(Class<?> worldClass, Class<?>... parameterTypes) {
-        try {
-            return worldClass.getMethod("getChunkAtAsync", parameterTypes);
-        } catch (NoSuchMethodException ignored) {
-        }
-
-        try {
-            return World.class.getMethod("getChunkAtAsync", parameterTypes);
-        } catch (NoSuchMethodException ignored) {
-        }
-
-        return null;
+        NativeChunkRequest request = INMS.get().requestChunk(world, x, z);
+        inFlightRequests.hold(PregenInFlightRequests.key(x, z), request);
+        return observeSlowRequest(request.chunk(), slowRequestExecutor, () -> onSlowRequest(x, z));
     }
 
     @Override
@@ -1081,8 +1015,5 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     private record GenerationFailure(int chunkX, int chunkZ, Throwable cause) {
-    }
-
-    private record ChunkAsyncMethodSelection(Method urgentMethod, Method standardMethod, String mode) {
     }
 }

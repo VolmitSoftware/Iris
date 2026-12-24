@@ -3,6 +3,7 @@ package art.arcane.iris.structure.nativegen;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPositionPredicate;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockChangeSet;
 
+import art.arcane.iris.generation.decoration.IrisDecorationStep;
 import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
 import art.arcane.iris.generation.runtime.DimensionStackContext;
 import art.arcane.iris.generation.runtime.Engine;
@@ -10,18 +11,24 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.object.IrisStaticObjectLayer;
+import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.feature.NativeImportedFeatureControl;
 import art.arcane.volmlib.nativelib.terrain.feature.NativeImportedFeaturePolicy;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 public class ImportedFeaturePolicy implements NativeImportedFeaturePolicy<IrisDimension> {
-    private static final Placement UNGUARDED = new Placement(false, false, null, null, null, null);
+    private static final Placement UNGUARDED = new Placement(false, false, null, null, null, null, step -> true);
+    /** The steps that place single large pieces, such as pools, geodes and springs. Cut off at the edge of a site they would show. */
+    private static final Set<IrisDecorationStep> LARGE_PIECES = EnumSet.of(IrisDecorationStep.LAKES, IrisDecorationStep.LOCAL_MODIFICATIONS,
+            IrisDecorationStep.UNDERGROUND_STRUCTURES, IrisDecorationStep.SURFACE_STRUCTURES, IrisDecorationStep.STRONGHOLDS,
+            IrisDecorationStep.UNDERGROUND_DECORATION, IrisDecorationStep.FLUID_SPRINGS);
 
     protected final Engine engine;
 
@@ -105,21 +112,23 @@ public class ImportedFeaturePolicy implements NativeImportedFeaturePolicy<IrisDi
     }
 
     @Override
-    public Placement placement() {
+    public Placement placement(int chunkX, int chunkZ) {
         IrisStaticObjectLayer staticObjects = engine.getDimension().getStaticObjectLayer(engine.getData())
                 .forTransition(engine);
         int minimumY = engine.getMinHeight();
         DimensionStackContext stack = engine.getDimensionStackContext();
-        if (staticObjects.isEmpty() && stack == null && engine.getDimension().getLandmarks().isEmpty()) {
+        NativeBlockPositionPredicate sites = IrisStructureLocator.siteBlocksNear(engine, chunkX, chunkZ);
+        if (staticObjects.isEmpty() && stack == null && engine.getDimension().getLandmarks().isEmpty() && sites == null) {
             return UNGUARDED;
         }
-        NativeBlockPositionPredicate protectedPosition =
+        NativeBlockPositionPredicate fixed =
                 GenerationWritePolicy.protectedPositions(engine, staticObjects);
         return new Placement(true, stack != null,
                 (x, z) -> Engine.hostHeight(engine, x, z, false) + minimumY + 1,
                 (x, z) -> Engine.hostHeight(engine, x, z, true) + minimumY + 1,
-                protectedPosition,
-                (x, y, z) -> stack == null || stack.getLayerAt(x, y, z).terrainContext().isSelfReferencing());
+                sites == null ? fixed : (x, y, z) -> sites.test(x, y, z) || fixed.test(x, y, z),
+                (x, y, z) -> stack == null || stack.getLayerAt(x, y, z).terrainContext().isSelfReferencing(),
+                step -> sites == null || !LARGE_PIECES.contains(IrisDecorationStep.byOrdinal(step)));
     }
 
     @Override

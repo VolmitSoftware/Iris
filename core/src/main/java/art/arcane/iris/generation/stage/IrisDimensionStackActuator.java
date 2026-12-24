@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.structure.layout.GroundFinish;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
@@ -59,6 +60,7 @@ public final class IrisDimensionStackActuator extends EngineAssignedActuator<Nat
             TreeBlockMaterial.class,
             MatterCavern.class,
             HydrologyCaveCell.class,
+            GroundFinish.class,
             MatterMarker.class,
             MatterStructurePOI.class,
             MatterUpdate.class

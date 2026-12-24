@@ -19,10 +19,14 @@
 package art.arcane.iris.generation.procedural;
 
 import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
+import art.arcane.iris.generation.procedural.built.BlockForm;
+import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.structure.object.FixtureTiles;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
@@ -37,6 +41,10 @@ public final class ObjectBuilder {
     private final Map<String, NativeBlockState> states = new HashMap<>();
     private final Map<Property, NativeBlockState> properties = new HashMap<>();
     private record Property(NativeBlockState state, String name, String value) {}
+    private final Map<Cut, NativeBlockState> cuts = new HashMap<>();
+    private record Cut(String material, BlockForm form) {}
+    private final Map<Aged, NativeBlockState> aged = new HashMap<>();
+    private record Aged(NativeBlockState state, BlockForms.Weathering weathering) {}
 
     private final Map<Long, RNG> paletteRngs = new HashMap<>();
 
@@ -82,16 +90,44 @@ public final class ObjectBuilder {
         });
     }
 
+    /** The member of the family of {@code material} with the form; {@code material} itself when nothing comes close. */
+    public NativeBlockState cut(NativeBlockState material, BlockForm form) {
+        return form == BlockForm.FULL ? material
+                : cuts.computeIfAbsent(new Cut(BlockForms.nameOf(material), form), ignored -> BlockForms.member(material, form));
+    }
+
+    /** The weathered relative of {@code state}; {@code state} itself when the platform has none. */
+    public NativeBlockState worn(NativeBlockState state, BlockForms.Weathering weathering) {
+        return aged.computeIfAbsent(new Aged(state, weathering), ignored -> BlockForms.worn(state, weathering));
+    }
+
     /** The object of {@code blocks}, put in their order, {@code width} by {@code height} by {@code depth}. */
     public IrisObject build(String name, ProceduralShape shape) {
         IrisObject object = new IrisObject(shape.width(), shape.height(), shape.depth());
         object.setLoadKey(name);
         object.setTreeGrounding(shape.grounding());
         object.setAttachmentSupports(shape.attachments());
+        object.setStands(shape.stands());
+        object.setDetails(shape.details());
         object.setLoader(data);
         for (ProceduralBlock block : shape.blocks()) {
             object.getBlocks().put(new IrisBlockVector(block.x(), block.y(), block.z()), block.state());
         }
+        shape.tiles().forEach((position, tile) -> object.getStates().put(position, tile));
+        keepContents(object);
         return object;
+    }
+
+    /** Gives the blocks that hold something their block entities, so a saved or exported copy has them too. */
+    private static void keepContents(IrisObject object) {
+        if (object.getDetails() == null) {
+            return;
+        }
+        object.getDetails().fixtures().forEach((position, fixture) -> {
+            TileData tile = FixtureTiles.saved(object.getBlocks().get(position), fixture);
+            if (tile != null) {
+                object.getStates().put(position, tile);
+            }
+        });
     }
 }

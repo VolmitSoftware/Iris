@@ -49,6 +49,8 @@ public final class ContentKeyValidator {
     private static final int MAX_OBJECT_PALETTE_SCANS = 20_000;
     private static final String DEFAULT_NAMESPACE = "minecraft";
     private static final String STRICT_PROPERTY = "iris.strictContent";
+    /** Where blocks can hold a spawner. */
+    private static final List<String> SPAWNER_SOURCES = List.of("procedural/", "structures/", "snippet/procedural-", "snippet/dungeon-");
     private static final AtomicBoolean WARNED_EMPTY_REGISTRIES = new AtomicBoolean();
 
     private ContentKeyValidator() {
@@ -537,13 +539,14 @@ public final class ContentKeyValidator {
                 String relative = packFolder.toPath().relativize(path).toString().replace(File.separatorChar, '/');
                 boolean inLoot = relative.startsWith("loot/");
                 boolean inEntities = relative.startsWith("entities/");
-                JSONObject json;
-                try {
-                    json = PackValidationIo.parseJson(path.toFile());
-                } catch (Throwable ignored) {
+                Object json = PackValidationIo.readValue(path.toFile());
+                if (json == null) {
                     continue;
                 }
                 collectFromNode(json, blocks, inLoot ? items : null, inEntities ? entities : null, customBlocks, blockStates);
+                if (SPAWNER_SOURCES.stream().anyMatch(relative::startsWith)) {
+                    collectSpawnerEntities(json, entities);
+                }
             }
         } catch (Throwable e) {
             IrisLogging.reportError("PackValidator failed to walk pack for content-key extraction", e);
@@ -608,6 +611,17 @@ public final class ContentKeyValidator {
             for (int i = 0; i < arr.length(); i++) {
                 collectFromNode(arr.get(i), blocks, items, entities, customBlocks, blockStates);
             }
+        }
+    }
+
+    private static void collectSpawnerEntities(Object node, Set<String> entities) {
+        if (node instanceof JSONObject obj) {
+            if (obj.opt("spawner") instanceof String entity && !entity.isBlank()) {
+                addSimpleRef(entity, entities);
+            }
+            obj.keySet().forEach(key -> collectSpawnerEntities(obj.get(key), entities));
+        } else if (node instanceof JSONArray arr) {
+            arr.forEach(value -> collectSpawnerEntities(value, entities));
         }
     }
 

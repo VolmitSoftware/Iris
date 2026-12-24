@@ -71,7 +71,10 @@ TaskProvider<Test> studioDataTest = tasks.register('studioDataTest', Test) {
     jvmArgs('--add-modules', 'jdk.incubator.vector', '-Djava.awt.headless=true')
     // Studio starts the engine with the installed libraries alone, which leave the Bukkit API out.
     FileCollection engine = sourceSets.main.runtimeClasspath
-    jvmArgumentProviders.add({ ["-Diris.studio.engineClasspath=${engine.asPath}".toString()] } as CommandLineArgumentProvider)
+    FileCollection registries = files(project(':adapters:bukkit:nms:v26_4_R1').tasks.named('studioRegistries'))
+    inputs.files(registries)
+    jvmArgumentProviders.add({ ["-Diris.studio.engineClasspath=${engine.asPath}".toString(),
+                                "-Diris.studio.registries=${registries.singleFile.absolutePath}/registries.json".toString()] } as CommandLineArgumentProvider)
     inputs.dir(coreSources)
     systemProperty('iris.studio.coreSources', coreSources.absolutePath)
     filter {
@@ -83,6 +86,9 @@ tasks.named('test').configure {
     dependsOn(':core:compileJava')
     // These need the Bukkit API, which the other probe tests must not see.
     exclude('art/arcane/iris/probe/studio/**')
+    FileCollection registries = files(project(':adapters:bukkit:nms:v26_4_R1').tasks.named('studioRegistries'))
+    inputs.files(registries)
+    jvmArgumentProviders.add({ ["-Diris.studio.registries=${registries.singleFile.absolutePath}/registries.json".toString()] } as CommandLineArgumentProvider)
 }
 
 tasks.named('check').configure {
@@ -129,6 +135,24 @@ tasks.register('studioData', JavaExec) {
     argumentProviders.add({
         [studioDataArchive.get().asFile.absolutePath, registries.singleFile.absolutePath, coreSources.absolutePath, rootProject.version.toString()]
     } as CommandLineArgumentProvider)
+}
+
+tasks.register('contactSheet', JavaExec) {
+    group = 'verification'
+    description = 'Draws variants of a pack\'s objects to a PNG. Pass -PsheetPack, -PsheetKeys and -PsheetOut, and any other ContactSheet setting as -Psheet<Name>.'
+    FileCollection registries = files(project(':adapters:bukkit:nms:v26_4_R1').tasks.named('studioRegistries'))
+    mainClass = 'art.arcane.iris.probe.ContactSheet'
+    classpath = sourceSets.main.runtimeClasspath
+    jvmArgs('--add-modules', 'jdk.incubator.vector', '-Djava.awt.headless=true')
+    workingDir = temporaryDir
+    inputs.files(registries)
+    doFirst {
+        systemProperty('sheet.registries', new File(registries.singleFile, 'registries.json').absolutePath)
+        systemProperty('sheet.textures', rootProject.file('core/build/mojang-assets').absolutePath)
+        providers.gradlePropertiesPrefixedBy('sheet').get().each { String name, String value ->
+            systemProperty('sheet.' + name.substring(5).uncapitalize(), value)
+        }
+    }
 }
 
 tasks.register('hydrologyProbe', JavaExec) {

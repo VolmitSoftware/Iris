@@ -20,6 +20,8 @@ package art.arcane.iris.generation.procedural.part;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.Unset;
+import art.arcane.iris.pack.schema.annotation.UnsetValue;
 
 @Description("A line that grows from where the part sits: a trunk, branch, spire, stalk, root or shard. Values given as a curve run over where the stem sits on its parent, except taper, lean curve, bend curve and helix radius, which run from the stem's base (0) to its tip (1).")
 public final class PartStem {
@@ -28,37 +30,40 @@ public final class PartStem {
 
     @MinNumber(0)
     @Description("If above 0, the stem is this fraction of its parent stem's length instead, for branches that shrink as they split.")
-    private double lengthScale = 0;
+    private ProceduralValue lengthScale = ProceduralValue.constant(0);
 
     @Description("The radius at the base in blocks. 0.5 is one block wide.")
     private ProceduralValue radius = ProceduralValue.constant(0.5);
 
     @Description("A multiplier on the radius from the base (0) to the tip (1), such as [[0, 1], [1, 0]] to taper to a point.")
-    private ProceduralValue taper;
+    private ProceduralValue taper = ProceduralValue.constant(1);
 
     @Description("The cross-section of the stem.")
     private PartSection section = PartSection.ROUND;
 
     @Description("The angle in degrees above the horizon the stem grows toward: 90 is straight up, -90 straight down. Unset, it carries on its parent's direction (up for a root part).")
+    @Unset(UnsetValue.PARENT)
     private ProceduralValue pitch;
 
     @Description("The compass direction in degrees the stem grows toward when pitch is set. Unset, it keeps its parent's direction, or grows toward its facing.")
+    @Unset(UnsetValue.PARENT)
     private ProceduralValue azimuth;
 
     @Description("The compass direction in degrees the stem leans and bends toward. Unset, it leans away from the center of its cluster or branch, or a random way.")
+    @Unset(UnsetValue.OUTWARD)
     private ProceduralValue facing;
 
     @Description("How far the stem leans, in degrees from its direction, by the time it reaches its tip.")
     private ProceduralValue lean = ProceduralValue.constant(0);
 
-    @Description("How the lean builds up from base (0) to tip (1), from 0 to 1. Unset, it grows evenly.")
-    private ProceduralValue leanCurve;
+    @Description("How the lean builds up from base (0) to tip (1), from 0 to 1.")
+    private ProceduralValue leanCurve = ProceduralValue.linear();
 
     @Description("How far the stem turns, in degrees, by its tip: 90 turns an upright stem sideways, 180 brings it back down like an arch.")
     private ProceduralValue bend = ProceduralValue.constant(0);
 
-    @Description("How the bend builds up from base (0) to tip (1), from 0 to 1. Unset, it turns evenly.")
-    private ProceduralValue bendCurve;
+    @Description("How the bend builds up from base (0) to tip (1), from 0 to 1.")
+    private ProceduralValue bendCurve = ProceduralValue.linear();
 
     @Description("How much the stem sags under its own weight, as a fraction of its length: 0.2 drops the tip a fifth of the length.")
     private ProceduralValue droop = ProceduralValue.constant(0);
@@ -81,19 +86,19 @@ public final class PartStem {
     @MinNumber(0)
     @MaxNumber(1)
     @Description("How rough the surface is, from 0 (smooth) to 1 (heavily pitted).")
-    private double roughness = 0;
+    private ProceduralValue roughness = ProceduralValue.constant(0);
 
     @MinNumber(0)
     @MaxNumber(1)
     @Description("How many blocks along the surface are knocked off at random, from 0 to 1.")
-    private double jitter = 0;
+    private ProceduralValue jitter = ProceduralValue.constant(0);
 
     public ProceduralValue length() {
         return length == null ? ProceduralValue.constant(8) : length;
     }
 
-    public double lengthScale() {
-        return lengthScale;
+    public ProceduralValue lengthScale() {
+        return lengthScale == null ? ProceduralValue.constant(0) : lengthScale;
     }
 
     public ProceduralValue radius() {
@@ -101,7 +106,7 @@ public final class PartStem {
     }
 
     public ProceduralValue taper() {
-        return taper;
+        return taper == null ? ProceduralValue.constant(1) : taper;
     }
 
     public PartSection section() {
@@ -125,7 +130,7 @@ public final class PartStem {
     }
 
     public ProceduralValue leanCurve() {
-        return leanCurve;
+        return leanCurve == null ? ProceduralValue.linear() : leanCurve;
     }
 
     public ProceduralValue bend() {
@@ -133,7 +138,7 @@ public final class PartStem {
     }
 
     public ProceduralValue bendCurve() {
-        return bendCurve;
+        return bendCurve == null ? ProceduralValue.linear() : bendCurve;
     }
 
     public ProceduralValue droop() {
@@ -160,11 +165,11 @@ public final class PartStem {
         return helixTurns;
     }
 
-    public double roughness() {
-        return roughness;
+    public ProceduralValue roughness() {
+        return roughness == null ? ProceduralValue.constant(0) : roughness;
     }
 
-    public double jitter() {
-        return jitter;
+    public ProceduralValue jitter() {
+        return jitter == null ? ProceduralValue.constant(0) : jitter;
     }
 }

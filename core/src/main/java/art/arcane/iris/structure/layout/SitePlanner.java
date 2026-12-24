@@ -1,0 +1,536 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.structure.layout;
+
+import art.arcane.iris.generation.procedural.BlockFace;
+import art.arcane.iris.generation.procedural.ProceduralInputs;
+import art.arcane.iris.generation.procedural.part.ProceduralValue;
+import art.arcane.iris.generation.terrain.IrisMaterialPalette;
+import art.arcane.iris.pack.PackLimits;
+import art.arcane.iris.structure.layout.GroundColumn.Kind;
+import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
+import art.arcane.iris.structure.layout.SiteArrangement.Spot;
+import art.arcane.volmlib.util.math.RNG;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Plans one site of an {@link IrisSiteLayout}. */
+final class SitePlanner {
+    private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
+    private static final long SIZE_SALT = 101L;
+    private static final long OBJECT_SALT = 307L;
+    private static final int EDGE = SiteArrangement.EDGE;
+    /** How many objects are tried on a spot of a grid: a large one does not fit beside those that stand already. */
+    private static final int GRID_DRAWS = 3;
+    private static final int SCATTER_TRIES = 48;
+    /** How many of the objects have to find ground, or the site is not placed. */
+    private static final double MIN_PLACED = 2 / 3D;
+    private static final int SMOOTH_REACH = 3;
+    private static final double SMOOTH_EDGE = 5D;
+    private static final double FLOOR_WEAR = 0.85D;
+    private static final double FENCE_WEAR = 0.8D;
+
+    private final IrisSiteLayout settings;
+    private final LayoutContext context;
+    private final LayoutTerrain terrain;
+    private final LayoutDraft draft;
+    private final PieceDraw objects;
+    private final PieceDraw.Option center;
+    private final int spacing;
+    private final int count;
+    private final int limit;
+    private final GroundWear wear;
+    private final List<Way> ways = new ArrayList<>();
+    private final RNG rng;
+    private SiteArrangement arrangement;
+    private SiteArea area;
+    private SiteTerraces terraces;
+    /** The center, once it stands. */
+    private PlannedPiece head;
+
+    SitePlanner(IrisSiteLayout settings, LayoutContext context) {
+        this.settings = settings;
+        this.context = context;
+        this.terrain = context.terrain();
+        this.draft = new LayoutDraft(context);
+        this.objects = new PieceDraw(settings.getObjects(), context.pieces());
+        this.rng = new RNG(context.seed() + OBJECT_SALT);
+        this.center = new PieceDraw(settings.getCenter(), context.pieces()).draw(rng, PieceDraw.ANYWHERE);
+        RNG sizes = new RNG(context.seed() + SIZE_SALT);
+        this.spacing = roll(settings.getSpacing(), sizes, PackLimits.MIN_SITE_SPACING, PackLimits.MAX_SITE_SPACING);
+        this.count = roll(settings.getCount(), sizes, PackLimits.MIN_SITE_OBJECTS, PackLimits.MAX_SITE_OBJECTS);
+        this.limit = context.radius() - LayoutDraft.SOFTEN_REACH - EDGE;
+        this.wear = GroundWear.of(context);
+    }
+
+    LayoutPlan plan() {
+        boolean alone = settings.getObjects().isEmpty() && center != null;
+        if (objects.isEmpty() && !alone) {
+            return context.refuse(LayoutRefusal.NO_OBJECTS);
+        }
+        if (!context.entersWater() && terrain.isWater(context.x(), context.z())) {
+            return context.refuse(LayoutRefusal.WATER);
+        }
+        if (!settle(count, radius()) && !settle(leastCount(), leastRadius())) {
+            return null;
+        }
+        context.objections().clear();
+        shapeArea();
+        if (center != null && !stand(center, arrangement.spotOfCenter(area), 0)) {
+            return null;
+        }
+        head = center == null ? null : draft.last();
+        List<PlannedPiece> placed = alone ? List.of() : switch (settings.getPattern()) {
+            case SCATTER -> scatterObjects();
+            case GRID -> fillRows(arrangement.spots());
+            case RING, AXIS -> arrange(arrangement.spots());
+        };
+        if (placed == null) {
+            return null;
+        }
+        layPaths(placed);
+        fence();
+        if (settings.getRetaining() == null) {
+            draft.soften(LayoutDraft.SOFTEN_REACH);
+        } else {
+            draft.retain(settings.getRetaining());
+        }
+        draft.knownAt(area.x(), draft.ground(area.x(), area.z()), area.z());
+        return draft.finish();
+    }
+
+    /** Arranges the site and finds the ground for it; false when there is none. */
+    private boolean settle(int objectCount, double wantedRadius) {
+        arrangement = new SiteArrangement(settings, context, objects, center, spacing, objectCount, wantedRadius, limit);
+        SiteGrounds.Ground ground = new SiteGrounds(settings, context, arrangement).settle();
+        area = ground == null ? null : ground.area();
+        terraces = ground == null ? null : ground.terraces();
+        return ground != null;
+    }
+
+    private void shapeArea() {
+        LayoutBounds bounds = area.bounds();
+        if (settings.getGround() == SiteGround.FOLLOW && settings.getClearance() == 0 && settings.getFloor() == null) {
+            return;
+        }
+        double[] smooth = settings.getGround() == SiteGround.SMOOTH ? smoothed(bounds) : null;
+        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+            for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                double depth = area.depth(x, z);
+                if (depth < 0 || terrain.isWater(x, z) && !(context.entersWater() && settings.getGround() == SiteGround.LEVEL)) {
+                    continue;
+                }
+                int natural = terrain.ground(x, z);
+                int y = switch (settings.getGround()) {
+                    case FOLLOW -> natural;
+                    case LEVEL -> terraces.level(area.ahead(x, z));
+                    case SMOOTH -> {
+                        double even = smooth[(x - bounds.minX()) * bounds.depth() + z - bounds.minZ()];
+                        yield (int) Math.round(natural + (even - natural) * Math.min(1, depth / SMOOTH_EDGE));
+                    }
+                };
+                draft.shape(x, z, new GroundColumn(y, Kind.GROUND, surface(x, z, GroundSurface.NATURAL), settings.getClearance()));
+            }
+        }
+    }
+
+    /** The land with its bumps and dips averaged out, by {@code (x - minX) * depth + z - minZ}. */
+    private double[] smoothed(LayoutBounds bounds) {
+        int margin = 2 * SMOOTH_REACH;
+        LayoutBounds wide = bounds.grown(margin);
+        int depth = wide.depth();
+        double[] heights = new double[wide.width() * depth];
+        for (int x = 0; x < wide.width(); x++) {
+            for (int z = 0; z < depth; z++) {
+                heights[x * depth + z] = terrain.ground(wide.minX() + x, wide.minZ() + z);
+            }
+        }
+        for (int pass = 0; pass < 2; pass++) {
+            heights = averaged(averaged(heights, wide.width(), depth, depth), wide.width(), depth, 1);
+        }
+        double[] inner = new double[bounds.width() * bounds.depth()];
+        for (int x = 0; x < bounds.width(); x++) {
+            System.arraycopy(heights, (x + margin) * depth + margin, inner, x * bounds.depth(), bounds.depth());
+        }
+        return inner;
+    }
+
+    /** The heights averaged along x for a stride of {@code depth}, and along z for a stride of 1. */
+    static double[] averaged(double[] heights, int width, int depth, int stride) {
+        double[] averaged = new double[heights.length];
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < depth; z++) {
+                int along = stride == 1 ? z : x;
+                int length = stride == 1 ? depth : width;
+                double sum = 0;
+                int cells = 0;
+                for (int near = Math.max(0, along - SMOOTH_REACH); near <= Math.min(length - 1, along + SMOOTH_REACH); near++) {
+                    sum += heights[x * depth + z + (near - along) * stride];
+                    cells++;
+                }
+                averaged[x * depth + z] = sum / cells;
+            }
+        }
+        return averaged;
+    }
+
+    private GroundSurface surface(int x, int z, GroundSurface natural) {
+        IrisMaterialPalette floor = settings.getFloor();
+        return floor == null || !area.contains(x, z) || wear.takes(x, z, FLOOR_WEAR) ? natural : GroundSurface.paved(floor);
+    }
+
+    /** Puts objects on the pattern's spots, the same one on both sides of an avenue; null when too few of them found ground to stand on. */
+    private List<PlannedPiece> arrange(List<Spot> spots) {
+        List<PlannedPiece> placed = new ArrayList<>();
+        PieceDraw.Option[] pairs = new PieceDraw.Option[settings.getPattern() == SitePattern.AXIS ? spots.size() / 2 : 0];
+        int wanted = 0;
+        for (int index : shuffled(spots.size())) {
+            if (settings.getGaps() > 0 && rng.nextDouble() < settings.getGaps()) {
+                continue;
+            }
+            wanted++;
+            Spot spot = strayed(spots.get(index));
+            PieceDraw.Option option = pairs.length > 0 ? pairs[index / 2] : null;
+            if (option == null || !objects.allows(option)) {
+                option = objects.draw(rng, spot.zone());
+            }
+            if (pairs.length > 0) {
+                pairs[index / 2] = option;
+            }
+            if (option != null && stand(option, spot, 0)) {
+                placed.add(draft.last());
+            }
+        }
+        return enough(placed, wanted);
+    }
+
+    /** Fills the rows of a grid. Objects that are larger than its cells go first, since they need the spots around their own as well. */
+    private List<PlannedPiece> fillRows(List<Spot> spots) {
+        ways.add(new Way(area.worldX(0, area.along()), area.worldZ(0, area.along()), null));
+        ways.add(new Way(area.worldX(0, -area.along()), area.worldZ(0, -area.along()), null));
+        PieceSize cell = objects.common();
+        List<PlannedPiece> placed = new ArrayList<>();
+        List<Spot> open = new ArrayList<>();
+        for (int index : shuffled(spots.size())) {
+            if (settings.getGaps() > 0 && rng.nextDouble() < settings.getGaps()) {
+                continue;
+            }
+            Spot spot = strayed(spots.get(index));
+            PieceDraw.Option option = objects.draw(rng, spot.zone());
+            if (option != null && (option.size().width() > cell.width() || option.size().depth() > cell.depth()) && stand(option, spot, 0)) {
+                placed.add(draft.last());
+            } else {
+                open.add(spot);
+            }
+        }
+        int wanted = placed.size();
+        for (Spot spot : open) {
+            if (draft.isOccupied(area.worldX(spot.sideways(), spot.ahead()), area.worldZ(spot.sideways(), spot.ahead()))) {
+                continue;
+            }
+            wanted++;
+            for (int draw = 0; draw < GRID_DRAWS; draw++) {
+                PieceDraw.Option option = objects.draw(rng, spot.zone());
+                if (option != null && stand(option, spot, 0)) {
+                    placed.add(draft.last());
+                    break;
+                }
+            }
+        }
+        return enough(placed, wanted);
+    }
+
+    private static List<PlannedPiece> enough(List<PlannedPiece> placed, int wanted) {
+        return placed.isEmpty() || placed.size() < wanted * MIN_PLACED ? null : placed;
+    }
+
+    /** The spots in a random order, so an entry's minimum does not always end up next to the entrance. */
+    private int[] shuffled(int size) {
+        int[] order = new int[size];
+        for (int index = 0; index < size; index++) {
+            int other = rng.nextInt(index + 1);
+            order[index] = order[other];
+            order[other] = index;
+        }
+        return order;
+    }
+
+    private Spot strayed(Spot spot) {
+        int stray = settings.getStray();
+        return stray <= 0 ? spot
+                : new Spot(spot.sideways() + rng.nextInt(2 * stray + 1) - stray, spot.ahead() + rng.nextInt(2 * stray + 1) - stray, spot.zone());
+    }
+
+    private List<PlannedPiece> scatterObjects() {
+        List<PlannedPiece> placed = new ArrayList<>();
+        ways.add(new Way(area.worldX(0, area.along()), area.worldZ(0, area.along()), null));
+        int reach = area.across() - EDGE;
+        int wanted = 0;
+        for (int index = 0; index < arrangement.spots().size(); index++) {
+            if (settings.getGaps() > 0 && rng.nextDouble() < settings.getGaps()) {
+                continue;
+            }
+            wanted++;
+            for (int attempt = 0; attempt < SCATTER_TRIES; attempt++) {
+                double zone = Math.sqrt(rng.nextDouble());
+                double angle = rng.nextDouble() * 2 * Math.PI;
+                PieceDraw.Option option = objects.draw(rng, zone);
+                if (option != null && stand(option, new Spot(Math.sin(angle) * zone * reach, Math.cos(angle) * zone * reach, zone), spacing)) {
+                    placed.add(draft.last());
+                    ways.add(Way.from(draft.last()));
+                    break;
+                }
+            }
+        }
+        return enough(placed, wanted);
+    }
+
+    /** Levels the ground for an object and places it; false when the spot is taken, wet or too uneven. */
+    private boolean stand(PieceDraw.Option option, Spot spot, int gap) {
+        int x = area.worldX(spot.sideways(), spot.ahead());
+        int z = area.worldZ(spot.sideways(), spot.ahead());
+        boolean isCenter = option == center;
+        PieceSize size = option.size();
+        BlockFace face = isCenter ? area.front() : face(spot);
+        LayoutBounds plot = size.footprint(x, z, face);
+        if (!draft.isFree(plot, gap) || settings.getFence() != null && !area.bounds().grown(-1).contains(plot)) {
+            context.objections().add(LayoutRefusal.NO_ROOM);
+            return false;
+        }
+        if (!context.entersWater() && !draft.isDry(plot)) {
+            context.objections().add(LayoutRefusal.WATER);
+            return false;
+        }
+        if (settings.getPath() != null && !ways.isEmpty() && isInTheWay(new PlannedPiece(option.key(), x, 0, z, face, ProceduralInputs.NONE, 0, plot))) {
+            context.objections().add(LayoutRefusal.NO_ROOM);
+            return false;
+        }
+        boolean level = settings.getGround() == SiteGround.LEVEL;
+        if (!level && draft.rise(plot) > SiteGrounds.allowedRise(settings, plot)) {
+            context.objections().add(LayoutRefusal.TOO_STEEP);
+            return false;
+        }
+        int y = level ? terraces.level(spot.ahead()) : draft.level(plot);
+        int headroom = Math.max(settings.getClearance(), size.height());
+        for (int blockX = plot.minX(); blockX <= plot.maxX(); blockX++) {
+            for (int blockZ = plot.minZ(); blockZ <= plot.maxZ(); blockZ++) {
+                draft.shape(blockX, blockZ, new GroundColumn(y, Kind.GROUND, surface(blockX, blockZ, GroundSurface.BARE), headroom));
+            }
+        }
+        draft.place(option.key(), size, x, y + 1 - option.entry().getSink(), z, face, context.style(), rng.nextLong());
+        if (!isCenter) {
+            objects.place(option);
+        }
+        return true;
+    }
+
+    /** Whether a scattered object would stand on a way to the middle, or behind another object on its own way there. */
+    private boolean isInTheWay(PlannedPiece piece) {
+        int beside = (settings.getPathWidth() + 1) / 2;
+        Way own = Way.from(piece);
+        return ways.stream().anyMatch(way -> way.crosses(piece.plot().grown(beside), area) || way.plot() != null && own.crosses(way.plot().grown(beside), area));
+    }
+
+    private BlockFace face(Spot spot) {
+        if (settings.getFacing() == SiteFacing.AXIS) {
+            return area.front();
+        }
+        if (settings.getFacing() == SiteFacing.RANDOM) {
+            return SIDES[rng.nextInt(SIDES.length)];
+        }
+        BlockFace front = area.front();
+        BlockFace right = front.turned(1);
+        BlockFace inward = settings.getPattern() == SitePattern.AXIS || Math.abs(spot.sideways()) > Math.abs(spot.ahead())
+                ? spot.sideways() > 0 ? right.opposite() : right
+                : spot.ahead() > 0 ? front.opposite() : front;
+        return settings.getFacing() == SiteFacing.CENTER ? inward : inward.opposite();
+    }
+
+    private void layPaths(List<PlannedPiece> placed) {
+        IrisMaterialPalette path = settings.getPath();
+        if (path == null) {
+            return;
+        }
+        GroundSurface surface = GroundSurface.paved(path);
+        if (settings.getPattern() == SitePattern.SCATTER) {
+            for (PlannedPiece piece : placed) {
+                draft.approach(piece, area.x(), area.z(), settings.getPathWidth(), surface, surface, settings.getClearance());
+            }
+        }
+        int from = area.along() + approach();
+        int fromX = area.worldX(0, from);
+        int fromZ = area.worldZ(0, from);
+        if (settings.getPattern() == SitePattern.GRID && head != null) {
+            levelBefore(head);
+            draft.approach(head, fromX, fromZ, settings.getPathWidth(), surface, surface, settings.getClearance());
+        } else {
+            double to = settings.getPattern() == SitePattern.GRID || settings.getPattern() == SitePattern.AXIS ? EDGE - area.along() : 0;
+            draft.path(fromX, fromZ, area.worldX(0, to), area.worldZ(0, to), settings.getPathWidth(), surface, surface, settings.getClearance());
+        }
+        if (settings.getSteps() != null) {
+            draft.climb(GroundSurface.paved(settings.getSteps()));
+        }
+    }
+
+    /** Brings the row before the front of a piece to its height, so nobody has to climb to its door. */
+    private void levelBefore(PlannedPiece piece) {
+        int side = (piece.front().stepX() == 0 ? piece.plot().width() : piece.plot().depth()) / 2;
+        for (int sideways = -side; sideways <= side; sideways++) {
+            int x = piece.columnX(1, sideways);
+            int z = piece.columnZ(1, sideways);
+            if (!draft.isOccupied(x, z)) {
+                draft.shape(x, z, new GroundColumn(draft.ground(piece.x(), piece.z()), Kind.GROUND, surface(x, z, GroundSurface.BARE), settings.getClearance()));
+            }
+        }
+    }
+
+    /** How far the path has to go on past the entrance to meet the land one step at a time. */
+    private int approach() {
+        int entrance = draft.ground(area.worldX(0, area.along() - EDGE), area.worldZ(0, area.along() - EDGE));
+        for (int away = 0; away < LayoutDraft.SOFTEN_REACH; away++) {
+            int x = area.worldX(0, area.along() + away);
+            int z = area.worldZ(0, area.along() + away);
+            if (terrain.isWater(x, z) || Math.abs(terrain.ground(x, z) - entrance) <= away + EDGE) {
+                return away;
+            }
+        }
+        return LayoutDraft.SOFTEN_REACH;
+    }
+
+    private void fence() {
+        IrisLayoutFence fence = settings.getFence();
+        if (fence == null) {
+            return;
+        }
+        LongArrayList outline = outline();
+        int[] heights = fenceHeights(outline);
+        int postSpacing = Math.max(PackLimits.MIN_FENCE_POST_SPACING, fence.getPostSpacing());
+        GroundFence run = new GroundFence(fence.getBlocks(), fence.getHeight());
+        GroundFence post = fence.getPosts() == null ? run : new GroundFence(fence.getPosts(), fence.getHeight() + 1);
+        for (int index = 0; index < outline.size(); index++) {
+            int x = GroundWorks.x(outline.getLong(index));
+            int z = GroundWorks.z(outline.getLong(index));
+            int fromGate = area.ahead(x, z) > 0 && fence.getGate() > 0 ? 2 * Math.abs(area.sideways(x, z)) - fence.getGate() + 1 : Integer.MAX_VALUE;
+            if (fromGate <= 0 || terrain.isWater(x, z) || draft.isOccupied(x, z) || wear.takes(x, z, FENCE_WEAR)) {
+                continue;
+            }
+            draft.shape(x, z, new GroundColumn(heights[index], Kind.GROUND, surface(x, z, GroundSurface.BARE), settings.getClearance(),
+                    fromGate <= 2 || index % postSpacing == 0 ? post : run));
+        }
+    }
+
+    /** The outermost columns of the site in the order one walks around them. */
+    private LongArrayList outline() {
+        LayoutBounds bounds = area.bounds();
+        LongOpenHashSet left = new LongOpenHashSet();
+        long start = 0;
+        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+            for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                if (area.contains(x, z) && isEdge(x, z)) {
+                    left.add(GroundWorks.key(x, z));
+                    start = GroundWorks.key(x, z);
+                }
+            }
+        }
+        LongArrayList walk = new LongArrayList(left.size());
+        long at = start;
+        while (left.remove(at)) {
+            walk.add(at);
+            for (BlockFace side : SIDES) {
+                long next = GroundWorks.key(GroundWorks.x(at) + side.stepX(), GroundWorks.z(at) + side.stepZ());
+                if (left.contains(next)) {
+                    at = next;
+                    break;
+                }
+            }
+        }
+        return walk;
+    }
+
+    private boolean isEdge(int x, int z) {
+        for (int besideX = x - 1; besideX <= x + 1; besideX++) {
+            for (int besideZ = z - 1; besideZ <= z + 1; besideZ++) {
+                if (!area.contains(besideX, besideZ)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The land under the fence with its steps evened to one block, so the fence stays in one piece. */
+    private int[] fenceHeights(LongArrayList outline) {
+        int[] heights = new int[outline.size()];
+        for (int index = 0; index < heights.length; index++) {
+            heights[index] = draft.ground(GroundWorks.x(outline.getLong(index)), GroundWorks.z(outline.getLong(index)));
+        }
+        for (int step = 1; step < 2 * heights.length; step++) {
+            int index = step % heights.length;
+            int before = heights[(step - 1) % heights.length];
+            heights[index] = Math.clamp(heights[index], before - 1, before + 1);
+        }
+        return heights;
+    }
+
+    /** The radius asked for; 0 when it is up to the objects. */
+    private double radius() {
+        return settings.getRadius() == null ? 0
+                : Math.clamp(settings.getRadius().sample(new RNG(context.seed() + SIZE_SALT + 1), 0), PackLimits.MIN_SITE_RADIUS, PackLimits.MAX_SITE_RADIUS);
+    }
+
+    private double leastRadius() {
+        return settings.getRadius() == null ? 0 : Math.clamp(settings.getRadius().lowest(), PackLimits.MIN_SITE_RADIUS, PackLimits.MAX_SITE_RADIUS);
+    }
+
+    private int leastCount() {
+        return (int) Math.round(Math.clamp(settings.getCount().lowest(), PackLimits.MIN_SITE_OBJECTS, PackLimits.MAX_SITE_OBJECTS));
+    }
+
+    private static int roll(ProceduralValue value, RNG rng, int lowest, int highest) {
+        return (int) Math.round(Math.clamp(value.sample(rng, 0), lowest, highest));
+    }
+
+    /**
+     * Where an object goes.
+     *
+     * @param sideways blocks from the middle to the side
+     * @param ahead    blocks from the middle toward the entrance
+     * @param zone     how far out it is, from 0 to 1
+     */
+
+    /** A straight way from a column to the middle of the site, and the plot of the object it comes from. */
+    private record Way(int x, int z, LayoutBounds plot) {
+        static Way from(PlannedPiece piece) {
+            return new Way(piece.columnX(1, 0), piece.columnZ(1, 0), piece.plot());
+        }
+
+        boolean crosses(LayoutBounds plot, SiteArea area) {
+            int steps = Math.max(Math.abs(area.x() - x), Math.abs(area.z() - z));
+            for (int step = 0; step < steps; step++) {
+                if (plot.contains((int) Math.round(x + (double) step * (area.x() - x) / steps), (int) Math.round(z + (double) step * (area.z() - z) / steps))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+}

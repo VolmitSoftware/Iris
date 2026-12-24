@@ -642,7 +642,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a구조물 '{structure
 could_not_resolve_pack_dimension_5 = "§c차원 {value}의 팩을 확인할 수 없습니다"
 no_iris_structure_this_pack_2 = "§c이 팩에 Iris 구조물 '{structure}'이(가) 없습니다"
 structure_assembled_0_pieces = "§c구조물 '{structure}' 조립 결과: 조각 0개"
-placed_pieces_at_your_location = "§a현재 위치에 '{structure}'을(를) 배치했습니다 (조각 {value}개, 블록 변경 {value2}개)."
+structure_does_not_fit_here = "§c구조물 '{structure}'은(는) 여기에 맞지 않습니다: {reason}"
+loading_ground = "§7'{structure}'의 지형을 불러오는 중..."
+ground_not_loaded = "§c'{structure}'의 지형을 불러오지 못했습니다."
+place_failed = "§c'{structure}'을(를) 배치하지 못했습니다. 오류는 콘솔에 표시됩니다."
+placed_pieces = "§a{x}, {y}, {z}에 '{structure}'을(를) 배치했습니다 (조각 {value}개, 블록 변경 {value2}개)."
 placement_changed_no_blocks = "§c구조물 '{structure}'이(가) 조각 {value}개를 조립했지만 현재 위치에서 변경된 블록이 0개입니다. 선택한 변형에 공기가 아닌 블록이 있는지, 배치 위치가 월드 최소 높이보다 위인지 확인하세요."
 
 [iris.bukkit.commandstudio]
@@ -1005,8 +1009,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "구조물 '{key}': 조�
 this_command_can_only_be_used_by_players_structure_is = "이 명령어는 플레이어만 사용할 수 있습니다 (구조물은 현재 위치에 조립됩니다)."
 no_iris_structure_this_pack_2 = "이 팩에 Iris 구조물 '{key}'이(가) 없습니다"
 structure_assembled_0_pieces = "구조물 '{key}' 조립 결과: 조각 0개"
+structure_does_not_fit_here = "구조물 '{key}'은(는) 여기에 맞지 않습니다: {reason}"
 place_failed_partial_changes_recorded_undo = "배치 실패: {value} (되돌리기용으로 일부 변경 사항이 기록됨)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "현재 위치에 '{key}'을(를) 배치했습니다 (조각 {value}개, 쓰기 {value2}회{tileNote}). 되돌리려면 /iris object undo를 사용하세요."
+loading_ground = "'{key}'의 지형을 불러오는 중..."
+ground_not_loaded = "'{key}'의 지형을 불러오지 못했습니다."
+place_failed = "'{key}'을(를) 배치하지 못했습니다. 오류는 콘솔에 표시됩니다."
+placed_pieces = "{x}, {y}, {z}에 '{key}'을(를) 배치했습니다 (조각 {value}개, 쓰기 {value2}회{tileNote}). 되돌리려면 /iris object undo를 사용하세요."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio 핫 리로드가 완료되었습니다."
@@ -1400,6 +1408,15 @@ scanning_selection = "선택 영역 검사 중"
 searched_chunks = "{chunks}개 청크 검색 완료"
 saving_object = "오브젝트 저장 중"
 downloading = "다운로드 중"
+
+[iris.runtime.layout]
+no_objects = "팩에 이 구조물의 오브젝트가 하나도 없습니다"
+no_room = "공간이 부족합니다"
+too_steep = "지형이 너무 가파릅니다"
+water = "물이 너무 많습니다"
+hollow_ground = "땅 바로 아래에 동굴이 있습니다"
+wrong_biome = "알맞은 바이옴의 땅이 너무 적습니다"
+outside_world = "월드의 높이 제한을 벗어납니다"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", DRY"

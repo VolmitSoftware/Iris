@@ -1,50 +1,95 @@
 package art.arcane.iris.pack.datapack.export.compile.object;
 
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
+import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.datapack.export.StructureTemplateEncoder;
 import art.arcane.iris.pack.datapack.export.TemplateBlock;
+import art.arcane.iris.pack.datapack.export.TemplateCell;
 import art.arcane.iris.pack.datapack.export.TemplateVolume;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.volmlib.util.math.Vector3i;
+import art.arcane.volmlib.util.nbt.tag.CompoundTag;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.function.ToIntFunction;
 
-public record ObjectSource(TemplateVolume volume, int baseY, TreeRoots roots) {
+/** @param held what blocks of the volume hold, by where they are */
+public record ObjectSource(TemplateVolume volume, int baseY, TreeRoots roots, Map<TemplateCell, HeldContents> held) {
+    private static final Comparator<TemplateCell> CELL_ORDER = Comparator
+            .comparingInt(TemplateCell::y)
+            .thenComparingInt(TemplateCell::x)
+            .thenComparingInt(TemplateCell::z);
+
+    public ObjectSource(TemplateVolume volume, int baseY, TreeRoots roots) {
+        this(volume, baseY, roots, Map.of());
+    }
+
     public ObjectSource {
         Objects.requireNonNull(volume, "Object volume");
         Objects.requireNonNull(roots, "Object roots");
+        held = Map.copyOf(held);
         if (baseY > 0) {
             throw new IllegalArgumentException("Object base offset must not be positive, got " + baseY);
         }
     }
 
-    public static ObjectSource of(IrisObject object, String resource, List<ExportDiagnostic> diagnostics) {
+    public static ObjectSource of(IrisObject object, String resource, FixtureCompiler fixtures, List<ExportDiagnostic> diagnostics) {
         List<TemplateBlock> blocks = StructureTemplateEncoder.blocks(object, resource, diagnostics);
+        List<TemplateCell> cleared = StructureTemplateEncoder.cleared(object, blocks);
         Vector3i center = object.getCenter();
-        Axis x = Axis.of(blocks, TemplateBlock::x, object.getW(), center.getX());
-        Axis z = Axis.of(blocks, TemplateBlock::z, object.getD(), center.getZ());
+        List<TemplateCell> cells = new ArrayList<>(cleared);
+        blocks.forEach(block -> cells.add(new TemplateCell(block.x(), block.y(), block.z())));
+        Axis x = Axis.of(cells, TemplateCell::x, object.getW(), center.getX());
+        Axis z = Axis.of(cells, TemplateCell::z, object.getD(), center.getZ());
         int lowestY = 0;
         int highestY = object.getH() - 1;
-        for (TemplateBlock block : blocks) {
-            lowestY = Math.min(lowestY, block.y());
-            highestY = Math.max(highestY, block.y());
+        for (TemplateCell cell : cells) {
+            lowestY = Math.min(lowestY, cell.y());
+            highestY = Math.max(highestY, cell.y());
         }
+        Shift shift = new Shift(x, z, lowestY, center);
+        Map<TemplateCell, HeldContents> held = held(object, shift, resource, fixtures, diagnostics);
         List<TemplateBlock> placed = new ArrayList<>(blocks.size());
         Map<Long, TemplateBlock> byPosition = new HashMap<>(blocks.size() * 2);
         for (TemplateBlock block : blocks) {
-            TemplateBlock shifted = new TemplateBlock(x.shift(block.x()), block.y() - lowestY, z.shift(block.z()),
-                    block.state().waterlogged(false), block.nbt());
+            TemplateCell cell = shift.apply(new TemplateCell(block.x(), block.y(), block.z()));
+            HeldContents contents = held.get(cell);
+            CompoundTag nbt = contents != null && contents.fixture().single()
+                    ? fixtures.tile(block.state(), contents.fixture(), resource, diagnostics).orElse(null)
+                    : block.nbt();
+            TemplateBlock shifted = new TemplateBlock(cell.x(), cell.y(), cell.z(), block.state().waterlogged(false), nbt);
             placed.add(shifted);
             byPosition.put(position(shifted.x(), shifted.y(), shifted.z()), shifted);
         }
         TreeRoots roots = roots(object.getTreeGrounding(), center, x, z, lowestY, byPosition);
-        return new ObjectSource(new TemplateVolume(x.size(), highestY - lowestY + 1, z.size(), placed), lowestY, roots);
+        TemplateVolume volume = new TemplateVolume(x.size(), highestY - lowestY + 1, z.size(), placed,
+                cleared.stream().map(shift::apply).toList(), List.of());
+        return new ObjectSource(volume, lowestY, roots, held);
+    }
+
+    private static Map<TemplateCell, HeldContents> held(IrisObject object, Shift shift, String resource, FixtureCompiler fixtures,
+                                                        List<ExportDiagnostic> diagnostics) {
+        if (object.getDetails() == null) {
+            return Map.of();
+        }
+        Map<IrisBlockVector, IrisBlockVector> supports = object.getAttachmentSupports();
+        Map<TemplateCell, ObjectFixture> ordered = new TreeMap<>(CELL_ORDER);
+        object.getDetails().fixtures().forEach((position, fixture) -> ordered.put(shift.cell(position), fixture));
+        Map<TemplateCell, HeldContents> held = new HashMap<>();
+        ordered.forEach((cell, fixture) -> {
+            IrisBlockVector support = supports == null ? null : supports.get(shift.signed(cell));
+            held.put(cell, new HeldContents(fixture, support == null ? null : shift.cell(support),
+                    fixture.marker() == null ? List.of() : fixtures.inhabitants(fixture.marker(), cell, resource, diagnostics)));
+        });
+        return held;
     }
 
     private static TreeRoots roots(TreeGrounding grounding, Vector3i center, Axis x, Axis z, int lowestY, Map<Long, TemplateBlock> blocks) {
@@ -66,13 +111,29 @@ public record ObjectSource(TemplateVolume volume, int baseY, TreeRoots roots) {
         return ((long) (x & 0x1FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (z & 0x1FFFFF);
     }
 
+    /** From the cells of an object to those of its volume. */
+    private record Shift(Axis x, Axis z, int lowestY, Vector3i center) {
+        TemplateCell apply(TemplateCell cell) {
+            return new TemplateCell(x.shift(cell.x()), cell.y() - lowestY, z.shift(cell.z()));
+        }
+
+        TemplateCell cell(IrisBlockVector signed) {
+            return apply(new TemplateCell(signed.getBlockX() + center.getX(), signed.getBlockY() + center.getY(),
+                    signed.getBlockZ() + center.getZ()));
+        }
+
+        IrisBlockVector signed(TemplateCell cell) {
+            return new IrisBlockVector(cell.x() - x.center(), cell.y() + lowestY - center.getY(), cell.z() - z.center());
+        }
+    }
+
     private record Axis(int size, int center, int nominalCenter) {
-        static Axis of(List<TemplateBlock> blocks, ToIntFunction<TemplateBlock> coordinate, int size, int center) {
+        static Axis of(List<TemplateCell> cells, ToIntFunction<TemplateCell> coordinate, int size, int center) {
             int low = 0;
             int high = size - 1;
-            for (TemplateBlock block : blocks) {
-                low = Math.min(low, coordinate.applyAsInt(block));
-                high = Math.max(high, coordinate.applyAsInt(block));
+            for (TemplateCell cell : cells) {
+                low = Math.min(low, coordinate.applyAsInt(cell));
+                high = Math.max(high, coordinate.applyAsInt(cell));
             }
             if (low == 0 && high == size - 1) {
                 return new Axis(size, center, center);

@@ -1,6 +1,9 @@
 package art.arcane.iris.pack;
 
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
+import art.arcane.iris.pack.loading.SnippetFolder;
 import art.arcane.iris.structure.authoring.StructureResourceBundle;
+import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -25,6 +28,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 public final class StructurePackageClosure {
     private static final String STRUCTURES = "structures";
@@ -32,6 +38,9 @@ public final class StructurePackageClosure {
     private static final String PIECES = "jigsaw-pieces";
     private static final String OBJECTS = "objects";
     private static final String LOOT = "loot";
+    private static final String RECIPES = "procedural";
+    private static final String MARKERS = "markers";
+    private static final String SNIPPETS = "snippet";
 
     private final Path sourceRoot;
     private final Set<String> structures;
@@ -39,6 +48,9 @@ public final class StructurePackageClosure {
     private final Set<String> pieces;
     private final Set<String> objects;
     private final Set<String> loot;
+    private final Set<String> recipes;
+    private final Set<String> snippets;
+    private final Set<String> markers;
     private final List<String> errors;
 
     private StructurePackageClosure(Path sourceRoot, MutableClosure closure) {
@@ -48,6 +60,9 @@ public final class StructurePackageClosure {
         this.pieces = Collections.unmodifiableSet(new LinkedHashSet<>(closure.pieces));
         this.objects = Collections.unmodifiableSet(new LinkedHashSet<>(closure.objects));
         this.loot = Collections.unmodifiableSet(new LinkedHashSet<>(closure.loot));
+        this.recipes = Collections.unmodifiableSet(new LinkedHashSet<>(closure.recipes));
+        this.snippets = Collections.unmodifiableSet(new LinkedHashSet<>(closure.snippets));
+        this.markers = Collections.unmodifiableSet(new LinkedHashSet<>(closure.markers));
         this.errors = Collections.unmodifiableList(new ArrayList<>(closure.errors));
     }
 
@@ -58,6 +73,16 @@ public final class StructurePackageClosure {
     public static StructurePackageClosure collect(
             File sourceRoot,
             Collection<String> rootStructures,
+            Limits limits
+    ) {
+        return collect(sourceRoot, rootStructures, List.of(), limits);
+    }
+
+    /** @param rootObjects objects and recipes the pack places outside its structures */
+    public static StructurePackageClosure collect(
+            File sourceRoot,
+            Collection<String> rootStructures,
+            Collection<String> rootObjects,
             Limits limits
     ) {
         Path normalizedRoot = sourceRoot.toPath().toAbsolutePath().normalize();
@@ -76,12 +101,18 @@ public final class StructurePackageClosure {
         collectStructures(normalizedRoot, closure);
         collectPools(normalizedRoot, closure);
         collectPieces(normalizedRoot, closure);
-        validateBinaryResources(normalizedRoot, closure);
+        for (String objectKey : rootObjects) {
+            collectObject(normalizedRoot, objectKey, "placed object", closure);
+        }
+        validateResources(normalizedRoot, closure);
         validatePortableCollisions(closure.structures, STRUCTURES, closure.errors);
         validatePortableCollisions(closure.pools, POOLS, closure.errors);
         validatePortableCollisions(closure.pieces, PIECES, closure.errors);
         validatePortableCollisions(closure.objects, OBJECTS, closure.errors);
         validatePortableCollisions(closure.loot, LOOT, closure.errors);
+        validatePortableCollisions(closure.recipes, RECIPES, closure.errors);
+        validatePortableCollisions(closure.snippets, SNIPPETS, closure.errors);
+        validatePortableCollisions(closure.markers, MARKERS, closure.errors);
         return new StructurePackageClosure(normalizedRoot, closure);
     }
 
@@ -109,6 +140,20 @@ public final class StructurePackageClosure {
         return loot;
     }
 
+    /** The procedural objects it places, by path. */
+    public Set<String> recipes() {
+        return recipes;
+    }
+
+    public Set<String> snippets() {
+        return snippets;
+    }
+
+    /** What its recipes attach spawns to. Not written with the rest: the spawners and entities they name have to follow. */
+    public Set<String> markers() {
+        return markers;
+    }
+
     public List<String> errors() {
         return errors;
     }
@@ -125,6 +170,8 @@ public final class StructurePackageClosure {
         copyJsonResources(normalizedTarget, POOLS, pools, minify, hashes);
         copyJsonResources(normalizedTarget, PIECES, pieces, minify, hashes);
         copyJsonResources(normalizedTarget, LOOT, loot, minify, hashes);
+        copyJsonResources(normalizedTarget, RECIPES, recipes, minify, hashes);
+        copyJsonResources(normalizedTarget, SNIPPETS, snippets, minify, hashes);
         copyBinaryResources(normalizedTarget, OBJECTS, objects, hashes);
         return IO.hash(hashes.toString());
     }
@@ -140,13 +187,78 @@ public final class StructurePackageClosure {
             if (structure == null) {
                 continue;
             }
-            String startPool = requiredString(structure, "startPool", "Structure '" + structureKey + "'", closure.errors);
-            if (startPool != null) {
+            JSONObject layout = structure.optJSONObject("layout");
+            String startPool = layout != null ? null
+                    : requiredString(structure, "startPool", "Structure '" + structureKey + "'", closure.errors);
+            if (layout != null) {
+                collectObjects(sourceRoot, layout, closure);
+            } else if (startPool != null) {
                 enqueueKey(closure.poolQueue, startPool,
                         "start pool for structure '" + structureKey + "'", closure.errors);
             }
             JSONArray loot = optionalArray(structure, "loot", "Structure '" + structureKey + "'", closure.errors);
             addArrayKeys(loot, closure.loot, "loot table", closure.errors);
+        }
+    }
+
+    /** Every object, snippet, loot table and marker a layout or a procedural object names, and what those name in turn. */
+    private static void collectObjects(Path sourceRoot, Object value, MutableClosure closure) {
+        if (value instanceof JSONObject json) {
+            for (String field : new TreeSet<>(json.keySet())) {
+                Object child = json.opt(field);
+                if (field.equals("place") && child instanceof JSONArray keys) {
+                    for (int index = 0; index < keys.length(); index++) {
+                        collectObject(sourceRoot, keys.optString(index, null), "object of a layout or recipe", closure);
+                    }
+                } else if (field.equals("loot") && child instanceof JSONArray tables) {
+                    for (int index = 0; index < tables.length(); index++) {
+                        String table = tables.optString(index, "");
+                        if (!table.isBlank() && !ObjectFixture.isGameTable(table)) {
+                            addRequiredKey(closure.loot, table, "loot table of a recipe", closure.errors);
+                        }
+                    }
+                } else if (field.equals("marker") && child instanceof String marker && !marker.isBlank()) {
+                    addRequiredKey(closure.markers, marker, "marker of a recipe", closure.errors);
+                } else {
+                    collectObjects(sourceRoot, child, closure);
+                }
+            }
+        } else if (value instanceof JSONArray array) {
+            for (int index = 0; index < array.length(); index++) {
+                collectObjects(sourceRoot, array.opt(index), closure);
+            }
+        } else if (value instanceof String text && text.startsWith(SnippetFolder.PREFIX)) {
+            String key = snippetKey(sourceRoot, text.substring(SnippetFolder.PREFIX.length()));
+            if (closure.snippets.add(key)) {
+                collectObjects(sourceRoot, read(sourceRoot, SNIPPETS, key, closure.errors, closure.limits, PackValidationIo::parse), closure);
+            }
+        }
+    }
+
+    /** "snippet/name" is short for "snippet/&lt;type&gt;/name", and only the setting it stands in knows the type. */
+    private static String snippetKey(Path sourceRoot, String key) {
+        Path snippets = sourceRoot.resolve(SNIPPETS);
+        if (Files.isRegularFile(snippets.resolve(key + ".json")) || !Files.isDirectory(snippets)) {
+            return key;
+        }
+        try (Stream<Path> types = Files.list(snippets)) {
+            return types.filter(type -> Files.isRegularFile(type.resolve(key + ".json"))).map(type -> type.getFileName() + "/" + key).sorted()
+                    .findFirst().orElse(key);
+        } catch (IOException unreadable) {
+            return key;
+        }
+    }
+
+    private static void collectObject(Path sourceRoot, String key, String kind, MutableClosure closure) {
+        if (!ProceduralObjectCatalog.isProceduralKey(key) || Files.isRegularFile(sourceRoot.resolve(OBJECTS).resolve(key + ".iob"))) {
+            addRequiredKey(closure.objects, key, kind, closure.errors);
+            return;
+        }
+        String recipe = ProceduralObjectCatalog.definitionPath(key);
+        if (recipe.isEmpty()) {
+            closure.errors.add("Invalid procedural object '" + key + "'.");
+        } else if (closure.recipes.add(recipe)) {
+            collectObjects(sourceRoot, readJson(sourceRoot, RECIPES, recipe, closure.errors, closure.limits), closure);
         }
     }
 
@@ -199,8 +311,7 @@ public final class StructurePackageClosure {
             }
             String objectKey = requiredString(piece, "object", "Jigsaw piece '" + pieceKey + "'", closure.errors);
             if (objectKey != null) {
-                addRequiredKey(closure.objects, objectKey,
-                        "object for piece '" + pieceKey + "'", closure.errors);
+                collectObject(sourceRoot, objectKey, "object for piece '" + pieceKey + "'", closure);
             }
             JSONArray connectors = optionalArray(piece, "connectors", "Jigsaw piece '" + pieceKey + "'", closure.errors);
             if (connectors == null) {
@@ -223,12 +334,15 @@ public final class StructurePackageClosure {
         }
     }
 
-    private static void validateBinaryResources(Path sourceRoot, MutableClosure closure) {
+    private static void validateResources(Path sourceRoot, MutableClosure closure) {
         for (String objectKey : closure.objects) {
             resolveExisting(sourceRoot, OBJECTS, objectKey, ".iob", closure.errors);
         }
         for (String lootKey : closure.loot) {
             resolveExisting(sourceRoot, LOOT, lootKey, ".json", closure.errors);
+        }
+        for (String markerKey : closure.markers) {
+            resolveExisting(sourceRoot, MARKERS, markerKey, ".json", closure.errors);
         }
     }
 
@@ -239,6 +353,17 @@ public final class StructurePackageClosure {
             List<String> errors,
             Limits limits
     ) {
+        return read(sourceRoot, folder, key, errors, limits, JSONObject::new);
+    }
+
+    private static <T> T read(
+            Path sourceRoot,
+            String folder,
+            String key,
+            List<String> errors,
+            Limits limits,
+            Function<String, T> parser
+    ) {
         Path file = resolveExisting(sourceRoot, folder, key, ".json", errors);
         if (file == null) {
             return null;
@@ -247,7 +372,7 @@ public final class StructurePackageClosure {
             String content = limits == null
                     ? Files.readString(file, StandardCharsets.UTF_8)
                     : new String(readBounded(file, limits.maxJsonBytes()), StandardCharsets.UTF_8);
-            return new JSONObject(content);
+            return parser.apply(content);
         } catch (IOException | RuntimeException e) {
             errors.add("Invalid " + folder + " resource '" + key + "': " + describe(e));
             return null;
@@ -296,7 +421,7 @@ public final class StructurePackageClosure {
         for (String key : keys) {
             Path source = resolveExistingOrThrow(sourceRoot, folder, key, ".json");
             Path target = prepareTargetResource(targetRoot, folder, key, ".json");
-            String json = new JSONObject(Files.readString(source, StandardCharsets.UTF_8)).toString(minify ? 0 : 4);
+            String json = PackValidationIo.format(Files.readString(source, StandardCharsets.UTF_8), minify ? 0 : 4);
             Files.writeString(target, json, StandardCharsets.UTF_8);
             hashes.append(IO.hash(json));
         }
@@ -558,6 +683,9 @@ public final class StructurePackageClosure {
         private final Set<String> pieces;
         private final Set<String> objects;
         private final Set<String> loot;
+        private final Set<String> recipes;
+        private final Set<String> snippets;
+        private final Set<String> markers;
         private final List<String> errors = new ArrayList<>();
         private final Deque<String> structureQueue = new ArrayDeque<>();
         private final Deque<String> poolQueue = new ArrayDeque<>();
@@ -572,6 +700,9 @@ public final class StructurePackageClosure {
             pieces = new BudgetedSet(this);
             objects = new BudgetedSet(this);
             loot = new BudgetedSet(this);
+            recipes = new BudgetedSet(this);
+            snippets = new BudgetedSet(this);
+            markers = new BudgetedSet(this);
         }
 
         private boolean reserveResource() {

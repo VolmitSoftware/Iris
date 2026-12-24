@@ -6,8 +6,11 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.stream.ProceduralStream;
+import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -89,6 +92,75 @@ public class StructurePlacementScopeTest {
         assertTrue(placements.contains(regionPlacement));
         assertTrue(placements.contains(dimensionPlacement));
         assertFalse(placements.contains(invalidCaveScopePlacement));
+    }
+
+    @Test
+    public void theNearestScopeDecidesWhatASharedGridPlaces() {
+        IrisStructurePlacement ofBiome = shared("hamlet/desert");
+        IrisStructurePlacement ofRegion = shared("hamlet/plains");
+        IrisStructurePlacement otherOfRegion = new IrisStructurePlacement().setPlacementId("ruins");
+        IrisStructurePlacement ofDimension = shared("hamlet/any");
+        IrisBiome desert = new IrisBiome();
+        desert.getStructures().add(ofBiome);
+        IrisRegion region = new IrisRegion();
+        region.getStructures().add(ofRegion);
+        region.getStructures().add(otherOfRegion);
+        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
+        IrisComplex complex = engine.getComplex();
+        IrisDimension dimension = mock(IrisDimension.class);
+        when(engine.getDimension()).thenReturn(dimension);
+        when(engine.getAllBiomes()).thenReturn(new KList<>(desert));
+        when(dimension.getStructures()).thenReturn(new KList<>(ofDimension));
+        when(dimension.getAllRegions(engine)).thenReturn(new KList<>(region));
+        when(complex.getTrueBiomeStream().get(8, 8)).thenReturn(desert);
+        when(complex.getTrueBiomeStream().get(24, 8)).thenReturn(new IrisBiome());
+        when(complex.getRegionStream().get(8, 8)).thenReturn(region);
+        when(complex.getRegionStream().get(24, 8)).thenReturn(region);
+
+        assertEquals(new KList<>(ofBiome, otherOfRegion), StructurePlacementScope.placementsAt(engine, 0, 0));
+        assertEquals(new KList<>(ofRegion, otherOfRegion), StructurePlacementScope.placementsAt(engine, 1, 0));
+    }
+
+    @Test
+    public void landSuitsAStructureThatIsPlacedThere() {
+        IrisBiome desert = new IrisBiome().setInferredType(InferredType.LAND);
+        desert.getStructures().add(shared("hamlet/desert"));
+        IrisBiome plains = new IrisBiome().setInferredType(InferredType.LAND);
+        IrisBiome beach = new IrisBiome().setInferredType(InferredType.SHORE);
+        IrisRegion hot = new IrisRegion();
+        hot.getStructures().add(shared("hamlet/savanna"));
+        IrisRegion cold = new IrisRegion();
+        cold.getStructures().add(shared("hamlet/frozen"));
+        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
+        IrisComplex complex = engine.getComplex();
+        IrisDimension dimension = mock(IrisDimension.class);
+        when(engine.getDimension()).thenReturn(dimension);
+        when(engine.getAllBiomes()).thenReturn(new KList<>(desert, plains, beach));
+        when(dimension.getStructures()).thenReturn(new KList<>());
+        when(dimension.getAllRegions(engine)).thenReturn(new KList<>(hot, cold));
+        IrisBiome[] biomes = {desert, plains, beach, plains};
+        ProceduralStream<IrisBiome> surface = ProceduralStream.of((x, z) -> biomes[x.intValue()], Interpolated.of(biome -> 0D, value -> null));
+        ProceduralStream<IrisBiome> land = ProceduralStream.of((x, z) -> desert, Interpolated.of(biome -> 0D, value -> null));
+        ProceduralStream<IrisRegion> regions = ProceduralStream.of((x, z) -> x < 3 ? hot : cold, Interpolated.of(region -> 0D, value -> null));
+        when(complex.getTrueBiomeStream()).thenReturn(surface);
+        when(complex.getLandBiomeStream()).thenReturn(land);
+        when(complex.getRegionStream()).thenReturn(regions);
+
+        assertTrue(StructurePlacementScope.suits(engine, "hamlet/desert", 0, 0));
+        assertFalse(StructurePlacementScope.suits(engine, "hamlet/savanna", 0, 0));
+        assertTrue(StructurePlacementScope.suits(engine, "hamlet/savanna", 1, 0));
+        assertTrue("the shore belongs to the land behind it", StructurePlacementScope.suits(engine, "hamlet/desert", 2, 0));
+        assertFalse(StructurePlacementScope.suits(engine, "hamlet/savanna", 3, 0));
+
+        when(complex.getBaseBiomeStream()).thenReturn(land);
+        assertTrue("before a river washed the desert away", StructurePlacementScope.suitsWithoutRivers(engine, "hamlet/desert", 1, 0));
+        assertFalse(StructurePlacementScope.suitsWithoutRivers(engine, "hamlet/savanna", 1, 0));
+    }
+
+    private static IrisStructurePlacement shared(String structure) {
+        IrisStructurePlacement placement = new IrisStructurePlacement().setPlacementId("hamlets");
+        placement.getStructures().add(structure);
+        return placement;
     }
 
     @Test

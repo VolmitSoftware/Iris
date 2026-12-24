@@ -8,7 +8,6 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.decoration.IrisStiltSettings;
 import art.arcane.iris.generation.decoration.IrisVacuumSettings;
-import art.arcane.iris.generation.decoration.tree.TreeBlockCanvas;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -66,7 +65,7 @@ public class ObjectPlacementGoldenTest {
 
     private static final int OBJECTS = 200;
     private static final int SEEDS = 5;
-    private static final long GOLDEN = 0x930e130dc51b6f67L;
+    private static final long GOLDEN = 0x5d9f5406bd51858bL;
     private static final long MARKER_GOLDEN = 0x67ae55d574c3894eL;
     private static final long HIGH_VARIANT_GOLDEN = 0xdd61791b0f7e4d37L;
 
@@ -387,10 +386,10 @@ public class ObjectPlacementGoldenTest {
         }
         if (index % 4 == 1 && !placed.isEmpty()) {
             List<TreeGrounding.Root> roots = new ArrayList<>();
-            Set<TreeBlockCanvas.Vec> canopy = new HashSet<>();
+            Set<TreeGrounding.Cell> canopy = new HashSet<>();
             for (IrisBlockVector position : placed) {
                 if (random.nextInt(3) == 0) {
-                    canopy.add(new TreeBlockCanvas.Vec(position.getBlockX(), position.getBlockY(), position.getBlockZ()));
+                    canopy.add(new TreeGrounding.Cell(position.getBlockX(), position.getBlockY(), position.getBlockZ()));
                 }
             }
             IrisBlockVector root = placed.get(0);

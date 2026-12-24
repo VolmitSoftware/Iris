@@ -57,6 +57,23 @@ public final class ModdedLootApplier {
         if (sources.isEmpty()) {
             return;
         }
+        fill(access, world, pos, sources, engine.getSeedManager().getLoot(), rng);
+    }
+
+    /** Fills a container placed by hand from one table, once for both halves of a double chest. */
+    public static void fillPlaced(NativeWorld world, NativeBlockPoint pos, NativeBlockState state, String table, IrisData data, long seed) {
+        NativeContainerLoot access = new NativeContainerLoot(new NativeContainerLoot.Target(world, pos, state));
+        if (!access.canonical()) {
+            return;
+        }
+        RNG rng = LootResolver.containerRng(seed, pos.x(), pos.y(), pos.z());
+        Candidate picked = pickPlacementTable(data, access, IrisObjectPlacement.filledFrom(table), rng);
+        if (picked != null) {
+            fill(access, world, pos, List.of(picked.source()), seed, rng);
+        }
+    }
+
+    private static void fill(NativeContainerLoot access, NativeWorld world, NativeBlockPoint pos, List<LootSource> sources, long seed, RNG rng) {
         NativeContainerLoot.Session session = access.open();
         if (session == null) {
             IrisLogging.debug("Iris loot: no container at " + pos);
@@ -66,7 +83,7 @@ public final class ModdedLootApplier {
             if (source instanceof IrisLootSource irisSource) {
                 IrisLootTable table = irisSource.table();
                 if (table != null) {
-                    session.add(ModdedItemTranslator.loot(table, engine.getSeedManager().getLoot(), InventorySlotType.STORAGE,
+                    session.add(ModdedItemTranslator.loot(table, seed, InventorySlotType.STORAGE,
                             ModdedItemTranslator.context(world), pos.x(), pos.y(), pos.z()));
                 }
             } else if (source instanceof NativeLootSource nativeSource) {
@@ -88,7 +105,7 @@ public final class ModdedLootApplier {
             objectLootDefined = objectLootDefined
                     || po.getPlacement().getLoot().isNotEmpty()
                     || po.getPlacement().getVanillaLoot().isNotEmpty();
-            Candidate picked = pickPlacementTable(engine, access, po.getPlacement(), rng);
+            Candidate picked = pickPlacementTable(engine.getData(), access, po.getPlacement(), rng);
             if (picked != null) {
                 sources.add(picked.source());
                 if (po.getPlacement().isOverrideGlobalLoot()) {
@@ -110,7 +127,7 @@ public final class ModdedLootApplier {
         return sources;
     }
 
-    private static Candidate pickPlacementTable(Engine engine, NativeContainerLoot access, IrisObjectPlacement placement, RNG rng) {
+    private static Candidate pickPlacementTable(IrisData data, NativeContainerLoot access, IrisObjectPlacement placement, RNG rng) {
         List<Candidate> exact = new ArrayList<>();
         List<Candidate> basic = new ArrayList<>();
         List<Candidate> global = new ArrayList<>();
@@ -119,13 +136,13 @@ public final class ModdedLootApplier {
             if (loot == null || loot.getWeight() <= 0) {
                 continue;
             }
-            IrisLootTable table = engine.getData().getLootLoader().load(loot.getName());
+            IrisLootTable table = data.getLootLoader().load(loot.getName());
             if (table == null) {
-                IrisLogging.warnOnce(IrisData.onceKey(engine.getData(), LOOT_TABLE_KEY_KIND, loot.getName()),
+                IrisLogging.warnOnce(IrisData.onceKey(data, LOOT_TABLE_KEY_KIND, loot.getName()),
                         "Couldn't find loot table " + loot.getName());
                 continue;
             }
-            bucket(engine, loot, new Candidate(new IrisLootSource(table), loot.getWeight()), access, exact, basic, global);
+            bucket(data, loot, new Candidate(new IrisLootSource(table), loot.getWeight()), access, exact, basic, global);
         }
 
         for (IrisObjectVanillaLoot loot : placement.getVanillaLoot()) {
@@ -134,24 +151,24 @@ public final class ModdedLootApplier {
             }
             NativeContainerLoot.Table table = access.table(loot.getName());
             if (table == null) {
-                IrisLogging.warnOnce(IrisData.onceKey(engine.getData(), VANILLA_LOOT_TABLE_KEY_KIND, loot.getName()),
+                IrisLogging.warnOnce(IrisData.onceKey(data, VANILLA_LOOT_TABLE_KEY_KIND, loot.getName()),
                         "Couldn't find vanilla loot table " + loot.getName());
                 continue;
             }
-            bucket(engine, loot, new Candidate(new NativeLootSource(table), loot.getWeight()), access, exact, basic, global);
+            bucket(data, loot, new Candidate(new NativeLootSource(table), loot.getWeight()), access, exact, basic, global);
         }
 
         List<Candidate> pool = !exact.isEmpty() ? exact : !basic.isEmpty() ? basic : global;
         return LootResolver.pickWeighted(pool, Candidate::weight, rng);
     }
 
-    private static void bucket(Engine engine, IObjectLoot loot, Candidate candidate, NativeContainerLoot access, List<Candidate> exact, List<Candidate> basic, List<Candidate> global) {
+    private static void bucket(IrisData data, IObjectLoot loot, Candidate candidate, NativeContainerLoot access, List<Candidate> exact, List<Candidate> basic, List<Candidate> global) {
         if (loot.getFilter().isEmpty()) {
             global.add(candidate);
             return;
         }
 
-        for (NativeBlockState filterState : loot.getFilter(engine.getData())) {
+        for (NativeBlockState filterState : loot.getFilter(data)) {
             if (access.matches(filterState, loot.isExact())) {
                 (loot.isExact() ? exact : basic).add(candidate);
                 return;

@@ -95,7 +95,7 @@ final class SharedBoundsBiomes implements MemoryBudget.Participant {
         allowanceBytes = Math.max(0L, bytes);
         Table current = table;
         int fit = slotsFor(bytes);
-        if (current.bytes() > bytes && fit < current.keys.length) {
+        if (fit < current.keys.length && current.bytes() > bytes) {
             table = current.resized(fit);
         }
     }

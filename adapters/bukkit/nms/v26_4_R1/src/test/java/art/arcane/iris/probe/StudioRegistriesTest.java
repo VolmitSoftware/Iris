@@ -19,7 +19,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public final class StudioRegistriesTest {
-    private static final Set<String> NAMES = Set.of("block", "item", "entity_type", "mob_effect", "attribute", "particle_type",
+    private static final Set<String> NAMES = Set.of("block", "default_state", "occluding_block", "item", "entity_type", "mob_effect", "attribute", "particle_type",
             "sound_event", "enchantment", "loot_table", "dimension_type", "worldgen/biome", "worldgen/structure",
             "worldgen/structure_set", "worldgen/template_pool", "worldgen/placed_feature", "tags/block", "tags/worldgen/biome");
 
@@ -55,6 +55,30 @@ public final class StudioRegistriesTest {
         assertEquals("{}", blocks.get("minecraft:stone").toString());
         assertEquals("[\"0\",\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\",\"10\",\"11\",\"12\",\"13\",\"14\",\"15\"]",
                 blocks.getAsJsonObject("minecraft:water").get("level").toString());
+    }
+
+    @Test
+    public void everyPropertyHasADefault() {
+        JsonObject states = registries.getAsJsonObject("default_state");
+        assertEquals("{\"facing\":\"north\",\"half\":\"bottom\",\"shape\":\"straight\",\"waterlogged\":\"false\"}",
+                states.get("minecraft:oak_stairs").toString());
+        for (Map.Entry<String, JsonElement> block : registries.getAsJsonObject("block").entrySet()) {
+            JsonObject properties = block.getValue().getAsJsonObject();
+            assertEquals(block.getKey(), !properties.isEmpty(), states.has(block.getKey()));
+            for (String property : properties.keySet()) {
+                assertTrue(block.getKey(), properties.getAsJsonArray(property).contains(states.getAsJsonObject(block.getKey()).get(property)));
+            }
+        }
+    }
+
+    @Test
+    public void onlyBlocksThatFillTheirSpaceAreOccluding() {
+        List<String> occluding = ids("occluding_block");
+        assertTrue(ids("block").containsAll(occluding));
+        assertTrue(occluding.containsAll(List.of("minecraft:stone", "minecraft:oak_log", "minecraft:moss_block", "minecraft:bookshelf")));
+        List<String> open = List.of("minecraft:air", "minecraft:water", "minecraft:glass", "minecraft:oak_leaves", "minecraft:oak_slab", "minecraft:rail",
+                "minecraft:activator_rail", "minecraft:azalea", "minecraft:flowering_azalea", "minecraft:bamboo", "minecraft:chest");
+        assertEquals(List.of(), open.stream().filter(occluding::contains).toList());
     }
 
     @Test

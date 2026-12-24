@@ -122,6 +122,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntPredicate;
 
 @Data
 public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
@@ -583,6 +584,14 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         return objectLoader.load(key);
     }
 
+    /** The same for a cave room of this height in blocks, where a recipe with a room param gives an object grown to suit it. */
+    public IrisObject loadObject(String key, int roomHeight, RNG rng) {
+        if (objectLoader instanceof ObjectResourceLoader objects) {
+            return objects.load(key, roomHeight, rng);
+        }
+        return objectLoader.load(key);
+    }
+
     /** All possible shapes are needed for chunk reach and the Studio gallery, including outlying variants. */
     public List<IrisObject> objectVariants(String key) {
         if (getObjectLoader() instanceof ObjectResourceLoader objects && ProceduralObjectCatalog.isProceduralKey(key)) {
@@ -590,6 +599,11 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         }
         IrisObject single = getObjectLoader().load(key);
         return single == null ? List.of() : List.of(single);
+    }
+
+    /** Every object {@link #loadObject(String, int, RNG)} may grow in cave rooms of the heights {@code allowed} accepts. */
+    public List<IrisObject> roomVariants(String key, IntPredicate allowed) {
+        return getObjectLoader() instanceof ObjectResourceLoader objects ? objects.procedural().placeableInRooms(key, allowed) : List.of();
     }
 
     public ResourceLoader<?> getTypedLoaderFor(File f) {
@@ -1166,7 +1180,8 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         return snippet == null ? null : snippet.value();
     }
 
-    private static @Nullable String snippetTypeListedBy(TypeToken<?> typeToken) {
+    /** The snippet type a list of this type holds, or null when it holds none. */
+    public static @Nullable String snippetTypeListedBy(TypeToken<?> typeToken) {
         if (!Collection.class.isAssignableFrom(typeToken.getRawType())
                 || !(typeToken.getType() instanceof ParameterizedType listType)) {
             return null;

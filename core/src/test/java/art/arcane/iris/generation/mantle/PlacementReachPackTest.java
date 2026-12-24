@@ -3,7 +3,6 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.MeteredCache;
@@ -23,6 +22,7 @@ import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.IrisObjectScale;
 import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.structure.object.IrisObjectPlacementScaleInterpolator;
+import art.arcane.iris.testsupport.PlainBlocks;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
@@ -46,7 +46,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -115,7 +114,7 @@ public class PlacementReachPackTest {
         }
         assertTrue(!files.isEmpty());
         Statistics statistics = new Statistics();
-        NativeBlockState marker = mock(NativeBlockState.class, withSettings().stubOnly());
+        NativeBlockState marker = PlainBlocks.of("minecraft:stone");
         for (Path file : files) {
             IrisObject object = readPositions(file, marker);
             for (IrisObjectPlacement placement : placements) {
@@ -140,16 +139,13 @@ public class PlacementReachPackTest {
                 forEachVariant(object, placement, 1D, variant -> verifyCentered(key, variant, placement, reach, statistics));
             }
         }
-        for (IrisProceduralPlacement procedural : proceduralPlacements()) {
-            KList<IrisObject> variants = procedural.getVariantObjects(data);
-            if (variants == null) {
-                continue;
-            }
-            IrisObjectPlacement placement = procedural.asPlacement();
-            for (IrisObject variant : variants) {
-                PlacementReach reach = PlacementReach.of(variant, placement, placement.getMaximumScale(dimension));
-                forEachVariant(variant, placement, 1D,
-                        scaled -> verifyCentered(variant.getLoadKey(), scaled, placement, reach, statistics));
+        for (IrisObjectPlacement placement : recipePlacements()) {
+            for (String key : placement.getPlace()) {
+                for (IrisObject variant : data.objectVariants(key)) {
+                    PlacementReach reach = PlacementReach.of(variant, placement, placement.getMaximumScale(dimension));
+                    forEachVariant(variant, placement, 1D,
+                            scaled -> verifyCentered(variant.getLoadKey(), scaled, placement, reach, statistics));
+                }
             }
         }
         assertTrue(statistics.checked > 0);
@@ -229,7 +225,7 @@ public class PlacementReachPackTest {
     }
 
     private void assumePackPlacesObjects() {
-        Assume.assumeFalse("the pack places no objects", packPlacements().isEmpty() && proceduralPlacements().isEmpty());
+        Assume.assumeFalse("the pack places no objects", packPlacements().isEmpty() && recipePlacements().isEmpty());
     }
 
     private void verifyFloating(IrisObjectPlacement placement, double shrink, boolean anchored, Statistics statistics) {
@@ -284,15 +280,17 @@ public class PlacementReachPackTest {
         if (kernels > MAXIMUM_CHECKED_KERNELS) {
             fail("rotation for " + key + " has " + kernels + " kernels");
         }
-        for (int spinX : spinsX) {
-            for (int spinY : spinsY) {
+        boolean shaped = object.getDetails() != null && object.getDetails().shaped();
+        for (int spinY : spinsY) {
+            IrisObjectRotation turned = shaped && rotation.canRotate() ? rotation.quarterTurns(spinY) : rotation;
+            for (int spinX : spinsX) {
                 for (int spinZ : spinsZ) {
                     IrisBlockVector offset = translating
-                            ? rotation.rotate(new IrisBlockVector(translate.getX(), translate.getY(), translate.getZ()), spinX, spinY, spinZ)
+                            ? turned.rotate(new IrisBlockVector(translate.getX(), translate.getY(), translate.getZ()), spinX, spinY, spinZ)
                             : null;
                     int actual = 0;
                     for (IrisBlockVector position : positions) {
-                        IrisBlockVector moved = rotation.rotate(position, spinX, spinY, spinZ).clone();
+                        IrisBlockVector moved = turned.rotate(position, spinX, spinY, spinZ).clone();
                         if (offset != null) {
                             moved.add(offset);
                         }
@@ -394,21 +392,19 @@ public class PlacementReachPackTest {
         return scales;
     }
 
-    private List<IrisProceduralPlacement> proceduralPlacements() {
-        List<IrisProceduralPlacement> placements = new ArrayList<>();
+    private List<IrisObjectPlacement> recipePlacements() {
+        List<IrisObjectPlacement> placements = new ArrayList<>();
         for (IrisRegion region : dimension.getAllRegions(() -> data)) {
-            addProcedural(placements, region.getProceduralObjects());
+            placements.addAll(recipes(region.getProceduralObjects()));
         }
         for (IrisBiome biome : dimension.getReachableBiomes(() -> data)) {
-            addProcedural(placements, biome.getProceduralObjects());
+            placements.addAll(recipes(biome.getProceduralObjects()));
         }
         return placements;
     }
 
-    private static void addProcedural(List<IrisProceduralPlacement> placements, IrisProceduralObjects procedural) {
-        if (procedural != null && !procedural.isEmpty()) {
-            placements.addAll(procedural.getAllPlacements());
-        }
+    private static List<IrisObjectPlacement> recipes(IrisProceduralObjects procedural) {
+        return procedural == null ? List.of() : procedural.placements();
     }
 
     private static int[] spins(IrisObjectRotation rotation, int axis) {
@@ -475,24 +471,7 @@ public class PlacementReachPackTest {
     }
 
     private static NativeBlockState state(Map<String, NativeBlockState> states, String key) {
-        return states.computeIfAbsent(key, ignored -> {
-            String material = materialOf(key);
-            boolean air = material.endsWith(":air") || material.endsWith("cave_air") || material.endsWith("void_air");
-            NativeBlockState state = mock(NativeBlockState.class, withSettings().stubOnly());
-            when(state.key()).thenReturn(key);
-            when(state.materialKey()).thenReturn(material);
-            when(state.isAir()).thenReturn(air);
-            when(state.isSolid()).thenReturn(!air);
-            when(state.isOccluding()).thenReturn(!air);
-            return state;
-        });
-    }
-
-    private static String materialOf(String key) {
-        String trimmed = key.trim().toLowerCase(Locale.ROOT);
-        int properties = trimmed.indexOf('[');
-        String head = properties < 0 ? trimmed : trimmed.substring(0, properties);
-        return head.indexOf(':') < 0 ? "minecraft:" + head : head;
+        return states.computeIfAbsent(key, PlainBlocks::of);
     }
 
     private static final class IgnoredPreservation implements PreservationRegistry {

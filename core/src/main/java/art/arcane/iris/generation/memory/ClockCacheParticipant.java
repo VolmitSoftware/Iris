@@ -20,6 +20,7 @@ public final class ClockCacheParticipant<V> implements MemoryBudget.Participant 
     private final long nominalEntryBytes;
     private final CacheMeter meter;
     private long lastEvictions = -1L;
+    private Tally weighed;
 
     public ClockCacheParticipant(String name, ConcurrentClockCache<V> cache, ToLongFunction<? super V> weigher,
                                  long nominalEntryBytes, CacheMeter meter) {
@@ -41,27 +42,23 @@ public final class ClockCacheParticipant<V> implements MemoryBudget.Participant 
     }
 
     @Override
-    public long weightBytes() {
-        long[] entries = new long[1];
-        long values = cache.weigh((V value) -> {
-            entries[0]++;
-            return weigher.applyAsLong(value);
-        });
-        return values + entries[0] * ENTRY_BYTES + (long) cache.capacity() / ConcurrentClockCache.WAYS * SLOT_BYTES;
+    public synchronized long weightBytes() {
+        weighed = weigh();
+        return weighed.weightBytes();
     }
 
+    /**
+     * Uses the weights {@link #weightBytes} counted for this limit, once.
+     */
     @Override
     public synchronized void limit(long bytes) {
-        long[] entries = new long[1];
-        long values = cache.weigh((V value) -> {
-            entries[0]++;
-            return weigher.applyAsLong(value);
-        });
-        double perEntry = entries[0] > 0L
-                ? (double) values / (double) entries[0] + ENTRY_BYTES + SLOT_BYTES
+        Tally tally = weighed == null ? weigh() : weighed;
+        weighed = null;
+        double perEntry = tally.entries() > 0L
+                ? (double) tally.values() / (double) tally.entries() + ENTRY_BYTES + SLOT_BYTES
                 : nominalEntryBytes + ENTRY_BYTES + SLOT_BYTES;
         int target = (int) Math.max(ConcurrentClockCache.WAYS, Math.min(Integer.MAX_VALUE >> 1, Math.floor(Math.max(0L, bytes) / perEntry)));
-        long weight = values + entries[0] * ENTRY_BYTES + (long) cache.capacity() / ConcurrentClockCache.WAYS * SLOT_BYTES;
+        long weight = tally.weightBytes();
         long evictions = cache.evictions();
         boolean contended = lastEvictions < 0L || evictions != lastEvictions;
         lastEvictions = evictions;
@@ -70,6 +67,21 @@ public final class ClockCacheParticipant<V> implements MemoryBudget.Participant 
             cache.resize(target);
         } else if (contended && target > capacity) {
             cache.resize(target);
+        }
+    }
+
+    private Tally weigh() {
+        long[] entries = new long[1];
+        long values = cache.weigh((V value) -> {
+            entries[0]++;
+            return weigher.applyAsLong(value);
+        });
+        return new Tally(entries[0], values, (long) cache.capacity() / ConcurrentClockCache.WAYS * SLOT_BYTES);
+    }
+
+    private record Tally(long entries, long values, long tableBytes) {
+        private long weightBytes() {
+            return values + entries * ENTRY_BYTES + tableBytes;
         }
     }
 }

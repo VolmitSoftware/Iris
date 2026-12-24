@@ -24,7 +24,8 @@ import static org.mockito.Mockito.doReturn;
 
 public final class ExportTestPacks {
     public static final String DIMENSION = "main";
-    private static final List<String> BLOCKS = List.of("minecraft:air", "minecraft:stone", "minecraft:water", "minecraft:grass_block");
+    private static final List<String> BLOCKS = List.of("minecraft:air", "minecraft:stone", "minecraft:water", "minecraft:grass_block",
+            "minecraft:dirt", "minecraft:cobblestone", "minecraft:chest");
     private static final String UNSUPPORTED_RUNTIME_VERSION = "0.9";
 
     private ExportTestPacks() {

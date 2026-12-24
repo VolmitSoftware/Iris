@@ -434,7 +434,7 @@ public class ObjectDestinationTransactionTest {
     }
 
     @Test
-    public void commonAndGenericMetadataSurviveBlockReplacementAndSourceReplay() {
+    public void markersAndGenericMetadataSurviveBlockReplacementAndSourceReplay() {
         MantleWriter writer = writer();
         NativeBlockState custom = mock(NativeBlockState.class);
         NativeBlockState base = mock(NativeBlockState.class);
@@ -478,7 +478,7 @@ public class ObjectDestinationTransactionTest {
             assertSame(replacement, destination.get(x, 7, z));
             assertNull(destination.getDataIfPresent(x, 7, z, Identifier.class));
             assertEquals("second", destination.getDataIfPresent(x, 7, z, String.class));
-            assertSame(secondMaterial, destination.getDataIfPresent(x, 7, z, TreeBlockMaterial.class));
+            assertNull(destination.getDataIfPresent(x, 7, z, TreeBlockMaterial.class));
             assertSame(generic, destination.getDataIfPresent(x, 7, z, Marker.class));
             assertEquals(Integer.valueOf(42), destination.getDataIfPresent(x, 7, z, Integer.class));
             destination.commit();

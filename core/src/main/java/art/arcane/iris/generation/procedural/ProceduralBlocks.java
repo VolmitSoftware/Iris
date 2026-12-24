@@ -57,11 +57,11 @@ public final class ProceduralBlocks {
 
     /** The blocks centered on x and z, with their lowest layer one block above the anchor; null when there are none. */
     public static ProceduralShape assemble(Map<Vector3i, NativeBlockState> blocks) {
-        if (blocks == null || blocks.isEmpty()) {
-            return null;
-        }
+        return blocks == null || blocks.isEmpty() ? null : assemble(blocks, Anchor.of(blocks.keySet()));
+    }
 
-        Anchor anchor = Anchor.of(blocks.keySet());
+    /** The blocks as {@code anchor} moves them. */
+    public static ProceduralShape assemble(Map<Vector3i, NativeBlockState> blocks, Anchor anchor) {
         List<ProceduralBlock> placed = new ArrayList<>(blocks.size());
         for (Map.Entry<Vector3i, NativeBlockState> entry : blocks.entrySet()) {
             placed.add(anchor.place(entry.getKey(), entry.getValue()));
@@ -88,6 +88,21 @@ public final class ProceduralBlocks {
                 maxZ = Math.max(maxZ, v.getBlockZ());
             }
             return new Anchor(minX, minZ, maxX - minX + 1, maxY - minY + 1, maxZ - minZ + 1);
+        }
+
+        /** This box grown sideways over {@code positions}, for cells that are written but hold no block. */
+        public Anchor over(Collection<Vector3i> positions) {
+            int lowX = minX;
+            int lowZ = minZ;
+            int highX = minX + width - 1;
+            int highZ = minZ + depth - 1;
+            for (Vector3i position : positions) {
+                lowX = Math.min(lowX, position.getBlockX());
+                lowZ = Math.min(lowZ, position.getBlockZ());
+                highX = Math.max(highX, position.getBlockX());
+                highZ = Math.max(highZ, position.getBlockZ());
+            }
+            return new Anchor(lowX, lowZ, highX - lowX + 1, height, highZ - lowZ + 1);
         }
 
         public ProceduralBlock place(Vector3i position, NativeBlockState state) {

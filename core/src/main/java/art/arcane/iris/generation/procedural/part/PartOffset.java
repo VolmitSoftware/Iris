@@ -23,13 +23,13 @@ import art.arcane.volmlib.util.math.RNG;
 @Description("A shift in blocks along each axis. Each axis takes a number or a [min, max] range.")
 public final class PartOffset {
     @Description("Blocks east (negative is west).")
-    private ProceduralValue x;
+    private ProceduralValue x = ProceduralValue.constant(0);
 
     @Description("Blocks up (negative is down).")
-    private ProceduralValue y;
+    private ProceduralValue y = ProceduralValue.constant(0);
 
     @Description("Blocks south (negative is north).")
-    private ProceduralValue z;
+    private ProceduralValue z = ProceduralValue.constant(0);
 
     public double[] roll(RNG rng) {
         return new double[]{roll(x, rng), roll(y, rng), roll(z, rng)};

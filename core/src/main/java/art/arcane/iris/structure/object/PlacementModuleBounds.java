@@ -24,7 +24,9 @@ final class PlacementModuleBounds implements PlacementModule {
         int minZ = z + state.bounds.minZ();
         int maxZ = z + state.bounds.maxZ();
         if (!paint) {
-            return new PlacementContext.WorldBounds(minX, maxX, y + state.bounds.minY(), y + state.bounds.maxY(), minZ, maxZ);
+            int lowered = state.settled == null ? 0 : state.settled.lowest();
+            int raised = state.settled == null ? 0 : state.settled.highest();
+            return new PlacementContext.WorldBounds(minX, maxX, y + state.bounds.minY() + lowered, y + state.bounds.maxY() + raised, minZ, maxZ);
         }
 
         int minimumSurface = Integer.MAX_VALUE;

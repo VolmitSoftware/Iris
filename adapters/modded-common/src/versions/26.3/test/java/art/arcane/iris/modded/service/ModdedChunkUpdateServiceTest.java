@@ -46,7 +46,9 @@ import org.mockito.invocation.InvocationOnMock;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 
 import static org.junit.Assert.assertEquals;
@@ -64,6 +66,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -119,6 +122,37 @@ public class ModdedChunkUpdateServiceTest {
         order.verify(level).setBlock(eq(position), eq(Blocks.AIR.defaultBlockState()), anyInt());
         order.verify(level).setBlock(position, falling, Block.UPDATE_ALL);
         assertTrue(chunk.deleted());
+    }
+
+    @Test
+    public void aWorkstationThatHoldsItemsIsSetAgainWithTheTilesAndNotWithTheLoot() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        Engine engine = engineWith(null);
+        ServerLevel level = mock(ServerLevel.class);
+        when(level.getMinY()).thenReturn(-64);
+        when(level.getMaxY()).thenReturn(319);
+        when(level.getHeight()).thenReturn(384);
+        BlockPos barrelPosition = new BlockPos(1, -59, 1);
+        BlockPos chestPosition = new BlockPos(2, -59, 2);
+        BlockState barrel = Blocks.BARREL.defaultBlockState();
+        when(level.getBlockState(barrelPosition)).thenReturn(barrel);
+        when(level.getBlockState(chestPosition)).thenReturn(Blocks.CHEST.defaultBlockState());
+        ChestUpdateMantleChunk chunk = new ChestUpdateMantleChunk();
+        ModdedChunkUpdateService service = new ModdedChunkUpdateService();
+        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class)) {
+            service.runTilePass(engine, new ModdedPlatformWorld(level), 0, 0, chunk);
+
+            InOrder order = inOrder(level);
+            order.verify(level).setBlock(eq(barrelPosition), eq(Blocks.AIR.defaultBlockState()), anyInt());
+            order.verify(level).setBlock(barrelPosition, barrel, Block.UPDATE_ALL);
+            verify(level, never()).setBlock(eq(chestPosition), any(BlockState.class), anyInt());
+
+            service.runUpdatePass(engine, new ModdedPlatformWorld(level), 0, 0, chunk);
+
+            verify(level).setBlock(barrelPosition, barrel, Block.UPDATE_ALL);
+            loot.verify(() -> ModdedLootApplier.apply(any(), any(), any(), any(), any()), times(2));
+        }
     }
 
     @Test
@@ -253,6 +287,39 @@ public class ModdedChunkUpdateServiceTest {
     }
 
     @Test
+    public void aClickedContainerIsFilledFirstAndStaysClosedWhileItsChunkIsStillLoading() {
+        IrisSettings previousSettings = IrisSettings.settings;
+        IrisSettings.settings = new IrisSettings();
+        ChestUpdateMantleChunk chunk = new ChestUpdateMantleChunk();
+        AtomicBoolean loaded = new AtomicBoolean();
+        @SuppressWarnings("unchecked")
+        Mantle<Matter> mantle = mock(Mantle.class);
+        when(mantle.isChunkLoaded(0, 0)).thenAnswer((InvocationOnMock invocation) -> loaded.get());
+        when(mantle.useChunk(0, 0)).thenAnswer((InvocationOnMock invocation) -> chunk.use());
+        Engine engine = engineWith(mantle);
+        NativeWorld level = chestLevel();
+        IrisModdedChunkGenerator generator = mock(IrisModdedChunkGenerator.class);
+        when(generator.engineIfBound()).thenReturn(engine);
+        NativeBlockPoint chest = new NativeBlockPoint(2, -59, 2);
+        ModdedChunkUpdateService service = new ModdedChunkUpdateService();
+
+        try (MockedStatic<NativeWorldGenerators> generators = mockStatic(NativeWorldGenerators.class);
+             MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class)) {
+            assertFalse("Not an Iris world", service.awaitsLoot(level, chest));
+            generators.when(() -> NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class)).thenReturn(generator);
+
+            assertTrue(service.awaitsLoot(level, chest));
+            loot.verifyNoInteractions();
+
+            loaded.set(true);
+            assertFalse(service.awaitsLoot(level, chest));
+            assertTrue(chunk.isFlagged(MantleFlag.ETCHED));
+        } finally {
+            IrisSettings.settings = previousSettings;
+        }
+    }
+
+    @Test
     public void failedChunkDoesNotStopTheLevelPassForItsOtherChunks() {
         IrisSettings previousSettings = IrisSettings.settings;
         IrisSettings.settings = new IrisSettings();
@@ -291,6 +358,56 @@ public class ModdedChunkUpdateServiceTest {
             assertTrue(healthy.isFlagged(MantleFlag.ETCHED));
             assertTrue(healthy.deleted());
             logging.verify(() -> IrisLogging.errorOnce(anyString(), anyString()));
+        } finally {
+            IrisSettings.settings = previousSettings;
+        }
+    }
+
+    @Test
+    public void chestsAreFilledOnTheTickAPlayerArrivesInsteadOfTheNextPass() {
+        IrisSettings previousSettings = IrisSettings.settings;
+        IrisSettings.settings = new IrisSettings();
+        ChestUpdateMantleChunk arrival = new ChestUpdateMantleChunk();
+        AtomicInteger playerX = new AtomicInteger(-4000);
+        AtomicInteger visits = new AtomicInteger();
+        @SuppressWarnings("unchecked")
+        Mantle<Matter> mantle = mock(Mantle.class);
+        when(mantle.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        when(mantle.hasFlag(anyInt(), anyInt(), eq(MantleFlag.ETCHED))).thenAnswer((InvocationOnMock invocation) -> {
+            visits.incrementAndGet();
+            return !invocation.getArgument(0).equals(0) || !invocation.getArgument(1).equals(0) || arrival.isFlagged(MantleFlag.ETCHED);
+        });
+        when(mantle.useChunk(0, 0)).thenAnswer((InvocationOnMock invocation) -> arrival.use());
+        Engine engine = engineWith(mantle);
+        NativeWorld level = chestLevel();
+        NativeModdedServer server = mock(NativeModdedServer.class);
+        when(server.worlds()).thenReturn(List.of(level));
+        IrisModdedChunkGenerator generator = mock(IrisModdedChunkGenerator.class);
+        when(generator.engineIfBound()).thenReturn(engine);
+
+        try (MockedStatic<NativeWorldGenerators> generators = mockStatic(NativeWorldGenerators.class);
+             MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class);
+             MockedConstruction<NativeWorldMaintenance> maintenance = mockConstruction(NativeWorldMaintenance.class,
+                     (NativeWorldMaintenance mocked, MockedConstruction.Context context) -> {
+                         when(mocked.hasPlayers()).thenReturn(true);
+                         doAnswer((InvocationOnMock invocation) -> {
+                             Consumer<NativeBlockPoint> action = invocation.getArgument(0);
+                             action.accept(new NativeBlockPoint(playerX.get(), 5, 0));
+                             return null;
+                         }).when(mocked).forEachPlayerPosition(any());
+                     })) {
+            generators.when(() -> NativeWorldGenerators.find(level, IrisModdedChunkGenerator.class)).thenReturn(generator);
+            ModdedChunkUpdateService service = new ModdedChunkUpdateService();
+            service.onServerTick(server);
+            assertFalse(arrival.isFlagged(MantleFlag.ETCHED));
+
+            playerX.set(17);
+            service.onServerTick(server);
+            assertTrue(arrival.isFlagged(MantleFlag.ETCHED));
+
+            visits.set(0);
+            service.onServerTick(server);
+            assertEquals("A finished area is not looked at again every tick", 0, visits.get());
         } finally {
             IrisSettings.settings = previousSettings;
         }
@@ -455,6 +572,7 @@ public class ModdedChunkUpdateServiceTest {
 
     private static NativeWorld chestLevel() {
         NativeBlockState chest = mock(NativeBlockState.class);
+        when(chest.key()).thenReturn("minecraft:chest[facing=north]");
         when(chest.isStorage()).thenReturn(true);
         when(chest.isStorageChest()).thenReturn(true);
         NativeWorld level = mock(NativeWorld.class);

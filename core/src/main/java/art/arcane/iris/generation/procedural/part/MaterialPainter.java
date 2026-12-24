@@ -17,8 +17,11 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
-import art.arcane.iris.generation.procedural.ProceduralBlocks;
 import art.arcane.iris.generation.procedural.ObjectBuilder;
+import art.arcane.iris.generation.procedural.ProceduralBlocks;
+import art.arcane.iris.generation.procedural.built.BlockForms;
+import art.arcane.iris.generation.procedural.built.BuildBlock;
+import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
 import java.util.HashMap;
@@ -60,6 +63,7 @@ final class MaterialPainter {
 
     /** The block of every claimed position, leaving out those a rule turned to air. */
     Map<Long, NativeBlockState> paint() {
+        canvas.forgetRules();
         Map<Long, NativeBlockState> painted = new HashMap<>();
         for (Map.Entry<Long, PartCanvas.Cell> entry : canvas.cells().entrySet()) {
             NativeBlockState state = blockFor(entry.getKey(), entry.getValue());
@@ -71,7 +75,24 @@ final class MaterialPainter {
     }
 
     private NativeBlockState blockFor(long key, PartCanvas.Cell cell) {
-        ProceduralMaterial material = materialByRole.getOrDefault(cell.role(), fallback);
+        if (canvas.kept(key) != null) {
+            return canvas.kept(key);
+        }
+        BuildBlock built = canvas.built(key);
+        ProceduralMaterial material = materialByRole.get(cell.role());
+        if (material == null && built != null) {
+            BuildRole role = BuildRole.of(canvas.roleName(cell.role()));
+            while (material == null && role != null && role.block() == null) {
+                material = materialByRole.get(canvas.role(role.key()));
+                role = role.next();
+            }
+            if (material == null && role != null && built.block() == null) {
+                return BlockForms.shaped(blocks, blocks.block(role.block()), built.shape(), null);
+            }
+        }
+        if (material == null) {
+            material = fallback;
+        }
         if (material == null) {
             return null;
         }
@@ -87,9 +108,13 @@ final class MaterialPainter {
                 break;
             }
         }
-        NativeBlockState state = choice.at(blocks, paletteSeed, x, y, z);
+        NativeBlockState state = built != null && built.block() != null ? blocks.block(built.block())
+                : choice.at(blocks, paletteSeed, x, y, z);
         if (state == null || blocks.isAir(state)) {
             return state;
+        }
+        if (built != null) {
+            return BlockForms.shaped(blocks, state, built.shape(), built.block() == null ? material.forms() : null);
         }
         return alignedToAxis(state, cell.axis());
     }

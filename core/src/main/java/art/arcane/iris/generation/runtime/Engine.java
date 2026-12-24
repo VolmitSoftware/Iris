@@ -36,11 +36,14 @@ import art.arcane.iris.studio.render.RenderType;
 import art.arcane.iris.studio.render.Renderer;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
+import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.mantle.EngineMantle;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.pack.value.IrisColor;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
+import art.arcane.iris.structure.layout.SiteDrawing;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.pack.value.IrisPosition;
@@ -73,6 +76,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.awt.Color;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -148,7 +153,8 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     /**
      * Whether chunk generation may fan its stages and mantle components out across the burst pool.
      * Live worlds generate inline so players keep their cores; a pregeneration owns the machine and
-     * spreads the work, and the engine service setting forces the same for every world.
+     * spreads the work, and the engine service setting forces the same for every world. A chunk that has to build a
+     * structure start which touches other chunks shares its mantle components with the pool in any case.
      */
     static boolean generateMulticore(boolean forceMulticoreWrite, boolean pregeneratorActive) {
         return forceMulticoreWrite || pregeneratorActive;
@@ -817,16 +823,11 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     }
 
     default String getObjectPlacementKey(int x, int y, int z) {
-        PlacedObject o = getObjectPlacement(x, y, z);
-
-        if (o != null && o.getObject() != null) {
-            return o.getObject().getLoadKey() + "@" + o.getId();
-        }
-
         MantleChunk<Matter> chunk = getMantle().getMantle().useChunk(x >> 4, z >> 4);
         try {
             String raw = chunk.get(x & 15, y, z & 15, String.class);
-            return (raw == null || raw.isEmpty()) ? null : raw;
+            StructurePlacementMarker.Decoded marker = StructurePlacementMarker.decode(raw);
+            return marker != null ? marker.objectKey() + "@" + marker.placementId() : raw == null || raw.isEmpty() ? null : raw;
         } finally {
             chunk.release();
         }
@@ -856,38 +857,49 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
             return null;
         }
         String object = marker.objectKey();
-        if (object.startsWith("procedural/")) {
-            return null;
-        }
         int id = marker.placementId();
+        if (marker.loot() != null) {
+            return new PlacedObject(IrisObjectPlacement.filledFrom(marker.loot()), null, id, x, z);
+        }
 
+        // Neither a recipe nor a layout's own drawing is baked to answer this.
+        boolean procedural = ProceduralObjectCatalog.isProceduralKey(object);
+        boolean unsaved = procedural || SiteDrawing.isDrawnKey(object);
+        IrisObject placedObject = unsaved ? null : getData().getObjectLoader().load(object);
         if (marker.structureAware()) {
-            IrisObject placedObject = getData().getObjectLoader().load(object);
             IrisStructure structure = getData().load(IrisStructure.class, marker.structureKey(), false);
-            IrisObjectPlacement placement = placedObject == null || structure == null
+            IrisObjectPlacement placement = placedObject == null && !unsaved || structure == null
                     ? null
                     : structure.createLootPlacement(object);
             return new PlacedObject(placement, placedObject, id, x, z);
         }
 
-
+        String recipe = procedural ? ProceduralObjectCatalog.KEY_PREFIX + ProceduralObjectCatalog.definitionPath(object) : object;
         IrisRegion region = getComplex().getRegionStream().get(x, z);
+        IrisObjectPlacement placement = findPlacement(region.getObjects(), region.getProceduralObjects(), object, recipe);
+        if (placement == null) {
+            IrisBiome biome = getComplex().getTrueBiomeStream().get(x, z);
+            placement = findPlacement(biome.getObjects(), biome.getProceduralObjects(), object, recipe);
+        }
+        return new PlacedObject(placement, placedObject, id, x, z);
+    }
 
-        for (IrisObjectPlacement i : region.getObjects()) {
-            if (i.compatPlace(getData()).contains(object)) {
-                return new PlacedObject(i, getData().getObjectLoader().load(object), id, x, z);
+    /** The first placement that names the object, or the recipe it is one variant of. */
+    private IrisObjectPlacement findPlacement(KList<IrisObjectPlacement> objects, IrisProceduralObjects procedural,
+                                              String object, String recipe) {
+        List<IrisObjectPlacement> recipes = procedural == null ? List.of() : procedural.placements();
+        for (List<IrisObjectPlacement> placements : Arrays.asList(objects, recipes)) {
+            if (placements == null) {
+                continue;
+            }
+            for (IrisObjectPlacement placement : placements) {
+                KList<String> place = placement.compatPlace(getData());
+                if (place.contains(object) || place.contains(recipe)) {
+                    return placement;
+                }
             }
         }
-
-        IrisBiome biome = getComplex().getTrueBiomeStream().get(x, z);
-
-        for (IrisObjectPlacement i : biome.getObjects()) {
-            if (i.compatPlace(getData()).contains(object)) {
-                return new PlacedObject(i, getData().getObjectLoader().load(object), id, x, z);
-            }
-        }
-
-        return new PlacedObject(null, getData().getObjectLoader().load(object), id, x, z);
+        return null;
     }
 
     int getCacheID();

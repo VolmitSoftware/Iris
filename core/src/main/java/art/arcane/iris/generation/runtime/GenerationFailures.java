@@ -129,6 +129,19 @@ public final class GenerationFailures {
         }
     }
 
+    /** One object of a structure that is left out while the rest stands. The cause must stay the same between chunks. */
+    public static void skipStructureObject(String structure, String object, String cause, int chunkX, int chunkZ) {
+        long suppressed = claimSkipWarning("structure object|" + structure + '|' + object + '|' + cause, System.nanoTime());
+        if (suppressed >= 0L) {
+            IrisLogging.warn(structureObjectWarning(structure, object, cause, chunkX, chunkZ, suppressed));
+        }
+    }
+
+    static String structureObjectWarning(String structure, String object, String cause, int chunkX, int chunkZ, long suppressed) {
+        String line = "Left " + object + " out of structure " + structure + " in chunk " + chunkX + ',' + chunkZ + ": " + cause;
+        return suppressed > 0L ? line + ", " + suppressed + " more" : line;
+    }
+
     static String structureWarning(String structure, String cause, String detail, int chunkX, int chunkZ, long suppressed) {
         StringBuilder line = new StringBuilder("Skipped structure ").append(structure)
                 .append(" in chunk ").append(chunkX).append(',').append(chunkZ).append(": ").append(cause);

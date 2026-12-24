@@ -18,6 +18,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -113,7 +114,7 @@ public class AsyncPregenWorkerBoostTest {
             AsyncPregenMethod method = mock(AsyncPregenMethod.class, CALLS_REAL_METHODS);
             PregenAdmissionGate admission = mock(PregenAdmissionGate.class);
             IllegalStateException failure = new IllegalStateException("drain failed");
-            when(admission.awaitDrain(anyLong(), any(TimeUnit.class), anyLong(), any(TimeUnit.class), any(Runnable.class)))
+            when(admission.awaitDrain(anyLong(), any(TimeUnit.class), any(BooleanSupplier.class), any(Runnable.class)))
                     .thenThrow(failure);
             set(method, "closing", new AtomicBoolean());
             set(method, "holdsWorkerBoost", new AtomicBoolean(true));

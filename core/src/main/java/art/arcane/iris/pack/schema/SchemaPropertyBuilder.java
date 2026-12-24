@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack.schema;
 
+import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.schema.annotation.AcceptsPlainNumber;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import art.arcane.iris.spi.IrisLogging;
@@ -30,11 +31,13 @@ import art.arcane.iris.pack.schema.annotation.RegistryMapBlockState;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.pack.schema.annotation.StringOptions;
+import art.arcane.iris.pack.schema.annotation.Unset;
 import art.arcane.iris.pack.value.WeightedReference;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.volmlib.util.json.JSONArray;
+import com.google.gson.reflect.TypeToken;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
@@ -68,7 +71,7 @@ final class SchemaPropertyBuilder {
             case "integer" -> integerProperty(k, prop, description);
             case "number" -> numberProperty(k, prop, description);
             case "string" -> stringProperty(k, prop, description);
-            case "object" -> k.getType() == KMap.class ? mapProperty(k, prop) : objectProperty(k, prop);
+            case "object" -> k.getType() == KMap.class ? mapProperty(k, prop) : objectProperty(k, prop, description);
             case "array" -> arrayProperty(k, cl, prop, description);
             default -> unexpectedType(type, k, cl);
         };
@@ -186,13 +189,14 @@ final class SchemaPropertyBuilder {
         return "Map";
     }
 
-    private String objectProperty(Field k, JSONObject prop) {
+    private String objectProperty(Field k, JSONObject prop, KList<String> description) {
         if (k.getType() == ProceduralValue.class) {
             if (!builder.definitions.containsKey(SchemaProceduralValue.KEY)) {
                 builder.definitions.put(SchemaProceduralValue.KEY, SchemaProceduralValue.definition());
             }
             prop.put("$ref", "#/definitions/" + SchemaProceduralValue.KEY);
-            return "Number, range or curve";
+            numberProperty(k, prop, description);
+            return "Number, range, curve or param";
         }
 
         String key = "obj-" + k.getType().getCanonicalName().replaceAll("\\Q.\\E", "-").toLowerCase(Locale.ROOT);
@@ -218,6 +222,10 @@ final class SchemaPropertyBuilder {
             } else {
                 description.add(SchemaBuilder.SYMBOL_LIMIT__N + " Requires at least " + t.min() + " entries.");
             }
+        }
+
+        if (IrisData.snippetTypeListedBy(TypeToken.get(k.getGenericType())) != null) {
+            prop.put("x-snippet-lists", true);
         }
 
         return switch (builder.getType(t.type())) {
@@ -323,7 +331,19 @@ final class SchemaPropertyBuilder {
         prop.put("description", desc);
         prop.put("x-intellij-html-description", hDesc);
         prop.put("x-doc", builder.getFieldDescription(k));
+        putUnset(k, prop);
         return builder.buildSnippet(prop, k.getType());
+    }
+
+    private static void putUnset(Field k, JSONObject prop) {
+        Unset unset = k.getDeclaredAnnotation(Unset.class);
+        if (unset != null) {
+            prop.put("x-unset", switch (unset.value()) {
+                case NUMBER -> unset.number();
+                case SETTING -> new JSONObject().put("setting", unset.setting());
+                default -> unset.value().key();
+            });
+        }
     }
 
     private boolean appendSnippetHint(Field k, KList<String> d, boolean present) {

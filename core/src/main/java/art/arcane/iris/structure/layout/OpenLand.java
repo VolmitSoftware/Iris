@@ -1,0 +1,149 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.structure.layout;
+
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongCollection;
+import org.jetbrains.annotations.Nullable;
+
+/** Land whose gorges and deep hollows count as land a town does not belong on. Not safe to share between threads. */
+final class OpenLand implements LayoutTerrain {
+    /** Blocks between two columns that are looked at. */
+    private static final int CELL = 8;
+    /** How far away the higher ground on both sides of a gorge may lie, in cells. */
+    private static final int REACH = 5;
+    /** How far below it the gorge lies at least, in blocks and for every block between them. */
+    private static final int DEPTH = 12;
+    private static final double STEEP = 0.8D;
+    private static final int[][] ACROSS = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
+
+    private final LayoutTerrain land;
+    private final LayoutBounds reach;
+    private final Long2BooleanOpenHashMap sunken = new Long2BooleanOpenHashMap();
+
+    /** @param reach the columns that may be looked at */
+    OpenLand(LayoutTerrain land, LayoutBounds reach) {
+        this.land = land;
+        this.reach = reach;
+    }
+
+    @Override
+    public boolean suits(int x, int z) {
+        return land.suits(x, z) && !isRim(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL));
+    }
+
+    @Override
+    public LayoutRefusal objection(LayoutBounds columns) {
+        return land.suits(columns) ? LayoutRefusal.TOO_STEEP : land.objection(columns);
+    }
+
+    /** Whether a cell lies in a gorge or right beside one. */
+    private boolean isRim(int cellX, int cellZ) {
+        for (int aside = -1; aside <= 1; aside++) {
+            for (int along = -1; along <= 1; along++) {
+                if (isSunken(cellX + aside, cellZ + along)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isSunken(int cellX, int cellZ) {
+        long key = GroundWorks.key(cellX, cellZ);
+        if (sunken.containsKey(key)) {
+            return sunken.get(key);
+        }
+        int ground = height(cellX, cellZ);
+        boolean isSunken = false;
+        for (int[] across : ACROSS) {
+            isSunken |= rises(cellX, cellZ, across[0], across[1], ground) && rises(cellX, cellZ, -across[0], -across[1], ground);
+        }
+        sunken.put(key, isSunken);
+        return isSunken;
+    }
+
+    private boolean rises(int cellX, int cellZ, int stepX, int stepZ, int ground) {
+        double length = CELL * Math.hypot(stepX, stepZ);
+        for (int step = 1; step <= REACH; step++) {
+            if (height(cellX + step * stepX, cellZ + step * stepZ) - ground >= Math.max(DEPTH, STEEP * step * length)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The ground or the water in the middle of a cell; lower than any out of reach. */
+    private int height(int cellX, int cellZ) {
+        int x = cellX * CELL + CELL / 2;
+        int z = cellZ * CELL + CELL / 2;
+        return reach.contains(x, z) ? Math.max(land.ground(x, z), land.waterSurface(x, z)) : Integer.MIN_VALUE / 2;
+    }
+
+    @Override
+    public int ground(int x, int z) {
+        return land.ground(x, z);
+    }
+
+    @Override
+    public int waterSurface(int x, int z) {
+        return land.waterSurface(x, z);
+    }
+
+    @Override
+    public int minY() {
+        return land.minY();
+    }
+
+    @Override
+    public int maxY() {
+        return land.maxY();
+    }
+
+    @Override
+    public int lavaSurface() {
+        return land.lavaSurface();
+    }
+
+    @Override
+    public int hole(int x, int y, int z) {
+        return land.hole(x, y, z);
+    }
+
+    @Override
+    public boolean isMouth(int x, int z) {
+        return land.isMouth(x, z);
+    }
+
+    @Override
+    public @Nullable NativeBlockState carved(int x, int y, int z) {
+        return land.carved(x, y, z);
+    }
+
+    @Override
+    public void expectCaves(LongCollection columns) {
+        land.expectCaves(columns);
+    }
+
+    @Override
+    public boolean isTaken(LayoutBounds columns, int minY, int maxY) {
+        return land.isTaken(columns, minY, maxY);
+    }
+}

@@ -1,7 +1,6 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.block.TileData;
-import art.arcane.iris.generation.decoration.tree.TreeBlockCanvas;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -127,7 +126,7 @@ public class IrisObjectFractionalScalingTest {
         NativeBlockState wood = state("minecraft:spruce_wood");
         IrisObject source = layers(wood, wood);
         TreeGrounding grounding = TreeGrounding.create(List.of(new TreeGrounding.Root(0, 0, 0, wood)),
-                8, Set.of(new TreeBlockCanvas.Vec(0, 1, 0)));
+                8, Set.of(new TreeGrounding.Cell(0, 1, 0)));
         source.setTreeGrounding(grounding);
         for (boolean savedOrigin : new boolean[]{false, true}) {
             IrisObject scaled = scale(source, 0.75D, savedOrigin);
@@ -147,7 +146,7 @@ public class IrisObjectFractionalScalingTest {
         NativeBlockState wood = state("minecraft:spruce_wood");
         IrisObject source = layers(wood, wood);
         source.setTreeGrounding(TreeGrounding.create(List.of(new TreeGrounding.Root(0, 0, 0, wood)),
-                8, Set.of(new TreeBlockCanvas.Vec(0, 1, 0))));
+                8, Set.of(new TreeGrounding.Cell(0, 1, 0))));
 
         IrisObject scaled = source.scaled(0.5D, IrisObjectPlacementScaleInterpolator.NONE);
 

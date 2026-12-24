@@ -644,7 +644,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a'{structure}' yapıs�
 could_not_resolve_pack_dimension_5 = "§c{value} boyutu için paket çözümlenemedi"
 no_iris_structure_this_pack_2 = "§cBu pakette '{structure}' adlı iris yapısı yok"
 structure_assembled_0_pieces = "§c'{structure}' yapısı 0 parça birleştirdi"
-placed_pieces_at_your_location = "§a'{structure}' konumunuza yerleştirildi ({value} parça, {value2} blok değişikliği)."
+structure_does_not_fit_here = "§c'{structure}' yapısı buraya sığmıyor: {reason}"
+loading_ground = "§7'{structure}' için zemin yükleniyor..."
+ground_not_loaded = "§c'{structure}' için zemin yüklenemedi."
+place_failed = "§c'{structure}' yerleştirilemedi. Hata konsolda gösteriliyor."
+placed_pieces = "§a'{structure}' {x}, {y}, {z} konumuna yerleştirildi ({value} parça, {value2} blok değişikliği)."
 placement_changed_no_blocks = "§c'{structure}' yapısı {value} parça birleştirdi ancak konumunuzda 0 blok değiştirdi. Seçilen varyantların hava olmayan bloklar içerdiğini ve yerleşimin dünyanın en düşük yüksekliğinin üzerinde olduğunu kontrol edin."
 
 [iris.bukkit.commandstudio]
@@ -1007,8 +1011,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "'{key}' yapısı: {value
 this_command_can_only_be_used_by_players_structure_is = "Bu komutu yalnızca oyuncular kullanabilir (yapı bulunduğunuz konumda birleştirilir)."
 no_iris_structure_this_pack_2 = "Bu pakette '{key}' adlı iris yapısı yok"
 structure_assembled_0_pieces = "'{key}' yapısı 0 parça birleştirdi"
+structure_does_not_fit_here = "'{key}' yapısı buraya sığmıyor: {reason}"
 place_failed_partial_changes_recorded_undo = "Yerleştirme başarısız oldu: {value} (kısmi değişiklikler geri alma için kaydedildi)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "'{key}' konumunuza yerleştirildi ({value} parça, {value2} yazma{tileNote}). Geri almak için /iris object undo."
+loading_ground = "'{key}' için zemin yükleniyor..."
+ground_not_loaded = "'{key}' için zemin yüklenemedi."
+place_failed = "'{key}' yerleştirilemedi. Hata konsolda gösteriliyor."
+placed_pieces = "'{key}' {x}, {y}, {z} konumuna yerleştirildi ({value} parça, {value2} yazma{tileNote}). Geri almak için /iris object undo."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio yeniden yüklendi."
@@ -1402,6 +1410,15 @@ scanning_selection = "Seçim taranıyor"
 searched_chunks = "{chunks} chunk arandı"
 saving_object = "Nesne kaydediliyor"
 downloading = "İndiriliyor"
+
+[iris.runtime.layout]
+no_objects = "pakette bu yapının hiçbir nesnesi yok"
+no_room = "yeterince yer yok"
+too_steep = "arazi çok dik"
+water = "çok fazla su var"
+hollow_ground = "zeminin hemen altında bir mağara var"
+wrong_biome = "arazinin çok azı uygun bir biyoma sahip"
+outside_world = "dünyanın yükseklik sınırlarını aşardı"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", DENEME"

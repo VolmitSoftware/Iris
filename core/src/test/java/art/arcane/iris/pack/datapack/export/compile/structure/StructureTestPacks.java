@@ -15,6 +15,7 @@ import art.arcane.iris.pack.datapack.export.ir.JsonResource;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.testsupport.CompatTestPlatform;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.File;
@@ -110,6 +111,15 @@ final class StructureTestPacks {
             }
         }
         return resources;
+    }
+
+    /** The biomes in the tag a structure starts in. */
+    static List<String> biomesOf(SortedMap<String, JsonElement> json, JsonObject structure) {
+        String tag = structure.get("biomes").getAsString().substring(NAMESPACE.length() + 2);
+        List<String> ids = new ArrayList<>();
+        json.get("data/" + NAMESPACE + "/tags/worldgen/biome/" + tag + ".json").getAsJsonObject().getAsJsonArray("values")
+                .forEach((JsonElement id) -> ids.add(id.getAsString()));
+        return ids;
     }
 
     static List<ExportDiagnostic> diagnostics(PackCompileContext context, ExportLimit limit) {

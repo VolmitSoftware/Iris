@@ -2,6 +2,7 @@ package art.arcane.iris.studio.map;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.graph.StructureGraphCatalog;
+import art.arcane.iris.structure.layout.LayoutPlacer;
 import art.arcane.iris.structure.placement.AssemblyReplay;
 import art.arcane.iris.structure.placement.AssemblyReplay.Action;
 import art.arcane.iris.structure.placement.AssemblyReplay.Footprint;
@@ -99,7 +100,8 @@ final class JigsawReplay extends StudioInspector {
                 var data = e.getData();
                 var structure = data.getStructureLoader().load(key, false);
                 if (structure == null) throw new IllegalArgumentException("Missing structure " + key);
-                return StructureAssembler.replay(StructureGraphCatalog.compile(data, structure), value);
+                return structure.getLayout() != null ? LayoutPlacer.replay(LayoutPlacer.sample(data, structure, value))
+                        : StructureAssembler.replay(StructureGraphCatalog.compile(data, structure), value);
             }
         }, this::display);
     }
@@ -108,7 +110,7 @@ final class JigsawReplay extends StudioInspector {
         map.setSteps(replay.steps());
         detail.setText(replay.outcome());
         String omitted = replay.omitted() == 0 ? "" : " · " + replay.omitted() + " detailed steps omitted";
-        status.setText(replay.outcome().split(" · ", 3)[0] + " · " + map.placed.size() + " pieces · "
+        status.setText(replay.outcome().split(" · ", 3)[0] + " · " + AssemblyReplay.counted(map.placed.size()) + " · "
                 + replay.steps().size() + " steps" + omitted + " · click a piece to see when it was placed");
         status.setToolTipText(replay.outcome());
         String[] labels = new String[map.steps.size()];

@@ -27,6 +27,7 @@ import art.arcane.iris.generation.decoration.IrisStiltSettings;
 import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 import art.arcane.iris.generation.decoration.tree.IrisTree;
 import art.arcane.iris.generation.decoration.tree.IrisTreeSize;
+import art.arcane.iris.generation.mantle.CaveRoom;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisNoiseGenerator;
 import art.arcane.iris.generation.noise.IrisStyledRange;
@@ -99,8 +100,10 @@ public class IrisObjectPlacement {
     @ArrayType(min = 1, type = String.class)
     @Description("List of objects to place")
     private KList<String> place = new KList<>();
-    @Description("Rotate this objects placement")
+    @Description("Rotate this objects placement. A recipe with stairs, slabs, buds, vines or other blocks that have a shape or a side only turns by quarters: its angle around y goes to the nearest multiple of 90, and an x or z axis that allows any other angle is ignored.")
     private IrisObjectRotation rotation = new IrisObjectRotation();
+    @Description("Whether the object may be flipped left to right before it is rotated.")
+    private ObjectMirror mirror = ObjectMirror.NONE;
     @Description("Limit the max height or min height of placement.")
     private IrisObjectLimit clamp = new IrisObjectLimit();
     @MinNumber(0)
@@ -224,8 +227,6 @@ public class IrisObjectPlacement {
     private transient AtomicCache<TableCache> cache = new AtomicCache<>();
     private transient AtomicCache<CompatStatus> compatCache = new AtomicCache<>();
     private transient volatile ObjectGroundFilter groundFilterCache;
-    // Set by procedural placements, whose place list is empty, so warnings can name them.
-    private transient String groundFilterSource;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private transient volatile KList<String> compatPlaceCache;
@@ -244,6 +245,20 @@ public class IrisObjectPlacement {
     /** True when nothing in this placement can generate on the running server. */
     public boolean isCompatExcluded(IrisData data) {
         return evaluateCompat(data).excluded();
+    }
+
+    /** A placement whose containers are filled from {@code table} alone. */
+    public static IrisObjectPlacement filledFrom(String table) {
+        IrisObjectPlacement placement = new IrisObjectPlacement();
+        placement.setOverrideGlobalLoot(true);
+        if (ObjectFixture.isGameTable(table)) {
+            IrisObjectVanillaLoot loot = new IrisObjectVanillaLoot();
+            loot.setName(table);
+            placement.getVanillaLoot().add(loot);
+        } else {
+            placement.getLoot().add(new IrisObjectLoot().setName(table));
+        }
+        return placement;
     }
 
     /** The {@code place} pool with objects that cannot generate on the running server removed. */
@@ -380,12 +395,9 @@ public class IrisObjectPlacement {
         }
     }
 
-    /** Names this placement in ground filter warnings: its object list, or the procedural source that built it. */
+    /** Names this placement in ground filter warnings. */
     String groundFilterSubject() {
-        if (!place.isEmpty()) {
-            return "place=" + place.toString(",");
-        }
-        return groundFilterSource == null ? "place=" : groundFilterSource;
+        return "place=" + place.toString(",");
     }
 
     public IrisObjectPlacement setGroundWhitelist(KList<String> groundWhitelist) {
@@ -432,7 +444,6 @@ public class IrisObjectPlacement {
         p.setGroundWhitelist(groundWhitelist);
         p.setGroundBlacklist(groundBlacklist);
         p.setGroundFilterFootprint(groundFilterFootprint);
-        p.setGroundFilterSource(groundFilterSource);
         p.setCaveAnchorMode(caveAnchorMode);
         p.setHeadroom(headroom);
         p.setUnderwater(underwater);
@@ -449,6 +460,7 @@ public class IrisObjectPlacement {
         p.setSnow(snow);
         p.setClamp(clamp);
         p.setRotation(rotation);
+        p.setMirror(mirror);
         p.setSlopeCondition(slopeCondition);
         p.setRotateTowardsSlope(rotateTowardsSlope);
         p.setDolphinTarget(isDolphinTarget);
@@ -488,7 +500,22 @@ public class IrisObjectPlacement {
         }
 
         String key = pool.get(random.nextInt(pool.size()));
-        return ProceduralObjectCatalog.isProceduralKey(key) ? data.loadObject(key, random) : data.getObjectLoader().load(key);
+        IrisObject object = ProceduralObjectCatalog.isProceduralKey(key) ? data.loadObject(key, random) : data.getObjectLoader().load(key);
+        return mirror == null ? object : mirror.drawn(object, random);
+    }
+
+    /**
+     * The object the procedural scatter pass places, which draws a key only where there are several.
+     *
+     * @param room the cave the object stands in, which a recipe with a room param is grown for; null on the surface
+     */
+    public IrisObject getScatteredObject(IrisData data, RNG random, CaveRoom room) {
+        KList<String> pool = compatPlace(data);
+        if (pool.isEmpty()) {
+            return null;
+        }
+        String key = pool.size() == 1 ? pool.getFirst() : pool.get(random.nextInt(pool.size()));
+        return room == null ? data.loadObject(key, random) : data.loadObject(key, room.height(), random);
     }
 
     public IrisObject scaleObject(RNG random, IrisObject object, IrisDimension dimension) {

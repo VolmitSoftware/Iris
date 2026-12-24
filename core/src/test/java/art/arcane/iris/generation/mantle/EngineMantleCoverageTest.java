@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -7,6 +8,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
+import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
@@ -26,6 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.ArgumentMatchers.any;
@@ -83,14 +86,51 @@ public class EngineMantleCoverageTest {
     }
 
     @Test
-    public void realRadiusDefinesTheLargerCoverageHalo() {
-        CoverageFixture fixture = fixture(0);
-        doReturn(2).when(fixture.engine()).getRealRadius();
-        fill(fixture, 2);
+    public void aStructureThatReachesFartherDoesNotWidenTheCoverageHalo() {
+        CoverageFixture fixture = fixture(1);
+        doReturn(9).when(fixture.engine()).getRadius();
+        doReturn(6).when(fixture.engine()).getRealRadius();
+        fill(fixture, 1);
         List<Chunk> actual = new ArrayList<>();
 
         fixture.engine().cleanupChunksCoveredBy(0, 0, false,
                 (x, z) -> actual.add(new Chunk(x, z)));
+
+        assertEquals(List.of(new Chunk(0, 0)), actual);
+        assertTrue(fixture.engine().isCovered(0, 0));
+    }
+
+    @Test
+    public void aChunkAComponentStillNeedsStaysUntilThatOneHasRun() {
+        CoverageFixture fixture = fixture(0);
+        MantleComponent structures = mock(MantleComponent.class);
+        AtomicBoolean awaits = new AtomicBoolean(true);
+        when(structures.isEnabled()).thenReturn(true);
+        when(structures.awaits(0, 0)).thenAnswer(invocation -> awaits.get());
+        doReturn(Map.of(ReservedFlag.JIGSAW, structures)).when(fixture.engine()).getRegisteredComponents();
+        fill(fixture, 0);
+        List<Chunk> actual = new ArrayList<>();
+
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true, (x, z) -> actual.add(new Chunk(x, z)));
+        assertTrue(actual.isEmpty());
+        assertFalse(fixture.engine().isCovered(0, 0));
+
+        awaits.set(false);
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true, (x, z) -> actual.add(new Chunk(x, z)));
+        assertEquals(List.of(new Chunk(0, 0)), actual);
+        assertTrue(fixture.engine().isCovered(0, 0));
+    }
+
+    @Test
+    public void aComponentThatNeverRunsHoldsNothing() {
+        CoverageFixture fixture = fixture(0);
+        MantleComponent disabled = mock(MantleComponent.class);
+        when(disabled.awaits(anyInt(), anyInt())).thenReturn(true);
+        doReturn(Map.of(ReservedFlag.JIGSAW, disabled)).when(fixture.engine()).getRegisteredComponents();
+        fill(fixture, 0);
+        List<Chunk> actual = new ArrayList<>();
+
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true, (x, z) -> actual.add(new Chunk(x, z)));
 
         assertEquals(List.of(new Chunk(0, 0)), actual);
     }
@@ -327,8 +367,10 @@ public class EngineMantleCoverageTest {
         Set<Chunk> cleaned = new HashSet<>();
         AtomicInteger reads = new AtomicInteger();
         doReturn(mantle).when(engine).getMantle();
-        doReturn(radius).when(engine).getRadius();
-        doReturn(0).when(engine).getRealRadius();
+        doReturn(radius).when(engine).getCoverRadius();
+        doReturn(Map.of()).when(engine).getRegisteredComponents();
+        Engine runtime = mock(Engine.class);
+        doReturn(runtime).when(engine).getEngine();
         when(mantle.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(mantle.hasLoadedFlag(anyInt(), anyInt(), any())).thenAnswer(invocation -> {
             Chunk position = new Chunk(invocation.getArgument(0), invocation.getArgument(1));
@@ -339,6 +381,8 @@ public class EngineMantleCoverageTest {
             }
             return cleaned.contains(position);
         });
+        when(mantle.hasFlag(anyInt(), anyInt(), eq(MantleFlag.REAL)))
+                .thenAnswer(invocation -> real.contains(new Chunk(invocation.getArgument(0), invocation.getArgument(1))));
         when(mantle.withLoadedChunk(anyInt(), anyInt(), any())).thenAnswer(invocation -> {
             Predicate<MantleChunk<Matter>> action = invocation.getArgument(2);
             boolean result = action.test(chunk);

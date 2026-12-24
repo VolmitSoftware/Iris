@@ -45,6 +45,7 @@ import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.studio.RegionSamples;
 import art.arcane.iris.world.entity.IrisSpawner;
+import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.modded.ModdedDimensionManager;
 import art.arcane.iris.modded.ModdedEngineBootstrap;
@@ -1018,8 +1019,10 @@ public final class ModdedStudioCommands {
             lootKeys.addAll(region.getLoot().getTables());
             spawnerKeys.addAll(region.getEntitySpawners());
             collectStructureKeys(structureKeys, region.getStructures());
-            objectKeys.addAll(PackExportClosure.collectObjectKeys(region.getObjects()));
-            markerKeys.addAll(PackExportClosure.collectMarkerKeys(region.getObjects()));
+            List<IrisObjectPlacement> placements = PackExportClosure.placements(region);
+            objectKeys.addAll(PackExportClosure.collectObjectKeys(placements));
+            markerKeys.addAll(PackExportClosure.collectMarkerKeys(placements));
+            lootKeys.addAll(PackExportClosure.collectLootKeys(placements));
         }
         for (String biomeKey : biomeKeys) {
             IrisBiome biome = dm.getBiomeLoader().load(biomeKey);
@@ -1030,9 +1033,18 @@ public final class ModdedStudioCommands {
             lootKeys.addAll(biome.getLoot().getTables());
             spawnerKeys.addAll(biome.getEntitySpawners());
             collectStructureKeys(structureKeys, biome.getStructures());
-            objectKeys.addAll(PackExportClosure.collectObjectKeys(biome.getObjects()));
-            markerKeys.addAll(PackExportClosure.collectMarkerKeys(biome.getObjects()));
+            List<IrisObjectPlacement> placements = PackExportClosure.placements(biome);
+            objectKeys.addAll(PackExportClosure.collectObjectKeys(placements));
+            markerKeys.addAll(PackExportClosure.collectMarkerKeys(placements));
+            lootKeys.addAll(PackExportClosure.collectLootKeys(placements));
         }
+        List<String> recipes = PackExportClosure.recipeKeys(packFolder, objectKeys);
+        StructurePackageClosure structureClosure = StructurePackageClosure.collect(packFolder, structureKeys, recipes, null);
+        if (!structureClosure.isValid()) {
+            throw new IOException("Structure package closure is invalid: " + String.join("; ", structureClosure.errors()));
+        }
+        recipes.forEach(objectKeys::remove);
+        markerKeys.addAll(structureClosure.markers());
         for (String markerKey : markerKeys) {
             IrisMarker marker = dm.getMarkerLoader().load(markerKey);
             if (marker == null) {
@@ -1057,10 +1069,6 @@ public final class ModdedStudioCommands {
         }
 
         StringBuilder hashes = new StringBuilder();
-        StructurePackageClosure structureClosure = StructurePackageClosure.collect(packFolder, structureKeys);
-        if (!structureClosure.isValid()) {
-            throw new IOException("Structure package closure is invalid: " + String.join("; ", structureClosure.errors()));
-        }
         hashes.append(structureClosure.writeTo(folder, true));
         hashes.append(ImageMapPackageClosure.writeAll(dm, folder, true));
         for (String objectKey : objectKeys) {
@@ -1084,6 +1092,7 @@ public final class ModdedStudioCommands {
             hashes.append(copyJson(folder, "expressions", key, dm.getExpressionLoader().findFile(key)));
         }
         hashes.append(PackExportClosure.copySnippets(packFolder, folder));
+        hashes.append(PackExportClosure.copyCaves(packFolder, folder));
         for (String key : regionKeys) {
             hashes.append(copyJson(folder, "regions", key, dm.getRegionLoader().findFile(key)));
         }

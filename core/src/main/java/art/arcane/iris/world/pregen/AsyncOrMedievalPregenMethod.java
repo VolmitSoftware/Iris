@@ -23,6 +23,7 @@ import io.papermc.lib.PaperLib;
 import org.bukkit.World;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 public class AsyncOrMedievalPregenMethod implements PregeneratorMethod {
     private final PregeneratorMethod method;
@@ -50,6 +51,11 @@ public class AsyncOrMedievalPregenMethod implements PregeneratorMethod {
     @Override
     public void init() {
         method.init();
+    }
+
+    @Override
+    public void finish(BooleanSupplier stopped) {
+        method.finish(stopped);
     }
 
     @Override

@@ -25,7 +25,6 @@ import art.arcane.iris.generation.decoration.IrisEngineDecorator;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
@@ -125,10 +124,8 @@ public final class GenerationCacheWarmer {
         if (procedural == null) {
             return;
         }
-        for (IrisProceduralPlacement placement : procedural.getAllPlacements()) {
-            if (placement != null) {
-                tasks.add(new ProceduralWarmTask(placement, root.nextParallelRNG(counter[0]++)));
-            }
+        for (IrisObjectPlacement placement : procedural.placements()) {
+            tasks.add(new ProceduralWarmTask(placement, root.nextParallelRNG(counter[0]++)));
         }
     }
 
@@ -136,7 +133,7 @@ public final class GenerationCacheWarmer {
         if (tasks.isEmpty()) {
             return;
         }
-        IdentityHashMap<IrisProceduralPlacement, List<ProceduralWarmTask>> identities = new IdentityHashMap<>();
+        IdentityHashMap<IrisObjectPlacement, List<ProceduralWarmTask>> identities = new IdentityHashMap<>();
         List<List<ProceduralWarmTask>> groups = new ArrayList<>();
         for (ProceduralWarmTask task : tasks) {
             List<ProceduralWarmTask> group = identities.get(task.placement());
@@ -149,9 +146,7 @@ public final class GenerationCacheWarmer {
         }
         int workers = Math.min(groups.size(), Math.min(4, Runtime.getRuntime().availableProcessors()));
         if (workers == 1) {
-            for (ProceduralWarmTask task : tasks) {
-                task.placement().getVariantObject(data, task.rng(), null);
-            }
+            warmGroup(tasks, data);
             return;
         }
         Throwable failure = null;
@@ -203,10 +198,15 @@ public final class GenerationCacheWarmer {
 
     private static void warmGroup(List<ProceduralWarmTask> group, IrisData data) {
         for (ProceduralWarmTask task : group) {
-            task.placement().getVariantObject(data, task.rng(), null);
+            try {
+                task.placement().getScatteredObject(data, task.rng(), null);
+            } catch (Throwable failure) {
+                // A recipe that can not be baked is skipped, with a warning, where it would be placed.
+                GenerationFailures.rethrowEngineFailure(failure);
+            }
         }
     }
 
-    record ProceduralWarmTask(IrisProceduralPlacement placement, RNG rng) {
+    record ProceduralWarmTask(IrisObjectPlacement placement, RNG rng) {
     }
 }

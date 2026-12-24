@@ -29,23 +29,31 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 
 import java.io.IOException;
-
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * A number a pack author may write as a constant ({@code 5}), a random range ({@code [3, 8]} or
  * {@code {"min": 3, "max": 8}}), a curve of keyframes ({@code [[0, 1], [0.6, 0.8], [1, 0.2]]}) or a named curve
- * ({@code {"shape": "power", "exponent": 3, "from": 0, "to": 1}}). Each field says what a curve runs over.
+ * ({@code {"shape": "power", "exponent": 3, "from": 0, "to": 1}}). Each field says what a curve runs over. Any of these
+ * numbers may name one of the object's params instead ({@code {"param": "height", "times": 0.5, "plus": 1}}).
  */
-@Description("A number, a [min, max] range rolled once per use, or a curve: [[t, value], ...] keyframes or {\"shape\": ..., \"from\": ..., \"to\": ...}.")
+@Description("A number, a [min, max] range rolled once per use, or a curve: [[t, value], ...] keyframes or {\"shape\": ..., \"from\": ..., \"to\": ...}. {\"param\": \"height\", \"times\": 0.5, \"plus\": 1} takes one of the object's params.")
 @JsonAdapter(ProceduralValue.Adapter.class)
 public final class ProceduralValue {
     /** Where a curve starts and ends unless it says so. */
     public static final double DEFAULT_FROM = 0;
     public static final double DEFAULT_TO = 1;
+    /** What a param is multiplied by and what is added to it unless the value says so. */
+    public static final double DEFAULT_TIMES = 1;
+    public static final double DEFAULT_PLUS = 0;
+    private static final ThreadLocal<Map<String, Double>> BOUND_PARAMS = new ThreadLocal<>();
     private final Object written;
     private final Form form;
 
@@ -62,6 +70,36 @@ public final class ProceduralValue {
         return new ProceduralValue(List.of(min, max), new Range(min, max));
     }
 
+    /** As much as the way along it: 0 at the start, 1 at the end. */
+    static ProceduralValue linear() {
+        return Forms.read(Map.of(Forms.SHAPE, CurveShape.LINEAR.key()));
+    }
+
+    /** Runs {@code read} with every value it parses on this thread taking its params from {@code params}. */
+    static <T> T withParams(Map<String, Double> params, Supplier<T> read) {
+        Map<String, Double> outer = BOUND_PARAMS.get();
+        BOUND_PARAMS.set(params);
+        try {
+            return read.get();
+        } finally {
+            if (outer == null) {
+                BOUND_PARAMS.remove();
+            } else {
+                BOUND_PARAMS.set(outer);
+            }
+        }
+    }
+
+    /** This value with its params filled in. */
+    ProceduralValue with(Map<String, Double> params) {
+        return form instanceof Unbound ? Forms.read(ParamReference.fill(written, params)) : this;
+    }
+
+    /** The params this value takes numbers from. */
+    public Set<String> params() {
+        return form instanceof Unbound unbound ? unbound.params() : Set.of();
+    }
+
     /** This value with any range rolled once, so a curve or constant is all that is left. */
     public ProceduralValue fix(RNG rng) {
         if (form instanceof Range range) {
@@ -75,6 +113,32 @@ public final class ProceduralValue {
         return form.at(Math.max(0, Math.min(1, t)));
     }
 
+    /** What a roll of {@code roll}, from 0 to 1, gives: that far along a range or a curve. */
+    double rolled(double roll) {
+        return form instanceof Range range ? range.min() + (range.max() - range.min()) * roll : form.at(roll);
+    }
+
+    /** Like {@link #rolled}, with every whole number of a range as likely as the others. */
+    double rolledWhole(double roll) {
+        if (form instanceof Range range) {
+            double least = Math.ceil(Math.min(range.min(), range.max()));
+            double most = Math.max(least, Math.floor(Math.max(range.min(), range.max())));
+            return Math.min(most, least + Math.floor(roll * (most - least + 1)));
+        }
+        return Math.round(form.at(roll));
+    }
+
+    /** Whether every number this value can give lies in the stretch; a value with params always may. */
+    public boolean within(double lowest, double highest) {
+        return switch (form) {
+            case Constant constant -> constant.value() >= lowest && constant.value() <= highest;
+            case Range range -> Math.min(range.min(), range.max()) >= lowest && Math.max(range.min(), range.max()) <= highest;
+            case Keyframes keys -> Arrays.stream(keys.values()).allMatch(value -> value >= lowest && value <= highest);
+            case Shape curve -> Math.min(curve.from(), curve.to()) >= lowest && Math.max(curve.from(), curve.to()) <= highest;
+            case Unbound ignored -> true;
+        };
+    }
+
     /** The value at {@code t}, with a range rolled with {@code rng}. */
     public double sample(RNG rng, double t) {
         return fix(rng).at(t);
@@ -84,6 +148,28 @@ public final class ProceduralValue {
         return form instanceof Keyframes || form instanceof Shape;
     }
 
+    /** The lowest value this can give; no bound for a value with params. */
+    public double lowest() {
+        return switch (form) {
+            case Constant constant -> constant.value();
+            case Range range -> Math.min(range.min(), range.max());
+            case Keyframes keyframes -> Arrays.stream(keyframes.values()).min().orElse(0);
+            case Shape shape -> Math.min(shape.from(), shape.to());
+            case Unbound ignored -> Double.NEGATIVE_INFINITY;
+        };
+    }
+
+    /** The highest value this can give; no bound for a value with params. */
+    public double highest() {
+        return switch (form) {
+            case Constant constant -> constant.value();
+            case Range range -> Math.max(range.min(), range.max());
+            case Keyframes keyframes -> Arrays.stream(keyframes.values()).max().orElse(0);
+            case Shape shape -> Math.max(shape.from(), shape.to());
+            case Unbound ignored -> Double.POSITIVE_INFINITY;
+        };
+    }
+
     /** A short reading of the value for labels: {@code 12}, {@code 4–9} or {@code curve}. */
     public String summary() {
         return switch (form) {
@@ -91,6 +177,7 @@ public final class ProceduralValue {
             case Range range -> shortNumber(range.min()) + "–" + shortNumber(range.max());
             case Keyframes ignored -> "curve";
             case Shape ignored -> "curve";
+            case Unbound unbound -> String.join(", ", unbound.params());
         };
     }
 
@@ -103,7 +190,7 @@ public final class ProceduralValue {
         return written.toString();
     }
 
-    private sealed interface Form permits Constant, Range, Keyframes, Shape {
+    private sealed interface Form permits Constant, Range, Keyframes, Shape, Unbound {
         double at(double t);
     }
 
@@ -146,6 +233,13 @@ public final class ProceduralValue {
         @Override
         public double at(double t) {
             return from + (to - from) * shape.at(t, parameters);
+        }
+    }
+
+    private record Unbound(Set<String> params) implements Form {
+        @Override
+        public double at(double t) {
+            throw new IllegalArgumentException("Unknown param " + String.join(", ", params));
         }
     }
 
@@ -232,8 +326,9 @@ public final class ProceduralValue {
         @Override
         public ProceduralValue read(JsonReader in) {
             Object json = PLAIN.fromJson(JsonParser.parseReader(in), Object.class);
+            Map<String, Double> params = BOUND_PARAMS.get();
             try {
-                return Forms.read(json);
+                return Forms.read(params == null ? json : ParamReference.fill(json, params));
             } catch (IllegalArgumentException invalid) {
                 throw new JsonParseException(invalid.getMessage(), invalid);
             }
@@ -254,7 +349,14 @@ public final class ProceduralValue {
         private static final String TO = "to";
 
         static ProceduralValue read(Object json) {
-            return new ProceduralValue(json, formOf(json));
+            Set<String> params = ParamReference.namesIn(json);
+            if (params.isEmpty()) {
+                return new ProceduralValue(json, formOf(json));
+            }
+            Map<String, Double> anything = new HashMap<>();
+            params.forEach(name -> anything.put(name, 1D));
+            formOf(ParamReference.fill(json, anything));
+            return new ProceduralValue(json, new Unbound(params));
         }
 
         private static Form formOf(Object json) {

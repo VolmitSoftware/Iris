@@ -17,6 +17,7 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.volmlib.util.documentation.Description;
 
 @Description("Which open side a block needs for a material rule to apply to it.")
@@ -28,5 +29,14 @@ public enum RuleFace {
     @Description("Open below.")
     DOWN,
     @Description("Open on a horizontal side.")
-    SIDE
+    SIDE;
+
+    boolean covers(BlockFace face) {
+        return switch (this) {
+            case ANY -> true;
+            case UP -> face == BlockFace.UP;
+            case DOWN -> face == BlockFace.DOWN;
+            case SIDE -> !face.isVertical();
+        };
+    }
 }

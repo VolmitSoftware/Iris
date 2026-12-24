@@ -20,9 +20,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -39,6 +43,7 @@ public class ModdedPregenMethodMemoryTest {
         PregenListener listener = mock(PregenListener.class);
         CompletableFuture<ChunkLoad> first = new CompletableFuture<>();
         CompletableFuture<ChunkLoad> second = new CompletableFuture<>();
+        when(runtime.worldIdentity()).thenReturn("example:terrain");
         when(runtime.isRunning()).thenReturn(true);
         when(runtime.loadChunk(0, 0)).thenReturn(first);
         when(runtime.loadChunk(1, 0)).thenReturn(second);
@@ -75,6 +80,27 @@ public class ModdedPregenMethodMemoryTest {
             second.complete(new ChunkLoad(true, null));
             executor.shutdownNow();
             assertTrue(executor.awaitTermination(5L, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    public void theMantleAroundAChunkIsCleanedOffTheThreadThatCompletesIt() throws Exception {
+        NativePregenRuntime runtime = mock(NativePregenRuntime.class);
+        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
+        CompletableFuture<ChunkLoad> chunk = new CompletableFuture<>();
+        CompletableFuture<Thread> cleaned = new CompletableFuture<>();
+        when(runtime.worldIdentity()).thenReturn("example:terrain");
+        when(runtime.isRunning()).thenReturn(true);
+        when(runtime.loadChunk(0, 0)).thenReturn(chunk);
+        doAnswer(invocation -> cleaned.complete(Thread.currentThread()))
+                .when(engine.getMantle()).cleanupChunksCoveredBy(eq(0), eq(0), eq(true), any());
+        try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
+            settings.when(IrisSettings::get).thenReturn(new IrisSettings());
+            ModdedPregenMethod method = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false));
+            method.generateChunk(0, 0, mock(PregenListener.class));
+            chunk.complete(new ChunkLoad(true, null));
+
+            assertNotSame(Thread.currentThread(), cleaned.get(5L, TimeUnit.SECONDS));
         }
     }
 

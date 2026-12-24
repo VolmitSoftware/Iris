@@ -644,7 +644,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aStruktūra '{structur
 could_not_resolve_pack_dimension_5 = "§cNepavyko nustatyti dimensijos {value} paketo"
 no_iris_structure_this_pack_2 = "§cŠiame pakete nėra Iris struktūros '{structure}'"
 structure_assembled_0_pieces = "§cStruktūra '{structure}' surinko 0 dalių"
-placed_pieces_at_your_location = "§aStruktūra '{structure}' ({value} dalių, {value2} blokų pakeitimų) išdėstyta jūsų vietoje."
+structure_does_not_fit_here = "§cStruktūra '{structure}' čia netelpa: {reason}"
+loading_ground = "§7Įkeliama vieta struktūrai '{structure}'..."
+ground_not_loaded = "§cNepavyko įkelti vietos struktūrai '{structure}'."
+place_failed = "§cNepavyko išdėstyti struktūros '{structure}'. Klaida rodoma konsolėje."
+placed_pieces = "§aStruktūra '{structure}' ({value} dalių, {value2} blokų pakeitimų) išdėstyta vietoje {x}, {y}, {z}."
 placement_changed_no_blocks = "§cStruktūra '{structure}' surinko {value} dalių, bet jūsų vietoje pakeitė 0 blokų. Patikrinkite, ar pasirinktuose variantuose yra ne oro blokų ir ar išdėstymas yra virš pasaulio mažiausio aukščio."
 
 [iris.bukkit.commandstudio]
@@ -1007,8 +1011,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "Struktūra '{key}': {val
 this_command_can_only_be_used_by_players_structure_is = "Šią komandą gali naudoti tik žaidėjai (struktūra surenkama jūsų vietoje)."
 no_iris_structure_this_pack_2 = "Šiame pakete nėra Iris struktūros '{key}'"
 structure_assembled_0_pieces = "Struktūra '{key}' surinko 0 dalių"
+structure_does_not_fit_here = "Struktūra '{key}' čia netelpa: {reason}"
 place_failed_partial_changes_recorded_undo = "Išdėstyti nepavyko: {value} (daliniai pakeitimai įrašyti atšaukimui)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "Struktūra '{key}' ({value} dalių, {value2} įrašas (-ai){tileNote}) išdėstyta jūsų vietoje. Atšaukite su /iris object undo."
+loading_ground = "Įkeliama vieta struktūrai '{key}'..."
+ground_not_loaded = "Nepavyko įkelti vietos struktūrai '{key}'."
+place_failed = "Nepavyko išdėstyti struktūros '{key}'. Klaida rodoma konsolėje."
+placed_pieces = "Struktūra '{key}' ({value} dalių, {value2} įrašas (-ai){tileNote}) išdėstyta vietoje {x}, {y}, {z}. Atšaukite su /iris object undo."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio įkelta iš naujo."
@@ -1402,6 +1410,15 @@ scanning_selection = "Skenuojamas žymėjimas"
 searched_chunks = "Apieškota chunkų: {chunks}"
 saving_object = "Įrašomas objektas"
 downloading = "Atsiunčiama"
+
+[iris.runtime.layout]
+no_objects = "pakete nėra nė vieno jos objekto"
+no_room = "nepakanka vietos"
+too_steep = "vietovė per stati"
+water = "per daug vandens"
+hollow_ground = "iškart po žeme yra urvas"
+wrong_biome = "per mažai vietovės turi tinkamą biomą"
+outside_world = "ji peržengtų pasaulio aukščio ribas"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", BANDOMASIS"

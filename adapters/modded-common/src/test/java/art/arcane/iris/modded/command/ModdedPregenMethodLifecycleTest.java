@@ -4,6 +4,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.ModdedGenPool;
+import art.arcane.iris.world.GenerationStall;
 import art.arcane.iris.world.pregen.PregenConcurrencyController;
 import art.arcane.iris.world.pregen.PregenListener;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime;
@@ -172,6 +173,76 @@ public class ModdedPregenMethodLifecycleTest {
             executor.shutdownNow();
             assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
         }
+    }
+
+    @Test
+    public void aNormalEndWaitsForASlowFirstChunkWhileItsWorldStillGenerates() throws Exception {
+        AtomicLong clock = new AtomicLong();
+        CompletableFuture<ChunkLoad> load = new CompletableFuture<>();
+        PregenListener listener = mock(PregenListener.class);
+        when(runtime.isRunning()).thenReturn(true);
+        when(runtime.loadChunk(2, 3)).thenReturn(load);
+        when(engine.getGenerated()).thenAnswer(call -> (int) TimeUnit.NANOSECONDS.toMinutes(clock.get()));
+        long arrival = TimeUnit.MINUTES.toNanos(3L * GenerationStall.LIMIT_MINUTES);
+        method = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false), () -> {
+            long now = clock.addAndGet(TimeUnit.MINUTES.toNanos(2L));
+            if (now >= arrival) {
+                load.complete(new ChunkLoad(true, null));
+            }
+            return now;
+        });
+        admitEveryChunk(method);
+        method.generateChunk(2, 3, listener);
+
+        method.finish(() -> false);
+
+        assertTrue(clock.get() >= arrival);
+        verify(listener).onChunkGenerated(2, 3);
+        verify(listener, never()).onChunkFailed(anyInt(), anyInt());
+    }
+
+    @Test
+    public void aHangEndsANormalEndAndReleasesTheChunk() throws Exception {
+        CompletableFuture<ChunkLoad> load = new CompletableFuture<>();
+        PregenListener listener = mock(PregenListener.class);
+        method = hanging(load);
+        method.generateChunk(2, 3, listener);
+
+        method.finish(() -> false);
+
+        verify(listener).onChunkFailed(2, 3);
+        verify(runtime).releaseChunk(2, 3);
+        assertEquals(0, method.inFlightChunks());
+    }
+
+    @Test
+    public void aStopWaitsOnlyForTheCloseWhichReleasesTheChunkAndSaves() throws Exception {
+        CompletableFuture<ChunkLoad> load = new CompletableFuture<>();
+        PregenListener listener = mock(PregenListener.class);
+        doAnswer(call -> {
+            call.getArgument(0, Runnable.class).run();
+            return null;
+        }).when(runtime).execute(any());
+        method = hanging(load);
+        method.generateChunk(2, 3, listener);
+
+        method.finish(() -> true);
+        verify(runtime, never()).releaseChunk(2, 3);
+
+        method.close();
+        verify(listener).onChunkFailed(2, 3);
+        verify(runtime).releaseChunk(2, 3);
+        verify(runtime).save();
+    }
+
+    private ModdedPregenMethod hanging(CompletableFuture<ChunkLoad> load) throws ReflectiveOperationException {
+        AtomicLong clock = new AtomicLong();
+        when(runtime.isRunning()).thenReturn(true);
+        when(runtime.loadChunk(2, 3)).thenReturn(load);
+        ModdedPregenMethod hanging = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false),
+                () -> clock.addAndGet(TimeUnit.MINUTES.toNanos(2L)));
+        admitEveryChunk(hanging);
+        return hanging;
     }
 
     @Test

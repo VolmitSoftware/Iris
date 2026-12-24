@@ -124,12 +124,12 @@ public final class MemoryBudget {
         }
         long budget = Math.max(0L, total + headroom.getAsLong());
         long[] limits = plan(samples, budget);
-        for (int index = 0; index < samples.size(); index++) {
-            samples.get(index).participant().limit(limits[index]);
-        }
         long retained = 0L;
-        for (Sample sample : samples) {
-            retained += Math.max(0L, sample.participant().weightBytes());
+        for (int index = 0; index < samples.size(); index++) {
+            Sample sample = samples.get(index);
+            sample.participant().limit(limits[index]);
+            // Weighing walks every entry, so only a cache that was cut is weighed again.
+            retained += limits[index] < sample.weightBytes() ? Math.max(0L, sample.participant().weightBytes()) : sample.weightBytes();
         }
         retainedBytes = retained;
         budgetBytes = budget;

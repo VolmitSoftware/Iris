@@ -1,7 +1,10 @@
 package art.arcane.iris.pack.datapack.export.compile.object;
 
+import art.arcane.iris.pack.datapack.export.TemplateBlock;
+import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
 import art.arcane.iris.pack.datapack.export.ir.JsonResource;
+import art.arcane.volmlib.util.nbt.tag.CompoundTag;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -21,6 +24,9 @@ public final class WideObjectStructures {
     private static final String TAG_FOLDER = "has_structure/object/";
     private static final String SURFACE_HEIGHTMAP = "WORLD_SURFACE_WG";
     private static final String SURFACE_STEP = "surface_structures";
+    private static final String NO_ADAPTATION = "none";
+    private static final String EMPTY_POOL = "minecraft:empty";
+    private static final VanillaBlockState JIGSAW = VanillaBlockState.parse("minecraft:jigsaw[orientation=north_up]");
 
     private final String namespace;
 
@@ -52,9 +58,67 @@ public final class WideObjectStructures {
         piece.startJigsawName().ifPresent(jigsawName -> structure.addProperty("start_jigsaw_name", jigsawName));
         structure.addProperty("start_pool", piece.startPool());
         structure.addProperty("step", piece.step());
-        structure.addProperty("terrain_adaptation", "none");
+        structure.addProperty("terrain_adaptation", piece.terrainAdaptation());
         structure.addProperty("use_expansion_hack", false);
         return structure;
+    }
+
+    /** The jigsaw block a structure starts from, which turns into {@code finalState} when it is placed. */
+    public static TemplateBlock anchor(int x, int y, int z, String name, VanillaBlockState finalState) {
+        CompoundTag jigsaw = new CompoundTag();
+        jigsaw.putString("id", "minecraft:jigsaw");
+        jigsaw.putString("name", name);
+        jigsaw.putString("target", EMPTY_POOL);
+        jigsaw.putString("pool", EMPTY_POOL);
+        jigsaw.putString("final_state", finalState.canonical());
+        jigsaw.putString("joint", "rollable");
+        jigsaw.putInt("selection_priority", 0);
+        jigsaw.putInt("placement_priority", 0);
+        return new TemplateBlock(x, y, z, JIGSAW, jigsaw);
+    }
+
+    /** A pool element that places the template {@code id} as it is. */
+    public static JsonObject element(String id, JsonObject processors) {
+        JsonObject element = new JsonObject();
+        element.addProperty("element_type", "minecraft:single_pool_element");
+        element.addProperty("location", id);
+        element.add("processors", processors);
+        element.addProperty("projection", "rigid");
+        return element;
+    }
+
+    public static JsonObject weighted(JsonObject element, long weight) {
+        JsonObject weighted = new JsonObject();
+        weighted.add("element", element);
+        weighted.addProperty("weight", weight);
+        return weighted;
+    }
+
+    public static JsonObject pool(JsonArray elements) {
+        JsonObject pool = new JsonObject();
+        pool.addProperty("fallback", EMPTY_POOL);
+        pool.add("elements", elements);
+        return pool;
+    }
+
+    public static JsonObject processors(JsonArray processors) {
+        JsonObject list = new JsonObject();
+        list.add("processors", processors);
+        return list;
+    }
+
+    public static JsonObject absolute(int y) {
+        JsonObject anchor = new JsonObject();
+        anchor.addProperty("absolute", y);
+        return anchor;
+    }
+
+    public static JsonObject uniformHeight(int lowest, int highest) {
+        JsonObject height = new JsonObject();
+        height.addProperty("type", "minecraft:uniform");
+        height.add("min_inclusive", absolute(lowest));
+        height.add("max_inclusive", absolute(highest));
+        return height;
     }
 
     public static JsonObject randomSpread(String structureId, Spacing spacing, int salt) {
@@ -116,27 +180,16 @@ public final class WideObjectStructures {
         }
         JsonArray elements = new JsonArray(templates.size());
         for (TemplateChoice template : templates) {
-            JsonObject element = new JsonObject();
-            element.addProperty("element_type", "minecraft:single_pool_element");
-            element.addProperty("location", template.variant().id());
-            element.add("processors", processors.deepCopy());
-            element.addProperty("projection", "rigid");
-            JsonObject weighted = new JsonObject();
-            weighted.add("element", element);
-            weighted.addProperty("weight", Math.max(1, Math.round(template.weight() * (double) MAX_POOL_WEIGHT / largest)));
-            elements.add(weighted);
+            elements.add(weighted(element(template.variant().id(), processors.deepCopy()),
+                    Math.max(1, Math.round(template.weight() * (double) MAX_POOL_WEIGHT / largest))));
         }
-        JsonObject pool = new JsonObject();
-        pool.addProperty("fallback", "minecraft:empty");
-        pool.add("elements", elements);
-        return pool;
+        return pool(elements);
     }
 
     private JsonObject structure(String path, String id, int footprint, int startY) {
-        JsonObject start = new JsonObject();
-        start.addProperty("absolute", Math.max(MIN_START_Y, Math.min(MAX_START_Y, startY)));
-        return jigsaw(new SinglePiece("#" + namespace + ":" + tagPath(path), id, Math.min(MAX_DISTANCE, footprint), start,
-                Optional.of(SURFACE_HEIGHTMAP), Optional.empty(), SURFACE_STEP));
+        return jigsaw(new SinglePiece("#" + namespace + ":" + tagPath(path), id, Math.min(MAX_DISTANCE, footprint),
+                absolute(Math.max(MIN_START_Y, Math.min(MAX_START_Y, startY))), Optional.of(SURFACE_HEIGHTMAP), Optional.empty(), SURFACE_STEP,
+                NO_ADAPTATION));
     }
 
     private static JsonObject structureSet(String id, double perChunk, String hash) {
@@ -160,7 +213,7 @@ public final class WideObjectStructures {
     }
 
     public record SinglePiece(String biomes, String startPool, int maxDistance, JsonObject startHeight, Optional<String> heightmap,
-                              Optional<String> startJigsawName, String step) {
+                              Optional<String> startJigsawName, String step, String terrainAdaptation) {
         public SinglePiece {
             Objects.requireNonNull(biomes, "Structure biomes");
             Objects.requireNonNull(startPool, "Structure start pool");
@@ -168,6 +221,7 @@ public final class WideObjectStructures {
             Objects.requireNonNull(heightmap, "Structure heightmap");
             Objects.requireNonNull(startJigsawName, "Structure start jigsaw name");
             Objects.requireNonNull(step, "Structure generation step");
+            Objects.requireNonNull(terrainAdaptation, "Structure terrain adaptation");
             if (maxDistance < 1 || maxDistance > MAX_DISTANCE) {
                 throw new IllegalArgumentException("Structure max distance must be within [1, " + MAX_DISTANCE + "], got " + maxDistance);
             }

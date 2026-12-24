@@ -8,6 +8,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.iris.spi.PlatformBiomeWriter;
+import art.arcane.volmlib.nativelib.terrain.BlockStateKey;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockProperty;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.entity.NativeEntityType;
@@ -349,7 +350,11 @@ final class CompatFixtures {
 
         @Override
         public NativeBlockState withProperty(String name, String value) {
-            return this;
+            Set<String> accepted = key.contains("_stairs") ? Set.of("facing", "half") : key.contains("_slab") ? Set.of("type") : Set.of();
+            if (!accepted.contains(name)) {
+                throw new IllegalArgumentException(key + " has no property " + name);
+            }
+            return new FakeBlockState(BlockStateKey.withProperty(key, name, value));
         }
 
         /** One mocked {@code BlockData} per key: the Bukkit rotation path casts the handle before it inspects it. */

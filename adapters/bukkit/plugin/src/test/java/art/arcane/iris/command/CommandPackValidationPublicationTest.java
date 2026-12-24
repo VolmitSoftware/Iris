@@ -77,13 +77,15 @@ public class CommandPackValidationPublicationTest {
     }
 
     @Test
-    public void commandPublishesCanonicalRootValidation() throws Exception {
+    public void commandPublishesCanonicalRootValidationAndShowsAdvice() throws Exception {
         File root = temporaryFolder.newFolder("terrain");
         PackValidationResult valid = new PackValidationResult(root.getName(), List.of(), List.of(), 1L);
+        PackValidationResult advised = new PackValidationResult(root.getName(), List.of(), List.of("loose blocks"), 1L);
         try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class)) {
             validator.when(() -> PackValidator.validate(root)).thenReturn(valid);
+            validator.when(() -> PackValidator.withAdvice(root, valid)).thenReturn(advised);
 
-            assertSame(valid, new CommandPack().runValidate(mock(VolmitSender.class), root));
+            assertSame(advised, new CommandPack().runValidate(mock(VolmitSender.class), root));
 
             assertSame(valid, PackValidationRegistry.get(root.toPath()));
             assertSame(valid, PackValidationRegistry.get(root.getName()));
@@ -112,7 +114,7 @@ public class CommandPackValidationPublicationTest {
         File root = temporaryFolder.newFolder("terrain");
         File content = new File(root, "dimension.json");
         Files.writeString(content.toPath(), "original");
-        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class);
+        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class, CALLS_REAL_METHODS);
              MockedStatic<Iris> iris = mockStatic(Iris.class)) {
             validator.when(() -> PackValidator.validate(root)).thenAnswer(invocation -> {
                 Files.writeString(content.toPath(), "changed");

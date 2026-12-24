@@ -2,6 +2,9 @@ package art.arcane.iris.structure.placement;
 
 import org.junit.Test;
 
+import java.util.Arrays;
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -34,6 +37,31 @@ public class StructurePlacementMarkerTest {
     }
 
     @Test
+    public void aMarkerCarriesTheLootOfItsOwnContainer() {
+        String structure = StructurePlacementMarker.encodeStructure("procedural/house#1", 7, "town/north");
+        for (String plain : List.of("procedural/crypt#3@42", structure)) {
+            for (String table : List.of("minecraft:chests/simple_dungeon", "crypt/rare@best!")) {
+                StructurePlacementMarker.Decoded expected = StructurePlacementMarker.decode(plain);
+                String marker = StructurePlacementMarker.withLoot(plain, expected.objectKey(), table);
+                StructurePlacementMarker.Decoded decoded = StructurePlacementMarker.decode(marker);
+
+                assertEquals(expected.objectKey(), decoded.objectKey());
+                assertEquals(expected.placementId(), decoded.placementId());
+                assertEquals(expected.structureKey(), decoded.structureKey());
+                assertEquals(table, decoded.loot());
+                assertEquals(plain, StructurePlacementMarker.withoutLoot(marker));
+                assertEquals("loot is replaced, not stacked", marker, StructurePlacementMarker.withLoot(marker, expected.objectKey(), table));
+            }
+        }
+        for (String missing : Arrays.asList(null, "trees/oak@4")) {
+            assertEquals("a marker of whatever stood here before is no use", "procedural/crypt", StructurePlacementMarker.decode(
+                    StructurePlacementMarker.withLoot(missing, "procedural/crypt", "crypt/rare")).objectKey());
+        }
+        assertNull(StructurePlacementMarker.decode("procedural/crypt#3@42").loot());
+        assertNull(StructurePlacementMarker.withoutLoot(null));
+    }
+
+    @Test
     public void malformedAndUnknownMarkersFailSafely() {
         assertNull(StructurePlacementMarker.decode(null));
         assertNull(StructurePlacementMarker.decode(""));
@@ -43,5 +71,7 @@ public class StructurePlacementMarkerTest {
         assertNull(StructurePlacementMarker.decode("@iris-structure:v2:b2JqZWN0:42:c3RydWN0dXJl"));
         assertNull(StructurePlacementMarker.decode("@iris-structure:v1:not%base64:42:c3RydWN0dXJl"));
         assertNull(StructurePlacementMarker.decode("@iris-structure:v1:b2JqZWN0:42:"));
+        assertNull(StructurePlacementMarker.decode("objects/oak_tree@42!not%base64"));
+        assertNull(StructurePlacementMarker.decode("objects/oak_tree@42!"));
     }
 }

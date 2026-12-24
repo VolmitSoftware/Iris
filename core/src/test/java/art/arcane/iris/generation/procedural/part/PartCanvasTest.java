@@ -42,6 +42,6 @@ public class PartCanvasTest {
     }
 
     private void place(int block) {
-        canvas.place(block & 1023, 0, block >> 10, PartMode.ADD, new PartCanvas.Cell(0, 0F, PartCanvas.Axis.NONE, 0));
+        canvas.place(block & 1023, 0, block >> 10, PartMode.ADD, new PartCanvas.Cell(0, 0F, PartCanvas.Axis.NONE, 0, 0));
     }
 }

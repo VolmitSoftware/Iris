@@ -61,6 +61,9 @@ final class StudioOptions {
         options.add("noiseStyles", noiseStyles());
         options.add("interpolators", values(InterpolationMethod.class));
         options.add("curveShapes", curveShapes());
+        options.add("partShapes", StudioParts.shapes(pack.getGson()));
+        options.add("buildRoles", StudioParts.roles());
+        options.add("layoutRoles", StudioLayouts.roles());
         options.add("componentFlags", componentFlags());
         options.add("mapTileTypes", StudioMapOptions.tileTypes());
         options.add("hydrologyFeatures", StudioMapOptions.hydrologyFeatures());

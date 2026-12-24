@@ -20,10 +20,13 @@ package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.pack.StudioValidationCases;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.probe.BlockTable;
 import art.arcane.iris.probe.StubPlatform;
+import art.arcane.iris.studio.map.StudioShapes;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -71,13 +74,19 @@ public final class StudioDataExport {
         try {
             StudioModel model = StudioModel.of(pack);
             entries.put("schemas.json", json(StudioSchemas.export(pack)));
-            entries.put("options.json", json(StudioOptions.export(pack, model)));
+            JsonObject options = StudioOptions.export(pack, model);
+            BlockTable blocks = BlockTable.read(Files.write(work.resolve("registries.json"), registries));
+            addRecipes(entries, options, work, blocks);
+            entries.put("options.json", json(options));
             entries.put("defaults.json", json(StudioDefaults.export(pack, model)));
             entries.put("limits.json", json(StudioLimits.export()));
             entries.put("registries.json", registries);
             entries.put("placed-blocks.json", placedBlocks);
             entries.put("engine.dart", StudioEngine.dart(coreSources).getBytes(StandardCharsets.UTF_8));
             entries.put("golden/engine.json", json(StudioEngine.golden()));
+            entries.put("shapes.json", StudioShapes.files());
+            entries.put("tints.json", json(StudioShapes.tints(blocks)));
+            entries.put("golden/shapes.json", json(StudioShapes.golden(blocks)));
             StudioNoiseStyles.tiles(entries);
             entries.put("golden/noise.json", json(StudioNoiseStyles.golden()));
             requireNone(failures);
@@ -89,6 +98,18 @@ public final class StudioDataExport {
         }
         entries.put("manifest.json", json(StudioArchive.manifest(entries, irisVersion)));
         return entries;
+    }
+
+    private static void addRecipes(SortedMap<String, byte[]> entries, JsonObject options, Path work, BlockTable blocks) throws IOException {
+        StubPlatform.blocks(blocks);
+        try {
+            StudioCarriers.describe(options, blocks);
+            options.add("looseBlocks", StudioJoins.looseBlocks(blocks));
+            entries.put("golden/strands.json", json(StudioStrands.golden(work.resolve("strands"))));
+            entries.put("golden/joined.json", json(StudioJoins.golden(work.resolve("joined"))));
+        } finally {
+            StubPlatform.blocks(null);
+        }
     }
 
     // Iris reports a schema or pack it cannot read and carries on, which would leave a gap in the archive.

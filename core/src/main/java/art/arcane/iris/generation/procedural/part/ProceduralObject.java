@@ -17,6 +17,7 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.Required;
@@ -49,9 +50,23 @@ public final class ProceduralObject extends IrisRegistrant {
     @ArrayType(type = ProceduralPart.class, min = 1)
     private List<ProceduralPart> parts = List.of();
 
+    @Description("Named numbers parts share, rolled once per variant.")
+    @ArrayType(type = ProceduralParam.class)
+    private List<ProceduralParam> params = List.of();
+
+    @Description("Sets of materials, one of which is drawn per variant.")
+    @ArrayType(type = ProceduralTheme.class)
+    private List<ProceduralTheme> themes = List.of();
+
+    @Description("How time has worn the object down.")
+    private ProceduralWear wear;
+
     @Description("Blocks placed against the finished object, such as vines, moss or fruit.")
     @ArrayType(type = ProceduralDecoration.class)
     private List<ProceduralDecoration> decorations = List.of();
+
+    @Description("If true a block is added wherever two blocks of the object would meet only at an edge or corner, so thin leaning shapes have no gaps. Leaves, plants, chains and pointed dripstone stay as they are. A part can set its own.")
+    private boolean joined = false;
 
     @Description("If true leaves get the distances from wood vanilla needs to keep them. Leaves more than 6 blocks from wood are made persistent; this protects distant foliage. If false all leaves are persistent.")
     private boolean leafDecay = true;
@@ -62,7 +77,7 @@ public final class ProceduralObject extends IrisRegistrant {
     @MinNumber(PackLimits.MIN_PROCEDURAL_SINK)
     @MaxNumber(PackLimits.MAX_PROCEDURAL_SINK)
     @Description("Sinks the object into the ground by this fraction of its height.")
-    private double sink = 0;
+    private ProceduralValue sink = ProceduralValue.constant(0);
 
     @LocalReference("materials[].role")
     @Description("When set, ground the lowest layer of this material role on the terrain.")
@@ -114,8 +129,29 @@ public final class ProceduralObject extends IrisRegistrant {
         return parts == null ? List.of() : Collections.unmodifiableList(parts);
     }
 
+    /** Whether any part is a built one, so the roles of {@link BuildRole} paint too, written as a material or not. */
+    public boolean hasBuiltParts() {
+        return parts().stream().flatMap(root -> ProceduralPart.withAllInside(root).stream()).anyMatch(part -> part.built() != null);
+    }
+
+    public List<ProceduralParam> params() {
+        return params == null ? List.of() : Collections.unmodifiableList(params);
+    }
+
+    public List<ProceduralTheme> themes() {
+        return themes == null ? List.of() : Collections.unmodifiableList(themes);
+    }
+
+    public ProceduralWear wear() {
+        return wear;
+    }
+
     public List<ProceduralDecoration> decorations() {
         return decorations == null ? List.of() : Collections.unmodifiableList(decorations);
+    }
+
+    public boolean joined() {
+        return joined;
     }
 
     public boolean leafDecay() {
@@ -126,7 +162,7 @@ public final class ProceduralObject extends IrisRegistrant {
         return waterlogged;
     }
 
-    public double sink() {
-        return sink;
+    public ProceduralValue sink() {
+        return sink == null ? ProceduralValue.constant(0) : sink;
     }
 }

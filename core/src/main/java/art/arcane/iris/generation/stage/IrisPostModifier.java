@@ -31,6 +31,7 @@ import art.arcane.iris.generation.terrain.IrisSlopeClip;
 import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.block.B;
+import art.arcane.iris.structure.layout.ShapedGround;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.math.RNG;
@@ -61,10 +62,12 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
         IrisDimension dimension = getDimension();
         boolean walls = dimension.isPostProcessingWalls();
         boolean slabs = dimension.isPostProcessingSlabs();
+        PostChanges changes = new PostChanges();
+        context.setPostChanges(changes);
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < depth; j++) {
                 try {
-                    post(i, j, sync, i + x, j + z, context, heights, rivers, planeWidth, walls, slabs);
+                    post(i, j, sync, i + x, j + z, context, heights, rivers, planeWidth, walls, slabs, changes);
                 } catch (Throwable e) {
                     GenerationFailures.skipPlacement(e, "post", "column", i + x, -1, j + z, "none");
                 }
@@ -72,6 +75,14 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
         }
 
         getEngine().getMetrics().getPost().put(p.getMilliseconds());
+    }
+
+    /** Takes back what the stage did to ground a structure shaped: it ran before the chunk's structures were known. */
+    public void leaveShapedGround(int x, int z, Hunk<NativeBlockState> output, ChunkContext context) {
+        PostChanges changes = context.getPostChanges();
+        if (changes != null) {
+            changes.undo(ShapedGround.of(getEngine().getMantle().getMantle(), x >> 4, z >> 4), output);
+        }
     }
 
     static boolean[] waterPlane(ProceduralStream<WaterRole> roles, int x, int z, int width, int depth) {
@@ -117,7 +128,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
         return heights;
     }
 
-    private void post(int currentPostX, int currentPostZ, Hunk<NativeBlockState> currentData, int x, int z, ChunkContext context, int[] heights, boolean[] rivers, int planeWidth, boolean walls, boolean slabs) {
+    private void post(int currentPostX, int currentPostZ, Hunk<NativeBlockState> currentData, int x, int z, ChunkContext context, int[] heights, boolean[] rivers, int planeWidth, boolean walls, boolean slabs, PostChanges changes) {
         // x/z are world coordinates, the hunk is indexed relative to this chunk origin.
         int originX = x - currentPostX;
         int originZ = z - currentPostZ;
@@ -143,7 +154,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
         g += hd < h - 1 ? 1 : 0;
 
         if (!river && g == 4 && isAir(x, h - 1, z, originX, originZ, currentData)) {
-            setPostBlock(x, h, z, AIR.get(), originX, originZ, currentData);
+            setPostBlock(x, h, z, AIR.get(), originX, originZ, currentData, changes);
 
             for (int i = h - 1; i > 0; i--) {
                 if (!isAir(x, i, z, originX, originZ, currentData)) {
@@ -170,7 +181,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
 
             if (bState.isOccluding() && bState.isSolid()) {
                 if (bcState.isSolid()) {
-                    setPostBlock(x, h, z, bState, originX, originZ, currentData);
+                    setPostBlock(x, h, z, bState, originX, originZ, currentData, changes);
                     h--;
                 }
             }
@@ -194,7 +205,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
                 g = B.isSolid(bd) ? g + 1 : g;
 
                 if (g >= 3) {
-                    setPostBlock(x, h + 1, z, getPostBlock(x, h, z, originX, originZ, currentData), originX, originZ, currentData);
+                    setPostBlock(x, h + 1, z, getPostBlock(x, h, z, originX, originZ, currentData), originX, originZ, currentData, changes);
                     h++;
                 }
             }
@@ -223,7 +234,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
                                 continue;
                             }
 
-                            setPostBlock(x, i, z, d, originX, originZ, currentData);
+                            setPostBlock(x, i, z, d, originX, originZ, currentData, changes);
                             brokeGround = true;
                         }
                     }
@@ -255,7 +266,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
                     }
 
                     if (!cancel && isAirOrWater(x, h + 1, z, originX, originZ, currentData)) {
-                        setPostBlock(x, h + 1, z, d, originX, originZ, currentData);
+                        setPostBlock(x, h + 1, z, d, originX, originZ, currentData, changes);
                         h++;
                     }
                 }
@@ -277,7 +288,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
             }
 
             if (w != "true".equals(IrisProceduralBlocks.propertyValue(b, "waterlogged"))) {
-                setPostBlock(x, h, z, b.withProperty("waterlogged", String.valueOf(w)), originX, originZ, currentData);
+                setPostBlock(x, h, z, b.withProperty("waterlogged", String.valueOf(w)), originX, originZ, currentData, changes);
             }
         }
 
@@ -297,7 +308,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
                 result = result.withProperty(face, String.valueOf(!B.isAir(d) && !B.isVineBlock(d)));
             }
             if (!result.equals(b)) {
-                setPostBlock(x, h + 1, z, result, originX, originZ, currentData);
+                setPostBlock(x, h + 1, z, result, originX, originZ, currentData, changes);
             }
         }
     }
@@ -357,7 +368,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
         return HydrologyCaveStorage.getIfPresent(mantle.getMantle(), x, y, z) != null;
     }
 
-    public void setPostBlock(int x, int y, int z, NativeBlockState d, int originX, int originZ, Hunk<NativeBlockState> currentData) {
+    private void setPostBlock(int x, int y, int z, NativeBlockState d, int originX, int originZ, Hunk<NativeBlockState> currentData, PostChanges changes) {
         int lx = x - originX;
         int lz = z - originZ;
 
@@ -366,6 +377,7 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
             return;
         }
 
+        changes.add(lx, y, lz, currentData.get(lx, y, lz), d);
         currentData.set(lx, y, lz, d);
     }
 

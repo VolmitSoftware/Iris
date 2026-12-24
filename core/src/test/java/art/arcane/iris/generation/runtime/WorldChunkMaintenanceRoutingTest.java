@@ -4,6 +4,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter.SavedChunkMantle;
 import art.arcane.iris.generation.mantle.EngineMantle;
+import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.testsupport.Await;
@@ -14,15 +15,19 @@ import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.junit.ClassRule;
 import org.junit.Test;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
@@ -45,8 +50,10 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class WorldChunkMaintenanceRoutingTest {
@@ -195,6 +202,44 @@ public class WorldChunkMaintenanceRoutingTest {
     }
 
     @Test
+    public void aChunkCountsAsFailedUntilALaterUpdateSucceeds() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            when(fixture.router.openSavedChunkMantle(2, -1)).thenThrow(new IOException("Saved pack is missing"));
+            fixture.schedule();
+            assertFalse(fixture.maintenance.hasFailed(2, -1));
+            fixture.prepare();
+            assertTrue(fixture.maintenance.hasFailed(2, -1));
+
+            reset(fixture.router);
+            when(fixture.router.openSavedChunkMantle(2, -1)).thenReturn(fixture.saved);
+            fixture.schedule();
+            fixture.prepare();
+            fixture.apply();
+            fixture.awaitRelease();
+
+            assertFalse(fixture.maintenance.hasFailed(2, -1));
+            assertTrue(fixture.maintenance.isUpdated(2, -1));
+        }
+    }
+
+    @Test
+    public void aFailedUpdateOfTheChunkCountsAsFailed() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            fixture.updates.when(() -> EngineBukkitOps.updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle))
+                    .thenThrow(new IllegalStateException("Provider placement failed"));
+            fixture.schedule();
+            fixture.prepare();
+
+            fixture.apply();
+            fixture.awaitRelease();
+
+            assertTrue(fixture.maintenance.hasFailed(2, -1));
+            fixture.maintenance.invalidateMaterialization(2, -1);
+            assertFalse(fixture.maintenance.hasFailed(2, -1));
+        }
+    }
+
+    @Test
     public void skippedMaterializationRetainsRetryWithoutSuppressingSpawning() throws Exception {
         try (Fixture fixture = new Fixture()) {
             fixture.updates.when(() -> EngineBukkitOps.updateChunk(fixture.engine, fixture.chunk, fixture.savedMantle))
@@ -240,6 +285,33 @@ public class WorldChunkMaintenanceRoutingTest {
             }
 
             verify(fixture.router, never()).openSavedChunkMantle(anyInt(), anyInt());
+        }
+    }
+
+    @Test
+    public void discoveredChunksAreRecordedWithoutWaitingForStorageOnTheServerThread() throws Exception {
+        try (Fixture fixture = new Fixture(); MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class)) {
+            Player player = mock(Player.class);
+            when(player.isOnline()).thenReturn(true);
+            when(player.getWorld()).thenReturn(fixture.world);
+            when(player.getLocation()).thenReturn(new Location(fixture.world, 40D, 64D, -8D));
+            when(fixture.world.getPlayers()).thenReturn(List.of(player));
+            binding.when(() -> BukkitWorldBinding.world(any())).thenReturn(fixture.world);
+            fixture.scheduling.when(() -> J.runGlobal(any(Runnable.class))).thenAnswer(invocation -> {
+                invocation.<Runnable>getArgument(0).run();
+                return true;
+            });
+            fixture.scheduling.when(() -> J.runEntity(eq(player), any(Runnable.class))).thenAnswer(invocation -> {
+                invocation.<Runnable>getArgument(1).run();
+                return true;
+            });
+
+            fixture.maintenance.discoverChunks();
+
+            verifyNoInteractions(fixture.currentMantle);
+            assertEquals(9, fixture.async.size());
+            fixture.async.forEach(Runnable::run);
+            verify(fixture.currentMantle).flag(2, -1, MantleFlag.DISCOVERED, true);
         }
     }
 
@@ -310,6 +382,7 @@ public class WorldChunkMaintenanceRoutingTest {
             when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
             when(world.getChunkAt(anyInt(), anyInt())).thenReturn(chunk);
             when(spawner.isEntitySpawningEnabledForCurrentWorld()).thenReturn(true);
+            when(manager.managedTask(anyString(), any(Runnable.class))).thenAnswer(invocation -> invocation.getArgument(1));
             when(manager.managedTask(anyString(), any(Runnable.class), any(Runnable.class)))
                     .thenAnswer(invocation -> {
                         Runnable task = invocation.getArgument(1);

@@ -74,7 +74,7 @@ public class ObjectLeafAndLogRulesTest {
     }
 
     private static PlacementPalette paletteOf(boolean preventingDecay, NativeBlockState state) {
-        return new PlacementPalette(new NativeBlockState[]{state}, new IrisObjectRotation(), 0, 0, 0,
+        return new PlacementPalette(new NativeBlockState[]{state}, new IrisObjectRotation(), 0, 0, 0, false,
                 preventingDecay, false, java.util.Set.of());
     }
 

@@ -1,16 +1,23 @@
 package art.arcane.iris.pack.datapack.export.compile.object;
 
+import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.TemplateBlock;
+import art.arcane.iris.pack.datapack.export.TemplateCell;
+import art.arcane.iris.pack.datapack.export.TemplateEntity;
 import art.arcane.iris.pack.datapack.export.TemplateVolume;
 import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
 import art.arcane.iris.pack.datapack.export.compile.WeightedState;
+import art.arcane.iris.structure.object.MirrorImages;
+import art.arcane.iris.structure.object.ObjectDetails;
+import art.arcane.iris.structure.object.PlacementContents;
 import art.arcane.iris.structure.object.RotationResampler;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +28,7 @@ import java.util.function.ToIntFunction;
 
 public final class ObjectVariantBaker {
     private static final Set<String> AIR = Set.of("minecraft:air", "minecraft:cave_air", "minecraft:void_air");
+    private static final VanillaBlockState CLEARED = VanillaBlockState.parse("minecraft:air");
     private static final String TALL_SEAGRASS = "minecraft:tall_seagrass";
     private static final Set<String> SEA_PLANTS = Set.of("minecraft:sea_pickle", "minecraft:seagrass", TALL_SEAGRASS);
     private static final String CORAL = "_coral";
@@ -50,11 +58,15 @@ public final class ObjectVariantBaker {
     public BakedVariant bake(String templateId, ObjectSource source, VariantSpec spec) {
         long seed = ContentIds.seed(spec.descriptor());
         TemplateVolume template = source.volume();
-        List<Voxel> voxels = prepare(template, spec, seed, rootCells(source.roots()));
+        List<Voxel> voxels = prepare(source, spec, seed, rootCells(source.roots()));
+        List<Voxel> cleared = new ArrayList<>(template.cleared().size());
+        for (TemplateCell cell : template.cleared()) {
+            cleared.add(new Voxel(cell.x(), cell.y(), cell.z(), CLEARED, null, false, null));
+        }
         if (!spec.reshapes()) {
             List<Voxel> kept = supported(voxels);
-            return new BakedVariant(templateId, volume(template.sizeX(), template.sizeY(), template.sizeZ(), kept), source.baseY(),
-                    roots(kept, source.roots().reach()));
+            return new BakedVariant(templateId, volume(template.sizeX(), template.sizeY(), template.sizeZ(), kept, cleared),
+                    source.baseY(), roots(kept, source.roots().reach()));
         }
         int sizeX = template.sizeX();
         int sizeY = template.sizeY();
@@ -64,15 +76,27 @@ public final class ObjectVariantBaker {
             sizeY = scaledSize(sizeY, spec.scale());
             sizeZ = scaledSize(sizeZ, spec.scale());
             voxels = scale(voxels, spec.scale(), sizeX, sizeY, sizeZ);
+            cleared = scale(cleared, spec.scale(), sizeX, sizeY, sizeZ);
         }
-        voxels = anchor(templateId, voxels, spec.rotation(), sizeX / 2, sizeY / 2, sizeZ / 2);
+        Turned turned = anchor(templateId, voxels, cleared, spec.rotation(), sizeX / 2, sizeY / 2, sizeZ / 2);
+        voxels = turned.voxels();
+        cleared = turned.cleared();
+        int baseY = source.baseY();
+        if (spec.hanging()) {
+            // Right below the block of the roof, which is at height 0, or in it as deep as the object is sunk into the ground.
+            int top = voxels.stream().mapToInt(Voxel::y).min().orElse(0) - 1 - baseY;
+            voxels = turnedOver(voxels, top);
+            cleared = turnedOver(cleared, top);
+            baseY = 0;
+        }
         if (spec.warp() != null) {
             voxels = warp(voxels, spec.warp());
+            cleared = warp(cleared, spec.warp());
         }
         if (spec.snow() > 0) {
             voxels = snow(voxels, spec.snow(), seed);
         }
-        return reshaped(templateId, supported(voxels), source.baseY(), (int) Math.ceil(source.roots().reach() * spec.scale()));
+        return reshaped(templateId, supported(voxels), cleared, baseY, (int) Math.ceil(source.roots().reach() * spec.scale()));
     }
 
     public static List<BakedVariant> alignBases(List<BakedVariant> variants) {
@@ -87,25 +111,20 @@ public final class ObjectVariantBaker {
                 aligned.add(variant);
                 continue;
             }
-            TemplateVolume volume = variant.volume();
-            List<TemplateBlock> blocks = new ArrayList<>(volume.blocks().size());
-            for (TemplateBlock block : volume.blocks()) {
-                blocks.add(new TemplateBlock(block.x(), block.y() + lift, block.z(), block.state(), block.nbt()));
-            }
-            aligned.add(new BakedVariant(variant.id() + "_lift" + lift,
-                    new TemplateVolume(volume.sizeX(), volume.sizeY() + lift, volume.sizeZ(), blocks), lowest, variant.roots().lift(lift)));
+            aligned.add(new BakedVariant(variant.id() + "_lift" + lift, variant.volume().lifted(lift), lowest, variant.roots().lift(lift)));
         }
         return aligned;
     }
 
-    private List<Voxel> prepare(TemplateVolume source, VariantSpec spec, long seed, Set<Long> roots) {
-        List<Voxel> voxels = new ArrayList<>(source.blocks().size());
-        for (TemplateBlock block : source.blocks()) {
+    private List<Voxel> prepare(ObjectSource source, VariantSpec spec, long seed, Set<Long> roots) {
+        List<Voxel> voxels = new ArrayList<>(source.volume().blocks().size());
+        for (TemplateBlock block : source.volume().blocks()) {
             if (AIR.contains(block.state().name())) {
                 continue;
             }
             VanillaBlockState state = block.state();
             CompoundTag nbt = block.nbt();
+            HeldContents held = source.held().get(new TemplateCell(block.x(), block.y(), block.z()));
             for (int index = 0; index < spec.edits().size(); index++) {
                 ObjectEdit edit = spec.edits().get(index);
                 if (!edit.deterministic() && unit(seed, block.x(), block.y(), block.z(), index, EDIT_SALT) >= edit.chance()) {
@@ -120,6 +139,7 @@ public final class ObjectVariantBaker {
                 } else {
                     state = replacement;
                     nbt = null;
+                    held = held == null || held.inhabitants().isEmpty() ? null : held.inhabitantsOnly();
                 }
             }
             if (AIR.contains(state.name())) {
@@ -128,7 +148,7 @@ public final class ObjectVariantBaker {
             if (spec.preventLeafDecay()) {
                 state = persistentLeaves(state);
             }
-            voxels.add(new Voxel(block.x(), block.y(), block.z(), state, nbt, roots.contains(key(block.x(), block.y(), block.z()))));
+            voxels.add(new Voxel(block.x(), block.y(), block.z(), state, nbt, roots.contains(key(block.x(), block.y(), block.z())), held));
         }
         return voxels;
     }
@@ -241,7 +261,7 @@ public final class ObjectVariantBaker {
             for (int y = minY; y <= maxY; y++) {
                 for (int x = minX; x <= maxX; x++) {
                     for (int z = minZ; z <= maxZ; z++) {
-                        scaled.put(key(x, y, z), new Voxel(x, y, z, voxel.state(), voxel.nbt(), voxel.root()));
+                        scaled.put(key(x, y, z), new Voxel(x, y, z, voxel.state(), voxel.nbt(), voxel.root(), voxel.held()));
                     }
                 }
             }
@@ -249,19 +269,54 @@ public final class ObjectVariantBaker {
         return new ArrayList<>(scaled.values());
     }
 
-    private static List<Voxel> anchor(String templateId, List<Voxel> voxels, VariantSpec.Rotation rotation, int centerX,
-                                      int centerY, int centerZ) {
+    private static Turned anchor(String templateId, List<Voxel> voxels, List<Voxel> cleared, VariantSpec.Rotation rotation, int centerX,
+                                 int centerY, int centerZ) {
         BlockStateRotation states = BlockStateRotation.of(rotation.x(), rotation.y(), rotation.z());
         double[] lift = rotate(0, centerY, 0, rotation);
         int rotatedCenterY = (int) Math.floor(lift[1]);
-        List<Voxel> sorted = new ArrayList<>(voxels);
-        if (!rotation.rightAngles()) {
-            sorted.sort(PLACEMENT_ORDER);
-            RotationResampler.Targets targets = RotationResampler.of(templateId, offsets(sorted, Voxel::x, centerX),
-                            offsets(sorted, Voxel::y, centerY), offsets(sorted, Voxel::z, centerZ))
-                    .resample(rotation.x(), rotation.y(), rotation.z());
-            return resampled(sorted, targets, states, rotatedCenterY);
+        if (rotation.rightAngles()) {
+            return new Turned(anchored(voxels, rotation, states, centerX, centerY, centerZ, rotatedCenterY),
+                    anchored(cleared, rotation, states, centerX, centerY, centerZ, rotatedCenterY));
         }
+        List<Voxel> sorted = new ArrayList<>(voxels);
+        sorted.sort(PLACEMENT_ORDER);
+        Map<Integer, PlacementContents.Source> held = new HashMap<>();
+        for (int index = 0; index < sorted.size(); index++) {
+            Voxel voxel = sorted.get(index);
+            if (voxel.held() != null) {
+                TemplateCell support = voxel.held().support();
+                held.put(index, new PlacementContents.Source(
+                        new IrisBlockVector(voxel.x() - centerX, voxel.y() - centerY, voxel.z() - centerZ),
+                        support == null ? null : new IrisBlockVector(support.x() - centerX, support.y() - centerY, support.z() - centerZ),
+                        voxel.held().fixture()));
+            }
+        }
+        List<IrisBlockVector> empty = cleared.stream()
+                .map(cell -> new IrisBlockVector(cell.x() - centerX, cell.y() - centerY, cell.z() - centerZ)).toList();
+        PlacementContents.Kept kept = PlacementContents.resampled(
+                new ObjectDetails(new IrisBlockVector(0, 0, 0), Map.of(), empty, List.of(), false), held,
+                resampler(templateId, sorted, centerX, centerY, centerZ), resampler(templateId, cleared, centerX, centerY, centerZ),
+                rotation.x(), rotation.y(), rotation.z());
+        return resampled(sorted, kept, states, rotatedCenterY);
+    }
+
+    private static List<Voxel> turnedOver(List<Voxel> voxels, int top) {
+        return voxels.stream().map(voxel -> new Voxel(voxel.x(), top - voxel.y(), voxel.z(), turnedOver(voxel.state()), voxel.nbt(),
+                voxel.root(), voxel.held())).toList();
+    }
+
+    static VanillaBlockState turnedOver(VanillaBlockState state) {
+        return state.properties().isEmpty() ? state : new VanillaBlockState(state.name(), MirrorImages.turnedOver(state.properties()));
+    }
+
+    private static RotationResampler resampler(String templateId, List<Voxel> voxels, int centerX, int centerY, int centerZ) {
+        return RotationResampler.of(templateId, offsets(voxels, Voxel::x, centerX), offsets(voxels, Voxel::y, centerY),
+                offsets(voxels, Voxel::z, centerZ));
+    }
+
+    private static List<Voxel> anchored(List<Voxel> voxels, VariantSpec.Rotation rotation, BlockStateRotation states, int centerX,
+                                        int centerY, int centerZ, int rotatedCenterY) {
+        List<Voxel> sorted = new ArrayList<>(voxels);
         sorted.sort(VOXEL_ORDER);
         Map<Long, Voxel> anchored = new LinkedHashMap<>();
         for (Voxel voxel : sorted) {
@@ -269,7 +324,7 @@ public final class ObjectVariantBaker {
             int x = (int) Math.floor(rotated[0]);
             int y = (int) Math.floor(rotated[1]) + rotatedCenterY;
             int z = (int) Math.floor(rotated[2]);
-            anchored.put(key(x, y, z), new Voxel(x, y, z, states.apply(voxel.state()), voxel.nbt(), voxel.root()));
+            anchored.put(key(x, y, z), new Voxel(x, y, z, states.apply(voxel.state()), voxel.nbt(), voxel.root(), voxel.held()));
         }
         return new ArrayList<>(anchored.values());
     }
@@ -282,8 +337,8 @@ public final class ObjectVariantBaker {
         return offsets;
     }
 
-    private static List<Voxel> resampled(List<Voxel> sources, RotationResampler.Targets targets, BlockStateRotation states,
-                                         int liftY) {
+    private static Turned resampled(List<Voxel> sources, PlacementContents.Kept kept, BlockStateRotation states, int liftY) {
+        RotationResampler.Targets targets = kept.targets();
         int[] x = targets.x();
         int[] y = targets.y();
         int[] z = targets.z();
@@ -298,9 +353,15 @@ public final class ObjectVariantBaker {
                 state = states.apply(source.state());
                 turned[origin] = state;
             }
-            anchored.add(new Voxel(x[index], y[index] + liftY, z[index], state, source.nbt(), source.root()));
+            anchored.add(new Voxel(x[index], y[index] + liftY, z[index], state, source.nbt(), source.root(),
+                    kept.contents().fixtures().containsKey(index) ? source.held() : null));
         }
-        return anchored;
+        int[] empty = kept.contents().cleared();
+        List<Voxel> cleared = new ArrayList<>(empty.length / 3);
+        for (int index = 0; index < empty.length; index += 3) {
+            cleared.add(new Voxel(empty[index], empty[index + 1] + liftY, empty[index + 2], CLEARED, null, false, null));
+        }
+        return new Turned(anchored, cleared);
     }
 
     private static double[] rotate(double x, double y, double z, VariantSpec.Rotation rotation) {
@@ -355,7 +416,7 @@ public final class ObjectVariantBaker {
             double worldZ = voxel.z() + originZ;
             int x = (int) (voxel.x() + warp.field().offset(worldX, voxel.y(), worldZ));
             int z = (int) (voxel.z() + warp.field().offset(worldZ, voxel.y(), worldX));
-            warped.put(key(x, voxel.y(), z), new Voxel(x, voxel.y(), z, voxel.state(), voxel.nbt(), voxel.root()));
+            warped.put(key(x, voxel.y(), z), new Voxel(x, voxel.y(), z, voxel.state(), voxel.nbt(), voxel.root(), voxel.held()));
         }
         return new ArrayList<>(warped.values());
     }
@@ -380,12 +441,12 @@ public final class ObjectVariantBaker {
             int index = steps <= 0 ? 0 : (int) Math.floor(unit(seed, top.x(), top.y(), top.z(), 0, SNOW_SALT) * steps);
             int layers = Math.max(0, Math.min(index, SNOW_LAYER_STEPS)) + 1;
             covered.add(new Voxel(top.x(), top.y() + 1, top.z(),
-                    new VanillaBlockState(SNOW, Map.of("layers", Integer.toString(layers))), null, false));
+                    new VanillaBlockState(SNOW, Map.of("layers", Integer.toString(layers))), null, false, null));
         }
         return covered;
     }
 
-    private BakedVariant reshaped(String templateId, List<Voxel> voxels, int baseY, int reach) {
+    private BakedVariant reshaped(String templateId, List<Voxel> voxels, List<Voxel> cleared, int baseY, int reach) {
         if (voxels.isEmpty()) {
             return new BakedVariant(templateId, new TemplateVolume(1, 1, 1, List.of()), 0, TreeRoots.NONE);
         }
@@ -393,28 +454,48 @@ public final class ObjectVariantBaker {
         int extentZ = 0;
         int minY = 0;
         int maxY = Integer.MIN_VALUE;
-        for (Voxel voxel : voxels) {
-            extentX = Math.max(extentX, Math.abs(voxel.x()));
-            extentZ = Math.max(extentZ, Math.abs(voxel.z()));
-            minY = Math.min(minY, voxel.y());
-            maxY = Math.max(maxY, voxel.y());
+        for (List<Voxel> cells : List.of(voxels, cleared)) {
+            for (Voxel voxel : cells) {
+                extentX = Math.max(extentX, Math.abs(voxel.x()));
+                extentZ = Math.max(extentZ, Math.abs(voxel.z()));
+                minY = Math.min(minY, voxel.y());
+                maxY = Math.max(maxY, voxel.y());
+            }
         }
-        List<Voxel> local = new ArrayList<>(voxels.size());
-        for (Voxel voxel : voxels) {
-            local.add(new Voxel(voxel.x() + extentX, voxel.y() - minY, voxel.z() + extentZ, voxel.state(), voxel.nbt(), voxel.root()));
-        }
-        TemplateVolume volume = volume(extentX * 2 + 1, maxY - minY + 1, extentZ * 2 + 1, local);
+        List<Voxel> local = moved(voxels, extentX, -minY, extentZ);
+        TemplateVolume volume = volume(extentX * 2 + 1, maxY - minY + 1, extentZ * 2 + 1, local, moved(cleared, extentX, -minY, extentZ));
         return new BakedVariant(templateId, volume, minY + baseY, roots(local, reach));
     }
 
-    private static TemplateVolume volume(int sizeX, int sizeY, int sizeZ, List<Voxel> voxels) {
+    private static List<Voxel> moved(List<Voxel> voxels, int dx, int dy, int dz) {
+        List<Voxel> moved = new ArrayList<>(voxels.size());
+        for (Voxel voxel : voxels) {
+            moved.add(new Voxel(voxel.x() + dx, voxel.y() + dy, voxel.z() + dz, voxel.state(), voxel.nbt(), voxel.root(), voxel.held()));
+        }
+        return moved;
+    }
+
+    private static TemplateVolume volume(int sizeX, int sizeY, int sizeZ, List<Voxel> voxels, List<Voxel> cleared) {
         List<Voxel> sorted = new ArrayList<>(voxels);
         sorted.sort(VOXEL_ORDER);
         List<TemplateBlock> blocks = new ArrayList<>(sorted.size());
+        List<TemplateEntity> entities = new ArrayList<>();
+        Set<TemplateCell> taken = new HashSet<>(sorted.size() * 2);
         for (Voxel voxel : sorted) {
             blocks.add(new TemplateBlock(voxel.x(), voxel.y(), voxel.z(), voxel.state(), voxel.nbt()));
+            taken.add(new TemplateCell(voxel.x(), voxel.y(), voxel.z()));
+            if (voxel.held() != null) {
+                voxel.held().inhabitants().forEach(nbt -> entities.add(new TemplateEntity(voxel.x(), voxel.y() + 1, voxel.z(), nbt)));
+            }
         }
-        return new TemplateVolume(sizeX, sizeY, sizeZ, blocks);
+        List<TemplateCell> empty = new ArrayList<>(cleared.size());
+        for (Voxel voxel : cleared) {
+            TemplateCell cell = new TemplateCell(voxel.x(), voxel.y(), voxel.z());
+            if (taken.add(cell)) {
+                empty.add(cell);
+            }
+        }
+        return new TemplateVolume(sizeX, sizeY, sizeZ, blocks, empty, entities);
     }
 
     private static long key(int x, int y, int z) {
@@ -437,6 +518,9 @@ public final class ObjectVariantBaker {
         return mixed ^ (mixed >>> 31);
     }
 
-    private record Voxel(int x, int y, int z, VanillaBlockState state, CompoundTag nbt, boolean root) {
+    private record Voxel(int x, int y, int z, VanillaBlockState state, CompoundTag nbt, boolean root, HeldContents held) {
+    }
+
+    private record Turned(List<Voxel> voxels, List<Voxel> cleared) {
     }
 }

@@ -54,7 +54,7 @@ public class IrisStructurePlacement {
     private KList<IrisNativeStructure> nativeStructures = new KList<>();
 
     @FreeText
-    @Description("Stable authored identity for this placement. Set this when multiple placements use the same structure and settings. When empty, Iris derives identity from the placement content so list reordering does not move generated structures.")
+    @Description("A name for this placement. Set it when several placements use the same structure and settings. Iris structures in different regions and biomes may share one, with the same spacing and salt: they then share one grid across borders, and a biome's placement replaces the one of its region, which replaces the one of the dimension. When empty, Iris derives the name from the settings, so reordering the list does not move structures.")
     private String placementId = "";
 
     @Description("Controls native replacement for this placement. REPLACE_SOURCE suppresses each selected Iris structure's vanillaSource or registered native source, and is honored only for dimension-level placements. NONE leaves native generation untouched.")
@@ -101,7 +101,7 @@ public class IrisStructurePlacement {
     @Description("LEGACY anchor only: if true, choose a deterministic world Y inside [minHeight, maxHeight]; otherwise gate the terrain surface. Explicit anchor modes override this field.")
     private boolean underground = false;
 
-    @Description("Vertical anchor policy. LEGACY preserves the underground boolean. Cave modes search existing carved-space data and implicitly behave as underground placements.")
+    @Description("Vertical anchor policy. LEGACY preserves the underground boolean. Cave modes search existing carved-space data and implicitly behave as underground placements. A structure with a layout needs SURFACE or HEIGHT_BAND, since it is planned before caves are carved.")
     private IrisStructureAnchorMode anchor = IrisStructureAnchorMode.LEGACY;
 
     @RegistryListResource(IrisBiome.class)
@@ -156,6 +156,9 @@ public class IrisStructurePlacement {
     }
 
     public ObjectPlaceMode pieceMode(IrisStructure structure, int pieces) {
+        if (structure.getLayout() != null) {
+            return ObjectPlaceMode.STRUCTURE_PIECE;
+        }
         ObjectPlaceMode mode = structure.getPlaceMode();
         if (isAnchoredUnderground()) {
             return mode == ObjectPlaceMode.ORGANIC_STILT || mode == ObjectPlaceMode.CEILING_HANG

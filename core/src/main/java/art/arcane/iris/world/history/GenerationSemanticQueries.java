@@ -33,6 +33,7 @@ import java.util.function.BooleanSupplier;
 
 public final class GenerationSemanticQueries {
     public static final int RIVER_SEARCH_DISTANCE = 7168;
+    private static final long STRUCTURE_SEARCH_MILLIS = 120_000L;
     private static final ConcurrentHashMap<UUID, CompletableFuture<RiverSearch>> RIVER_SEARCHES = new ConcurrentHashMap<>();
 
     private GenerationSemanticQueries() {
@@ -133,11 +134,12 @@ public final class GenerationSemanticQueries {
         int radius = Math.max(0, Math.min(maximumChunkRadius, 2048));
         GenerationHistory history = history(requiredEngine).orElse(null);
         if (history == null) {
-            return IrisStructureLocator.locate(requiredEngine, requiredKey, blockX, blockZ, radius);
+            return IrisStructureLocator.locate(requiredEngine, requiredKey, blockX, blockZ, radius,
+                    (chunkX, chunkZ) -> true, STRUCTURE_SEARCH_MILLIS);
         }
         IrisStructureLocator.LocateResult active = IrisStructureLocator.locate(
                 requiredEngine, requiredKey, blockX, blockZ, radius,
-                (chunkX, chunkZ) -> allowsActivePrediction(requiredEngine, chunkX, chunkZ));
+                (chunkX, chunkZ) -> allowsActivePrediction(requiredEngine, chunkX, chunkZ), STRUCTURE_SEARCH_MILLIS);
         if (active.status() == IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED) {
             return active;
         }

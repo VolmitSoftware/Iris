@@ -18,20 +18,29 @@
 
 package art.arcane.iris.pack;
 
+import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
+import art.arcane.iris.generation.decoration.IrisProceduralObjects;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionStack;
+import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.structure.object.IObjectLoot;
 import art.arcane.iris.structure.object.IrisObjectMarker;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisStaticObject;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.io.IO;
-import art.arcane.volmlib.util.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -46,18 +55,26 @@ public final class PackExportClosure {
     }
 
     public static String copySnippets(File packFolder, File targetFolder) throws IOException {
-        Path sourceRoot = new File(packFolder, "snippet").toPath();
+        return copyFolder("snippet", packFolder, targetFolder);
+    }
+
+    public static String copyCaves(File packFolder, File targetFolder) throws IOException {
+        return copyFolder("caves", packFolder, targetFolder);
+    }
+
+    private static String copyFolder(String folder, File packFolder, File targetFolder) throws IOException {
+        Path sourceRoot = new File(packFolder, folder).toPath();
         if (!Files.isDirectory(sourceRoot)) {
             return "";
         }
-        Path targetRoot = new File(targetFolder, "snippet").toPath();
+        Path targetRoot = new File(targetFolder, folder).toPath();
         StringBuilder hashes = new StringBuilder();
         try (Stream<Path> files = Files.walk(sourceRoot)) {
             for (Path source : files.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().endsWith(".json"))
                     .sorted()
                     .toList()) {
-                String json = new JSONObject(IO.readAll(source.toFile())).toString(0);
+                String json = PackValidationIo.format(IO.readAll(source.toFile()), 0);
                 IO.writeAll(targetRoot.resolve(sourceRoot.relativize(source)).toFile(), json);
                 hashes.append(IO.hash(json));
             }
@@ -107,6 +124,44 @@ public final class PackExportClosure {
         return dimensionKeys;
     }
 
+    /** Every placement of a biome, those on its floating islands included. */
+    public static List<IrisObjectPlacement> placements(IrisBiome biome) {
+        List<IrisObjectPlacement> placements = placements(biome.getObjects(), biome.getProceduralObjects());
+        for (IrisFloatingChildBiomes island : biome.getFloatingChildBiomes()) {
+            Stream.of(island.getExtraObjects(), island.getFloatingObjects(), island.getTopObjectOverrides(), island.getBottomObjectOverrides())
+                    .flatMap(List::stream).filter(Objects::nonNull).forEach(placements::add);
+        }
+        return placements;
+    }
+
+    public static List<IrisObjectPlacement> placements(IrisRegion region) {
+        return placements(region.getObjects(), region.getProceduralObjects());
+    }
+
+    private static List<IrisObjectPlacement> placements(List<IrisObjectPlacement> objects, IrisProceduralObjects procedural) {
+        List<IrisObjectPlacement> placements = new ArrayList<>(objects);
+        if (procedural != null) {
+            placements.addAll(procedural.placements());
+        }
+        placements.removeIf(Objects::isNull);
+        return placements;
+    }
+
+    public static KSet<String> collectLootKeys(Iterable<IrisObjectPlacement> placements) {
+        KSet<String> lootKeys = new KSet<>();
+        for (IrisObjectPlacement placement : placements) {
+            if (placement.getLoot() == null) {
+                continue;
+            }
+            for (IObjectLoot loot : placement.getLoot()) {
+                if (loot != null && loot.getName() != null && !loot.getName().isBlank()) {
+                    lootKeys.add(loot.getName());
+                }
+            }
+        }
+        return lootKeys;
+    }
+
     public static KSet<String> collectMarkerKeys(Iterable<IrisObjectPlacement> placements) {
         KSet<String> markerKeys = new KSet<>();
         if (placements == null) {
@@ -143,6 +198,12 @@ public final class PackExportClosure {
             }
         }
         return objectKeys;
+    }
+
+    /** The keys among {@code objectKeys} that name a recipe in "procedural" instead of a file in "objects". */
+    public static List<String> recipeKeys(File packFolder, Collection<String> objectKeys) {
+        return objectKeys.stream().filter(ProceduralObjectCatalog::isProceduralKey)
+                .filter(key -> !new File(packFolder, "objects/" + key + ".iob").isFile()).sorted().toList();
     }
 
     public static KSet<String> collectStaticObjectKeys(Iterable<IrisStaticObject> placements) {

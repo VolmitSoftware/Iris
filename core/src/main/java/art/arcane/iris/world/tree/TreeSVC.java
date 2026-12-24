@@ -46,6 +46,7 @@ import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
+import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.world.task.J;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
@@ -119,8 +120,15 @@ public class TreeSVC implements IrisService {
             return;
         }
 
-        if (!EngineLifecycleTasks.run(engine, "bukkit_tree_grow",
-                () -> growTree(event, worldAccess, engine))) {
+        try {
+            if (!EngineLifecycleTasks.run(engine, "bukkit_tree_grow",
+                    () -> growTree(event, worldAccess, engine))) {
+                event.setCancelled(true);
+            }
+        } catch (SavedBiomeUnavailableException e) {
+            if (!e.isLoading()) {
+                throw e;
+            }
             event.setCancelled(true);
         }
     }
@@ -151,19 +159,14 @@ public class TreeSVC implements IrisService {
             return;
         }
 
-        KList<String> pool = placement.compatPlace(worldAccess.getData());
+        IrisObject drawn = placement.getObject(worldAccess, RNG.r);
 
-        if (pool.isEmpty()) {
+        if (drawn == null) {
             IrisLogging.debug("Tree placement has no object available on this Minecraft version");
             return;
         }
 
-        IrisObject object = placement.scaleObject(RNG.r,
-                worldAccess.getData().getObjectLoader().load(pool.getRandom(RNG.r)), dimension);
-
-        if (object == null) {
-            return;
-        }
+        IrisObject object = placement.scaleObject(RNG.r, drawn, dimension);
         String treeMarker = object.getLoadKey() + "@" + ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE);
         List<BlockState> blockStateList = new KList<>();
         KMap<Location, BlockData> dataCache = new KMap<>();

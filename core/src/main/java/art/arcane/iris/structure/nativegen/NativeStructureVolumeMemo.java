@@ -20,6 +20,7 @@ package art.arcane.iris.structure.nativegen;
 
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
+import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 
@@ -99,9 +100,13 @@ public final class NativeStructureVolumeMemo {
 
         int minX = chunkX << 4;
         int minZ = chunkZ << 4;
+        long revision = ProvisionalSampling.revision();
         KList<NativeStructureVolume> resolved = hooks.nativeStructureVolumes(engine, minX, minZ, minX + 15, minZ + 15);
         if (resolved == null) {
             resolved = NativeStructureVolume.NONE;
+        }
+        if (ProvisionalSampling.revision() != revision) {
+            return resolved;
         }
         synchronized (runtimes) {
             Long2ObjectLinkedOpenHashMap<KList<NativeStructureVolume>> chunks = runtimes.computeIfAbsent(

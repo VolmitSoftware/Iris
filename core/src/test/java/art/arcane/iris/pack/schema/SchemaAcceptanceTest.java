@@ -101,7 +101,7 @@ public class SchemaAcceptanceTest {
             assertTrue(example, readable(example));
             assertEquals(example, List.of(label), matching(forms, example));
         }
-        assertEquals(List.of("Constant", "Range", "Keyframes", "Min and max", "Curve"), labels);
+        assertEquals(List.of("Constant", "Range", "Keyframes", "Min and max", "Param", "Curve"), labels);
     }
 
     @Test
@@ -110,7 +110,10 @@ public class SchemaAcceptanceTest {
         List<String> written = new ArrayList<>(List.of("5", "-2.5", "[3, 8]", "[[0, 1], [0.6, 0.8], [1, 0.2]]", "[[0, 1]]",
                 "{\"min\": 3, \"max\": 8}", "{\"shape\": \"power\", \"exponent\": 3, \"from\": 0, \"to\": 1}",
                 "\"5\"", "true", "[]", "[1]", "[1, 2, 3]", "[[0, 1], [1]]", "[[0, 1], 2]", "[1, \"a\"]", "{}", "{\"min\": 3}", "{\"max\": 3}",
-                "{\"min\": \"a\", \"max\": 1}", "{\"shape\": \"missing\"}", "{\"shape\": \"linear\", \"from\": \"a\"}"));
+                "{\"min\": \"a\", \"max\": 1}", "{\"shape\": \"missing\"}", "{\"shape\": \"linear\", \"from\": \"a\"}",
+                "{\"param\": \"size\"}", "{\"param\": \"size\", \"times\": [1, 2], \"plus\": 3}", "{\"param\": \"size\", \"times\": \"a\"}", "{\"param\": \"size\", \"minus\": 1}",
+                "[3, {\"param\": \"size\"}]", "[[0, 1], [1, {\"param\": \"size\", \"times\": 0.5}]]", "{\"min\": {\"param\": \"size\"}, \"max\": 9}",
+                "{\"shape\": \"linear\", \"to\": {\"param\": \"size\"}}"));
         for (CurveShape shape : CurveShape.values()) {
             written.add("{\"shape\": \"" + shape.key() + "\"}");
         }
@@ -215,13 +218,20 @@ public class SchemaAcceptanceTest {
     }
 
     private static boolean takes(JsonObject schema, JsonElement value) {
+        if (schema.has("$ref")) {
+            return readable(value.toString());
+        }
+        if (schema.has("anyOf")) {
+            return schema.getAsJsonArray("anyOf").asList().stream().anyMatch((JsonElement form) -> takes(form.getAsJsonObject(), value));
+        }
         return switch (schema.get("type").getAsString()) {
             case "number" -> value instanceof JsonPrimitive number && number.isNumber();
-            case "string" -> schema.getAsJsonArray("enum").contains(value);
+            case "string" -> !schema.has("enum") ? value instanceof JsonPrimitive text && text.isString() : schema.getAsJsonArray("enum").contains(value);
             case "array" -> value instanceof JsonArray list && list.size() >= schema.get("minItems").getAsInt()
                     && (!schema.has("maxItems") || list.size() <= schema.get("maxItems").getAsInt())
                     && list.asList().stream().allMatch((JsonElement item) -> takes(schema.getAsJsonObject("items"), item));
             case "object" -> value instanceof JsonObject object
+                    && (!schema.has("additionalProperties") || schema.getAsJsonObject("properties").keySet().containsAll(object.keySet()))
                     && schema.getAsJsonArray("required").asList().stream().allMatch((JsonElement name) -> object.has(name.getAsString()))
                     && schema.getAsJsonObject("properties").entrySet().stream().allMatch((Map.Entry<String, JsonElement> property) ->
                     !object.has(property.getKey()) || takes(property.getValue().getAsJsonObject(), object.get(property.getKey())));

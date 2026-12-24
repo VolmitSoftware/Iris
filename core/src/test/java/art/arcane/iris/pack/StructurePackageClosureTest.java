@@ -54,6 +54,105 @@ public class StructurePackageClosureTest {
     }
 
     @Test
+    public void aLayoutBringsItsObjectsRecipesAndSnippets() throws Exception {
+        File pack = temporaryFolder.newFolder("pack");
+        write(pack, "structures/circle.json", "{\"layout\":{\"site\":{\"fence\":\"snippet/layout-fence/low\","
+                + "\"objects\":[{\"place\":[\"stones/menhir\",\"procedural/altar\"]}]}}}");
+        write(pack, "snippet/layout-fence/low.json", "{\"height\":1}");
+        write(pack, "objects/stones/menhir.iob", "menhir");
+        write(pack, "procedural/altar.json", "{\"parts\":[{\"object\":{\"place\":[\"stones/slab\"]}}]}");
+        write(pack, "objects/stones/slab.iob", "slab");
+        write(pack, "procedural/unrelated.json", "{\"parts\":[]}");
+
+        StructurePackageClosure closure = StructurePackageClosure.collect(pack, List.of("circle"));
+
+        assertTrue(closure.errors().toString(), closure.isValid());
+        assertEquals(Set.of("altar"), closure.recipes());
+        assertEquals(Set.of("layout-fence/low"), closure.snippets());
+        assertEquals(Set.of("stones/menhir", "stones/slab"), closure.objects());
+
+        File output = temporaryFolder.newFolder("output");
+        closure.writeTo(output, true);
+
+        assertTrue(new File(output, "procedural/altar.json").isFile());
+        assertTrue(new File(output, "snippet/layout-fence/low.json").isFile());
+        assertTrue(new File(output, "objects/stones/slab.iob").isFile());
+        assertFalse(new File(output, "procedural/unrelated.json").exists());
+    }
+
+    @Test
+    public void aPlacedRecipeBringsItsPartsAndWhatItsBlocksHold() throws Exception {
+        File pack = temporaryFolder.newFolder("pack");
+        write(pack, "procedural/house.json", "{\"parts\":[{\"room\":\"snippet/procedural-room/hall\"},"
+                + "{\"object\":{\"place\":[\"procedural/shed#2\"]}}]}");
+        write(pack, "snippet/procedural-room/hall.json", "{\"fixtures\":[{\"loot\":[\"house/chest\",\"minecraft:chests/village/village_plains_house\"]},"
+                + "{\"block\":\"minecraft:white_bed\",\"marker\":\"house/villager\"}]}");
+        write(pack, "procedural/shed.json", "{\"parts\":[{\"object\":{\"place\":[\"shed/cart\"]}}]}");
+        write(pack, "objects/shed/cart.iob", "cart");
+        write(pack, "loot/house/chest.json", "{}");
+        write(pack, "markers/house/villager.json", "{}");
+
+        StructurePackageClosure closure = StructurePackageClosure.collect(pack, List.of(), List.of("procedural/house"), null);
+
+        assertTrue(closure.errors().toString(), closure.isValid());
+        assertEquals(Set.of("house", "shed"), closure.recipes());
+        assertEquals(Set.of("procedural-room/hall"), closure.snippets());
+        assertEquals(Set.of("shed/cart"), closure.objects());
+        assertEquals(Set.of("house/chest"), closure.loot());
+        assertEquals(Set.of("house/villager"), closure.markers());
+    }
+
+    @Test
+    public void aSnippetThatHoldsAListBringsAllItsEntries() throws Exception {
+        File pack = temporaryFolder.newFolder("pack");
+        write(pack, "structures/town.json", "{\"layout\":{\"town\":{\"buildings\":[\"snippet/layout-piece/houses\"]}}}");
+        write(pack, "snippet/layout-piece/houses.json", "[{\"place\":[\"procedural/house\"]},{\"place\":[\"hut\"]}]");
+        write(pack, "procedural/house.json", "{\"parts\":[\"snippet/procedural-part/walls\"]}");
+        write(pack, "snippet/procedural-part/walls.json", "[{\"room\":\"snippet/procedural-room/hall\"},{\"object\":{\"place\":[\"door\"]}}]");
+        write(pack, "snippet/procedural-room/hall.json", "{\"height\":3}");
+        write(pack, "objects/hut.iob", "hut");
+        write(pack, "objects/door.iob", "door");
+
+        StructurePackageClosure closure = StructurePackageClosure.collect(pack, List.of("town"));
+
+        assertTrue(closure.errors().toString(), closure.isValid());
+        assertEquals(Set.of("layout-piece/houses", "procedural-part/walls", "procedural-room/hall"), closure.snippets());
+        assertEquals(Set.of("house"), closure.recipes());
+        assertEquals(Set.of("hut", "door"), closure.objects());
+
+        File output = temporaryFolder.newFolder("output");
+        closure.writeTo(output, true);
+
+        assertEquals("[{\"place\":[\"procedural/house\"]},{\"place\":[\"hut\"]}]",
+                Files.readString(output.toPath().resolve("snippet/layout-piece/houses.json")));
+    }
+
+    @Test
+    public void aPieceMayBeARecipe() throws Exception {
+        File pack = temporaryFolder.newFolder("pack");
+        write(pack, "structures/castle.json", "{\"startPool\":\"castle\"}");
+        write(pack, "jigsaw-pools/castle.json", "{\"pieces\":[{\"piece\":\"castle\",\"weight\":1}]}");
+        write(pack, "jigsaw-pieces/castle.json", "{\"object\":\"procedural/castle\",\"connectors\":[]}");
+        write(pack, "procedural/castle.json", "{\"parts\":[]}");
+
+        StructurePackageClosure closure = StructurePackageClosure.collect(pack, List.of("castle"));
+
+        assertTrue(closure.errors().toString(), closure.isValid());
+        assertEquals(Set.of("castle"), closure.recipes());
+        assertTrue(closure.objects().isEmpty());
+    }
+
+    @Test
+    public void aLayoutThatNamesAMissingObjectIsNotPackaged() throws Exception {
+        File pack = temporaryFolder.newFolder("pack");
+        write(pack, "structures/circle.json", "{\"layout\":{\"site\":{\"objects\":[{\"place\":[\"gone\",\"procedural/gone\"]}]}}}");
+
+        StructurePackageClosure closure = StructurePackageClosure.collect(pack, List.of("circle"));
+
+        assertFalse(closure.isValid());
+    }
+
+    @Test
     public void excludesUnreachableStructures() throws Exception {
         File pack = temporaryFolder.newFolder("pack");
         writeSinglePieceStructure(pack, "selected");

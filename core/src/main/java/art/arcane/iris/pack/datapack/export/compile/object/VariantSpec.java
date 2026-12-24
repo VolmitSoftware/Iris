@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 public record VariantSpec(double scale, Rotation rotation, VariantWarp warp, double snow, List<ObjectEdit> edits,
-                          boolean preventLeafDecay) {
+                          boolean preventLeafDecay, boolean mirrored, boolean hanging) {
     public VariantSpec {
         if (!Double.isFinite(scale) || scale <= 0) {
             throw new IllegalArgumentException("Variant scale must be positive, got " + scale);
@@ -21,7 +21,11 @@ public record VariantSpec(double scale, Rotation rotation, VariantWarp warp, dou
     }
 
     public boolean reshapes() {
-        return scale != 1 || !rotation.none() || warp != null || snow > 0;
+        return scale != 1 || !rotation.none() || warp != null || snow > 0 || hanging;
+    }
+
+    VariantSpec unscaled() {
+        return new VariantSpec(1, rotation, warp, snow, edits, preventLeafDecay, mirrored, hanging);
     }
 
     public String descriptor() {
@@ -31,6 +35,8 @@ public record VariantSpec(double scale, Rotation rotation, VariantWarp warp, dou
                 .append(";warp=").append(warp == null ? "none" : warp.key() + "#" + warp.index())
                 .append(";snow=").append(snow)
                 .append(";leaves=").append(preventLeafDecay)
+                .append(mirrored ? ";mirrored" : "")
+                .append(hanging ? ";hanging" : "")
                 .append(";edits=");
         for (ObjectEdit edit : edits) {
             builder.append('[').append(edit.descriptor()).append(']');
@@ -57,6 +63,8 @@ public record VariantSpec(double scale, Rotation rotation, VariantWarp warp, dou
         private double snow;
         private List<ObjectEdit> edits = List.of();
         private boolean preventLeafDecay = true;
+        private boolean mirrored;
+        private boolean hanging;
 
         private Builder() {
         }
@@ -91,8 +99,19 @@ public record VariantSpec(double scale, Rotation rotation, VariantWarp warp, dou
             return this;
         }
 
+        public Builder mirrored(boolean value) {
+            mirrored = value;
+            return this;
+        }
+
+        /** Whether its base is up at a roof and the rest of it below. */
+        public Builder hanging(boolean value) {
+            hanging = value;
+            return this;
+        }
+
         public VariantSpec build() {
-            return new VariantSpec(scale, rotation, warp, snow, edits, preventLeafDecay);
+            return new VariantSpec(scale, rotation, warp, snow, edits, preventLeafDecay, mirrored, hanging);
         }
     }
 }

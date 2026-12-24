@@ -19,6 +19,7 @@
 package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.pack.value.IrisPosition;
+import art.arcane.iris.structure.layout.IrisStructureLayout;
 import art.arcane.iris.structure.graph.StructureGraphCompiler;
 import art.arcane.iris.structure.jigsaw.IrisJigsawBranchFailurePolicy;
 import art.arcane.iris.structure.jigsaw.IrisJigsawCompatibility;
@@ -61,10 +62,12 @@ import lombok.experimental.Accessors;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class IrisStructure extends IrisRegistrant {
-    @Required
     @RegistryListResource(IrisJigsawPool.class)
-    @Description("The pool the assembler draws the start piece from.")
+    @Description("The pool the assembler draws the start piece from. Leave it empty when layout is set.")
     private String startPool = "";
+
+    @Description("Generates the structure from rules instead of assembling it from a start pool.")
+    private IrisStructureLayout layout;
 
     @MinNumber(StructureGraphCompiler.MIN_DEPTH)
     @MaxNumber(StructureGraphCompiler.MAX_DEPTH)
@@ -149,8 +152,8 @@ public class IrisStructure extends IrisRegistrant {
     }
 
     /**
-     * The start pool is the only mandatory entry point into an assembly: when it has nothing left to place, the
-     * structure cannot generate on this server and every placement that lists it skips it.
+     * The start pool is the only mandatory entry point into an assembly, and a layout needs its objects: when nothing is
+     * left to place, the structure cannot generate on this server and every placement that lists it skips it.
      */
     @Override
     public CompatStatus evaluateCompat(ContentGate gate) {
@@ -162,7 +165,17 @@ public class IrisStructure extends IrisRegistrant {
 
         IrisData data = getLoader();
 
-        if (data == null || startPool == null || startPool.isBlank()) {
+        if (data == null) {
+            return base;
+        }
+
+        if (layout != null) {
+            CompatFinding missing = layout.missingObject(data);
+            return missing == null ? base : excluded(gate, base, missing.registry(), missing.key(),
+                    "no object of its layout is available");
+        }
+
+        if (startPool == null || startPool.isBlank()) {
             return base;
         }
 
@@ -173,11 +186,12 @@ public class IrisStructure extends IrisRegistrant {
         }
 
         CompatFinding reason = pool.getCompat().reasons().isEmpty() ? null : pool.getCompat().reasons().getLast();
-        CompatFinding excluded = new CompatFinding(
-                reason == null ? CompatRegistry.BLOCK : reason.registry(),
-                reason == null ? startPool.trim() : reason.key(),
-                CompatAction.EXCLUDED, "structure", getLoadKey(),
-                "start pool " + startPool.trim() + " is unavailable");
+        return excluded(gate, base, reason == null ? CompatRegistry.BLOCK : reason.registry(),
+                reason == null ? startPool.trim() : reason.key(), "start pool " + startPool.trim() + " is unavailable");
+    }
+
+    private CompatStatus excluded(ContentGate gate, CompatStatus base, CompatRegistry registry, String key, String cause) {
+        CompatFinding excluded = new CompatFinding(registry, key, CompatAction.EXCLUDED, "structure", getLoadKey(), cause);
         gate.report().record(excluded);
         KList<CompatFinding> reasons = new KList<>(base.reasons());
         reasons.add(excluded);

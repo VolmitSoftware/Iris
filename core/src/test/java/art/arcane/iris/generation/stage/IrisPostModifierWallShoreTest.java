@@ -145,10 +145,10 @@ public class IrisPostModifierWallShoreTest {
         heights[5] = SURFACE - 4;
 
         Method post = IrisPostModifier.class.getDeclaredMethod("post", int.class, int.class, Hunk.class,
-                int.class, int.class, ChunkContext.class, int[].class, boolean[].class, int.class, boolean.class, boolean.class);
+                int.class, int.class, ChunkContext.class, int[].class, boolean[].class, int.class, boolean.class, boolean.class, PostChanges.class);
         post.setAccessible(true);
         boolean[] rivers = IrisPostModifier.waterPlane(roles, 0, 0, PLANE_WIDTH - 2, PLANE_WIDTH - 2);
-        post.invoke(modifier, 0, 0, data, 0, 0, context, heights, rivers, PLANE_WIDTH, walls, false);
+        post.invoke(modifier, 0, 0, data, 0, 0, context, heights, rivers, PLANE_WIDTH, walls, false, new PostChanges());
         return data.get(0, SURFACE, 0);
     }
 

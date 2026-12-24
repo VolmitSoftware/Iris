@@ -77,6 +77,18 @@ public class IrisAxisRotationClamp {
         return min == max && !isUnlimited();
     }
 
+    /** Whether every angle this axis can roll is a multiple of 90. */
+    public boolean onlyQuarterTurns() {
+        if (forceLock || isLocked()) {
+            return isQuarter(max);
+        }
+        return interval >= 1 && isQuarter(interval) && (isUnlimited() || isQuarter(min) && isQuarter(max));
+    }
+
+    private static boolean isQuarter(double degrees) {
+        return degrees % 90D == 0;
+    }
+
     public double getRadians(int rng) {
         if (forceLock) {
             return Math.toRadians(max);

@@ -138,7 +138,7 @@ final class PackObjectSurfaceValidator {
 
         PackStructurePlacementValidator.validateStructurePlacements(
                 packFolder, structureKeys, validateLiveRegistries, blockingErrors);
-        PackStructurePlacementValidator.validateStructureStartPools(structuresFolder, poolKeys, blockingErrors);
+        PackStructurePlacementValidator.validateStructureStarts(packFolder, structuresFolder, poolKeys, objectKeys, blockingErrors);
         PackStructurePlacementValidator.validateJigsawPools(poolsFolder, poolKeys, pieceKeys, blockingErrors);
         PackStructurePlacementValidator.validateJigsawPieces(piecesFolder, poolKeys, objectKeys, blockingErrors);
         return blockingErrors;

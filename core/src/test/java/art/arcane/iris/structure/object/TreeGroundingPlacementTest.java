@@ -1,10 +1,9 @@
 package art.arcane.iris.structure.object;
 
-import art.arcane.iris.generation.decoration.tree.IrisProceduralTree;
-import art.arcane.iris.generation.decoration.tree.ProceduralTreeGenerator;
-import art.arcane.iris.generation.decoration.tree.TreeBlockCanvas;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
+import art.arcane.iris.generation.procedural.part.ProceduralObject;
+import art.arcane.iris.generation.procedural.part.ResolvedProceduralObject;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
@@ -13,6 +12,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
+import com.google.gson.Gson;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -183,6 +183,26 @@ public class TreeGroundingPlacementTest {
     }
 
     @Test
+    public void placementListenerReceivesStiltsAndSnow() {
+        for (ObjectPlaceMode mode : new ObjectPlaceMode[]{ObjectPlaceMode.CENTER_STILT, ObjectPlaceMode.ERODE_STILT,
+                ObjectPlaceMode.ORGANIC_STILT}) {
+            Terrain terrain = new Terrain();
+            terrain.heights.put(new Column(1, 0), 74);
+            Map<Position, NativeBlockState> observed = new HashMap<>();
+
+            IrisObject tree = tree(false);
+            tree.setTreeGrounding(null);
+            int result = tree.place(0, 0, terrain.placer, placement().setMode(mode).setSnow(1), new RNG(42L),
+                    (position, state) -> observed.put(new Position(position.getX(), position.getY(), position.getZ()), state),
+                    null, data);
+
+            assertTrue(result >= 0);
+            assertTrue(mode.toString(), terrain.written.size() > tree.getBlocks().size() + 3);
+            assertEquals(mode.toString(), terrain.written, observed);
+        }
+    }
+
+    @Test
     public void repeatedPlacementDoesNotMutateCachedVariants() {
         IrisObject tree = tree(true);
         Map<Position, NativeBlockState> original = snapshot(tree);
@@ -230,30 +250,28 @@ public class TreeGroundingPlacementTest {
     }
 
     @Test
-    public void generatedLeaningTreesKeepTheirTrunkAtThePlacementOrigin() {
+    public void leaningTreeRecipesGrowDownUnderTheirTrunk() {
         NativeBlockState stone = state("minecraft:stone");
         when(platform.registries().block(anyString())).thenReturn(stone);
         when(platform.registries().blockOrNull(anyString(), anyBoolean())).thenReturn(stone);
-        IrisProceduralTree definition = new IrisProceduralTree();
-        definition.setTrunk("minecraft:stone");
-        definition.setLeaves("minecraft:stone");
-        definition.setLeanAngle(40);
-        definition.setLeanAzimuth(90);
-        definition.setRoots(false);
-        definition.setPlausible(false);
+        ProceduralObject recipe = new Gson().fromJson("""
+                {"variants":1,"seed":42,"rootRole":"trunk","rootExtension":3,"materials":[{"role":"trunk","block":"minecraft:stone"}],
+                 "parts":[{"role":"trunk","stem":{"length":20,"radius":0.5,"lean":40}}]}""", ProceduralObject.class);
 
-        IrisObject generated = ProceduralTreeGenerator.generate(definition, 20, new RNG(42L), data);
+        IrisObject leaning = new ResolvedProceduralObject("trees/leaning", recipe, data).variants().getFirst();
 
-        assertNotNull(generated);
-        assertNotNull(generated.getTreeGrounding());
-        List<TreeGrounding.Root> roots = generated.getTreeGrounding().roots();
+        List<TreeGrounding.Root> roots = leaning.getTreeGrounding().roots();
         assertEquals(1, roots.size());
-        assertEquals(0, roots.getFirst().x());
-        assertEquals(0, roots.getFirst().z());
-        assertEquals(1 - generated.getCenter().getBlockY(), roots.getFirst().y());
+        TreeGrounding.Root trunk = roots.getFirst();
         Terrain terrain = new Terrain();
-        assertTrue(place(generated, terrain, placement()) >= 0);
-        assertSame(stone, terrain.written.get(new Position(0, 81, 0)));
+        terrain.heights.put(new Column(trunk.x(), trunk.z()), SURFACE_Y - 2);
+        assertTrue(place(leaning, terrain, placement()) >= 0);
+        assertSame(stone, terrain.written.get(new Position(trunk.x(), SURFACE_Y - 1, trunk.z())));
+        assertSame(stone, terrain.written.get(new Position(trunk.x(), SURFACE_Y + 1, trunk.z())));
+
+        Terrain cliff = new Terrain();
+        cliff.heights.put(new Column(trunk.x(), trunk.z()), SURFACE_Y - 4);
+        assertEquals("deeper than the roots reach", -1, place(leaning, cliff, placement()));
     }
 
     @Test
@@ -326,7 +344,7 @@ public class TreeGroundingPlacementTest {
             IrisObject later = tree(true);
             later.getBlocks().put(new IrisBlockVector(4, 2, 0), leaves);
             later.setTreeGrounding(TreeGrounding.create(later.getTreeGrounding().roots(), 3,
-                    Set.of(new TreeBlockCanvas.Vec(4, 1, 0), new TreeBlockCanvas.Vec(4, 2, 0))));
+                    Set.of(new TreeGrounding.Cell(4, 1, 0), new TreeGrounding.Cell(4, 2, 0))));
             Map<Position, NativeBlockState> observed = new HashMap<>();
 
             int result = later.place(0, 0, terrain.placer, placement(), new RNG(42L),
@@ -385,7 +403,7 @@ public class TreeGroundingPlacementTest {
                 source.scaled(2, IrisObjectPlacementScaleInterpolator.NONE),
                 source.scaledAroundOrigin(2, IrisObjectPlacementScaleInterpolator.NONE))) {
             assertGroundingMatchesBlocks(transformed);
-            TreeBlockCanvas.Vec canopy = transformed.getTreeGrounding().canopy().iterator().next();
+            TreeGrounding.Cell canopy = transformed.getTreeGrounding().canopy().iterator().next();
             Position target = new Position(canopy.x(), 100 + canopy.y(), canopy.z());
             NativeBlockState existing = state("test:older_trunk");
             Terrain terrain = new Terrain();
@@ -424,7 +442,7 @@ public class TreeGroundingPlacementTest {
         }
         roots.add(new TreeGrounding.Root(1, -2, 0, wood));
         tree.setTreeGrounding(TreeGrounding.create(roots, rooted ? 3 : 0,
-                Set.of(new TreeBlockCanvas.Vec(4, 1, 0))));
+                Set.of(new TreeGrounding.Cell(4, 1, 0))));
         return tree;
     }
 

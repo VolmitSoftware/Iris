@@ -43,6 +43,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 
@@ -73,6 +74,7 @@ public class IrisWorldManager extends EngineAssignedWorldManager {
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     final WorldChunkMaintenance chunkMaintenance = new WorldChunkMaintenance(this);
+    private final UnfilledContainers unfilledContainers = new UnfilledContainers(this);
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     final MarkerSpawnScanner markerScanner = new MarkerSpawnScanner(this);
@@ -260,6 +262,15 @@ public class IrisWorldManager extends EngineAssignedWorldManager {
         });
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onContainerClick(PlayerInteractEvent event) {
+        if (event.getClickedBlock() == null
+                || !event.getClickedBlock().getWorld().equals(BukkitWorldBinding.world(getEngine().getWorld()))) {
+            return;
+        }
+        runManagerTask("bukkit_world_manager_container_click", () -> unfilledContainers.onInteract(event));
+    }
+
     @Override
     public void onChunkUnload(Chunk e) {
         if (getEngine() instanceof IrisEngine engine) {
@@ -282,6 +293,7 @@ public class IrisWorldManager extends EngineAssignedWorldManager {
 
     @Override
     public void onBlockBreak(BlockBreakEvent e) {
+        unfilledContainers.onBreak(e);
         blockDropRouter.onBlockBreak(e);
     }
 

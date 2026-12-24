@@ -79,6 +79,19 @@ public final class StudioSchemasTest {
     }
 
     @Test
+    public void onlyListsOfSnippetsTakeASnippetThatHoldsAList() {
+        JsonObject part = settings("generation-procedural-part-proceduralpart");
+        assertTrue(part.getAsJsonObject("children").get("x-snippet-lists").getAsBoolean());
+        assertFalse(part.getAsJsonObject("blocks").has("x-snippet-lists"));
+        assertFalse(settings("generation-procedural-part-partcluster").getAsJsonObject("part").toString().contains("x-snippet-lists"));
+    }
+
+    private static JsonObject settings(String type) {
+        JsonObject definition = StudioDataFixture.json("schemas.json").getAsJsonObject().getAsJsonObject("definitions").getAsJsonObject("obj-art-arcane-iris-" + type);
+        return (definition.has("anyOf") ? definition.getAsJsonArray("anyOf").get(0).getAsJsonObject() : definition).getAsJsonObject("properties");
+    }
+
+    @Test
     public void twoDifferentDefinitionsWithOneNameAreRefused() {
         JsonObject shared = new JsonObject();
         StudioSchemas.merge(shared, "biomes", object("{\"range\":{\"type\":\"object\"}}"));

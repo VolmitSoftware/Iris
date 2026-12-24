@@ -18,15 +18,23 @@
 
 package art.arcane.iris.generation.procedural;
 
-import java.util.Map;
-import art.arcane.iris.generation.geometry.IrisBlockVector;
+import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.tree.TreeGrounding;
-import java.util.List;
+import art.arcane.iris.generation.geometry.IrisBlockVector;
+import art.arcane.iris.structure.object.ObjectDetails;
 
-/** A procedural object's blocks around its anchor, in the order they were made, and the size of the box they fill. */
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A procedural object's blocks around its anchor, in the order they were made, and the size of the box they fill.
+ *
+ * @param stands the copy standing on the ground each block belongs to; the blocks of the object itself are not in it
+ */
 public record ProceduralShape(int width, int height, int depth, List<ProceduralBlock> blocks,
-                              TreeGrounding grounding, Map<IrisBlockVector, IrisBlockVector> attachments) {
+                              TreeGrounding grounding, Map<IrisBlockVector, IrisBlockVector> attachments, ObjectDetails details,
+                              Map<IrisBlockVector, TileData> tiles, Map<IrisBlockVector, Integer> stands) {
     public ProceduralShape(int width, int height, int depth, List<ProceduralBlock> blocks) {
-        this(width, height, depth, blocks, null, Map.of());
+        this(width, height, depth, blocks, null, Map.of(), null, Map.of(), Map.of());
     }
 }

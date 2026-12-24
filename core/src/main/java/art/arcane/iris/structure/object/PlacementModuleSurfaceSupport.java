@@ -38,7 +38,7 @@ final class PlacementModuleSurfaceSupport implements PlacementModule {
                     ? IrisSurfaceSupport.isUnsupported(context.placer, context.self.getLoader(), context.x, context.z, null, null,
                     0, 0, 0, state.paintSupport, config.getSurfaceSupportBuffer(), config.getSurfaceSupportDepth(), state.paintProjection)
                     : IrisSurfaceSupport.isUnsupported(context.placer, context.self.getLoader(), context.x, context.z,
-                    config.getTranslate(), config.getRotation(), state.spinX, state.spinY, state.spinZ,
+                    config.getTranslate(), state.rotation, state.spinX, state.spinY, state.spinZ,
                     context.self.getSurfaceSupportOffsets(), config.getSurfaceSupportBuffer(), config.getSurfaceSupportDepth()))) {
                 state.reject("surface-support");
             }
@@ -65,13 +65,13 @@ final class PlacementModuleSurfaceSupport implements PlacementModule {
             return (painted
                     ? IrisSurfaceSupport.intersectsUnevenWater(context.placer, context.x, context.z, null, null, 0, 0, 0, state.paintSupport)
                     : IrisSurfaceSupport.intersectsUnevenWater(context.placer, context.x, context.z, config.getTranslate(),
-                    config.getRotation(), state.spinX, state.spinY, state.spinZ, context.self.getSurfaceSupportOffsets()))
+                    state.rotation, state.spinX, state.spinY, state.spinZ, context.self.getSurfaceSupportOffsets()))
                     ? "uneven-water" : null;
         }
         return (painted
                 ? IrisSurfaceSupport.intersectsHydrology(context.placer, context.x, context.z, null, null, 0, 0, 0, state.paintSupport)
                 : IrisSurfaceSupport.intersectsHydrology(context.placer, context.x, context.z, config.getTranslate(),
-                config.getRotation(), state.spinX, state.spinY, state.spinZ, context.self.getSurfaceSupportOffsets()))
+                state.rotation, state.spinX, state.spinY, state.spinZ, context.self.getSurfaceSupportOffsets()))
                 ? "hydrology-support" : null;
     }
 

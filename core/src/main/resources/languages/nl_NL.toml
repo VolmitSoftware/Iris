@@ -639,7 +639,11 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aStructuur '{structure
 could_not_resolve_pack_dimension_5 = "§cKon het pakket voor dimensie {value} niet bepalen"
 no_iris_structure_this_pack_2 = "§cGeen Iris-structuur '{structure}' in dit pakket"
 structure_assembled_0_pieces = "§cStructuur '{structure}' heeft 0 stukken samengesteld"
-placed_pieces_at_your_location = "§a'{structure}' geplaatst ({value} stukken, {value2} blokwijzigingen) op je locatie."
+structure_does_not_fit_here = "§cStructuur '{structure}' past hier niet: {reason}"
+loading_ground = "§7Grond voor '{structure}' laden..."
+ground_not_loaded = "§cKon de grond voor '{structure}' niet laden."
+place_failed = "§cKon '{structure}' niet plaatsen. De fout staat in de console."
+placed_pieces = "§a'{structure}' geplaatst ({value} stukken, {value2} blokwijzigingen) op {x}, {y}, {z}."
 placement_changed_no_blocks = "§cStructuur '{structure}' heeft {value} stukken samengesteld, maar op je locatie 0 blokken gewijzigd. Controleer of de geselecteerde varianten blokken bevatten die geen lucht zijn en of de plaatsing boven de minimale hoogte van de wereld ligt."
 
 [iris.bukkit.commandstudio]
@@ -1002,8 +1006,12 @@ structure_pieces_footprint_x_blocks_sample_seed_1234 = "Structuur '{key}': {valu
 this_command_can_only_be_used_by_players_structure_is = "Deze opdracht kan alleen door spelers worden gebruikt (de structuur wordt op je positie samengesteld)."
 no_iris_structure_this_pack_2 = "Geen Iris-structuur '{key}' in dit pakket"
 structure_assembled_0_pieces = "Structuur '{key}' heeft 0 stukken samengesteld"
+structure_does_not_fit_here = "Structuur '{key}' past hier niet: {reason}"
 place_failed_partial_changes_recorded_undo = "Plaatsen mislukt: {value} (gedeeltelijke wijzigingen geregistreerd voor ongedaan maken)"
-placed_pieces_write_s_at_your_location_iris_object_undo = "'{key}' geplaatst ({value} stukken, {value2} schrijfactie(s){tileNote}) op je locatie. Gebruik /iris object undo om dit ongedaan te maken."
+loading_ground = "Grond voor '{key}' laden..."
+ground_not_loaded = "Kon de grond voor '{key}' niet laden."
+place_failed = "Kon '{key}' niet plaatsen. De fout staat in de console."
+placed_pieces = "'{key}' geplaatst ({value} stukken, {value2} schrijfactie(s){tileNote}) op {x}, {y}, {z}. Gebruik /iris object undo om dit ongedaan te maken."
 
 [iris.modded.moddedstudiocommands]
 studio_hotload_complete = "Studio is opnieuw geladen."
@@ -1397,6 +1405,15 @@ scanning_selection = "Selectie scannen"
 searched_chunks = "{chunks} chunks doorzocht"
 saving_object = "Object opslaan"
 downloading = "Downloaden"
+
+[iris.runtime.layout]
+no_objects = "het pack heeft geen van de objecten ervan"
+no_room = "er is niet genoeg ruimte"
+too_steep = "het terrein is te steil"
+water = "er is te veel water"
+hollow_ground = "er zit een grot vlak onder de grond"
+wrong_biome = "te weinig van het terrein heeft een passend bioom"
+outside_world = "hij zou buiten de hoogtelimieten van de wereld komen"
 
 [iris.runtime.tree_plausibilize]
 dry_suffix = ", DRY"

@@ -39,6 +39,7 @@ import java.util.TreeSet;
 final class PlacementCompiler {
     private static final String ROOT = "placement/";
     private static final String JSON_SUFFIX = ".json";
+    private static final String PREFERRED_BIOMES = "preferred_biomes";
     private static final int MAX_SPACING = 4096;
     private static final int MAX_RING_DISTANCE = 1023;
     private static final int MAX_RING_SPREAD = 1023;
@@ -49,12 +50,17 @@ final class PlacementCompiler {
     private final StructureDefinitions definitions;
     private final ExportedBiomes biomes;
     private final VanillaJigsawExportCompiler jigsaw;
+    private final LayoutStructures layouts;
+    private final SortedSet<String> seaBiomes;
+    private final Map<String, StructureSet> sets = new LinkedHashMap<>();
 
     PlacementCompiler(PackCompileContext context, StructureDefinitions definitions, ExportedBiomes biomes) {
         this.context = context;
         this.definitions = definitions;
         this.biomes = biomes;
         jigsaw = new VanillaJigsawExportCompiler(context.capabilities().target());
+        layouts = new LayoutStructures(context);
+        seaBiomes = PlacementScopes.seaBiomes(context, biomes);
     }
 
     static Set<String> suppressedSources(PackCompileContext context) {
@@ -95,16 +101,30 @@ final class PlacementCompiler {
                         "No exported biome lies in this scope, so its structure placements are not exported");
                 continue;
             }
-            String tag = ROOT + scope.name();
-            boolean tagged = false;
-            for (int index = 0; index < scope.placements().size(); index++) {
-                IrisStructurePlacement placement = scope.placements().get(index);
-                if (placement != null && compile(new Build(scope, index, placement, tag)) && !tagged) {
-                    PlacementTags.write(context, tag, scope.biomeIds());
-                    tagged = true;
+            for (PlacementScopes.Placed placed : scope.placements()) {
+                Build build = new Build(scope, placed);
+                if (placed.biomeIds().isEmpty()) {
+                    diagnose(ExportDiagnostic.Severity.INFO, ExportLimit.STRUCTURE_PLACEMENT, build.resource,
+                            "Nearer placements with the id '" + placed.placement().getPlacementId() + "' take its place in every biome, so it is not exported");
+                } else if (compile(build)) {
+                    PlacementTags.write(context, build.tag, placed.biomeIds());
                 }
             }
         }
+        sets.values().forEach(this::emit);
+        layouts.emitLoot();
+    }
+
+    private void emit(StructureSet set) {
+        if (set.spread.has(PREFERRED_BIOMES) && set.members > 1) {
+            String tag = set.name + "/all";
+            PlacementTags.write(context, tag, set.biomeIds);
+            set.spread.addProperty(PREFERRED_BIOMES, "#" + context.namespace() + ":" + tag);
+        }
+        JsonObject json = new JsonObject();
+        json.add("structures", set.structures);
+        json.add("placement", set.spread);
+        context.jsonResources().add(new JsonResource(VanillaJigsawExportCompiler.structureSetPath(context.namespace(), set.name), json));
     }
 
     private boolean compile(Build build) {
@@ -140,25 +160,24 @@ final class PlacementCompiler {
         if (placement.getStilt() != null) {
             build.dropped.add("stilt foundations");
         }
-        if (!build.scope.shared().isEmpty()) {
-            build.dropped.add("region scoping (" + String.join(", ", build.scope.shared())
+        if (!build.contested.isEmpty()) {
+            build.dropped.add("region scoping (" + String.join(", ", build.contested)
                     + " also belong to other regions, where the structure generates too)");
         }
         reportDropped(build);
         if (build.entries.isEmpty()) {
             return false;
         }
-        JsonArray structures = new JsonArray(build.entries.size());
+        String id = placement.getPlacementId();
+        StructureSet set = sets.computeIfAbsent(id == null || id.isBlank() ? build.name : "id " + id, ignored -> new StructureSet(build.name, spread));
+        set.members++;
+        set.biomeIds.addAll(build.biomeIds);
         for (Map.Entry<String, Integer> entry : build.entries.entrySet()) {
             JsonObject structure = new JsonObject();
             structure.addProperty("structure", entry.getKey());
             structure.addProperty("weight", entry.getValue());
-            structures.add(structure);
+            set.structures.add(structure);
         }
-        JsonObject set = new JsonObject();
-        set.add("structures", structures);
-        set.add("placement", spread);
-        context.jsonResources().add(new JsonResource(VanillaJigsawExportCompiler.structureSetPath(context.namespace(), build.name), set));
         return true;
     }
 
@@ -215,8 +234,14 @@ final class PlacementCompiler {
             build.entries.merge(id, 1, Integer::sum);
             return;
         }
+        VanillaJigsawExportSource source = VanillaJigsawExportSource.forData(context.data(), key);
+        IrisStructure structure = source.loadStructure();
+        if (structure != null && structure.getLayout() != null) {
+            layoutEntry(build, id, structure);
+            return;
+        }
         VanillaJigsawExportCompiler.Compilation compilation = jigsaw.compile(new VanillaJigsawExportUnit(
-                VanillaJigsawExportSource.forData(context.data(), key), context.namespace(), resourcePath, settings(build)));
+                source, context.namespace(), resourcePath, settings(build)));
         if (!reportJigsaw(build, key, compilation)) {
             return;
         }
@@ -244,9 +269,27 @@ final class PlacementCompiler {
         build.entries.put(id, 1);
     }
 
+    private void layoutEntry(Build build, String id, IrisStructure structure) {
+        boolean underground = build.band != null;
+        SortedSet<String> ids = new TreeSet<>(build.biomeIds);
+        if (!underground && !build.placement.isAllowWater() && !build.placement.isUnderwater()) {
+            ids.removeAll(seaBiomes);
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        String tag = ids.equals(build.biomeIds) ? build.tag : build.name + "/land";
+        layouts.structure(structure, underground, underground ? build.band.minimum() : 0, underground ? build.band.maximum() : 0,
+                build.placement.isUnderwater(), "#" + context.namespace() + ":" + tag).ifPresent((JsonObject json) -> {
+                    context.jsonResources().add(new JsonResource(StructureDefinitions.path(id), json));
+                    PlacementTags.write(context, tag, ids);
+                    build.entries.put(id, 1);
+                });
+    }
+
     private VanillaJigsawExportSettings settings(Build build) {
         VanillaJigsawExportSettings.Builder settings = VanillaJigsawExportSettings.builder()
-                .biomes(List.copyOf(build.scope.biomeIds()))
+                .biomes(List.copyOf(build.biomeIds))
                 .terrainAdaptation(VanillaJigsawExportSettings.TerrainAdaptation.NONE);
         if (build.band == null) {
             return settings.build();
@@ -303,7 +346,7 @@ final class PlacementCompiler {
                 spread.addProperty("distance", ring(build, "ring distance", placement.getRingDistance(), 0, MAX_RING_DISTANCE));
                 spread.addProperty("spread", ring(build, "ring spread", placement.getRingSpread(), 0, MAX_RING_SPREAD));
                 spread.addProperty("count", ring(build, "ring count", placement.getRingCount(), 1, MAX_RING_COUNT));
-                spread.addProperty("preferred_biomes", "#" + context.namespace() + ":" + build.tag);
+                spread.addProperty(PREFERRED_BIOMES, "#" + context.namespace() + ":" + build.tag);
             }
         }
         return spread;
@@ -331,9 +374,24 @@ final class PlacementCompiler {
     private record Band(int minimum, int maximum) {
     }
 
+    /** One start grid. Placements that share a placementId share it, so that a start holds one of their structures and never several. */
+    private static final class StructureSet {
+        private final String name;
+        private final JsonObject spread;
+        private final JsonArray structures = new JsonArray();
+        private final SortedSet<String> biomeIds = new TreeSet<>();
+        private int members;
+
+        private StructureSet(String name, JsonObject spread) {
+            this.name = name;
+            this.spread = spread;
+        }
+    }
+
     private final class Build {
-        private final PlacementScopes.Scope scope;
         private final IrisStructurePlacement placement;
+        private final SortedSet<String> biomeIds;
+        private final SortedSet<String> contested;
         private final String name;
         private final String tag;
         private final String resource;
@@ -341,12 +399,13 @@ final class PlacementCompiler {
         private final Map<String, Integer> entries = new LinkedHashMap<>();
         private final Set<String> dropped = new LinkedHashSet<>();
 
-        private Build(PlacementScopes.Scope scope, int index, IrisStructurePlacement placement, String tag) {
-            this.scope = scope;
-            this.placement = placement;
-            this.tag = tag;
-            name = ROOT + scope.name() + "/" + index;
-            resource = scope.label() + "/structures[" + index + "]";
+        private Build(PlacementScopes.Scope scope, PlacementScopes.Placed placed) {
+            placement = placed.placement();
+            biomeIds = placed.biomeIds();
+            contested = placed.contested();
+            name = ROOT + scope.name() + "/" + placed.index();
+            tag = biomeIds.equals(scope.biomeIds()) ? ROOT + scope.name() : name;
+            resource = scope.label() + "/structures[" + placed.index() + "]";
             band = band(placement);
         }
 

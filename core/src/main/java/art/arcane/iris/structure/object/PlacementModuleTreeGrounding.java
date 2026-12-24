@@ -21,7 +21,7 @@ final class PlacementModuleTreeGrounding implements PlacementModule {
         if (grounding == null || !isSurfaceTreePlacement(context, state)) {
             return;
         }
-        state.grounding = grounding.plan(state.placer, new TreeGrounding.Placement(context.rdata, state.config,
+        state.grounding = grounding.plan(state.placer, new TreeGrounding.Placement(context.rdata, state.config, state.rotation,
                 new BlockPosition(context.x, state.y + state.yrand, context.z),
                 new BlockPosition(state.spinX, state.spinY, state.spinZ)));
         if (!state.grounding.supported()) {
@@ -48,9 +48,7 @@ final class PlacementModuleTreeGrounding implements PlacementModule {
                 NativeBlockState root = ObjectBlockPass.normalizePlacedWaterlogging(extension.state(), state.placer,
                         extension.x(), rootY, extension.z(), waterlogCandidate);
                 state.placer.set(extension.x(), rootY, extension.z(), root);
-                if (context.listener != null) {
-                    context.listener.accept(new BlockPosition(extension.x(), rootY, extension.z()), root);
-                }
+                context.report(extension.x(), rootY, extension.z(), root);
             }
         }
     }

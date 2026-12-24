@@ -14,7 +14,11 @@ import java.util.List;
 
 /** Keep the author's JSON, including snippets, optional fields and material rules, separate from loaded objects. */
 final class RecipeDraft {
-    static final List<String> SHAPES = List.of("stem", "blob", "branches", "cluster");
+    /** The shapes that grow as they are, without naming anything first. */
+    static final List<String> NEW_SHAPES = List.of("stem", "blob", "branches", "cluster", "colony", "field");
+    private static final List<String> SHAPES = List.of("stem", "blob", "branches", "cluster", "colony", "field", "object",
+            "box", "wall", "roof", "steps", "building", "choose");
+    private static final String GROUP = "group";
     private static final Gson OUTPUT = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     final JsonObject json;
     final List<Part> parts = new ArrayList<>();
@@ -55,11 +59,13 @@ final class RecipeDraft {
     }
 
     private void visit(JsonObject part, Part parent, String path, int index) {
-        String kind = SHAPES.stream().filter(part::has).findFirst().orElseThrow();
+        String kind = SHAPES.stream().filter(part::has).findFirst().orElse(GROUP);
         Part node = new Part(part, parent, path, index, kind);
         parts.add(node);
-        JsonObject shape = part.getAsJsonObject(kind);
-        if (shape.has("part")) visit(shape.getAsJsonObject("part"), node, path + "." + kind + ".part", -1);
+        if (part.get(kind) instanceof JsonObject shape && shape.has("part"))
+            visit(shape.getAsJsonObject("part"), node, path + "." + kind + ".part", -1);
+        if (part.get(kind) instanceof JsonArray choices) for (int i = 0; i < choices.size(); i++)
+            visit(choices.get(i).getAsJsonObject().getAsJsonObject("part"), node, path + "." + kind + "[" + i + "].part", -1);
         JsonArray children = part.getAsJsonArray("children");
         if (children != null) for (int i = 0; i < children.size(); i++)
             visit(children.get(i).getAsJsonObject(), node, path + ".children[" + i + "]", i);

@@ -25,6 +25,8 @@ import art.arcane.iris.structure.object.IrisObjectVanillaLoot;
 import art.arcane.iris.structure.object.IrisObjectMarker;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.iris.generation.decoration.IrisDecorator;
+import art.arcane.iris.generation.procedural.part.ProceduralDecoration;
+import art.arcane.iris.generation.procedural.part.ProceduralFixture;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
@@ -63,8 +65,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * Boundaries: {@link IrisObjectPlacement} and {@link IrisStaticObject} are never descended (placements and static
  * objects evaluate their own pools, so their edit palettes exclude only themselves), match-side block lists are
- * ignored (a missing block that is only matched is harmless), registrant references ({@code @RegistryListResource})
- * belong to the pool cascade, and identity cycles are cut.
+ * ignored (a missing block that is only matched is harmless), spawners in recipes and layouts stay without their entity,
+ * registrant references ({@code @RegistryListResource}) belong to the pool cascade, and identity cycles are cut.
  */
 final class CompatWalker {
     private static final String IRIS_PACKAGE = "art.arcane.iris.";
@@ -83,6 +85,10 @@ final class CompatWalker {
             IrisBlockDrops.class.getName() + "#blocks",
             IrisDecorator.class.getName() + "#whitelist",
             IrisDecorator.class.getName() + "#blacklist");
+    // Without its entity a spawner still is a block of what it stands in, so it stays; the key check names the entity.
+    private static final Set<String> KEPT_WITHOUT = Set.of(
+            ProceduralFixture.class.getName() + "#spawner",
+            ProceduralDecoration.class.getName() + "#spawner");
 
     private final ContentGate gate;
     private final IrisRegistrant registrant;
@@ -234,7 +240,7 @@ final class CompatWalker {
         return isIrisObject(value.getClass()) && walkObject(value, path);
     }
 
-    /** An annotated block key that generates (procedural trees, formations, ...): the chain without a backup. */
+    /** An annotated block key that generates (recipe materials, stilts, ...): the chain without a backup. */
     private void resolveBlockKey(String raw, String path) {
         ContentGate.BlockResolution resolution = gate.resolveBlock(raw);
         String key = normalizedKey(raw);
@@ -482,7 +488,7 @@ final class CompatWalker {
                         continue;
                     }
                     String site = current.getName() + '#' + field.getName();
-                    if (MATCH_ONLY.contains(site)) {
+                    if (MATCH_ONLY.contains(site) || KEPT_WITHOUT.contains(site)) {
                         continue;
                     }
                     CompatRegistry registry = registryOf(field);

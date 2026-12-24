@@ -56,8 +56,11 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
         }
 
         int worldY = y + engine.getMinHeight();
-        int envelopeMinY = projection != null ? Integer.MIN_VALUE : worldY + bounds.minY() - warpMargin;
-        int envelopeMaxY = projection != null ? Integer.MAX_VALUE : worldY + bounds.maxY() + warpMargin;
+        SettledParts settled = state.settled;
+        int lowered = settled == null ? 0 : settled.lowest();
+        int raised = settled == null ? 0 : settled.highest();
+        int envelopeMinY = projection != null ? Integer.MIN_VALUE : worldY + bounds.minY() - warpMargin + lowered;
+        int envelopeMaxY = projection != null ? Integer.MAX_VALUE : worldY + bounds.maxY() + warpMargin + raised;
         boolean envelopeMeetsPiece = false;
         boolean includesSurfaceCuts = false;
         for (NativeStructureVolume volume : volumes) {
@@ -79,7 +82,9 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
         self.readLock.lock();
         try {
             VectorMap<NativeBlockState>.Cursor cursor = self.blocks.cursor();
+            int index = -1;
             while (cursor.next()) {
+                index++;
                 NativeBlockState source = cursor.value();
                 if (source == null || isAirBlock(source)) {
                     continue;
@@ -97,6 +102,13 @@ final class PlacementModuleNativeStructureProtection implements PlacementModule 
                 int xx = x + (int) Math.round(i.getX());
                 int zz = z + (int) Math.round(i.getZ());
                 int yy = y + (int) Math.round(i.getY());
+                if (settled != null) {
+                    int rise = settled.rise(index);
+                    if (rise == SettledParts.LEFT_OUT) {
+                        continue;
+                    }
+                    yy += rise;
+                }
                 if (projection != null) {
                     if (surfaceWarp != null) {
                         xx = surfaceWarp.x(xx, i.getX(), i.getY(), i.getZ(), x, y, z);

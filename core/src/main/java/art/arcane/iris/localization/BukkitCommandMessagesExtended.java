@@ -527,10 +527,26 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandstructure.structure_assembled_0_pieces",
             C.RED + "Structure '" + "{structure}" + "' assembled 0 pieces"
     );
-    public static final TextKey COMMAND_STRUCTURE_PLACED_PIECES_AT_YOUR_LOCATION = TextKey.of(
-            "iris.bukkit.commandstructure.placed_pieces_at_your_location",
+    public static final TextKey COMMAND_STRUCTURE_STRUCTURE_DOES_NOT_FIT_HERE = TextKey.of(
+            "iris.bukkit.commandstructure.structure_does_not_fit_here",
+            C.RED + "Structure '" + "{structure}" + "' does not fit here: " + "{reason}"
+    );
+    public static final TextKey COMMAND_STRUCTURE_LOADING_GROUND = TextKey.of(
+            "iris.bukkit.commandstructure.loading_ground",
+            C.GRAY + "Loading the ground for '" + "{structure}" + "'..."
+    );
+    public static final TextKey COMMAND_STRUCTURE_GROUND_NOT_LOADED = TextKey.of(
+            "iris.bukkit.commandstructure.ground_not_loaded",
+            C.RED + "Could not load the ground for '" + "{structure}" + "'."
+    );
+    public static final TextKey COMMAND_STRUCTURE_PLACE_FAILED = TextKey.of(
+            "iris.bukkit.commandstructure.place_failed",
+            C.RED + "Could not place '" + "{structure}" + "'. The console shows the error."
+    );
+    public static final TextKey COMMAND_STRUCTURE_PLACED_PIECES = TextKey.of(
+            "iris.bukkit.commandstructure.placed_pieces",
             C.GREEN + "Placed '" + "{structure}" + "' (" + "{value}" + " pieces, "
-                    + "{value2}" + " block changes) at your location."
+                    + "{value2}" + " block changes) at {x}, {y}, {z}."
     );
     public static final TextKey COMMAND_STRUCTURE_PLACEMENT_CHANGED_NO_BLOCKS = TextKey.of(
             "iris.bukkit.commandstructure.placement_changed_no_blocks",
@@ -890,7 +906,11 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_5,
             COMMAND_STRUCTURE_NO_IRIS_STRUCTURE_THIS_PACK_2,
             COMMAND_STRUCTURE_STRUCTURE_ASSEMBLED_0_PIECES,
-            COMMAND_STRUCTURE_PLACED_PIECES_AT_YOUR_LOCATION,
+            COMMAND_STRUCTURE_STRUCTURE_DOES_NOT_FIT_HERE,
+            COMMAND_STRUCTURE_LOADING_GROUND,
+            COMMAND_STRUCTURE_GROUND_NOT_LOADED,
+            COMMAND_STRUCTURE_PLACE_FAILED,
+            COMMAND_STRUCTURE_PLACED_PIECES,
             COMMAND_STRUCTURE_PLACEMENT_CHANGED_NO_BLOCKS,
             COMMAND_STUDIO_OPENING_STUDIO_PACK_SEED,
             COMMAND_STUDIO_PROVIDE_DIMENSION_PACK_IRIS_STD_IMPORTVANILLA_PACK_DIMENSION,

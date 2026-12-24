@@ -17,23 +17,47 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.generation.procedural.built.BuiltPart;
+import art.arcane.iris.generation.procedural.built.FurnitureBlock;
+import art.arcane.iris.generation.procedural.built.PartBlocks;
+import art.arcane.iris.generation.procedural.built.PartBox;
+import art.arcane.iris.generation.procedural.built.PartBuilding;
+import art.arcane.iris.generation.procedural.built.PartRoof;
+import art.arcane.iris.generation.procedural.built.PartSteps;
+import art.arcane.iris.generation.procedural.built.PartWall;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
-import art.arcane.volmlib.util.documentation.Description;
+import art.arcane.iris.pack.schema.annotation.FreeText;
+import art.arcane.iris.pack.schema.annotation.IntegerOptions;
 import art.arcane.iris.pack.schema.annotation.LocalReference;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.pack.schema.annotation.Unset;
+import art.arcane.iris.pack.schema.annotation.UnsetValue;
+import art.arcane.volmlib.util.documentation.Description;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
-@Description("One piece of a procedural object. Set exactly one of stem, blob, branches or cluster; children grow from this part.")
+@Snippet("procedural-part")
+@Description("One piece of a procedural object. Set at most one shape, or choose between alternatives; children grow from this part.")
 public final class ProceduralPart {
+    private static final Map<String, Function<ProceduralPart, Object>> SHAPES = shapesByName();
+
     @LocalReference("materials[].role")
     @Description("The role of the blocks this part places, matching a material's role, such as wood or leaves. Unset, it takes its parent's role.")
+    @Unset(UnsetValue.PARENT)
     private String role;
 
-    @Description("Where on its parent this part sits, from the base (0) to the tip (1). Unset, it sits at the tip of a stem or the top of a blob.")
+    @Description("Where on its parent this part sits, from the base (0) to the tip (1). Unset, it sits at the tip of a stem or the top of a blob. A copy slides there from its place in the layout, and one on a colony slides back along its branch.")
+    @Unset(value = UnsetValue.NUMBER, number = PartShape.TIP)
     private ProceduralValue at;
 
     @Description("Moves this part from where it sits, in blocks.")
@@ -45,18 +69,22 @@ public final class ProceduralPart {
     @MinNumber(PackLimits.MIN_PROCEDURAL_DENSITY)
     @MaxNumber(PackLimits.MAX_PROCEDURAL_DENSITY)
     @Description("The fraction of this part's blocks that are placed, for sparse leaves or eroded carving.")
-    private double density = 1;
+    private ProceduralValue density = ProceduralValue.constant(1);
 
     @Description("How the density is spread over the blocks.")
     private PartPattern pattern = PartPattern.RANDOM;
 
     @MinNumber(1)
     @Description("The size of the patches in blocks for the PATCHES pattern.")
-    private double scale = 3;
+    private ProceduralValue scale = ProceduralValue.constant(3);
 
     @MinNumber(0)
     @Description("Thins the blocks toward the edge of the shape: 1 thins evenly, 2 keeps a dense core.")
-    private double falloff = 0;
+    private ProceduralValue falloff = ProceduralValue.constant(0);
+
+    @Description("If true a block is added wherever a block of this part would meet another only at an edge or corner, so a thin leaning stem has no gaps. Leaves, plants, chains and pointed dripstone stay as they are, and so do buildings and placed objects. Unset, it takes its parent's, and a part at the base takes the recipe's.")
+    @Unset(UnsetValue.PARENT)
+    private Boolean joined;
 
     @Description("A line that grows from here: a trunk, branch, spire, stalk or shard.")
     private PartStem stem;
@@ -69,6 +97,54 @@ public final class ProceduralPart {
 
     @Description("Copies of a part placed around this spot.")
     private PartCluster cluster;
+
+    @Description("Branches that grow toward free space inside a crown.")
+    private PartColony colony;
+
+    @Description("A solid cut from noise.")
+    private PartField field;
+
+    @Description("Another object placed here.")
+    private PartObject object;
+
+    @Description("A square block of material, solid or hollow.")
+    private PartBox box;
+
+    @Description("A straight wall.")
+    private PartWall wall;
+
+    @Description("A roof over the parent, or over its own width and depth.")
+    private PartRoof roof;
+
+    @Description("Steps up from here, straight or winding.")
+    private PartSteps steps;
+
+    @Description("A whole building.")
+    private PartBuilding building;
+
+    @Description("Single blocks around this spot, such as a bench, a lamp or a market stall. Its front is to the south.")
+    @ArrayType(type = FurnitureBlock.class)
+    private List<FurnitureBlock> blocks = List.of();
+
+    @IntegerOptions({0, 90, 180, 270})
+    @Description("Degrees a box, wall, roof, steps, building or set of blocks is turned clockwise, seen from above. What grows from it is not turned.")
+    private int turn = 0;
+
+    @Description("Alternatives, one of which grows here instead of this part's own shape.")
+    @ArrayType(type = ProceduralChoice.class)
+    private List<ProceduralChoice> choose = List.of();
+
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("The chance this part grows at all, with everything on it.")
+    private ProceduralValue chance = ProceduralValue.constant(1);
+
+    @Description("What has to hold for this part to grow.")
+    private ProceduralCondition when;
+
+    @FreeText
+    @Description("Names this spot for whatever places the object, such as entrance for where a path arrives from the front, the south.")
+    private String anchor = "";
 
     @Description("The parts that grow from this one.")
     @ArrayType(type = ProceduralPart.class)
@@ -90,20 +166,25 @@ public final class ProceduralPart {
         return mode == null ? PartMode.ADD : mode;
     }
 
-    public double density() {
-        return density;
+    public ProceduralValue density() {
+        return density == null ? ProceduralValue.constant(1) : density;
     }
 
     public PartPattern pattern() {
         return pattern == null ? PartPattern.RANDOM : pattern;
     }
 
-    public double scale() {
-        return scale;
+    public ProceduralValue scale() {
+        return scale == null ? ProceduralValue.constant(3) : scale;
     }
 
-    public double falloff() {
-        return falloff;
+    public ProceduralValue falloff() {
+        return falloff == null ? ProceduralValue.constant(0) : falloff;
+    }
+
+    /** Whether its blocks are joined by their sides; null when it takes its parent's. */
+    public Boolean joined() {
+        return joined;
     }
 
     public PartStem stem() {
@@ -122,7 +203,120 @@ public final class ProceduralPart {
         return cluster;
     }
 
+    public PartColony colony() {
+        return colony;
+    }
+
+    public PartField field() {
+        return field;
+    }
+
+    public PartObject object() {
+        return object;
+    }
+
+    /** The shape drawn square to the block grid; null when this part has none. */
+    public BuiltPart built() {
+        if (box != null) {
+            return box;
+        }
+        if (wall != null) {
+            return wall;
+        }
+        if (roof != null) {
+            return roof;
+        }
+        if (steps != null) {
+            return steps;
+        }
+        return building != null || blocks == null || blocks.isEmpty() ? building : new PartBlocks(blocks);
+    }
+
+    /** Quarter turns the built part makes. */
+    int quarterTurns() {
+        return Math.floorMod(turn / 90, 4);
+    }
+
+    public List<ProceduralChoice> choose() {
+        return choose == null ? List.of() : choose.stream().filter(Objects::nonNull).toList();
+    }
+
+    public ProceduralValue chance() {
+        return chance == null ? ProceduralValue.constant(1) : chance;
+    }
+
+    public ProceduralCondition when() {
+        return when;
+    }
+
+    public String anchor() {
+        return anchor == null ? "" : anchor;
+    }
+
     public List<ProceduralPart> children() {
         return children == null ? List.of() : Collections.unmodifiableList(children);
+    }
+
+    /** The settings names of the shapes that are set; a sound part has at most one. */
+    public List<String> shapes() {
+        return SHAPES.entrySet().stream().filter(shape -> isSet(shape.getValue().apply(this))).map(Map.Entry::getKey).toList();
+    }
+
+    private static boolean isSet(Object shape) {
+        return shape instanceof List<?> entries ? entries.stream().anyMatch(Objects::nonNull) : shape != null;
+    }
+
+    /** The settings names of every shape there is. */
+    public static List<String> shapeNames() {
+        return List.copyOf(SHAPES.keySet());
+    }
+
+    private static Map<String, Function<ProceduralPart, Object>> shapesByName() {
+        Map<String, Function<ProceduralPart, Object>> shapes = new LinkedHashMap<>();
+        shapes.put("stem", part -> part.stem);
+        shapes.put("blob", part -> part.blob);
+        shapes.put("branches", part -> part.branches);
+        shapes.put("cluster", part -> part.cluster);
+        shapes.put("colony", part -> part.colony);
+        shapes.put("field", part -> part.field);
+        shapes.put("object", part -> part.object);
+        shapes.put("box", part -> part.box);
+        shapes.put("wall", part -> part.wall);
+        shapes.put("roof", part -> part.roof);
+        shapes.put("steps", part -> part.steps);
+        shapes.put("building", part -> part.building);
+        shapes.put("blocks", part -> part.blocks);
+        shapes.put("choose", part -> part.choose);
+        return shapes;
+    }
+
+    /** {@code part}, then every part inside it: its children, the part it copies and its alternatives, and theirs. */
+    public static List<ProceduralPart> withAllInside(ProceduralPart part) {
+        List<ProceduralPart> all = new ArrayList<>();
+        if (part != null) {
+            all.add(part);
+        }
+        for (int index = 0; index < all.size(); index++) {
+            ProceduralPart next = all.get(index);
+            Stream.of(next.children().stream(), Stream.ofNullable(next.copied()), next.choose().stream().map(ProceduralChoice::part))
+                    .flatMap(inside -> inside).filter(Objects::nonNull).forEach(all::add);
+        }
+        return all;
+    }
+
+    /** The part this one places copies of; null when it places none. */
+    public ProceduralPart copied() {
+        if (branches != null) {
+            return branches.part();
+        }
+        if (cluster != null) {
+            return cluster.part();
+        }
+        return colony == null ? null : colony.part();
+    }
+
+    /** Whether nothing grows from this part at all, which leaves the spot empty when it is an alternative. */
+    boolean isEmpty() {
+        return shapes().isEmpty() && children().isEmpty() && anchor().isBlank();
     }
 }

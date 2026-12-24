@@ -19,7 +19,6 @@
 package art.arcane.iris.studio.wand;
 
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -28,7 +27,7 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import art.arcane.iris.Iris;
 import art.arcane.iris.IrisRuntime;
-import art.arcane.iris.platform.bukkit.chunk.TicketHolder;
+import art.arcane.iris.platform.bukkit.chunk.HeldChunk;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.studio.edit.DustRevealer;
@@ -111,10 +110,9 @@ public class WandSVC implements IrisService {
 
             int total = c.getSizeX() * c.getSizeY() * c.getSizeZ();
             var latch = new CountDownLatch(1);
-            TicketHolder holder = IrisRuntime.require().tickets().getHolder(p.getWorld());
+            HeldChunk held = new HeldChunk(IrisRuntime.require().tickets().getHolder(p.getWorld()));
             new Job() {
                 private volatile int i;
-                private Chunk chunk;
 
                 @Override
                 public String getName() {
@@ -129,11 +127,7 @@ public class WandSVC implements IrisService {
                             var time = M.ms() + MS_PER_TICK;
                             while (time > M.ms()) {
                                 if (!it.hasNext()) {
-                                    if (chunk != null) {
-                                        holder.removeTicket(chunk);
-                                        chunk = null;
-                                    }
-
+                                    held.close();
                                     cancel();
                                     latch.countDown();
                                     return;
@@ -141,15 +135,7 @@ public class WandSVC implements IrisService {
 
                                 try {
                                     var b = it.next();
-                                    var bChunk = b.getChunk();
-                                    if (chunk == null) {
-                                        chunk = bChunk;
-                                        holder.addTicket(chunk);
-                                    } else if (chunk != bChunk) {
-                                        holder.removeTicket(chunk);
-                                        holder.addTicket(bChunk);
-                                        chunk = bChunk;
-                                    }
+                                    held.moveTo(b.getX() >> 4, b.getZ() >> 4);
 
                                     if (b.getType().equals(Material.AIR))
                                         continue;

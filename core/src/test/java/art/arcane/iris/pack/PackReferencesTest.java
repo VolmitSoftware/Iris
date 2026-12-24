@@ -4,8 +4,11 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.generation.procedural.part.ProceduralFixture;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.structure.layout.IrisLayoutPiece;
 import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.world.loot.IrisLootTable;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -50,6 +53,17 @@ public class PackReferencesTest {
         assertNull(index.problem("biomes/moss"));
     }
 
+    @Test public void aSnippetThatHoldsAListLinksWhatItsEntriesUse() throws Exception {
+        file("snippet/layout-piece/houses.json", "[{\"place\":[\"hut\"]},{\"place\":[\"procedural/house\"]}]");
+        file("objects/hut.iob", "");
+        file("procedural/house.json", "{}");
+        var index = new PackReferences(root.getRoot().toPath(), Map.of(IrisLayoutPiece.class, "snippet/layout-piece",
+                IrisObject.class, "objects", Object.class, "procedural"));
+        assertNull(index.problem("snippet/layout-piece/houses"));
+        assertEquals("[0].place[0]", index.users("objects/hut").getFirst().field());
+        assertEquals("[1].place[0]", index.users("procedural/house").getFirst().field());
+    }
+
     @Test public void settingsThatAlsoTakeOtherValuesOnlyLinkFilesThatExist() throws Exception {
         file("biomes/moss.json", """
                 {"deposits":[{"includedBiomes":["moss","minecraft:plains"],"palette":[{"block":"stone"},{"block":"ore"}]}]}
@@ -61,5 +75,13 @@ public class PackReferencesTest {
                 index.uses("biomes/moss").stream().map(PackReferences.Link::field).toList());
         assertEquals(2, index.users("biomes/moss").size());
         assertNull(index.problem("biomes/moss"));
+    }
+
+    @Test public void lootOfAFixtureLinksTheTablesOfThePack() throws Exception {
+        file("snippet/procedural-fixture/chest.json", "{\"loot\":[\"crypt/rare\",\"minecraft:chests/igloo_chest\"]}");
+        file("loot/crypt/rare.json", "{}");
+        var index = new PackReferences(root.getRoot().toPath(), Map.of(ProceduralFixture.class, "snippet/procedural-fixture", IrisLootTable.class, "loot"));
+        assertEquals("loot[0]", index.users("loot/crypt/rare").getFirst().field());
+        assertNull(index.problem("snippet/procedural-fixture/chest"));
     }
 }

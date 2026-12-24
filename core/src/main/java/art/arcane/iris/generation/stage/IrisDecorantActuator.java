@@ -34,6 +34,7 @@ import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.generation.block.B;
+import art.arcane.iris.structure.layout.ShapedGround;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
@@ -146,6 +147,7 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         PrecisionStopwatch p = PrecisionStopwatch.start();
         HydrologyVegetation.Water water = new ComplexWater(getComplex());
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
+        ShapedGround shaped = ShapedGround.of(getEngine().getMantle().getMantle(), x >> 4, z >> 4);
         for (int i = 0; i < output.getWidth(); i++) {
             int height;
             int realX = x + i;
@@ -156,7 +158,10 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
                 if (!getComplex().allowsNewDiscreteContentAt(realX, realZ)) {
                     continue;
                 }
-                height = context.getRoundedHeight(i, j);
+                if (shaped.isBare(i, j)) {
+                    continue;
+                }
+                height = shaped.height(i, j, context.getRoundedHeight(i, j));
                 biome = context.getBiome().get(i, j);
                 cave = shouldRay ? context.getCave().get(i, j) : null;
                 WaterRole role = getComplex().getWaterRoleStream().get(realX, realZ);

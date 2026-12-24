@@ -94,7 +94,8 @@ public final class StudioDataExportTest {
             }
             assertEquals(new ArrayList<>(new TreeSet<>(names)), names);
             assertTrue(names.containsAll(Set.of("manifest.json", "schemas.json", "options.json", "defaults.json", "limits.json",
-                    "registries.json", "placed-blocks.json", "engine.dart", "noise/SIMPLEX", "golden/engine.json", "golden/noise.json", "golden/expressions.json", "golden/validation.json")));
+                    "registries.json", "placed-blocks.json", "shapes.json", "tints.json", "engine.dart", "noise/SIMPLEX", "golden/engine.json", "golden/noise.json", "golden/expressions.json",
+                    "golden/joined.json", "golden/shapes.json", "golden/strands.json", "golden/validation.json")));
         }
     }
 

@@ -161,6 +161,11 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
         return procedural.object(name, rng).orElseGet(() -> load(name));
     }
 
+    /** The same for a cave room of this height in blocks, where a recipe with a room param gives an object grown to suit it. */
+    public IrisObject load(String name, int roomHeight, RNG rng) {
+        return procedural.takesRoom(name) ? procedural.objectForRoom(name, roomHeight, rng).orElse(null) : load(name, rng);
+    }
+
     public IrisObject load(String name, boolean warn) {
         if (name == null || name.trim().isEmpty()) {
             return null;

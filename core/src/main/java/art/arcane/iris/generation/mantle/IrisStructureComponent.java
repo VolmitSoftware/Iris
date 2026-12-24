@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.structure.object.IrisObjectVacuum;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.volmlib.util.structure.StructureCarvingFootprint;
 
@@ -26,6 +27,7 @@ import art.arcane.volmlib.util.structure.StructureCarveEnvelope;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureWaterRules;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -35,7 +37,6 @@ import art.arcane.iris.structure.placement.IrisStructureWater;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
-import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
@@ -52,34 +53,123 @@ import art.arcane.iris.structure.placement.IrisStructureTerrain;
 import art.arcane.volmlib.util.structure.StructureTerrainMode;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
-import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.structure.layout.CaveWorks;
+import art.arcane.iris.structure.layout.EngineLayoutTerrain;
+import art.arcane.iris.structure.layout.GroundWorks;
+import art.arcane.iris.structure.layout.GroundWriter;
+import art.arcane.iris.structure.layout.LayoutBounds;
+import art.arcane.iris.structure.layout.LayoutTerrain;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
-import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
-import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.volmlib.util.matter.MatterStructurePOI;
+import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
+import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
+import art.arcane.volmlib.util.matter.Matter;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 @ComponentFlag(ReservedFlag.JIGSAW)
 public class IrisStructureComponent extends IrisMantleComponent {
     private static final MatterCavern CARVE_CAVERN = new MatterCavern(true, "", (byte) 3);
 
+    private final Object startsLock = new Object();
+    private volatile StructureStartReach starts;
+
     public IrisStructureComponent(EngineMantle engineMantle) {
         super(engineMantle, ReservedFlag.JIGSAW, 5);
+    }
+
+    /** Only the chunks around a start have anything to do with it. */
+    @Override
+    public int getCommonOutputRadius() {
+        return 0;
+    }
+
+    @Override
+    public List<DistantInvocation> getDistantInvocations(int chunkX, int chunkZ) {
+        return starts().touching(chunkX, chunkZ);
+    }
+
+    /** Whether any structure may write into the chunk or clear something in it. */
+    public boolean touches(int chunkX, int chunkZ) {
+        return starts().isTouched(chunkX, chunkZ);
+    }
+
+    /** The lowest world height a structure that touches the chunk builds at, see {@link StructureStartReach#lowestTouching}. */
+    public int lowestTouching(int chunkX, int chunkZ) {
+        return starts().lowestTouching(chunkX, chunkZ);
+    }
+
+    @Override
+    public boolean awaits(int chunkX, int chunkZ) {
+        Mantle<Matter> mantle = getEngineMantle().getMantle();
+        return starts().isAwaited(chunkX, chunkZ, (startX, startZ) -> mantle.hasLoadedFlag(startX, startZ, getFlag()));
+    }
+
+    @Override
+    public void hotload() {
+        super.hotload();
+        synchronized (startsLock) {
+            starts = null;
+        }
+    }
+
+    private StructureStartReach starts() {
+        Engine engine = getEngineMantle().getEngine();
+        int revision = engine.getCacheID();
+        StructureStartReach current = starts;
+        if (current != null && current.revision() == revision) {
+            return current;
+        }
+        synchronized (startsLock) {
+            current = starts;
+            if (current == null || current.revision() != revision) {
+                current = startReach(engine, revision);
+                starts = current;
+            }
+            return current;
+        }
+    }
+
+    private StructureStartReach startReach(Engine engine, int revision) {
+        ClearedObjects cleared = new ClearedObjects(getEngineMantle(), objectRadius(ReservedFlag.OBJECT), objectRadius(ReservedFlag.FLOATING_OBJECT));
+        return new StructureStartReach(engine, revision, placements(), this::blocksFrom,
+                (placement, chunkX, chunkZ, possible) -> footprint(engine, placement, chunkX, chunkZ, cleared, possible));
+    }
+
+    /** Null when no site stands there. */
+    private static StructureStartReach.Footprint footprint(Engine engine, IrisStructurePlacement placement, int chunkX, int chunkZ,
+                                                           ClearedObjects cleared, ChunkArea possible) {
+        IrisStructureLocator.SiteGround site;
+        try {
+            site = IrisStructureLocator.siteGround(engine, placement, chunkX, chunkZ);
+        } catch (RuntimeException failure) {
+            if (GenerationFailures.isEngineFailure(failure)) {
+                throw failure;
+            }
+            return StructureStartReach.Footprint.of(possible);
+        }
+        if (site == null) {
+            return null;
+        }
+        return site.bounds() == null ? StructureStartReach.Footprint.of(possible)
+                : new SiteFootprint(site.bounds(), site.minY(), blocksMoved(placement, site.structure()), cleared);
+    }
+
+    private int objectRadius(MantleFlag flag) {
+        MantleComponent objects = getEngineMantle().getRegisteredComponents().get(flag);
+        return objects == null ? 0 : objects.getRadius();
     }
 
     @Override
@@ -90,14 +180,10 @@ public class IrisStructureComponent extends IrisMantleComponent {
             return;
         }
         int ordinal = 0;
-        for (IrisStructurePlacement placement : StructurePlacementScope.placementsAt(
-                getEngineMantle().getEngine(), x, z)) {
-            int placementOrdinal = ordinal++;
-            if (!placement.hasIrisStructures()) {
-                continue;
-            }
+        for (IrisStructurePlacement placement : StructurePlacementScope.startsAt(
+                getEngineMantle().getEngine(), x, z, IrisStructurePlacement::hasIrisStructures)) {
             try {
-                placeFromPlacement(writer, placement, x, z, placementOrdinal);
+                placeFromPlacement(writer, placement, x, z, ordinal++);
             } catch (Throwable e) {
                 GenerationFailures.skipPlacement(e, "structure", String.valueOf(placement.getStructures()), x << 4, -1, z << 4, "none");
             }
@@ -142,6 +228,9 @@ public class IrisStructureComponent extends IrisMantleComponent {
 
         try (MantleWriter.ObjectPlacementCapture capture = writer.captureObjectPlacement(
                 new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.STRUCTURE, cx, cz, ordinal))) {
+            if (resolved.site() != null) {
+                shapeGround(writer, resolved.site().ground());
+            }
             if (!placement.isAnchoredUnderground()) {
                 clearIntersectingObjectTrees(writer, resolved);
             }
@@ -158,9 +247,42 @@ public class IrisStructureComponent extends IrisMantleComponent {
             }
 
             int failedPieces = placePieces(writer, placement, structure, pieces, rng);
-            if (failedPieces == 0) {
+            if (resolved.site() != null) {
+                meetCaves(writer, resolved.site().caves());
+            }
+            // A planned site stands without the odd object that was rejected, so its later chunks need the rest of it.
+            if (failedPieces == 0 || resolved.site() != null) {
                 capture.commit();
             }
+        }
+    }
+
+    /** Cuts, fills and paves the columns a layout planned, and removes every tree and object that reaches into them. */
+    void shapeGround(MantleWriter writer, GroundWorks works) {
+        Engine engine = getEngineMantle().getEngine();
+        LayoutTerrain terrain = new EngineLayoutTerrain(engine);
+        int mantleOffset = engine.getMinHeight();
+        TouchedObjects objects = new TouchedObjects(writer);
+        works.forEachCleared(terrain, (x, z, from, to) -> {
+            for (int y = from; y <= to; y++) {
+                objects.touch(x, y - mantleOffset, z);
+            }
+        });
+        objects.clear();
+        writer.beginObjectPlacement(ObjectWaterRule.ENTERS_WATER);
+        try {
+            GroundWriter.write(getData(), works, terrain, new MantleGroundSpace(writer, mantleOffset), engine.getSeedManager().getMantle());
+        } finally {
+            writer.endObjectPlacement();
+        }
+    }
+
+    private void meetCaves(MantleWriter writer, CaveWorks works) {
+        writer.beginObjectPlacement(ObjectWaterRule.ENTERS_WATER);
+        try {
+            works.apply(new MantleGroundSpace(writer, getEngineMantle().getEngine().getMinHeight()));
+        } finally {
+            writer.endObjectPlacement();
         }
     }
 
@@ -423,113 +545,11 @@ public class IrisStructureComponent extends IrisMantleComponent {
 
     private void clearIntersectingObjectTrees(MantleWriter writer, IrisStructureLocator.ResolvedPlacement resolved) {
         int mantleOffset = getEngineMantle().getEngine().getMinHeight();
-        int worldHeight = getEngineMantle().getEngine().getHeight();
-        Map<String, ObjectMarkerBounds> intersectingObjects = new HashMap<>();
+        TouchedObjects trees = new TouchedObjects(writer);
         for (PlacedStructurePiece piece : resolved.pieces()) {
-            for (IrisBlockVector local : piece.getObject().getBlocks().keys()) {
-                NativeBlockState structureState = piece.getObject().getBlocks().get(local);
-                if (!isOccupiedStructureState(structureState)) {
-                    continue;
-                }
-                IrisBlockVector rotated = piece.getRotation().rotate(local.clone());
-                int y = piece.getY() - mantleOffset + rotated.getBlockY();
-                if (y >= 0 && y < worldHeight) {
-                    collectIntersectingObjectTreeMarker(
-                            writer, piece.getX() + rotated.getBlockX(), y,
-                            piece.getZ() + rotated.getBlockZ(), intersectingObjects);
-                }
-            }
+            piece.forEachBlock((x, y, z) -> trees.touchTrees(x, y - mantleOffset, z));
         }
-        for (Map.Entry<String, ObjectMarkerBounds> entry : intersectingObjects.entrySet()) {
-            clearMarkerOwnedObject(writer, entry.getKey(), entry.getValue(), worldHeight);
-        }
-    }
-
-    static boolean isOccupiedStructureState(NativeBlockState state) {
-        return !B.isAir(state);
-    }
-
-    private void collectIntersectingObjectTreeMarker(MantleWriter writer, int x, int y, int z,
-                                                     Map<String, ObjectMarkerBounds> intersectingObjects) {
-        NativeBlockState state = writer.getDataIfPresent(x, y, z, NativeBlockState.class);
-        if (state == null || !state.isTreeBlock()) {
-            return;
-        }
-        String marker = writer.getDataIfPresent(x, y, z, String.class);
-        if (isOrdinaryObjectMarker(marker)) {
-            intersectingObjects.computeIfAbsent(marker, ignored -> new ObjectMarkerBounds())
-                    .include(x, y, z);
-        }
-    }
-
-    private void clearMarkerOwnedObject(MantleWriter writer, String marker,
-                                        ObjectMarkerBounds intersections, int worldHeight) {
-        StructurePlacementMarker.Decoded decoded = StructurePlacementMarker.decode(marker);
-        if (decoded == null) {
-            return;
-        }
-        IrisObject object = getData().load(IrisObject.class, decoded.objectKey(), false);
-        if (object == null) {
-            return;
-        }
-        double scale = Math.max(1D, getDimension().getAllObjectScaleFactor());
-        int horizontalSpan = scaledMarkerSpan(Math.max(object.getW(), object.getD()), scale);
-        int verticalSpan = scaledMarkerSpan(object.getH(), scale);
-        ObjectMarkerBounds search = intersections.expand(horizontalSpan - 1, verticalSpan - 1, worldHeight);
-        KList<ObjectBlockPosition> positions = new KList<>();
-        int minChunkX = Math.floorDiv(search.minX, 16);
-        int maxChunkX = Math.floorDiv(search.maxX, 16);
-        int minChunkZ = Math.floorDiv(search.minZ, 16);
-        int maxChunkZ = Math.floorDiv(search.maxZ, 16);
-        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
-            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
-                MantleChunk<Matter> chunk = writer.acquireChunk(chunkX, chunkZ);
-                if (chunk == null) {
-                    continue;
-                }
-                int blockX = chunkX << 4;
-                int blockZ = chunkZ << 4;
-                chunk.iterate(String.class, (localX, y, localZ, value) -> {
-                    int x = blockX + localX;
-                    int z = blockZ + localZ;
-                    if (marker.equals(value) && search.contains(x, y, z)) {
-                        positions.add(new ObjectBlockPosition(x, y, z));
-                    }
-                });
-            }
-        }
-        for (ObjectBlockPosition position : positions) {
-            writer.clearBlock(position.x(), position.y(), position.z());
-            writer.clearData(position.x(), position.y(), position.z(), String.class);
-            writer.clearData(position.x(), position.y(), position.z(), TreeBlockMaterial.class);
-            writer.clearData(position.x(), position.y(), position.z(), TileWrapper.class);
-            writer.clearData(position.x(), position.y(), position.z(), MatterStructurePOI.class);
-        }
-    }
-
-    static boolean isOrdinaryObjectMarker(String marker) {
-        StructurePlacementMarker.Decoded decoded = StructurePlacementMarker.decode(marker);
-        return decoded != null && !decoded.structureAware();
-    }
-
-    static int scaledMarkerSpan(int dimension, double scale) {
-        return scale <= 1D ? Math.max(1, dimension)
-                : (int) Math.ceil(Math.max(1, dimension) * scale);
-    }
-
-    static ObjectMarkerBounds markerSearchBounds(int minX, int minY, int minZ,
-                                                 int maxX, int maxY, int maxZ,
-                                                 int horizontalSpan, int verticalSpan,
-                                                 int worldHeight) {
-        ObjectMarkerBounds bounds = new ObjectMarkerBounds();
-        bounds.minX = minX;
-        bounds.minY = minY;
-        bounds.minZ = minZ;
-        bounds.maxX = maxX;
-        bounds.maxY = maxY;
-        bounds.maxZ = maxZ;
-        return bounds.expand(
-                Math.max(0, horizontalSpan - 1), Math.max(0, verticalSpan - 1), worldHeight);
+        trees.clear();
     }
 
     private int[] computePieceBounds(KList<PlacedStructurePiece> pieces) {
@@ -572,7 +592,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
                     ? object.place(p.getX(), p.getZ(), writer, config, run.rng(), listener, null, getData())
                     : object.place(p.getX(), p.getY() - getEngineMantle().getEngine().getMinHeight(), p.getZ(), writer, config, run.rng(), listener, null, getData());
             if (placed == -1 && run.replacesSource()) {
-                GenerationFailures.skipStructure(run.structure().getLoadKey(), "piece rejected", objectKey, p.getX() >> 4, p.getZ() >> 4);
+                GenerationFailures.skipStructureObject(run.structure().getLoadKey(), objectKey, "it can not be placed there", p.getX() >> 4, p.getZ() >> 4);
             }
             return placed;
         } catch (Throwable e) {
@@ -619,100 +639,72 @@ public class IrisStructureComponent extends IrisMantleComponent {
 
     @Override
     protected int computeRadius() {
-        IrisDimension dimension = getDimension();
         int maxBlocks = 0;
-
-        for (IrisRegion region : dimension.getAllRegions(this::getData)) {
-            maxBlocks = Math.max(maxBlocks, maxBlocksFrom(region.getStructures()));
+        for (IrisStructurePlacement placement : placements()) {
+            maxBlocks = Math.max(maxBlocks, blocksFrom(placement));
         }
-        for (IrisBiome biome : dimension.getReachableBiomes(this::getData)) {
-            maxBlocks = Math.max(maxBlocks, maxBlocksFrom(biome.getStructures()));
-        }
-        maxBlocks = Math.max(maxBlocks, maxBlocksFrom(dimension.getStructures()));
-
         return maxBlocks;
     }
 
-    private int maxBlocksFrom(KList<IrisStructurePlacement> placements) {
+    private Set<IrisStructurePlacement> placements() {
+        IrisDimension dimension = getDimension();
+        Set<IrisStructurePlacement> placements = new LinkedHashSet<>(dimension.getStructures());
+        for (IrisRegion region : dimension.getAllRegions(this::getData)) {
+            placements.addAll(region.getStructures());
+        }
+        for (IrisBiome biome : dimension.getReachableBiomes(this::getData)) {
+            placements.addAll(biome.getStructures());
+        }
+        placements.remove(null);
+        return placements;
+    }
+
+    /**
+     * How far from its start a placement may write: its largest structure, the terrain that one moves, and the trees it
+     * touches, which are cleared whole and may stand two object radii away.
+     */
+    private int blocksFrom(IrisStructurePlacement placement) {
+        if (!placement.hasIrisStructures()) {
+            return 0;
+        }
+        int treeBlocks = 2 * Math.max(objectRadius(ReservedFlag.OBJECT), objectRadius(ReservedFlag.FLOATING_OBJECT));
         int max = 0;
-        for (IrisStructurePlacement placement : placements) {
-            if (!placement.hasIrisStructures()) {
-                continue;
-            }
-            IrisStructureTerrain terrain = placement.resolvedTerrain();
-            int carvePadding = terrain.resolvedMode() == StructureTerrainMode.FORCE_CARVE
-                    || terrain.resolvedMode() == StructureTerrainMode.BORE
-                    ? Math.max(0, terrain.getHorizontalPadding()) : 0;
-            for (String key : placement.getStructures()) {
-                IrisStructure structure = getData().load(IrisStructure.class, key, false);
-                if (structure != null) {
-                    max = Math.max(max, Math.max(1, structure.getMaxSizeChunks()) * 16 + carvePadding);
-                }
+        for (String key : placement.getStructures()) {
+            IrisStructure structure = getData().load(IrisStructure.class, key, false);
+            if (structure != null) {
+                boolean clears = !placement.isAnchoredUnderground() || structure.getLayout() != null;
+                max = Math.max(max, Math.max(1, structure.getMaxSizeChunks()) * 16
+                        + Math.max(blocksMoved(placement, structure), clears ? treeBlocks : 0));
             }
         }
         return max;
     }
 
-    static final class ObjectMarkerBounds {
-        private int minX = Integer.MAX_VALUE;
-        private int minY = Integer.MAX_VALUE;
-        private int minZ = Integer.MAX_VALUE;
-        private int maxX = Integer.MIN_VALUE;
-        private int maxY = Integer.MIN_VALUE;
-        private int maxZ = Integer.MIN_VALUE;
-
-        void include(int x, int y, int z) {
-            minX = Math.min(minX, x);
-            minY = Math.min(minY, y);
-            minZ = Math.min(minZ, z);
-            maxX = Math.max(maxX, x);
-            maxY = Math.max(maxY, y);
-            maxZ = Math.max(maxZ, z);
-        }
-
-        ObjectMarkerBounds expand(int horizontal, int vertical, int worldHeight) {
-            ObjectMarkerBounds expanded = new ObjectMarkerBounds();
-            expanded.minX = minX - horizontal;
-            expanded.minY = Math.max(0, minY - vertical);
-            expanded.minZ = minZ - horizontal;
-            expanded.maxX = maxX + horizontal;
-            expanded.maxY = Math.min(worldHeight - 1, maxY + vertical);
-            expanded.maxZ = maxZ + horizontal;
-            return expanded;
-        }
-
-        boolean contains(int x, int y, int z) {
-            return x >= minX && x <= maxX
-                    && y >= minY && y <= maxY
-                    && z >= minZ && z <= maxZ;
-        }
-
-        int minX() {
-            return minX;
-        }
-
-        int minY() {
-            return minY;
-        }
-
-        int minZ() {
-            return minZ;
-        }
-
-        int maxX() {
-            return maxX;
-        }
-
-        int maxY() {
-            return maxY;
-        }
-
-        int maxZ() {
-            return maxZ;
-        }
+    /** How far past its own columns the structure moves terrain. */
+    private static int blocksMoved(IrisStructurePlacement placement, IrisStructure structure) {
+        IrisStructureTerrain terrain = placement.resolvedTerrain();
+        boolean carves = terrain.resolvedMode() == StructureTerrainMode.FORCE_CARVE || terrain.resolvedMode() == StructureTerrainMode.BORE;
+        boolean pulls = !placement.isAnchoredUnderground() && IrisObjectVacuum.isVacuumMode(structure.getPlaceMode());
+        return Math.max(carves ? Math.max(0, terrain.getHorizontalPadding()) : 0,
+                pulls ? IrisObjectVacuum.resolveRadius(structure.getPlaceMode(), null) : 0);
     }
 
-    private record ObjectBlockPosition(int x, int y, int z) {
+    /** A planned site: its own columns, the terrain it moves around them, and the trees and objects it clears whole. */
+    private record SiteFootprint(LayoutBounds ground, int minY, int moved, ClearedObjects cleared) implements StructureStartReach.Footprint {
+        @Override
+        public ChunkArea widest() {
+            return ChunkArea.of(ground.grown(Math.max(moved, 2 * cleared.maximum())));
+        }
+
+        @Override
+        public ChunkArea exact() {
+            return ChunkArea.of(ground.grown(moved).union(cleared.touchedBy(ground)));
+        }
+
+        @Override
+        public int lowestY() {
+            return minY - moved;
+        }
     }
 
     private record PieceRun(IrisStructure structure, RNG rng, Long2IntOpenHashMap foundationColumns,

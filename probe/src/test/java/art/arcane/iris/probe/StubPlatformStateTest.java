@@ -10,7 +10,14 @@ import art.arcane.volmlib.util.hunk.Hunk;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -20,6 +27,9 @@ import static org.junit.Assert.assertTrue;
 public final class StubPlatformStateTest {
     @ClassRule
     public static final PlatformLeakGuard LEAK_GUARD = PlatformLeakGuard.clean();
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
 
     @BeforeClass
     public static void bindPlatform() {
@@ -111,6 +121,23 @@ public final class StubPlatformStateTest {
             }
         } finally {
             StubPlatform.vanillaSolidity(false);
+        }
+    }
+
+    @Test
+    public void theTableSaysWhichBlocksAreOccluding() throws IOException {
+        Path registries = folder.newFile("registries.json").toPath();
+        Files.writeString(registries, """
+                {"block": {"minecraft:stone": {}, "minecraft:rail": {}, "minecraft:azalea": {}}, "occluding_block": ["minecraft:stone"]}""");
+        assertTrue(state("minecraft:rail").isOccluding());
+        StubPlatform.blocks(BlockTable.read(registries).with(Set.of("somemod:marble", "minecraft:azalea")));
+        try {
+            assertTrue(state("minecraft:stone").isOccluding());
+            assertTrue(state("somemod:marble").isOccluding());
+            assertFalse(state("minecraft:rail").isOccluding());
+            assertFalse(state("minecraft:azalea").isOccluding());
+        } finally {
+            StubPlatform.blocks(null);
         }
     }
 

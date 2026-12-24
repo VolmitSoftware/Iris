@@ -125,6 +125,14 @@ public final class IrisStructureAdoptionService {
                     "Repair the source graph before adoption.");
         }
 
+        if (!closure.structures().isEmpty() && closure.pools().isEmpty() && closure.errors().isEmpty()) {
+            diagnostics.error(
+                    IrisStructureAdoptionDiagnostic.Code.SOURCE_GRAPH_INVALID,
+                    request.sourceStructure(),
+                    "The structure is generated from its layout and has no jigsaw graph",
+                    "Edit its layout instead.");
+        }
+
         Map<String, String> sourceHashes = new TreeMap<>();
         long sourceBytes = 0L;
         if (!closure.structures().isEmpty()) {

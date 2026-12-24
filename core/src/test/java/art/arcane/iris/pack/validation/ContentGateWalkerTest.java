@@ -15,9 +15,11 @@ import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectReplace;
+import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 import art.arcane.iris.pack.schema.annotation.RegistryListItemType;
 import art.arcane.volmlib.util.collection.KList;
+import com.google.gson.Gson;
 import org.junit.Test;
 
 import java.util.List;
@@ -572,5 +574,20 @@ public class ContentGateWalkerTest {
     public void nullRegistrantIsOk() {
         assertNotNull(gate().evaluate(null));
         assertFalse(gate().evaluate(null).excluded());
+    }
+
+    @Test
+    public void aSpawnerOfAMissingEntityKeepsItsBlock() {
+        IrisStructure structure = new Gson().fromJson("""
+                {"layout":{"dungeon":{"contents":[{"furniture":[{"blocks":[{"fixture":{"block":"minecraft:stone","spawner":"minecraft:camel"}}]}]}],
+                 "overgrowth":[{"block":"minecraft:stone","spawner":"minecraft:camel"}]}}}""", IrisStructure.class);
+        structure.setLoadKey("crypt");
+        String written = new Gson().toJson(structure.getLayout());
+
+        CompatStatus status = gate().evaluate(structure);
+
+        assertEquals(List.of(), status.reasons());
+        assertEquals(written, new Gson().toJson(structure.getLayout()));
+        assertTrue(written, written.contains("minecraft:camel"));
     }
 }

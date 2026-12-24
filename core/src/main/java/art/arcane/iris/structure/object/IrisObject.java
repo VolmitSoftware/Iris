@@ -148,6 +148,7 @@ public class IrisObject extends IrisRegistrant {
     @Setter
     protected transient AtomicCache<AxisAlignedBB> aabb = new AtomicCache<>();
     transient final AtomicCache<KList<IrisBlockVector>> surfaceSupportOffsets = new AtomicCache<>();
+    transient final AtomicCache<StandingParts> standingParts = new AtomicCache<>();
     transient final AtomicCache<FloatingObjectFootprint> floatingFootprint = new AtomicCache<>();
     transient final AtomicCache<KList<IrisBlockVector>> footprintOffsets = new AtomicCache<>();
     transient final ConcurrentHashMap<ObjectPlacementBake.Key, ObjectPlacementBake> placementBakes = new ConcurrentHashMap<>();
@@ -161,6 +162,14 @@ public class IrisObject extends IrisRegistrant {
     @Getter
     @Setter
     private transient java.util.Map<IrisBlockVector, IrisBlockVector> attachmentSupports = java.util.Map.of();
+    /** The copy standing on the ground each block belongs to, for the blocks that are not the object's own. */
+    @Getter
+    @Setter
+    private transient java.util.Map<IrisBlockVector, Integer> stands = java.util.Map.of();
+    /** What a baked object carries besides its blocks; null for a saved object. */
+    @Getter
+    @Setter
+    private transient ObjectDetails details;
     @Getter
     VectorMap<NativeBlockState> blocks;
     @Getter
@@ -214,7 +223,8 @@ public class IrisObject extends IrisRegistrant {
         return HeapBytes.object(15L * HeapBytes.REFERENCE + 3L * Integer.BYTES + 1L)
                 + (currentBlocks == null ? 0L : currentBlocks.retainedBytes())
                 + (currentStates == null ? 0L : currentStates.retainedBytes())
-                + (attachmentSupports == null ? 0L : attachmentSupports.size() * 128L);
+                + (attachmentSupports == null ? 0L : attachmentSupports.size() * 128L)
+                + (details == null ? 0L : details.cleared().size() * 48L + details.fixtures().size() * 160L);
     }
 
     public static IrisBlockVector sampleSize(File file) throws IOException {
@@ -236,6 +246,8 @@ public class IrisObject extends IrisRegistrant {
             copy.setTreeGrounding(treeGrounding);
             copy.setRecipe(recipe);
             copy.setAttachmentSupports(attachmentSupports);
+            copy.setStands(stands);
+            copy.setDetails(details);
 
             blocks.forEach(copy.blocks::put);
             states.forEach((position, tile) -> copy.states.put(position, tile.clone()));
@@ -315,6 +327,7 @@ public class IrisObject extends IrisRegistrant {
         }
 
         surfaceSupportOffsets.reset();
+        standingParts.reset();
         floatingFootprint.reset();
         footprintOffsets.reset();
     }
@@ -350,6 +363,7 @@ public class IrisObject extends IrisRegistrant {
         }
 
         surfaceSupportOffsets.reset();
+        standingParts.reset();
         floatingFootprint.reset();
         footprintOffsets.reset();
     }
@@ -417,6 +431,10 @@ public class IrisObject extends IrisRegistrant {
                 readLock.unlock();
             }
         });
+    }
+
+    StandingParts getStandingParts() {
+        return standingParts.aquire(() -> StandingParts.of(this));
     }
 
     KList<IrisBlockVector> getSurfaceSupportOffsets() {

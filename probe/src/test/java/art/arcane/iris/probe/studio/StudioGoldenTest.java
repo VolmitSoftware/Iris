@@ -19,16 +19,20 @@
 package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.generation.cave.CavePillarShape;
+import art.arcane.iris.generation.procedural.BlockFace;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.junit.Test;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.DoubleStream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -90,6 +94,125 @@ public final class StudioGoldenTest {
         assertTrue(find(cases, "1 +").get("error").getAsBoolean());
         assertTrue(find(cases, "missing + 1").get("error").getAsBoolean());
         assertTrue("Iris leaves let bindings off", find(cases, "let a := 3 in a * a").get("error").getAsBoolean());
+    }
+
+    @Test
+    public void strandsHangFromWhatCarriesThem() {
+        Set<String> hung = new HashSet<>();
+        for (JsonElement element : StudioDataFixture.json("golden/strands.json").getAsJsonArray()) {
+            for (JsonElement block : element.getAsJsonObject().getAsJsonArray("blocks")) {
+                hung.add(block.getAsJsonArray().get(3).getAsString().split("\\[")[0]);
+            }
+        }
+        assertTrue(hung.toString(), hung.containsAll(Set.of("minecraft:vine", "minecraft:glow_lichen", "minecraft:ladder",
+                "minecraft:weeping_vines", "minecraft:weeping_vines_plant", "minecraft:cave_vines_plant", "minecraft:pale_hanging_moss")));
+        List<String> whole = blocks("wholeBlocks");
+        assertTrue(whole.containsAll(List.of("minecraft:stone", "minecraft:glass", "minecraft:oak_log", "minecraft:glowstone")));
+        List<String> open = List.of("minecraft:vine", "minecraft:oak_slab", "minecraft:oak_leaves", "minecraft:rail", "minecraft:powered_rail",
+                "minecraft:detector_rail", "minecraft:activator_rail", "minecraft:azalea", "minecraft:flowering_azalea", "minecraft:bamboo");
+        assertEquals(List.of(), open.stream().filter(whole::contains).toList());
+    }
+
+    @Test
+    public void stairsAndSlabsCarryOnTheirWholeSides() {
+        Map<String, JsonObject> groups = new HashMap<>();
+        for (JsonElement element : StudioDataFixture.json("options.json").getAsJsonObject().getAsJsonArray("partlyWhole")) {
+            JsonObject group = element.getAsJsonObject();
+            group.getAsJsonArray("blocks").forEach(block -> groups.put(block.getAsString(), group));
+        }
+        JsonObject slab = groups.get("minecraft:oak_slab");
+        assertEquals("{\"type\":\"bottom\"}", slab.get("usual").toString());
+        assertEquals("[\"down\"]", slab.getAsJsonObject("sides").get("bottom").toString());
+        assertEquals(BlockFace.values().length, slab.getAsJsonObject("sides").getAsJsonArray("double").size());
+        JsonObject stairs = groups.get("minecraft:stone_stairs");
+        assertEquals(Set.of("facing", "half", "shape"), stairs.getAsJsonObject("usual").keySet());
+        assertEquals(40, stairs.getAsJsonObject("sides").size());
+        assertTrue(Collections.disjoint(groups.keySet(), blocks("wholeBlocks")));
+    }
+
+    @Test
+    public void whatNeedsAHoldIsNamed() {
+        assertTrue(blocks("fastenedBlocks").containsAll(List.of("minecraft:vine", "minecraft:ladder", "minecraft:torch", "minecraft:lantern")));
+        assertFalse(blocks("fastenedBlocks").contains("minecraft:sea_lantern"));
+        assertTrue(blocks("clingingBlocks").contains("minecraft:vine"));
+        assertFalse(blocks("clingingBlocks").contains("minecraft:ladder"));
+        assertTrue(blocks("standingBlocks").contains("minecraft:lantern"));
+        assertFalse(blocks("standingBlocks").contains("minecraft:vine"));
+        assertTrue(blocks("postBlocks").containsAll(List.of("minecraft:oak_fence", "minecraft:iron_chain", "minecraft:cobblestone_wall")));
+    }
+
+    private static List<String> blocks(String option) {
+        return StudioDataFixture.json("options.json").getAsJsonObject().getAsJsonArray(option).asList().stream().map(JsonElement::getAsString).toList();
+    }
+
+    @Test
+    public void joinedBlocksGetOthersBetweenThem() {
+        int more = 0;
+        for (JsonElement element : StudioDataFixture.json("golden/joined.json").getAsJsonArray()) {
+            JsonArray parts = element.getAsJsonObject().getAsJsonObject("recipe").getAsJsonArray("parts");
+            boolean single = parts.asList().stream().allMatch(part -> part.getAsJsonObject().has("blob"));
+            if (single && element.getAsJsonObject().getAsJsonArray("blocks").size() > parts.size()) {
+                more++;
+            }
+        }
+        assertTrue(more + " with added blocks", more > 30);
+        List<String> loose = blocks("looseBlocks");
+        assertTrue(loose.toString(), loose.containsAll(List.of("minecraft:air", "minecraft:water", "minecraft:oak_leaves", "minecraft:vine",
+                "minecraft:iron_chain", "minecraft:pointed_dripstone", "minecraft:short_grass")));
+        assertFalse(loose.contains("minecraft:stone") || loose.contains("minecraft:oak_slab") || loose.contains("minecraft:lantern"));
+    }
+
+    @Test
+    public void everyVisibleBlockHasAShape() {
+        Set<String> shaped = StudioDataFixture.json("shapes.json").getAsJsonObject().keySet();
+        JsonObject blocks = StudioDataFixture.json("registries.json").getAsJsonObject().getAsJsonObject("block");
+        Set<String> invisible = Set.of("air", "cave_air", "void_air", "barrier", "light", "structure_void", "moving_piston");
+        for (String name : blocks.keySet()) {
+            String block = name.split(":")[1];
+            assertEquals(block, !invisible.contains(block), shaped.contains("assets/minecraft/blockstates/" + block + ".json"));
+        }
+    }
+
+    @Test
+    public void tintsFollowTheStateTheyBelongTo() {
+        JsonObject tints = StudioDataFixture.json("tints.json").getAsJsonObject();
+        assertEquals("{\"0\":{\"\":9551193}}", tints.get("grass_block").toString());
+        assertEquals("only the stems are tinted", Set.of("1"), tints.getAsJsonObject("pink_petals").keySet());
+        assertEquals(Set.of("-1", "0", "1"), tints.getAsJsonObject("water").keySet());
+        JsonObject dust = tints.getAsJsonObject("redstone_wire").getAsJsonObject("0");
+        assertEquals(16, dust.size());
+        assertTrue(dust.get("power=15").getAsInt() > dust.get("power=0").getAsInt());
+        assertFalse(tints.has("stone"));
+    }
+
+    @Test
+    public void comparedShapesLieWhereTheirStateSays() {
+        Map<String, JsonArray> drawn = new HashMap<>();
+        for (JsonElement element : StudioDataFixture.json("golden/shapes.json").getAsJsonArray()) {
+            drawn.put(element.getAsJsonObject().get("block").getAsString(), element.getAsJsonObject().getAsJsonArray("faces"));
+        }
+        assertTrue("the torch leans on the block to its west", middle(drawn.get("minecraft:wall_torch[facing=east]"), 0) < 0.4D);
+        assertTrue("the torch leans on the block to its east", middle(drawn.get("minecraft:wall_torch[facing=west]"), 0) > 0.6D);
+        JsonArray chain = drawn.get("minecraft:iron_chain[axis=x,waterlogged=false]");
+        assertEquals("the chain runs along x", 1D, reach(chain, 0), 1e-4D);
+        assertTrue(reach(chain, 1) < 0.5D);
+        assertEquals("only a wall without its post and its sides shows nothing",
+                List.of("minecraft:cobblestone_wall[east=none,north=none,south=none,up=false,waterlogged=false,west=none]"),
+                drawn.keySet().stream().filter(block -> drawn.get(block).isEmpty()).toList());
+    }
+
+    private static double middle(JsonArray faces, int axis) {
+        return faces.asList().stream().map(JsonElement::getAsJsonArray)
+                .mapToDouble(face -> face.get(axis).getAsDouble() + (face.get(3 + axis).getAsDouble() + face.get(6 + axis).getAsDouble()) / 2D)
+                .average().orElseThrow();
+    }
+
+    private static double reach(JsonArray faces, int axis) {
+        double[] ends = faces.asList().stream().map(JsonElement::getAsJsonArray)
+                .flatMapToDouble(face -> DoubleStream.of(0D, face.get(3 + axis).getAsDouble(), face.get(6 + axis).getAsDouble(),
+                        face.get(3 + axis).getAsDouble() + face.get(6 + axis).getAsDouble()).map(edge -> edge + face.get(axis).getAsDouble()))
+                .toArray();
+        return Arrays.stream(ends).max().orElseThrow() - Arrays.stream(ends).min().orElseThrow();
     }
 
     @Test

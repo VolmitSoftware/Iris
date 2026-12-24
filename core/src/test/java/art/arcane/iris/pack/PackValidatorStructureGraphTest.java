@@ -238,6 +238,30 @@ public class PackValidatorStructureGraphTest {
     }
 
     @Test
+    public void placementsOfOneIdShareTheirGridAcrossResources() throws Exception {
+        File pack = temporaryFolder.newFolder("shared-grid");
+        write(pack, "structures/hamlet.json", "{\"layout\":{\"site\":{\"objects\":[{\"place\":[\"stone\"]}]}}}");
+        write(pack, "structures/camp.json", "{\"layout\":{\"site\":{\"objects\":[{\"place\":[\"stone\"]}]}}}");
+        write(pack, "regions/forest.json", "{\"structures\":[" + onGrid("hamlet", 40, 7) + "]}");
+        write(pack, "biomes/desert.json", "{\"structures\":[" + onGrid("camp", 40, 7) + "]}");
+        assertFalse(idErrors(pack).toString(), idErrors(pack).stream().anyMatch(message -> message.contains("placementId")));
+
+        write(pack, "biomes/swamp.json", "{\"structures\":[" + onGrid("camp", 44, 7) + "]}");
+        assertTrue(idErrors(pack).toString(), idErrors(pack).stream().anyMatch(message -> message.contains("Biome 'swamp' structures[0].placementId 'settlements'")
+                && message.contains("same distribution, spacing")));
+        write(pack, "biomes/swamp.json", "{\"structures\":[" + onGrid("camp", 40, 7) + "," + onGrid("hamlet", 40, 7) + "]}");
+        assertTrue(idErrors(pack).toString(), idErrors(pack).stream().anyMatch(message -> message.contains("placementId duplicates 'settlements'")));
+    }
+
+    private static String onGrid(String structure, int spacing, int salt) {
+        return "{\"placementId\":\"settlements\",\"structures\":[\"" + structure + "\"],\"spacing\":" + spacing + ",\"separation\":9,\"salt\":" + salt + "}";
+    }
+
+    private static List<String> idErrors(File pack) {
+        return PackObjectSurfaceValidator.validateStructureGraph(pack);
+    }
+
+    @Test
     public void rejectsCanonicalAnonymousGridDuplicatesAcrossResources() throws Exception {
         File pack = temporaryFolder.newFolder("duplicate-anonymous-grid");
         write(pack, "dimensions/main.json", "{\"structures\":[{"

@@ -18,21 +18,10 @@
 
 package art.arcane.iris.studio.map;
 
-import art.arcane.iris.generation.procedural.part.ResolvedProceduralObject;
 import art.arcane.iris.generation.procedural.ProceduralVariants;
-import art.arcane.iris.pack.loading.ObjectResourceLoader;
-import art.arcane.iris.generation.decoration.NamedObjectPlacement;
-import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.decoration.IrisProceduralObjects;
-import art.arcane.iris.generation.decoration.IrisProceduralPlacement;
-import art.arcane.iris.generation.decoration.coral.IrisCoral;
-import art.arcane.iris.generation.decoration.crystal.IrisCrystal;
-import art.arcane.iris.generation.decoration.formation.IrisFormation;
-import art.arcane.iris.generation.decoration.fungus.IrisFungus;
-import art.arcane.iris.generation.decoration.ruin.IrisRuin;
-import art.arcane.iris.generation.decoration.tree.IrisProceduralTree;
-import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.generation.procedural.part.ResolvedProceduralObject;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.structure.object.IrisObject;
 
 import java.util.LinkedHashMap;
@@ -41,17 +30,11 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 
-/**
- * The procedural objects the pack's biomes and regions bake, one entry per placement, filed under the biome or region
- * that declares it.
- */
+/** The recipes in the pack's procedural folder. */
 final class ProceduralObjectSource implements ObjectSource {
     private static final int EMPTY_ICON_SIZE = 40;
-    private static final String BIOME_FOLDER = "biomes";
-    private static final String REGION_FOLDER = "regions";
 
     private volatile Map<String, ProceduralVariants> recipes = Map.of();
-    private volatile Map<String, IrisProceduralPlacement> placementsByKey = Map.of();
 
     @Override
     public String noun() {
@@ -61,26 +44,11 @@ final class ProceduralObjectSource implements ObjectSource {
     @Override
     public EmptyState emptyState() {
         return new EmptyState(MapViewIcon.large(MapView.PROCEDURAL, EMPTY_ICON_SIZE), "No procedural objects yet",
-                "Add trees, ruins, formations, coral, fungi or crystals to",
-                "a biome's or region's proceduralObjects", "They appear here once the pack reloads.");
+                "Put recipes in", "procedural/", "They appear here once the pack reloads.");
     }
 
     @Override
     public List<String> keys(IrisData data) {
-        Map<String, IrisProceduralPlacement> byKey = new LinkedHashMap<>();
-        for (String biomeKey : data.getBiomeLoader().getPossibleKeys()) {
-            IrisBiome biome = data.getBiomeLoader().load(biomeKey, false);
-            if (biome != null) {
-                addPlacements(byKey, BIOME_FOLDER + "/" + biomeKey, biome.getProceduralObjects());
-            }
-        }
-        for (String regionKey : data.getRegionLoader().getPossibleKeys()) {
-            IrisRegion region = data.getRegionLoader().load(regionKey, false);
-            if (region != null) {
-                addPlacements(byKey, REGION_FOLDER + "/" + regionKey, region.getProceduralObjects());
-            }
-        }
-        placementsByKey = byKey;
         Map<String, ProceduralVariants> named = new LinkedHashMap<>();
         if (data.getObjectLoader() instanceof ObjectResourceLoader loader) {
             for (String key : loader.procedural().definitionKeys()) {
@@ -88,40 +56,19 @@ final class ProceduralObjectSource implements ObjectSource {
             }
         }
         recipes = named;
-        return java.util.stream.Stream.concat(named.keySet().stream(), byKey.keySet().stream()).toList();
-    }
-
-    // Placements keep their default name unless the pack renames them, so repeated names are numbered.
-    private static void addPlacements(Map<String, IrisProceduralPlacement> byKey, String ownerFolder, IrisProceduralObjects objects) {
-        if (objects == null) {
-            return;
-        }
-        for (IrisProceduralPlacement placement : objects.getAllPlacements()) {
-            if (placement == null || placement instanceof NamedObjectPlacement) {
-                continue;
-            }
-            String key = ownerFolder + "/" + placement.getName();
-            for (int repeat = 2; byKey.containsKey(key); repeat++) {
-                key = ownerFolder + "/" + placement.getName() + " " + repeat;
-            }
-            byKey.put(key, placement);
-        }
+        return List.copyOf(named.keySet());
     }
 
     @Override
     public List<IrisObject> variants(IrisData data, String key) {
-        var recipe = recipes.get(key);
-        if (recipe != null) return recipe.variants();
-        IrisProceduralPlacement placement = placementsByKey.get(key);
-        return placement == null ? List.of() : List.copyOf(placement.getVariantObjects(data));
+        ProceduralVariants recipe = recipes.get(key);
+        return recipe == null ? List.of() : recipe.variants();
     }
 
     @Override
     public OptionalLong seed(String key) {
-        var recipe = recipes.get(key);
-        if (recipe != null) return OptionalLong.of(recipe.seed());
-        IrisProceduralPlacement placement = placementsByKey.get(key);
-        return placement == null ? OptionalLong.empty() : OptionalLong.of(seedOf(placement));
+        ProceduralVariants recipe = recipes.get(key);
+        return recipe == null ? OptionalLong.empty() : OptionalLong.of(recipe.seed());
     }
 
     // Procedural objects are baked with their ground at height 0, which placement puts one block above the surface.
@@ -133,14 +80,10 @@ final class ProceduralObjectSource implements ObjectSource {
     // The pack's own seed reuses the variants world generation bakes.
     @Override
     public List<IrisObject> variants(IrisData data, String key, long seed) {
-        var recipe = recipes.get(key);
-        if (recipe instanceof ResolvedProceduralObject named) return seed == named.seed() ? named.variants() : named.preview(data, seed).variants();
-        IrisProceduralPlacement placement = placementsByKey.get(key);
-        if (placement == null) {
+        if (!(recipes.get(key) instanceof ResolvedProceduralObject recipe)) {
             return List.of();
         }
-        IrisProceduralPlacement baked = seedOf(placement) == seed ? placement : reseeded(data, placement, seed);
-        return List.copyOf(baked.getVariantObjects(data));
+        return seed == recipe.seed() ? recipe.variants() : recipe.preview(data, seed).variants();
     }
 
     @Override
@@ -148,49 +91,15 @@ final class ProceduralObjectSource implements ObjectSource {
         return true;
     }
 
-    // A fresh copy every run, since a placement keeps the variants it baked.
+    // A fresh copy every run, since a recipe keeps the variants it baked.
     @Override
     public BakeRun timeBake(IrisData data, String key, long seed) {
-        var recipe = recipes.get(key);
-        if (recipe instanceof ResolvedProceduralObject named) {
-            var preview = named.preview(data, seed);
-            long start = System.nanoTime();
-            int count = preview.variants().size();
-            return new BakeRun(System.nanoTime() - start, count);
-        }
-        IrisProceduralPlacement placement = placementsByKey.get(key);
-        if (placement == null) {
+        if (!(recipes.get(key) instanceof ResolvedProceduralObject recipe)) {
             return null;
         }
-        IrisProceduralPlacement copy = reseeded(data, placement, seed);
+        ResolvedProceduralObject preview = recipe.preview(data, seed);
         long start = System.nanoTime();
-        int variantCount = copy.getVariantObjects(data).size();
-        return new BakeRun(System.nanoTime() - start, variantCount);
-    }
-
-    private static IrisProceduralPlacement reseeded(IrisData data, IrisProceduralPlacement placement, long seed) {
-        IrisProceduralPlacement copy = data.getGson().fromJson(data.getGson().toJson(placement), placement.getClass());
-        switch (copy) {
-            case IrisProceduralTree tree -> tree.setSeed(seed);
-            case IrisRuin ruin -> ruin.setSeed(seed);
-            case IrisFormation formation -> formation.setSeed(seed);
-            case IrisCoral coral -> coral.setSeed(seed);
-            case IrisFungus fungus -> fungus.setSeed(seed);
-            case IrisCrystal crystal -> crystal.setSeed(seed);
-            default -> throw new IllegalArgumentException("Unknown procedural object " + placement.getClass().getName());
-        }
-        return copy;
-    }
-
-    private static long seedOf(IrisProceduralPlacement placement) {
-        return switch (placement) {
-            case IrisProceduralTree tree -> tree.getSeed();
-            case IrisRuin ruin -> ruin.getSeed();
-            case IrisFormation formation -> formation.getSeed();
-            case IrisCoral coral -> coral.getSeed();
-            case IrisFungus fungus -> fungus.getSeed();
-            case IrisCrystal crystal -> crystal.getSeed();
-            default -> throw new IllegalArgumentException("Unknown procedural object " + placement.getClass().getName());
-        };
+        int count = preview.variants().size();
+        return new BakeRun(System.nanoTime() - start, count);
     }
 }

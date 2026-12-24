@@ -46,6 +46,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
@@ -130,6 +131,28 @@ public class IrisDimensionCarvingResolverParityTest {
     }
 
     @Test
+    public void aSnapshotKeepsItsDimensionWhenItsThreadResolvesForAnotherOne() {
+        Fixture first = createFixture();
+        Fixture other = createMixedDepthFixture();
+        PackRuntime runtime = mock(PackRuntime.class);
+        IrisDimensionCarvingResolver.State shared = new IrisDimensionCarvingResolver.State();
+        doReturn(shared).when(runtime).carvingResolverState();
+        doReturn(PackRuntime.forPack(first.engine.getData())).when(runtime).scopeFor(any());
+        doReturn(runtime).when(first.engine).getPackRuntime();
+        IrisDimensionCarvingResolver.State alone = new IrisDimensionCarvingResolver.State();
+        IrisDimensionCarvingResolver.State otherAlone = new IrisDimensionCarvingResolver.State();
+        IrisDimensionCarvingResolver.Snapshot snapshot = IrisDimensionCarvingResolver.snapshot(first.engine);
+
+        for (int y = -60; y <= 320; y += 19) {
+            for (int x = -64; x <= 64; x += 16) {
+                assertSame(IrisDimensionCarvingResolver.resolveBiome(first.engine, x, y, 23, alone), snapshot.resolveBiome(x, y, 23));
+                assertSame(IrisDimensionCarvingResolver.resolveBiome(other.engine, x, y, 23, otherAlone),
+                        IrisDimensionCarvingResolver.resolveBiome(other.engine, x, y, 23, shared));
+            }
+        }
+    }
+
+    @Test
     public void scopedSnapshotsKeepExpressionSamplingPerImplicitCell() {
         for (boolean fracture : new boolean[]{false, true}) {
             Fixture fixture = createFixture();
@@ -196,6 +219,31 @@ public class IrisDimensionCarvingResolverParityTest {
         assertSame(child, IrisDimensionCarvingResolver.resolveFromRoot(fixture.engine, parent, 7, 0, 9, state));
         assertSame(parent, IrisDimensionCarvingResolver.resolveFromRoot(fixture.engine, parent, 7, 30, 9, state));
         assertSame(child, IrisDimensionCarvingResolver.resolveFromRoot(fixture.engine, parent, 7, 0, 9, state));
+    }
+
+    @Test
+    public void climbingAColumnSamplesChildrenOncePerSideOfABandAndMatchesFreshResolutions() {
+        for (IrisRange band : new IrisRange[]{new IrisRange(-20, 20), new IrisRange(-20.5, 19.25), new IrisRange(20, -20), new IrisRange(400, 500)}) {
+            Fixture fixture = createFixture();
+            IrisDimensionCarvingEntry parent = spy(fixture.engine.getDimension().getCarvingEntryIndex().get("root-low"));
+            parent.setChildRecursionDepth(1);
+            parent.setChildren(new KList<>("child-a"));
+            fixture.engine.getDimension().getCarvingEntryIndex().get("child-a").setWorldYRange(band);
+            CNG generator = mock(CNG.class);
+            doReturn(0.5D).when(generator).noiseFast2D(anyDouble(), anyDouble());
+            doReturn(generator).when(parent).getChildrenGenerator(anyLong(), any(PackRuntime.class));
+            Map<Integer, IrisDimensionCarvingEntry> fresh = new HashMap<>();
+            for (int y = -64; y <= 120; y++) {
+                fresh.put(y, IrisDimensionCarvingResolver.resolveFromRoot(fixture.engine, parent, 7, y, 9, new IrisDimensionCarvingResolver.State()));
+            }
+            clearInvocations(generator);
+            IrisDimensionCarvingResolver.State state = new IrisDimensionCarvingResolver.State();
+
+            for (int y = -64; y <= 120; y++) {
+                assertSame(fresh.get(y), IrisDimensionCarvingResolver.resolveFromRoot(fixture.engine, parent, 7, y, 9, state));
+            }
+            verify(generator, atMost(3)).noiseFast2D(7D, 9D);
+        }
     }
 
     @Test
@@ -317,6 +365,7 @@ public class IrisDimensionCarvingResolverParityTest {
     public void resolverStatefulOverloadsMatchLegacyResolverAcrossMixedDepthGraph() {
         Fixture fixture = createMixedDepthFixture();
         IrisDimensionCarvingResolver.State state = new IrisDimensionCarvingResolver.State();
+        IrisDimensionCarvingResolver.Snapshot lookup = IrisDimensionCarvingResolver.snapshot(fixture.engine);
 
         for (int worldY = -64; worldY <= 320; worldY += 17) {
             IrisDimensionCarvingEntry legacyRoot = legacyResolveRootEntry(fixture.engine, worldY);
@@ -330,6 +379,7 @@ public class IrisDimensionCarvingResolverParityTest {
                     assertSame("mixed entry mismatch at worldY=" + worldY + " worldX=" + worldX + " worldZ=" + worldZ, legacyResolved, statefulResolved);
                     assertSame(legacyResolveEntryBiome(fixture.engine, legacyResolved),
                             IrisDimensionCarvingResolver.resolveBiome(fixture.engine, worldX, worldY, worldZ, state));
+                    assertSame(legacyResolveEntryBiome(fixture.engine, legacyResolved), lookup.resolveBiome(worldX, worldY, worldZ));
                 }
             }
             fixture.clearRecordedCalls();

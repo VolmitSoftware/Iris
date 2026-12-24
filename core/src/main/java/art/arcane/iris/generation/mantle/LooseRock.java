@@ -26,6 +26,12 @@ final class LooseRock {
         /** What was carved out of a block, or null where it is rock. */
         MatterCavern cavern(int x, int y, int z);
 
+        /** The lowest carved block of a column at {@code y} or above it, or at least the height where there is none. */
+        int carvedFrom(int x, int y, int z);
+
+        /** The lowest rock of a column at {@code y} or above it, or at least the height where there is none. */
+        int rockFrom(int x, int y, int z);
+
         /** Whether an authored room placed this rock. */
         boolean owned(int x, int y, int z);
     }
@@ -217,24 +223,21 @@ final class LooseRock {
 
     private Column read(int x, int z) {
         int top = Math.min(height - 1, terrain.top(x, z));
+        if (top < 1) {
+            return new Column(top, new int[1], new int[1]);
+        }
         int[] low = new int[8];
         int[] high = new int[8];
+        high[0] = Math.min(top, terrain.carvedFrom(x, 1, z) - 1);
         int runs = 1;
-        boolean rock = true;
-        for (int y = 1; y <= top; y++) {
-            MatterCavern cavern = terrain.cavern(x, y, z);
-            boolean next = cavern == null || !cavern.isCavern();
-            if (next && !rock) {
-                if (runs == low.length) {
-                    low = Arrays.copyOf(low, runs * 2);
-                    high = Arrays.copyOf(high, runs * 2);
-                }
-                low[runs++] = y;
+        for (int y = terrain.rockFrom(x, high[0] + 1, z); y <= top; y = terrain.rockFrom(x, high[runs - 1] + 1, z)) {
+            if (runs == low.length) {
+                low = Arrays.copyOf(low, runs * 2);
+                high = Arrays.copyOf(high, runs * 2);
             }
-            if (next) {
-                high[runs - 1] = y;
-            }
-            rock = next;
+            low[runs] = y;
+            high[runs] = Math.min(top, terrain.carvedFrom(x, y, z) - 1);
+            runs++;
         }
         return new Column(top, Arrays.copyOf(low, runs), Arrays.copyOf(high, runs));
     }

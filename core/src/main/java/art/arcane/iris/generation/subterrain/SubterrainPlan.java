@@ -14,7 +14,7 @@ public final class SubterrainPlan {
     private final double shapePhase;
     private final long shapeSeed;
     private final GalleryPlan gallery;
-    private final ThreadSlots<ColumnCache> columnCache = new ThreadSlots<>(ColumnCache::new);
+    private final ThreadSlots<ColumnCache> columnCache;
 
     SubterrainPlan(Options options) {
         definition = Objects.requireNonNull(options.definition());
@@ -27,6 +27,7 @@ public final class SubterrainPlan {
         shapeSeed = SubterrainPlanner.mix(id.hashCode() ^ definition.seedSalt());
         gallery = family() == IrisSubterrainFamily.GALLERY && definition.layout() != IrisGalleryLayout.OPEN
                 ? new GalleryPlan(options, shapeSeed, shapePhase, this::noise) : null;
+        columnCache = gallery == null ? new ThreadSlots<>(ColumnCache::new) : null;
         int along = family() == IrisSubterrainFamily.CENOTE ? definition.radius() : definition.length() / 2;
         int across = definition.radius();
         int extentX = (rotated ? across : along) + 2;

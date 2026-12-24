@@ -13,6 +13,8 @@ import java.util.function.ToLongFunction;
 public final class ClockCacheParticipant<V> implements MemoryBudget.Participant {
     private static final long SLOT_BYTES = Long.BYTES;
     private static final long ENTRY_BYTES = 4L * Long.BYTES;
+    /** Keeps the average weight within a few percent, at a cost that no longer grows with the cache. */
+    private static final int WEIGHED_SETS = 512;
 
     private final String name;
     private final ConcurrentClockCache<V> cache;
@@ -21,6 +23,7 @@ public final class ClockCacheParticipant<V> implements MemoryBudget.Participant 
     private final CacheMeter meter;
     private long lastEvictions = -1L;
     private Tally weighed;
+    private int weighings;
 
     public ClockCacheParticipant(String name, ConcurrentClockCache<V> cache, ToLongFunction<? super V> weigher,
                                  long nominalEntryBytes, CacheMeter meter) {
@@ -71,12 +74,13 @@ public final class ClockCacheParticipant<V> implements MemoryBudget.Participant 
     }
 
     private Tally weigh() {
-        long[] entries = new long[1];
-        long values = cache.weigh((V value) -> {
-            entries[0]++;
-            return weigher.applyAsLong(value);
+        long[] sampled = new long[2];
+        double share = cache.forEachSampled(WEIGHED_SETS, weighings++, (V value) -> {
+            sampled[0]++;
+            sampled[1] += Math.max(0L, weigher.applyAsLong(value));
         });
-        return new Tally(entries[0], values, (long) cache.capacity() / ConcurrentClockCache.WAYS * SLOT_BYTES);
+        return new Tally(Math.round(sampled[0] / share), Math.round(sampled[1] / share),
+                (long) cache.capacity() / ConcurrentClockCache.WAYS * SLOT_BYTES);
     }
 
     private record Tally(long entries, long values, long tableBytes) {

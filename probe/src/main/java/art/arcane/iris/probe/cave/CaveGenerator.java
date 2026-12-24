@@ -158,12 +158,13 @@ public final class CaveGenerator {
     private void fillBiomes(CaveVolume.Chunk chunk, int height) {
         IrisBiome[] column = new IrisBiome[height];
         IrisRegion[] regions = new IrisRegion[height];
+        SubterrainChunkCells rooms = SubterrainChunkCells.of(engine, chunk.chunkX(), chunk.chunkZ());
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
                 int blockX = (chunk.chunkX() << 4) + x;
                 int blockZ = (chunk.chunkZ() << 4) + z;
                 chunk.surface()[(z << 4) | x] = engine.getHeight(blockX, blockZ);
-                engine.getBiomeOrMantleColumn(blockX, blockZ, 1, column, regions);
+                engine.getBiomeOrMantleColumn(blockX, blockZ, 1, rooms, column, regions);
                 IrisBiome previous = null;
                 short id = 0;
                 for (int y = 0; y < height; y++) {

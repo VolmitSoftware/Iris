@@ -1,6 +1,7 @@
 package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.SubterrainChunkCells;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
@@ -37,7 +38,7 @@ public final class SavedBiomeCapture {
         Map<Integer, List<SavedBiomeChunk.Span>> vertical = new HashMap<>(exactVolume ? 256 : 16);
         Cells cells = new Cells(activationId);
         Column column = new Column(engine, minimumY, height, exactVolume ? 1 : 4,
-                !engine.subterrainAbsentInChunk(stage.chunkX(), stage.chunkZ()));
+                SubterrainChunkCells.of(engine, stage.chunkX(), stage.chunkZ()));
         for (int localX = 0; localX < 16; localX++) {
             for (int localZ = 0; localZ < 16; localZ++) {
                 int blockX = startX + localX;
@@ -74,7 +75,7 @@ public final class SavedBiomeCapture {
     private static List<SavedBiomeChunk.Span> captureVertical(Column column, int blockX, int blockZ, Cells cells,
                                                              TransitionGenerationPlan transition, SavedBiomeRuntime saved,
                                                              Map<Long, Optional<SavedBiomeChunk>> historical, FloatingBiomeOverlay floating) throws IOException {
-        column.engine().getBiomeOrMantleColumn(blockX, blockZ, column.step(), column.biomes(), column.regions());
+        column.engine().getBiomeOrMantleColumn(blockX, blockZ, column.step(), column.subterrain(), column.biomes(), column.regions());
         int minimumY = column.minimumY();
         int maximumY = minimumY + column.height();
         List<SavedBiomeChunk.Span> spans = new ArrayList<>();
@@ -83,14 +84,13 @@ public final class SavedBiomeCapture {
         for (int index = 0; index < column.biomes().length; index++) {
             int worldY = minimumY + index * column.step();
             SavedBiomeChunk.Cell current = cells.cell(column.biomes()[index], column.regions()[index]);
-            if (floating != null && (!column.subterrain()
-                    || !column.engine().getSubterrainCell(blockX, index * column.step(), blockZ).occupied())) {
+            if (floating != null && !column.subterrain().cell(blockX, index * column.step(), blockZ).occupied()) {
                 current = overlay(current, floating.volumeAt(blockX & 15, worldY - minimumY, blockZ & 15));
             }
             if (transition != null) {
                 current = historicalCell(new Sample(blockX, worldY, blockZ, false), current, transition, saved, historical);
             }
-            if (previous != null && !previous.equals(current)) {
+            if (previous != null && previous != current && !previous.equals(current)) {
                 spans.add(new SavedBiomeChunk.Span(startY, worldY, previous));
                 startY = worldY;
             }
@@ -141,9 +141,9 @@ public final class SavedBiomeCapture {
                 Objects.requireNonNull(region, "region").getLoadKey());
     }
 
-    private record Column(Engine engine, int minimumY, int height, int step, boolean subterrain, IrisBiome[] biomes,
+    private record Column(Engine engine, int minimumY, int height, int step, SubterrainChunkCells subterrain, IrisBiome[] biomes,
                           IrisRegion[] regions) {
-        private Column(Engine engine, int minimumY, int height, int step, boolean subterrain) {
+        private Column(Engine engine, int minimumY, int height, int step, SubterrainChunkCells subterrain) {
             this(engine, minimumY, height, step, subterrain, new IrisBiome[(height + step - 1) / step],
                     new IrisRegion[(height + step - 1) / step]);
         }

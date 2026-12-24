@@ -22,6 +22,16 @@ public class Terrain3DColumnTest {
     }
 
     @Test
+    public void surfaceIsOpenSpaceAndTheTopTwoBlocksOfEachShelfAboveTheLowestOpening() {
+        Terrain3DColumn column = new Terrain3DColumn(20D, 6, true, new int[]{0, 5, 9, 14});
+
+        for (int y = 0; y < 20; y++) {
+            boolean open = y > 5 && y < 9 || y > 14;
+            assertEquals("y=" + y, open || y == 13 || y == 14, column.isSurface(y));
+        }
+    }
+
+    @Test
     public void emptyOccupancyHasNoSurface() {
         Terrain3DColumn column = Terrain3DColumn.fromOccupancy(3, 9, y -> false);
         assertEquals(-1, column.topY());

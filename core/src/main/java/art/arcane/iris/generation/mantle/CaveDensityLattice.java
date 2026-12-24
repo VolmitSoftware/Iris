@@ -24,7 +24,6 @@ final class CaveDensityLattice {
     static final int CORNERS = 9;
 
     final CaveDensityGrid.Column[] densityColumns = new CaveDensityGrid.Column[CORNERS];
-    final CaveDensityGrid.Column[] warpColumns = new CaveDensityGrid.Column[CORNERS];
     private double[] values = new double[0];
     private byte[] rowCells = new byte[0];
     private short[] rowCorners = new short[0];
@@ -69,6 +68,5 @@ final class CaveDensityLattice {
 
     void releaseReferences() {
         Arrays.fill(densityColumns, null);
-        Arrays.fill(warpColumns, null);
     }
 }

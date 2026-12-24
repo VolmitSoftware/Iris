@@ -5,6 +5,7 @@ import art.arcane.volmlib.nativelib.terrain.structure.StructureStagePolicy;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.nativegen.GenerationWritePolicy;
 import art.arcane.iris.structure.nativegen.IrisStructurePolicy;
 import art.arcane.iris.structure.nativegen.IrisStructureVolumePolicy;
@@ -57,7 +58,7 @@ final class ModdedNativeStructurePolicy implements NativeModdedStructureStage.Po
 
     @Override
     public StructureVolumePolicy<Engine, NativeStructureStartPlan> volumePolicy() {
-        return IrisStructureVolumePolicy.INSTANCE;
+        return new IrisStructureVolumePolicy(IrisPlatforms.get().structureHooks()::structureBiomeKeys);
     }
 
     @Override

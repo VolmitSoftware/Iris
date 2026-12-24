@@ -87,6 +87,11 @@ public interface MantleComponent extends Comparable<MantleComponent> {
         return inputRadius;
     }
 
+    /** How far around a chunk it runs in it asks which structures are there before it writes, in chunks; -1 when it never does. */
+    default int getStructureReach() {
+        return -1;
+    }
+
     default IrisData getData() {
         return getEngineMantle().getData();
     }

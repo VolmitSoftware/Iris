@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.mantle.TerrainMatterView;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.matter.MatterCavern;
@@ -38,6 +39,10 @@ final class IrisCarveScratch {
     final Map<String, IrisBiome> customBiomeCache = new HashMap<>();
     final Long2ObjectOpenHashMap<IrisBiome> caveBiomeCache = new Long2ObjectOpenHashMap<>(4096);
     final CaveLayerMemo layers = new CaveLayerMemo();
+    final TerrainMatterView.FaceBuffer west = new TerrainMatterView.FaceBuffer();
+    final TerrainMatterView.FaceBuffer east = new TerrainMatterView.FaceBuffer();
+    final TerrainMatterView.FaceBuffer north = new TerrainMatterView.FaceBuffer();
+    final TerrainMatterView.FaceBuffer south = new TerrainMatterView.FaceBuffer();
     int[] upperSurfaceHeights;
     boolean customCaveBiomePresent;
 
@@ -72,6 +77,10 @@ final class IrisCarveScratch {
     void releaseReferences() {
         reset();
         layers.reset();
+        west.clear();
+        east.clear();
+        north.clear();
+        south.clear();
     }
 }
 

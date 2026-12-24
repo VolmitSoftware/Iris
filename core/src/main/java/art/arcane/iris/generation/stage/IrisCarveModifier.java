@@ -180,7 +180,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             } else {
                 collectInternalWalls(scratch.wallMasks, columnMasks);
             }
-            addCrossChunkBoundaryWalls(mantle, terrain, walls, boundaryMasks, x, z, surfaceHeights);
+            addCrossChunkBoundaryWalls(mantle, terrain, scratch, x, z);
             getEngine().getMetrics().getCarveResolve().put(resolveStopwatch.getMilliseconds());
 
             PrecisionStopwatch applyStopwatch = PrecisionStopwatch.start();
@@ -719,12 +719,13 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
     private void addCrossChunkBoundaryWalls(
             Mantle<Matter> mantle,
             CaveTerrainSnapshot terrain,
-            CarveWallBuffer walls,
-            CarveColumnMask[] boundaryMasks,
+            IrisCarveScratch scratch,
             int chunkX,
-            int chunkZ,
-            int[] surfaceHeights
+            int chunkZ
     ) {
+        CarveWallBuffer walls = scratch.walls;
+        CarveColumnMask[] boundaryMasks = scratch.boundaryMasks;
+        int[] surfaceHeights = scratch.surfaceHeights;
         int baseX = PowerOfTwoCoordinates.chunkToBlock(chunkX);
         int baseZ = PowerOfTwoCoordinates.chunkToBlock(chunkZ);
         int maxSurfaceY = 0;
@@ -747,10 +748,10 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         }
 
         int height = maxY + 1;
-        MatterCavern[] fromWest = west == null ? null : TerrainMatterView.getComposedFace(west, TerrainMatterView.Face.EAST, height);
-        MatterCavern[] fromEast = east == null ? null : TerrainMatterView.getComposedFace(east, TerrainMatterView.Face.WEST, height);
-        MatterCavern[] fromNorth = north == null ? null : TerrainMatterView.getComposedFace(north, TerrainMatterView.Face.SOUTH, height);
-        MatterCavern[] fromSouth = south == null ? null : TerrainMatterView.getComposedFace(south, TerrainMatterView.Face.NORTH, height);
+        MatterCavern[] fromWest = west == null ? null : TerrainMatterView.getComposedFace(west, TerrainMatterView.Face.EAST, height, scratch.west);
+        MatterCavern[] fromEast = east == null ? null : TerrainMatterView.getComposedFace(east, TerrainMatterView.Face.WEST, height, scratch.east);
+        MatterCavern[] fromNorth = north == null ? null : TerrainMatterView.getComposedFace(north, TerrainMatterView.Face.SOUTH, height, scratch.north);
+        MatterCavern[] fromSouth = south == null ? null : TerrainMatterView.getComposedFace(south, TerrainMatterView.Face.NORTH, height, scratch.south);
         for (int yy = 1; yy <= maxY; yy++) {
             for (int offset = 0; offset < 16; offset++) {
                 int index = yy * 16 + offset;
@@ -1110,9 +1111,9 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         boolean caveFloorMarkers = getDimension().hasUndergroundSpawners(getEngine());
         Long2ObjectOpenHashMap<IrisBiome> caveBiomes = new Long2ObjectOpenHashMap<>(256);
         Map<String, IrisBiome> customBiomes = new HashMap<>();
-        CaveWalls walls = getDimension().hasWallDecorators(getEngine())
-                ? new CaveWalls(output, terrain, resolver.cells, borderWalls(resolver, caveBiomes, customBiomes, blockX >> 4, blockZ >> 4), blockX, blockZ)
-                : null;
+        BorderWalls border = getDimension().hasWallDecorators(getEngine())
+                ? borderWalls(resolver, caveBiomes, customBiomes, blockX >> 4, blockZ >> 4) : null;
+        CaveWalls walls = border == null ? null : new CaveWalls(output, terrain, resolver.cells, border, blockX, blockZ);
         int width = output.getWidth();
         int depth = output.getDepth();
         int height = output.getHeight();
@@ -1177,6 +1178,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         }
         if (walls != null) {
             decorateWalls(output, walls, terrain, blockX, blockZ, resolver, caveBiomes, customBiomes);
+            border.release();
         }
         CaveTerrainSnapshot cells = terrain;
         restoreSubterrainSolids(output, blockX >> 4, blockZ >> 4, true, (worldX, y, worldZ) -> cells.hydrology(worldX & 15, y, worldZ & 15));
@@ -1458,7 +1460,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         private final IrisData data;
         private final PackRuntime runtime;
         private final int height;
-        private final IrisDimensionCarvingResolver.State state = new IrisDimensionCarvingResolver.State();
+        private final IrisDimensionCarvingResolver.State state;
         private final IrisDimensionCarvingResolver.Snapshot snapshot;
         private final SubterrainChunkCells cells;
         private final boolean subterrainFirst;
@@ -1494,6 +1496,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             complex = engine.getComplex();
             dimension = engine.getDimension();
             data = engine.getData();
+            state = IrisDimensionCarvingResolver.threadState(engine);
             runtime = PackRuntime.of(engine, data);
             height = engine.getHeight();
             cells = SubterrainChunkCells.of(engine, chunkX, chunkZ);

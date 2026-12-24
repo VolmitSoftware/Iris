@@ -6,6 +6,7 @@ import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingEntry;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.value.IrisRange;
@@ -65,7 +66,7 @@ public class EngineBiomeColumnTest {
                 int z = random.nextInt(4096) - 2048;
                 IrisBiome[] biomes = new IrisBiome[SAMPLES];
                 IrisRegion[] regions = new IrisRegion[SAMPLES];
-                engine.getBiomeOrMantleColumn(x, z, 4, biomes, regions);
+                engine.getBiomeOrMantleColumn(x, z, 4, SubterrainChunkCells.of(engine, x >> 4, z >> 4), biomes, regions);
                 for (int index = 0; index < SAMPLES; index++) {
                     assertSame(engine.getBiomeOrMantle(x, index * 4, z), biomes[index]);
                     assertSame(engine.getRegion(x, index * 4, z), regions[index]);
@@ -99,8 +100,12 @@ public class EngineBiomeColumnTest {
         when(complex.getCaveBiomeStream()).thenReturn(caveStream);
         when(complex.getRegionStream()).thenReturn(regionStream);
         when(complex.getHeightStream()).thenReturn(heightStream);
-        when(complex.isTerrain3DSurface(anyInt(), anyInt(), anyInt())).thenAnswer(call ->
-                pick(salt, (int) call.getArgument(0) * 31 + (int) call.getArgument(1), (int) call.getArgument(2), 5, 9) == 0);
+        when(complex.terrainColumn(anyInt(), anyInt())).thenAnswer(call ->
+                terrain(salt, call.getArgument(0), call.getArgument(1)));
+        when(complex.isTerrain3DSurface(anyInt(), anyInt(), anyInt())).thenAnswer(call -> {
+            Terrain3DColumn terrain = terrain(salt, call.getArgument(0), call.getArgument(2));
+            return terrain != null && terrain.isSurface(call.getArgument(1));
+        });
 
         Mantle<Matter> mantle = mock(Mantle.class, withSettings().stubOnly());
         when(mantle.getWorldHeight()).thenReturn(384);
@@ -164,6 +169,11 @@ public class EngineBiomeColumnTest {
                     ? type.cast(cavern(salt, coordinates.getX() * 16 + x, y, coordinates.getZ() * 16 + z))
                     : null;
         }
+    }
+
+    private static Terrain3DColumn terrain(long salt, int x, int z) {
+        return pick(salt, x, z, 8, 3) == 0 ? null
+                : Terrain3DColumn.fromOccupancy(200D, 384, (int y) -> pick(salt, x * 31 + (y >> 3), z, 5, 4) != 0);
     }
 
     private static MatterCavern cavern(long salt, int x, int y, int z) {

@@ -85,6 +85,7 @@ import org.bukkit.block.Biome;
 
 import java.awt.Color;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -400,6 +401,10 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
 
     public String getStructureDerivativeKey() {
         return IrisBiomeDerivatives.getStructureDerivativeKey(this);
+    }
+
+    public List<String> getStructureDerivativeKeys() {
+        return IrisBiomeDerivatives.getStructureDerivativeKeys(this);
     }
 
     public String getDerivativeKey() {

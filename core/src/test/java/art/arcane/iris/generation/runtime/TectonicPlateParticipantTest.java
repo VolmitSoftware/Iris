@@ -12,6 +12,7 @@ import art.arcane.volmlib.util.matter.slices.BiomeInjectMatter;
 import org.junit.Test;
 
 import java.util.Iterator;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -64,6 +65,89 @@ public class TectonicPlateParticipantTest {
         assertTrue(!loaded.isEmpty());
         participant.limit(0L);
         assertEquals(0L, participant.weightBytes());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void platesNothingUsedForAWholeWindowAreIdle() {
+        KMap<Long, TectonicPlate<Matter>> loaded = new KMap<>();
+        TectonicPlate<Matter> old = plate(0, 0);
+        TectonicPlate<Matter> recent = plate(1, 0);
+        fill(old, 2);
+        fill(recent, 1);
+        loaded.put(0L, old);
+        loaded.put(1L, recent);
+        Mantle<Matter> mantle = mock(Mantle.class);
+        when(mantle.getLoadedRegions()).thenReturn(loaded);
+        when(mantle.lastUsed(0L)).thenReturn(900L);
+        when(mantle.lastUsed(1L)).thenReturn(1_500L);
+        AtomicLong clock = new AtomicLong(1_000L);
+        TectonicPlateParticipant participant = new TectonicPlateParticipant("plates", mantle, clock::get, () -> 0L);
+
+        participant.startWindow();
+        participant.weightBytes();
+        assertEquals(0L, participant.idleBytes());
+
+        clock.set(2_000L);
+        participant.startWindow();
+        participant.weightBytes();
+        assertEquals(TectonicPlateParticipant.plateBytes(old), participant.idleBytes());
+
+        clock.set(3_000L);
+        participant.startWindow();
+        assertEquals(participant.weightBytes(), participant.idleBytes());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void anIdlePlateIsWeighedOnceMoreAndThenKeepsItsWeight() {
+        TectonicPlate<Matter> plate = plate(0, 0);
+        fill(plate, 1);
+        Mantle<Matter> mantle = mock(Mantle.class);
+        when(mantle.getLoadedRegions()).thenReturn(new KMap<Long, TectonicPlate<Matter>>().qput(0L, plate));
+        when(mantle.lastUsed(0L)).thenReturn(1_500L);
+        AtomicLong clock = new AtomicLong(1_000L);
+        TectonicPlateParticipant participant = new TectonicPlateParticipant("plates", mantle, clock::get, () -> 0L);
+        participant.startWindow();
+        long small = participant.weightBytes();
+
+        fill(plate, 2);
+        clock.set(2_000L);
+        participant.startWindow();
+        clock.set(3_000L);
+        participant.startWindow();
+        long settled = participant.weightBytes();
+        fill(plate, 3);
+
+        assertTrue(settled > small);
+        assertEquals(settled, participant.weightBytes());
+        assertEquals(settled, participant.idleBytes());
+
+        when(mantle.lastUsed(0L)).thenReturn(3_500L);
+        assertTrue(participant.weightBytes() > settled);
+        assertEquals(0L, participant.idleBytes());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void platesInUseAreWeighedAgainAfterAPauseThatFollowsTheCost() {
+        TectonicPlate<Matter> plate = plate(0, 0);
+        Mantle<Matter> mantle = mock(Mantle.class);
+        AtomicLong nanos = new AtomicLong();
+        when(mantle.getLoadedRegions()).thenReturn(new KMap<Long, TectonicPlate<Matter>>().qput(0L, plate));
+        when(mantle.lastUsed(0L)).thenAnswer(invocation -> {
+            nanos.addAndGet(10L);
+            return 1_500L;
+        });
+        TectonicPlateParticipant participant = new TectonicPlateParticipant("plates", mantle, () -> 1_000L, nanos::get);
+        long empty = participant.weightBytes();
+        fill(plate, 1);
+
+        nanos.set(999L);
+        assertEquals(empty, participant.weightBytes());
+
+        nanos.set(1_000L);
+        assertTrue(participant.weightBytes() > empty);
     }
 
     private static TectonicPlate<Matter> plate(int x, int z) {

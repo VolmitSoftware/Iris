@@ -329,6 +329,11 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     @Override
+    public boolean isPrepared(int regionX, int regionZ) {
+        return hydrology.isPrepared(regionX, regionZ);
+    }
+
+    @Override
     public void onRegionSubmitted(int regionX, int regionZ) {
         try {
             long rk = rkey(regionX, regionZ);

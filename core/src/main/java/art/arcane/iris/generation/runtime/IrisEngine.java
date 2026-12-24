@@ -25,6 +25,7 @@ import art.arcane.iris.generation.runtime.EngineRuntimeBuilder.RuntimeAssembly;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
+import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeMemo;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
@@ -42,8 +43,11 @@ import art.arcane.iris.spi.IrisLogging;
 import com.google.common.util.concurrent.AtomicDouble;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.structure.StructureIndexService;
+import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.block.B;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -55,11 +59,13 @@ import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
+import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.noise.NativeBillow;
 import art.arcane.volmlib.util.matter.MatterStructurePOI;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
+import art.arcane.iris.generation.mantle.IrisStructureComponent;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
@@ -404,6 +410,50 @@ public class IrisEngine implements Engine {
         }
     }
 
+    @Override
+    public CompletableFuture<Void> prepareStructures(ChunkArea chunks) {
+        GenerationRuntimeBinding binding = getActiveGenerationRuntimeBinding();
+        EngineBackgroundTasks.ClaimableTask task = backgroundTasks.scheduleClaimableTask(() -> planStructures(binding, chunks));
+        return task == null ? CompletableFuture.completedFuture(null) : task.completion();
+    }
+
+    private void planStructures(GenerationRuntimeBinding binding, ChunkArea chunks) {
+        try (GenerationSessionLease lease = acquireGenerationLease("structure_look_ahead");
+             GenerationRuntimeScope runtimeScope = threadState.open(binding);
+             IrisContext.Scope context = IrisContext.open(this, lease.sessionId(), null)) {
+            IrisStructureComponent structures = getMantle().getRegisteredComponents().get(ReservedFlag.JIGSAW)
+                    instanceof IrisStructureComponent component ? component : null;
+            int radius = getMantle().getStructureQueryRadius();
+            ChunkArea asked = chunks.grown(radius);
+            planStructures(structures, List.of(asked));
+            if (structures != null) {
+                // A structure that reaches into the chunks is built with them, and before it the ground under all of it.
+                planStructures(structures, structures.reaching(chunks).stream().map(area -> area.grown(radius))
+                        .filter(area -> !asked.union(area).equals(asked)).toList());
+            }
+        } catch (GenerationSessionException closed) {
+            // The chunks find out for themselves, or are not asked for any more.
+        }
+    }
+
+    private void planStructures(IrisStructureComponent structures, List<ChunkArea> areas) {
+        List<Runnable> unknown = new ArrayList<>();
+        Consumer<Runnable> found = answer -> unknown.add(() -> {
+            if (generationSessions.isAccepting()) {
+                answer.run();
+            }
+        });
+        for (ChunkArea area : areas) {
+            if (nativeStructureVolumeQueriesEnabled.get()) {
+                NativeStructureVolumeIndex.plan(this, area, found);
+            }
+            if (structures != null) {
+                structures.plan(area, found);
+            }
+        }
+        WorkAhead.findAll(this, unknown);
+    }
+
     private void startGenerationCacheWarm(long phaseStartedAtNanos) {
         EngineBackgroundTasks.ClaimableTask warm = backgroundTasks.scheduleClaimableTask(() -> warmGenerationCaches(phaseStartedAtNanos));
         if (warm == null) {
@@ -734,7 +784,7 @@ public class IrisEngine implements Engine {
 
     @BlockCoordinates
     @Override
-    public void getBiomeOrMantleColumn(int x, int z, int step, IrisBiome[] biomes, IrisRegion[] regions) {
+    public void getBiomeOrMantleColumn(int x, int z, int step, SubterrainChunkCells subterrain, IrisBiome[] biomes, IrisRegion[] regions) {
         if (usesSavedBiomeEnvironment()) {
             for (int index = 0; index < biomes.length; index++) {
                 biomes[index] = getBiomeOrMantle(x, index * step, z);
@@ -744,7 +794,7 @@ public class IrisEngine implements Engine {
         }
         try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
                      openGenerationHistoryReadScope(x, z, "resolve a biome or mantle biome column")) {
-            Engine.super.getBiomeOrMantleColumn(x, z, step, biomes, regions);
+            Engine.super.getBiomeOrMantleColumn(x, z, step, subterrain, biomes, regions);
         }
     }
 

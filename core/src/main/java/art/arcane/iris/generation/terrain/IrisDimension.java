@@ -147,6 +147,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private final transient AtomicCache<Double> rad = new AtomicCache<>();
     private final transient AtomicCache<Boolean> undergroundSpawnTables = new AtomicCache<>();
     private final transient AtomicCache<Boolean> wallDecorators = new AtomicCache<>();
+    private final transient AtomicCache<Set<String>> structureBiomeKeys = new AtomicCache<>();
     private final transient AtomicCache<Map<String, IrisDimensionCarvingEntry>> carvingEntryIndex = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisOreGenerator>> surfaceOreCache = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisOreGenerator>> undergroundOreCache = new AtomicCache<>();
@@ -1307,6 +1308,19 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
                 }
             }
             return false;
+        });
+    }
+
+    /** Every vanilla biome Minecraft can see here when it decides whether a structure may start. */
+    public Set<String> getStructureBiomeKeys(DataProvider provider) {
+        return structureBiomeKeys.aquire(() -> {
+            Set<String> keys = new HashSet<>();
+            for (IrisBiome biome : getReachableBiomes(provider)) {
+                if (biome != null) {
+                    keys.addAll(biome.getStructureDerivativeKeys());
+                }
+            }
+            return Set.copyOf(keys);
         });
     }
 

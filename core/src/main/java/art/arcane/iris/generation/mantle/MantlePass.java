@@ -31,4 +31,17 @@ import java.util.List;
  *                             half-written data from it
  */
 public record MantlePass(List<MantleComponent> components, int passChunkRadius, int downstreamBlockRadius) {
+    /** How far around a generated chunk these passes ask which structures are there, in chunks. */
+    public static int structureQueryRadius(List<MantlePass> passes) {
+        int radius = 0;
+        for (MantlePass pass : passes) {
+            for (MantleComponent component : pass.components()) {
+                int reach = component.isEnabled() ? component.getStructureReach() : -1;
+                if (reach >= 0) {
+                    radius = Math.max(radius, pass.passChunkRadius() + reach);
+                }
+            }
+        }
+        return radius;
+    }
 }

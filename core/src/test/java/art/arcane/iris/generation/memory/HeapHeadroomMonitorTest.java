@@ -157,26 +157,65 @@ public class HeapHeadroomMonitorTest {
     }
 
     @Test
+    public void g1ReportsAMarkingCycleAsTwoPausesSoOnlyTheSecondEndsIt() {
+        HeapHeadroomMonitor monitor = g1Monitor(0L);
+
+        young(monitor, 1_000L, 1_100L);
+        assertFalse(concurrent(monitor, 1_200L).cycleEnded());
+        young(monitor, 1_100L, 1_150L);
+        assertTrue(concurrent(monitor, 1_300L).cycleEnded());
+        assertEquals(150L * MIB, monitor.promotedPerCycleBytes());
+    }
+
+    @Test
+    public void aFullCollectionAbortsTheMarkingCycleItInterrupts() {
+        HeapHeadroomMonitor monitor = g1Monitor(0L);
+
+        young(monitor, 1_000L, 1_100L);
+        concurrent(monitor, 1_200L);
+        monitor.record("G1 Old Generation", "G1 Compaction Pause", usage(0L, 0L, 3_000L, 0L), usage(0L, 0L, 1_300L, 0L), MAX, 0L);
+
+        assertFalse(concurrent(monitor, 1_400L).cycleEnded());
+        assertTrue(concurrent(monitor, 1_400L).cycleEnded());
+    }
+
+    @Test
     public void cycleLiveIsTheLowestHeapOverTheLastFinishedMarkingCycleAndTheCurrentOne() {
         HeapHeadroomMonitor monitor = g1Monitor(0L);
 
-        HeapHeadroomMonitor.Collection first = monitor.record("G1 Young Generation", "G1 Evacuation Pause",
-                usage(800L, 0L, 1_000L, 0L), usage(0L, 0L, 1_100L, 0L), MAX, 0L);
-        assertEquals(1_100L * MIB, first.cycleLiveBytes());
-        monitor.record("G1 Young Generation", "G1 Evacuation Pause", usage(800L, 0L, 1_100L, 0L), usage(0L, 0L, 1_400L, 0L), MAX, 0L);
-        HeapHeadroomMonitor.Collection cleanup = monitor.record("G1 Concurrent GC", "G1 Cleanup",
-                usage(0L, 0L, 1_400L, 0L), usage(0L, 0L, 1_400L, 0L), MAX, 0L);
-        assertEquals(1_100L * MIB, cleanup.cycleLiveBytes());
+        assertEquals(1_100L * MIB, young(monitor, 1_000L, 1_100L).cycleLiveBytes());
+        young(monitor, 1_100L, 1_400L);
+        concurrent(monitor, 1_400L);
+        assertEquals(1_100L * MIB, concurrent(monitor, 1_400L).cycleLiveBytes());
 
-        monitor.record("G1 Young Generation", "G1 Evacuation Pause", usage(800L, 0L, 1_400L, 0L), usage(0L, 0L, 1_200L, 0L), MAX, 0L);
-        monitor.record("G1 Concurrent GC", "G1 Cleanup", usage(0L, 0L, 1_500L, 0L), usage(0L, 0L, 1_500L, 0L), MAX, 0L);
-        HeapHeadroomMonitor.Collection later = monitor.record("G1 Young Generation", "G1 Evacuation Pause",
-                usage(800L, 0L, 1_500L, 0L), usage(0L, 0L, 1_600L, 0L), MAX, 0L);
-        assertEquals(1_200L * MIB, later.cycleLiveBytes());
+        young(monitor, 1_400L, 1_200L);
+        concurrent(monitor, 1_500L);
+        concurrent(monitor, 1_500L);
+        assertEquals(1_200L * MIB, young(monitor, 1_500L, 1_600L).cycleLiveBytes());
 
         HeapHeadroomMonitor.Collection full = monitor.record("G1 Old Generation", "G1 Compaction Pause",
                 usage(0L, 0L, 3_000L, 0L), usage(0L, 0L, 1_300L, 0L), MAX, 0L);
         assertEquals(1_300L * MIB, full.cycleLiveBytes());
+    }
+
+    @Test
+    public void collectorsWithSeparatePauseReportsKeepTheLiveSetOfTheirLastCycle() {
+        HeapHeadroomMonitor monitor = new HeapHeadroomMonitor(HeapSetpointTest.flags(Map.of("UseZGC", "true")),
+                POOLS, OLD, 0L, MAX, 0);
+
+        HeapHeadroomMonitor.Collection cycle = monitor.record("ZGC Major Cycles", "Allocation Rate",
+                usage(0L, 0L, 2_000L, 0L), usage(0L, 0L, 1_500L, 0L), MAX, 0L);
+        HeapHeadroomMonitor.Collection pause = monitor.record("ZGC Major Pauses", "Allocation Rate",
+                usage(0L, 0L, 0L, 0L), usage(0L, 0L, 0L, 0L), MAX, 2L);
+
+        assertTrue(cycle.cycleEnded());
+        assertFalse(pause.cycleEnded());
+        assertEquals(1_500L * MIB, pause.liveBytes());
+        assertEquals(1_500L * MIB, pause.cycleLiveBytes());
+        assertEquals(2_000L * MIB, pause.allocatedBytes());
+        assertEquals(2L, pause.pauseMillis());
+        assertFalse(monitor.record("ZGC Minor Cycles", "Allocation Rate",
+                usage(0L, 0L, 1_900L, 0L), usage(0L, 0L, 1_700L, 0L), MAX, 0L).cycleEnded());
     }
 
     @Test
@@ -188,6 +227,15 @@ public class HeapHeadroomMonitorTest {
         monitor.record("G1 Old Generation", "G1 Compaction Pause", usage(900L, 30L, 2_000L, 0L), usage(0L, 0L, 1_200L, 0L), MAX, 0L);
 
         assertEquals(40L * MIB, monitor.survivedBytes());
+    }
+
+    private static HeapHeadroomMonitor.Collection young(HeapHeadroomMonitor monitor, long oldBeforeMib, long oldAfterMib) {
+        return monitor.record("G1 Young Generation", "G1 Evacuation Pause",
+                usage(800L, 0L, oldBeforeMib, 0L), usage(0L, 0L, oldAfterMib, 0L), MAX, 0L);
+    }
+
+    private static HeapHeadroomMonitor.Collection concurrent(HeapHeadroomMonitor monitor, long oldMib) {
+        return monitor.record("G1 Concurrent GC", "No GC", usage(0L, 0L, oldMib, 0L), usage(0L, 0L, oldMib, 0L), MAX, 0L);
     }
 
     static HeapHeadroomMonitor g1Monitor(long initialLive) {

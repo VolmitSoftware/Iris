@@ -22,16 +22,19 @@ import java.util.function.LongSupplier;
  * <p>While the limit is the bottleneck it doubles as long as each window is measurably faster. The first window that
  * is measurably slower halves it and starts a step of half the new limit; a window that is neither stops doubling where
  * it is. From then on the limit moves by that step, keeps its direction while windows get faster, doubles the step from
- * the second faster window in a row and halves it on each reversal. A window whose collector pause time is over the
- * collector's own target and still rising steps back the same way. A full collection halves the limit once until the
- * chunks admitted before it have completed, then doubles again while windows get measurably faster, up to the limit
- * the collection cut.
+ * the second faster window in a row and halves it on each reversal. One step back takes at most half the limit, because
+ * a window under a tiny limit takes too long to correct it. A raise that measurably lifts the collector's pause time over
+ * its own target steps back the same way, but not below the worker threads: fewer chunks than that leave cores idle and
+ * only save collector time by generating less. Pause time that rises under an unchanged limit has another cause. A full
+ * collection halves the limit once until the chunks admitted before it have completed, then doubles again while windows
+ * get measurably faster, up to the limit the collection cut.
  */
 public final class PregenConcurrencyController implements HeapHeadroomMonitor.Listener {
     private static final long CUT_LOG_INTERVAL_MS = TimeUnit.SECONDS.toMillis(30L);
 
     private final int ceiling;
     private final int windowChunks;
+    private final int workerThreads;
     private final double gcTimeShare;
     private final LongSupplier clock;
     private final Runnable onChange;
@@ -49,9 +52,11 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
     private int step = 1;
     private int direction = 1;
     private int improvedInARow;
+    private boolean raised;
     private double lastRate = Double.NaN;
     private double lastRateError;
     private double lastPauseShare;
+    private double lastPauseShareError;
     private boolean windowOpen;
     private long settlesAt;
     private long windowStartMs;
@@ -59,12 +64,11 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
     private long windowPauseMs;
     private long intervalStartMs;
     private long intervalStartChunks;
-    private int intervals;
-    private double intervalRateSum;
-    private double intervalRateSquares;
+    private final Spread intervalRates = new Spread();
+    private final Spread intervalPauseShares = new Spread();
 
-    public PregenConcurrencyController(int ceiling, int initialLimit, int windowChunks, double gcTimeShare, LongSupplier clock,
-                                       Runnable onChange) {
+    public PregenConcurrencyController(int ceiling, int initialLimit, int windowChunks, int workerThreads, double gcTimeShare,
+                                       LongSupplier clock, Runnable onChange) {
         if (ceiling < 1) {
             throw new IllegalArgumentException("Pregen concurrency ceiling must be positive");
         }
@@ -73,6 +77,7 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
         }
         this.ceiling = ceiling;
         this.windowChunks = Math.max(1, windowChunks);
+        this.workerThreads = Math.max(1, workerThreads);
         this.gcTimeShare = gcTimeShare;
         this.clock = Objects.requireNonNull(clock, "Clock");
         this.onChange = Objects.requireNonNull(onChange, "Change callback");
@@ -82,8 +87,8 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
     public static PregenConcurrencyController forHeap(int ceiling, Runnable onChange) {
         int regionChunks = 32 * 32;
         int latticePassChunks = regionChunks / (PregenTask.CHUNK_LATTICE_STRIDE * PregenTask.CHUNK_LATTICE_STRIDE);
-        return new PregenConcurrencyController(ceiling, latticePassChunks, regionChunks, gcTimeShare(HeapSetpoint.hotspot()),
-                System::currentTimeMillis, onChange);
+        return new PregenConcurrencyController(ceiling, latticePassChunks, regionChunks, Runtime.getRuntime().availableProcessors(),
+                gcTimeShare(HeapSetpoint.hotspot()), System::currentTimeMillis, onChange);
     }
 
     /**
@@ -157,18 +162,16 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
                     windowPauseMs = 0L;
                     intervalStartMs = now;
                     intervalStartChunks = completed;
-                    intervals = 0;
-                    intervalRateSum = 0D;
-                    intervalRateSquares = 0D;
+                    intervalRates.clear();
+                    intervalPauseShares.clear();
                 }
                 return;
             } else {
                 windowPauseMs += collection.pauseMillis();
                 if (now > intervalStartMs) {
-                    double intervalRate = (double) (completed - intervalStartChunks) / (now - intervalStartMs);
-                    intervals++;
-                    intervalRateSum += intervalRate;
-                    intervalRateSquares += intervalRate * intervalRate;
+                    double intervalMs = now - intervalStartMs;
+                    intervalRates.add((completed - intervalStartChunks) / intervalMs);
+                    intervalPauseShares.add(collection.pauseMillis() / intervalMs);
                     intervalStartMs = now;
                     intervalStartChunks = completed;
                 }
@@ -177,8 +180,10 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
                 if (chunks < Math.max(before, windowChunks) || elapsed <= 0L) {
                     return;
                 }
-                after = nextLimit(before, (double) chunks / elapsed, rateError(), (double) windowPauseMs / elapsed);
+                after = nextLimit(before, (double) chunks / elapsed, intervalRates.standardError(),
+                        (double) windowPauseMs / elapsed, intervalPauseShares.standardError());
             }
+            raised = after > before;
             limit = after;
             windowOpen = false;
             settlesAt = completed + Math.max(before, after);
@@ -198,27 +203,17 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
         }
     }
 
-    /**
-     * Standard error of the window's mean rate, from the spread of its per-collection interval rates.
-     */
-    private double rateError() {
-        if (intervals < 2) {
-            return 0D;
-        }
-        double mean = intervalRateSum / intervals;
-        double variance = Math.max(0D, (intervalRateSquares - intervals * mean * mean) / (intervals - 1));
-        return Math.sqrt(variance / intervals);
-    }
-
-    private int nextLimit(int before, double rate, double rateError, double pauseShare) {
-        boolean collectorStrained = pauseShare > gcTimeShare && pauseShare > lastPauseShare;
+    private int nextLimit(int before, double rate, double rateError, double pauseShare, double pauseShareError) {
+        boolean collectorStrained = raised && before > workerThreads && pauseShare > gcTimeShare
+                && pauseShare - lastPauseShare > combined(pauseShareError, lastPauseShareError);
         boolean bottleneck = saturated.getAndSet(false);
-        double margin = Math.sqrt(rateError * rateError + lastRateError * lastRateError);
+        double margin = combined(rateError, lastRateError);
         double previousRate = lastRate;
         int trend = Double.isNaN(previousRate) ? 0 : rate - previousRate > margin ? 1 : previousRate - rate > margin ? -1 : 0;
         lastRate = rate;
         lastRateError = rateError;
         lastPauseShare = pauseShare;
+        lastPauseShareError = pauseShareError;
         if (!collectorStrained && !bottleneck) {
             return before;
         }
@@ -231,7 +226,7 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
             improvedInARow = 0;
             if (collectorStrained || trend < 0) {
                 direction = -1;
-                int after = Math.max(1, before / 2);
+                int after = Math.max(collectorStrained ? workerThreads : 1, before / 2);
                 step = Math.max(1, after / 2);
                 return after;
             }
@@ -257,7 +252,14 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
             improvedInARow = 0;
             return before;
         }
-        return (int) Math.max(1L, Math.min(ceiling, (long) before + (long) direction * step));
+        if (direction > 0) {
+            return (int) Math.min(ceiling, (long) before + step);
+        }
+        return Math.max(collectorStrained ? workerThreads : 1, before - Math.min(step, before / 2));
+    }
+
+    private static double combined(double firstError, double secondError) {
+        return Math.sqrt(firstError * firstError + secondError * secondError);
     }
 
     private void logCut(int before, int after, HeapHeadroomMonitor.Collection collection) {
@@ -271,5 +273,32 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
         }
         IrisLogging.info("Pregen full collection: in-flight chunks " + before + " -> " + after
                 + " (live " + (collection.liveBytes() >> 20) + " MiB of " + (collection.maxBytes() >> 20) + " MiB).");
+    }
+
+    private static final class Spread {
+        private int count;
+        private double sum;
+        private double squares;
+
+        private void add(double value) {
+            count++;
+            sum += value;
+            squares += value * value;
+        }
+
+        private void clear() {
+            count = 0;
+            sum = 0D;
+            squares = 0D;
+        }
+
+        private double standardError() {
+            if (count < 2) {
+                return 0D;
+            }
+            double mean = sum / count;
+            double variance = Math.max(0D, (squares - count * mean * mean) / (count - 1));
+            return Math.sqrt(variance / count);
+        }
     }
 }

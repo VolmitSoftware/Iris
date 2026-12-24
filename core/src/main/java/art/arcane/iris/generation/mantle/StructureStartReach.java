@@ -110,6 +110,32 @@ final class StructureStartReach {
         return awaited[0];
     }
 
+    /** Finds out what every start touches that could reach one of the chunks, before they ask. */
+    void plan(ChunkArea chunks, Consumer<Runnable> unknown) {
+        forEachStart(chunks, start -> {
+            if (start.footprints == null || start.exact == null && !start.footprints.isEmpty()) {
+                unknown.accept(() -> {
+                    ChunkArea widest = widest(start);
+                    if (widest != null && widest.overlaps(chunks)) {
+                        exact(start);
+                    }
+                });
+            }
+        });
+    }
+
+    /** What each start that touches one of the chunks touches in all, as far as it is known. */
+    List<ChunkArea> reaching(ChunkArea chunks) {
+        List<ChunkArea> found = new ArrayList<>();
+        forEachStart(chunks, start -> {
+            ChunkArea exact = start.exact;
+            if (exact != null && exact.overlaps(chunks)) {
+                found.add(exact);
+            }
+        });
+        return found;
+    }
+
     /** Finds out what the starts near the chunk touch. That takes a second or more for a town, and nothing waits for the others. */
     private void planTogether(int chunkX, int chunkZ) {
         List<Runnable> unknown = new ArrayList<>();
@@ -121,15 +147,19 @@ final class StructureStartReach {
         WorkAhead.find(engine, unknown);
     }
 
-    /** Every start of the grids whose placements could reach the chunk. */
     private void forEachStart(int chunkX, int chunkZ, Consumer<Start> consumer) {
+        forEachStart(ChunkArea.around(chunkX, chunkZ, 0), consumer);
+    }
+
+    /** Every start of the grids whose placements could reach one of the chunks. */
+    private void forEachStart(ChunkArea chunks, Consumer<Start> consumer) {
         if (placements.isEmpty()) {
             return;
         }
-        for (int areaX = (chunkX - maximumChunks) >> AREA_BITS; areaX <= (chunkX + maximumChunks) >> AREA_BITS; areaX++) {
-            for (int areaZ = (chunkZ - maximumChunks) >> AREA_BITS; areaZ <= (chunkZ + maximumChunks) >> AREA_BITS; areaZ++) {
+        for (int areaX = (chunks.minX() - maximumChunks) >> AREA_BITS; areaX <= (chunks.maxX() + maximumChunks) >> AREA_BITS; areaX++) {
+            for (int areaZ = (chunks.minZ() - maximumChunks) >> AREA_BITS; areaZ <= (chunks.maxZ() + maximumChunks) >> AREA_BITS; areaZ++) {
                 for (Start start : areas.get(CacheKey.key(areaX, areaZ), this::scan)) {
-                    if (start.possible.contains(chunkX, chunkZ)) {
+                    if (start.possible.overlaps(chunks)) {
                         consumer.accept(start);
                     }
                 }

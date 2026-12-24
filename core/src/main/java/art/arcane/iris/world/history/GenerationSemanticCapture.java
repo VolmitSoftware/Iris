@@ -507,7 +507,6 @@ public final class GenerationSemanticCapture {
         private final boolean scoped;
         private final CaveFallback fallback;
         private SubterrainBiomes subterrain;
-        private final IrisDimensionCarvingResolver.State fallbackState = new IrisDimensionCarvingResolver.State();
         private IrisDimensionCarvingResolver.Snapshot snapshot;
         private int minimumY;
         private String lastKey;
@@ -545,7 +544,7 @@ public final class GenerationSemanticCapture {
             if (configured != null) {
                 return configured;
             }
-            return fallback == null ? engine.getCaveBiome(x, y, z, fallbackState) : fallback.resolve(x, y, z);
+            return fallback == null ? engine.getCaveBiome(x, y, z) : fallback.resolve(x, y, z);
         }
     }
 

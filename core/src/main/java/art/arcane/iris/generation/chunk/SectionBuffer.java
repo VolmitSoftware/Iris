@@ -139,9 +139,11 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
         int column = (z << 4) | x;
         int shift = targetOffset - yFromInclusive;
         int y = yFromInclusive;
+        NativeBlockState empty = air();
+        NativeBlockState[] known = states;
         while (y <= yToInclusive) {
             if (y < 0 || y >= height) {
-                target[shift + y] = air();
+                target[shift + y] = empty;
                 y++;
                 continue;
             }
@@ -149,11 +151,12 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
             int last = Math.min(Math.min(yToInclusive, height - 1), (sectionIndex << 4) | 15);
             short[] section = sections[sectionIndex];
             if (section == null) {
-                Arrays.fill(target, shift + y, shift + last + 1, air());
+                Arrays.fill(target, shift + y, shift + last + 1, empty);
             } else {
                 for (int row = y; row <= last; row++) {
                     int id = section[((row & 15) << 8) | column] & 0xFFFF;
-                    target[shift + row] = id == 0 ? air() : state(id);
+                    NativeBlockState state = id == 0 ? empty : id < known.length ? known[id] : null;
+                    target[shift + row] = state == null ? state(id) : state;
                 }
             }
             y = last + 1;

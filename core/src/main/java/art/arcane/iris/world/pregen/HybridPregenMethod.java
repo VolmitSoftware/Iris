@@ -97,6 +97,11 @@ public class HybridPregenMethod implements PregeneratorMethod {
     }
 
     @Override
+    public boolean isPrepared(int regionX, int regionZ) {
+        return inWorld.isPrepared(regionX, regionZ);
+    }
+
+    @Override
     public void onRegionSubmitted(int regionX, int regionZ) {
         inWorld.onRegionSubmitted(regionX, regionZ);
     }

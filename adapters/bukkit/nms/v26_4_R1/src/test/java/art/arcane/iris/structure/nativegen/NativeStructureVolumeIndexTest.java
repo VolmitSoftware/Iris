@@ -200,7 +200,7 @@ public class NativeStructureVolumeIndexTest {
         NativeStructureVolumeSource.Context context = new NativeStructureVolumeSource.Context(
                 null, null, null, null, () -> null, () -> null, () -> null);
         NativeStructureVolumeIndex.install(engine,
-                new NativeStructureVolumeSource<>(context, IrisStructureVolumePolicy.INSTANCE)::volumesAt);
+                new NativeStructureVolumeSource<>(context, new IrisStructureVolumePolicy((String key) -> List.of()))::volumesAt);
         try {
             assertEquals(1, listeners.size());
             IntConsumer original = listeners.iterator().next();

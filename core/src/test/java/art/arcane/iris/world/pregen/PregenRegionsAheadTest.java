@@ -2,6 +2,7 @@ package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
+import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.util.math.Position2;
@@ -12,9 +13,13 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -32,7 +37,7 @@ public class PregenRegionsAheadTest {
         PregenRegionsAhead ahead = new PregenRegionsAhead(order.iterator(), region -> {
             events.add("check:" + region[0]);
             return false;
-        });
+        }, region -> true, 4);
 
         List<long[]> visited = walk(ahead, events);
 
@@ -52,7 +57,7 @@ public class PregenRegionsAheadTest {
         PregenRegionsAhead ahead = new PregenRegionsAhead(order.iterator(), region -> {
             events.add("check:" + region[0]);
             return generated.contains(region[0]);
-        });
+        }, region -> true, 4);
 
         List<long[]> visited = walk(ahead, events);
 
@@ -102,6 +107,62 @@ public class PregenRegionsAheadTest {
                 assertEquals("only the current region is read before it starts", "check:" + current, event);
             }
         }
+    }
+
+    @Test
+    public void looksOneRegionFartherEachTimeItComesToOneThatIsNotPrepared() {
+        Set<Long> late = Set.of(1L, 2L);
+        List<Long> prepared = new ArrayList<>();
+        PregenRegionsAhead ahead = new PregenRegionsAhead(regions(12).iterator(), region -> false,
+                region -> !late.contains(region[0]) || prepared.contains(region[0]), 8);
+        List<List<Long>> announced = new ArrayList<>();
+        for (long[] region = ahead.next(); region != null; region = ahead.next()) {
+            ahead.starting();
+            prepared.add(region[0]);
+            announced.add(ahead.following().stream().map(next -> next[0]).toList());
+        }
+
+        assertEquals(List.of(List.of(1L), List.of(2L, 3L), List.of(4L, 5L), List.of(6L), List.of(7L)), announced.subList(0, 5));
+    }
+
+    @Test
+    public void neverLooksFartherThanAllowedAndNamesUnpreparedRegionsAgainNearestFirst() {
+        PregenRegionsAhead ahead = new PregenRegionsAhead(regions(12).iterator(), region -> false, region -> false, 3);
+        List<List<Long>> announced = new ArrayList<>();
+        for (long[] region = ahead.next(); region != null; region = ahead.next()) {
+            ahead.starting();
+            announced.add(ahead.following().stream().map(next -> next[0]).toList());
+        }
+
+        assertEquals(List.of(List.of(1L), List.of(2L, 3L), List.of(3L, 4L, 5L), List.of(4L, 5L, 6L)), announced.subList(0, 4));
+    }
+
+    @Test
+    public void aRegionIsPreparedOnceItsRiversAndThenItsStructuresAreKnown() {
+        Engine engine = mock(Engine.class);
+        IrisComplex complex = mock(IrisComplex.class);
+        HydrologyRuntime runtime = mock(HydrologyRuntime.class);
+        HydrologyPregeneration epoch = mock(HydrologyPregeneration.class);
+        CompletableFuture<Void> rivers = new CompletableFuture<>();
+        CompletableFuture<Void> structures = new CompletableFuture<>();
+        when(engine.getComplex()).thenReturn(complex);
+        when(complex.getHydrologyRuntime()).thenReturn(runtime);
+        when(runtime.openPregeneration()).thenReturn(epoch);
+        when(epoch.prepare(anyList())).thenReturn(List.of(rivers));
+        when(engine.prepareStructures(any())).thenReturn(structures);
+        PregenHydrology hydrology = new PregenHydrology(() -> engine);
+        List<long[]> region = List.of(new long[]{-2L, 3L});
+
+        assertTrue(hydrology.isPrepared(-2, 3));
+        hydrology.prepare(region);
+        hydrology.prepare(region);
+        verify(engine, never()).prepareStructures(any());
+        assertFalse(hydrology.isPrepared(-2, 3));
+        rivers.complete(null);
+        verify(engine, times(1)).prepareStructures(new ChunkArea(-64, 96, -33, 127));
+        assertFalse(hydrology.isPrepared(-2, 3));
+        structures.complete(null);
+        assertTrue(hydrology.isPrepared(-2, 3));
     }
 
     @Test

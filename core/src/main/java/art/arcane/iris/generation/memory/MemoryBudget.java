@@ -14,10 +14,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
 
 /**
- * One byte budget shared by every Iris cache. The budget is the room left under the heap setpoint after the last
- * collection plus what the caches already hold. Under budget the free room is split evenly, so the limits never sum
- * past the budget. Over budget, the caches whose retained bytes saved the least rebuild work since the previous
- * collection give their bytes back first.
+ * One byte budget shared by every Iris cache. The room for caches is what a collection left free under the heap setpoint
+ * plus what the caches already hold. Entries that were just dropped stay in the old generation until the next marking
+ * cycle and look like less room, so the budget is the most room seen over the last two windows, not the latest. Under
+ * budget the free room is split evenly, so the limits never sum past the budget. Over budget, bytes nothing used over
+ * those windows go first, then the caches whose retained bytes saved the least rebuild work.
  */
 public final class MemoryBudget {
     /**
@@ -32,12 +33,26 @@ public final class MemoryBudget {
         CacheMeter meter();
 
         /**
+         * The part of the last {@link #weightBytes} that nothing used over the last two windows.
+         */
+        default long idleBytes() {
+            return 0L;
+        }
+
+        default double savedNanos(long hits) {
+            return hits * meter().rebuildNanosPerMiss();
+        }
+
+        default void startWindow() {
+        }
+
+        /**
          * Keep retained weight at or under {@code bytes}, evicting now if it is over.
          */
         void limit(long bytes);
     }
 
-    record Sample(Participant participant, long weightBytes, double savedNanos) {
+    record Sample(Participant participant, long weightBytes, long idleBytes, double savedNanos) {
         double savedNanosPerByte() {
             return weightBytes <= 0L ? Double.POSITIVE_INFINITY : savedNanos / (double) weightBytes;
         }
@@ -45,16 +60,20 @@ public final class MemoryBudget {
 
     private static final class Registration {
         private final WeakReference<Participant> participant;
-        private long lastHits;
+        private long hitsBeforeLastWindow;
+        private long hitsBeforeWindow;
 
         private Registration(Participant participant) {
             this.participant = new WeakReference<>(participant);
-            this.lastHits = participant.meter().hits();
+            this.hitsBeforeWindow = participant.meter().hits();
+            this.hitsBeforeLastWindow = hitsBeforeWindow;
         }
     }
 
     private final LongSupplier headroom;
     private final List<Registration> registrations = new ArrayList<>();
+    private long roomLastWindow = Long.MIN_VALUE;
+    private long roomThisWindow = Long.MIN_VALUE;
     private volatile long retainedBytes;
     private volatile long budgetBytes;
 
@@ -103,6 +122,31 @@ public final class MemoryBudget {
         return live;
     }
 
+    /**
+     * Ends the current window. Collections can follow each other within milliseconds, too close to tell an idle cache
+     * from a busy one, so a window spans a whole marking cycle and the one before it still counts.
+     */
+    public synchronized void startWindow() {
+        roomLastWindow = roomThisWindow;
+        roomThisWindow = Long.MIN_VALUE;
+        for (Registration registration : registrations) {
+            Participant participant = registration.participant.get();
+            if (participant != null) {
+                registration.hitsBeforeLastWindow = registration.hitsBeforeWindow;
+                registration.hitsBeforeWindow = participant.meter().hits();
+                participant.startWindow();
+            }
+        }
+    }
+
+    /**
+     * Forgets the room of earlier collections. A full collection leaves no garbage, so its own measurement is exact.
+     */
+    public synchronized void forgetRoom() {
+        roomLastWindow = Long.MIN_VALUE;
+        roomThisWindow = Long.MIN_VALUE;
+    }
+
     public synchronized void rebalance() {
         List<Sample> samples = new ArrayList<>(registrations.size());
         long total = 0L;
@@ -114,15 +158,13 @@ public final class MemoryBudget {
                 iterator.remove();
                 continue;
             }
-            CacheMeter meter = participant.meter();
-            long hits = meter.hits();
-            long windowHits = Math.max(0L, hits - registration.lastHits);
-            registration.lastHits = hits;
+            long windowHits = Math.max(0L, participant.meter().hits() - registration.hitsBeforeLastWindow);
             long weight = Math.max(0L, participant.weightBytes());
             total += weight;
-            samples.add(new Sample(participant, weight, windowHits * meter.rebuildNanosPerMiss()));
+            samples.add(new Sample(participant, weight, Math.clamp(participant.idleBytes(), 0L, weight), participant.savedNanos(windowHits)));
         }
-        long budget = Math.max(0L, total + headroom.getAsLong());
+        roomThisWindow = Math.max(roomThisWindow, total + headroom.getAsLong());
+        long budget = Math.max(0L, Math.max(roomLastWindow, roomThisWindow));
         long[] limits = plan(samples, budget);
         long retained = 0L;
         for (int index = 0; index < samples.size(); index++) {
@@ -158,9 +200,11 @@ public final class MemoryBudget {
                 .thenComparing(Comparator.comparingLong((Integer index) -> samples.get(index).weightBytes()).reversed()));
         long excess = total - budgetBytes;
         for (int index : order) {
-            if (excess <= 0L) {
-                break;
-            }
+            long cut = Math.min(samples.get(index).idleBytes(), excess);
+            limits[index] -= cut;
+            excess -= cut;
+        }
+        for (int index : order) {
             long cut = Math.min(limits[index], excess);
             limits[index] -= cut;
             excess -= cut;
@@ -185,14 +229,28 @@ public final class MemoryBudget {
                 return thread;
             });
             AtomicBoolean scheduled = new AtomicBoolean();
+            AtomicBoolean cycleEnded = new AtomicBoolean();
+            AtomicBoolean full = new AtomicBoolean();
             monitor.addListener((HeapHeadroomMonitor.Collection collection) -> {
+                if (collection.full()) {
+                    full.set(true);
+                }
+                if (collection.cycleEnded()) {
+                    cycleEnded.set(true);
+                }
                 if (!scheduled.compareAndSet(false, true)) {
                     return;
                 }
                 executor.execute(() -> {
                     scheduled.set(false);
                     try {
+                        if (full.getAndSet(false)) {
+                            budget.forgetRoom();
+                        }
                         budget.rebalance();
+                        if (cycleEnded.getAndSet(false)) {
+                            budget.startWindow();
+                        }
                     } catch (Throwable failure) {
                         IrisLogging.reportError("Iris could not rebalance its cache memory budget.", failure);
                     }

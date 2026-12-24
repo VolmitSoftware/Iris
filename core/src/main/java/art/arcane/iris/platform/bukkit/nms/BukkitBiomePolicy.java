@@ -1144,9 +1144,9 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     }
 
     private final class ChunkVisibleResolver implements VisibleResolver<H> {
-        private final IrisDimensionCarvingResolver.State resolverState = new IrisDimensionCarvingResolver.State();
         private final boolean flat = platformGenerator != null && platformGenerator.usesFlatStudioTerrain();
         private ChunkResolution chunk;
+        private IrisDimensionCarvingResolver.State resolverState;
 
         @Override
         public H biome(int quartX, int quartY, int quartZ) {
@@ -1159,6 +1159,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             if (current == null || current.chunkX != chunkX || current.chunkZ != chunkZ) {
                 current = new ChunkResolution(chunkX, chunkZ);
                 chunk = current;
+                resolverState = IrisDimensionCarvingResolver.threadState(engine);
             }
             return resolveVisibleBiomeHolder(quartX, quartY, quartZ, resolverState, null, current);
         }

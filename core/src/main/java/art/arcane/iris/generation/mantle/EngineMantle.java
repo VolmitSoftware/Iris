@@ -75,6 +75,9 @@ public interface EngineMantle extends MatterGenerator {
      */
     int getCoverRadius();
 
+    /** How far around a chunk that is generated the structures have to be known, in chunks. */
+    int getStructureQueryRadius();
+
     @UnmodifiableView
     List<MantlePass> getComponents();
 

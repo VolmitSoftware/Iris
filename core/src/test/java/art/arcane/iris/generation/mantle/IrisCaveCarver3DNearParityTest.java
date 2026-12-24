@@ -9,6 +9,7 @@ import art.arcane.iris.generation.cave.IrisCaveFieldModule;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
+import art.arcane.iris.testsupport.TestBudgets;
 import art.arcane.iris.testsupport.WaterScene;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -393,9 +394,6 @@ public class IrisCaveCarver3DNearParityTest {
                 assertNull(column);
             }
             for (CaveDensityGrid.Column column : scratch.cellLattice.densityColumns) {
-                assertNull(column);
-            }
-            for (CaveDensityGrid.Column column : scratch.cellLattice.warpColumns) {
                 assertNull(column);
             }
         }
@@ -1222,7 +1220,7 @@ public class IrisCaveCarver3DNearParityTest {
                 AtomicLong sharedSamples = new AtomicLong();
                 AtomicLong isolatedSamples = new AtomicLong();
                 IrisCaveCarver3D shared = new IrisCaveCarver3D(engine,
-                        createProfile(warp, modules).setAdaptiveSampling(true), new CaveDensityGrid(128, new MemoryBudget(() -> GRID_BYTES)));
+                        createProfile(warp, modules).setAdaptiveSampling(true), new CaveDensityGrid(128, TestBudgets.unbounded()));
                 baseDensityField.set(shared, NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) baseDensityField.get(shared), sharedSamples)));
                 for (int chunkX = -1; chunkX <= 1; chunkX++) {
                     for (int chunkZ = -1; chunkZ <= 1; chunkZ++) {

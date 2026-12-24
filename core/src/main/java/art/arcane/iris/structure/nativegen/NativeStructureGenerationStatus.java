@@ -22,5 +22,6 @@ public enum NativeStructureGenerationStatus {
     GENERATE_NATIVE,
     DISABLED_BY_PACK,
     REPLACED_BY_IRIS,
+    NO_BIOME,
     INVALID_REGISTRY_KEY
 }

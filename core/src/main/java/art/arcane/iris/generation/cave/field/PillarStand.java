@@ -155,18 +155,28 @@ final class PillarStand {
         };
     }
 
+    /** How far the roughness moves the surface at most, in blocks. */
+    double grain() {
+        return grain;
+    }
+
     /**
      * Roughly how many blocks the block is outside the pillar's rock; 0 or less inside it.
      *
      * @param unevenness a smooth noise from -1 to 1 that roughens the surface
      */
     double outside(double blockX, double y, double blockZ, double unevenness) {
+        return smoothOutside(blockX, y, blockZ) + (unevenness * grain);
+    }
+
+    /** {@link #outside} without the roughness. */
+    double smoothOutside(double blockX, double y, double blockZ) {
         double dx = blockX - axisX(y);
         double dz = blockZ - axisZ(y);
         double up = y - floor;
         double down = height - up;
         double past = Math.max(0D, Math.max(-up, -down) - PAST_ROOM_SLACK) * NARROWING_PAST_ROOM;
-        return silhouette(dx, dz, Math.max(0D, Math.min(height, up)), Math.max(0D, Math.min(height, down))) + past + (unevenness * grain);
+        return silhouette(dx, dz, Math.max(0D, Math.min(height, up)), Math.max(0D, Math.min(height, down))) + past;
     }
 
     private double axisX(double y) {
@@ -292,7 +302,7 @@ final class PillarStand {
         int columnR = (int) column;
         double centerAlong = 1.5D * columnQ * cell;
         double centerAcross = Math.sqrt(3D) * (columnR + (columnQ / 2D)) * cell;
-        double ring = Math.hypot(centerAlong, centerAcross) / radius;
+        double ring = Math.sqrt((centerAlong * centerAlong) + (centerAcross * centerAcross)) / radius;
         if (ring > HEXAGONS_OUT_TO) {
             return (ring - HEXAGONS_OUT_TO) * radius;
         }
@@ -375,7 +385,8 @@ final class PillarStand {
         double fallenAt = along - (radius * (Math.max(1D, foot) + 0.5D));
         double drum = Math.max(2.4D, radius * 1.7D);
         double crack = fallenAt < 0D ? 0D : (0.45D - Math.min(fallenAt % drum, drum - (fallenAt % drum)));
-        double fallen = Math.max(Math.hypot(up - (radius * 0.7D), across) - (radius * 0.88D), Math.max(-fallenAt, fallenAt - fallenLength));
+        double fallenUp = up - (radius * 0.7D);
+        double fallen = Math.max(Math.sqrt((fallenUp * fallenUp) + (across * across)) - (radius * 0.88D), Math.max(-fallenAt, fallenAt - fallenLength));
         return Math.min(standing, Math.max(fallen, crack));
     }
 
@@ -400,7 +411,9 @@ final class PillarStand {
     private double cluster(double dx, double dz, double up, double down) {
         double nearest = Double.POSITIVE_INFINITY;
         for (int at = 0; at < parts.length; at += PART_VALUES) {
-            double distance = Math.hypot(dx - parts[at], dz - parts[at + 1]);
+            double offX = dx - parts[at];
+            double offZ = dz - parts[at + 1];
+            double distance = Math.sqrt((offX * offX) + (offZ * offZ));
             double fromFloor = parts[at + 3];
             double fromCeiling = parts[at + 4];
             if (fromFloor > height) {
@@ -492,7 +505,9 @@ final class PillarStand {
         for (int at = 0; at < parts.length; at += PART_VALUES) {
             double turn = parts[at] + (parts[at + 1] * (1D - share));
             double legOut = out * parts[at + 2];
-            nearest = Math.min(nearest, Math.hypot(dx - (Math.cos(turn) * legOut), dz - (Math.sin(turn) * legOut)) - thick);
+            double offX = dx - (Math.cos(turn) * legOut);
+            double offZ = dz - (Math.sin(turn) * legOut);
+            nearest = Math.min(nearest, Math.sqrt((offX * offX) + (offZ * offZ)) - thick);
         }
         return nearest;
     }

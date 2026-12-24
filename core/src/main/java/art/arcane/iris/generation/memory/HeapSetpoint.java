@@ -4,6 +4,7 @@ import com.sun.management.HotSpotDiagnosticMXBean;
 import com.sun.management.VMOption;
 
 import java.lang.management.ManagementFactory;
+import java.util.Set;
 
 /**
  * How full the heap may be after a collection before Iris treats the live set as pressure: the share of the heap the
@@ -13,27 +14,38 @@ import java.lang.management.ManagementFactory;
  */
 public record HeapSetpoint(double fraction, Collector collector, boolean overridden, double survivorBytesPerSurvivedByte) {
     public enum Collector {
-        G1("G1 Old Generation", "G1 Concurrent GC"),
-        PARALLEL("PS MarkSweep", null),
-        SERIAL("MarkSweepCompact", null),
-        Z(null, null),
-        SHENANDOAH(null, null),
-        OTHER(null, null);
+        // G1 reports the Remark and the Cleanup pause of every marking cycle.
+        G1("G1 Old Generation", 2, "G1 Concurrent GC"),
+        PARALLEL("PS MarkSweep", 1),
+        SERIAL("MarkSweepCompact", 1),
+        Z(null, 1, "ZGC Cycles", "ZGC Major Cycles"),
+        SHENANDOAH(null, 1, "Shenandoah Cycles"),
+        OTHER(null, 1);
 
         private final String fullCollectorName;
-        private final String concurrentCollectorName;
+        private final int reportsPerCycle;
+        private final Set<String> cycleCollectorNames;
 
-        Collector(String fullCollectorName, String concurrentCollectorName) {
+        Collector(String fullCollectorName, int reportsPerCycle, String... cycleCollectorNames) {
             this.fullCollectorName = fullCollectorName;
-            this.concurrentCollectorName = concurrentCollectorName;
+            this.reportsPerCycle = reportsPerCycle;
+            this.cycleCollectorNames = Set.of(cycleCollectorNames);
         }
 
         public String fullCollectorName() {
             return fullCollectorName;
         }
 
-        public String concurrentCollectorName() {
-            return concurrentCollectorName;
+        public int reportsPerCycle() {
+            return reportsPerCycle;
+        }
+
+        /**
+         * Whether {@code gcName} reports the marking of the whole heap. Nothing is known about the cycles of an unknown
+         * collector, so each of its collections counts as one.
+         */
+        public boolean reportsCycle(String gcName) {
+            return this == OTHER || cycleCollectorNames.contains(gcName);
         }
     }
 

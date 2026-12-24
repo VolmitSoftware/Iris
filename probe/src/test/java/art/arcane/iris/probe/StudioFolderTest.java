@@ -5,6 +5,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -108,7 +109,11 @@ public final class StudioFolderTest {
         server.getOutputStream().close();
         server.getInputStream().transferTo(System.out);
         assertEquals(0, server.waitFor());
-        assertFalse(Files.exists(root));
+        if (File.separatorChar == '\\') {
+            assertEquals(List.of(), list(root.resolve("home")));
+        } else {
+            assertFalse(Files.exists(root));
+        }
     }
 
     private static Process start(Path place, List<String> arguments) throws IOException {

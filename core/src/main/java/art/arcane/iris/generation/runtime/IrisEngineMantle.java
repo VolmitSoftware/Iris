@@ -89,6 +89,7 @@ public class IrisEngineMantle implements EngineMantle {
     private final KMap<MantleFlag, MantleComponent> registeredComponents = new KMap<>();
     private final AtomicCache<List<MantlePass>> componentsCache = new AtomicCache<>();
     private final AtomicCache<Integer> coverRadius = new AtomicCache<>();
+    private final AtomicCache<Integer> structureQueryRadius = new AtomicCache<>();
     private final AtomicCache<Set<MantleFlag>> disabledFlags = new AtomicCache<>();
     private final MantleObjectComponent object;
     @Getter(AccessLevel.NONE)
@@ -150,6 +151,11 @@ public class IrisEngineMantle implements EngineMantle {
             List<MantlePass> passes = passes(MantleComponent::getCommonOutputRadius);
             return passes.isEmpty() ? 0 : passes.getFirst().passChunkRadius();
         });
+    }
+
+    @Override
+    public int getStructureQueryRadius() {
+        return structureQueryRadius.aquire(() -> MantlePass.structureQueryRadius(passes(MantleComponent::getCommonOutputRadius)));
     }
 
     @Override
@@ -223,6 +229,7 @@ public class IrisEngineMantle implements EngineMantle {
         components.computeIfAbsent(c.getPriority(), k -> new KList<>()).add(c);
         componentsCache.reset();
         coverRadius.reset();
+        structureQueryRadius.reset();
         return true;
     }
 
@@ -241,6 +248,7 @@ public class IrisEngineMantle implements EngineMantle {
         }
         componentsCache.reset();
         coverRadius.reset();
+        structureQueryRadius.reset();
     }
 
     private Set<MantleFlag> getDisabledFlags() {

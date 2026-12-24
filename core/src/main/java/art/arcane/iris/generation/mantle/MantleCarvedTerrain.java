@@ -33,7 +33,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     private static final int SPAN = 48;
     private static final int UNKNOWN = Integer.MIN_VALUE;
     /** Runoff is written up to one chunk away, and its water runs on from there. */
-    private static final int STRUCTURE_ROOM_CHUNKS = 2;
+    static final int STRUCTURE_ROOM_CHUNKS = 2;
     /** How far below a structure its foundations may still reach. */
     private static final int STRUCTURE_ROOM_BELOW = 16;
     private static final int IMPORTED_STRUCTURE_REACH = 32;

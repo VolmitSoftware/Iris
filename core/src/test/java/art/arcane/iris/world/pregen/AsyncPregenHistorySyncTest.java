@@ -100,7 +100,7 @@ public class AsyncPregenHistorySyncTest {
         set(method, "world", world);
         set(method, "closing", new AtomicBoolean());
         set(method, "holdsWorkerBoost", new AtomicBoolean());
-        set(method, "concurrency", new PregenConcurrencyController(1, 1, 1, 1D, System::currentTimeMillis, () -> {
+        set(method, "concurrency", new PregenConcurrencyController(1, 1, 1, 1, 1D, System::currentTimeMillis, () -> {
         }));
         when(admission.awaitDrain(anyLong(), any(), any(), any()))
                 .thenReturn(new PregenAdmissionGate.Drain(true, false, 0));

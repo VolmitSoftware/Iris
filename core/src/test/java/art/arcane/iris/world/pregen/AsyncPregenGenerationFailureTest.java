@@ -117,7 +117,7 @@ public class AsyncPregenGenerationFailureTest {
             set(method, "completed", completed);
             set(method, "failed", failed);
             set(method, "lastProgressAt", new AtomicLong());
-            set(method, "concurrency", new PregenConcurrencyController(outstanding, outstanding, 1, 1D, System::currentTimeMillis, () -> {
+            set(method, "concurrency", new PregenConcurrencyController(outstanding, outstanding, 1, 1, 1D, System::currentTimeMillis, () -> {
             }));
             set(method, "closing", new AtomicBoolean());
             return new Harness(method, admission, requests, listener, inFlight, failed, completed);

@@ -19,6 +19,7 @@ package art.arcane.iris.probe;
 
 import java.io.IOException;
 import java.nio.file.DirectoryNotEmptyException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -73,7 +74,15 @@ final class StudioFolder {
         for (Path place : places) {
             ProbeWorkspaceCleanup.deleteRecursively(place);
         }
-        ProbeWorkspaceCleanup.deleteRecursively(home());
+        try {
+            ProbeWorkspaceCleanup.deleteRecursively(home());
+        } catch (FileSystemException used) {
+            // Windows keeps the folder that this process runs in. Studio removes it afterwards.
+            if (!holds(home(), List.of())) {
+                throw used;
+            }
+            return;
+        }
         try {
             Files.delete(root);
         } catch (DirectoryNotEmptyException foreign) {

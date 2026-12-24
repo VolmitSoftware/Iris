@@ -59,14 +59,22 @@ final class ChunkPillars {
             readColumn(column, x, z);
         }
         double unevenness = Double.NaN;
+        double farthestThatCounts = stands.painted() ? margin() : 0D;
         boolean beside = false;
         for (int word = 0; word < words; word++) {
             for (long left = standsByColumn[(column * words) + word]; left != 0L; left &= left - 1L) {
                 PillarStand stand = near[(word * Long.SIZE) + Long.numberOfTrailingZeros(left)];
-                if (Double.isNaN(unevenness)) {
-                    unevenness = stands.unevennessAt(x, y, z);
+                double smooth = stand.smoothOutside(x, y, z);
+                if (smooth - stand.grain() > farthestThatCounts) {
+                    continue;
                 }
-                double outside = stand.outside(x, y, z, unevenness);
+                double outside = smooth;
+                if (smooth + stand.grain() > 0D) {
+                    if (Double.isNaN(unevenness)) {
+                        unevenness = stands.unevennessAt(x, y, z);
+                    }
+                    outside = smooth + (unevenness * stand.grain());
+                }
                 if (outside <= 0D) {
                     return stand.bears(x, y, z) ? LatticeShape.Cut.PILLAR : LatticeShape.Cut.PILLAR_FOOT;
                 }

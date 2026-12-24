@@ -153,6 +153,12 @@ public final class GenerationSessionManager {
         }
     }
 
+    /** False once the session is to end and waits for the work it has admitted. */
+    public boolean isAccepting() {
+        GenerationSessionState state = current.get();
+        return state != null && state.accepting().get();
+    }
+
     public long currentSessionId() {
         GenerationSessionState state = current.get();
         return state == null ? 0L : state.sessionId();

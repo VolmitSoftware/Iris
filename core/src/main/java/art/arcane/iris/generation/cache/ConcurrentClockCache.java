@@ -6,7 +6,6 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Consumer;
-import java.util.function.ToLongFunction;
 
 /**
  * A lock-free, lossy long-keyed cache for memoized values. Keys hash into 4-way sets and a full set evicts with
@@ -54,8 +53,25 @@ public final class ConcurrentClockCache<V> {
     }
 
     public void forEach(Consumer<? super V> action) {
+        forEach(table, 0, 1, action);
+    }
+
+    /**
+     * Visits the entries of a share of the sets. Keys are hashed into sets, so any share is a random sample.
+     *
+     * @return the share of all sets that was visited
+     */
+    public double forEachSampled(int maximumSets, int round, Consumer<? super V> action) {
         Table<V> current = table;
-        for (int index = 0; index < current.slots.length(); index++) {
+        int sets = current.slots.length();
+        int stride = Math.ceilDiv(sets, maximumSets);
+        int first = Math.floorMod(round, stride);
+        forEach(current, first, stride, action);
+        return (double) Math.ceilDiv(sets - first, stride) / (double) sets;
+    }
+
+    private static <V> void forEach(Table<V> current, int first, int stride, Consumer<? super V> action) {
+        for (int index = first; index < current.slots.length(); index += stride) {
             CacheSet<V> snapshot = current.slots.getAcquire(index);
             if (snapshot == null) {
                 continue;
@@ -73,12 +89,6 @@ public final class ConcurrentClockCache<V> {
         int[] count = new int[1];
         forEach((V ignored) -> count[0]++);
         return count[0];
-    }
-
-    public long weigh(ToLongFunction<? super V> weigher) {
-        long[] total = new long[1];
-        forEach((V value) -> total[0] += Math.max(0L, weigher.applyAsLong(value)));
-        return total[0];
     }
 
     public void clear() {

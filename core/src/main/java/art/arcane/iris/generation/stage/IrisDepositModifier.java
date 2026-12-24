@@ -276,7 +276,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         boolean oreDeposit = plan.ore();
         boolean scalable = oreDeposit && packScan().oreScaling();
         boolean needsCaveBiome = scalable || k.usesCaveBiomeFilter();
-        IrisDimensionCarvingResolver.State carvingState = needsCaveBiome ? new IrisDimensionCarvingResolver.State() : null;
+        IrisDimensionCarvingResolver.State carvingState = needsCaveBiome ? IrisDimensionCarvingResolver.threadState(getEngine()) : null;
         boolean terrainScoped = k.getPlacementScope() == IrisDepositPlacementScope.TERRAIN;
         int engineHeight = getEngine().getHeight();
         List<PreparedClump> clumps = new ArrayList<>(limit - first);
@@ -853,7 +853,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         private IrisDimensionCarvingResolver.State carvingState() {
             IrisDimensionCarvingResolver.State state = carvingState;
             if (state == null) {
-                state = new IrisDimensionCarvingResolver.State();
+                state = IrisDimensionCarvingResolver.threadState(getEngine());
                 carvingState = state;
             }
             return state;

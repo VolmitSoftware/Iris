@@ -72,7 +72,7 @@ public class TerrainComposedFaceTest {
             }
         }
         for (TerrainMatterView.Face face : TerrainMatterView.Face.values()) {
-            MatterCavern[] copied = TerrainMatterView.getComposedFace(chunk, face, 43);
+            MatterCavern[] copied = TerrainMatterView.getComposedFace(chunk, face, 43, new TerrainMatterView.FaceBuffer());
             assertEquals(43 * 16, copied.length);
             for (int y = 0; y < 43; y++) {
                 for (int offset = 0; offset < 16; offset++) {
@@ -102,7 +102,7 @@ public class TerrainComposedFaceTest {
             assertTrue(Thread.holdsLock(chunk));
             return call.callRealMethod();
         }).when(palette).copyTo(any(int[].class), any(MatterCavern[].class));
-        MatterCavern[] copied = TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.EAST, 32);
+        MatterCavern[] copied = TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.EAST, 32, new TerrainMatterView.FaceBuffer());
         assertSame(cavern, copied[4 * 16 + 7]);
         for (int index = 16 * 16; index < copied.length; index++) {
             assertNull(copied[index]);
@@ -130,7 +130,7 @@ public class TerrainComposedFaceTest {
             when(chunk.exists(0)).thenReturn(true);
             when(chunk.get(0)).thenReturn(matter);
             for (TerrainMatterView.Face face : TerrainMatterView.Face.values()) {
-                MatterCavern[] copied = TerrainMatterView.getComposedFace(chunk, face, 16);
+                MatterCavern[] copied = TerrainMatterView.getComposedFace(chunk, face, 16, new TerrainMatterView.FaceBuffer());
                 for (int y = 0; y < 16; y++) {
                     for (int offset = 0; offset < 16; offset++) {
                         int x = face == TerrainMatterView.Face.WEST ? 0 : face == TerrainMatterView.Face.EAST ? 15 : offset;
@@ -143,12 +143,38 @@ public class TerrainComposedFaceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    public void aReusedBufferKeepsNothingOfTheFaceBefore() {
+        Matter matter = new IrisMatter(16, 16, 16);
+        MatterCavern cavern = new MatterCavern(true, "cave", (byte) 0);
+        matter.slice(MatterCavern.class).set(15, 4, 7, cavern);
+        MantleChunk<Matter> chunk = mock(MantleChunk.class);
+        when(chunk.exists(0)).thenReturn(true);
+        when(chunk.get(0)).thenReturn(matter);
+        TerrainMatterView.FaceBuffer buffer = new TerrainMatterView.FaceBuffer();
+
+        MatterCavern[] east = TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.EAST, 48, buffer);
+        assertSame(cavern, east[4 * 16 + 7]);
+
+        MatterCavern[] west = TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.WEST, 32, buffer);
+        assertSame(east, west);
+        for (MatterCavern cell : west) {
+            assertNull(cell);
+        }
+        TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.EAST, 16, buffer);
+        buffer.clear();
+        for (MatterCavern cell : east) {
+            assertNull(cell);
+        }
+    }
+
+    @Test
     public void absentFacesAndInvalidHeightsAreBounded() {
-        assertEquals(0, TerrainMatterView.getComposedFace(null, TerrainMatterView.Face.WEST, 0).length);
-        for (MatterCavern cavern : TerrainMatterView.getComposedFace(null, TerrainMatterView.Face.WEST, 17)) {
+        assertEquals(0, TerrainMatterView.getComposedFace(null, TerrainMatterView.Face.WEST, 0, new TerrainMatterView.FaceBuffer()).length);
+        for (MatterCavern cavern : TerrainMatterView.getComposedFace(null, TerrainMatterView.Face.WEST, 17, new TerrainMatterView.FaceBuffer())) {
             assertNull(cavern);
         }
-        assertThrows(IllegalArgumentException.class, () -> TerrainMatterView.getComposedFace(null, TerrainMatterView.Face.WEST, -1));
-        assertThrows(ArithmeticException.class, () -> TerrainMatterView.getComposedFace(null, TerrainMatterView.Face.WEST, Integer.MAX_VALUE));
+        assertThrows(IllegalArgumentException.class, () -> TerrainMatterView.getComposedFace(null, TerrainMatterView.Face.WEST, -1, new TerrainMatterView.FaceBuffer()));
+        assertThrows(ArithmeticException.class, () -> TerrainMatterView.getComposedFace(null, TerrainMatterView.Face.WEST, Integer.MAX_VALUE, new TerrainMatterView.FaceBuffer()));
     }
 }

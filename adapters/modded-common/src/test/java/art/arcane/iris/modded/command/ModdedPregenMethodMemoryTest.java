@@ -51,7 +51,7 @@ public class ModdedPregenMethodMemoryTest {
         try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
             settings.when(IrisSettings::get).thenReturn(configured);
             ModdedPregenMethod method = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false));
-            PregenConcurrencyController controller = new PregenConcurrencyController(512, 1, 1024, 1D, System::currentTimeMillis,
+            PregenConcurrencyController controller = new PregenConcurrencyController(512, 1, 1024, 1, 1D, System::currentTimeMillis,
                     () -> invokeWake(method));
             Field field = ModdedPregenMethod.class.getDeclaredField("concurrency");
             field.setAccessible(true);

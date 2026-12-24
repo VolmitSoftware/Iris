@@ -5,6 +5,7 @@ import org.junit.Test;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -15,8 +16,8 @@ public class MemoryBudgetTest {
         FakeCache b = new FakeCache("b", 200L);
 
         long[] limits = MemoryBudget.plan(List.of(
-                new MemoryBudget.Sample(a, 100L, 10D),
-                new MemoryBudget.Sample(b, 200L, 0D)), 1_000L);
+                new MemoryBudget.Sample(a, 100L, 0L, 10D),
+                new MemoryBudget.Sample(b, 200L, 0L, 0D)), 1_000L);
 
         assertEquals(450L, limits[0]);
         assertEquals(550L, limits[1]);
@@ -30,9 +31,9 @@ public class MemoryBudgetTest {
         FakeCache idle = new FakeCache("idle", 200L);
 
         long[] limits = MemoryBudget.plan(List.of(
-                new MemoryBudget.Sample(valuable, 400L, 4_000D),
-                new MemoryBudget.Sample(cheap, 300L, 30D),
-                new MemoryBudget.Sample(idle, 200L, 0D)), 500L);
+                new MemoryBudget.Sample(valuable, 400L, 0L, 4_000D),
+                new MemoryBudget.Sample(cheap, 300L, 0L, 30D),
+                new MemoryBudget.Sample(idle, 200L, 0L, 0D)), 500L);
 
         assertEquals(400L, limits[0]);
         assertEquals(100L, limits[1]);
@@ -45,11 +46,25 @@ public class MemoryBudgetTest {
         FakeCache large = new FakeCache("large", 300L);
 
         long[] limits = MemoryBudget.plan(List.of(
-                new MemoryBudget.Sample(small, 100L, 0D),
-                new MemoryBudget.Sample(large, 300L, 0D)), 250L);
+                new MemoryBudget.Sample(small, 100L, 0L, 0D),
+                new MemoryBudget.Sample(large, 300L, 0L, 0D)), 250L);
 
         assertEquals(100L, limits[0]);
         assertEquals(150L, limits[1]);
+    }
+
+    @Test
+    public void overBudgetIdleBytesOfEveryCacheGoBeforeBytesInUse() {
+        FakeCache plates = new FakeCache("plates", 600L);
+        FakeCache cheap = new FakeCache("cheap", 300L);
+
+        List<MemoryBudget.Sample> samples = List.of(
+                new MemoryBudget.Sample(plates, 600L, 400L, Double.POSITIVE_INFINITY),
+                new MemoryBudget.Sample(cheap, 300L, 100L, 1D));
+
+        assertArrayEquals(new long[]{550L, 200L}, MemoryBudget.plan(samples, 750L));
+        assertArrayEquals(new long[]{200L, 150L}, MemoryBudget.plan(samples, 350L));
+        assertArrayEquals(new long[]{100L, 0L}, MemoryBudget.plan(samples, 100L));
     }
 
     @Test
@@ -73,7 +88,7 @@ public class MemoryBudgetTest {
     }
 
     @Test
-    public void hitsAreCountedPerWindowSoStaleHistoryStopsProtectingACache() {
+    public void hitsOlderThanTheLastTwoWindowsStopProtectingACache() {
         AtomicLong headroom = new AtomicLong(0L);
         MemoryBudget budget = new MemoryBudget(headroom::get);
         FakeCache once = new FakeCache("once", 500L);
@@ -84,6 +99,8 @@ public class MemoryBudgetTest {
         once.meter().hits(1_000L);
         steady.meter().misses(1L, 1_000L);
         budget.rebalance();
+        budget.startWindow();
+        budget.startWindow();
 
         steady.meter().hits(10L);
         headroom.set(-500L);
@@ -91,6 +108,84 @@ public class MemoryBudgetTest {
 
         assertEquals(0L, once.weight);
         assertEquals(500L, steady.weight);
+    }
+
+    @Test
+    public void aCacheWithoutHitsSinceTheLastCollectionKeepsItsValue() {
+        AtomicLong headroom = new AtomicLong(0L);
+        MemoryBudget budget = new MemoryBudget(headroom::get);
+        FakeCache valuable = new FakeCache("valuable", 100L);
+        FakeCache cheap = new FakeCache("cheap", 500L);
+        budget.register(valuable);
+        budget.register(cheap);
+        valuable.meter().misses(1L, 1_000_000L);
+        valuable.meter().hits(1_000L);
+        cheap.meter().misses(1L, 10L);
+        cheap.meter().hits(1_000L);
+        budget.rebalance();
+        budget.startWindow();
+
+        cheap.meter().hits(1L);
+        headroom.set(-300L);
+        budget.forgetRoom();
+        budget.rebalance();
+
+        assertEquals(100L, valuable.weight);
+        assertEquals(200L, cheap.weight);
+    }
+
+    @Test
+    public void garbageLeftByACutDoesNotCutAgain() {
+        AtomicLong headroom = new AtomicLong(100L);
+        MemoryBudget budget = new MemoryBudget(headroom::get);
+        FakeCache cache = new FakeCache("cache", 1_000L);
+        budget.register(cache);
+        budget.rebalance();
+        budget.startWindow();
+        cache.weight = 1_300L;
+        headroom.set(-200L);
+        budget.rebalance();
+        assertEquals(1_100L, cache.weight);
+
+        // The 200 bytes just dropped still sit in the old generation, next to 100 more that were promoted.
+        headroom.set(-300L);
+        budget.rebalance();
+
+        assertEquals(1_100L, cache.weight);
+        assertEquals(1_100L, budget.budgetBytes());
+    }
+
+    @Test
+    public void pressureThatOutlastsAWholeCycleCuts() {
+        AtomicLong headroom = new AtomicLong(0L);
+        MemoryBudget budget = new MemoryBudget(headroom::get);
+        FakeCache cache = new FakeCache("cache", 1_000L);
+        budget.register(cache);
+        budget.rebalance();
+        budget.startWindow();
+
+        headroom.set(-400L);
+        budget.rebalance();
+        assertEquals(1_000L, cache.weight);
+        budget.startWindow();
+        budget.rebalance();
+
+        assertEquals(600L, cache.weight);
+    }
+
+    @Test
+    public void afterAFullCollectionOnlyItsOwnMeasurementCounts() {
+        AtomicLong headroom = new AtomicLong(0L);
+        MemoryBudget budget = new MemoryBudget(headroom::get);
+        FakeCache cache = new FakeCache("cache", 1_000L);
+        budget.register(cache);
+        budget.rebalance();
+
+        headroom.set(-400L);
+        budget.forgetRoom();
+        budget.rebalance();
+
+        assertEquals(600L, cache.weight);
     }
 
     @Test

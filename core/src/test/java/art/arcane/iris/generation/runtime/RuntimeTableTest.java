@@ -22,6 +22,10 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
@@ -47,6 +51,38 @@ public class RuntimeTableTest {
         RuntimeTable<List<String>, Object> table = new RuntimeTable<>(config -> new Object());
 
         assertNotSame(table.get(List.of("a")), table.get(new ArrayList<>(List.of("a"))));
+    }
+
+    @Test
+    public void threadsAgreeOnOneRuntimePerObjectWhileTheTableGrows() throws Exception {
+        List<List<Integer>> configs = new ArrayList<>();
+        for (int index = 0; index < 2_000; index++) {
+            configs.add(new ArrayList<>(List.of(index)));
+        }
+        RuntimeTable<List<Integer>, int[]> table = new RuntimeTable<>(config -> new int[]{config.get(0)});
+        CyclicBarrier start = new CyclicBarrier(8);
+        List<Future<List<int[]>>> readers = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(8)) {
+            for (int reader = 0; reader < 8; reader++) {
+                int offset = reader * 250;
+                readers.add(pool.submit(() -> {
+                    start.await();
+                    int[][] seen = new int[configs.size()][];
+                    for (int index = 0; index < seen.length; index++) {
+                        int at = (index + offset) % seen.length;
+                        seen[at] = table.get(configs.get(at));
+                    }
+                    return List.of(seen);
+                }));
+            }
+            for (Future<List<int[]>> reader : readers) {
+                List<int[]> seen = reader.get();
+                for (int index = 0; index < configs.size(); index++) {
+                    assertEquals(index, seen.get(index)[0]);
+                    assertSame(table.get(configs.get(index)), seen.get(index));
+                }
+            }
+        }
     }
 
     @Test

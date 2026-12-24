@@ -10,12 +10,14 @@ import art.arcane.iris.testsupport.PackCompatFixtures;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.volmlib.util.collection.KList;
+import com.google.gson.Gson;
 import org.junit.Test;
 
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -58,6 +60,35 @@ public class IrisDimensionReachableBiomesTest {
 
         assertEquals(Set.of("declared", "focused-region"), regionKeys);
         assertEquals(Set.of("declared-biome", "focused-biome", "focused-region-biome"), biomeKeys);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void structureBiomesCoverEveryRoleOfABiome() {
+        IrisDimension dimension = new IrisDimension().setRegions(IrisRegionEntry.plainList("region"));
+        IrisRegion region = new IrisRegion().setLandBiomes(IrisBiomeEntry.plainList("forest", "ocean"));
+        region.setLoadKey("region");
+        IrisData data = mock(IrisData.class);
+        ResourceLoader<IrisRegion> regionLoader = mock(ResourceLoader.class);
+        ResourceLoader<IrisBiome> biomeLoader = mock(ResourceLoader.class);
+        when(data.getRegionLoader()).thenReturn(regionLoader);
+        when(data.getBiomeLoader()).thenReturn(biomeLoader);
+        when(regionLoader.load("region")).thenReturn(region);
+        IrisBiome forest = biome("forest").setDerivative("minecraft:forest");
+        IrisBiome ocean = biome("ocean").setDerivative("deep_ocean");
+        when(data.getGson()).thenReturn(new Gson());
+        forest.setLoader(data);
+        ocean.setLoader(data);
+        when(biomeLoader.load("forest")).thenReturn(forest);
+        when(biomeLoader.load("ocean")).thenReturn(ocean);
+
+        Set<String> keys = dimension.getStructureBiomeKeys(() -> data);
+
+        assertEquals(Set.of("minecraft:forest", "minecraft:the_void", "minecraft:beach", "minecraft:deep_ocean"), keys);
+        for (InferredType type : InferredType.values()) {
+            assertTrue(keys.contains(forest.withInferredType(type).getStructureDerivativeKey()));
+            assertTrue(keys.contains(ocean.withInferredType(type).getStructureDerivativeKey()));
+        }
     }
 
     @Test

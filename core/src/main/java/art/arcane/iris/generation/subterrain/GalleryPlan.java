@@ -138,6 +138,7 @@ final class GalleryPlan {
         int floor, roof, head, path, walk;
         double edge;
         boolean child;
+        private final SubterrainCell[] cells = new SubterrainCell[5];
 
         Column(int u, int v) {
             this.u = u;
@@ -150,7 +151,7 @@ final class GalleryPlan {
             bend = river() ? riverBend(u, warp) : layout == GEODE ? 0 : radius * warp * (.13 * sin(u / 17. + phase) + .04 * ripple);
             cross = v - bend;
             distance = abs(cross);
-            radial = hypot(u, v);
+            radial = sqrt((double) u * u + (double) v * v);
             double width = radius * (.83 + .10 * relief + .05 * ripple)
                     * dome(pow(min(1, abs(along)), 4));
             edge = min(min(radius - abs(v), length - abs(u)), width - distance);
@@ -167,7 +168,7 @@ final class GalleryPlan {
             long point = SubterrainPlanner.mix(seed ^ col * 393241L ^ row * 715829L);
             double du = u - shift - col * spacing + ((point & 255) / 255. - .5) * spacing * .34;
             double dv = v - row * spacing + (((point >>> 8) & 255) / 255. - .5) * spacing * .34;
-            trunk = hypot(du, dv);
+            trunk = sqrt(du * du + dv * dv);
             trunkSize = spacing * (.19 + .11 * ((point >>> 16) & 255) / 255.);
             shape();
             edge = min(edge, min(radius - abs(v), length - abs(u)));
@@ -553,12 +554,24 @@ final class GalleryPlan {
             };
             boolean retain = solid && (inside || fixed || layout == STILLWATER
                     || depth > 0 && y <= head + 1 || edge > 0 && (y == floor || y == roof));
-            SubterrainRoom room = new SubterrainRoom(origin.id(), child ? spec.childBiome() : spec.biome(),
+            return cell(kind, material, passage && kind == SubterrainCell.Kind.AIR, retain, fixed);
+        }
+
+        // A column has only a handful of different cells, which its blocks share.
+        private SubterrainCell cell(SubterrainCell.Kind kind, String material, boolean passage, boolean retain, boolean fixed) {
+            int slot = switch (kind) {
+                case SOLID -> retain ? 0 : 1;
+                case AIR -> passage ? 2 : 3;
+                default -> 4;
+            };
+            SubterrainCell last = cells[slot];
+            if (last != null && last.fixedMaterial() == fixed && last.material().equals(material)) return last;
+            SubterrainRoom room = last != null ? last.room() : new SubterrainRoom(origin.id(), child ? spec.childBiome() : spec.biome(),
                     spec.family(), origin.centerX(), origin.centerY(), origin.centerZ(),
                     origin.centerX() + (origin.rotated() ? path : u), base + walk + 2,
                     origin.centerZ() + (origin.rotated() ? u : path), base + floor, base + roof, edge, base + head,
-                    passage && kind == SubterrainCell.Kind.AIR, retain, kind);
-            return new SubterrainCell(kind, material, room, fixed);
+                    passage, retain, kind);
+            return cells[slot] = new SubterrainCell(kind, material, room, fixed);
         }
     }
 }

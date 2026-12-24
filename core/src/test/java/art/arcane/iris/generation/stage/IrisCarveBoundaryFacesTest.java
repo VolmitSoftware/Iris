@@ -82,16 +82,12 @@ public class IrisCarveBoundaryFacesTest {
         when(engine.getWorld()).thenReturn(IrisWorld.builder().minHeight(0).maxHeight(48).build());
         IrisCarveModifier modifier = mock(IrisCarveModifier.class, CALLS_REAL_METHODS);
         doReturn(engine).when(modifier).getEngine();
-        CarveWallBuffer walls = new CarveWallBuffer(64);
-        CarveColumnMask[] masks = new CarveColumnMask[256];
-        Arrays.setAll(masks, index -> new CarveColumnMask());
-        int[] surfaces = new int[256];
-        Arrays.fill(surfaces, 30);
+        IrisCarveScratch scratch = new IrisCarveScratch();
+        Arrays.fill(scratch.surfaceHeights, 30);
         Method method = IrisCarveModifier.class.getDeclaredMethod("addCrossChunkBoundaryWalls",
-                Mantle.class, CaveTerrainSnapshot.class, CarveWallBuffer.class, CarveColumnMask[].class,
-                int.class, int.class, int[].class);
+                Mantle.class, CaveTerrainSnapshot.class, IrisCarveScratch.class, int.class, int.class);
         method.setAccessible(true);
-        method.invoke(modifier, mantle, CaveTerrainSnapshot.capture(chunks[0], 0, 0), walls, masks, 0, 0, surfaces);
+        method.invoke(modifier, mantle, CaveTerrainSnapshot.capture(chunks[0], 0, 0), scratch, 0, 0);
         CarveWallBuffer expectedWalls = new CarveWallBuffer(64);
         for (int y = 1; y < 32; y++) {
             for (int offset = 0; offset < 16; offset++) {
@@ -105,8 +101,8 @@ public class IrisCarveBoundaryFacesTest {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     MatterCavern expected = expectedWalls.get(x, y, z);
-                    assertSame("voxel " + x + "," + y + "," + z, expected, walls.get(x, y, z));
-                    assertTrue(masks[x * 16 + z].contains(y) == (expected != null));
+                    assertSame("voxel " + x + "," + y + "," + z, expected, scratch.walls.get(x, y, z));
+                    assertTrue(scratch.boundaryMasks[x * 16 + z].contains(y) == (expected != null));
                 }
             }
         }

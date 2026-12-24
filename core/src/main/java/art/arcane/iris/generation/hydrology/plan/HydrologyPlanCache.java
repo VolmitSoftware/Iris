@@ -722,6 +722,15 @@ public final class HydrologyPlanCache {
         }
 
         private Slot<K, V> obtain(K key, boolean preview, Consumer<Slot<K, V>> attach) {
+            // A finished plan has no job left to promote and can not be withdrawn, so it needs no lock.
+            Slot<K, V> finished = slots.get(key);
+            if (finished != null && finished.ready()) {
+                if (!preview) {
+                    finished.touch();
+                }
+                meter.hit();
+                return finished;
+            }
             while (true) {
                 Slot<K, V> fresh = new Slot<>(this, key, preview);
                 Slot<K, V> existing = slots.putIfAbsent(key, fresh);

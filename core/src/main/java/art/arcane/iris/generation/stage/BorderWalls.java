@@ -10,6 +10,7 @@ import art.arcane.iris.generation.mantle.ObjectTerrainSampler;
 import art.arcane.iris.generation.mantle.TerrainMatterView;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.generation.runtime.SubterrainChunkCells;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainSurfaceMaterials;
@@ -22,12 +23,16 @@ import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The wall blocks just across the border of a chunk. The neighbour may not be painted yet, so each block is worked out from
  * the neighbour's carving and terrain, the way its own cave stage paints it.
  */
 final class BorderWalls {
     private static final MatterCavern[] UNKNOWN = new MatterCavern[0];
+    private static final ScratchPool<TerrainMatterView.FaceBuffer> BUFFERS = new ScratchPool<>(TerrainMatterView.FaceBuffer::new);
 
     private final Engine engine;
     private final CavePaint paint;
@@ -38,6 +43,7 @@ final class BorderWalls {
     private final RNG carve;
     private final ObjectTerrainSampler terrain;
     private final MatterCavern[][] faces = new MatterCavern[WallSide.values().length][];
+    private final List<TerrainMatterView.FaceBuffer> buffers = new ArrayList<>(WallSide.values().length);
     private final SubterrainSurfaceMaterials[] galleries = new SubterrainSurfaceMaterials[WallSide.values().length];
 
     BorderWalls(Engine engine, CavePaint paint, SubterrainChunkCells cells, int chunkX, int chunkZ) {
@@ -178,6 +184,17 @@ final class BorderWalls {
         if (chunk == null || !chunk.isFlagged(MantleFlag.CARVED) || chunk.isFlagged(MantleFlag.CLEANED)) {
             return UNKNOWN;
         }
-        return TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.valueOf(side.opposite().name()), height);
+        TerrainMatterView.FaceBuffer buffer = BUFFERS.borrow();
+        buffers.add(buffer);
+        return TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.valueOf(side.opposite().name()), height, buffer);
+    }
+
+    /** Gives the neighbours' faces back. No question may follow. */
+    void release() {
+        for (TerrainMatterView.FaceBuffer buffer : buffers) {
+            buffer.clear();
+            BUFFERS.release(buffer);
+        }
+        buffers.clear();
     }
 }

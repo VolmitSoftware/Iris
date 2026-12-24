@@ -33,9 +33,10 @@ public final class HeapHeadroomMonitor {
      * @param cycleLiveBytes the lowest post-collection heap over the last finished marking cycle and the current one:
      *                       the live set without the garbage a cycle's promotions leave until mixed collections reclaim
      *                       it
+     * @param cycleEnded     whether a marking cycle, or a full collection in its place, finished with this collection
      */
     public record Collection(long liveBytes, long maxBytes, long setpointBytes, long allocatedBytes, long survivedBytes,
-                             long pauseMillis, boolean full, long cycleLiveBytes) {
+                             long pauseMillis, boolean full, long cycleLiveBytes, boolean cycleEnded) {
         public long headroomBytes() {
             return setpointBytes - liveBytes;
         }
@@ -57,6 +58,7 @@ public final class HeapHeadroomMonitor {
     private volatile long promotedPerCycleBytes;
     private long promotedThisCycle;
     private int youngThisCycle;
+    private int cycleReports;
     private long previousAfterBytes;
     private long lowestThisCycle = Long.MAX_VALUE;
     private long lowestLastCycle = Long.MAX_VALUE;
@@ -144,8 +146,14 @@ public final class HeapHeadroomMonitor {
                              long heapMaxBytes, long pauseMillis) {
         Collection collection;
         synchronized (this) {
+            HeapSetpoint current = setpoint;
             long beforeBytes = heapUsed(before, false);
             long afterBytes = heapUsed(after, false);
+            // ZGC and Shenandoah report the pauses of a cycle without any usage.
+            if (beforeBytes == 0L && afterBytes == 0L) {
+                beforeBytes = liveBytes;
+                afterBytes = liveBytes;
+            }
             long allocated = Math.max(0L, beforeBytes - previousAfterBytes);
             previousAfterBytes = afterBytes;
             allocatedBytes += allocated;
@@ -153,7 +161,6 @@ public final class HeapHeadroomMonitor {
                 maxBytes = heapMaxBytes;
             }
             liveBytes = afterBytes;
-            HeapSetpoint current = setpoint;
             boolean full = Objects.equals(gcName, current.collector().fullCollectorName()) || ALLOCATION_STALL.equals(gcCause);
             long oldBefore = heapUsed(before, true);
             long oldAfter = heapUsed(after, true);
@@ -168,11 +175,18 @@ public final class HeapHeadroomMonitor {
                 youngThisCycle++;
             }
             lowestThisCycle = Math.min(lowestThisCycle, afterBytes);
-            if ((full || Objects.equals(gcName, current.collector().concurrentCollectorName())) && youngThisCycle > 0) {
-                long previous = promotedPerCycleBytes;
-                promotedPerCycleBytes = previous <= 0L ? promotedThisCycle : (previous + promotedThisCycle) / 2L;
+            if (current.collector().reportsCycle(gcName)) {
+                cycleReports++;
+            }
+            boolean cycleEnded = full || cycleReports >= current.collector().reportsPerCycle();
+            if (cycleEnded) {
+                if (youngThisCycle > 0) {
+                    long previous = promotedPerCycleBytes;
+                    promotedPerCycleBytes = previous <= 0L ? promotedThisCycle : (previous + promotedThisCycle) / 2L;
+                }
                 promotedThisCycle = 0L;
                 youngThisCycle = 0;
+                cycleReports = 0;
                 lowestLastCycle = lowestThisCycle;
                 lowestThisCycle = afterBytes;
             }
@@ -181,7 +195,7 @@ public final class HeapHeadroomMonitor {
                 lowestThisCycle = afterBytes;
             }
             collection = new Collection(afterBytes, maxBytes, current.bytes(maxBytes, survivedBytes, promotedPerCycleBytes), allocatedBytes,
-                    survivedBytes, Math.max(0L, pauseMillis), full, Math.min(lowestLastCycle, lowestThisCycle));
+                    survivedBytes, Math.max(0L, pauseMillis), full, Math.min(lowestLastCycle, lowestThisCycle), cycleEnded);
         }
         for (Listener listener : listeners) {
             try {

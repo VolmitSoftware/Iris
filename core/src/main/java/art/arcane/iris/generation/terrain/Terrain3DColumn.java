@@ -103,6 +103,20 @@ public final class Terrain3DColumn {
         return -1;
     }
 
+    /**
+     * Whether a height lies in the open or within the top two blocks of the ground below it.
+     */
+    public boolean isSurface(int y) {
+        if (y < minY) {
+            return false;
+        }
+        if (!isSolid(y)) {
+            return true;
+        }
+        int surface = surfaceY(y);
+        return surface >= y && surface - y < 2;
+    }
+
     public int nearestSurfaceY(int y) {
         int nearest = boundaries[1];
         long distance = Math.abs((long) nearest - y);

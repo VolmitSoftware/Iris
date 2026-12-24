@@ -49,7 +49,7 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
     }
 
     /**
-     * @param caves     shared by every plan of the engine, so that none is worked out twice
+     * @param caves     one of this plan's own
      * @param structure the key of the structure that is planned, which keeps to the biomes it is placed in; null for any land
      */
     public EngineLayoutTerrain(Engine engine, CaveForecast caves, String structure) {

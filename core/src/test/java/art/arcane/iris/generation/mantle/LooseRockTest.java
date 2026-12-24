@@ -211,6 +211,24 @@ public class LooseRockTest {
         }
 
         @Override
+        public int carvedFrom(int x, int y, int z) {
+            int found = y;
+            while (found < HEIGHT && at(x, found, z) == null) {
+                found++;
+            }
+            return found;
+        }
+
+        @Override
+        public int rockFrom(int x, int y, int z) {
+            int found = y;
+            while (found < HEIGHT && at(x, found, z) != null) {
+                found++;
+            }
+            return found;
+        }
+
+        @Override
         public boolean owned(int x, int y, int z) {
             return owned.contains(cell(x, y, z));
         }

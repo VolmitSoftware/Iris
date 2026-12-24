@@ -65,7 +65,7 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
             return;
         }
         CaveCellSink sink = new MantleCaveCellSink(chunk, height);
-        new LooseRock(height, x << 4, z << 4, new Carved(chunks, minY, complex, waterCaves, x, z)).sweep(
+        new LooseRock(height, x << 4, z << 4, new Carved(chunks, minY, height, complex, waterCaves, x, z)).sweep(
                 (int blockX, int y, int blockZ, MatterCavern cavern) -> sink.set(blockX & 15, y, blockZ & 15, cavern));
     }
 
@@ -87,19 +87,22 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
         private final int chunkX;
         private final int chunkZ;
         private final int minY;
+        private final int height;
         private final SubterrainPlanner planner;
         private final List<SubterrainPlan> rooms;
         private final List<WaterCave> waterCaves;
         private final WaterCaveCorridor[] corridors = new WaterCaveCorridor[9];
         @SuppressWarnings("unchecked")
         private final MantleChunk<Matter>[] chunks = new MantleChunk[9];
+        private final CarvedMask[] masks = new CarvedMask[9];
 
-        private Carved(Chunks source, int minY, IrisComplex complex, List<WaterCave> waterCaves, int chunkX, int chunkZ) {
+        private Carved(Chunks source, int minY, int height, IrisComplex complex, List<WaterCave> waterCaves, int chunkX, int chunkZ) {
             this.source = source;
             this.complex = complex;
             this.chunkX = chunkX;
             this.chunkZ = chunkZ;
             this.minY = minY;
+            this.height = height;
             this.planner = complex.getSubterrainPlanner();
             this.rooms = planner == null || planner.isEmpty() ? List.of()
                     : planner.plansForBounds((chunkX - 1) << 4, (chunkZ - 1) << 4, ((chunkX + 2) << 4) - 1, ((chunkZ + 2) << 4) - 1);
@@ -123,6 +126,16 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
         }
 
         @Override
+        public int carvedFrom(int x, int y, int z) {
+            return mask(x, z).carvedFrom(x, y, z);
+        }
+
+        @Override
+        public int rockFrom(int x, int y, int z) {
+            return mask(x, z).rockFrom(x, y, z);
+        }
+
+        @Override
         public boolean owned(int x, int y, int z) {
             if (!waterCaves.isEmpty() && corridor(x, z).openness(x & 15, y, z & 15) <= 0D) {
                 return true;
@@ -140,6 +153,14 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
                 corridors[slot] = WaterCaveCorridor.of(waterCaves, x >> 4, z >> 4);
             }
             return corridors[slot];
+        }
+
+        private CarvedMask mask(int x, int z) {
+            int slot = slot(x, z);
+            if (masks[slot] == null) {
+                masks[slot] = CarvedMask.of(chunk(x, z), height);
+            }
+            return masks[slot];
         }
 
         private MantleChunk<Matter> chunk(int x, int z) {

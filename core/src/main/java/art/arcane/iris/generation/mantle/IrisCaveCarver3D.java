@@ -116,7 +116,6 @@ public class IrisCaveCarver3D {
     private final CaveWallRelief wallRelief;
     private final CaveDensityGrid densityGrid;
     private final CaveDensityGrid.Owner densityOwner;
-    private final CaveDensityGrid.Owner warpOwner;
 
     public IrisCaveCarver3D(Engine engine, IrisCaveProfile profile) {
         this(engine, profile, new CaveDensityGrid(engine.getHeight()));
@@ -184,9 +183,7 @@ public class IrisCaveCarver3D {
         verticalDensityStep = parallelDensity ? Math.max(1, engine.getDimension().getCaveDensitySamplingStep()) : 1;
         worldMinimumY = engine.getWorld().minHeight();
         densityMaximumY = engine.getWorld().getHeight() - 1;
-        CaveFieldKey warpKey = CaveFieldKey.of(warpDensity);
-        warpOwner = densityGrid.owner(new WarpFieldKey(warpKey));
-        densityOwner = densityGrid.owner(new DensityFieldKey(hasWarp, warpKey, Double.doubleToRawLongBits(warpStrength),
+        densityOwner = densityGrid.owner(new DensityFieldKey(hasWarp, CaveFieldKey.of(warpDensity), Double.doubleToRawLongBits(warpStrength),
                 CaveFieldKey.of(baseDensity), Double.doubleToRawLongBits(baseWeight), CaveFieldKey.of(detailDensity),
                 Double.doubleToRawLongBits(detailWeight), Double.doubleToRawLongBits(inverseNormalization),
                 moduleFieldKeys(modules)));
@@ -1230,8 +1227,6 @@ public class IrisCaveCarver3D {
             int cornerX = latticeX + (corner / 3);
             int cornerZ = latticeZ + (corner % 3);
             lattice.densityColumns[corner] = used ? densityGrid.column(densityOwner, densityMaximumY + 1, cornerX, cornerZ) : null;
-            lattice.warpColumns[corner] = used && hasWarp
-                    ? densityGrid.warpColumn(warpOwner, densityMaximumY + 2, cornerX, cornerZ) : null;
         }
         for (int y = minY; y <= passMaxY; y++) {
             if (plan.rowActiveCount[y - minY] < ADAPTIVE_MIN_PLANE_COLUMNS) {
@@ -1284,7 +1279,7 @@ public class IrisCaveCarver3D {
         densityGrid.densityMeter().hits(reads - count);
         if (count > 0) {
             long started = System.nanoTime();
-            sampleLatticePoints(batch, lattice, x0, z0, count);
+            sampleLatticePoints(batch, x0, z0, count);
             densityGrid.densityMeter().misses(count, System.nanoTime() - started);
             double[] density = batch.density;
             for (int corner = 0; corner < CaveDensityLattice.CORNERS; corner++) {
@@ -1303,12 +1298,12 @@ public class IrisCaveCarver3D {
         }
     }
 
-    private void sampleLatticePoints(CaveLatticeBatch batch, CaveDensityLattice lattice, int x0, int z0, int count) {
+    private void sampleLatticePoints(CaveLatticeBatch batch, int x0, int z0, int count) {
         double[] xs = batch.warpedX;
         double[] ys = batch.warpedY;
         double[] zs = batch.warpedZ;
         if (hasWarp) {
-            resolveLatticeWarp(batch, lattice, x0, z0);
+            resolveLatticeWarp(batch, x0, z0);
         } else {
             int[] latticeY = batch.y;
             int[] cornerStart = batch.cornerStart;
@@ -1392,17 +1387,15 @@ public class IrisCaveCarver3D {
         }
     }
 
-    private void resolveLatticeWarp(CaveLatticeBatch batch, CaveDensityLattice lattice, int x0, int z0) {
+    private void resolveLatticeWarp(CaveLatticeBatch batch, int x0, int z0) {
         int[] latticeY = batch.y;
         int[] cornerStart = batch.cornerStart;
         int[] snapStart = batch.snapStart;
         int[] snapY = batch.snapY;
-        boolean[] snapMissing = batch.snapMissing;
         double[] warpA = batch.warpA;
         double[] warpB = batch.warpB;
         int snapCount = 0;
         int pending = 0;
-        long computed = 0L;
         for (int corner = 0; corner < CaveDensityLattice.CORNERS; corner++) {
             int first = snapCount;
             snapStart[corner] = first;
@@ -1412,43 +1405,20 @@ public class IrisCaveCarver3D {
                     snapY[snapCount++] = snap;
                 }
             }
-            if (snapCount == first) {
-                continue;
-            }
             int x = x0 + (corner / 3) * ADAPTIVE_DEEP_SAMPLE_STEP;
             int z = z0 + (corner % 3) * ADAPTIVE_DEEP_SAMPLE_STEP;
-            CaveDensityGrid.Column warpColumn = lattice.warpColumns[corner];
-            int runStart = -1;
-            for (int snapIndex = first; snapIndex <= snapCount; snapIndex++) {
-                boolean missing = false;
-                if (snapIndex < snapCount) {
-                    int snap = snapY[snapIndex];
-                    double cachedA = warpColumn == null ? Double.NaN : warpColumn.get(snap);
-                    double cachedB = warpColumn == null ? Double.NaN : warpColumn.get(snap + 1);
-                    missing = Double.isNaN(cachedA) || Double.isNaN(cachedB);
-                    snapMissing[snapIndex] = missing;
-                    warpA[snapIndex] = cachedA;
-                    warpB[snapIndex] = cachedB;
-                }
-                if (runStart >= 0 && (!missing || snapY[snapIndex] != snapY[snapIndex - 1] + warpResolution)) {
+            int runStart = first;
+            for (int snapIndex = first + 1; snapIndex <= snapCount; snapIndex++) {
+                if (snapIndex == snapCount || snapY[snapIndex] != snapY[snapIndex - 1] + warpResolution) {
                     pending = queueLatticeWarpRun(batch, x, z, runStart, snapIndex, pending);
-                    computed += snapIndex - runStart;
-                    runStart = -1;
-                }
-                if (missing && runStart < 0) {
                     runStart = snapIndex;
                 }
             }
         }
         snapStart[CaveDensityLattice.CORNERS] = snapCount;
-        densityGrid.warpMeter().hits(snapCount - computed);
-        if (pending > 0) {
-            long started = System.nanoTime();
-            evaluateLatticeWarpPoints(batch, lattice, pending);
-            densityGrid.warpMeter().misses(computed, System.nanoTime() - started);
-        }
+        evaluateLatticeWarpPoints(batch, pending);
         if (GenerationCounter.ENABLED) {
-            GenerationCounter.CAVE_WARP_SAMPLES.add(computed);
+            GenerationCounter.CAVE_WARP_SAMPLES.add(snapCount);
         }
         double[] warpedX = batch.warpedX;
         double[] warpedY = batch.warpedY;
@@ -1499,7 +1469,7 @@ public class IrisCaveCarver3D {
         return queued;
     }
 
-    private void evaluateLatticeWarpPoints(CaveLatticeBatch batch, CaveDensityLattice lattice, int pending) {
+    private void evaluateLatticeWarpPoints(CaveLatticeBatch batch, int pending) {
         double[] values = batch.values;
         warpDensity.fillPoints3D(batch.noise, batch.pointX, batch.pointY, batch.pointZ, pending, values);
         int[] target = batch.pointIndex;
@@ -1511,21 +1481,6 @@ public class IrisCaveCarver3D {
                 warpA[code >> 1] = values[slot];
             } else {
                 warpB[code >> 1] = values[slot];
-            }
-        }
-        int[] snapStart = batch.snapStart;
-        int[] snapY = batch.snapY;
-        boolean[] snapMissing = batch.snapMissing;
-        for (int corner = 0; corner < CaveDensityLattice.CORNERS; corner++) {
-            CaveDensityGrid.Column warpColumn = lattice.warpColumns[corner];
-            if (warpColumn == null) {
-                continue;
-            }
-            for (int snapIndex = snapStart[corner]; snapIndex < snapStart[corner + 1]; snapIndex++) {
-                if (snapMissing[snapIndex]) {
-                    warpColumn.set(snapY[snapIndex], warpA[snapIndex]);
-                    warpColumn.set(snapY[snapIndex] + 1, warpB[snapIndex]);
-                }
             }
         }
     }
@@ -1784,7 +1739,7 @@ public class IrisCaveCarver3D {
                     continue;
                 }
                 double predictedDensity = dx0 + (slope * adaptiveTz[column]);
-                if (predictedDensity <= cellThreshold(plan, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade)) {
+                if (isOpen(plan, predictedDensity, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade)) {
                     rowBits[column >> 6] |= 1L << column;
                 }
             }
@@ -1864,20 +1819,44 @@ public class IrisCaveCarver3D {
                 && (y < plan.columnProtectStartY[column] || y > plan.columnProtectEndY[column]);
     }
 
+    private boolean isOpen(CaveCarveScratch plan, double density, int column, int y, int minY, double surfaceBreakThresholdBoost,
+                           double[] verticalEdgeFade) {
+        double relief = plan.wallRelief[column];
+        if (relief > 0D) {
+            // The wall noise only counts for a density it can push over the threshold.
+            double flat = flatThreshold(plan, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade);
+            if (density <= normalized(applyFades(plan, flat - relief, column, y, minY))) {
+                return true;
+            }
+            if (density > normalized(applyFades(plan, flat + relief, column, y, minY))) {
+                return false;
+            }
+        }
+        return density <= cellThreshold(plan, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade);
+    }
+
     private double cellThreshold(CaveCarveScratch plan, int column, int y, int minY, double surfaceBreakThresholdBoost,
                                  double[] verticalEdgeFade) {
-        return CaveCellKernel.threshold(cellLocalThreshold(plan, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade),
-                normalizationFactor, inverseNormalization);
+        return normalized(cellLocalThreshold(plan, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade));
+    }
+
+    private double normalized(double localThreshold) {
+        return CaveCellKernel.threshold(localThreshold, normalizationFactor, inverseNormalization);
     }
 
     private double cellLocalThreshold(CaveCarveScratch plan, int column, int y, int minY, double surfaceBreakThresholdBoost,
                                       double[] verticalEdgeFade) {
+        return applyBoundaryFade(plan, flatThreshold(plan, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade), column, y, minY);
+    }
+
+    /** The threshold before the wall noise and the fades. */
+    private static double flatThreshold(CaveCarveScratch plan, int column, int y, int minY, double surfaceBreakThresholdBoost,
+                                        double[] verticalEdgeFade) {
         double localThreshold = plan.passThreshold[column];
         if (plan.surfaceBreakColumn[column] && y >= plan.surfaceBreakFloorY[column]) {
             localThreshold += surfaceBreakThresholdBoost;
         }
-        localThreshold -= verticalEdgeFade[y - minY];
-        return applyBoundaryFade(plan, localThreshold, column, y, minY);
+        return localThreshold - verticalEdgeFade[y - minY];
     }
 
     private static void flushCellCounters(CaveCarveScratch scratch) {
@@ -3671,6 +3650,22 @@ public class IrisCaveCarver3D {
             int y,
             int minY
     ) {
+        double relief = scratch.wallRelief[columnIndex];
+        if (relief > 0D) {
+            int x = scratch.originX + (columnIndex >> 4);
+            int z = scratch.originZ + (columnIndex & 15);
+            threshold += relief * wallRelief.sample(x, y, z);
+        }
+        return applyFades(scratch, threshold, columnIndex, y, minY);
+    }
+
+    private static double applyFades(
+            CaveCarveScratch scratch,
+            double threshold,
+            int columnIndex,
+            int y,
+            int minY
+    ) {
         double faded = applyCeilingFade(scratch, threshold, columnIndex, y, minY);
         double openness = scratch.corridor.openness(columnIndex >> 4, y, columnIndex & 15);
         if (openness >= 1D) {
@@ -3683,19 +3678,13 @@ public class IrisCaveCarver3D {
         return faded <= closureThreshold ? faded : closureThreshold + ((faded - closureThreshold) * openness);
     }
 
-    private double applyCeilingFade(
+    private static double applyCeilingFade(
             CaveCarveScratch scratch,
             double threshold,
             int columnIndex,
             int y,
             int minY
     ) {
-        double relief = scratch.wallRelief[columnIndex];
-        if (relief > 0D) {
-            int x = scratch.originX + (columnIndex >> 4);
-            int z = scratch.originZ + (columnIndex & 15);
-            threshold += relief * wallRelief.sample(x, y, z);
-        }
         if (!scratch.surfaceCeilingColumn[columnIndex]) {
             return threshold;
         }
@@ -3765,9 +3754,6 @@ public class IrisCaveCarver3D {
         }
 
         return verticalEdgeFade;
-    }
-
-    private record WarpFieldKey(CaveFieldKey field) {
     }
 
     private record ModuleFieldKey(CaveFieldKey field, int minY, int maxY, long weight, long threshold, boolean invert) {

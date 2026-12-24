@@ -27,6 +27,27 @@ import static org.junit.Assert.assertTrue;
 
 public class SubterrainPlannerTest {
     @Test
+    public void plansOfNearbyCellsAreKeptUntilTheyAreAskedForAgain() {
+        List<IrisSubterrainFeature> features = new ArrayList<>();
+        for (int index = 0; index < 12; index++) {
+            features.add(feature(IrisSubterrainFamily.CENOTE).setId("cenote_" + index).setProbability(1));
+        }
+        AtomicInteger built = new AtomicInteger();
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(features, 1337, -64, 320, (x, z) -> "region"),
+                bounds -> {
+                    built.incrementAndGet();
+                    return true;
+                });
+        int reach = features.getFirst().getSpacing() * 2;
+        List<SubterrainPlan> first = planner.plansForBounds(0, 0, reach, reach);
+        int once = built.get();
+
+        assertTrue(once > 100);
+        assertEquals(first, planner.plansForBounds(0, 0, reach, reach));
+        assertEquals(once, built.get());
+    }
+
+    @Test
     public void warpedFamiliesHaveAsymmetricSeededReliefAndRetainedFluids() {
         for (IrisSubterrainFamily family : IrisSubterrainFamily.values()) {
             IrisSubterrainFeature feature = feature(family).setShapeWarp(1).setRadius(16)

@@ -24,6 +24,14 @@ public record ChunkArea(int minX, int minZ, int maxX, int maxZ) {
         return chunkX >= minX && chunkX <= maxX && chunkZ >= minZ && chunkZ <= maxZ;
     }
 
+    public boolean contains(ChunkArea other) {
+        return contains(other.minX, other.minZ) && contains(other.maxX, other.maxZ);
+    }
+
+    public boolean overlaps(ChunkArea other) {
+        return minX <= other.maxX && maxX >= other.minX && minZ <= other.maxZ && maxZ >= other.minZ;
+    }
+
     /** How many chunks around the given one it takes to cover the area. */
     public int radiusFrom(int chunkX, int chunkZ) {
         return Math.max(Math.max(chunkX - minX, maxX - chunkX), Math.max(chunkZ - minZ, maxZ - chunkZ));

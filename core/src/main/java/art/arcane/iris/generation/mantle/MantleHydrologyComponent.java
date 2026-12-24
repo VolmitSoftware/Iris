@@ -70,6 +70,11 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
         return caveWaterActive() ? CavePoolFiller.REACH : 0;
     }
 
+    @Override
+    public int getStructureReach() {
+        return caveWaterActive() ? MantleCarvedTerrain.STRUCTURE_ROOM_CHUNKS : -1;
+    }
+
     public static boolean isEnabledFor(IrisDimension dimension) {
         IrisHydrology hydrology = dimension.getHydrology();
         return dimension.isUseMantle() && hydrology != null && hydrology.isEnabled()

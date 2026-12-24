@@ -47,11 +47,12 @@ import java.io.File;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -397,7 +398,7 @@ public final class HydrologyRuntime {
         return new HydrologyPregeneration(this);
     }
 
-    void preparePregeneration(Object epoch, List<long[]> regionOrder) {
+    List<CompletableFuture<Void>> preparePregeneration(Object epoch, List<long[]> regionOrder) {
         Objects.requireNonNull(epoch, "epoch");
         Objects.requireNonNull(regionOrder, "regionOrder");
         if (regionOrder.size() > MAX_PREGENERATION_REGIONS) {
@@ -405,7 +406,7 @@ public final class HydrologyRuntime {
                     + MAX_PREGENERATION_REGIONS);
         }
         if (cache == null) {
-            return;
+            return List.of();
         }
         int count = regionOrder.size();
         int[] chunkXs = new int[count];
@@ -418,10 +419,12 @@ public final class HydrologyRuntime {
             chunkXs[index] = Math.toIntExact(Math.multiplyExact(region[0], CHUNKS_PER_WINDOW));
             chunkZs[index] = Math.toIntExact(Math.multiplyExact(region[1], CHUNKS_PER_WINDOW));
         }
+        List<CompletableFuture<Void>> prepared = new ArrayList<>(Collections.nCopies(count, null));
         for (int index = count - 1; index >= 0; index--) {
-            cache.prepareWindowsAround(chunkXs[index], chunkZs[index], chunkXs[index] + CHUNKS_PER_WINDOW - 1,
-                    chunkZs[index] + CHUNKS_PER_WINDOW - 1, 1, epoch);
+            prepared.set(index, cache.prepareWindowsAround(chunkXs[index], chunkZs[index], chunkXs[index] + CHUNKS_PER_WINDOW - 1,
+                    chunkZs[index] + CHUNKS_PER_WINDOW - 1, 1, epoch));
         }
+        return prepared;
     }
 
     void boundPregeneration(Object epoch, int minRegionX, int minRegionZ, int maxRegionX, int maxRegionZ) {
@@ -973,11 +976,16 @@ public final class HydrologyRuntime {
         }
     }
 
+    /**
+     * The water rasters under the memory budget. Reads take no lock; over the limit the longest kept raster that was not
+     * read since the last look at it goes first.
+     */
     static final class RasterMemory implements MemoryBudget.Participant {
-        private static final long ENTRY_BYTES = HeapBytes.object(Integer.BYTES + HeapBytes.references(5L)) + HeapBytes.BOXED_LONG
-                + HeapBytes.REFERENCE;
+        private static final long ENTRY_BYTES = HeapBytes.object(Integer.BYTES + HeapBytes.references(3L)) + HeapBytes.BOXED_LONG
+                + HeapBytes.object(HeapBytes.references(2L) + 1L) + HeapBytes.references(2L);
 
-        private final LinkedHashMap<Long, ChunkWaterRaster> rasters = new LinkedHashMap<>(16, 0.75f, true);
+        private final ConcurrentHashMap<Long, Entry> entries = new ConcurrentHashMap<>();
+        private final ArrayDeque<Entry> oldestFirst = new ArrayDeque<>();
         private final CacheMeter meter = new CacheMeter();
         private long bytes;
         private long limitBytes = Long.MAX_VALUE;
@@ -1000,39 +1008,70 @@ public final class HydrologyRuntime {
         @Override
         public synchronized void limit(long limit) {
             limitBytes = Math.max(0L, limit);
-            trim();
+            trim(limitBytes);
         }
 
-        synchronized ChunkWaterRaster get(long key) {
-            ChunkWaterRaster raster = rasters.get(key);
-            if (raster != null) {
-                meter.hit();
+        ChunkWaterRaster get(long key) {
+            Entry entry = entries.get(key);
+            if (entry == null) {
+                return null;
             }
-            return raster;
+            entry.touch();
+            meter.hit();
+            return entry.raster;
         }
 
         synchronized boolean put(long key, ChunkWaterRaster raster) {
-            ChunkWaterRaster previous = rasters.put(key, raster);
-            bytes += weigh(raster) - (previous == null ? 0L : weigh(previous));
-            trim();
-            return previous == null;
+            Entry entry = new Entry(key, raster);
+            if (entries.putIfAbsent(entry.key, entry) != null) {
+                return false;
+            }
+            long weight = weigh(entry);
+            trim(limitBytes - weight);
+            oldestFirst.add(entry);
+            bytes += weight;
+            trim(limitBytes);
+            return true;
         }
 
         synchronized void clear() {
-            rasters.clear();
+            entries.clear();
+            oldestFirst.clear();
             bytes = 0L;
         }
 
-        private void trim() {
-            Iterator<ChunkWaterRaster> eldest = rasters.values().iterator();
-            while (bytes > limitBytes && eldest.hasNext()) {
-                bytes -= weigh(eldest.next());
-                eldest.remove();
+        private void trim(long target) {
+            while (bytes > target && !oldestFirst.isEmpty()) {
+                Entry entry = oldestFirst.remove();
+                if (entry.read) {
+                    entry.read = false;
+                    oldestFirst.add(entry);
+                } else {
+                    entries.remove(entry.key);
+                    bytes -= weigh(entry);
+                }
             }
         }
 
-        private static long weigh(ChunkWaterRaster raster) {
-            return ENTRY_BYTES + raster.retainedBytes();
+        private static long weigh(Entry entry) {
+            return ENTRY_BYTES + entry.raster.retainedBytes();
+        }
+
+        private static final class Entry {
+            private final Long key;
+            private final ChunkWaterRaster raster;
+            private volatile boolean read;
+
+            private Entry(Long key, ChunkWaterRaster raster) {
+                this.key = key;
+                this.raster = raster;
+            }
+
+            private void touch() {
+                if (!read) {
+                    read = true;
+                }
+            }
         }
     }
 }

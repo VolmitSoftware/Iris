@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureOwnershipRecordView;
@@ -22,6 +23,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -94,6 +96,23 @@ public final class NativeStructureVolumeIndex {
     public static KList<NativeStructureVolume> volumes(Engine engine, int minX, int minZ, int maxX, int maxZ) {
         NativeStructureVolumeIndex index = engine == null ? null : INDEXES.get(engine);
         return index == null ? NativeStructureVolume.NONE : index.resolve(engine, minX, minZ, maxX, maxZ);
+    }
+
+    /** Hands over what finds the structures that could reach one of the chunks, a row of their starts at a time. */
+    public static void plan(Engine engine, ChunkArea chunks, Consumer<Runnable> unknown) {
+        NativeStructureVolumeIndex index = INDEXES.get(engine);
+        if (index == null) {
+            return;
+        }
+        ChunkArea origins = chunks.grown(ORIGIN_REACH_CHUNKS);
+        for (int row = origins.minX(); row <= origins.maxX(); row++) {
+            int chunkX = row;
+            unknown.accept(() -> {
+                for (int chunkZ = origins.minZ(); chunkZ <= origins.maxZ(); chunkZ++) {
+                    index.originVolumes(engine, chunkX, chunkZ);
+                }
+            });
+        }
     }
 
     static NativeStructureVolumeIndex forTesting(OriginResolver origins) {

@@ -735,14 +735,7 @@ public class IrisComplex implements DataProvider {
 
     public boolean isTerrain3DSurface(int x, int y, int z) {
         Terrain3DColumn column = terrainColumn(x, z);
-        if (column == null || y < column.minY()) {
-            return false;
-        }
-        if (!column.isSolid(y)) {
-            return true;
-        }
-        int surface = column.surfaceY(y);
-        return surface >= y && surface - y < 2;
+        return column != null && column.isSurface(y);
     }
 
     public double terrainSurfaceSlope(int x, int surfaceY, int z) {

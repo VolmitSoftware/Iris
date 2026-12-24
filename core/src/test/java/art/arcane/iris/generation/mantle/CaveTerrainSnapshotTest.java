@@ -57,7 +57,7 @@ public class CaveTerrainSnapshotTest {
             assertEquals(anyHydrology, snapshot.hasHydrology());
             for (TerrainMatterView.Face face : TerrainMatterView.Face.values()) {
                 for (int height : new int[]{0, 1, 37, SECTIONS * 16, SECTIONS * 16 + 9}) {
-                    MatterCavern[] expected = TerrainMatterView.getComposedFace(chunk, face, height);
+                    MatterCavern[] expected = TerrainMatterView.getComposedFace(chunk, face, height, new TerrainMatterView.FaceBuffer());
                     assertEquals(height * 16, expected.length);
                     for (int index = 0; index < expected.length; index++) {
                         int offset = index & 15;
@@ -94,6 +94,32 @@ public class CaveTerrainSnapshotTest {
     }
 
     @Test
+    public void sectionsWithMoreValuesThanAByteCountsKeepEveryCell() {
+        for (int stored : new int[]{250, 255, 256, 700}) {
+            Matter[] sections = new Matter[SECTIONS];
+            sections[1] = new IrisMatter(16, 16, 16);
+            for (int position = 0; position < stored; position++) {
+                sections[1].slice(MatterCavern.class).set(position & 15, position >> 4 & 15, position >> 8,
+                        new MatterCavern(true, "biome-" + position, (byte) 0));
+            }
+            for (int offset = 0; offset < 20; offset++) {
+                sections[1].slice(PreObjectMatterCell.class).set(offset & 15, offset >> 4, 9,
+                        PreObjectMatterCell.cavern(new MatterCavern(true, "journal-" + offset, (byte) 0)));
+            }
+            MantleChunk<Matter> chunk = chunk(sections);
+            CaveTerrainSnapshot snapshot = CaveTerrainSnapshot.capture(chunk, 0, 0);
+            for (int position = 0; position < 4096; position++) {
+                int x = position & 15;
+                int y = 16 + (position >> 4 & 15);
+                int z = position >> 8;
+                assertSame(stored + " values, position " + position, TerrainMatterView.get(chunk, x, y, z, MatterCavern.class),
+                        snapshot.cavern(x, y, z));
+            }
+            assertTrue(snapshot.estimatedRetainedBytes() > stored * 96L);
+        }
+    }
+
+    @Test
     public void retainedEstimateCountsOnlyAllocatedSectionsAndTheirCells() {
         Matter[] sections = new Matter[SECTIONS];
         long emptyBytes = CaveTerrainSnapshot.capture(chunk(sections), 0, 0).estimatedRetainedBytes();
@@ -102,8 +128,8 @@ public class CaveTerrainSnapshotTest {
         sections[1].slice(MatterCavern.class).set(0, 0, 0, new MatterCavern(true, "cave", (byte) 0));
         CaveTerrainSnapshot sparse = CaveTerrainSnapshot.capture(chunk(sections), 0, 0);
         long sparseBytes = sparse.estimatedRetainedBytes();
-        assertTrue(sparseBytes >= emptyBytes + 4096L * 8L);
-        assertTrue(sparseBytes < emptyBytes + 4096L * 16L);
+        assertTrue(sparseBytes >= emptyBytes + 4096L);
+        assertTrue(sparseBytes < emptyBytes + 4096L * 2L);
         sections[1].slice(MatterCavern.class).set(1, 0, 0, new MatterCavern(true, "other", (byte) 0));
         long moreCells = CaveTerrainSnapshot.capture(chunk(sections), 0, 0).estimatedRetainedBytes();
         assertTrue(moreCells > sparseBytes);

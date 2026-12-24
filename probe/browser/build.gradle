@@ -88,7 +88,10 @@ TaskProvider<JavaExec> generateSources = tasks.register('generateSources', JavaE
     args(moduleSources.get().asFile.absolutePath, platformSources.get().asFile.absolutePath)
 }
 
-sourceSets.main.java.srcDir(files(moduleSources).builtBy(generateSources))
+// Kept out of the source set, whose files the native boundary check reads before :core compiles.
+tasks.named('compileJava', JavaCompile).configure {
+    source(files(moduleSources).builtBy(generateSources))
+}
 sourceSets.platform.java.srcDir(files(platformSources).builtBy(generateSources))
 
 TaskProvider<JavaExec> browserModule = tasks.register('browserModule', JavaExec) {

@@ -96,7 +96,13 @@ public interface PregeneratorMethod {
     default void onChunkGenerationFailed(int chunkX, int chunkZ, Throwable failure) {
     }
 
+    /** Prepares regions whose chunks are asked for next, the nearest first. Those that are not {@link #isPrepared prepared} yet come again. */
     default void onRegionsAhead(List<long[]> regions) {
+    }
+
+    /** Whether nothing the region was announced for is still being worked out. */
+    default boolean isPrepared(int regionX, int regionZ) {
+        return true;
     }
 
     default void onRegionSubmitted(int regionX, int regionZ) {

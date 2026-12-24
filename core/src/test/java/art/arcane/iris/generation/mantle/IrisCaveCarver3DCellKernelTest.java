@@ -100,6 +100,11 @@ public class IrisCaveCarver3DCellKernelTest {
     }
 
     @Test
+    public void variedWallsProfileMatchesGoldenWriteSequence() throws Exception {
+        assertScenario(Scenario.VARIED_WALLS, 0x8c491219b9ead3bcL, 22921);
+    }
+
+    @Test
     public void cellKernelDecidesCellsWithoutColumnEvaluation() throws Exception {
         IrisCaveCarver3D.CellCounters before = IrisCaveCarver3D.cellCounters();
         run(Scenario.WARP_MODULES, false);
@@ -228,6 +233,7 @@ public class IrisCaveCarver3DCellKernelTest {
         doReturn(24).when(dimension).getCaveLavaHeight();
         doReturn(70).when(dimension).getFluidHeight();
         doReturn(scenario == Scenario.VERTICAL_STEP ? 4 : 1).when(dimension).getCaveDensitySamplingStep();
+        doReturn(scenario == Scenario.VARIED_WALLS).when(dimension).isVaryCaveWalls();
         return engine;
     }
 
@@ -298,7 +304,8 @@ public class IrisCaveCarver3DCellKernelTest {
         VERTICAL_STEP,
         LATTICE,
         EXACT,
-        FLOOR_FLUID_LAYERED;
+        FLOOR_FLUID_LAYERED,
+        VARIED_WALLS;
 
         IrisCaveProfile[] profiles() {
             if (this == PACK_SHARED) {
@@ -328,7 +335,7 @@ public class IrisCaveCarver3DCellKernelTest {
 
         IrisCaveProfile profile() {
             return switch (this) {
-                case WARP_MODULES, VERTICAL_STEP -> baseProfile(true, true);
+                case WARP_MODULES, VERTICAL_STEP, VARIED_WALLS -> baseProfile(true, true);
                 case WARP_TERRAIN -> baseProfile(true, false);
                 case STYLED_BLEND -> baseProfile(false, false).setDensityThreshold(new IrisStyledRange(-0.32D, -0.04D,
                         new IrisGeneratorStyle(NoiseStyle.SIMPLEX).zoomed(0.6D)));
@@ -349,7 +356,7 @@ public class IrisCaveCarver3DCellKernelTest {
                 double blend = 0.5D + 0.6D * Math.sin(worldX * 0.11D) * Math.cos(worldZ * 0.07D);
                 weights[index] = switch (this) {
                     case PACK_SHARED -> 0.5D + 0.6D * Math.sin(worldX * 0.13D + layer * 1.7D) * Math.cos(worldZ * 0.09D - layer);
-                    case STYLED_BLEND, FLUID_BOUNDARY -> blend;
+                    case STYLED_BLEND, FLUID_BOUNDARY, VARIED_WALLS -> blend;
                     case FLOOR_FLUID_LAYERED -> layer == 0 ? blend : 1D - blend;
                     default -> 1D;
                 };

@@ -53,6 +53,10 @@ final class TunnelShape extends LatticeShape {
     private static final int OVAL_SLOPE_Z = 2;
     private static final int OVAL_VALUES_PER_SHEET = 3;
     private static final int OVAL_PAIR_IS_NEAR = SHEETS * OVAL_VALUES_PER_SHEET;
+    /** After either, the largest square of each sheet's value at a block of the widest tunnel. */
+    private static final int LARGEST_SQUARES = PAIRS * ROUND_VALUES_PER_PAIR;
+    /** Keeps rounding from ruling out a block that lies right on a tunnel's wall. */
+    private static final double ROUNDING_SLACK = 1D + 1E-9D;
     private static final double NEAR = 1D;
     private static final double FAR = 0D;
     private static final double ROUND = 1D;
@@ -266,6 +270,10 @@ final class TunnelShape extends LatticeShape {
         if (oval) {
             keepSlopes(pass, cellValues);
         }
+        for (int sheet = 0; sheet < SHEETS; sheet++) {
+            LatticeCell cell = pass.cell(sheet);
+            cellValues[LARGEST_SQUARES + sheet] = largestSquare(cell.slopeX(), cell.slopeY(), cell.slopeZ(), wideRadius, oval ? tallRadius : wideRadius);
+        }
         boolean anyPairNear = false;
         for (int pair = 0; pair < PAIRS; pair++) {
             LatticeCell first = pass.cell(PAIR_FIRST[pair]);
@@ -278,6 +286,25 @@ final class TunnelShape extends LatticeShape {
             anyPairNear |= near;
         }
         return anyPairNear;
+    }
+
+    /** A tunnel lies within its radius of two sheets at once, so a block too far from two of the three is rock. */
+    @Override
+    protected boolean mayCarveAt(Pass pass, int stepX, int stepZ, double shareY) {
+        double[] cellValues = pass.cellValues();
+        int within = 0;
+        for (int sheet = 0; sheet < SHEETS; sheet++) {
+            double value = pass.cell(sheet).at(stepX, stepZ, shareY);
+            within += value * value <= cellValues[LARGEST_SQUARES + sheet] ? 1 : 0;
+        }
+        return within > 1;
+    }
+
+    /** The largest square a sheet's value may have at a block of a tunnel this wide and high: a line is never closer than its sheets. */
+    private double largestSquare(double slopeX, double slopeY, double slopeZ, double radius, double heightRadius) {
+        double squaredRadius = radius * radius;
+        double steep = (squaredRadius * ((slopeX * slopeX) + (slopeZ * slopeZ))) + (heightRadius * heightRadius * slopeY * slopeY);
+        return Math.max(steep, squaredRadius * leastSteepness) * ROUNDING_SLACK;
     }
 
     private int nearIndex(int pair) {
@@ -375,8 +402,16 @@ final class TunnelShape extends LatticeShape {
         double verticalScale = heightRadius / radius;
         double[] cellValues = pass.cellValues();
         double[] terms = pass.blockValues();
+        int withinSheets = 0;
+        for (int sheet = 0; sheet < SHEETS; sheet++) {
+            int slope = sheet * OVAL_VALUES_PER_SHEET;
+            double value = pass.cell(sheet).at(stepX, stepZ, shareY);
+            double largest = largestSquare(cellValues[slope + OVAL_SLOPE_X], cellValues[slope + OVAL_SLOPE_Y], cellValues[slope + OVAL_SLOPE_Z], radius, heightRadius);
+            withinSheets |= value * value <= largest ? 1 << sheet : 0;
+        }
         for (int pair = 0; pair < PAIRS; pair++) {
-            if (cellValues[OVAL_PAIR_IS_NEAR + pair] == FAR) {
+            int sheets = (1 << PAIR_FIRST[pair]) | (1 << PAIR_SECOND[pair]);
+            if (cellValues[OVAL_PAIR_IS_NEAR + pair] == FAR || (withinSheets & sheets) != sheets) {
                 continue;
             }
             int first = PAIR_FIRST[pair] * OVAL_VALUES_PER_SHEET;

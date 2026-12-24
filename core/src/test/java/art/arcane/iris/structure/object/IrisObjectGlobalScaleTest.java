@@ -54,7 +54,7 @@ public class IrisObjectGlobalScaleTest {
     }
 
     @Test
-    public void dimensionFactorsUseSeparateCachedVariantsWithoutChangingSourceOrRandomness() {
+    public void dimensionFactorsUseSeparateVariantsWithoutChangingSourceOrRandomness() {
         IrisObject origin = new IrisObject(8, 8, 8);
         IrisObjectPlacement placement = new IrisObjectPlacement();
         IrisDimension large = new IrisDimension().setAllObjectScaleFactor(2D);
@@ -70,8 +70,8 @@ public class IrisObjectGlobalScaleTest {
         assertEquals(8, origin.getW());
         assertNotSame(origin, doubled);
         assertNotSame(doubled, halved);
-        assertSame(doubled, placement.scaleObject(actual, origin, large));
-        assertSame(halved, placement.scaleObject(actual, origin, small));
+        assertEquals(16, placement.scaleObject(actual, origin, large).getW());
+        assertEquals(4, placement.scaleObject(actual, origin, small).getW());
         assertEquals(expected.nextLong(), actual.nextLong());
     }
 
@@ -155,7 +155,7 @@ public class IrisObjectGlobalScaleTest {
         RNG expected = new RNG(1337);
 
         for (int index = 0; index < 12; index++) {
-            assertSame(authored.get(expected, origin), placement.scaleObject(actual, origin, dimension));
+            assertEquals(authored.get(expected, origin).getW(), placement.scaleObject(actual, origin, dimension).getW());
         }
         assertEquals(1.5D, placement.getMaximumScale(dimension), 0D);
         assertEquals(expected.nextLong(), actual.nextLong());
@@ -165,8 +165,8 @@ public class IrisObjectGlobalScaleTest {
     public void explicitOppositeFactorWinsAndDirectSettersRejectUnsafeValues() {
         IrisObject origin = new IrisObject(8, 8, 8);
         IrisObjectPlacement placement = new IrisObjectPlacement().setScale(new IrisObjectScale().setSize(0.5D));
-        assertSame(IrisObjectScale.getFixed(origin, 0.5D), placement.scaleObject(new RNG(1), origin,
-                new IrisDimension().setAllObjectScaleFactor(2D)));
+        assertEquals(4, placement.scaleObject(new RNG(1), origin,
+                new IrisDimension().setAllObjectScaleFactor(2D)).getW());
         for (double invalid : new double[]{Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
                 0D, -1D, 0.009D, 50.001D}) {
             assertThrows(IllegalArgumentException.class, () -> new IrisDimension().setAllObjectScaleFactor(invalid));

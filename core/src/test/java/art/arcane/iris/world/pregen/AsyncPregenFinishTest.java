@@ -92,7 +92,7 @@ public class AsyncPregenFinishTest {
         set("completed", completed);
         set("failed", failed);
         set("lastProgressAt", new AtomicLong());
-        set("concurrency", new PregenConcurrencyController(PLACES, PLACES, 1, 1D, System::currentTimeMillis, () -> {
+        set("concurrency", new PregenConcurrencyController(PLACES, PLACES, 1, 1, 1D, System::currentTimeMillis, () -> {
         }));
         set("closing", closing);
         set("hydrology", new PregenHydrology(() -> null));

@@ -313,14 +313,14 @@ public class SavedBiomeCaptureTest {
             int x = call.getArgument(0);
             int z = call.getArgument(1);
             int step = call.getArgument(2);
-            IrisBiome[] biomes = call.getArgument(3);
-            IrisRegion[] regions = call.getArgument(4);
+            IrisBiome[] biomes = call.getArgument(4);
+            IrisRegion[] regions = call.getArgument(5);
             for (int index = 0; index < biomes.length; index++) {
                 biomes[index] = engine.getBiomeOrMantle(x, index * step, z);
                 regions[index] = engine.getRegion(x, index * step, z);
             }
             return null;
-        }).when(engine).getBiomeOrMantleColumn(anyInt(), anyInt(), anyInt(), any(), any());
+        }).when(engine).getBiomeOrMantleColumn(anyInt(), anyInt(), anyInt(), any(), any(), any());
     }
 
     private static GenerationHistory.GenerationStage stage() {

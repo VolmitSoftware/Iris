@@ -36,9 +36,13 @@ public final class WorkAhead {
      */
     public static void find(Engine engine, List<Runnable> answers) {
         IrisComplex complex = engine.getComplex();
-        if (answers.size() < 2 || complex != null && complex.isPlatformMainThread()) {
-            return;
+        if (answers.size() >= 2 && (complex == null || !complex.isPlatformMainThread())) {
+            findAll(engine, answers);
         }
+    }
+
+    /** Like {@link #find}, for a thread that does not ask for the answers itself and is not the server's. */
+    static void findAll(Engine engine, List<Runnable> answers) {
         IrisEngine scoped = engine instanceof IrisEngine iris && iris.hasGenerationRuntimeScope() ? iris : null;
         IrisEngine.GenerationRuntimeBinding runtime = scoped == null ? null : scoped.captureGenerationRuntimeBinding();
         IrisContext context = IrisContext.get();

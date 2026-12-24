@@ -273,6 +273,37 @@ public class StructureStartReachTest {
     }
 
     @Test
+    public void whatIsPlannedAheadIsKnownWhenTheChunksAsk() {
+        IrisStructurePlacement town = town("town", 64);
+        int[] near = start(town, 0, 0);
+        int[] far = start(town, 3, 0);
+        List<String> looked = new ArrayList<>();
+        StructureStartReach reach = reach(engine(town), town, (placement, chunkX, chunkZ, possible) -> {
+            looked.add(chunkX + "," + chunkZ);
+            return StructureStartReach.Footprint.of(ChunkArea.around(chunkX, chunkZ, 1));
+        });
+        ChunkArea ahead = ChunkArea.around(near[0], near[1], 1);
+        List<Runnable> unknown = new ArrayList<>();
+
+        reach.plan(ahead, unknown::add);
+        assertEquals(List.of(), looked);
+        unknown.forEach(Runnable::run);
+        assertEquals(List.of(near[0] + "," + near[1]), looked);
+        assertTrue(reach.isTouched(near[0] + 1, near[1]));
+        assertEquals(1, looked.size());
+
+        assertEquals(List.of(ChunkArea.around(near[0], near[1], 1)), reach.reaching(ahead));
+        assertEquals(List.of(), reach.reaching(ChunkArea.around(near[0] + 3, near[1], 1)));
+        assertEquals(List.of(), reach.reaching(ChunkArea.around(far[0], far[1], 1)));
+
+        List<Runnable> again = new ArrayList<>();
+        reach.plan(ahead, again::add);
+        assertEquals(List.of(), again);
+        assertTrue(reach.isTouched(far[0], far[1]));
+        assertEquals(2, looked.size());
+    }
+
+    @Test
     public void overlappingPlacementsTouchWhatAnyOfThemCovers() {
         IrisStructurePlacement town = town("town", 48);
         IrisStructurePlacement hut = town("hut", 5);

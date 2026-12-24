@@ -2,15 +2,24 @@ package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
+import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.volmlib.util.cache.CacheKey;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
+/** What the regions a pregeneration comes to next are prepared with: their rivers first, then the structures that need those. */
 public final class PregenHydrology implements AutoCloseable {
+    private static final int REGION_CHUNKS = 32;
+
     private final Supplier<Engine> engine;
+    private final Map<Long, CompletableFuture<Void>> preparing = new HashMap<>();
     private HydrologyRuntime owner;
     private HydrologyPregeneration epoch;
     private int[] bounds;
@@ -24,16 +33,31 @@ public final class PregenHydrology implements AutoCloseable {
         if (closed) {
             return;
         }
-        HydrologyRuntime runtime = runtime(engine.get());
+        Engine current = engine.get();
+        HydrologyRuntime runtime = runtime(current);
         if (runtime != owner) {
             withdraw();
             owner = runtime;
             epoch = runtime == null ? null : runtime.openPregeneration();
             applyBounds();
         }
-        if (epoch != null) {
-            epoch.prepare(regions);
+        List<CompletableFuture<Void>> rivers = epoch == null ? List.of() : epoch.prepare(regions);
+        preparing.values().removeIf(CompletableFuture::isDone);
+        if (current == null) {
+            return;
         }
+        for (int index = 0; index < regions.size(); index++) {
+            int minX = Math.toIntExact(regions.get(index)[0] * REGION_CHUNKS);
+            int minZ = Math.toIntExact(regions.get(index)[1] * REGION_CHUNKS);
+            CompletableFuture<Void> known = index < rivers.size() ? rivers.get(index) : CompletableFuture.completedFuture(null);
+            preparing.computeIfAbsent(CacheKey.key(minX, minZ), region -> known.thenCompose(ignored -> current.prepareStructures(
+                    new ChunkArea(minX, minZ, minX + REGION_CHUNKS - 1, minZ + REGION_CHUNKS - 1))));
+        }
+    }
+
+    public synchronized boolean isPrepared(int regionX, int regionZ) {
+        CompletableFuture<Void> region = preparing.get(CacheKey.key(regionX * REGION_CHUNKS, regionZ * REGION_CHUNKS));
+        return region == null || region.isDone();
     }
 
     public synchronized void bound(int minRegionX, int minRegionZ, int maxRegionX, int maxRegionZ) {
@@ -58,6 +82,7 @@ public final class PregenHydrology implements AutoCloseable {
     }
 
     private void withdraw() {
+        preparing.clear();
         if (epoch != null) {
             epoch.close();
             epoch = null;

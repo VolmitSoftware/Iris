@@ -104,6 +104,11 @@ public class AsyncOrMedievalPregenMethod implements PregeneratorMethod {
     }
 
     @Override
+    public boolean isPrepared(int regionX, int regionZ) {
+        return method.isPrepared(regionX, regionZ);
+    }
+
+    @Override
     public void onRegionSubmitted(int regionX, int regionZ) {
         method.onRegionSubmitted(regionX, regionZ);
     }

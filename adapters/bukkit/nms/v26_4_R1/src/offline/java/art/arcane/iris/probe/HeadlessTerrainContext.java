@@ -11,6 +11,7 @@ import art.arcane.iris.structure.nativegen.NativeStructureStartPlan;
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.volmlib.nativelib.v26_4_R1.terrain.NativeBiomeRegistryImpl;
 import art.arcane.volmlib.nativelib.v26_4_R1.terrain.NativeStructureVolumeSource;
+import art.arcane.volmlib.nativelib.v26_4_R1.terrain.VanillaStructureBiomes;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -78,7 +79,8 @@ final class HeadlessTerrainContext implements AutoCloseable {
         NativeStructureVolumeSource<Engine, NativeStructureStartPlan> volumes = new NativeStructureVolumeSource<>(
                 new NativeStructureVolumeSource.Context(runtime.registries(), templates, options.levelKey(),
                         LevelHeightAccessor.create(engine.getMinHeight(), engine.getHeight()),
-                        () -> generator, generator::getBiomeSource, () -> state), IrisStructureVolumePolicy.INSTANCE);
+                        () -> generator, generator::getBiomeSource, () -> state),
+                new IrisStructureVolumePolicy((String key) -> VanillaStructureBiomes.structureBiomeKeys(runtime.registries(), key)));
         NativeStructureVolumeIndex.install(engine, volumes::volumesAt);
     }
 

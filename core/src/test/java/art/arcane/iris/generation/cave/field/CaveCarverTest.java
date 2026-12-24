@@ -43,8 +43,13 @@ public class CaveCarverTest {
             "{\"cavern\": {\"size\": 40, \"height\": 18, \"coverage\": 0.3, \"pillars\": {\"spacing\": 14, \"thickness\": 4}}}",
             "{\"tunnel\": {\"width\": {\"min\": 3, \"max\": 5}, \"spacing\": {\"horizontal\": 40, \"vertical\": 32}, \"coverage\": {\"share\": 0.6}},"
                     + " \"cavern\": {\"size\": 32, \"height\": 14, \"coverage\": 0.12, \"pillars\": {\"spacing\": 12, \"thickness\": 3}}}",
-            "{\"cavern\": {\"size\": 110, \"height\": 40, \"coverage\": 0.18, \"pillars\": {\"spacing\": 26, \"thickness\": 5}}, \"fade\": 14, \"surfaceClearance\": 16}");
-    private static final List<String> PINNED_CARVES = List.of("240258:814421920", "117004:943037438", "544420:-526036293", "334618:-2041373290", "451257:1682925441");
+            "{\"cavern\": {\"size\": 110, \"height\": 40, \"coverage\": 0.18, \"pillars\": {\"spacing\": 26, \"thickness\": 5}}, \"fade\": 14, \"surfaceClearance\": 16}",
+            "{\"tunnel\": {\"width\": {\"min\": 4, \"max\": 9}, \"height\": {\"min\": 3, \"max\": 14}, \"spacing\": {\"horizontal\": 52, \"vertical\": 30}, \"coverage\": {\"share\": 0.7}}}",
+            "{\"tunnel\": {\"width\": {\"min\": 3, \"max\": 8}, \"height\": {\"min\": 4, \"max\": 12, \"style\": {\"style\": \"SIMPLEX\", \"zoom\": 0.8}}, \"spacing\": {\"horizontal\": 44, \"vertical\": 36}}}",
+            "{\"cavern\": {\"size\": 60, \"height\": 26, \"coverage\": 0.4, \"pillars\": {\"spacing\": 18, \"thickness\": {\"min\": 4, \"max\": 8}, \"forms\": ["
+                    + "{\"shape\": \"COLUMN\", \"roughness\": 0.8}, {\"shape\": \"ROOTED\", \"roughness\": 0.5}, {\"shape\": \"JAWS\", \"roughness\": 1}]}}}");
+    private static final List<String> PINNED_CARVES = List.of("240258:814421920", "117004:943037438", "544420:-526036293", "334618:-2041373290", "451257:1682925441",
+            "380065:-565424541", "338336:-215741789", "829000:-263692407");
 
     @Test
     public void pinnedCavesCarveTheSameBlocksOnEveryRun() {

@@ -29,7 +29,6 @@ final class CaveLatticeBatch {
     final int[] snapStart = new int[CaveDensityLattice.CORNERS + 1];
     int[] y = new int[0];
     int[] snapY = new int[0];
-    boolean[] snapMissing = new boolean[0];
     double[] warpA = new double[0];
     double[] warpB = new double[0];
     double[] warpedX = new double[0];
@@ -56,7 +55,6 @@ final class CaveLatticeBatch {
         }
         y = new int[size];
         snapY = new int[size];
-        snapMissing = new boolean[size];
         warpA = new double[size];
         warpB = new double[size];
         warpedX = new double[size];

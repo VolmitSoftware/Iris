@@ -37,7 +37,7 @@ public final class CarvingCeiling {
         return variation;
     }
 
-    private double offset(int x, int z) {
+    double offset(int x, int z) {
         return variation * (0.76 * noise.noiseSigned(x * 1.1, z * 1.1)
                 + 0.24 * noise.noiseSigned(x * 5.3, z * 5.3));
     }
@@ -45,10 +45,26 @@ public final class CarvingCeiling {
     // Reuse the nominal band lookup (including its child limits) on both sides.
     // Small 3D patches interleave the palettes along the rolling edge.
     int lookupY(int x, int y, int z) {
-        if (y > level + variation || y < level - variation) return y;
-        double edge = offset(x, z) + variation * 0.32 * noise.noiseSigned(x * 11.0, y * 16.0, z * 11.0);
-        return y <= level + Math.round(Math.clamp(edge, -variation, variation))
+        return reaches(y) ? lookupY(x, y, z, offset(x, z)) : y;
+    }
+
+    /** Whether the edge may lie at this height; the band lookup is left as it is everywhere else. */
+    boolean reaches(int y) {
+        return y <= level + variation && y >= level - variation;
+    }
+
+    /** {@link #lookupY(int, int, int)} at a height the edge {@link #reaches}, with the {@link #offset} of the column. */
+    int lookupY(int x, int y, int z, double offset) {
+        double roughness = variation * 0.32;
+        // Most heights lie farther from the edge than the 3D noise can move it.
+        if (y <= edge(offset - roughness)) return Math.min(y, level);
+        if (y > edge(offset + roughness)) return level + 1;
+        return y <= edge(offset + roughness * noise.noiseSigned(x * 11.0, y * 16.0, z * 11.0))
                 ? Math.min(y, level) : level + 1;
+    }
+
+    private long edge(double offset) {
+        return level + Math.round(Math.clamp(offset, -variation, variation));
     }
 
     /** Give each adjoining cave a little space to close beyond the local biome edge. */

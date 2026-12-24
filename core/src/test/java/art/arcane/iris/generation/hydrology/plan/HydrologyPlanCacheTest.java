@@ -851,6 +851,35 @@ public class HydrologyPlanCacheTest {
     }
 
     @Test
+    public void aFinishedWindowIsAnsweredWhileAnotherOneIsBeingPromoted() throws Exception {
+        FakePlanners planners = new FakePlanners(unpersisted());
+        Gate gate = new Gate();
+        PausingPool pausing = new PausingPool(pool(1));
+        HydrologyPlanCache cache = cache(planners, pausing, () -> false);
+        WindowKey finished = new WindowKey(0, 0);
+        WindowKey queued = new WindowKey(40, 40);
+        cache.demandWindow(finished).get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        planners.hook = key -> gate.pass();
+        cache.prefetchWindow(new WindowKey(80, 80));
+        while (gate.arrivals() == 0) {
+            Thread.onSpinWait();
+        }
+        cache.prefetchWindow(queued);
+
+        pausing.pauseNext();
+        Future<?> promoting = pool(1).submit(() -> cache.demandWindow(queued));
+        assertTrue(pausing.paused.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+        Future<IndexedWindow> answered = pool(1).submit(() -> cache.demandWindow(finished).join());
+        try {
+            assertEquals(finished, answered.get(10L, TimeUnit.SECONDS).plan().key());
+        } finally {
+            pausing.resume.countDown();
+            gate.release();
+        }
+        promoting.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    }
+
+    @Test
     public void previewReadsAndRequestsNeverEvictGenerationWindows() throws Exception {
         FakePlanners planners = new FakePlanners(unpersisted());
         HydrologyPlanCache cache = windowBounded(planners, 128);

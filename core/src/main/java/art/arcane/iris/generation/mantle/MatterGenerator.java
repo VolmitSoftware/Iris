@@ -14,9 +14,7 @@ import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
-import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongIterator;
-import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -135,7 +133,7 @@ public interface MatterGenerator {
                         outstandingTasks = new ArrayList<>();
                     }
 
-                    LongIterator passChunks = chunksOf(reaches).iterator();
+                    LongIterator passChunks = chunksOf(reaches);
                     while (passChunks.hasNext()) {
                         long passChunk = passChunks.nextLong();
                         int passX = CacheKey.keyX(passChunk);
@@ -184,7 +182,7 @@ public interface MatterGenerator {
                 if (phase == MatterGenerationPhase.TERRAIN) {
                     return;
                 }
-                LongIterator finished = chunksOf(lastReaches(passPlans)).iterator();
+                LongIterator finished = chunksOf(lastReaches(passPlans));
                 while (finished.hasNext()) {
                     long passChunk = finished.nextLong();
                     int passX = CacheKey.keyX(passChunk);
@@ -214,18 +212,12 @@ public interface MatterGenerator {
     }
 
     /** Every chunk one of the reaches covers, once. */
-    private static LongCollection chunksOf(List<ComponentReach> reaches) {
-        LongLinkedOpenHashSet chunks = new LongLinkedOpenHashSet();
+    private static LongIterator chunksOf(List<ComponentReach> reaches) {
+        List<ChunkArea> areas = new ArrayList<>();
         for (ComponentReach reach : reaches) {
-            for (ChunkArea area : reach.areas()) {
-                for (int chunkX = area.minX(); chunkX <= area.maxX(); chunkX++) {
-                    for (int chunkZ = area.minZ(); chunkZ <= area.maxZ(); chunkZ++) {
-                        chunks.add(CacheKey.key(chunkX, chunkZ));
-                    }
-                }
-            }
+            areas.addAll(reach.areas());
         }
-        return chunks;
+        return new AreaChunks(areas);
     }
 
     private static boolean hasPrerequisites(MantleChunk<Matter> chunk, MantleComponent component) {

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.util.Map;
 import java.util.TreeMap;
@@ -18,6 +19,7 @@ import java.util.stream.Stream;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assume.assumeNotNull;
 
 public final class StudioSourcesTest {
     @Rule
@@ -62,6 +64,13 @@ public final class StudioSourcesTest {
         }
     }
 
+    /** What tells two files apart that have the same name, size and time. Windows has nothing like it. */
+    private static Object key(Path file) throws IOException {
+        Object key = Files.readAttributes(file, BasicFileAttributes.class).fileKey();
+        assumeNotNull(key);
+        return key;
+    }
+
     @Test
     public void copiesTheFilesBehindLinks() throws IOException {
         Path copy = copy("first");
@@ -71,7 +80,7 @@ public final class StudioSourcesTest {
     @Test
     public void movesTheCopyAndReplacesOnlyWhatChanged() throws IOException {
         Path first = copy("first");
-        Object kept = Files.readAttributes(first.resolve("objects/oak.iob"), "unix:ino").get("ino");
+        Object kept = key(first.resolve("objects/oak.iob"));
         write("biomes/forest.json", "{\"a\":2}");
         write("biomes/new.json", "{}");
         Files.delete(input.resolve("biomes/deep/cave.json"));
@@ -80,7 +89,7 @@ public final class StudioSourcesTest {
         Path second = copy("second");
 
         assertFalse(Files.exists(first));
-        assertEquals(kept, Files.readAttributes(second.resolve("objects/oak.iob"), "unix:ino").get("ino"));
+        assertEquals(kept, key(second.resolve("objects/oak.iob")));
     }
 
     @Test
@@ -94,6 +103,7 @@ public final class StudioSourcesTest {
 
     @Test
     public void noticesAnEditOfTheSameSizeAndTime() throws IOException {
+        key(input);
         FileTime time = Files.getLastModifiedTime(input.resolve("biomes/forest.json"));
         copy("first");
         Files.writeString(folder.getRoot().toPath().resolve("next.json"), "{\"a\":3}");

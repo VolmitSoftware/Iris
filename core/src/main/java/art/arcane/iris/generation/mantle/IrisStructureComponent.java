@@ -78,6 +78,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 @ComponentFlag(ReservedFlag.JIGSAW)
 public class IrisStructureComponent extends IrisMantleComponent {
@@ -109,6 +110,16 @@ public class IrisStructureComponent extends IrisMantleComponent {
     /** The lowest world height a structure that touches the chunk builds at, see {@link StructureStartReach#lowestTouching}. */
     public int lowestTouching(int chunkX, int chunkZ) {
         return starts().lowestTouching(chunkX, chunkZ);
+    }
+
+    /** Hands over all that is still to find out about the structures that could reach one of the chunks. */
+    public void plan(ChunkArea chunks, Consumer<Runnable> unknown) {
+        starts().plan(chunks, unknown);
+    }
+
+    /** What each structure that reaches into the chunks touches, as far as it is known. */
+    public List<ChunkArea> reaching(ChunkArea chunks) {
+        return starts().reaching(chunks);
     }
 
     @Override

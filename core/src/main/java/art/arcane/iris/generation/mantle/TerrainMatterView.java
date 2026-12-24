@@ -72,18 +72,21 @@ public final class TerrainMatterView {
         }
     }
 
-    public static MatterCavern[] getComposedFace(MantleChunk<Matter> chunk, Face face, int height) {
+    /**
+     * @return the cells held by {@code buffer}, which stay valid until it is cleared or read into again
+     */
+    public static MatterCavern[] getComposedFace(MantleChunk<Matter> chunk, Face face, int height, FaceBuffer buffer) {
         Objects.requireNonNull(face, "Terrain face");
         if (height < 0) {
             throw new IllegalArgumentException("Terrain face height must be nonnegative");
         }
-        MatterCavern[] result = new MatterCavern[Math.multiplyExact(height, 16)];
+        MatterCavern[] result = buffer.cells(Math.multiplyExact(height, 16));
         if (chunk == null || height == 0) {
             return result;
         }
-        PreObjectMatterCell[] journal = new PreObjectMatterCell[256];
-        HydrologyCaveCell[] hydrology = new HydrologyCaveCell[256];
-        MatterCavern[] caverns = new MatterCavern[256];
+        PreObjectMatterCell[] journal = buffer.journal;
+        HydrologyCaveCell[] hydrology = buffer.hydrology;
+        MatterCavern[] caverns = buffer.caverns;
         synchronized (chunk) {
             for (int baseY = 0; baseY < height; baseY += 16) {
                 int section = baseY >> 4;
@@ -126,6 +129,32 @@ public final class TerrainMatterView {
         for (int index = 0; index < destination.length; index++) {
             int position = face.positions[index];
             destination[index] = slice.get(position & 15, (position >> 4) & 15, position >> 8);
+        }
+    }
+
+    /** Reusable arrays for reading chunk faces. Not safe for more than one thread. */
+    public static final class FaceBuffer {
+        private final PreObjectMatterCell[] journal = new PreObjectMatterCell[256];
+        private final HydrologyCaveCell[] hydrology = new HydrologyCaveCell[256];
+        private final MatterCavern[] caverns = new MatterCavern[256];
+        private MatterCavern[] cells = new MatterCavern[0];
+        private int used;
+
+        private MatterCavern[] cells(int size) {
+            clear();
+            if (cells.length < size) {
+                cells = new MatterCavern[size];
+            }
+            used = size;
+            return cells;
+        }
+
+        public void clear() {
+            Arrays.fill(cells, 0, used, null);
+            Arrays.fill(journal, null);
+            Arrays.fill(hydrology, null);
+            Arrays.fill(caverns, null);
+            used = 0;
         }
     }
 

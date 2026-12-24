@@ -105,7 +105,7 @@ final class StudioCache {
         }
         byte[] content;
         // Reading to the end also compares the checksum.
-        try (InputStream in = new GZIPInputStream(new BufferedInputStream(Files.newInputStream(file)))) {
+        try (InputStream packed = new BufferedInputStream(Files.newInputStream(file)); InputStream in = new GZIPInputStream(packed)) {
             content = in.readAllBytes();
         } catch (IOException damaged) {
             return null;

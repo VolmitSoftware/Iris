@@ -25,6 +25,8 @@ import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Biome;
 
+import java.util.List;
+
 /**
  * Vanilla derivative and biome scatter resolution for {@link IrisBiome}. IrisBiome is Gson
  * deserialized from pack JSON, so its fields stay put and only the behavior lives here.
@@ -47,14 +49,24 @@ final class IrisBiomeDerivatives {
     }
 
     static String getStructureDerivativeKey(IrisBiome biome) {
+        return structureKey(biome.getVanillaDerivativeKey(), biome.isSea(), biome.isShore());
+    }
+
+    /** One biome can be placed as land, sea and shore, and Minecraft sees a different biome each time. */
+    static List<String> getStructureDerivativeKeys(IrisBiome biome) {
         String key = biome.getVanillaDerivativeKey();
+        return key == null ? List.of()
+                : List.of(key, structureKey(key, true, false), structureKey(key, false, true));
+    }
+
+    private static String structureKey(String key, boolean sea, boolean shore) {
         if (key == null || !key.startsWith("minecraft:")) {
             return key;
         }
-        if (biome.isSea() && !isVanillaSeaStructureBiome(key)) {
+        if (sea && !isVanillaSeaStructureBiome(key)) {
             return "minecraft:the_void";
         }
-        if (biome.isShore() && !isVanillaShoreStructureBiome(key)) {
+        if (shore && !isVanillaShoreStructureBiome(key)) {
             return "minecraft:beach";
         }
         return key;

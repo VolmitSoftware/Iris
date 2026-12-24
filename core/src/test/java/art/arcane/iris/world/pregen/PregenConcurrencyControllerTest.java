@@ -104,6 +104,71 @@ public class PregenConcurrencyControllerTest {
     }
 
     @Test
+    public void risingCollectorTimeStepsBackOnlyAfterTheLimitWasRaised() {
+        Harness harness = new Harness(1_000, 4);
+
+        harness.window(1_000L, 0L);
+        assertEquals(8, harness.controller.limit());
+        harness.window(1_000L, 0L);
+        assertEquals(8, harness.controller.limit());
+        harness.window(1_000L, 100L);
+        assertEquals(8, harness.controller.limit());
+        harness.window(1_000L, 200L);
+        assertEquals(8, harness.controller.limit());
+    }
+
+    @Test
+    public void collectorTimeThatRisesWithinItsOwnNoiseDoesNotStepBack() {
+        Harness steady = new Harness(1_000, 4, 4_000, new AtomicInteger());
+        steady.window(1_000L, 50L, 50L, 50L, 50L);
+        assertEquals(8, steady.controller.limit());
+        steady.window(2_000L, 100L, 100L);
+        assertEquals(4, steady.controller.limit());
+
+        Harness noisy = new Harness(1_000, 4, 4_000, new AtomicInteger());
+        noisy.window(1_000L, 0L, 100L, 0L, 100L);
+        assertEquals(8, noisy.controller.limit());
+        noisy.window(2_000L, 0L, 200L);
+        assertEquals(16, noisy.controller.limit());
+    }
+
+    @Test
+    public void aStepBackNeverTakesMoreThanHalfTheLimit() {
+        Harness harness = new Harness(1_000, 64);
+
+        harness.window(1_000L, 0L);
+        assertEquals(128, harness.controller.limit());
+        harness.window(1_000L, 100L);
+        assertEquals(64, harness.controller.limit());
+        harness.window(2_000L, 0L);
+        assertEquals(32, harness.controller.limit());
+        harness.window(3_000L, 0L);
+        assertEquals(16, harness.controller.limit());
+    }
+
+    @Test
+    public void collectorTimeDoesNotStepBackBelowTheWorkerCount() {
+        Harness harness = new Harness(1_000, 24, 1, 32, new AtomicInteger());
+
+        harness.window(1_000L, 0L);
+        assertEquals(48, harness.controller.limit());
+        harness.window(2_000L, 100L);
+        assertEquals(32, harness.controller.limit());
+        harness.window(2_000L, 200L);
+        assertEquals(32, harness.controller.limit());
+        harness.window(2_000L, 300L);
+        assertEquals(32, harness.controller.limit());
+    }
+
+    @Test
+    public void aFullCollectionCutsBelowTheWorkerCount() {
+        Harness harness = new Harness(1_000, 32, 1, 32, new AtomicInteger());
+
+        harness.controller.onCollection(collection(0L, true));
+        assertEquals(16, harness.controller.limit());
+    }
+
+    @Test
     public void aFullCollectionCutRecoversByDoublingWhileTheRateRises() {
         Harness harness = new Harness(1_000, 64);
         harness.controller.onCollection(collection(0L, true));
@@ -204,7 +269,7 @@ public class PregenConcurrencyControllerTest {
     }
 
     private static HeapHeadroomMonitor.Collection collection(long pauseMillis, boolean full) {
-        return new HeapHeadroomMonitor.Collection(100L, MAX, MAX, 0L, 0L, pauseMillis, full, 100L);
+        return new HeapHeadroomMonitor.Collection(100L, MAX, MAX, 0L, 0L, pauseMillis, full, 100L, full);
     }
 
     private static final class Harness {
@@ -220,7 +285,11 @@ public class PregenConcurrencyControllerTest {
         }
 
         private Harness(int ceiling, int initial, int windowChunks, AtomicInteger changes) {
-            this.controller = new PregenConcurrencyController(ceiling, initial, windowChunks, GC_SHARE, clock::get,
+            this(ceiling, initial, windowChunks, 1, changes);
+        }
+
+        private Harness(int ceiling, int initial, int windowChunks, int workerThreads, AtomicInteger changes) {
+            this.controller = new PregenConcurrencyController(ceiling, initial, windowChunks, workerThreads, GC_SHARE, clock::get,
                     changes::incrementAndGet);
         }
 
@@ -235,10 +304,19 @@ public class PregenConcurrencyControllerTest {
          * spends {@code pauseMillis} of it in collector pauses.
          */
         private void window(long chunks, long pauseMillis) {
+            window(chunks, new long[]{pauseMillis});
+        }
+
+        /**
+         * Like {@link #window(long, long)}, with one second for each of the pause times.
+         */
+        private void window(long chunksPerSecond, long... pauseMillis) {
             complete(controller.limit() * 2);
             controller.onCollection(collection(0L, false));
             assertFalse(controller.admits(controller.limit()));
-            interval((int) chunks, pauseMillis);
+            for (long pause : pauseMillis) {
+                interval((int) chunksPerSecond, pause);
+            }
         }
 
         /**

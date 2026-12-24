@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -56,6 +57,32 @@ public class NativeStructureVolumeIndexCacheTest {
         assertEquals(distinct, builds.size());
         for (AtomicInteger count : builds.values()) {
             assertEquals(2, count.get());
+        }
+    }
+
+    @Test
+    public void whatIsPlannedAheadIsNotBuiltAgainForTheChunks() {
+        AtomicInteger builds = new AtomicInteger();
+        Engine engine = mock(Engine.class);
+        when(engine.getCacheID()).thenReturn(7);
+        NativeStructureVolumeIndex.install(engine, (ignored, chunkX, chunkZ) -> {
+            builds.incrementAndGet();
+            return volumesAt(chunkX, chunkZ);
+        });
+        try {
+            List<Runnable> rows = new ArrayList<>();
+            NativeStructureVolumeIndex.plan(engine, new ChunkArea(0, 0, 2, 2), rows::add);
+            assertEquals(0, builds.get());
+            rows.forEach(Runnable::run);
+            int side = 3 + 2 * NativeStructureVolumeIndex.originReachChunks();
+            assertEquals(side * side, builds.get());
+
+            KList<NativeStructureVolume> expected = NativeStructureVolumeIndex.forTesting(
+                    (ignored, chunkX, chunkZ) -> volumesAt(chunkX, chunkZ)).resolve(engine, 0, 0, 47, 47);
+            assertEquals(expected, NativeStructureVolumeIndex.volumes(engine, 0, 0, 47, 47));
+            assertEquals(side * side, builds.get());
+        } finally {
+            NativeStructureVolumeIndex.uninstall(engine);
         }
     }
 

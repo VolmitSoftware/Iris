@@ -205,10 +205,17 @@ public final class SubterrainPlanner {
     private SubterrainPlan plan(int definitionIndex, Definition definition, long gridX, long gridZ) {
         int slot = (int) mix(mix(gridX ^ definition.seedSalt()) ^ Long.rotateLeft(gridZ, 29)) & (PLAN_CACHE_SLOTS - 1);
         CachedPlan cached = planCache.getAcquire(slot);
-        if (cached != null && cached.definition() == definitionIndex && cached.gridX() == gridX && cached.gridZ() == gridZ) {
+        if (cached != null && cached.holds(definitionIndex, gridX, gridZ)) {
             return cached.plan();
         }
+        CachedPlan older = planCache.getAcquire(slot ^ 1);
+        if (older != null && older.holds(definitionIndex, gridX, gridZ)) {
+            return older.plan();
+        }
         SubterrainPlan plan = create(definition, gridX, gridZ);
+        if (cached != null) {
+            planCache.setRelease(slot ^ 1, cached);
+        }
         planCache.setRelease(slot, new CachedPlan(definitionIndex, gridX, gridZ, plan));
         return plan;
     }
@@ -372,6 +379,9 @@ public final class SubterrainPlanner {
     }
 
     private record CachedPlan(int definition, long gridX, long gridZ, SubterrainPlan plan) {
+        private boolean holds(int definition, long gridX, long gridZ) {
+            return this.definition == definition && this.gridX == gridX && this.gridZ == gridZ;
+        }
     }
 
     record Definition(String id, IrisSubterrainFamily family, IrisSubterrainFluid fluid, String biome, int spacing, double probability,

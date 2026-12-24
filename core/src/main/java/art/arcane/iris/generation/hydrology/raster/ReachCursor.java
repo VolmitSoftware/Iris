@@ -6,8 +6,8 @@ import java.util.Arrays;
 import java.util.function.Predicate;
 
 final class ReachCursor {
-    /** Reach points lie about a block apart. */
-    private static final int SEGMENTS_PER_STRETCH = 32;
+    /** A stretch is 32 segments; reach points lie about a block apart. */
+    static final int STRETCH_SHIFT = 5;
 
     final Choice channel = new Choice();
     final Choice bank = new Choice();
@@ -20,7 +20,7 @@ final class ReachCursor {
      * As {@link #contourBanks} for reaches with a valley, but one entry for every stretch of a reach. The nearest place on a winding river
      * jumps from one arm to another, so a valley taken from that place alone would end in a wall.
      */
-    final Waters valleyStretches = new Waters(SEGMENTS_PER_STRETCH);
+    final Waters valleyStretches = new Waters(STRETCH_SHIFT);
     private final ReachGeometry.Lookup brinks;
 
     ReachCursor() {
@@ -138,17 +138,22 @@ final class ReachCursor {
     }
 
     static final class Waters {
+        private static final int WHOLE_REACH = 31;
+
         private Choice[] entries = {new Choice(), new Choice(), new Choice(), new Choice()};
         private int size;
-        private final int segmentsPerEntry;
+        /** The entry found last. Segments come in the order of their reach, so the next one mostly belongs to it too. */
+        private int last;
+        private final int entryShift;
 
         /** One entry for every reach. */
         Waters() {
-            this(Integer.MAX_VALUE);
+            this(WHOLE_REACH);
         }
 
-        private Waters(int segmentsPerEntry) {
-            this.segmentsPerEntry = segmentsPerEntry;
+        /** One entry for every {@code 1 << entryShift} segments of a reach. */
+        private Waters(int entryShift) {
+            this.entryShift = entryShift;
         }
 
         void reset() {
@@ -168,19 +173,39 @@ final class ReachCursor {
         }
 
         void offer(Reach reach, int segment, int index, double t, double distance, double x, double z) {
-            for (int entry = 0; entry < size; entry++) {
-                Choice held = entries[entry];
-                if (held.reach.id() == reach.id() && held.segment / segmentsPerEntry == segment / segmentsPerEntry) {
-                    if (distance < held.distance || distance == held.distance && segment < held.segment) {
-                        held.set(reach, segment, index, t, distance, x, z);
-                    }
-                    return;
+            Choice held = held(reach, segment);
+            if (held != null) {
+                if (distance < held.distance || distance == held.distance && segment < held.segment) {
+                    held.set(reach, segment, index, t, distance, x, z);
                 }
+                return;
             }
             if (size == entries.length) {
                 grow();
             }
+            last = size;
             entries[size++].set(reach, segment, index, t, distance, x, z);
+        }
+
+        /** What is held for this part of the reach, or null. */
+        Choice held(Reach reach, int segment) {
+            long id = reach.id();
+            int part = segment >> entryShift;
+            if (last < size && holds(last, id, part)) {
+                return entries[last];
+            }
+            for (int entry = 0; entry < size; entry++) {
+                if (holds(entry, id, part)) {
+                    last = entry;
+                    return entries[entry];
+                }
+            }
+            return null;
+        }
+
+        private boolean holds(int entry, long id, int part) {
+            Choice held = entries[entry];
+            return held.segment >> entryShift == part && held.reach.id() == id;
         }
 
         private void keep(Predicate<Choice> wet, Choice bank) {

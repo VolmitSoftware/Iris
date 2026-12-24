@@ -352,10 +352,10 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         when(engine.getRegion(anyInt(), anyInt())).thenReturn(region);
         when(engine.getRegion(anyInt(), anyInt(), anyInt())).thenReturn(region);
         doAnswer(invocation -> {
-            Arrays.fill((IrisBiome[]) invocation.getArgument(3), biome);
-            Arrays.fill((IrisRegion[]) invocation.getArgument(4), region);
+            Arrays.fill((IrisBiome[]) invocation.getArgument(4), biome);
+            Arrays.fill((IrisRegion[]) invocation.getArgument(5), region);
             return null;
-        }).when(engine).getBiomeOrMantleColumn(anyInt(), anyInt(), anyInt(), any(), any());
+        }).when(engine).getBiomeOrMantleColumn(anyInt(), anyInt(), anyInt(), any(), any(), any());
         EngineMantle engineMantle = mock(EngineMantle.class);
         @SuppressWarnings("unchecked")
         Mantle<Matter> mantle = mock(Mantle.class);

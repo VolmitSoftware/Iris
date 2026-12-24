@@ -39,8 +39,8 @@ final class StandingPillars {
     StandingPillars(int height) {
         this.height = height;
         this.opened = new BitSet(COLUMNS * height);
-        this.standing = new BitSet(COLUMNS * height);
-        this.bearing = new BitSet(COLUMNS * height);
+        this.standing = new BitSet();
+        this.bearing = new BitSet();
     }
 
     /** The cave carves this block, so none of its pillars carries on into it. */

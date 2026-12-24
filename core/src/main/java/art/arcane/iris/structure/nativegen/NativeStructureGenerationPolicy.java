@@ -63,6 +63,8 @@ public final class NativeStructureGenerationPolicy {
                     + " is disabled by this dimension's importedStructures settings.";
             case REPLACED_BY_IRIS -> "Native structure " + key
                     + " is replaced by an Iris placement in this pack and locates through that explicit replacement.";
+            case NO_BIOME -> "Native structure " + key
+                    + " never generates because none of its biomes occur in this dimension.";
             case INVALID_REGISTRY_KEY -> "Native structure registry key is invalid: " + key;
         };
     }

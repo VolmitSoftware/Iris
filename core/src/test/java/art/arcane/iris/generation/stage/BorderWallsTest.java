@@ -77,6 +77,17 @@ public class BorderWallsTest {
     }
 
     @Test
+    public void releasedFacesLeaveNothingBehindForTheNextChunk() {
+        Fixture carved = new Fixture();
+        carved.carve(24, 27);
+        BorderWalls walls = carved.walls();
+        assertFalse(walls.mayStand(WallSide.EAST, 5, 24));
+        walls.release();
+
+        assertTrue(new Fixture().walls().mayStand(WallSide.EAST, 5, 24));
+    }
+
+    @Test
     public void aCarvedOrEmptyNeighbourBlockIsNoWall() {
         Fixture fixture = new Fixture();
         doReturn(true).when(fixture.engineMantle).isCarved(EAST_X, 20, 69);

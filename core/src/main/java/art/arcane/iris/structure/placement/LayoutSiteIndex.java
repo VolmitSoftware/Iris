@@ -180,7 +180,7 @@ final class LayoutSiteIndex {
         boolean mayWait = engine.getComplex() == null || !engine.getComplex().isPlatformMainThread();
         return planned.get(SiteKey.of(placement, chunkX, chunkZ), mayWait, () -> {
             long revision = ProvisionalSampling.revision();
-            LayoutSite site = plan(placement, chunkX, chunkZ, start, new EngineLayoutTerrain(engine, caves, start.key()));
+            LayoutSite site = plan(placement, chunkX, chunkZ, start, new EngineLayoutTerrain(engine, caves.forPlan(), start.key()));
             boolean fits = site != null && IrisStructureLocator.allowsFootprint(engine, site.plan().bounds());
             return new Planned(fits ? site : null, ProvisionalSampling.revision() == revision);
         }).site();

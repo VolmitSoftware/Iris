@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.raster;
 
+import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Reach;
 
 import java.util.Arrays;
@@ -8,6 +9,8 @@ final class ReachSegments {
     private static final int RUN = 16;
     private static final int COVER_SHIFT = 2;
     private static final float COVER_MARGIN = 1f;
+    /** Far above the rounding of a measured distance. */
+    private static final double ROUNDING = 1E-6D;
 
     private Reach[] reaches;
     private int[] segments;
@@ -25,8 +28,13 @@ final class ReachSegments {
     private int[] runEnds = new int[8];
     private float[] runBoxes = new float[32];
     private float[] runRadius = new float[8];
+    private float[] runWidths = new float[8];
     private int[] runBands = new int[8];
+    /** Runs of one group compete for the same entry of the cursor: a stretch of a valley, else the whole reach. */
+    private int[] runGroups = new int[8];
     private int runs;
+    /** The segment of each group that was nearest to the last column. */
+    private int[] groupNearest;
     private boolean sealed;
     private boolean covered;
     private int coverX;
@@ -132,6 +140,8 @@ final class ReachSegments {
                     evaluate(index, x, z, false, cursor);
                 }
             }
+        } else if (contoured && scope == Scope.SHORE) {
+            scanBanks(x, z, cursor);
         } else {
             int first = 0;
             for (int run = 0; run < runs; run++) {
@@ -151,6 +161,66 @@ final class ReachSegments {
             }
         }
         cursor.resolveChannel();
+    }
+
+    /**
+     * Offers every segment that can still change what the cursor holds. A valley takes in hundreds of segments, but a column needs only the
+     * nearest of each stretch, and that is close to the one the last column needed.
+     */
+    private void scanBanks(double x, double z, ReachCursor cursor) {
+        int group = -1;
+        int first = 0;
+        for (int run = 0; run < runs; run++) {
+            int end = runEnds[run];
+            int box = 4 * run;
+            if (!beyond(x, z, runBoxes[box], runBoxes[box + 1], runBoxes[box + 2], runBoxes[box + 3],
+                    limit(runRadius[run], runBands[run], Scope.SHORE, cursor))) {
+                if (group != runGroups[run]) {
+                    group = runGroups[run];
+                    int nearest = groupNearest[group];
+                    if (nearest >= 0 && !beyondSegment(nearest, x, z, Scope.SHORE, cursor)) {
+                        evaluate(nearest, x, z, false, cursor);
+                    }
+                }
+                double useful = useful(run, first, cursor);
+                if (!beyond(x, z, runBoxes[box], runBoxes[box + 1], runBoxes[box + 2], runBoxes[box + 3], useful)) {
+                    for (int index = first; index < end; index++) {
+                        if (!beyond(x, z, Math.min(startX[index], endX[index]), Math.min(startZ[index], endZ[index]),
+                                Math.max(startX[index], endX[index]), Math.max(startZ[index], endZ[index]),
+                                Math.min(useful, limit(radius[index], bands[index], Scope.SHORE, cursor)))) {
+                            evaluate(index, x, z, false, cursor);
+                        }
+                    }
+                    ReachCursor.Choice held = groupChoice(first, cursor);
+                    if (held != null) {
+                        groupNearest[group] = held.index;
+                    }
+                }
+            }
+            first = end;
+        }
+    }
+
+    /** The distance past which no segment of the run changes the cursor: everything it could replace lies nearer. */
+    private double useful(int run, int first, ReachCursor cursor) {
+        double held = Math.max(cursor.bank.distance, cursor.edge.distance + runWidths[run]);
+        HydrologyTier.Form form = reaches[first].tier().form();
+        if (form.contoured()) {
+            held = Math.max(held, distance(cursor.contourBanks.held(reaches[first], segments[first])));
+            if (form.hasValley()) {
+                held = Math.max(held, distance(cursor.valleyStretches.held(reaches[first], segments[first])));
+            }
+        }
+        return Math.max(runRadius[run], held) + ROUNDING;
+    }
+
+    private static double distance(ReachCursor.Choice held) {
+        return held == null ? Double.POSITIVE_INFINITY : held.distance;
+    }
+
+    private ReachCursor.Choice groupChoice(int first, ReachCursor cursor) {
+        HydrologyTier.Form form = reaches[first].tier().form();
+        return (form.hasValley() ? cursor.valleyStretches : cursor.contourBanks).held(reaches[first], segments[first]);
     }
 
     void nearestOther(double x, double z, long excluded, double reach, ReachCursor.Choice out) {
@@ -261,19 +331,30 @@ final class ReachSegments {
 
     private void seal() {
         runs = 0;
+        int groups = 0;
         int start = 0;
         while (start < size) {
             int end = start + 1;
-            while (end < size && end - start < RUN && reaches[end] == reaches[start]) {
+            while (end < size && end - start < RUN && sameStretch(start, end)) {
                 end++;
             }
-            addRun(start, end);
+            if (start > 0 && (reaches[start] != reaches[start - 1]
+                    || reaches[start].tier().form().hasValley() && !sameStretch(start - 1, start))) {
+                groups++;
+            }
+            addRun(start, end, groups);
             start = end;
         }
+        groupNearest = new int[groups + 1];
+        Arrays.fill(groupNearest, -1);
         if (covered) {
             cover();
         }
         sealed = true;
+    }
+
+    private boolean sameStretch(int one, int other) {
+        return reaches[one] == reaches[other] && segments[one] >> ReachCursor.STRETCH_SHIFT == segments[other] >> ReachCursor.STRETCH_SHIFT;
     }
 
     private void cover() {
@@ -320,18 +401,21 @@ final class ReachSegments {
         return ((int) Math.floor(block) - origin) >> COVER_SHIFT;
     }
 
-    private void addRun(int start, int end) {
+    private void addRun(int start, int end, int group) {
         if (runs == runEnds.length) {
             runEnds = Arrays.copyOf(runEnds, 2 * runs);
             runBoxes = Arrays.copyOf(runBoxes, 8 * runs);
             runRadius = Arrays.copyOf(runRadius, 2 * runs);
+            runWidths = Arrays.copyOf(runWidths, 2 * runs);
             runBands = Arrays.copyOf(runBands, 2 * runs);
+            runGroups = Arrays.copyOf(runGroups, 2 * runs);
         }
         float minX = Float.POSITIVE_INFINITY;
         float minZ = Float.POSITIVE_INFINITY;
         float maxX = Float.NEGATIVE_INFINITY;
         float maxZ = Float.NEGATIVE_INFINITY;
         float widest = 0f;
+        float width = 0f;
         int band = 0;
         for (int index = start; index < end; index++) {
             minX = Math.min(minX, Math.min(startX[index], endX[index]));
@@ -339,6 +423,7 @@ final class ReachSegments {
             maxX = Math.max(maxX, Math.max(startX[index], endX[index]));
             maxZ = Math.max(maxZ, Math.max(startZ[index], endZ[index]));
             widest = Math.max(widest, radius[index]);
+            width = Math.max(width, Math.max(startWidth[index], endWidth[index]));
             band = Math.max(band, bands[index]);
         }
         runEnds[runs] = end;
@@ -347,7 +432,9 @@ final class ReachSegments {
         runBoxes[4 * runs + 2] = maxX;
         runBoxes[4 * runs + 3] = maxZ;
         runRadius[runs] = widest;
+        runWidths[runs] = width;
         runBands[runs] = band;
+        runGroups[runs] = group;
         runs++;
     }
 

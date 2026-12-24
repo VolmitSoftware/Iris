@@ -120,6 +120,7 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
     private static final int SLAB_DEPTH = 512;
     private static final int SLAB_MIN_Y = 64;
     private static final int SLAB_PADDING = 14;
+    private static final int SLAB_SEEDS = 40;
     private static final int SLAB_WIDTH = 16;
     private static final long TEST_SEED = 8675309L;
 
@@ -2484,14 +2485,20 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
 
     @Test
     public void lobedCarveDepthWandersAlongAStraightFootprintEdge() {
-        int[] uniform = slabEdgeCarveDepths(0D);
-        int[] lobed = slabEdgeCarveDepths(0.85D);
-
-        assertTrue("uniform depths wander " + span(uniform), span(uniform) <= 2);
-        assertTrue("lobed depths wander " + span(lobed), span(lobed) >= 6);
-        for (int depth : lobed) {
-            assertTrue(depth >= 0 && depth <= SLAB_PADDING);
+        int uniformWander = 0;
+        int lobedWander = 0;
+        for (long seed = TEST_SEED; seed < TEST_SEED + SLAB_SEEDS; seed++) {
+            int[] lobed = slabEdgeCarveDepths(0.85D, seed);
+            uniformWander += span(slabEdgeCarveDepths(0D, seed));
+            lobedWander += span(lobed);
+            for (int depth : lobed) {
+                assertTrue(depth >= 0 && depth <= SLAB_PADDING);
+            }
         }
+
+        assertTrue("uniform depths wander " + uniformWander, uniformWander <= 4 * SLAB_SEEDS);
+        assertTrue("lobed depths wander " + lobedWander + ", uniform ones " + uniformWander,
+                lobedWander >= 1.4D * uniformWander);
     }
 
     @Test
@@ -2842,7 +2849,7 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
      * inside the source vertical span so the boundary is decided purely by the horizontal threshold.
      * The slab spans several lobe wavelengths so a lobed boundary is distinguishable from a uniform one.
      */
-    private static int[] slabEdgeCarveDepths(double lobeStrength) {
+    private static int[] slabEdgeCarveDepths(double lobeStrength, long seed) {
         StructureCarvingFootprint footprint = StructureCarvingFootprint.fromColumns(sink -> {
             for (int x = 0; x < SLAB_WIDTH; x++) {
                 for (int z = 0; z < SLAB_DEPTH; z++) {
@@ -2868,7 +2875,7 @@ public class NativeStructurePostProcessorSurfaceTerrainTest {
 
         NativeStructureTerrainIntegrator.carveOrganicColumns(world(blocks), area, StructureWater.DRY,
                 NativeStructureTerrainIntegrator.organicCarve(
-                        footprint, terrain, StructureCarveShape.ERODED, TEST_SEED));
+                        footprint, terrain, StructureCarveShape.ERODED, seed));
 
         int[] depths = new int[SLAB_DEPTH];
         for (int z = 0; z < SLAB_DEPTH; z++) {

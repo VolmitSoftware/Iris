@@ -129,8 +129,9 @@ final class PillarStands {
         return ring;
     }
 
+    /** A smooth noise from -1 to 1 that roughens the pillars. */
     double unevennessAt(double x, double y, double z) {
-        return unevenness.at(x, y, z);
+        return Math.clamp(unevenness.at(x, y, z), -1D, 1D);
     }
 
     /** The pillars whose rock or painted ground may lie in the square of {@code size} blocks from {@code originX}, {@code originZ}. */

@@ -240,6 +240,11 @@ public class MedievalPregenMethod implements PregeneratorMethod {
     }
 
     @Override
+    public boolean isPrepared(int regionX, int regionZ) {
+        return hydrology.isPrepared(regionX, regionZ);
+    }
+
+    @Override
     public void generateRegion(int x, int z, PregenListener listener) {
         throw new UnsupportedOperationException();
     }

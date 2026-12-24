@@ -37,6 +37,7 @@ import art.arcane.iris.studio.render.Renderer;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
+import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -174,6 +175,11 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     default KList<NativeStructureVolume> getNativeStructureVolumes(int minX, int minZ, int maxX, int maxZ) {
         EnginePlatformHooks hooks = getPlatformHooks();
         return hooks == null ? NativeStructureVolume.NONE : hooks.nativeStructureVolumes(this, minX, minZ, maxX, maxZ);
+    }
+
+    /** Works out the structures around the chunks before they ask. Done once that has ended, however it did. */
+    default CompletableFuture<Void> prepareStructures(ChunkArea chunks) {
+        return CompletableFuture.completedFuture(null);
     }
 
     int getBlockUpdatesPerSecond();
@@ -395,9 +401,11 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
     /**
      * Fills {@code biomes[i]} with {@link #getBiomeOrMantle(int, int, int)} and {@code regions[i]} with
      * {@link #getRegion(int, int, int)} at y = i * step of one column, resolving what does not vary along it once.
+     *
+     * @param subterrain the cells of the column's chunk
      */
     @BlockCoordinates
-    default void getBiomeOrMantleColumn(int x, int z, int step, IrisBiome[] biomes, IrisRegion[] regions) {
+    default void getBiomeOrMantleColumn(int x, int z, int step, SubterrainChunkCells subterrain, IrisBiome[] biomes, IrisRegion[] regions) {
         if (getDimensionStackContext() != null) {
             for (int index = 0; index < biomes.length; index++) {
                 biomes[index] = getBiomeOrMantle(x, index * step, z);
@@ -406,12 +414,15 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
             return;
         }
         IrisComplex complex = getComplex();
-        boolean subterrain = !subterrainAbsentInChunk(x >> 4, z >> 4);
+        Terrain3DColumn terrain = complex.terrainColumn(x, z);
         int caveTop = getHeight(x, z) - 2;
+        int minimumY = getWorld().minHeight();
         IrisRegion region = getRegion(x, 0, z);
         IrisBiome surface = null;
         boolean cavernChunkResolved = false;
         MantleChunk<Matter> cavernChunk = null;
+        int cavernHeight = 0;
+        IrisDimensionCarvingResolver.Snapshot carving = null;
         boolean caveColumnResolved = false;
         IrisBiome caveBase = null;
         IrisBiome caveSurface = null;
@@ -420,12 +431,12 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
             for (int index = 0; index < biomes.length; index++) {
                 int y = index * step;
                 regions[index] = region;
-                IrisBiome featureBiome = subterrain ? getSubterrainBiome(x, y, z) : null;
+                IrisBiome featureBiome = subterrain.biome(x, y, z);
                 if (featureBiome != null) {
                     biomes[index] = featureBiome;
                     continue;
                 }
-                if (y > caveTop || complex.isTerrain3DSurface(x, y, z)) {
+                if (y > caveTop || terrain != null && terrain.isSurface(y)) {
                     if (surface == null) {
                         surface = getSurfaceBiome(x, z);
                     }
@@ -434,12 +445,13 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
                 }
                 if (!cavernChunkResolved) {
                     cavernChunk = useCavernChunk(x, z);
+                    cavernHeight = cavernChunk == null ? 0 : getMantle().getMantle().getWorldHeight();
+                    carving = IrisDimensionCarvingResolver.snapshot(this);
                     cavernChunkResolved = true;
                 }
-                IrisBiome biome = cavernChunk == null || y < 0 || y >= getMantle().getMantle().getWorldHeight()
-                        ? null : customCaveBiome(cavernChunk.get(x & 15, y, z & 15, MatterCavern.class));
+                IrisBiome biome = y >= cavernHeight ? null : customCaveBiome(cavernChunk.get(x & 15, y, z & 15, MatterCavern.class));
                 if (biome == null) {
-                    biome = resolveConfiguredCaveBiome(x, y, z, null);
+                    biome = carving.resolveBiome(x, y + minimumY, z);
                 }
                 if (biome == null) {
                     if (!caveColumnResolved) {

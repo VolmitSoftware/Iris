@@ -349,7 +349,7 @@ public class ModdedPregenMethodLifecycleTest {
     private static void admitEveryChunk(ModdedPregenMethod target) throws ReflectiveOperationException {
         Field field = ModdedPregenMethod.class.getDeclaredField("concurrency");
         field.setAccessible(true);
-        field.set(target, new PregenConcurrencyController(64, 64, 1024, 1D, System::currentTimeMillis, () -> {
+        field.set(target, new PregenConcurrencyController(64, 64, 1024, 1, 1D, System::currentTimeMillis, () -> {
         }));
     }
 }

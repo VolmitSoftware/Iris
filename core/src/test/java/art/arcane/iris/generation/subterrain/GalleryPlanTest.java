@@ -68,6 +68,22 @@ public class GalleryPlanTest {
     }
 
     @Test
+    public void cellsDoNotDependOnWhatWasSampledInTheColumnBefore() {
+        for (IrisGalleryLayout layout : IrisGalleryLayout.values()) {
+            if (layout == OPEN) continue;
+            IrisSubterrainFeature f = feature(layout).setAccent("minecraft:glowstone").setCrystals(layout == GEODE);
+            SubterrainPlan scanned = plan(f, true, 317);
+            for (int u = -48; u <= 48; u += 8) {
+                for (int v = -20; v <= 20; v += 5) {
+                    for (int y = 32; y >= 0; y--) {
+                        assertEquals(plan(f, true, 317).sample(v, y, u), scanned.sample(v, y, u));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     public void waterAndLavaStayBehindTheirSealsAcrossChunkEdges() {
         int[][] sides = {{1,0,0},{-1,0,0},{0,0,1},{0,0,-1},{0,-1,0}};
         for (var layout : List.of(STILLWATER, WINDOWS, OASIS, RIMSTONE, ARCHES, GORGE)) {

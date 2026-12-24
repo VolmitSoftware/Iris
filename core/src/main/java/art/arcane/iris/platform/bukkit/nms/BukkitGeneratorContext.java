@@ -15,6 +15,7 @@ import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.NativeBiomeSpawnSelection;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBukkitGeneratorContext;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
@@ -82,7 +83,7 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
     public IrisStructurePolicy injection() { return injection; }
 
     @Override
-    public StructureVolumePolicy<Engine, NativeStructureStartPlan> volumes() { return IrisStructureVolumePolicy.INSTANCE; }
+    public StructureVolumePolicy<Engine, NativeStructureStartPlan> volumes() { return new IrisStructureVolumePolicy(IrisPlatforms.get().structureHooks()::structureBiomeKeys); }
 
     @Override
     public void installVolumes(VolumeResolver<Engine> resolver) {

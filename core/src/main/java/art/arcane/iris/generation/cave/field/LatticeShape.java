@@ -71,6 +71,11 @@ abstract class LatticeShape {
     /** Whether the shape can carve anywhere in the cell the pass has loaded, whatever the limits allow. */
     protected abstract boolean mayCarveIn(Pass pass);
 
+    /** Whether the shape can carve the block at all, looked at before the limits there are worked out. */
+    protected boolean mayCarveAt(Pass pass, int stepX, int stepZ, double shareY) {
+        return true;
+    }
+
     /**
      * What the shape makes of the block {@code stepX}, {@code stepZ} blocks into the loaded cell, {@code shareY} of the way up it.
      * {@code openness} leaves out what water caves take; {@link Pass#ownOpenness} is the cave's own.
@@ -112,6 +117,9 @@ abstract class LatticeShape {
             for (int stepX = 0; stepX < ChunkLattice.CELL_BLOCKS; stepX++) {
                 int localX = (cellX * ChunkLattice.CELL_BLOCKS) + stepX;
                 for (int stepZ = 0; stepZ < ChunkLattice.CELL_BLOCKS; stepZ++) {
+                    if (!mayCarveAt(pass, stepX, stepZ, stepY * CELL_SHARE)) {
+                        continue;
+                    }
                     int localZ = (cellZ * ChunkLattice.CELL_BLOCKS) + stepZ;
                     int column = (localX << 4) | localZ;
                     double ownOpenness = limits.openness(column, y);
@@ -162,7 +170,7 @@ abstract class LatticeShape {
     /** One chunk's carving by one shape on one thread: the sampled fields, the cell being decided and a value per column. */
     static final class Pass {
         private static final int CHUNK_COLUMNS = 256;
-        private static final int CELL_VALUES = 12;
+        private static final int CELL_VALUES = 15;
         private static final int BLOCK_VALUES = 12;
         private static final int CORNERS_PER_AXIS = 2;
 

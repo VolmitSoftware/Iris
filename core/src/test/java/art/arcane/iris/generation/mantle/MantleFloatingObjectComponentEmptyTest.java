@@ -37,6 +37,8 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -47,6 +49,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 public class MantleFloatingObjectComponentEmptyTest {
     @ClassRule
@@ -134,6 +137,18 @@ public class MantleFloatingObjectComponentEmptyTest {
     }
 
     @Test
+    public void onlyFreelyFloatingObjectsCheckCollisionsWithNeighbours() {
+        IrisObjectPlacement placement = new IrisObjectPlacement();
+        placement.getForbiddenCollisions().add("test/tree");
+
+        Fixture anchored = new Fixture(floatingBiome(new IrisFloatingChildBiomes().setExtraObjects(new KList<>(placement))));
+        assertEquals(33, anchored.component.getInputRadius());
+
+        Fixture floating = new Fixture(floatingBiome(new IrisFloatingChildBiomes().setFloatingObjects(new KList<>(placement))));
+        assertEquals(49, floating.component.getInputRadius());
+    }
+
+    @Test
     public void failedReachabilityScanKeepsTheComponentActive() {
         Fixture fixture = new Fixture(new IrisBiome());
         when(fixture.dimension.getReachableBiomes(any())).thenThrow(new IllegalStateException("Unavailable biome"));
@@ -167,7 +182,7 @@ public class MantleFloatingObjectComponentEmptyTest {
     }
 
     @Test
-    public void emptyComponentShrinksTheWindowAndPreservesCompletionFlags() {
+    public void emptyComponentReadsNoColumnsAndPreservesCompletionFlags() {
         Fixture compact = new Fixture(new IrisBiome());
         Fixture conservative = new Fixture(new IrisBiome());
         MantleFloatingObjectComponent conservativeComponent = new ConservativeFloatingObjects(conservative.engineMantle);
@@ -176,11 +191,11 @@ public class MantleFloatingObjectComponentEmptyTest {
         GenerationResult conservativeResult = conservative.generate(conservativeComponent);
 
         assertEquals(9, compactResult.carveCalls());
-        assertEquals(25, conservativeResult.carveCalls());
+        assertEquals(9, conservativeResult.carveCalls());
         assertEquals(0, compact.columnReads.get());
         assertEquals(2304, conservative.columnReads.get());
         assertEquals(9, compactResult.loadedChunks());
-        assertEquals(25, conservativeResult.loadedChunks());
+        assertEquals(9, conservativeResult.loadedChunks());
         for (MantleFlag flag : List.of(ReservedFlag.CARVED, ReservedFlag.FLOATING_OBJECT, MantleFlag.PLANNED)) {
             assertTrue(compactResult.center().isFlagged(flag));
             assertEquals(conservativeResult.center().isFlagged(flag), compactResult.center().isFlagged(flag));
@@ -189,7 +204,7 @@ public class MantleFloatingObjectComponentEmptyTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    public void onlyChunksBelowIslandsThatStillLackTheirObjectsAreBusy() {
+    public void onlyChunksInReachOfIslandsThatStillLackTheirObjectsAreBusy() {
         IrisBiome islands = floatingBiome(new IrisFloatingChildBiomes().setExtraObjects(new KList<>(new IrisObjectPlacement())));
         Fixture fixture = new Fixture(islands);
         ProceduralStream<IrisBiome> biomes = mock(ProceduralStream.class);
@@ -203,13 +218,38 @@ public class MantleFloatingObjectComponentEmptyTest {
 
         when(biomes.get(-33D, 47D)).thenReturn(islands);
         when(biomes.get(16D, 0D)).thenReturn(islands);
-        assertEquals(new ChunkArea(-3, 0, 1, 2), fixture.component.getBusyArea(area, fixture.complex));
+        fixture.component.hotload();
+        assertEquals(new ChunkArea(-3, -1, 2, 3), fixture.component.getBusyArea(area, fixture.complex));
 
-        when(mantle.hasLoadedFlag(-3, 2, ReservedFlag.FLOATING_OBJECT)).thenReturn(true);
-        assertEquals(new ChunkArea(1, 0, 1, 0), fixture.component.getBusyArea(area, fixture.complex));
+        when(mantle.hasLoadedFlag(intThat(chunkX -> chunkX < 0), anyInt(), eq(ReservedFlag.FLOATING_OBJECT))).thenReturn(true);
+        assertEquals(new ChunkArea(0, -1, 2, 1), fixture.component.getBusyArea(area, fixture.complex));
 
         when(fixture.complex.allowsNewGenerationChunk(1, 0)).thenReturn(false);
         assertNull(fixture.component.getBusyArea(area, fixture.complex));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void everyChunkIsSearchedForIslandsOnce() {
+        Fixture fixture = new Fixture(floatingBiome(new IrisFloatingChildBiomes().setExtraObjects(new KList<>(new IrisObjectPlacement()))));
+        AtomicInteger lookups = new AtomicInteger();
+        ProceduralStream<IrisBiome> biomes = mock(ProceduralStream.class, withSettings().stubOnly());
+        when(biomes.get(anyDouble(), anyDouble())).thenAnswer(call -> {
+            lookups.incrementAndGet();
+            return new IrisBiome();
+        });
+        when(fixture.complex.getTrueBiomeStream()).thenReturn(biomes);
+        Mantle<Matter> mantle = mock(Mantle.class);
+        when(fixture.engineMantle.getMantle()).thenReturn(mantle);
+
+        assertNull(fixture.component.getBusyArea(ChunkArea.around(0, 0, 1), fixture.complex));
+        assertEquals(25 * 256, lookups.get());
+        assertNull(fixture.component.getBusyArea(ChunkArea.around(1, 0, 1), fixture.complex));
+        assertEquals(30 * 256, lookups.get());
+
+        fixture.component.hotload();
+        assertNull(fixture.component.getBusyArea(ChunkArea.around(1, 0, 1), fixture.complex));
+        assertEquals(55 * 256, lookups.get());
     }
 
     private static IrisBiome floatingBiome(IrisFloatingChildBiomes entry) {

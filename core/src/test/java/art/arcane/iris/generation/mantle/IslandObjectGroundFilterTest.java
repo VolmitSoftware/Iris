@@ -12,6 +12,7 @@ import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
 import org.junit.Before;
 import org.junit.Rule;
@@ -20,6 +21,7 @@ import org.junit.Test;
 import java.util.Arrays;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -36,8 +38,6 @@ public class IslandObjectGroundFilterTest {
     private static final int BASE_Y = 100;
     private static final int THICKNESS = 10;
     private static final int PICKED = 8;
-    private static final ObjectContinuationBundle.PlacementKey KEY =
-            new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, 0, 0, 0);
 
     private IrisData data;
     private MantleWriter writer;
@@ -90,6 +90,19 @@ public class IslandObjectGroundFilterTest {
         assertEquals(-1, placeUnderneath(top));
     }
 
+    @Test
+    public void leavesYieldToTheObjectsInThePlan() {
+        BlockPosition free = new BlockPosition(PICKED, sample.topY() + 3, PICKED);
+        BlockPosition taken = new BlockPosition(PICKED, sample.topY() + 4, PICKED);
+        when(writer.beginTreeCanopy(free)).thenReturn(true);
+        IslandObjectPlacer placer = IslandObjectPlacer.top(writer, this::sample, this::island, entry, sample.topY());
+
+        assertTrue(placer.beginTreeCanopy(free));
+        placer.endTreeCanopy();
+        assertFalse(placer.beginTreeCanopy(taken));
+        verify(writer).endTreeCanopy();
+    }
+
     private int placeOnTop(IrisObjectPlacement placement) {
         IrisObject object = tree();
         FloatingObjectFootprint footprint = FloatingObjectFootprint.compute(object);
@@ -104,7 +117,7 @@ public class IslandObjectGroundFilterTest {
         int yv = topY + 1 - footprint.getLowestSolidKeyY();
         IslandObjectPlacer placer = IslandObjectPlacer.top(writer, this::sample, this::island, entry, topY);
         return MantleFloatingObjectComponent.placeOnIsland(object, wx, yv, wz, placer, anchored, placement.waterRule(),
-                KEY, new RNG(42L), data);
+                writer, new RNG(42L), data);
     }
 
     private int placeUnderneath(IrisObjectPlacement placement) {
@@ -122,7 +135,7 @@ public class IslandObjectGroundFilterTest {
         int yv = MantleFloatingObjectComponent.invertedBaseY(bottomY, footprint, rotation);
         IslandObjectPlacer placer = IslandObjectPlacer.bottom(writer, this::sample, this::island, entry, bottomY);
         return MantleFloatingObjectComponent.placeOnIsland(object, wx, yv, wz, placer, inverted, placement.waterRule(),
-                KEY, new RNG(42L), data);
+                writer, new RNG(42L), data);
     }
 
     private FloatingIslandSample sample(int x, int z) {

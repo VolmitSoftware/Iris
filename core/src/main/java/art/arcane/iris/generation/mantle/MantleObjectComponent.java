@@ -108,7 +108,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
     MantleObjectComponent(EngineMantle engineMantle, MemoryBudget budget) {
         super(engineMantle, ReservedFlag.OBJECT, 3);
         this.collisionRuleLock = new Object();
-        this.sourcePlans = new ObjectSourcePlanCache(budget);
+        this.sourcePlans = new ObjectSourcePlanCache("Object source plans", ObjectContinuationBundle.Kind.BIOME, budget);
         this.collisionRuleState = -1;
     }
 
@@ -179,27 +179,8 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     @Override
     public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
-        ObjectDestinationTransaction transaction = new ObjectDestinationTransaction(writer, x, z);
-        int radius = getRadius();
-        int sourceChunkRadius = sourceChunkRadius(radius);
-        int side = (sourceChunkRadius * 2) + 1;
-        ObjectSourcePlan[] plans = new ObjectSourcePlan[side * side];
-        int[] slot = new int[1];
-        replaySourceChunks(x, z, radius, (sourceX, sourceZ) -> plans[slot[0]++] = sourcePlans.tryAcquire(
-                sourceX, sourceZ, x, z, sourceChunkRadius, () -> buildSourcePlan(writer, sourceX, sourceZ, context)));
-        slot[0] = 0;
-        replaySourceChunks(x, z, radius, (sourceX, sourceZ) -> {
-            ObjectSourcePlan plan = plans[slot[0]++];
-            if (plan == ObjectSourcePlanCache.BUSY) {
-                plan = sourcePlans.acquire(sourceX, sourceZ, x, z, sourceChunkRadius,
-                        () -> buildSourcePlan(writer, sourceX, sourceZ, context));
-            }
-            if (plan != null) {
-                transaction.apply(plan);
-                plan.persistContinuations(writer, sourceX, sourceZ, x, z);
-            }
-        });
-        transaction.commit();
+        sourcePlans.write(writer, x, z, getRadius(), hasCollisionRules(),
+                (placer, sourceX, sourceZ) -> generateOrigin(placer, sourceX, sourceZ, context));
         logSourcePlanStats();
     }
 
@@ -219,30 +200,6 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 + " retained=" + stats.retained()
                 + " retainedMiB=" + (stats.retainedBytes() >> 20)
                 + " limitMiB=" + (stats.limitBytes() >> 20));
-    }
-
-    private ObjectSourcePlan buildSourcePlan(
-            MantleWriter writer,
-            int sourceChunkX,
-            int sourceChunkZ,
-            ChunkContext context
-    ) {
-        ObjectDestinationTransaction scratch = new ObjectDestinationTransaction(
-                writer,
-                sourceChunkX,
-                sourceChunkZ
-        );
-        if (hasCollisionRules()) {
-            replaySourcePredecessors(
-                    sourceChunkX,
-                    sourceChunkZ,
-                    getRadius(),
-                    (predecessorX, predecessorZ) -> generateOrigin(scratch, predecessorX, predecessorZ, context)
-            );
-        }
-        int checkpoint = scratch.mutationCheckpoint();
-        generateOrigin(scratch, sourceChunkX, sourceChunkZ, context);
-        return scratch.sourcePlanSince(checkpoint);
     }
 
     void generateOrigin(ObjectPassPlacer writer, int x, int z, ChunkContext context) {
@@ -414,7 +371,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
         return false;
     }
 
-    private static boolean hasCollisionRules(IrisObjectPlacement placement) {
+    static boolean hasCollisionRules(IrisObjectPlacement placement) {
         return placement != null && (!placement.getAllowedCollisions().isEmpty()
                 || !placement.getForbiddenCollisions().isEmpty());
     }

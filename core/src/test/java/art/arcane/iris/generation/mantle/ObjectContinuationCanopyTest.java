@@ -2,12 +2,10 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformRegistries;
-import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
@@ -27,6 +25,7 @@ import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -35,6 +34,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -156,25 +158,20 @@ public class ObjectContinuationCanopyTest {
     @Test
     @SuppressWarnings("unchecked")
     public void floatingContinuationRetainsCustomCanopyCondition() throws Exception {
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
-        Engine engine = mock(Engine.class);
-        EngineMantle engineMantle = mock(EngineMantle.class);
+        MantleWriter writer = mock(MantleWriter.class);
         Mantle<Matter> mantle = mock(Mantle.class);
-        MantleChunk<Matter> firstChunk = mock(MantleChunk.class);
-        MantleChunk<Matter> secondChunk = mock(MantleChunk.class);
-        Matter first = new IrisMatter(16, 16, 16);
-        Matter second = new IrisMatter(16, 16, 16);
-        when(delegate.getEngine()).thenReturn(engine);
-        when(delegate.beginTreeCanopy(any())).thenCallRealMethod();
-        when(engine.getHeight()).thenReturn(64);
-        when(engine.getMantle()).thenReturn(engineMantle);
-        when(engineMantle.getMantle()).thenReturn(mantle);
-        when(mantle.useChunk(0, 0)).thenReturn(firstChunk);
-        when(mantle.useChunk(1, 0)).thenReturn(secondChunk);
-        when(firstChunk.getOrCreate(0)).thenReturn(first);
-        when(secondChunk.getOrCreate(0)).thenReturn(second);
-        FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(delegate,
-                new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, 0, 0, 0), ObjectWaterRule.KEEP_OUT);
+        MantleChunk<Matter> chunk = mock(MantleChunk.class);
+        List<ObjectContinuationBundle> kept = new ArrayList<>();
+        when(mantle.getWorldHeight()).thenReturn(64);
+        when(writer.getMantle()).thenReturn(mantle);
+        when(writer.acquireChunk(1, 0)).thenReturn(chunk);
+        doAnswer(call -> {
+            call.<Runnable>getArgument(2).run();
+            return null;
+        }).when(writer).withChunkFence(anyInt(), anyInt(), any(Runnable.class));
+        doAnswer(call -> kept.add(call.getArgument(3))).when(writer).setData(eq(16), eq(0), eq(0), any(ObjectContinuationBundle.class));
+        ObjectDestinationTransaction plan = new ObjectDestinationTransaction(writer, 0, 0);
+        FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(plan, plan, ObjectWaterRule.KEEP_OUT);
         transaction.set(15, 5, 1, trunk);
         assertTrue(transaction.beginTreeCanopy(new BlockPosition(16, 5, 1)));
         transaction.set(16, 5, 1, custom);
@@ -182,9 +179,12 @@ public class ObjectContinuationCanopyTest {
         transaction.endTreeCanopy();
 
         assertEquals(FloatingObjectPlacementTransaction.CommitResult.COMMITTED, transaction.commit());
+        plan.sourcePlanSince(0).persistContinuations(writer, ObjectContinuationBundle.Kind.FLOATING, 0, 0, 0, 0);
 
-        Matter payload = second.<ObjectContinuationBundle>getSlice(ObjectContinuationBundle.class)
-                .get(0, 0, 0).fragments().getFirst().decode();
+        assertEquals(1, kept.size());
+        ObjectContinuationBundle.Fragment fragment = kept.getFirst().fragments().getFirst();
+        assertEquals(new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, 0, 0, 0), fragment.key());
+        Matter payload = fragment.decode();
         assertSame(TreeCanopy.INSTANCE, payload.getSlice(TreeCanopy.class).get(0, 5, 1));
         assertSame(canopy, payload.getSlice(NativeBlockState.class).get(0, 5, 1));
         assertEquals(Identifier.fromString("test:custom_canopy"), payload.getSlice(Identifier.class).get(0, 5, 1));

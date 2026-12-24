@@ -25,6 +25,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.cache.Cache;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.biome.FloatingIslandSample;
 import art.arcane.iris.generation.stage.FloatingIslandColumnPainter;
 import art.arcane.iris.structure.object.FloatingObjectFootprint;
@@ -64,27 +65,73 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     private static final int INVERTED_PICK_ATTEMPTS = 8;
     private static final IrisObjectRotation ROTATION_NONE = IrisObjectRotation.of(0, 0, 0);
 
+    private final ObjectSourcePlanCache sourcePlans;
+    private final IslandChunks islandChunks;
+    private volatile boolean collisionRules;
+
     public MantleFloatingObjectComponent(EngineMantle engineMantle) {
         super(engineMantle, ReservedFlag.FLOATING_OBJECT, 4);
+        this.sourcePlans = new ObjectSourcePlanCache("Floating object source plans", ObjectContinuationBundle.Kind.FLOATING, MemoryBudget.get());
+        this.islandChunks = new IslandChunks(MemoryBudget.get());
     }
 
-    /** Only islands get objects here, and most chunks are not below one. */
+    @Override
+    public int getOutputRadius() {
+        return 0;
+    }
+
+    @Override
+    public int getInputRadius() {
+        int radius = getRadius();
+        return radius == 0 ? 0 : MantleObjectComponent.calculateInputRadius(radius, 0, collisionRules);
+    }
+
+    /** The passes before this one only have to be done where it writes; the terrain its plans read is generated on first access. */
+    @Override
+    public int getEagerInputRadius(int inputRadius) {
+        return 0;
+    }
+
+    @Override
+    public void hotload() {
+        super.hotload();
+        sourcePlans.clear();
+        islandChunks.clear();
+    }
+
+    /** Only islands get objects here, and most chunks are out of reach of one. */
     @Override
     public @Nullable ChunkArea getBusyArea(ChunkArea area, IrisComplex complex) {
-        if (getRadius() == 0) {
+        int radius = getRadius();
+        if (radius == 0) {
             return null;
         }
+        int reach = MantleObjectComponent.sourceChunkRadius(radius);
+        ChunkArea sources = area.grown(reach);
         ChunkArea busy = null;
-        for (int chunkX = area.minX(); chunkX <= area.maxX(); chunkX++) {
-            for (int chunkZ = area.minZ(); chunkZ <= area.maxZ(); chunkZ++) {
-                if ((busy == null || !busy.contains(chunkX, chunkZ)) && !getMantle().hasLoadedFlag(chunkX, chunkZ, getFlag())
-                        && complex.allowsNewGenerationChunk(chunkX, chunkZ) && hasIslands(complex, chunkX, chunkZ)) {
-                    ChunkArea chunk = ChunkArea.around(chunkX, chunkZ, 0);
-                    busy = busy == null ? chunk : busy.union(chunk);
+        for (int sourceX = sources.minX(); sourceX <= sources.maxX(); sourceX++) {
+            for (int sourceZ = sources.minZ(); sourceZ <= sources.maxZ(); sourceZ++) {
+                ChunkArea reached = unfinished(area, ChunkArea.around(sourceX, sourceZ, reach), busy);
+                if (reached != null && complex.allowsNewGenerationChunk(sourceX, sourceZ) && islandChunks.has(complex, sourceX, sourceZ)) {
+                    busy = busy == null ? reached : busy.union(reached);
                 }
             }
         }
         return busy;
+    }
+
+    /** The chunks both areas share that still lack their objects and are not in the known area, null when there are none. */
+    private @Nullable ChunkArea unfinished(ChunkArea area, ChunkArea reached, @Nullable ChunkArea known) {
+        ChunkArea unfinished = null;
+        for (int chunkX = Math.max(area.minX(), reached.minX()); chunkX <= Math.min(area.maxX(), reached.maxX()); chunkX++) {
+            for (int chunkZ = Math.max(area.minZ(), reached.minZ()); chunkZ <= Math.min(area.maxZ(), reached.maxZ()); chunkZ++) {
+                if ((known == null || !known.contains(chunkX, chunkZ)) && !getMantle().hasLoadedFlag(chunkX, chunkZ, getFlag())) {
+                    ChunkArea chunk = ChunkArea.around(chunkX, chunkZ, 0);
+                    unfinished = unfinished == null ? chunk : unfinished.union(chunk);
+                }
+            }
+        }
+        return unfinished;
     }
 
     static boolean hasIslands(IrisComplex complex, int chunkX, int chunkZ) {
@@ -101,15 +148,18 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
 
     @Override
     public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
-        if (getRadius() == 0) {
-            return;
+        int radius = getRadius();
+        if (radius > 0) {
+            sourcePlans.write(writer, x, z, radius, collisionRules, (plan, sourceX, sourceZ) -> placeObjects(plan, sourceX, sourceZ, context));
         }
+    }
+
+    private void placeObjects(ObjectPassPlacer plan, int x, int z, ChunkContext context) {
         IrisComplex complex = context.getComplex();
         if (!complex.allowsNewGenerationChunk(x, z)) {
             return;
         }
         IrisData data = getData();
-        PlacementSequence placements = new PlacementSequence();
         int minX = x << 4;
         int minZ = z << 4;
         RNG chunkRng = new RNG(Cache.key(x, z) + seed() + 0x0FA710BEL);
@@ -170,7 +220,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             KList<IrisObjectPlacement> floating = entry.getFloatingObjects();
             if (floating != null && !floating.isEmpty()) {
                 for (IrisObjectPlacement placement : floating) {
-                    tryPlaceFloatingChunk(writer, complex, chunkRng, data, placement, columns, minX, minZ, entry, placements);
+                    tryPlaceFloatingChunk(plan, complex, chunkRng, data, placement, columns, minX, minZ, entry);
                 }
             }
 
@@ -183,12 +233,12 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                 interior = interiorColumns(sampleResolver, columns, minX, minZ, entry, IslandObjectPlacer.AnchorFace.TOP);
                 if (hasSurface) {
                     for (IrisObjectPlacement placement : surface) {
-                        tryPlaceAnchoredChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry, placements);
+                        tryPlaceAnchoredChunk(plan, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry);
                     }
                 }
                 if (hasExtras) {
                     for (IrisObjectPlacement placement : extras) {
-                        tryPlaceAnchoredChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry, placements);
+                        tryPlaceAnchoredChunk(plan, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry);
                     }
                 }
             }
@@ -207,14 +257,14 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             if (bottom != null && !bottom.isEmpty()) {
                 KList<Integer> interior = interiorColumns(sampleResolver, columns, minX, minZ, entry, IslandObjectPlacer.AnchorFace.BOTTOM);
                 for (IrisObjectPlacement placement : bottom) {
-                    tryPlaceInvertedChunk(writer, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry, placements);
+                    tryPlaceInvertedChunk(plan, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry);
                 }
             }
         }
     }
 
     @ChunkCoordinates
-    private void tryPlaceFloatingChunk(MantleWriter writer, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, KList<Integer> columns, int minX, int minZ, IrisFloatingChildBiomes entry, PlacementSequence placements) {
+    private void tryPlaceFloatingChunk(ObjectPassPlacer plan, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, KList<Integer> columns, int minX, int minZ, IrisFloatingChildBiomes entry) {
         if (placement == null || columns == null || columns.isEmpty()) {
             return;
         }
@@ -259,7 +309,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             int id = rng.i(0, Integer.MAX_VALUE);
 
             FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(
-                    writer, placements.next(minX >> 4, minZ >> 4), placement.waterRule());
+                    plan, plan, placement.waterRule());
             try {
                 int resultY = obj.place(xx, zz, transaction, floatingPlacement, rng, (b, bd) -> {
                     String marker = placementMarker(obj, id);
@@ -283,7 +333,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     }
 
     @ChunkCoordinates
-    private void tryPlaceAnchoredChunk(MantleWriter writer, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, IslandObjectPlacer.IslandTerrain islandTerrain, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry, PlacementSequence placements) {
+    private void tryPlaceAnchoredChunk(ObjectPassPlacer plan, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, IslandObjectPlacer.IslandTerrain islandTerrain, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry) {
         if (placement == null || columns.isEmpty()) {
             return;
         }
@@ -351,14 +401,14 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
 
             int yv = pickTopY + 1 - fp.getLowestSolidKeyY();
 
-            IslandObjectPlacer islandPlacer = IslandObjectPlacer.top(writer, sampleProvider, islandTerrain, entry, pickTopY);
+            IslandObjectPlacer islandPlacer = IslandObjectPlacer.top(plan, sampleProvider, islandTerrain, entry, pickTopY);
             placeOnIsland(obj, wx, yv, wz, islandPlacer, anchored, placement.waterRule(),
-                    placements.next(minX >> 4, minZ >> 4), rng, data);
+                    plan, rng, data);
         }
     }
 
     @ChunkCoordinates
-    private void tryPlaceInvertedChunk(MantleWriter writer, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, IslandObjectPlacer.IslandTerrain islandTerrain, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry, PlacementSequence placements) {
+    private void tryPlaceInvertedChunk(ObjectPassPlacer plan, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, IslandObjectPlacer.IslandTerrain islandTerrain, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry) {
         if (placement == null || columns.isEmpty()) {
             return;
         }
@@ -443,18 +493,18 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
 
             int yv = invertedBaseY(pickBottomY, fp, invertedRotation);
 
-            IslandObjectPlacer islandPlacer = IslandObjectPlacer.bottom(writer, sampleProvider, islandTerrain, entry, pickBottomY);
+            IslandObjectPlacer islandPlacer = IslandObjectPlacer.bottom(plan, sampleProvider, islandTerrain, entry, pickBottomY);
             placeOnIsland(obj, wx, yv, wz, islandPlacer, inverted, placement.waterRule(),
-                    placements.next(minX >> 4, minZ >> 4), rng, data);
+                    plan, rng, data);
         }
     }
 
     /** @return the placed height, or -1 when the object was rejected or failed */
     static int placeOnIsland(IrisObject obj, int wx, int yv, int wz, IslandObjectPlacer islandPlacer,
                              IrisObjectPlacement config, ObjectWaterRule waterRule,
-                             ObjectContinuationBundle.PlacementKey placementKey, RNG rng, IrisData data) {
+                             ObjectPassPlacer plan, RNG rng, IrisData data) {
         FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(
-                islandPlacer, placementKey, waterRule);
+                islandPlacer, plan, waterRule);
         int id = rng.i(0, Integer.MAX_VALUE);
         BiConsumer<BlockPosition, NativeBlockState> listener = (b, bd) -> {
             String marker = placementMarker(obj, id);
@@ -630,6 +680,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     @Override
     protected int computeRadius() {
         int maxObjectExtent = 0;
+        collisionRules = false;
         Map<String, List<PlacementReach.Extent>> extents = new HashMap<>();
         Set<String> warnedLargeObjects = new HashSet<>();
         try {
@@ -695,6 +746,9 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                 if (placement == null || placement.getPlace() == null) {
                     continue;
                 }
+                if (!anchored && MantleObjectComponent.hasCollisionRules(placement)) {
+                    collisionRules = true;
+                }
                 PlacementReach.Profile profile = PlacementReach.profile(placement);
                 double scale = placement.getMaximumScale(getDimension());
                 for (String objectKey : placement.getPlace()) {
@@ -726,13 +780,4 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             });
         }
     }
-
-    private static final class PlacementSequence {
-        private int ordinal;
-
-        private ObjectContinuationBundle.PlacementKey next(int sourceX, int sourceZ) {
-            return new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, sourceX, sourceZ, ordinal++);
-        }
-    }
-
 }

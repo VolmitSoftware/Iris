@@ -144,7 +144,7 @@ public class MantleWriterTerrainAccessTest {
             Recording pools = new Recording(ReservedFlag.RIVER_HYDROLOGY, 1, 16, 16, 16, MatterGenerationPhase.TERRAIN, 0, runs);
             Recording objects = new Recording(ReservedFlag.OBJECT, 2, 0, 0, 100, MatterGenerationPhase.CONTENT, 5, runs);
             List<MantlePass> passes = List.of(
-                    new MantlePass(List.of(carving), 3, 33),
+                    new MantlePass(List.of(carving), 3, 3),
                     new MantlePass(List.of(pools), 1, 0),
                     new MantlePass(List.of(objects), 0, 0));
             IrisComplex complex = mock(IrisComplex.class);

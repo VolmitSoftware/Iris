@@ -25,6 +25,8 @@ import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
@@ -42,6 +44,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -65,6 +68,7 @@ public class MantleFloatingObjectComponentGroundFilterTest {
     private MantleWriter writer;
 
     @Before
+    @SuppressWarnings("unchecked")
     public void createIsland() {
         grass = state("minecraft:grass_block");
         stone = state("minecraft:stone");
@@ -74,7 +78,14 @@ public class MantleFloatingObjectComponentGroundFilterTest {
         boolean[] mask = new boolean[THICKNESS];
         Arrays.fill(mask, true);
         sample = FloatingIslandSamples.of(entry, BASE_Y, mask);
+        Mantle<Matter> mantle = mock(Mantle.class);
+        when(mantle.getWorldHeight()).thenReturn(256);
         writer = mock(MantleWriter.class);
+        when(writer.getMantle()).thenReturn(mantle);
+        doAnswer(call -> {
+            call.<Runnable>getArgument(2).run();
+            return null;
+        }).when(writer).withChunkFence(anyInt(), anyInt(), any(Runnable.class));
     }
 
     @Test
@@ -86,7 +97,7 @@ public class MantleFloatingObjectComponentGroundFilterTest {
 
         generate();
 
-        verify(writer, never()).set(anyInt(), anyInt(), anyInt(), any());
+        verify(writer, never()).setData(anyInt(), anyInt(), anyInt(), any(NativeBlockState.class));
     }
 
     @Test
@@ -97,7 +108,7 @@ public class MantleFloatingObjectComponentGroundFilterTest {
 
         generate();
 
-        verify(writer, atLeastOnce()).set(anyInt(), anyInt(), anyInt(), any());
+        verify(writer, atLeastOnce()).setData(anyInt(), anyInt(), anyInt(), any(NativeBlockState.class));
     }
 
     @Test
@@ -108,7 +119,7 @@ public class MantleFloatingObjectComponentGroundFilterTest {
 
         generate();
 
-        verify(writer, never()).set(anyInt(), anyInt(), anyInt(), any());
+        verify(writer, never()).setData(anyInt(), anyInt(), anyInt(), any(NativeBlockState.class));
     }
 
     @Test
@@ -119,7 +130,7 @@ public class MantleFloatingObjectComponentGroundFilterTest {
 
         generate();
 
-        verify(writer, atLeastOnce()).set(anyInt(), anyInt(), anyInt(), any());
+        verify(writer, atLeastOnce()).setData(anyInt(), anyInt(), anyInt(), any(NativeBlockState.class));
     }
 
     @SuppressWarnings("unchecked")
@@ -146,6 +157,7 @@ public class MantleFloatingObjectComponentGroundFilterTest {
         Engine engine = mock(Engine.class);
         EngineMantle engineMantle = mock(EngineMantle.class);
         when(engine.getDimension()).thenReturn(dimension);
+        when(writer.getEngine()).thenReturn(engine);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getHeight()).thenReturn(256);
         when(engine.getSeedManager()).thenReturn(mock(SeedManager.class));

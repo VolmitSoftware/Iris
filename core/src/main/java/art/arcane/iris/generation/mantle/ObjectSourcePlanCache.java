@@ -24,6 +24,7 @@ final class ObjectSourcePlanCache {
     static final ObjectSourcePlan BUSY = new ObjectSourcePlan(List.of());
     private static final long ENTRY_BYTES = HeapBytes.object(HeapBytes.references(4L) + 2L * Integer.BYTES);
 
+    private final ObjectContinuationBundle.Kind kind;
     private final CacheMeter meter = new CacheMeter();
     private final CaffeineParticipant participant;
     private final LongAdder lookups = new LongAdder();
@@ -34,10 +35,50 @@ final class ObjectSourcePlanCache {
     private final LongAdder retired = new LongAdder();
     private volatile State state;
 
-    ObjectSourcePlanCache(MemoryBudget budget) {
+    ObjectSourcePlanCache(String name, ObjectContinuationBundle.Kind kind, MemoryBudget budget) {
+        this.kind = kind;
         state = new State(Long.MAX_VALUE);
-        participant = new CaffeineParticipant("Object source plans", () -> state.plans, meter);
+        participant = new CaffeineParticipant(name, () -> state.plans, meter);
         budget.register(participant);
+    }
+
+    /**
+     * Writes what the source chunks within the radius place in one chunk, always in the same order. With collision rules
+     * a source sees the objects of the sources before it.
+     */
+    void write(MantleWriter writer, int chunkX, int chunkZ, int radius, boolean collisionRules, SourceObjects objects) {
+        ObjectDestinationTransaction transaction = new ObjectDestinationTransaction(writer, chunkX, chunkZ);
+        int sourceChunkRadius = MantleObjectComponent.sourceChunkRadius(radius);
+        int side = (sourceChunkRadius * 2) + 1;
+        ObjectSourcePlan[] plans = new ObjectSourcePlan[side * side];
+        int[] slot = new int[1];
+        MantleObjectComponent.replaySourceChunks(chunkX, chunkZ, radius, (sourceX, sourceZ) -> plans[slot[0]++] = tryAcquire(
+                sourceX, sourceZ, chunkX, chunkZ, sourceChunkRadius, () -> plan(writer, sourceX, sourceZ, radius, collisionRules, objects)));
+        slot[0] = 0;
+        MantleObjectComponent.replaySourceChunks(chunkX, chunkZ, radius, (sourceX, sourceZ) -> {
+            ObjectSourcePlan plan = plans[slot[0]++];
+            if (plan == BUSY) {
+                plan = acquire(sourceX, sourceZ, chunkX, chunkZ, sourceChunkRadius,
+                        () -> plan(writer, sourceX, sourceZ, radius, collisionRules, objects));
+            }
+            if (plan != null) {
+                transaction.apply(plan);
+                plan.persistContinuations(writer, kind, sourceX, sourceZ, chunkX, chunkZ);
+            }
+        });
+        transaction.commit();
+    }
+
+    private static ObjectSourcePlan plan(MantleWriter writer, int sourceChunkX, int sourceChunkZ, int radius,
+                                         boolean collisionRules, SourceObjects objects) {
+        ObjectDestinationTransaction scratch = new ObjectDestinationTransaction(writer, sourceChunkX, sourceChunkZ);
+        if (collisionRules) {
+            MantleObjectComponent.replaySourcePredecessors(sourceChunkX, sourceChunkZ, radius,
+                    (predecessorX, predecessorZ) -> objects.place(scratch, predecessorX, predecessorZ));
+        }
+        int checkpoint = scratch.mutationCheckpoint();
+        objects.place(scratch, sourceChunkX, sourceChunkZ);
+        return scratch.sourcePlanSince(checkpoint);
     }
 
     /**
@@ -166,6 +207,12 @@ final class ObjectSourcePlanCache {
         current.plans.cleanUp();
         return new Stats(lookups.sum(), builds.sum(), waits.sum(), replays.sum(), drained.sum(), retired.sum(),
                 current.plans.estimatedSize(), participant.weightBytes(), current.limit());
+    }
+
+    @FunctionalInterface
+    interface SourceObjects {
+        /** Places the objects of one source chunk. */
+        void place(ObjectPassPlacer placer, int sourceChunkX, int sourceChunkZ);
     }
 
     record Stats(long lookups, long builds, long waits, long replays, long drained, long retired, long retained,

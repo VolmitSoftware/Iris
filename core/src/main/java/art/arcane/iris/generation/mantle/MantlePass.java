@@ -23,14 +23,11 @@ import java.util.List;
 /**
  * One priority level of mantle components.
  *
- * @param components           every component registered at this priority, enabled or not
- * @param passChunkRadius      chunk ring this pass must complete: ceilDiv of this pass' widest
- *                             component output reach plus every later pass' reach
- * @param downstreamBlockRadius block reach summed over all LATER passes only. A component must be
- *                             generated across its own reach plus this, or later passes read
- *                             half-written data from it
+ * @param components      every component registered at this priority, enabled or not
+ * @param passChunkRadius how far around a generated chunk this pass runs, in chunks
+ * @param keepChunkRadius how far around a generated chunk this pass and the later ones read or write, in chunks
  */
-public record MantlePass(List<MantleComponent> components, int passChunkRadius, int downstreamBlockRadius) {
+public record MantlePass(List<MantleComponent> components, int passChunkRadius, int keepChunkRadius) {
     /** How far around a generated chunk these passes ask which structures are there, in chunks. */
     public static int structureQueryRadius(List<MantlePass> passes) {
         int radius = 0;

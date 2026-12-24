@@ -29,18 +29,12 @@ import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
 import org.junit.Test;
-import art.arcane.volmlib.util.mantle.runtime.Mantle;
-import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
-import art.arcane.volmlib.util.mantle.flag.MantleFlag;
-import art.arcane.volmlib.util.matter.Matter;
-import art.arcane.volmlib.util.matter.IrisMatter;
+import org.mockito.InOrder;
 import art.arcane.iris.structure.object.IObjectPlacer;
-import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -48,6 +42,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class FloatingObjectPlacementTransactionTest {
@@ -55,17 +50,14 @@ public class FloatingObjectPlacementTransactionTest {
     public void canopyCommitRechecksSolidsAndSkipsAssociatedMetadata() {
         IslandObjectPlacer delegate = createPlacer(true);
         FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(delegate,
-                new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, 0, 0, 0), ObjectWaterRule.KEEP_OUT);
+                mock(ObjectPassPlacer.class), ObjectWaterRule.KEEP_OUT);
         NativeBlockState canopy = mock(NativeBlockState.class);
-        NativeBlockState trunk = mock(NativeBlockState.class);
-        when(trunk.isSolid()).thenReturn(true);
-        when(delegate.beginTreeCanopy(any())).thenCallRealMethod();
         when(delegate.canWriteObjectBlock(4, 101, 7)).thenReturn(true);
         assertTrue(transaction.beginTreeCanopy(new BlockPosition(4, 101, 7)));
         transaction.set(4, 101, 7, canopy);
         transaction.setData(4, 101, 7, "canopy");
         transaction.endTreeCanopy();
-        when(delegate.get(4, 101, 7)).thenReturn(trunk);
+        when(delegate.beginTreeCanopy(new BlockPosition(4, 101, 7))).thenReturn(false);
 
         assertEquals(FloatingObjectPlacementTransaction.CommitResult.COMMITTED, transaction.commit());
 
@@ -77,7 +69,7 @@ public class FloatingObjectPlacementTransactionTest {
     public void unsupportedFinalTerrainRejectsBlocksTilesAndMarkersTogether() {
         IslandObjectPlacer delegate = createPlacer(false);
         FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(delegate,
-                new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, 0, 0, 0), ObjectWaterRule.KEEP_OUT);
+                mock(ObjectPassPlacer.class), ObjectWaterRule.KEEP_OUT);
         NativeBlockState first = mock(NativeBlockState.class);
         NativeBlockState second = mock(NativeBlockState.class);
         TileData tile = mock(TileData.class);
@@ -104,7 +96,7 @@ public class FloatingObjectPlacementTransactionTest {
     public void supportedNeighborChunkCommitsBlocksTilesAndMarkers() {
         IslandObjectPlacer delegate = createPlacer(true);
         FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(delegate,
-                new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, 0, 0, 0), ObjectWaterRule.KEEP_OUT);
+                mock(ObjectPassPlacer.class), ObjectWaterRule.KEEP_OUT);
         NativeBlockState first = mock(NativeBlockState.class);
         NativeBlockState second = mock(NativeBlockState.class);
         TileData tile = mock(TileData.class);
@@ -116,7 +108,7 @@ public class FloatingObjectPlacementTransactionTest {
         transaction.setData(16, 101, 8, "tree@7");
 
         assertEquals(FloatingObjectPlacementTransaction.CommitResult.COMMITTED, transaction.commit());
-        org.mockito.InOrder order = inOrder(delegate);
+        InOrder order = inOrder(delegate);
         order.verify(delegate).set(15, 101, 8, first);
         order.verify(delegate).setData(15, 101, 8, "tree@7");
         order.verify(delegate).set(16, 101, 8, second);
@@ -128,41 +120,25 @@ public class FloatingObjectPlacementTransactionTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    public void freelyFloatingObjectsPersistBothPendingFragments() {
-        IrisMatterSupport.ensureRegistered();
-        IObjectPlacer delegate = mock(IObjectPlacer.class);
-        Engine engine = mock(Engine.class);
-        EngineMantle engineMantle = mock(EngineMantle.class);
-        Mantle<Matter> mantle = mock(Mantle.class);
-        MantleChunk<Matter> left = mock(MantleChunk.class);
-        MantleChunk<Matter> right = mock(MantleChunk.class);
-        Matter leftSection = new IrisMatter(16, 16, 16);
-        Matter rightSection = new IrisMatter(16, 16, 16);
-        when(delegate.getEngine()).thenReturn(engine);
-        when(engine.getHeight()).thenReturn(128);
-        when(engine.getMantle()).thenReturn(engineMantle);
-        when(engineMantle.getMantle()).thenReturn(mantle);
-        when(mantle.useChunk(0, 0)).thenReturn(left);
-        when(mantle.useChunk(1, 0)).thenReturn(right);
-        when(left.getOrCreate(0)).thenReturn(leftSection);
-        when(right.getOrCreate(0)).thenReturn(rightSection);
+    public void onlyACommittedObjectIsRecordedInThePlan() {
+        IslandObjectPlacer delegate = createPlacer(false);
+        ObjectPassPlacer plan = mock(ObjectPassPlacer.class);
+        when(plan.beginObjectPlacement(any())).thenReturn(7);
+        FloatingObjectPlacementTransaction rejected = new FloatingObjectPlacementTransaction(delegate, plan, ObjectWaterRule.ENTERS_WATER);
+        rejected.set(16, 101, 8, mock(NativeBlockState.class));
+        assertEquals(FloatingObjectPlacementTransaction.CommitResult.REJECTED_SUPPORT, rejected.commit());
+        verifyNoInteractions(plan);
+
+        FloatingObjectPlacementTransaction accepted = new FloatingObjectPlacementTransaction(delegate, plan, ObjectWaterRule.ENTERS_WATER);
         NativeBlockState state = mock(NativeBlockState.class);
-        when(state.key()).thenReturn("minecraft:oak_log");
-        ObjectContinuationBundle.PlacementKey key = new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, 0, 0, 7);
-        FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(delegate, key, ObjectWaterRule.KEEP_OUT);
-        transaction.set(15, 101, 8, state);
-        transaction.set(16, 101, 8, state);
-        transaction.setData(16, 101, 8, "floating-tree@7");
+        accepted.set(15, 101, 8, state);
+        assertEquals(FloatingObjectPlacementTransaction.CommitResult.COMMITTED, accepted.commit());
 
-        assertEquals(FloatingObjectPlacementTransaction.CommitResult.COMMITTED, transaction.commit());
-
-        for (Matter section : new Matter[]{leftSection, rightSection}) {
-            ObjectContinuationBundle bundle = section.<ObjectContinuationBundle>getSlice(ObjectContinuationBundle.class).get(0, 0, 0);
-            assertNotNull(bundle);
-            assertEquals(key, bundle.fragments().getFirst().key());
-            assertEquals(2, bundle.fragments().getFirst().touchedChunks().size());
-        }
+        InOrder order = inOrder(delegate, plan);
+        order.verify(plan).beginObjectPlacement(ObjectWaterRule.ENTERS_WATER);
+        order.verify(delegate).set(15, 101, 8, state);
+        order.verify(plan).recordObjectPlacement(7);
+        order.verify(plan).endObjectPlacement();
     }
 
     @Test
@@ -195,22 +171,22 @@ public class FloatingObjectPlacementTransactionTest {
         when(complex.getRoundedHeighteightStream()).thenReturn(heights);
         NativeBlockState stone = mock(NativeBlockState.class);
         when(stone.isSolid()).thenReturn(true);
-        ObjectContinuationBundle.PlacementKey key = new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.FLOATING, 0, 0, 0);
+        ObjectPassPlacer plan = mock(ObjectPassPlacer.class);
 
-        FloatingObjectPlacementTransaction land = new FloatingObjectPlacementTransaction(delegate, key, ObjectWaterRule.KEEP_OUT);
+        FloatingObjectPlacementTransaction land = new FloatingObjectPlacementTransaction(delegate, plan, ObjectWaterRule.KEEP_OUT);
         land.set(3, 7, 3, stone);
         land.set(3, 10, 3, stone);
         assertEquals(FloatingObjectPlacementTransaction.CommitResult.COMMITTED, land.commit());
         verify(delegate, never()).set(3, 7, 3, stone);
         verify(delegate).set(3, 10, 3, stone);
 
-        FloatingObjectPlacementTransaction water = new FloatingObjectPlacementTransaction(delegate, key, ObjectWaterRule.ENTERS_WATER);
+        FloatingObjectPlacementTransaction water = new FloatingObjectPlacementTransaction(delegate, plan, ObjectWaterRule.ENTERS_WATER);
         water.set(3, 7, 3, stone);
         assertEquals(FloatingObjectPlacementTransaction.CommitResult.COMMITTED, water.commit());
         verify(delegate).set(3, 7, 3, stone);
 
         NativeBlockState air = mock(NativeBlockState.class);
-        FloatingObjectPlacementTransaction forced = new FloatingObjectPlacementTransaction(delegate, key, ObjectWaterRule.FORCED);
+        FloatingObjectPlacementTransaction forced = new FloatingObjectPlacementTransaction(delegate, plan, ObjectWaterRule.FORCED);
         forced.set(3, 8, 3, stone);
         forced.set(3, 6, 3, air);
         assertEquals(FloatingObjectPlacementTransaction.CommitResult.COMMITTED, forced.commit());
@@ -222,18 +198,10 @@ public class FloatingObjectPlacementTransactionTest {
         return (int) Math.floor(((Number) coordinate).doubleValue()) & 15;
     }
 
-    @SuppressWarnings("unchecked")
     private IslandObjectPlacer createPlacer(boolean supportNeighborChunk) {
         IslandObjectPlacer placer = mock(IslandObjectPlacer.class);
         Engine engine = mock(Engine.class);
         when(engine.getHeight()).thenReturn(384);
-        EngineMantle engineMantle = mock(EngineMantle.class);
-        Mantle<Matter> mantle = mock(Mantle.class);
-        MantleChunk<Matter> chunk = mock(MantleChunk.class);
-        when(engine.getMantle()).thenReturn(engineMantle);
-        when(engineMantle.getMantle()).thenReturn(mantle);
-        when(mantle.useChunk(anyInt(), anyInt())).thenReturn(chunk);
-        when(chunk.isFlagged(MantleFlag.REAL)).thenReturn(true);
         when(placer.getEngine()).thenReturn(engine);
         when(placer.canWriteObjectBlock(anyInt(), anyInt(), anyInt())).thenAnswer(invocation -> {
             int x = invocation.getArgument(0);

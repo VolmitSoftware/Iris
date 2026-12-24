@@ -378,7 +378,7 @@ public class ObjectSourcePlanCacheTest {
     }
 
     static ObjectSourcePlanCache limited(long bytes) {
-        return new ObjectSourcePlanCache(new MemoryBudget(() -> bytes));
+        return new ObjectSourcePlanCache("Source plans", ObjectContinuationBundle.Kind.BIOME, new MemoryBudget(() -> bytes));
     }
 
     private static void await(CountDownLatch latch) {

@@ -180,13 +180,20 @@ final class BorderWalls {
                 || !engine.getComplex().allowsMantleChunkWrite(neighbourX, neighbourZ)) {
             return UNKNOWN;
         }
-        MantleChunk<Matter> chunk = IrisCarveModifier.existingMantleChunk(engine.getMantle().getMantle(), neighbourX, neighbourZ);
-        if (chunk == null || !chunk.isFlagged(MantleFlag.CARVED) || chunk.isFlagged(MantleFlag.CLEANED)) {
+        MantleChunk<Matter> chunk = IrisCarveModifier.useExistingChunk(engine.getMantle().getMantle(), neighbourX, neighbourZ);
+        if (chunk == null) {
             return UNKNOWN;
         }
-        TerrainMatterView.FaceBuffer buffer = BUFFERS.borrow();
-        buffers.add(buffer);
-        return TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.valueOf(side.opposite().name()), height, buffer);
+        try {
+            if (!chunk.isFlagged(MantleFlag.CARVED) || chunk.isFlagged(MantleFlag.CLEANED)) {
+                return UNKNOWN;
+            }
+            TerrainMatterView.FaceBuffer buffer = BUFFERS.borrow();
+            buffers.add(buffer);
+            return TerrainMatterView.getComposedFace(chunk, TerrainMatterView.Face.valueOf(side.opposite().name()), height, buffer);
+        } finally {
+            chunk.release();
+        }
     }
 
     /** Gives the neighbours' faces back. No question may follow. */

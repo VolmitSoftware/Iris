@@ -76,8 +76,8 @@ public class ObjectContinuationTest {
         source.setData(17, 5, 1, "rejected");
         ObjectSourcePlan plan = source.sourcePlanSince(0);
 
-        plan.persistContinuations(fixture.writer, 0, 0, 0, 0);
-        plan.persistContinuations(fixture.writer, 0, 0, 0, 0);
+        plan.persistContinuations(fixture.writer, ObjectContinuationBundle.Kind.BIOME, 0, 0, 0, 0);
+        plan.persistContinuations(fixture.writer, ObjectContinuationBundle.Kind.BIOME, 0, 0, 0, 0);
 
         assertEquals(1, fixture.bundles.size());
         ObjectContinuationBundle bundle = fixture.bundles.get(1);
@@ -103,7 +103,7 @@ public class ObjectContinuationTest {
                 new ObjectDestinationTransaction.PlacementRange(3, 4),
                 new ObjectDestinationTransaction.PlacementRange(5, 9)));
 
-        plan.persistContinuations(fixture.writer, 0, 0, 0, 0);
+        plan.persistContinuations(fixture.writer, ObjectContinuationBundle.Kind.BIOME, 0, 0, 0, 0);
 
         ObjectContinuationBundle.ChunkPosition zero = new ObjectContinuationBundle.ChunkPosition(0, 0);
         ObjectContinuationBundle.ChunkPosition one = new ObjectContinuationBundle.ChunkPosition(1, 0);
@@ -140,7 +140,7 @@ public class ObjectContinuationTest {
         List<ObjectDestinationTransaction.Mutation> mutations = List.of(marker(-1, "left"), marker(0, "right"));
         ObjectSourcePlan plan = new ObjectSourcePlan(mutations, List.of(new ObjectDestinationTransaction.PlacementRange(0, 2)));
 
-        plan.persistContinuations(fixture.writer, -1, 0, -1, 0);
+        plan.persistContinuations(fixture.writer, ObjectContinuationBundle.Kind.BIOME, -1, 0, -1, 0);
 
         assertTrue(fixture.bundles.isEmpty());
     }

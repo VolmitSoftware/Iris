@@ -26,6 +26,7 @@ import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.mantle.MantleComponent;
 import art.arcane.iris.generation.mantle.MantlePass;
+import art.arcane.iris.generation.mantle.MatterGenerationPhase;
 import art.arcane.iris.generation.mantle.MantleCarvingComponent;
 import art.arcane.iris.generation.mantle.MantleFloatingObjectComponent;
 import art.arcane.iris.generation.mantle.MantleObjectComponent;
@@ -148,14 +149,14 @@ public class IrisEngineMantle implements EngineMantle {
     @Override
     public int getCoverRadius() {
         return coverRadius.aquire(() -> {
-            List<MantlePass> passes = passes(MantleComponent::getCommonOutputRadius);
-            return passes.isEmpty() ? 0 : passes.getFirst().passChunkRadius();
+            List<MantlePass> passes = passes(components, MantleComponent::getCommonOutputRadius);
+            return passes.isEmpty() ? 0 : passes.getFirst().keepChunkRadius();
         });
     }
 
     @Override
     public int getStructureQueryRadius() {
-        return structureQueryRadius.aquire(() -> MantlePass.structureQueryRadius(passes(MantleComponent::getCommonOutputRadius)));
+        return structureQueryRadius.aquire(() -> MantlePass.structureQueryRadius(passes(components, MantleComponent::getCommonOutputRadius)));
     }
 
     @Override
@@ -183,10 +184,14 @@ public class IrisEngineMantle implements EngineMantle {
 
     @Override
     public List<MantlePass> getComponents() {
-        return componentsCache.aquire(() -> passes(MantleComponent::getOutputRadius));
+        return componentsCache.aquire(() -> passes(components, MantleComponent::getOutputRadius));
     }
 
-    private List<MantlePass> passes(ToIntFunction<MantleComponent> outputRadius) {
+    /**
+     * Content has to be finished where a later pass writes, terrain also where one reads. A chunk stays while any pass
+     * can still read it: once cleaned it reads as air.
+     */
+    static List<MantlePass> passes(Map<Integer, ? extends List<MantleComponent>> components, ToIntFunction<MantleComponent> outputRadius) {
         List<List<MantleComponent>> passes = components.keySet()
                 .stream()
                 .sorted()
@@ -196,7 +201,8 @@ public class IrisEngineMantle implements EngineMantle {
                 .toList();
 
         MantlePass[] built = new MantlePass[passes.size()];
-        int downstreamBlockRadius = 0;
+        int runBlockRadius = 0;
+        int keepBlockRadius = 0;
         for (int i = passes.size() - 1; i >= 0; i--) {
             List<MantleComponent> pass = passes.get(i);
             int passBlockRadius = pass.stream()
@@ -209,9 +215,10 @@ public class IrisEngineMantle implements EngineMantle {
                     .mapToInt(MantleComponent::getInputRadius)
                     .max()
                     .orElse(0);
-            int invocationRadius = downstreamBlockRadius + passBlockRadius;
-            built[i] = new MantlePass(pass, Math.ceilDiv(invocationRadius, 16), downstreamBlockRadius);
-            downstreamBlockRadius = invocationRadius + passInputRadius;
+            boolean terrain = pass.stream().anyMatch(component -> component.getGenerationPhase() == MatterGenerationPhase.TERRAIN);
+            runBlockRadius = (terrain ? keepBlockRadius : runBlockRadius) + passBlockRadius;
+            keepBlockRadius = Math.max(keepBlockRadius, runBlockRadius + passInputRadius);
+            built[i] = new MantlePass(pass, Math.ceilDiv(runBlockRadius, 16), Math.ceilDiv(keepBlockRadius, 16));
         }
 
         return List.of(built);

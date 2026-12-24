@@ -62,7 +62,7 @@ public class MatterGeneratorCarvePassRadiusTest {
         RecordingComponent carving = new RecordingComponent(ReservedFlag.CARVED, 0, 0);
         RecordingComponent objects = new RecordingComponent(ReservedFlag.OBJECT, 1, 160);
         TestMatterGenerator generator = new TestMatterGenerator(engine, mantle, List.of(
-                new MantlePass(List.of(carving), 11, 160),
+                new MantlePass(List.of(carving), 11, 11),
                 new MantlePass(List.of(objects), 10, 0)
         ));
 
@@ -95,7 +95,7 @@ public class MatterGeneratorCarvePassRadiusTest {
         RecordingComponent objects = new RecordingComponent(ReservedFlag.OBJECT, 1, 40);
 
         TestMatterGenerator generator = new TestMatterGenerator(engine, mantle, List.of(
-                new MantlePass(List.of(carving), Math.ceilDiv(1 + 40, 16), 40),
+                new MantlePass(List.of(carving), Math.ceilDiv(1 + 40, 16), Math.ceilDiv(1 + 40, 16)),
                 new MantlePass(List.of(objects), Math.ceilDiv(40, 16), 0)
         ));
         generator.generateMatter(0, 0, false, mock(ChunkContext.class));
@@ -126,7 +126,7 @@ public class MatterGeneratorCarvePassRadiusTest {
         RecordingComponent carving = new RecordingComponent(ReservedFlag.CARVED, 0, 0);
         RecordingComponent conditional = new RecordingComponent(ReservedFlag.RIVER_HYDROLOGY, 1, 0, 0, 160, true, 10);
         TestMatterGenerator generator = new TestMatterGenerator(engine, mantle, List.of(
-                new MantlePass(List.of(carving), 10, 160),
+                new MantlePass(List.of(carving), 10, 10),
                 new MantlePass(List.of(conditional), 0, 0)
         ));
 
@@ -159,7 +159,7 @@ public class MatterGeneratorCarvePassRadiusTest {
         RecordingComponent carving = new RecordingComponent(ReservedFlag.CARVED, 0, 1);
         RecordingComponent objects = new RecordingComponent(ReservedFlag.OBJECT, 1, 40, 0, 89, false, 0);
         TestMatterGenerator generator = new TestMatterGenerator(engine, mantle, List.of(
-                new MantlePass(List.of(carving), 6, 89),
+                new MantlePass(List.of(carving), 6, 6),
                 new MantlePass(List.of(objects), 0, 0)
         ));
 
@@ -197,8 +197,8 @@ public class MatterGeneratorCarvePassRadiusTest {
                 return busy;
             };
             TestMatterGenerator generator = new TestMatterGenerator(engine, mantle, List.of(
-                    new MantlePass(List.of(carving), 5, 80),
-                    new MantlePass(List.of(objects), 3, 48),
+                    new MantlePass(List.of(carving), 5, 5),
+                    new MantlePass(List.of(objects), 3, 3),
                     new MantlePass(List.of(islands), 3, 0)
             ));
 

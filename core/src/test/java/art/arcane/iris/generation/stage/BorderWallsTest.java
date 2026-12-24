@@ -25,7 +25,6 @@ import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
-import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterSlice;
@@ -182,7 +181,6 @@ public class BorderWallsTest {
             IrisWorld world = mock(IrisWorld.class);
             IrisData data = MockPackData.create();
             Mantle<Matter> mantle = mock(Mantle.class);
-            TectonicPlate<Matter> plate = mock(TectonicPlate.class);
             neighbour = mock(MantleChunk.class);
             carved = mock(MatterSlice.class);
             Matter section = mock(Matter.class);
@@ -206,8 +204,9 @@ public class BorderWallsTest {
             doReturn(SubterrainCell.OUTSIDE).when(engine).getSubterrainCell(anyInt(), anyInt(), anyInt());
             doReturn(engineMantle).when(engine).getMantle();
             doReturn(mantle).when(engineMantle).getMantle();
-            doReturn(plate).when(mantle).getLoadedRegion(0, 0);
-            doReturn(neighbour).when(plate).get(3, 4);
+            doReturn(true).when(mantle).hasTectonicPlate(0, 0);
+            doReturn(mock(MantleChunk.class)).when(mantle).useChunk(anyInt(), anyInt());
+            doReturn(neighbour).when(mantle).useChunk(3, 4);
             doReturn(true).when(neighbour).isFlagged(MantleFlag.CARVED);
             doAnswer(call -> {
                 Hunk<NativeBlockState> column = call.getArgument(3);

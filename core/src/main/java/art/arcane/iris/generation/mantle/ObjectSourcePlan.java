@@ -283,7 +283,7 @@ final class ObjectSourcePlan {
         return slot < 0 ? List.of() : decode(chunkX, chunkZ, offsets[slot], offsets[slot + 1] - offsets[slot]);
     }
 
-    void persistContinuations(MantleWriter writer, int sourceX, int sourceZ, int destinationX, int destinationZ) {
+    void persistContinuations(MantleWriter writer, ObjectContinuationBundle.Kind kind, int sourceX, int sourceZ, int destinationX, int destinationZ) {
         if (placements.length == 0) {
             return;
         }
@@ -295,7 +295,7 @@ final class ObjectSourcePlan {
             if (!placement.touches(destinationSlot)) {
                 continue;
             }
-            ObjectContinuationBundle.PlacementKey key = new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.BIOME, sourceX, sourceZ, placement.ordinal());
+            ObjectContinuationBundle.PlacementKey key = new ObjectContinuationBundle.PlacementKey(kind, sourceX, sourceZ, placement.ordinal());
             for (int touchedIndex = 0; touchedIndex < placement.slots().length; touchedIndex++) {
                 if (placement.slots()[touchedIndex] == destinationSlot) {
                     continue;

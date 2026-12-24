@@ -64,7 +64,6 @@ import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
-import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
@@ -461,11 +460,15 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         }
 
         private MatterCavern poolTerrain(int x, int y, int z) {
-            var chunk = existingMantleChunk(getEngine().getMantle().getMantle(), x >> 4, z >> 4);
+            MantleChunk<Matter> chunk = useExistingChunk(getEngine().getMantle().getMantle(), x >> 4, z >> 4);
             if (chunk == null) return BASIC_CAVERN;
-            var column = context.terrainColumns() == null ? null : context.complex().terrainColumn(x, z);
-            if (column != null && y >= column.minY() && (y >= column.topY() || !column.isSolid(y))) return BASIC_CAVERN;
-            return TerrainMatterView.getComposedCavern(chunk, x, y, z);
+            try {
+                Terrain3DColumn column = context.terrainColumns() == null ? null : context.complex().terrainColumn(x, z);
+                if (column != null && y >= column.minY() && (y >= column.topY() || !column.isSolid(y))) return BASIC_CAVERN;
+                return TerrainMatterView.getComposedCavern(chunk, x, y, z);
+            } finally {
+                chunk.release();
+            }
         }
 
         private void apply(
@@ -739,32 +742,28 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             return;
         }
 
-        MantleChunk<Matter> west = existingMantleChunk(mantle, chunkX - 1, chunkZ);
-        MantleChunk<Matter> east = existingMantleChunk(mantle, chunkX + 1, chunkZ);
-        MantleChunk<Matter> north = existingMantleChunk(mantle, chunkX, chunkZ - 1);
-        MantleChunk<Matter> south = existingMantleChunk(mantle, chunkX, chunkZ + 1);
-        if (west == null && east == null && north == null && south == null) {
+        int height = maxY + 1;
+        MatterCavern[] fromWest = neighbourFace(mantle, chunkX - 1, chunkZ, TerrainMatterView.Face.EAST, height, scratch.west);
+        MatterCavern[] fromEast = neighbourFace(mantle, chunkX + 1, chunkZ, TerrainMatterView.Face.WEST, height, scratch.east);
+        MatterCavern[] fromNorth = neighbourFace(mantle, chunkX, chunkZ - 1, TerrainMatterView.Face.SOUTH, height, scratch.north);
+        MatterCavern[] fromSouth = neighbourFace(mantle, chunkX, chunkZ + 1, TerrainMatterView.Face.NORTH, height, scratch.south);
+        if (fromWest == null && fromEast == null && fromNorth == null && fromSouth == null) {
             return;
         }
 
-        int height = maxY + 1;
-        MatterCavern[] fromWest = west == null ? null : TerrainMatterView.getComposedFace(west, TerrainMatterView.Face.EAST, height, scratch.west);
-        MatterCavern[] fromEast = east == null ? null : TerrainMatterView.getComposedFace(east, TerrainMatterView.Face.WEST, height, scratch.east);
-        MatterCavern[] fromNorth = north == null ? null : TerrainMatterView.getComposedFace(north, TerrainMatterView.Face.SOUTH, height, scratch.north);
-        MatterCavern[] fromSouth = south == null ? null : TerrainMatterView.getComposedFace(south, TerrainMatterView.Face.NORTH, height, scratch.south);
         for (int yy = 1; yy <= maxY; yy++) {
             for (int offset = 0; offset < 16; offset++) {
                 int index = yy * 16 + offset;
-                if (west != null) {
+                if (fromWest != null) {
                     tryAddBoundaryWall(terrain.composedCavern(0, yy, offset), fromWest[index], walls, boundaryMasks, 0, yy, offset);
                 }
-                if (east != null) {
+                if (fromEast != null) {
                     tryAddBoundaryWall(terrain.composedCavern(15, yy, offset), fromEast[index], walls, boundaryMasks, 15, yy, offset);
                 }
-                if (north != null) {
+                if (fromNorth != null) {
                     tryAddBoundaryWall(terrain.composedCavern(offset, yy, 0), fromNorth[index], walls, boundaryMasks, offset, yy, 0);
                 }
-                if (south != null) {
+                if (fromSouth != null) {
                     tryAddBoundaryWall(terrain.composedCavern(offset, yy, 15), fromSouth[index], walls, boundaryMasks, offset, yy, 15);
                 }
             }
@@ -788,12 +787,28 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         boundaryMasks[columnIndex].add(yy);
     }
 
-    static MantleChunk<Matter> existingMantleChunk(Mantle<Matter> mantle, int chunkX, int chunkZ) {
-        TectonicPlate<Matter> plate = mantle.getLoadedRegion(chunkX >> 5, chunkZ >> 5);
-        if (plate == null || plate.isClosed()) {
+    private static MatterCavern[] neighbourFace(
+            Mantle<Matter> mantle,
+            int chunkX,
+            int chunkZ,
+            TerrainMatterView.Face face,
+            int height,
+            TerrainMatterView.FaceBuffer buffer
+    ) {
+        MantleChunk<Matter> chunk = useExistingChunk(mantle, chunkX, chunkZ);
+        if (chunk == null) {
             return null;
         }
-        return plate.get(chunkX & 31, chunkZ & 31);
+        try {
+            return TerrainMatterView.getComposedFace(chunk, face, height, buffer);
+        } finally {
+            chunk.release();
+        }
+    }
+
+    /** @return the chunk with a use taken for the caller, read from disk when its plate was saved, or null without a plate */
+    static MantleChunk<Matter> useExistingChunk(Mantle<Matter> mantle, int chunkX, int chunkZ) {
+        return mantle.hasTectonicPlate(chunkX >> 5, chunkZ >> 5) ? mantle.useChunk(chunkX, chunkZ) : null;
     }
 
     private void processColumnFromMask(

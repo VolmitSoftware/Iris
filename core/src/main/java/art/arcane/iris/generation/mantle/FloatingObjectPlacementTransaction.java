@@ -31,18 +31,13 @@ import art.arcane.volmlib.util.collection.KList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.function.Supplier;
 import java.util.Objects;
-import art.arcane.volmlib.util.matter.IrisMatter;
-import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import java.util.Map;
 
 final class FloatingObjectPlacementTransaction implements IObjectPlacer {
     private final IObjectPlacer delegate;
-    private final ObjectContinuationBundle.PlacementKey placementKey;
+    private final ObjectPassPlacer plan;
     private final KList<BufferedMutation> mutations;
     private final Map<PositionKey, NativeBlockState> bufferedBlocks;
     private final ObjectWaterRule waterRule;
@@ -50,10 +45,10 @@ final class FloatingObjectPlacementTransaction implements IObjectPlacer {
     private int blockWrites;
     private BlockPosition canopyPosition;
 
-    FloatingObjectPlacementTransaction(IObjectPlacer delegate, ObjectContinuationBundle.PlacementKey placementKey,
-                                       ObjectWaterRule waterRule) {
+    /** The delegate decides where the object may write; whatever it lets through ends up in the plan. */
+    FloatingObjectPlacementTransaction(IObjectPlacer delegate, ObjectPassPlacer plan, ObjectWaterRule waterRule) {
         this.delegate = Objects.requireNonNull(delegate);
-        this.placementKey = Objects.requireNonNull(placementKey);
+        this.plan = Objects.requireNonNull(plan);
         this.mutations = new KList<>();
         this.bufferedBlocks = new HashMap<>();
         this.waterRule = waterRule;
@@ -78,45 +73,15 @@ final class FloatingObjectPlacementTransaction implements IObjectPlacer {
                 return CommitResult.REJECTED_SUPPORT;
             }
         }
-        applyMutations();
-        persistContinuation(engine);
+        int checkpoint = plan.beginObjectPlacement(waterRule);
+        try {
+            applyMutations();
+            plan.recordObjectPlacement(checkpoint);
+        } finally {
+            plan.endObjectPlacement();
+        }
         discard();
         return CommitResult.COMMITTED;
-    }
-
-    private void persistContinuation(Engine engine) {
-        int minimumX = Integer.MAX_VALUE;
-        int minimumZ = Integer.MAX_VALUE;
-        int maximumX = Integer.MIN_VALUE;
-        int maximumZ = Integer.MIN_VALUE;
-        for (BufferedMutation mutation : mutations) {
-            minimumX = Math.min(minimumX, mutation.x());
-            minimumZ = Math.min(minimumZ, mutation.z());
-            maximumX = Math.max(maximumX, mutation.x());
-            maximumZ = Math.max(maximumZ, mutation.z());
-        }
-        if ((minimumX >> 4) == (maximumX >> 4) && (minimumZ >> 4) == (maximumZ >> 4)) {
-            return;
-        }
-        IrisMatterSupport.ensureRegistered();
-        LinkedHashMap<ObjectContinuationBundle.ChunkPosition, Matter> payloads = new LinkedHashMap<>();
-        boolean skipCanopy = false;
-        for (BufferedMutation mutation : mutations) {
-            ObjectContinuationBundle.ChunkPosition chunk = new ObjectContinuationBundle.ChunkPosition(mutation.x() >> 4, mutation.z() >> 4);
-            Matter payload = payloads.computeIfAbsent(chunk, ignored -> new IrisMatter(16, engine.getHeight(), 16));
-            if (mutation.value() instanceof NativeBlockState) {
-                skipCanopy = !ObjectContinuationPersistence.beginBlock(payload, mutation.x() & 15,
-                        mutation.y(), mutation.z() & 15, mutation.canopy());
-            }
-            if (mutation.canopy() && skipCanopy) {
-                continue;
-            }
-            ObjectContinuationPersistence.put(payload, mutation.x() & 15, mutation.y(), mutation.z() & 15, mutation.value());
-        }
-        LinkedHashMap<ObjectContinuationBundle.ChunkPosition, Supplier<Matter>> destinations = new LinkedHashMap<>();
-        payloads.forEach((chunk, payload) -> destinations.put(chunk, () -> payload));
-        ObjectContinuationPersistence.persist(engine.getMantle().getMantle(), placementKey,
-                new ObjectContinuationBundle.Bounds(minimumX, minimumZ, maximumX, maximumZ), destinations);
     }
 
     private void applyMutations() {

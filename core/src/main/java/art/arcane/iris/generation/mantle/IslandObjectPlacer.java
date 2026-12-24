@@ -25,6 +25,7 @@ import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.util.math.BlockPosition;
 import org.jetbrains.annotations.Nullable;
 
 import static art.arcane.iris.generation.mantle.EngineMantle.AIR;
@@ -33,14 +34,14 @@ public final class IslandObjectPlacer implements IObjectPlacer {
     private static final int OVERHANG_RADIUS = 2;
     private static final int OVERHANG_HEIGHT_TOLERANCE = 4;
 
-    private final MantleWriter wrapped;
+    private final IObjectPlacer wrapped;
     private final SampleProvider samples;
     private final IslandTerrain terrain;
     private final IrisFloatingChildBiomes entry;
     private final int anchorY;
     private final AnchorFace face;
 
-    private IslandObjectPlacer(MantleWriter wrapped, AnchorSettings settings) {
+    private IslandObjectPlacer(IObjectPlacer wrapped, AnchorSettings settings) {
         this.wrapped = wrapped;
         this.samples = settings.samples();
         this.terrain = settings.terrain();
@@ -49,12 +50,12 @@ public final class IslandObjectPlacer implements IObjectPlacer {
         this.face = settings.face();
     }
 
-    public static IslandObjectPlacer top(MantleWriter wrapped, SampleProvider samples, IslandTerrain terrain,
+    public static IslandObjectPlacer top(IObjectPlacer wrapped, SampleProvider samples, IslandTerrain terrain,
                                          IrisFloatingChildBiomes entry, int anchorY) {
         return new IslandObjectPlacer(wrapped, new AnchorSettings(samples, terrain, entry, anchorY, AnchorFace.TOP));
     }
 
-    public static IslandObjectPlacer bottom(MantleWriter wrapped, SampleProvider samples, IslandTerrain terrain,
+    public static IslandObjectPlacer bottom(IObjectPlacer wrapped, SampleProvider samples, IslandTerrain terrain,
                                             IrisFloatingChildBiomes entry, int anchorY) {
         return new IslandObjectPlacer(wrapped, new AnchorSettings(samples, terrain, entry, anchorY, AnchorFace.BOTTOM));
     }
@@ -122,6 +123,16 @@ public final class IslandObjectPlacer implements IObjectPlacer {
         if (!shouldSkipAirColumn(x, y, z)) {
             wrapped.set(x, y, z, state);
         }
+    }
+
+    @Override
+    public boolean beginTreeCanopy(BlockPosition position) {
+        return wrapped.beginTreeCanopy(position);
+    }
+
+    @Override
+    public void endTreeCanopy() {
+        wrapped.endTreeCanopy();
     }
 
     /**

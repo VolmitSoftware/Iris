@@ -288,7 +288,7 @@ public class MatterGeneratorConcurrencyTest {
             }
         };
         TestMatterGenerator generator = fixture.generator(List.of(
-                new MantlePass(List.of(first), 4, 32),
+                new MantlePass(List.of(first), 4, 4),
                 new MantlePass(List.of(second), 2, 0)));
         if (reentrant) {
             MultiBurst.burst.completeValueAsync(() -> {

@@ -3,7 +3,6 @@ package art.arcane.iris.generation.runtime;
 import java.util.concurrent.atomic.LongAdder;
 
 public enum GenerationCounter {
-    GENERATOR_EVALUATIONS("generator_evaluations"),
     CORNER_STARCASTS("corner_starcasts"),
     CAVE_LATTICE_READS("cave_lattice_reads"),
     CAVE_LATTICE_SAMPLES("cave_lattice_samples"),

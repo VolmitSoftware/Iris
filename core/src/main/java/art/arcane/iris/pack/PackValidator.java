@@ -98,11 +98,6 @@ public final class PackValidator {
         return validate(packFolder, true, Objects.requireNonNull(loadedPack, "loadedPack"));
     }
 
-    /** Only checks whose complete result is advisory belong here. */
-    public static List<String> studioAdvice(File snapshot) {
-        return PackValidationIo.withinValidationRun(() -> PackGeneratorDuplicateValidator.validateDuplicateGenerators(snapshot));
-    }
-
     /**
      * Adds what the author of a loadable pack may want to look at. This bakes every recipe, so only a check someone
      * asked for includes it, and it is neither published nor cached.
@@ -216,7 +211,6 @@ public final class PackValidator {
         PackStyledRangeDefaultValidator.Validation styledRanges = PackStyledRangeDefaultValidator.validate(packFolder);
         addDistinct(blockingErrors, styledRanges.errors());
         addDistinct(warnings, styledRanges.warnings());
-        if (loadedPack == null) addDistinct(warnings, PackGeneratorDuplicateValidator.validateDuplicateGenerators(packFolder));
 
         // Strict content mode promotes unresolved keys and bad block properties from advisory to blocking. Palette
         // -sourced findings are exempt and stay warnings - see ContentKeyValidator.collectContentKeyIssues.

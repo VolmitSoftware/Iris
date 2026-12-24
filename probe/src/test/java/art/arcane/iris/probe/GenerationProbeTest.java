@@ -191,17 +191,17 @@ public final class GenerationProbeTest {
     @Test
     public void counterLineReportsWindowTotalsAndPerChunkRates() {
         Map<String, Long> before = new LinkedHashMap<>();
-        before.put("generator_evaluations", 1_000L);
+        before.put("cave_lattice_reads", 1_000L);
         before.put("corner_starcasts", 0L);
         Map<String, Long> after = new LinkedHashMap<>();
-        after.put("generator_evaluations", 5_000L);
+        after.put("cave_lattice_reads", 5_000L);
         after.put("corner_starcasts", 330L);
 
         String line = ProbeWindowMetrics.countersLine(new ProbeWindowMetrics(Map.of(), before),
                 new ProbeWindowMetrics(Map.of(), after), 2);
 
-        assertEquals("IRIS_GENPROBE_COUNTERS version=1 chunks=2 generator_evaluations=4000"
-                + " generator_evaluations_per_chunk=2000.0 corner_starcasts=330 corner_starcasts_per_chunk=165.0", line);
+        assertEquals("IRIS_GENPROBE_COUNTERS version=1 chunks=2 cave_lattice_reads=4000"
+                + " cave_lattice_reads_per_chunk=2000.0 corner_starcasts=330 corner_starcasts_per_chunk=165.0", line);
     }
 
     @Test

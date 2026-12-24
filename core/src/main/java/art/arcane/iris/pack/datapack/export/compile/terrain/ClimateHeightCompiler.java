@@ -23,12 +23,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.SortedMap;
+import java.util.TreeMap;
 
 public final class ClimateHeightCompiler {
     public static final String CLIMATE_HEIGHT = "height/climate";
     private static final String GENERATOR_SCOPE = "height";
     private static final String SELECTOR_SCOPE = "climate";
-    private static final String MEAN_PREFIX = "height/climate/mean/";
     private static final double GENERATOR_POINT_LIMIT = 1024.0;
     private static final long CALIBRATION_SEED = 0x5EED_C11AL;
     private static final int CALIBRATION_SIDE = 16;
@@ -42,15 +42,15 @@ public final class ClimateHeightCompiler {
 
     public Field compile(BiomeCodes codes, IrisDimension dimension, IrisData data, NoiseRegistry registry, ExportCapabilities capabilities) {
         Map<String, IrisBiome> biomes = TerrainBiomes.resolve(codes, data);
-        List<SortedMap<String, IrisGenerator>> buckets = new ArrayList<>(HeightCompiler.buckets(biomes, data).values());
+        SortedMap<String, IrisGenerator> linked = new TreeMap<>();
+        HeightCompiler.buckets(biomes, data).values().forEach(linked::putAll);
         List<ExportDiagnostic> repeatedDiagnostics = new ArrayList<>();
         Generators generators = new Generators(new GeneratorCompiler(styles, registry, capabilities, repeatedDiagnostics), registry, capabilities);
-        Map<Integer, Field> means = new HashMap<>(buckets.size() * 2);
         List<String> ids = BandTreeCompiler.surfaceBiomeIds(codes);
         Map<String, Field> heightById = new HashMap<>(ids.size() * 2);
         for (String id : ids) {
             IrisBiome biome = biomes.get(id);
-            heightById.put(id, biome == null ? new Field.Const(0.0) : biomeHeight(biome, buckets, means, generators));
+            heightById.put(id, biome == null ? new Field.Const(0.0) : biomeHeight(biome, linked, generators));
         }
         List<Field> terms = new ArrayList<>();
         terms.add(new Field.Const(dimension.getMinHeight() + dimension.getFluidHeight()));
@@ -64,38 +64,19 @@ public final class ClimateHeightCompiler {
         return new Field.Shared(CLIMATE_HEIGHT, height);
     }
 
-    private static Field biomeHeight(IrisBiome biome, List<SortedMap<String, IrisGenerator>> buckets, Map<Integer, Field> means, Generators generators) {
-        List<Field> terms = new ArrayList<>(buckets.size() + 1);
+    private static Field biomeHeight(IrisBiome biome, SortedMap<String, IrisGenerator> linked, Generators generators) {
+        List<Field> terms = new ArrayList<>();
         double low = 0.0;
-        for (int index = 0; index < buckets.size(); index++) {
-            double minimum = 0.0;
-            double maximum = 0.0;
-            for (String key : buckets.get(index).keySet()) {
-                minimum += biome.getGenLinkMin(key);
-                maximum += biome.getGenLinkMax(key);
-            }
+        for (Map.Entry<String, IrisGenerator> entry : linked.entrySet()) {
+            double minimum = biome.getGenLinkMin(entry.getKey());
+            double maximum = biome.getGenLinkMax(entry.getKey());
             low += minimum;
             if (maximum != minimum) {
-                terms.add(FieldMacros.scale(mean(index, buckets, means, generators), maximum - minimum));
+                terms.add(FieldMacros.scale(generators.proxy(entry.getValue()), maximum - minimum));
             }
         }
         terms.add(new Field.Const(low));
         return FieldMacros.sum(terms);
-    }
-
-    private static Field mean(int index, List<SortedMap<String, IrisGenerator>> buckets, Map<Integer, Field> means, Generators generators) {
-        Field known = means.get(index);
-        if (known != null) {
-            return known;
-        }
-        SortedMap<String, IrisGenerator> members = buckets.get(index);
-        List<Field> heights = new ArrayList<>(members.size());
-        for (IrisGenerator generator : members.values()) {
-            heights.add(generators.proxy(generator));
-        }
-        Field mean = FieldMacros.share(MEAN_PREFIX + index, FieldMacros.scale(FieldMacros.sum(heights), 1.0 / heights.size()));
-        means.put(index, mean);
-        return mean;
     }
 
     private static Field select(BandTreeCompiler bands, List<String> ids, Map<String, Field> heightById) {
@@ -124,6 +105,7 @@ public final class ClimateHeightCompiler {
         private final GeneratorCompiler compiler;
         private final NoiseRegistry registry;
         private final ExportCapabilities capabilities;
+        private final Map<String, Field> proxies = new HashMap<>();
 
         private Generators(GeneratorCompiler compiler, NoiseRegistry registry, ExportCapabilities capabilities) {
             this.compiler = compiler;
@@ -136,6 +118,10 @@ public final class ClimateHeightCompiler {
         }
 
         private Field proxy(IrisGenerator generator) {
+            return proxies.computeIfAbsent(generator.getLoadKey(), key -> compile(generator));
+        }
+
+        private Field compile(IrisGenerator generator) {
             Field raw = compiler.compileRaw(generator, GENERATOR_SCOPE);
             if (GenerationCostCounter.worstCase(raw, VanillaBounds.of(registry.namespace(), registry.definitions()), capabilities.target()) <= GENERATOR_POINT_LIMIT) {
                 return raw;

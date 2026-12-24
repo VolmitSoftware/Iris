@@ -86,7 +86,7 @@ public class IrisGenerator extends IrisRegistrant {
     @Description("The seed for this generator")
     private long seed = 1;
     @Required
-    @Description("The interpolator to use when smoothing this generator into other regions & generators")
+    @Description("How far and how smoothly the height range of this generator fades into biomes that give it another range or do not use it. Every generator keeps its own range and noise, whatever interpolator the others use")
     private IrisInterpolator interpolator = new IrisInterpolator();
     @MinNumber(0)
     @MaxNumber(8192)

@@ -79,6 +79,38 @@ public class ClimateHeightCompilerTest {
     }
 
     @Test
+    public void generatorsThatShareAnInterpolatorKeepTheirOwnRangeAndNoise() throws Exception {
+        File pack = TerrainTestPacks.twoBiomes(temporaryFolder.newFolder("pack"),
+                TerrainTestPacks.link("hills", 5, 20) + "," + TerrainTestPacks.link("dunes", -8, 6), TerrainTestPacks.link("dunes", 60, 100));
+        TerrainTestPacks.generator(pack, "hills", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 12, "SIMPLEX"));
+        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 12, "PERLIN"));
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            NoiseRegistry registry = new NoiseRegistry(TerrainTestSupport.NAMESPACE);
+            BiomeCodes codes = TerrainTestSupport.twoBiomeCodes(registry, 0.0);
+            IrisDimension dimension = data.getDimensionLoader().load(TerrainTestPacks.DIMENSION, false);
+            GeneratorCompiler generators = new GeneratorCompiler(TerrainTestSupport.noiseStyles(), registry, CAPABILITIES, new ArrayList<>());
+            Field hills = generators.compile(data.getGeneratorLoader().load("hills", false), "height");
+            Field dunes = generators.compile(data.getGeneratorLoader().load("dunes", false), "height");
+            Field selector = new Field.Noise(registry.namespace() + ":" + TerrainTestSupport.SELECTOR_ID, 1.0, 0.0, null, null, null);
+
+            Field climate = new ClimateHeightCompiler(TerrainTestSupport.noiseStyles()).compile(codes, dimension, data, registry, CAPABILITIES);
+
+            for (int x = -2000; x <= 2000; x += 97) {
+                for (int z = -2000; z <= 2000; z += 389) {
+                    double hill = TerrainTestSupport.sample(hills, registry, DataVersion.V26_3, x, 0, z);
+                    double dune = TerrainTestSupport.sample(dunes, registry, DataVersion.V26_3, x, 0, z);
+                    boolean low = TerrainTestSupport.sample(selector, registry, DataVersion.V26_3, x, 0, z) < 0.0;
+                    double expected = SEA_LEVEL + (low ? 5.0 + 15.0 * hill - 8.0 + 14.0 * dune : 60.0 + 40.0 * dune);
+                    assertEquals(x + "," + z, expected, TerrainTestSupport.sample(climate, registry, DataVersion.V26_3, x, 0, z), 1.0e-3);
+                }
+            }
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
     public void climateHeightCostsAFractionOfTheTerrainHeightUncached() throws Exception {
         IrisData data = IrisData.openRuntime(pack());
         try {

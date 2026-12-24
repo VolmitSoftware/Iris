@@ -41,7 +41,7 @@ public class IrisInterpolator {
     public static final IrisInterpolator DEFAULT = new IrisInterpolator();
 
     @Required
-    @Description("The interpolation method when two biomes use different heights but this same generator")
+    @Description("How the height range of the generator is blended between biomes. A biome that does not use the generator counts as a range of 0 to 0")
     private InterpolationMethod function = InterpolationMethod.BILINEAR_STARCAST_6;
 
     @Required

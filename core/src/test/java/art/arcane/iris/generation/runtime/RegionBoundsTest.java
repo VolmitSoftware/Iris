@@ -11,13 +11,13 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
 public class RegionBoundsTest {
-    private static final NoiseBounds FLAT = new NoiseBounds(0D, 0D);
-    private static final NoiseBounds HILLS = new NoiseBounds(4D, 30D);
+    private static final GeneratorBounds FLAT = GeneratorBounds.NONE;
+    private static final GeneratorBounds HILLS = bounds(4D, 30D);
+    private static final GeneratorBounds KNOLLS = bounds(2D, 30D);
 
     @Test
     public void groupsEveryReachableBiomeAgreesOnAreConstantForTheRegion() {
@@ -25,24 +25,24 @@ public class RegionBoundsTest {
         IrisBiome forest = new IrisBiome();
         IrisBiome ocean = new IrisBiome();
         IrisRegion region = new IrisRegion();
-        Map<IrisBiome, NoiseBounds[]> bounds = new IdentityHashMap<>();
-        bounds.put(plains, new NoiseBounds[]{FLAT, HILLS});
-        bounds.put(forest, new NoiseBounds[]{new NoiseBounds(0D, 0D), new NoiseBounds(2D, 30D)});
-        bounds.put(ocean, new NoiseBounds[]{FLAT, HILLS});
+        Map<IrisBiome, GeneratorBounds[]> bounds = new IdentityHashMap<>();
+        bounds.put(plains, new GeneratorBounds[]{FLAT, HILLS});
+        bounds.put(forest, new GeneratorBounds[]{FLAT, KNOLLS});
+        bounds.put(ocean, new GeneratorBounds[]{FLAT, HILLS});
 
         RegionBounds compiled = RegionBounds.compile(List.of(region), 2,
                 new Fixed(Map.of(InferredType.LAND, List.of(plains, forest), InferredType.SEA, List.of(ocean)), Map.of()),
                 (group, biome) -> bounds.get(biome)[group]);
         RegionBounds.Constants constants = compiled.of(region);
 
-        assertBits(FLAT, constants.any(0));
-        assertBits(FLAT, constants.typed(InferredType.LAND, 0));
-        assertBits(FLAT, constants.typed(InferredType.SEA, 0));
+        assertSame(FLAT, constants.any(0));
+        assertSame(FLAT, constants.typed(InferredType.LAND, 0));
+        assertSame(FLAT, constants.typed(InferredType.SEA, 0));
         assertNull(constants.any(1));
         assertNull(constants.typed(InferredType.LAND, 1));
         assertSame(HILLS, constants.typed(InferredType.SEA, 1));
         assertSame(HILLS, compiled.pick(plains, 1));
-        assertBits(new NoiseBounds(2D, 30D), compiled.pick(forest, 1));
+        assertSame(KNOLLS, compiled.pick(forest, 1));
     }
 
     @Test
@@ -52,9 +52,9 @@ public class RegionBoundsTest {
         IrisBiome mesa = new IrisBiome();
         IrisBiome canyon = new IrisBiome();
         IrisRegion region = new IrisRegion();
-        Map<IrisBiome, NoiseBounds> bounds = new IdentityHashMap<>();
+        Map<IrisBiome, GeneratorBounds> bounds = new IdentityHashMap<>();
         bounds.put(steppe, FLAT);
-        bounds.put(meadow, new NoiseBounds(0D, 0D));
+        bounds.put(meadow, FLAT);
         bounds.put(mesa, FLAT);
         bounds.put(canyon, HILLS);
 
@@ -70,13 +70,13 @@ public class RegionBoundsTest {
     }
 
     @Test
-    public void landAndSeaConstantsOnlyMergeWhenTheirBitsMatch() {
+    public void landAndSeaConstantsOnlyMergeWhenTheyAgree() {
         IrisBiome beach = new IrisBiome();
         IrisBiome reef = new IrisBiome();
         IrisRegion region = new IrisRegion();
-        Map<IrisBiome, NoiseBounds> bounds = new IdentityHashMap<>();
-        bounds.put(beach, new NoiseBounds(0D, 0D));
-        bounds.put(reef, new NoiseBounds(-0D, 0D));
+        Map<IrisBiome, GeneratorBounds> bounds = new IdentityHashMap<>();
+        bounds.put(beach, HILLS);
+        bounds.put(reef, KNOLLS);
 
         RegionBounds.Constants constants = RegionBounds.compile(List.of(region), 1,
                 new Fixed(Map.of(InferredType.LAND, List.of(beach), InferredType.SEA, List.of(reef)), Map.of()),
@@ -115,9 +115,8 @@ public class RegionBoundsTest {
         return descendants;
     }
 
-    private static void assertBits(NoiseBounds expected, NoiseBounds actual) {
-        assertEquals(Double.doubleToRawLongBits(expected.min()), Double.doubleToRawLongBits(actual.min()));
-        assertEquals(Double.doubleToRawLongBits(expected.max()), Double.doubleToRawLongBits(actual.max()));
+    private static GeneratorBounds bounds(double low, double high) {
+        return new GeneratorBounds(new int[]{0}, new NoiseBounds[]{new NoiseBounds(low, high)});
     }
 
     private record Fixed(Map<InferredType, List<IrisBiome>> picks, Map<IrisBiome, List<IrisBiome>> descendants)

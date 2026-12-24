@@ -66,6 +66,7 @@ public class BandTreeCompilerTest {
         assertEquals(List.of(23, 32, 45), BandTreeCompiler.lattices(interpolator(InterpolationMethod.BILINEAR_STARCAST_9, 12.0)));
         assertEquals(List.of(362, 512, 724), BandTreeCompiler.lattices(interpolator(InterpolationMethod.BILINEAR_STARCAST_12, 200.0)));
         assertEquals(List.of(64, 91, 128), BandTreeCompiler.lattices(interpolator(InterpolationMethod.STARCAST_12, 42.0)));
+        assertEquals(List.of(23, 32, 45), BandTreeCompiler.lattices(interpolator(InterpolationMethod.ROUND, 12.0)));
         assertEquals(List.of(30), BandTreeCompiler.lattices(interpolator(InterpolationMethod.BILINEAR, 30.0)));
         assertEquals(List.of(), BandTreeCompiler.lattices(interpolator(InterpolationMethod.NONE, 30.0)));
     }

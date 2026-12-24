@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.bake.TerrainProgram;
 import art.arcane.iris.generation.stream.GenerationStreams;
 import art.arcane.iris.generation.stream.RarityStream;
 import art.arcane.iris.generation.stream.WeightedStream;
@@ -10,8 +11,6 @@ import art.arcane.iris.generation.terrain.ContinentGenerator;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.noise.IrisInterpolator;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.noise.IrisShapedGeneratorStyle;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
@@ -19,7 +18,6 @@ import art.arcane.iris.generation.terrain.Terrain3DRuntime;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.DataProvider;
-import art.arcane.volmlib.util.interpolation.NoiseBounds;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import art.arcane.volmlib.util.collection.KList;
@@ -28,13 +26,12 @@ import art.arcane.volmlib.util.math.RNG;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 public final class DimensionTerrainContext implements DataProvider {
-    private static final NoiseBounds ZERO_NOISE_BOUNDS = new NoiseBounds(0D, 0D);
 
     private final Engine engine;
     private final IrisDimension dimension;
@@ -173,24 +170,21 @@ public final class DimensionTerrainContext implements DataProvider {
                 ? loadFocusRegion(dimension, dimensionData)
                 : dimension.resolveFocusRegion(focusBiome, dataProvider);
 
-        Map<IrisInterpolator, Set<IrisGenerator>> generators = new HashMap<>();
         Set<IrisBiome> allBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
         Map<IrisBiome, IrisComplex.ChildSelectionPlan> childSelectionPlans =
                 Collections.synchronizedMap(new IdentityHashMap<>());
         KList<IrisRegion> preparedRegions = new KList<>();
         if (focusRegion != null) {
             preparedRegions.add(focusRegion);
-            focusRegion.getNaturalBiomes(dataProvider).forEach(biome -> registerBiomeGenerators(
-                    biome, dataProvider, allBiomes, generators));
+            allBiomes.addAll(focusRegion.getNaturalBiomes(dataProvider));
         } else {
             for (IrisRegion region : terrainRegions(dimension.getAllRegions(dataProvider), imageMapRuntime)) {
                 preparedRegions.add(region);
-                region.getNaturalBiomes(dataProvider).forEach(biome -> registerBiomeGenerators(
-                        biome, dataProvider, allBiomes, generators));
+                allBiomes.addAll(region.getNaturalBiomes(dataProvider));
             }
             for (IrisBiome mappedBiome : imageMapRuntime.getMappedBiomes()) {
                 if (!mappedBiome.isCompatExcluded()) {
-                    registerBiomeGenerators(mappedBiome, dataProvider, allBiomes, generators);
+                    allBiomes.add(mappedBiome);
                 }
             }
         }
@@ -198,26 +192,8 @@ public final class DimensionTerrainContext implements DataProvider {
             allBiomes.add(focusBiome);
         }
 
-        IrisComplex.GeneratorGroup[] generatorGroups = IrisComplex.freezeGeneratorGroups(generators);
-        Map<IrisInterpolator, IdentityHashMap<IrisBiome, NoiseBounds>> generatorBounds = new HashMap<>();
-        for (IrisComplex.GeneratorGroup group : generatorGroups) {
-            IdentityHashMap<IrisBiome, NoiseBounds> interpolatorBounds =
-                    new IdentityHashMap<>(Math.max(allBiomes.size(), 16));
-            for (IrisBiome biome : allBiomes) {
-                double minimum = 0D;
-                double maximum = 0D;
-                for (IrisGenerator generator : group.generators()) {
-                    String key = generator.getLoadKey();
-                    if (key == null || key.isBlank()) {
-                        continue;
-                    }
-                    maximum += biome.getGenLinkMax(key);
-                    minimum += biome.getGenLinkMin(key);
-                }
-                interpolatorBounds.put(biome, new NoiseBounds(minimum, maximum));
-            }
-            generatorBounds.put(group.interpolator(), interpolatorBounds);
-        }
+        TerrainGenerators terrainGenerators = TerrainGenerators.compile(
+                focusBiome == null ? allBiomes : List.of(focusBiome), dataProvider);
 
         ProceduralStream<Double> regionStyleStream = dimension.getRegionStyle()
                 .create(rng.nextParallelRNG(883), dimensionRuntime).stream()
@@ -298,55 +274,35 @@ public final class DimensionTerrainContext implements DataProvider {
         });
 
         long heightSeed = engine.getSeedManager().getHeight() ^ seedOffset;
+        TerrainProgram terrainProgram = TerrainProgram.compile(
+                dimensionRuntime, terrainGenerators.generators(), heightSeed + 239945);
+        BoundsBlend.Links links = (group, x, z) -> {
+            try {
+                IrisBiome biome = baseBiomeStream.get(x, z);
+                return biome == null ? GeneratorBounds.NONE : terrainGenerators.links(group, biome);
+            } catch (Throwable e) {
+                GenerationFailures.rethrowEngineFailure(e);
+                IrisLogging.reportError(e);
+                return GeneratorBounds.NONE;
+            }
+        };
         ProceduralStream<Double> heightStream = GenerationStreams.cache2DDouble(ProceduralStream.of((x, z) -> {
             IrisBiome biome = baseBiomeStream.get(x, z);
             if (biome == null) {
                 return mappedTerrainHeight(imageMapRuntime, fluidHeight, x, z);
             }
-            double interpolatedHeight = 0D;
-            for (IrisComplex.GeneratorGroup group : generatorGroups) {
-                IrisInterpolator interpolator = group.interpolator();
-                IrisGenerator[] groupGenerators = group.generators();
-                if (groupGenerators.length == 0) {
-                    continue;
+            double interpolatedHeight;
+            HeightScratch scratch = HeightScratch.POOL.borrow();
+            try {
+                scratch.blend.begin();
+                for (int group = 0; group < terrainGenerators.groups(); group++) {
+                    scratch.blend.add(terrainGenerators, group, x, z, links);
                 }
-                IdentityHashMap<IrisBiome, NoiseBounds> cachedBounds = generatorBounds.get(interpolator);
-                NoiseBounds sampledBounds = interpolator.interpolateBounds(x, z, (sampleX, sampleZ) -> {
-                    try {
-                        IrisBiome sampledBiome = baseBiomeStream.get(sampleX, sampleZ);
-                        if (sampledBiome == null) {
-                            return ZERO_NOISE_BOUNDS;
-                        }
-                        NoiseBounds bounds = cachedBounds == null ? null : cachedBounds.get(sampledBiome);
-                        if (bounds != null) {
-                            return bounds;
-                        }
-                        double minimum = 0D;
-                        double maximum = 0D;
-                        for (IrisGenerator generator : groupGenerators) {
-                            String key = generator.getLoadKey();
-                            if (key == null || key.isBlank()) {
-                                continue;
-                            }
-                            maximum += sampledBiome.getGenLinkMax(key);
-                            minimum += sampledBiome.getGenLinkMin(key);
-                        }
-                        return new NoiseBounds(minimum, maximum);
-                    } catch (Throwable e) {
-                        GenerationFailures.rethrowEngineFailure(e);
-                        IrisLogging.reportError(e);
-                        return ZERO_NOISE_BOUNDS;
-                    }
-                });
-                interpolatedHeight += IrisComplex.averageGeneratorHeights(
-                        dimensionRuntime,
-                        groupGenerators,
-                        sampledBounds.min(),
-                        sampledBounds.max(),
-                        x,
-                        z,
-                        heightSeed + 239945
-                );
+                scratch.column.clear();
+                scratch.column.append(scratch.blend.result());
+                interpolatedHeight = scratch.column.height(terrainProgram, scratch.noise, x, z);
+            } finally {
+                HeightScratch.POOL.release(scratch);
             }
             double proceduralHeight = Math.max(
                     Math.min(interpolatedHeight + fluidHeight + overlayStream.get(x, z), localHeight),
@@ -431,21 +387,6 @@ public final class DimensionTerrainContext implements DataProvider {
                 terrain3D,
                 false
         ));
-    }
-
-    private static void registerBiomeGenerators(
-            IrisBiome biome,
-            DataProvider dataProvider,
-            Set<IrisBiome> allBiomes,
-            Map<IrisInterpolator, Set<IrisGenerator>> generators
-    ) {
-        allBiomes.add(biome);
-        biome.getGenerators().forEach(link -> {
-            IrisGenerator generator = link.getCachedGenerator(dataProvider);
-            if (generator != null) {
-                generators.computeIfAbsent(generator.getInterpolator(), key -> new HashSet<>()).add(generator);
-            }
-        });
     }
 
     static KList<IrisRegion> terrainRegions(Iterable<IrisRegion> declared, IrisImageMapRuntime imageMaps) {

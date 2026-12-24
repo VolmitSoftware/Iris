@@ -1,75 +1,49 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.volmlib.util.interpolation.NoiseBounds;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class SharedCornerBoundsTest {
     @Test
     public void storedCornersComeBackAndUnknownCornersMiss() {
         SharedCornerBounds cache = new SharedCornerBounds(1 << 10);
-        long key = SharedCornerBounds.key(12, -40);
+        GeneratorBounds bounds = bounds(12, -40);
 
-        assertEquals(Long.MIN_VALUE, cache.get(key, 1));
-        cache.put(key, 1, 0x1234_5678_9ABC_DEF0L);
+        assertNull(cache.get(12, -40));
+        assertNull(cache.get(0, 0));
+        cache.put(12, -40, bounds);
+        cache.put(0, 0, GeneratorBounds.NONE);
 
-        assertEquals(0x1234_5678_9ABC_DEF0L, cache.get(key, 1));
-        assertEquals(Long.MIN_VALUE, cache.get(key, 0));
-    }
-
-    @Test
-    public void zeroKeyMissesUntilTheOriginIsStored() {
-        SharedCornerBounds cache = new SharedCornerBounds(2);
-        long key = SharedCornerBounds.key(0, 0);
-
-        assertEquals(0L, key);
-        assertEquals(Long.MIN_VALUE, cache.get(key, 0));
-        cache.put(key, 0, 73L);
-        assertEquals(73L, cache.get(key, 0));
+        assertSame(bounds, cache.get(12, -40));
+        assertSame(GeneratorBounds.NONE, cache.get(0, 0));
     }
 
     @Test
     public void fullCoordinateDomainKeepsDistinctCorners() {
-        int[] coordinates = {0, 1, -1, 1 << 21, -(1 << 21), 30_000_000, -30_000_000,
-                Integer.MIN_VALUE, Integer.MAX_VALUE};
+        int[] coordinates = {0, 1, -1, 1 << 21, -(1 << 21), 30_000_000, -30_000_000, Integer.MIN_VALUE, Integer.MAX_VALUE};
         for (int x : coordinates) {
             for (int z : coordinates) {
                 SharedCornerBounds cache = new SharedCornerBounds(2);
-                long key = SharedCornerBounds.key(x, z);
-                cache.put(key, 0, 73L);
+                GeneratorBounds bounds = bounds(x, z);
+                cache.put(x, z, bounds);
                 for (int otherX : coordinates) {
                     for (int otherZ : coordinates) {
-                        long otherKey = SharedCornerBounds.key(otherX, otherZ);
-                        if (x == otherX && z == otherZ) {
-                            assertEquals(73L, cache.get(otherKey, 0));
-                        } else {
-                            assertNotEquals(key, otherKey);
-                            assertEquals(Long.MIN_VALUE, cache.get(otherKey, 0));
-                        }
+                        assertSame(x == otherX && z == otherZ ? bounds : null, cache.get(otherX, otherZ));
                     }
                 }
-            }
-        }
-    }
-
-    @Test
-    public void interpolatorsKeepTheirFullIdentity() {
-        int[] interpolators = {0, 1, -1, 1 << 21, -(1 << 21), Integer.MIN_VALUE, Integer.MAX_VALUE};
-        long key = SharedCornerBounds.key(0, 0);
-        for (int interpolator : interpolators) {
-            SharedCornerBounds cache = new SharedCornerBounds(2);
-            cache.put(key, interpolator, 73L);
-            for (int other : interpolators) {
-                assertEquals(interpolator == other ? 73L : Long.MIN_VALUE, cache.get(key, other));
             }
         }
     }
@@ -77,78 +51,57 @@ public class SharedCornerBoundsTest {
     @Test
     public void aCollidingCornerReplacesTheOldOne() {
         SharedCornerBounds cache = new SharedCornerBounds(2);
-        long first = SharedCornerBounds.key(0, 0);
-        long colliding = first;
-        for (int gx = 1; gx < 100_000; gx++) {
-            long candidate = SharedCornerBounds.key(gx, 0);
-            if (cache.slot(candidate, 0) == cache.slot(first, 0)) {
-                colliding = candidate;
-                break;
-            }
+        int colliding = 1;
+        while (cache.slot(colliding, 0) != cache.slot(0, 0)) {
+            colliding++;
         }
-        assertNotEquals(first, colliding);
+        GeneratorBounds replacement = bounds(colliding, 0);
 
-        cache.put(first, 0, 1L);
-        cache.put(colliding, 0, 2L);
+        cache.put(0, 0, bounds(0, 0));
+        cache.put(colliding, 0, replacement);
 
-        assertEquals(Long.MIN_VALUE, cache.get(first, 0));
-        assertEquals(2L, cache.get(colliding, 0));
+        assertNull(cache.get(0, 0));
+        assertSame(replacement, cache.get(colliding, 0));
     }
 
-    @Test
-    public void concurrentReadersNeverSeeAnotherCornersValue() throws InterruptedException {
+    @Test(timeout = 20_000L)
+    public void concurrentReadersNeverSeeAnotherCornersValue() throws Exception {
         SharedCornerBounds cache = new SharedCornerBounds(8);
-        AtomicBoolean torn = new AtomicBoolean();
-        AtomicInteger hits = new AtomicInteger();
-        CountDownLatch start = new CountDownLatch(1);
-        List<Thread> threads = new ArrayList<>();
-        int[] coordinates = {0, 1 << 21, -(1 << 21), 30_000_000, -30_000_000,
-                Integer.MIN_VALUE, Integer.MAX_VALUE};
-        int[] interpolators = {0, 1, -1, 1 << 21, Integer.MIN_VALUE, Integer.MAX_VALUE};
+        int[] coordinates = {0, 1 << 21, -(1 << 21), 30_000_000, -30_000_000, Integer.MIN_VALUE, Integer.MAX_VALUE};
+        CyclicBarrier start = new CyclicBarrier(4);
+        List<Callable<Integer>> workers = new ArrayList<>();
         for (int worker = 0; worker < 4; worker++) {
-            int seed = worker;
-            threads.add(new Thread(() -> {
-                try {
-                    start.await();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    torn.set(true);
-                    return;
-                }
-                long state = 0x9E3779B97F4A7C15L * (seed + 1);
+            long seed = 0x9E3779B97F4A7C15L * (worker + 1);
+            workers.add(() -> {
+                start.await();
+                int hits = 0;
+                long state = seed;
                 for (int step = 0; step < 200_000; step++) {
                     state ^= state << 13;
                     state ^= state >>> 7;
                     state ^= state << 17;
-                    int gx = coordinates[(int) ((state & Long.MAX_VALUE) % coordinates.length)];
-                    int gz = coordinates[(int) ((state >>> 10) % coordinates.length)];
-                    int interpolator = interpolators[(int) ((state >>> 20) % interpolators.length)];
-                    long key = SharedCornerBounds.key(gx, gz);
-                    long expected = expectedValue(key, interpolator);
-                    cache.put(key, interpolator, expected);
-                    long actual = cache.get(key, interpolator);
-                    if (actual != Long.MIN_VALUE) {
-                        hits.incrementAndGet();
-                        if (actual != expected) {
-                            torn.set(true);
-                        }
+                    int x = coordinates[(int) ((state & Long.MAX_VALUE) % coordinates.length)];
+                    int z = coordinates[(int) ((state >>> 10) % coordinates.length)];
+                    cache.put(x, z, bounds(x, z));
+                    GeneratorBounds known = cache.get(x, z);
+                    if (known != null) {
+                        hits++;
+                        assertEquals(new NoiseBounds(x, z), known.of(0));
                     }
                 }
-            }));
+                return hits;
+            });
         }
-        for (Thread thread : threads) {
-            thread.start();
+        int hits = 0;
+        try (ExecutorService threads = Executors.newFixedThreadPool(4)) {
+            for (Future<Integer> result : threads.invokeAll(workers)) {
+                hits += result.get();
+            }
         }
-        start.countDown();
-        for (Thread thread : threads) {
-            thread.join();
-        }
-        assertTrue(hits.get() > 0);
-        assertFalse(torn.get());
+        assertTrue(hits > 0);
     }
 
-    private static long expectedValue(long key, int interpolator) {
-        long value = Long.rotateLeft(key, 17) ^ (0x9E3779B97F4A7C15L * interpolator);
-        return value == Long.MIN_VALUE ? 0L : value;
+    private static GeneratorBounds bounds(int x, int z) {
+        return new GeneratorBounds(new int[]{0}, new NoiseBounds[]{new NoiseBounds(x, z)});
     }
 }

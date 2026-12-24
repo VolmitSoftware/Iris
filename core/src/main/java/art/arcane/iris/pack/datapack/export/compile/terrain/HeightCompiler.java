@@ -79,38 +79,38 @@ public final class HeightCompiler {
     private static Term bucket(IrisInterpolator interpolator, SortedMap<String, IrisGenerator> members, Map<String, IrisBiome> biomes,
                                BandTreeCompiler bands, GeneratorCompiler generators, int step, String name) {
         Map<String, Double> low = new HashMap<>();
-        Map<String, Double> span = new HashMap<>();
-        boolean contributes = false;
-        boolean spans = false;
         for (Map.Entry<String, IrisBiome> entry : biomes.entrySet()) {
-            double minimum = 0.0;
-            double maximum = 0.0;
-            for (String key : members.keySet()) {
-                minimum += entry.getValue().getGenLinkMin(key);
-                maximum += entry.getValue().getGenLinkMax(key);
+            low.put(entry.getKey(), members.keySet().stream().mapToDouble(entry.getValue()::getGenLinkMin).sum());
+        }
+        // Blending is linear, so the lower ends of the members share one band.
+        List<Field> heights = new ArrayList<>(members.size() + 1);
+        List<Field> eastward = new ArrayList<>(members.size());
+        List<Field> southward = new ArrayList<>(members.size());
+        heights.add(band(bands, low, interpolator, step));
+        int member = 0;
+        for (Map.Entry<String, IrisGenerator> entry : members.entrySet()) {
+            Map<String, Double> span = span(entry.getKey(), biomes);
+            String spanName = name + "/span/" + member++;
+            if (span.values().stream().allMatch(value -> value == 0.0)) {
+                continue;
             }
-            low.put(entry.getKey(), minimum);
-            span.put(entry.getKey(), maximum - minimum);
-            contributes |= minimum != 0.0 || maximum != 0.0;
-            spans |= maximum != minimum;
+            Field spanBand = FieldMacros.share(spanName, band(bands, span, interpolator, step));
+            Field spanHard = bands.hard(span);
+            Field noise = generators.compile(entry.getValue(), SCOPE);
+            FieldMacros.Gradient gradient = FieldMacros.grad2(noise, SLOPE_STEP);
+            heights.add(FieldMacros.product(spanBand, noise));
+            eastward.add(FieldMacros.product(spanHard, gradient.x()));
+            southward.add(FieldMacros.product(spanHard, gradient.z()));
         }
-        if (!contributes) {
-            return new Term(ZERO, ZERO, ZERO);
+        return new Term(FieldMacros.sum(heights), FieldMacros.sum(eastward), FieldMacros.sum(southward));
+    }
+
+    private static Map<String, Double> span(String generator, Map<String, IrisBiome> biomes) {
+        Map<String, Double> span = new HashMap<>();
+        for (Map.Entry<String, IrisBiome> entry : biomes.entrySet()) {
+            span.put(entry.getKey(), entry.getValue().getGenLinkMax(generator) - entry.getValue().getGenLinkMin(generator));
         }
-        Field lowBand = band(bands, low, interpolator, step);
-        if (!spans) {
-            return new Term(lowBand, ZERO, ZERO);
-        }
-        Field spanBand = FieldMacros.share(name + "/span", band(bands, span, interpolator, step));
-        Field spanHard = bands.hard(span);
-        List<Field> heights = new ArrayList<>(members.size());
-        for (IrisGenerator generator : members.values()) {
-            heights.add(generators.compile(generator, SCOPE));
-        }
-        Field mean = FieldMacros.scale(FieldMacros.sum(heights), 1.0 / heights.size());
-        FieldMacros.Gradient gradient = FieldMacros.grad2(mean, SLOPE_STEP);
-        return new Term(FieldMacros.sum(List.of(lowBand, FieldMacros.product(spanBand, mean))),
-                FieldMacros.product(spanHard, gradient.x()), FieldMacros.product(spanHard, gradient.z()));
+        return span;
     }
 
     static Term overlay(IrisShapedGeneratorStyle style, GeneratorCompiler generators, int index) {

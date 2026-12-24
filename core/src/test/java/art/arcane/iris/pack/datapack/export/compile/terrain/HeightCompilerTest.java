@@ -91,10 +91,42 @@ public class HeightCompilerTest {
     }
 
     @Test
+    public void generatorsThatShareAnInterpolatorKeepTheirOwnRangeAndNoise() throws Exception {
+        IrisData data = IrisData.openRuntime(sharedInterpolator());
+        try {
+            NoiseRegistry registry = new NoiseRegistry(TerrainTestSupport.NAMESPACE);
+            BiomeCodes codes = TerrainTestSupport.twoBiomeCodes(registry, 0.0);
+            GeneratorCompiler generators = new GeneratorCompiler(TerrainTestSupport.noiseStyles(), registry, CAPABILITIES, new ArrayList<>());
+            Field hills = generators.compile(data.getGeneratorLoader().load("hills", false), "height");
+            Field dunes = generators.compile(data.getGeneratorLoader().load("dunes", false), "height");
+            Field height = compile(data, registry, TerrainTestSupport.noiseStyles(), codes);
+            int[] pure = new int[2];
+            for (int x = -3000; x <= 3000; x += 83) {
+                for (int z = -3000; z <= 3000; z += 379) {
+                    int biome = biomeAround(codes.surfaceCode(), registry, x, z);
+                    if (biome < 0) {
+                        continue;
+                    }
+                    pure[biome]++;
+                    double hill = TerrainTestSupport.sample(hills, registry, DataVersion.V26_3, x, 0, z);
+                    double dune = TerrainTestSupport.sample(dunes, registry, DataVersion.V26_3, x, 0, z);
+                    double expected = SEA_LEVEL + (biome == 0 ? 5.0 + 15.0 * hill - 8.0 + 14.0 * dune : 60.0 + 40.0 * dune);
+                    assertEquals("biome " + biome + " at " + x + "," + z, expected,
+                            TerrainTestSupport.sample(height, registry, DataVersion.V26_3, x, 0, z), 1.0e-3);
+                }
+            }
+            assertTrue(pure[0] + "," + pure[1], pure[0] > 50 && pure[1] > 50);
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
     public void slopeIsTheForwardDifferenceOfTheRelief() throws Exception {
         File pack = TerrainTestPacks.twoBiomes(temporaryFolder.newFolder("pack"),
-                TerrainTestPacks.link("hills", 0, 40), TerrainTestPacks.link("hills", 0, 40));
+                TerrainTestPacks.link("hills", 0, 40) + "," + TerrainTestPacks.link("dunes", -6, 24), TerrainTestPacks.link("hills", 0, 40));
         TerrainTestPacks.generator(pack, "hills", TerrainTestPacks.twoLayers("BILINEAR_STARCAST_9", 12));
+        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 12, "PERLIN"));
         IrisData data = IrisData.openRuntime(pack);
         try {
             NoiseRegistry registry = new NoiseRegistry(TerrainTestSupport.NAMESPACE);
@@ -214,6 +246,29 @@ public class HeightCompilerTest {
         } finally {
             data.close();
         }
+    }
+
+    private File sharedInterpolator() throws Exception {
+        File pack = TerrainTestPacks.twoBiomes(temporaryFolder.newFolder("pack"),
+                TerrainTestPacks.link("hills", 5, 20) + "," + TerrainTestPacks.link("dunes", -8, 6), TerrainTestPacks.link("dunes", 60, 100));
+        TerrainTestPacks.generator(pack, "hills", TerrainTestPacks.twoLayers("BILINEAR_STARCAST_9", BLEND_RADIUS));
+        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", BLEND_RADIUS, "PERLIN"));
+        return pack;
+    }
+
+    /** The biome the whole neighbourhood of a column belongs to, or -1 near a border. */
+    private static int biomeAround(Field code, NoiseRegistry registry, int x, int z) {
+        int found = -1;
+        for (int offsetX = -72; offsetX <= 72; offsetX += 24) {
+            for (int offsetZ = -72; offsetZ <= 72; offsetZ += 24) {
+                int biome = TerrainTestSupport.sample(code, registry, DataVersion.V26_3, x + offsetX, 0, z + offsetZ) < 0.2 ? 0 : 1;
+                if (found >= 0 && found != biome) {
+                    return -1;
+                }
+                found = biome;
+            }
+        }
+        return found;
     }
 
     private double blendRms(NoiseRegistry registry, BiomeCodes codes) throws Exception {

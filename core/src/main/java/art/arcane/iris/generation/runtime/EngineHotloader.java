@@ -20,7 +20,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.world.history.StudioBiomeRestarts;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
@@ -395,19 +394,14 @@ final class EngineHotloader {
                 engine.getPlatformHooks().announceStudioRestartRequirement(engine, requirement);
             }
             broadcastStudioHotload(false, note);
-            Path snapshot = engine.getData().getDataFolder().toPath();
-            long session = engine.getGenerationSessionId();
-            reportAdvice(session, update.warnings());
-            engine.backgroundTasks.scheduleTrackedTask(() ->
-                    reportAdvice(session, PackValidator.studioAdvice(snapshot.toFile())));
+            reportAdvice(update.warnings());
         } catch (RuntimeException failure) {
             IrisLogging.reportError("Failed to report Studio pack diagnostics.", failure);
         }
     }
 
-    private void reportAdvice(long session, List<String> warnings) {
-        if (!engine.isClosing() && !engine.isClosed() && session == engine.getGenerationSessionId()
-                && !warnings.isEmpty()) {
+    private void reportAdvice(List<String> warnings) {
+        if (!engine.isClosing() && !engine.isClosed() && !warnings.isEmpty()) {
             IrisLogging.warn("Studio " + engine.getPackSource() + " (" + warnings.size() + "): "
                     + String.join("; ", warnings.subList(0, Math.min(warnings.size(), 5))));
         }

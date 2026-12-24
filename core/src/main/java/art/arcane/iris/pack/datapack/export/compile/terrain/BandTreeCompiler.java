@@ -170,7 +170,7 @@ public final class BandTreeCompiler {
         return switch (method) {
             case NONE -> Kernel.HARD;
             case STARCAST_3, STARCAST_6, STARCAST_9, STARCAST_12 -> Kernel.POINT_STARCAST;
-            case BILINEAR_STARCAST_3, BILINEAR_STARCAST_6, BILINEAR_STARCAST_9, BILINEAR_STARCAST_12,
+            case ROUND, BILINEAR_STARCAST_3, BILINEAR_STARCAST_6, BILINEAR_STARCAST_9, BILINEAR_STARCAST_12,
                  HERMITE_STARCAST_3, HERMITE_STARCAST_6, HERMITE_STARCAST_9, HERMITE_STARCAST_12 -> Kernel.LATTICE_STARCAST;
             default -> Kernel.LATTICE;
         };

@@ -16,10 +16,8 @@ import org.mockito.MockedStatic;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -36,8 +34,10 @@ import static org.mockito.Mockito.mockingDetails;
 public class IrisComplexBoundsBiomeCacheTest {
     @Test
     public void cachedBiomeColumnsReuseFractionalSamplesWithSignedParity() throws Exception {
-        IrisBiome first = new IrisBiome();
-        IrisBiome second = new IrisBiome();
+        IrisInterpolator interpolator = new IrisInterpolator()
+                .setFunction(InterpolationMethod.STARCAST_12).setHorizontalScale(1.25D);
+        IrisBiome first = biome(interpolator, -15, 63);
+        IrisBiome second = biome(interpolator, 7, 127);
         ProceduralStream<IrisBiome> source = ProceduralStream.of(
                 (x, z) -> x.intValue() < 0 || z.intValue() < 0 ? first : second,
                 Interpolated.of(value -> 0D, value -> first));
@@ -45,11 +45,7 @@ public class IrisComplexBoundsBiomeCacheTest {
             services.when(() -> IrisServices.get(PreservationRegistry.class))
                     .thenReturn(mock(PreservationRegistry.class));
             CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", mock(Engine.class), source));
-            Fixture fixture = new Fixture(stream);
-            IrisInterpolator interpolator = new IrisInterpolator()
-                    .setFunction(InterpolationMethod.STARCAST_12).setHorizontalScale(1.25D);
-            fixture.setBounds(interpolator, first, -15.25D, 63.5D);
-            fixture.setBounds(interpolator, second, 7.75D, 127.25D);
+            Fixture fixture = new Fixture(stream, first, second);
             AtomicInteger requestedSamples = new AtomicInteger();
             Set<Long> columns = new HashSet<>();
             for (int z = -2; z <= 2; z++) {
@@ -58,9 +54,9 @@ public class IrisComplexBoundsBiomeCacheTest {
                         requestedSamples.incrementAndGet();
                         columns.add(((long) (int) xx << 32) | ((int) zz & 0xffffffffL));
                         return (int) xx < 0 || (int) zz < 0
-                                ? new NoiseBounds(-15.25D, 63.5D) : new NoiseBounds(7.75D, 127.25D);
+                                ? new NoiseBounds(-15D, 63D) : new NoiseBounds(7D, 127D);
                     });
-                    assertBits(expected, fixture.sample(interpolator, x, z));
+                    assertBits(expected, fixture.sample(x, z));
                 }
             }
             long reads = mockingDetails(stream).getInvocations().stream()
@@ -73,8 +69,10 @@ public class IrisComplexBoundsBiomeCacheTest {
 
     @Test
     public void wholeColumnSamplesAreSharedAcrossThreadMemos() throws Exception {
-        IrisBiome first = new IrisBiome();
-        IrisBiome second = new IrisBiome();
+        IrisInterpolator interpolator = new IrisInterpolator()
+                .setFunction(InterpolationMethod.STARCAST_12).setHorizontalScale(1.25D);
+        IrisBiome first = biome(interpolator, -15, 63);
+        IrisBiome second = biome(interpolator, 7, 127);
         ProceduralStream<IrisBiome> source = ProceduralStream.of(
                 (x, z) -> x.intValue() < 0 || z.intValue() < 0 ? first : second,
                 Interpolated.of(value -> 0D, value -> first));
@@ -82,24 +80,20 @@ public class IrisComplexBoundsBiomeCacheTest {
             services.when(() -> IrisServices.get(PreservationRegistry.class))
                     .thenReturn(mock(PreservationRegistry.class));
             CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", mock(Engine.class), source));
-            Fixture fixture = new Fixture(stream);
-            IrisInterpolator interpolator = new IrisInterpolator()
-                    .setFunction(InterpolationMethod.STARCAST_12).setHorizontalScale(1.25D);
-            fixture.setBounds(interpolator, first, -15.25D, 63.5D);
-            fixture.setBounds(interpolator, second, 7.75D, 127.25D);
-            Object otherThread = fixture.newGridCache();
+            Fixture fixture = new Fixture(stream, first, second);
             for (int z = -2; z <= 2; z++) {
                 for (int x = -2; x <= 2; x++) {
-                    fixture.sample(interpolator, x, z);
+                    fixture.sample(x, z);
                 }
             }
             long firstReads = streamReads(stream);
+            fixture.forgetThreadMemos();
             for (int z = -2; z <= 2; z++) {
                 for (int x = -2; x <= 2; x++) {
                     NoiseBounds expected = interpolator.interpolateBounds(x, z, (xx, zz) ->
                             (int) xx < 0 || (int) zz < 0
-                                    ? new NoiseBounds(-15.25D, 63.5D) : new NoiseBounds(7.75D, 127.25D));
-                    assertBits(expected, fixture.sample(otherThread, interpolator, x, z));
+                                    ? new NoiseBounds(-15D, 63D) : new NoiseBounds(7D, 127D));
+                    assertBits(expected, fixture.sample(x, z));
                 }
             }
             assertTrue(firstReads > 0L);
@@ -109,19 +103,18 @@ public class IrisComplexBoundsBiomeCacheTest {
 
     @Test
     public void replacingAWholeColumnStreamDropsSharedSamples() throws Exception {
-        IrisBiome first = new IrisBiome();
-        IrisBiome second = new IrisBiome();
+        IrisInterpolator interpolator = new IrisInterpolator();
+        IrisBiome first = biome(interpolator, -10, 20);
+        IrisBiome second = biome(interpolator, 50, 80);
         try (MockedStatic<IrisServices> services = mockStatic(IrisServices.class)) {
             services.when(() -> IrisServices.get(PreservationRegistry.class))
                     .thenReturn(mock(PreservationRegistry.class));
-            Fixture fixture = new Fixture(new CachedStream2D<>("bounds", mock(Engine.class), constant(first)));
-            IrisInterpolator interpolator = new IrisInterpolator();
-            fixture.setBounds(interpolator, first, -10D, 20D);
-            fixture.setBounds(interpolator, second, 50D, 80D);
+            Fixture fixture = new Fixture(new CachedStream2D<>("bounds", mock(Engine.class), constant(first)), first, second);
 
-            assertBits(new NoiseBounds(-10D, 20D), fixture.sample(interpolator, 0, 0));
+            assertBits(new NoiseBounds(-10D, 20D), fixture.sample(0, 0));
             fixture.complex.setBaseBiomeStream(new CachedStream2D<>("bounds", mock(Engine.class), constant(second)));
-            assertBits(new NoiseBounds(50D, 80D), fixture.sample(fixture.newGridCache(), interpolator, 0, 0));
+            fixture.forgetThreadMemos();
+            assertBits(new NoiseBounds(50D, 80D), fixture.sample(0, 0));
         }
     }
 
@@ -133,38 +126,34 @@ public class IrisComplexBoundsBiomeCacheTest {
 
     @Test
     public void uncachedBiomeStreamsPreserveFractionalSamplesWithinOneColumn() throws Exception {
-        IrisBiome first = new IrisBiome();
-        IrisBiome second = new IrisBiome();
-        ProceduralStream<IrisBiome> source = ProceduralStream.of(
-                (x, z) -> x < -0.5D || z > 0.5D ? first : second,
-                Interpolated.of(value -> 0D, value -> first));
-        Fixture fixture = new Fixture(source);
         IrisInterpolator sampling = new IrisInterpolator() {
             @Override
             public NoiseBounds interpolateBounds(double x, double z, NoiseBoundsProvider provider) {
                 return provider.noise(x, z);
             }
         };
-        fixture.setBounds(sampling, first, -10D, 20D);
-        fixture.setBounds(sampling, second, 50D, 80D);
-        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(sampling, -0.75D, 0.25D));
-        assertBits(new NoiseBounds(50D, 80D), fixture.sample(sampling, -0.25D, 0.25D));
-        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(sampling, -0.25D, 0.75D));
+        IrisBiome first = biome(sampling, -10, 20);
+        IrisBiome second = biome(sampling, 50, 80);
+        ProceduralStream<IrisBiome> source = ProceduralStream.of(
+                (x, z) -> x < -0.5D || z > 0.5D ? first : second,
+                Interpolated.of(value -> 0D, value -> first));
+        Fixture fixture = new Fixture(source, first, second);
+        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(-0.75D, 0.25D));
+        assertBits(new NoiseBounds(50D, 80D), fixture.sample(-0.25D, 0.25D));
+        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(-0.25D, 0.75D));
     }
 
     @Test
     public void adjacentPassesReuseSamplesWithoutChangingInterpolationBits() throws Exception {
-        IrisBiome first = new IrisBiome();
-        IrisBiome second = new IrisBiome();
+        IrisInterpolator interpolator = new IrisInterpolator();
+        IrisBiome first = biome(interpolator, -15, 63);
+        IrisBiome second = biome(interpolator, 7, 127);
         AtomicInteger reads = new AtomicInteger();
         ProceduralStream<IrisBiome> stream = ProceduralStream.of((x, z) -> {
             reads.incrementAndGet();
             return x + z < 0D ? first : second;
         }, Interpolated.of(value -> 0D, value -> first));
-        IrisInterpolator interpolator = new IrisInterpolator();
-        Fixture fixture = new Fixture(stream);
-        fixture.setBounds(interpolator, first, -15.25D, 63.5D);
-        fixture.setBounds(interpolator, second, 7.75D, 127.25D);
+        Fixture fixture = new Fixture(stream, first, second);
         int uncachedReads = 0;
 
         for (int z = -32; z <= 32; z += 4) {
@@ -172,9 +161,9 @@ public class IrisComplexBoundsBiomeCacheTest {
                 AtomicInteger expectedReads = new AtomicInteger();
                 NoiseBounds expected = interpolator.interpolateBounds(x, z, (xx, zz) -> {
                     expectedReads.incrementAndGet();
-                    return xx + zz < 0D ? new NoiseBounds(-15.25D, 63.5D) : new NoiseBounds(7.75D, 127.25D);
+                    return xx + zz < 0D ? new NoiseBounds(-15D, 63D) : new NoiseBounds(7D, 127D);
                 });
-                assertBits(expected, fixture.sample(interpolator, x, z));
+                assertBits(expected, fixture.sample(x, z));
                 uncachedReads += expectedReads.get();
             }
         }
@@ -184,56 +173,93 @@ public class IrisComplexBoundsBiomeCacheTest {
 
     @Test
     public void replacingBiomeStreamInvalidatesRetainedSamples() throws Exception {
-        IrisBiome first = new IrisBiome();
-        IrisBiome second = new IrisBiome();
-        Fixture fixture = new Fixture(constant(first));
         IrisInterpolator interpolator = new IrisInterpolator();
-        fixture.setBounds(interpolator, first, -10D, 20D);
-        fixture.setBounds(interpolator, second, 50D, 80D);
+        IrisBiome first = biome(interpolator, -10, 20);
+        IrisBiome second = biome(interpolator, 50, 80);
+        Fixture fixture = new Fixture(constant(first), first, second);
 
-        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(interpolator, 0, 0));
+        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(0, 0));
         fixture.complex.setBaseBiomeStream(constant(second));
-        assertBits(new NoiseBounds(50D, 80D), fixture.sample(interpolator, 0, 0));
+        assertBits(new NoiseBounds(50D, 80D), fixture.sample(0, 0));
+    }
+
+    @Test
+    public void replacingBiomeStreamInvalidatesTheGridOfARoundBlend() throws Exception {
+        IrisInterpolator interpolator = new IrisInterpolator().setFunction(InterpolationMethod.ROUND).setHorizontalScale(12D);
+        IrisBiome first = biome(interpolator, -10, 20);
+        IrisBiome second = biome(interpolator, 50, 80);
+        Fixture fixture = new Fixture(constant(first), first, second);
+
+        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(0, 0));
+        fixture.complex.setBaseBiomeStream(constant(second));
+        assertBits(new NoiseBounds(50D, 80D), fixture.sample(0, 0));
+    }
+
+    @Test
+    public void theGridOfARoundBlendChangesNoBit() throws Exception {
+        for (double scale : new double[]{1D, 6D, 52D}) {
+            IrisInterpolator interpolator = new IrisInterpolator().setFunction(InterpolationMethod.ROUND).setHorizontalScale(scale);
+            IrisBiome[] biomes = {biome(interpolator, -10, 20), biome(interpolator, 50, 80), biome(interpolator, -90, 3), FixedLink.biome()};
+            ProceduralStream<IrisBiome> stream = ProceduralStream.of(
+                    (x, z) -> biomes[(int) Math.floorMod(Math.round(Math.floor(x / 9D)) * 7L + Math.round(Math.floor(z / 5D)) * 3L, 4L)],
+                    Interpolated.of(value -> 0D, value -> biomes[0]));
+            Fixture fixture = new Fixture(stream, biomes);
+            for (int[] origin : new int[][]{{-8, -8}, {19_999_992, -20_000_008}}) {
+                for (int corner = 0; corner < 34 * 34; corner++) {
+                    int x = origin[0] + (corner * 5 % 34) * 4;
+                    int z = origin[1] + corner / 34 * 4;
+                    NoiseBounds remembered = fixture.sample(x, z);
+                    BoundsBlend blend = new BoundsBlend();
+                    blend.begin();
+                    blend.add(fixture.generators, 0, x, z, (group, sampleX, sampleZ) -> fixture.generators.links(group, stream.get(sampleX, sampleZ)));
+                    assertBits(blend.result().of(0), remembered);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void roundBlendsRememberNoFailedLookup() throws Exception {
+        IrisInterpolator interpolator = new IrisInterpolator().setFunction(InterpolationMethod.ROUND).setHorizontalScale(12D);
+        IrisBiome first = biome(interpolator, -10, 20);
+        AtomicInteger failures = new AtomicInteger();
+        ProceduralStream<IrisBiome> stream = ProceduralStream.of((x, z) -> {
+            if (failures.getAndIncrement() < 5) {
+                throw new IllegalStateException("biome lookup");
+            }
+            return first;
+        }, Interpolated.of(value -> 0D, value -> first));
+        Fixture fixture = new Fixture(stream, first, first);
+
+        assertTrue(fixture.sample(0, 0).max() < 20D);
+        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(0, 0));
     }
 
     @Test
     public void newComplexDoesNotReusePreviousComplexSamples() throws Exception {
-        IrisBiome first = new IrisBiome();
-        IrisBiome second = new IrisBiome();
-        Fixture firstFixture = new Fixture(constant(first));
-        Fixture secondFixture = new Fixture(constant(second));
         IrisInterpolator interpolator = new IrisInterpolator();
-        firstFixture.setBounds(interpolator, first, -10D, 20D);
-        secondFixture.setBounds(interpolator, second, 50D, 80D);
+        IrisBiome first = biome(interpolator, -10, 20);
+        IrisBiome second = biome(interpolator, 50, 80);
+        Fixture firstFixture = new Fixture(constant(first), first, second);
+        Fixture secondFixture = new Fixture(constant(second), first, second);
 
-        assertBits(new NoiseBounds(-10D, 20D), firstFixture.sample(interpolator, 0, 0));
-        assertBits(new NoiseBounds(50D, 80D), secondFixture.sample(interpolator, 0, 0));
-        assertBits(new NoiseBounds(-10D, 20D), firstFixture.sample(interpolator, 0, 0));
+        assertBits(new NoiseBounds(-10D, 20D), firstFixture.sample(0, 0));
+        assertBits(new NoiseBounds(50D, 80D), secondFixture.sample(0, 0));
+        assertBits(new NoiseBounds(-10D, 20D), firstFixture.sample(0, 0));
     }
 
     @Test
     public void nestedPassDoesNotReplaceOuterGeneratorBounds() throws Exception {
-        IrisBiome biome = new IrisBiome();
-        Fixture fixture = new Fixture(constant(biome));
-        IrisInterpolator nested = new IrisInterpolator().setHorizontalScale(19D);
-        fixture.setBounds(nested, biome, 50D, 80D);
-        IrisInterpolator outer = new IrisInterpolator() {
-            @Override
-            public NoiseBounds interpolateBounds(double x, double z, NoiseBoundsProvider provider) {
-                NoiseBounds before = provider.noise(x, z);
-                try {
-                    assertBits(new NoiseBounds(50D, 80D), fixture.sample(nested, x, z));
-                } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException(e);
-                }
-                assertBits(before, provider.noise(x, z));
-                return before;
-            }
-        };
-        fixture.setBounds(outer, biome, -10D, 20D);
+        NestingInterpolator outer = new NestingInterpolator();
+        IrisBiome first = biome(outer, -10, 20);
+        IrisBiome second = biome(outer, 50, 80);
+        Fixture fixture = new Fixture(ProceduralStream.of((x, z) -> x < 100D ? first : second,
+                Interpolated.of(value -> 0D, value -> first)), first, second);
+        outer.fixture = fixture;
 
-        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(outer, 0D, 0D));
-        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(outer, 0D, 0D));
+        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(0D, 0D));
+        assertBits(new NoiseBounds(-10D, 20D), fixture.sample(0D, 0D));
+        assertEquals(2, outer.nestedPasses);
     }
 
     @Test
@@ -273,54 +299,75 @@ public class IrisComplexBoundsBiomeCacheTest {
         return ProceduralStream.of((x, z) -> biome, Interpolated.of(value -> 0D, value -> biome));
     }
 
+    private static IrisBiome biome(IrisInterpolator interpolator, int min, int max) {
+        IrisGenerator generator = new IrisGenerator();
+        generator.setLoadKey("shape");
+        return FixedLink.biome(new FixedLink(generator.setInterpolator(interpolator), min, max));
+    }
+
     private static void assertBits(NoiseBounds expected, NoiseBounds actual) {
         assertEquals(Double.doubleToLongBits(expected.min()), Double.doubleToLongBits(actual.min()));
         assertEquals(Double.doubleToLongBits(expected.max()), Double.doubleToLongBits(actual.max()));
     }
 
+    private static final class NestingInterpolator extends IrisInterpolator {
+        private Fixture fixture;
+        private boolean nested;
+        private int nestedPasses;
+
+        @Override
+        public NoiseBounds interpolateBounds(double x, double z, NoiseBoundsProvider provider) {
+            if (nested) {
+                return provider.noise(x, z);
+            }
+            NoiseBounds before = provider.noise(x, z);
+            nested = true;
+            try {
+                assertBits(new NoiseBounds(50D, 80D), fixture.sample(x + 200D, z));
+                nestedPasses++;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            } finally {
+                nested = false;
+            }
+            provider.noise(x, z);
+            return before;
+        }
+    }
+
     private static final class Fixture {
         private final IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        private final Map<IrisInterpolator, IdentityHashMap<IrisBiome, Object>> bounds = new HashMap<>();
-        private final Object cache;
-        private final Method sample;
-        private final Constructor<?> boundsConstructor;
+        private final Method sample = IrisComplex.class.getDeclaredMethod("sampleBounds", BoundsBlend.class, double.class, double.class);
+        private final TerrainGenerators generators;
 
-        private Fixture(ProceduralStream<IrisBiome> stream) throws Exception {
+        private Fixture(ProceduralStream<IrisBiome> stream, IrisBiome... biomes) throws ReflectiveOperationException {
             complex.setBaseBiomeStream(stream);
-            Field field = IrisComplex.class.getDeclaredField("generatorBounds");
-            field.setAccessible(true);
-            field.set(complex, bounds);
-            Class<?> cacheClass = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GridBoundsCache");
-            Constructor<?> constructor = cacheClass.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            cache = constructor.newInstance();
-            sample = IrisComplex.class.getDeclaredMethod("sampleBoundsRaw", cacheClass, Engine.class,
-                    IrisInterpolator.class, int.class, IrisGenerator[].class, double.class, double.class);
             sample.setAccessible(true);
-            boundsConstructor = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GeneratorBounds")
-                    .getDeclaredConstructor(double.class, double.class);
-            boundsConstructor.setAccessible(true);
+            generators = TerrainGenerators.compile(List.of(biomes), () -> null);
+            set("terrainGenerators", generators);
+            forgetThreadMemos();
         }
 
-        private void setBounds(IrisInterpolator interpolator, IrisBiome biome, double min, double max) throws Exception {
-            bounds.computeIfAbsent(interpolator, ignored -> new IdentityHashMap<>())
-                    .put(biome, boundsConstructor.newInstance(min, max));
+        private NoiseBounds sample(double x, double z) throws ReflectiveOperationException {
+            return ((GeneratorBounds) sample.invoke(complex, new BoundsBlend(), x, z)).of(0);
         }
 
-        private NoiseBounds sample(IrisInterpolator interpolator, double x, double z) throws ReflectiveOperationException {
-            return sample(cache, interpolator, x, z);
+        private void forgetThreadMemos() throws ReflectiveOperationException {
+            Constructor<?> sampler = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$BoundsSampler").getDeclaredConstructor();
+            sampler.setAccessible(true);
+            set("boundsSampler", new ThreadSlots<>(() -> {
+                try {
+                    return sampler.newInstance();
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            }));
         }
 
-        private NoiseBounds sample(Object gridCache, IrisInterpolator interpolator, double x, double z)
-                throws ReflectiveOperationException {
-            return (NoiseBounds) sample.invoke(complex, gridCache, null, interpolator, 0, new IrisGenerator[0], x, z);
-        }
-
-        private Object newGridCache() throws ReflectiveOperationException {
-            Class<?> cacheClass = Class.forName("art.arcane.iris.generation.runtime.IrisComplex$GridBoundsCache");
-            Constructor<?> constructor = cacheClass.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            return constructor.newInstance();
+        private void set(String name, Object value) throws ReflectiveOperationException {
+            Field field = IrisComplex.class.getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(complex, value);
         }
     }
 }

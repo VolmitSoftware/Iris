@@ -29,7 +29,7 @@ import lombok.experimental.Accessors;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("A ditch all around a wall, with its water at one level. Where the land is too uneven for that there is none.")
+@Description("A ditch all around a wall, with its fluid at one level. Where the land is too uneven for that there is none.")
 @Data
 public class IrisWallMoat {
     @MinNumber(PackLimits.MIN_MOAT_WIDTH)
@@ -42,8 +42,14 @@ public class IrisWallMoat {
     @Description("How deep it is, in blocks.")
     private int depth = 4;
 
-    @Description("If true it holds water. If false it is dry.")
-    private boolean water = true;
+    @Description("If true a fluid stands in it. If false it is dry.")
+    private boolean wet = true;
+
+    @Description("What stands in it. Unset takes water.")
+    private IrisMaterialPalette fluid;
+
+    @Description("The ground under the fluid. Unset takes gravel, coarse dirt and clay.")
+    private IrisMaterialPalette bed;
 
     @Description("What the bridges to the gates are made of. Unset takes spruce planks.")
     private IrisMaterialPalette bridge;

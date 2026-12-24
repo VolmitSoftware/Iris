@@ -44,7 +44,7 @@ public interface GroundSpace {
     /** Removes what trees and objects left above the terrain. */
     void clear(int x, int y, int z);
 
-    /** Tells that the column's ground was changed, once its blocks are written. */
-    default void finish(int x, int y, int z, boolean planted) {
+    /** Tells what the works made of the column, once its blocks are written. */
+    default void finish(int x, int y, int z, GroundFinish finish) {
     }
 }

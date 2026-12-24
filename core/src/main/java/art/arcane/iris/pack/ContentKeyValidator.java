@@ -51,6 +51,7 @@ public final class ContentKeyValidator {
     private static final String STRICT_PROPERTY = "iris.strictContent";
     /** Where blocks can hold a spawner. */
     private static final List<String> SPAWNER_SOURCES = List.of("procedural/", "structures/", "snippet/procedural-", "snippet/dungeon-");
+    private static final List<String> EQUIPMENT = List.of("helmet", "chestplate", "leggings", "boots", "mainHand", "offHand");
     private static final AtomicBoolean WARNED_EMPTY_REGISTRIES = new AtomicBoolean();
 
     private ContentKeyValidator() {
@@ -543,7 +544,10 @@ public final class ContentKeyValidator {
                 if (json == null) {
                     continue;
                 }
-                collectFromNode(json, blocks, inLoot ? items : null, inEntities ? entities : null, customBlocks, blockStates);
+                collectFromNode(json, blocks, inLoot ? items : null, customBlocks, blockStates);
+                if (inEntities) {
+                    collectEntity(json, entities, items);
+                }
                 if (SPAWNER_SOURCES.stream().anyMatch(relative::startsWith)) {
                     collectSpawnerEntities(json, entities);
                 }
@@ -591,7 +595,7 @@ public final class ContentKeyValidator {
         }
     }
 
-    private static void collectFromNode(Object node, Set<String> blocks, Set<String> items, Set<String> entities, Set<String> customBlocks, Set<String> blockStates) {
+    private static void collectFromNode(Object node, Set<String> blocks, Set<String> items, Set<String> customBlocks, Set<String> blockStates) {
         if (node instanceof JSONObject obj) {
             for (String key : obj.keySet()) {
                 Object value = obj.get(key);
@@ -600,16 +604,35 @@ public final class ContentKeyValidator {
                         addBlockRef(str, blocks, customBlocks, blockStates);
                     } else if (items != null && "type".equals(key)) {
                         addSimpleRef(str, items);
-                    } else if (entities != null && "type".equals(key)) {
-                        addSimpleRef(str, entities);
                     }
                 } else {
-                    collectFromNode(value, blocks, items, entities, customBlocks, blockStates);
+                    collectFromNode(value, blocks, items, customBlocks, blockStates);
                 }
             }
         } else if (node instanceof JSONArray arr) {
             for (int i = 0; i < arr.length(); i++) {
-                collectFromNode(arr.get(i), blocks, items, entities, customBlocks, blockStates);
+                collectFromNode(arr.get(i), blocks, items, customBlocks, blockStates);
+            }
+        }
+    }
+
+    /** Only an entity itself, its passengers and its leash holder name an entity. Its equipment names items. */
+    private static void collectEntity(Object node, Set<String> entities, Set<String> items) {
+        if (node instanceof JSONArray passengers) {
+            passengers.forEach(passenger -> collectEntity(passenger, entities, items));
+            return;
+        }
+        if (!(node instanceof JSONObject entity)) {
+            return;
+        }
+        if (entity.opt("type") instanceof String type) {
+            addSimpleRef(type, entities);
+        }
+        collectEntity(entity.opt("passengers"), entities, items);
+        collectEntity(entity.opt("leashHolder"), entities, items);
+        for (String slot : EQUIPMENT) {
+            if (entity.opt(slot) instanceof JSONObject worn && worn.opt("type") instanceof String item) {
+                addSimpleRef(item, items);
             }
         }
     }

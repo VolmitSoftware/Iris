@@ -55,11 +55,30 @@ public class ShapedGroundTest {
     }
 
     @Test
+    public void theLandBesideASiteStaysNaturalButIsKept() {
+        MantleChunks chunks = new MantleChunks(256);
+        chunks.set(18, 90, -30, GroundFinish.class, GroundFinish.KEPT);
+        chunks.set(19, 80, -30, GroundFinish.class, GroundFinish.PLANTED);
+        chunks.set(19, 90, -30, GroundFinish.class, GroundFinish.KEPT);
+
+        ShapedGround shaped = ShapedGround.of(chunks.mantle(), 1, -2);
+
+        assertTrue(shaped.isKept(2, 2));
+        assertFalse(shaped.isShaped(2, 2));
+        assertFalse(shaped.isBare(2, 2));
+        assertEquals(70, shaped.height(2, 2, 70));
+        assertTrue(shaped.isKept(3, 2));
+        assertEquals("what shaped the ground counts", 80, shaped.height(3, 2, 70));
+        assertFalse(shaped.isKept(4, 2));
+    }
+
+    @Test
     public void aChunkWithoutStructuresKeepsItsGround() {
         ShapedGround shaped = ShapedGround.of(new MantleChunks(256).mantle(), 0, 0);
 
         assertEquals(64, shaped.height(5, 5, 64));
         assertFalse(shaped.isBare(5, 5));
+        assertFalse(shaped.isKept(5, 5));
     }
 
     @Test

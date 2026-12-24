@@ -89,12 +89,12 @@ final class FieldGround {
         return heights[(x - bounds.minX()) * bounds.depth() + z - bounds.minZ()];
     }
 
-    /** Whether the column and all around it that belong to the field are of one height, so that water stays where it is. */
+    /** Whether the column and all around it belong to the field and are of one height, so that water stays where it is. */
     boolean isLevel(int x, int z) {
         for (int beside = 0; beside < 9; beside++) {
             int besideX = x + beside / 3 - 1;
             int besideZ = z + beside % 3 - 1;
-            if (bounds.contains(besideX, besideZ) && at(besideX, besideZ) != at(x, z)) {
+            if (!bounds.contains(besideX, besideZ) || at(besideX, besideZ) != at(x, z)) {
                 return false;
             }
         }

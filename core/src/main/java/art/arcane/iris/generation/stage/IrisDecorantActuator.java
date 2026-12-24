@@ -21,6 +21,7 @@ package art.arcane.iris.generation.stage;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.decoration.IrisCeilingDecorator;
+import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.generation.decoration.IrisSeaFloorDecorator;
 import art.arcane.iris.generation.decoration.IrisSeaSurfaceDecorator;
 import art.arcane.iris.generation.decoration.IrisShoreLineDecorator;
@@ -43,10 +44,15 @@ import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import lombok.Getter;
 
+import java.util.Set;
 import java.util.function.Predicate;
 
 public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockState> {
     private static final Predicate<NativeBlockState> PREDICATE_SOLID = (s) -> s != null && !B.isAirOrFluid(s);
+    /** What burns or pricks whoever walks into it. */
+    private static final Set<String> HARMFUL = Set.of("minecraft:fire", "minecraft:soul_fire", "minecraft:cactus",
+            "minecraft:cactus_flower", "minecraft:sweet_berry_bush", "minecraft:wither_rose", "minecraft:magma_block",
+            "minecraft:campfire", "minecraft:soul_campfire");
     private final RNG rng;
     @Getter
     private final IrisSurfaceDecorator surfaceDecorator;
@@ -137,6 +143,16 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
         }
     }
 
+    static void clearHarmful(Hunk<NativeBlockState> output, int x, int fromY, int z) {
+        for (int y = fromY; y < output.getHeight() && isHarmful(output.get(x, y, z)); y++) {
+            output.set(x, y, z, B.getAirState());
+        }
+    }
+
+    private static boolean isHarmful(NativeBlockState state) {
+        return state != null && HARMFUL.contains(IrisProceduralBlocks.materialKey(state));
+    }
+
     @BlockCoordinates
     @Override
     public void onActuate(int x, int z, Hunk<NativeBlockState> output, boolean multicore, ChunkContext context) {
@@ -224,6 +240,9 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
 
                     if (inBounds && !getComplex().belowSurfaceFloor(realX, realZ)) {
                         getSurfaceDecorator().decorate(i, j, realX, realZ, output, biome, height, getEngine().getHeight() - height);
+                    }
+                    if (shaped.isKept(i, j)) {
+                        clearHarmful(output, i, height + 1, j);
                     }
 
                     Terrain3DColumn terrainColumn = getComplex().terrainColumn(realX, realZ);

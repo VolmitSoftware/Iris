@@ -151,6 +151,32 @@ public class TownPlannerTest {
     }
 
     @Test
+    public void waterInAFieldNeverRunsOutOverLowerLand() {
+        IrisMaterialPalette water = new IrisMaterialPalette().qclear().qadd("minecraft:water");
+        IrisTownField field = new IrisTownField().setGround(new IrisMaterialPalette().qclear().qadd("minecraft:farmland")).setFurrow(water).setFurrowSpacing(3);
+        IrisTownLayout farming = town().setFieldCount(ProceduralValue.constant(PackLimits.MAX_TOWN_FIELDS)).setGardens(new KList<>()).setFields(new KList<>(field));
+        int[] furrows = {0};
+        for (long seed = 0; seed < 6; seed++) {
+            SampleLand land = SampleLand.rolling(seed);
+            LayoutPlan plan = farming.plan(context(land, seed, ProceduralInputs.NONE));
+            assertNotNull(plan);
+            BuiltPlan built = new BuiltPlan(plan, land);
+            plan.ground().forEach((key, column) -> {
+                if (column.surface().top() != water) {
+                    return;
+                }
+                furrows[0]++;
+                int x = GroundWorks.x(key);
+                int z = GroundWorks.z(key);
+                for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    assertTrue(x + "," + z + " runs out", built.ground(x + side[0], z + side[1]) >= column.y());
+                }
+            });
+        }
+        assertTrue("furrows " + furrows[0], furrows[0] > 100);
+    }
+
+    @Test
     public void plotsKeepApartAndOffTheRoads() {
         everyTown((name, town) -> {
             List<PlannedPiece> pieces = town.plan().pieces();

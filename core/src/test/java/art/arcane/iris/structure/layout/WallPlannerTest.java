@@ -37,6 +37,7 @@ import java.util.OptionalDouble;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class WallPlannerTest {
@@ -134,6 +135,20 @@ public class WallPlannerTest {
                     LayoutPlan plan = raise(settings, land, seed, decay).plan();
                     List<String> floating = new BuiltPlan(plan, land).floating();
                     assertTrue(seed + " " + settings + " at " + decay + ": " + floating.size() + " like " + floating.stream().limit(5).toList(), floating.isEmpty());
+                }
+            }
+        }
+    }
+
+    @Test
+    public void everyRungHangsOnAWall() {
+        for (long seed = 0; seed < 24; seed++) {
+            for (IrisLayoutWall settings : settings()) {
+                SampleLand land = land(seed);
+                for (double decay : new double[]{0, 0.3, 0.6, 1}) {
+                    LayoutPlan plan = raise(settings, land, seed, decay).plan();
+
+                    assertEquals(seed + " " + settings.getKind() + " " + settings.getTowers().getShape() + " at " + decay, List.of(), new BuiltPlan(plan, land).looseRungs());
                 }
             }
         }
@@ -561,7 +576,7 @@ public class WallPlannerTest {
         for (long seed = 0; seed < 24; seed++) {
             for (SampleLand land : List.of(SampleLand.slope(0.02 * seed), SampleLand.hills(seed), SampleLand.river(38, 46))) {
                 for (boolean isWater : new boolean[]{true, false}) {
-                    Raised raised = raise(new IrisLayoutWall().setMoat(new IrisWallMoat().setWater(isWater)), land, seed, seed % 4 == 3 ? 0.5 : 0);
+                    Raised raised = raise(new IrisLayoutWall().setMoat(new IrisWallMoat().setWet(isWater)), land, seed, seed % 4 == 3 ? 0.5 : 0);
                     BuiltPlan built = new BuiltPlan(raised.plan(), land);
                     IntOpenHashSet levels = new IntOpenHashSet();
                     LongOpenHashSet ring = new LongOpenHashSet();
@@ -610,7 +625,7 @@ public class WallPlannerTest {
     public void landTooSteepForAMoatIsLeftAsItIs() {
         for (boolean water : new boolean[]{true, false}) {
             SampleLand land = SampleLand.slope(1.1);
-            Raised raised = raise(new IrisLayoutWall().setMoat(new IrisWallMoat().setWater(water)), land, 2, 0);
+            Raised raised = raise(new IrisLayoutWall().setMoat(new IrisWallMoat().setWet(water)), land, 2, 0);
             int[] dug = {0};
             raised.plan().ground().forEach((key, column) -> {
                 boolean beside = Math.abs(GroundWorks.x(key) - GATE.x()) < 10 && GroundWorks.z(key) < GATE.z() + 9;
@@ -621,12 +636,47 @@ public class WallPlannerTest {
     }
 
     @Test
+    public void aMoatHoldsTheFluidOfItsSettings() {
+        IrisWallMoat moat = new IrisWallMoat()
+                .setFluid(new IrisMaterialPalette().qclear().qadd("minecraft:lava"))
+                .setBed(new IrisMaterialPalette().qclear().qadd("minecraft:blackstone"));
+        int[] filled = {0};
+        Raised raised = raise(new IrisLayoutWall().setMoat(moat), SampleLand.slope(0), 1, 0);
+        raised.plan().ground().forEachRaised((key, runs) -> runs.forEach(run -> {
+            String block = run.blocks().getPalette().getFirst().getBlock();
+            assertFalse(block, block.contains("water"));
+            if (block.contains("lava")) {
+                filled[0]++;
+                assertSame(moat.getBed(), raised.plan().ground().at(GroundWorks.x(key), GroundWorks.z(key)).surface().top());
+            }
+        }));
+        assertTrue(filled[0] > 0);
+    }
+
+    @Test
     public void aMoatNeverRunsOutBesideARiver() {
         for (long seed = 0; seed < 6; seed++) {
             for (SampleLand land : List.of(SampleLand.river(8, 20), SampleLand.river(38, 46), SampleLand.river(9, 12))) {
                 assertEquals(List.of(), new BuiltPlan(raise(new IrisLayoutWall().setMoat(new IrisWallMoat()), land, seed, 0).plan(), land).leaks());
             }
         }
+    }
+
+    @Test
+    public void softenedLandStillHoldsTheMoat() {
+        int moats = 0;
+        for (long seed = 0; seed < 24; seed++) {
+            SampleLand land = land(seed);
+            LayoutContext context = context(land, seed, 0);
+            LayoutDraft draft = new LayoutDraft(context);
+            draft.place("hut", PIECES.size("hut"), 0, land.ground(0, 0) + 1, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1);
+            new WallPlanner(context, draft, new IrisLayoutWall().setMoat(new IrisWallMoat()), CORNERS, List.of(GATE), (x, z) -> false).raise();
+            draft.soften(LayoutDraft.SOFTEN_REACH);
+            LayoutPlan plan = draft.finish();
+            moats += moat(plan).isEmpty() ? 0 : 1;
+            assertEquals(seed + " leaks", List.of(), new BuiltPlan(plan, land).leaks());
+        }
+        assertTrue("moats " + moats, moats >= 8);
     }
 
     @Test
@@ -896,7 +946,7 @@ public class WallPlannerTest {
         List<IrisLayoutWall> settings = new ArrayList<>();
         settings.add(new IrisLayoutWall());
         settings.add(new IrisLayoutWall().setKind(WallKind.PALISADE).setHeight(5));
-        settings.add(new IrisLayoutWall().setOverhang(false).setThickness(2).setMoat(new IrisWallMoat().setWater(false)));
+        settings.add(new IrisLayoutWall().setOverhang(false).setThickness(2).setMoat(new IrisWallMoat().setWet(false)));
         IrisLayoutWall square = new IrisLayoutWall().setMoat(new IrisWallMoat());
         square.getTowers().setShape(WallTowerShape.SQUARE);
         settings.add(square);

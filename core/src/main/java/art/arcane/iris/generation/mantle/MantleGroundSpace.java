@@ -77,8 +77,8 @@ record MantleGroundSpace(MantleWriter writer, int minHeight) implements GroundSp
     }
 
     @Override
-    public void finish(int x, int y, int z, boolean planted) {
-        writer.setData(x, y - minHeight, z, planted ? GroundFinish.PLANTED : GroundFinish.BARE);
+    public void finish(int x, int y, int z, GroundFinish finish) {
+        writer.setData(x, y - minHeight, z, finish);
     }
 
     static void removeObjectBlock(MantleWriter writer, int x, int y, int z) {

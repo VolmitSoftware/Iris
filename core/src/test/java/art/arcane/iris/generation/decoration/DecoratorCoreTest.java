@@ -571,6 +571,32 @@ public class DecoratorCoreTest {
     }
 
     @Test
+    public void forcedSurfaceBlockLeavesBedrockAlone() {
+        IrisDecorator decorator = mock(IrisDecorator.class);
+        IrisData data = MockPackData.create();
+        PackRuntime runtime = data.standalonePackRuntime();
+        NativeBlockState bedrock = sturdyState();
+        when(bedrock.materialKey()).thenReturn("minecraft:bedrock");
+        NativeBlockState air = airState();
+        NativeBlockState decorant = mock(NativeBlockState.class);
+        IrisBlockData forcedBlock = mock(IrisBlockData.class);
+        NativeBlockState moss = sturdyState();
+        when(forcedBlock.getBlockData(data)).thenReturn(moss);
+        when(decorator.getForceBlock()).thenReturn(forcedBlock);
+        when(decorator.pickBlockData(any(RNG.class), eq(runtime), anyDouble(), anyDouble())).thenReturn(decorant);
+
+        Hunk<NativeBlockState> output = Hunk.newArrayHunk(1, 3, 1);
+        output.set(0, 0, 0, bedrock);
+        output.set(0, 1, 0, air);
+
+        DecoratorCore.placeSurfaceSingle(
+                decorator, 0, 0, 0, 0, 0, output, new RNG(1L), runtime, false, false, null);
+
+        assertSame(bedrock, output.get(0, 0, 0));
+        assertSame(air, output.get(0, 1, 0));
+    }
+
+    @Test
     public void descendingWeepingVinesUsePlantBodiesAndOneFreeEndTip() {
         NativeBlockState vine = mock(NativeBlockState.class);
         when(vine.key()).thenReturn("minecraft:weeping_vines");
@@ -1113,6 +1139,7 @@ public class DecoratorCoreTest {
         NativeBlockState support = mock(NativeBlockState.class);
         BlockData blockData = mock(BlockData.class);
         when(support.isSolid()).thenReturn(true);
+        when(support.materialKey()).thenReturn("minecraft:stone");
         when(support.nativeHandle()).thenReturn(blockData);
         when(blockData.isFaceSturdy(any(), eq(BlockSupport.FULL))).thenReturn(true);
         return support;

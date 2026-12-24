@@ -46,6 +46,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -54,6 +55,14 @@ public final class StubPlatform implements IrisPlatform {
     private static volatile Consumer<Throwable> ERROR_SINK = null;
     private static volatile boolean VANILLA_SOLIDITY = false;
     private static volatile BlockTable BLOCKS = null;
+    /** The blocks a server counts as deepslate, apart from its ores. */
+    private static final Set<String> DEEPSLATE = Set.of("minecraft:deepslate", "minecraft:deepslate_bricks", "minecraft:deepslate_brick_slab",
+            "minecraft:deepslate_brick_stairs", "minecraft:deepslate_brick_wall", "minecraft:deepslate_tile_slab", "minecraft:deepslate_tiles",
+            "minecraft:deepslate_tile_stairs", "minecraft:deepslate_tile_wall", "minecraft:cracked_deepslate_tiles");
+    private static final String STONE_ORE = "minecraft:";
+    private static final String DEEPSLATE_ORE = "minecraft:deepslate_";
+    /** The ores with a variant for stone and one for deepslate. */
+    private static final Set<String> PAIRED_ORES = Set.of("coal_ore", "iron_ore", "copper_ore", "diamond_ore", "emerald_ore", "gold_ore", "lapis_ore", "redstone_ore");
 
     public static void verbose(boolean verbose) {
         VERBOSE = verbose;
@@ -274,12 +283,12 @@ public final class StubPlatform implements IrisPlatform {
 
         @Override
         public boolean isOre() {
-            return false;
+            return blockKey.endsWith("_ore");
         }
 
         @Override
         public boolean isDeepSlate() {
-            return false;
+            return DEEPSLATE.contains(blockKey) || blockKey.startsWith(DEEPSLATE_ORE) && PAIRED_ORES.contains(blockKey.substring(DEEPSLATE_ORE.length()));
         }
 
         @Override
@@ -513,8 +522,13 @@ public final class StubPlatform implements IrisPlatform {
 
     private record ParsedState(String blockKey, LinkedHashMap<String, String> properties) {
         private static ParsedState parse(String key) {
-            String normalized = key == null ? "minecraft:air" : key.trim().toLowerCase(Locale.ROOT);
+            String normalized = key == null ? "air" : key.trim().toLowerCase(Locale.ROOT);
             int open = normalized.indexOf('[');
+            int colon = normalized.indexOf(':');
+            if (colon < 0 || open >= 0 && colon > open) {
+                normalized = "minecraft:" + normalized;
+                open = normalized.indexOf('[');
+            }
             if (open < 0 || !normalized.endsWith("]")) {
                 return new ParsedState(normalized, new LinkedHashMap<>());
             }
@@ -737,7 +751,11 @@ public final class StubPlatform implements IrisPlatform {
 
         @Override
         public NativeBlockState deepSlateOre(NativeBlockState block, NativeBlockState ore) {
-            return ore;
+            String from = block.isDeepSlate() ? STONE_ORE : DEEPSLATE_ORE;
+            String to = block.isDeepSlate() ? DEEPSLATE_ORE : STONE_ORE;
+            String key = ((StubBlockState) ore).blockKey();
+            boolean isPaired = key.startsWith(from) && PAIRED_ORES.contains(key.substring(from.length()));
+            return isPaired ? StubBlockState.of(to + key.substring(from.length())) : ore;
         }
 
         @Override

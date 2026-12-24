@@ -15,13 +15,16 @@ import java.util.Map;
 
 /** Copy the top states before the engine releases its buffer. Resolve textures on the preview worker. */
 final class PregenBlockMap {
+    private final PregenMapState state;
     private final PregenRenderSnapshot.Bounds bounds;
     private final BufferedImage overview;
     private final Map<Long, NativeBlockState[]> pending = bounded(1024);
     private final Map<Long, Tile> recent = bounded(4096);
     private volatile long revision;
+    private int cursor;
 
     PregenBlockMap(PregenMapState state) {
+        this.state = state;
         bounds = state.bounds();
         overview = new BufferedImage(state.width(), state.height(), BufferedImage.TYPE_INT_ARGB);
     }
@@ -62,7 +65,43 @@ final class PregenBlockMap {
         synchronized (pending) {
             tops = pending.remove(key(x, z));
         }
-        if (tops == null) return;
+        if (tops != null) paintTops(x, z, tops);
+    }
+
+    /**
+     * Paints finished chunks nobody captured: those from before the map was open and those that were there already.
+     * Chunks the server has not saved yet stay open for the next call.
+     *
+     * @param saved      the blocks of a saved chunk, or null
+     * @param limitNanos how long to go on
+     * @return how many chunks were painted
+     */
+    int paintSaved(SavedTops saved, long limitNanos) {
+        long began = System.nanoTime();
+        int start = cursor;
+        int count = 0;
+        for (int half = 0; half < 2; half++) {
+            int end = half == 0 ? Integer.MAX_VALUE : start;
+            for (int index = state.nextUnpainted(half == 0 ? start : 0); index >= 0 && index < end; index = state.nextUnpainted(index + 1)) {
+                if (System.nanoTime() - began > limitNanos) {
+                    cursor = index;
+                    return count;
+                }
+                int x = state.chunkX(index);
+                int z = state.chunkZ(index);
+                NativeBlockState[] tops = saved.read(x, z);
+                if (tops != null) {
+                    paintTops(x, z, tops);
+                    state.painted(index);
+                    count++;
+                }
+            }
+        }
+        cursor = 0;
+        return count;
+    }
+
+    private void paintTops(int x, int z, NativeBlockState[] tops) {
         var atlas = SurfaceAtlas.shared();
         var tile = new Tile(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB), new Material[256]);
         int red = 0, green = 0, blue = 0, count = 0;
@@ -85,6 +124,7 @@ final class PregenBlockMap {
             recent.put(key(x, z), tile);
             revision++;
         }
+        state.painted(row * overview.getWidth() + col);
     }
 
     long revision() {
@@ -120,6 +160,11 @@ final class PregenBlockMap {
                 }
             }
         }
+    }
+
+    @FunctionalInterface
+    interface SavedTops {
+        NativeBlockState[] read(int x, int z);
     }
 
     private record Tile(BufferedImage image, Material[] blocks) {}

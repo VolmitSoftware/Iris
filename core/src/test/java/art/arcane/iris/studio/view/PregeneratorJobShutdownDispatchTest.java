@@ -20,6 +20,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.ClassRule;
 import org.junit.Test;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -40,6 +41,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -113,6 +115,18 @@ public class PregeneratorJobShutdownDispatchTest {
             assertEquals(List.of(PregenApiPhase.SAVING, PregenApiPhase.CANCELLED), fixture.delivered);
             verify(fixture.monitor).close();
             verify(fixture.service).shutdownNow();
+        }
+    }
+
+    @Test
+    public void aFinishedJobWithAnOpenMapPaintsWhatIsMissingBeforeItsWorkerEnds() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            fixture.set("renderer", mock(PregenRenderer.class));
+            fixture.withBukkit(fixture.job::onClose);
+            InOrder order = inOrder(fixture.service);
+            order.verify(fixture.service).execute(any(Runnable.class));
+            order.verify(fixture.service).shutdown();
+            verify(fixture.service, never()).shutdownNow();
         }
     }
 

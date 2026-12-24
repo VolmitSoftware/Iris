@@ -388,8 +388,8 @@ final class WorldChunkMaintenance {
             materializations.put(target.key(), materialization);
         }
         try {
-            J.a(manager.managedTask("bukkit_world_manager_materialization_load",
-                    materialization::prepare, materialization::cancel));
+            router.biomes().readChunkAsync(target.x(), target.z()).whenComplete((saved, failure) -> J.a(manager.managedTask(
+                    "bukkit_world_manager_materialization_load", materialization::prepare, materialization::cancel)));
         } catch (Throwable failure) {
             materialization.cancel();
             IrisLogging.reportError(failure);

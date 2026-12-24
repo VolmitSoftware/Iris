@@ -12,6 +12,9 @@ import org.junit.Test;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
@@ -65,6 +68,56 @@ public class PregenBlockMapTest {
         graphics.dispose();
         assertEquals(0, image.getRGB(2, 4));
         assertEquals(0xff000000 | SurfaceAtlas.shared().material(ice).average(), image.getRGB(18, 4));
+    }
+
+    @Test
+    public void finishedChunksWithoutCapturedBlocksArePaintedFromTheirSavedCopy() {
+        var state = new PregenMapState(new PregenRenderSnapshot.Bounds(-2, -1, 1, -1));
+        state.submit(-2, -1, PregenRenderer.EXISTS);
+        state.submit(-1, -1, PregenRenderer.GENERATED);
+        state.submit(0, -1, PregenRenderer.GENERATING);
+        state.enableBlocks();
+        var map = state.blocks();
+        var ice = block("blue_ice");
+        NativeBlockState[] tops = new NativeBlockState[256];
+        Arrays.fill(tops, ice);
+        List<Integer> asked = new ArrayList<>();
+        // The second chunk is not on disk yet.
+        assertEquals(1, map.paintSaved((x, z) -> {
+            asked.add(x);
+            return x == -2 ? tops : null;
+        }, Long.MAX_VALUE));
+        assertEquals(List.of(-2, -1), asked);
+        assertEquals(1, map.revision());
+
+        asked.clear();
+        assertEquals(1, map.paintSaved((x, z) -> {
+            asked.add(x);
+            return tops;
+        }, Long.MAX_VALUE));
+        assertEquals(List.of(-1), asked);
+        assertEquals(0, map.paintSaved((x, z) -> tops, Long.MAX_VALUE));
+
+        var image = new BufferedImage(4, 1, BufferedImage.TYPE_INT_ARGB);
+        var graphics = image.createGraphics();
+        map.paint(graphics, new Rectangle2D.Double(0, 0, 4, 1), 4, 1);
+        graphics.dispose();
+        int color = 0xff000000 | SurfaceAtlas.shared().material(ice).average();
+        assertArrayEquals(new int[]{color, color, 0, 0}, image.getRGB(0, 0, 4, 1, null, 0, 4));
+    }
+
+    @Test
+    public void capturedChunksAreNotReadFromDisk() {
+        var state = new PregenMapState(new PregenRenderSnapshot.Bounds(0, 0, 0, 0));
+        state.enableBlocks();
+        Hunk<NativeBlockState> blocks = Hunk.newArrayHunk(16, 1, 16);
+        blocks.setRaw(2, 0, 4, block("stone"));
+        state.blocks().capture(0, 0, blocks);
+        state.submit(0, 0, PregenRenderer.GENERATED);
+        state.blocks().completed(0, 0);
+        assertEquals(0, state.blocks().paintSaved((x, z) -> {
+            throw new AssertionError("Read " + x + "," + z);
+        }, Long.MAX_VALUE));
     }
 
     private static NativeBlockState block(String id) {

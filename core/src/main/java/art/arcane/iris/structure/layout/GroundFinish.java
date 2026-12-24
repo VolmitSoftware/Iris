@@ -18,10 +18,12 @@
 
 package art.arcane.iris.structure.layout;
 
-/** Marks the finished surface block of a column a structure shaped, so surface decorators know where it is and whether they may use it. */
+/** Marks the columns in and around a structure, so surface decorators know where the ground is and what may grow on it. */
 public enum GroundFinish {
     /** Nothing grows here. */
     BARE,
-    /** The biome's plants grow at this height instead of the natural one. */
-    PLANTED
+    /** The biome's plants grow at this height instead of the natural one, without those that hurt. */
+    PLANTED,
+    /** The land beside it, left as it is. The biome's plants grow here, without those that hurt. */
+    KEPT
 }

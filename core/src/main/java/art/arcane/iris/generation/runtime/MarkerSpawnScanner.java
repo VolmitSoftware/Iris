@@ -27,6 +27,7 @@ import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.Chunks;
+import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
@@ -38,7 +39,9 @@ import org.bukkit.World;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -71,44 +74,67 @@ final class MarkerSpawnScanner {
                     markerScanQueue.remove(key);
                     return;
                 }
-                Map<IrisPosition, MarkerSpawnData> markerData = collectMarkerSpawnData(chunkX, chunkZ);
-                boolean accepted = J.runRegion(world, chunkX, chunkZ,
-                        manager.managedTask("bukkit_world_manager_marker_scan_region", () -> {
-                            try {
-                                if (!world.isChunkLoaded(chunkX, chunkZ) || !Chunks.isSafe(world, chunkX, chunkZ)) {
-                                    return;
-                                }
-                                Chunk loaded = world.getChunkAt(chunkX, chunkZ);
-                                int minimumY = manager.getEngine().getWorld().minHeight();
-                                List<PreparedMarkerSpawn> prepared = new ArrayList<>(markerData.size());
-                                for (Map.Entry<IrisPosition, MarkerSpawnData> entry : markerData.entrySet()) {
-                                    IrisPosition position = entry.getKey();
-                                    MarkerSpawnData data = entry.getValue();
-                                    if (data.spawners.isEmpty()) {
-                                        continue;
-                                    }
-                                    if (isMarkerObstructed(loaded, position, data.requiresEmptyAbove)) {
-                                        removeMarkerAsync(position);
-                                        continue;
-                                    }
-                                    prepared.add(new PreparedMarkerSpawn(new IrisPosition(position.getX(),
-                                            position.getY() + minimumY, position.getZ()), data.spawners, data.environment, data.marker));
-                                }
-                                consumer.accept(List.copyOf(prepared));
-                            } finally {
-                                markerScanQueue.remove(key);
-                            }
-                        }, () -> markerScanQueue.remove(key)));
-                if (!accepted) {
-                    markerScanQueue.remove(key);
-                }
-            } catch (SavedBiomeUnavailableException e) {
-                markerScanQueue.remove(key);
+                savedBiomes(chunkX, chunkZ).whenComplete((saved, failure) -> J.a(manager.managedTask(
+                        "bukkit_world_manager_marker_scan_resolve",
+                        () -> resolveMarkers(world, chunkX, chunkZ, consumer), () -> markerScanQueue.remove(key))));
             } catch (Throwable e) {
                 markerScanQueue.remove(key);
                 IrisLogging.reportError(e);
             }
         }, () -> markerScanQueue.remove(key)));
+    }
+
+    private void resolveMarkers(World world, int chunkX, int chunkZ, Consumer<List<PreparedMarkerSpawn>> consumer) {
+        long key = Cache.key(chunkX, chunkZ);
+        try {
+            Map<IrisPosition, MarkerSpawnData> markerData = collectMarkerSpawnData(chunkX, chunkZ);
+            boolean accepted = J.runRegion(world, chunkX, chunkZ,
+                    manager.managedTask("bukkit_world_manager_marker_scan_region", () -> {
+                        try {
+                            if (!world.isChunkLoaded(chunkX, chunkZ) || !Chunks.isSafe(world, chunkX, chunkZ)) {
+                                return;
+                            }
+                            Chunk loaded = world.getChunkAt(chunkX, chunkZ);
+                            int minimumY = manager.getEngine().getWorld().minHeight();
+                            List<PreparedMarkerSpawn> prepared = new ArrayList<>(markerData.size());
+                            for (Map.Entry<IrisPosition, MarkerSpawnData> entry : markerData.entrySet()) {
+                                IrisPosition position = entry.getKey();
+                                MarkerSpawnData data = entry.getValue();
+                                if (data.spawners.isEmpty()) {
+                                    continue;
+                                }
+                                if (isMarkerObstructed(loaded, position, data.requiresEmptyAbove)) {
+                                    removeMarkerAsync(position);
+                                    continue;
+                                }
+                                prepared.add(new PreparedMarkerSpawn(new IrisPosition(position.getX(),
+                                        position.getY() + minimumY, position.getZ()), data.spawners, data.environment, data.marker));
+                            }
+                            consumer.accept(List.copyOf(prepared));
+                        } finally {
+                            markerScanQueue.remove(key);
+                        }
+                    }, () -> markerScanQueue.remove(key)));
+            if (!accepted) {
+                markerScanQueue.remove(key);
+            }
+        } catch (SavedBiomeUnavailableException e) {
+            markerScanQueue.remove(key);
+        } catch (Throwable e) {
+            markerScanQueue.remove(key);
+            IrisLogging.reportError(e);
+        }
+    }
+
+    /** Completes when the biomes saved for a chunk are in memory, or when they cannot be read. */
+    private CompletableFuture<?> savedBiomes(int chunkX, int chunkZ) {
+        if (manager.getEngine() instanceof IrisEngine engine) {
+            Optional<GenerationHistoryRuntimeRouter> router = engine.getGenerationHistoryRuntimeRouter();
+            if (router.isPresent()) {
+                return router.get().biomes().readChunkAsync(chunkX, chunkZ);
+            }
+        }
+        return CompletableFuture.completedFuture(null);
     }
 
     private Map<IrisPosition, MarkerSpawnData> collectMarkerSpawnData(int chunkX, int chunkZ) {

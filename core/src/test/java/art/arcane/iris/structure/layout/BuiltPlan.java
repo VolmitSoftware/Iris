@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.procedural.BlockFace;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
@@ -281,6 +282,27 @@ final class BuiltPlan {
 
     static long place(int x, int y, int z) {
         return (long) x << 38 | (z & 0x3FFFFFFL) << 12 | y + 2_048;
+    }
+
+    /** Every rung with nothing solid behind it. */
+    List<String> looseRungs() {
+        List<String> loose = new ArrayList<>();
+        plan.ground().forEachRaised((key, runs) -> {
+            int x = GroundWorks.x(key);
+            int z = GroundWorks.z(key);
+            for (GroundRun run : runs) {
+                for (int y = run.from(); y <= run.to(); y++) {
+                    if (!isLadder(x, y, z) || run(x, y, z) != run) {
+                        continue;
+                    }
+                    BlockFace behind = run.shape().facing().opposite();
+                    if (!isSolid(x + behind.stepX(), y, z + behind.stepZ()) || isLadder(x + behind.stepX(), y, z + behind.stepZ())) {
+                        loose.add(x + "," + y + "," + z);
+                    }
+                }
+            }
+        });
+        return loose;
     }
 
     /** Every raised block that is not joined to the ground, side by side or one on another. */

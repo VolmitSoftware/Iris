@@ -41,6 +41,11 @@ public final class SavedTerrainChunk {
         return SavedTerrainChunkReader.readReceipt(dimensionRoot, chunkX, chunkZ);
     }
 
+    /** The highest block of every column as a state key at z * 16 + x, null where a column is empty. Null while the chunk is not finished. */
+    public static String[] readTops(Path dimensionRoot, int chunkX, int chunkZ) throws IOException {
+        return SavedTerrainChunkReader.readTops(dimensionRoot, chunkX, chunkZ);
+    }
+
     public static String readStatus(Path dimensionRoot, int chunkX, int chunkZ) throws IOException {
         return SavedTerrainChunkReader.readStatus(dimensionRoot, chunkX, chunkZ);
     }

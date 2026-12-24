@@ -4,6 +4,7 @@ import art.arcane.iris.BuildConstants;
 import art.arcane.iris.generation.decoration.IrisSpeleothems;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.hunk.Hunk;
@@ -59,6 +60,30 @@ public final class StubPlatformStateTest {
         assertEquals("minecraft:oak_fence[north=false,east=false,south=false,west=true]",
                 StubPlatform.rotateForTest(rotation,
                         state("minecraft:oak_fence[north=true,east=false,south=false,west=false]")).key());
+    }
+
+    @Test
+    public void aBareNameIsTheSameStateAsItsFullKey() {
+        assertSame(state("minecraft:bedrock"), state("BEDROCK"));
+        assertEquals("minecraft:oak_log[axis=x]", state("oak_log[axis=x]").key());
+        assertEquals("example:rock", state("example:rock").key());
+    }
+
+    @Test
+    public void oresTakeTheVariantOfTheirRockAsOnAServer() {
+        PlatformRegistries registries = IrisPlatforms.get().registries();
+        NativeBlockState deepslate = registries.block("minecraft:deepslate[axis=y]");
+        NativeBlockState stone = registries.block("minecraft:stone");
+        NativeBlockState iron = registries.block("minecraft:iron_ore");
+        NativeBlockState deepRedstone = registries.block("minecraft:deepslate_redstone_ore[lit=false]");
+        assertTrue(iron.isOre());
+        assertTrue(deepRedstone.isOre() && deepRedstone.isDeepSlate() && deepslate.isDeepSlate());
+        assertFalse(stone.isOre() || stone.isDeepSlate());
+        assertEquals("minecraft:deepslate_iron_ore", registries.deepSlateOre(deepslate, iron).key());
+        assertEquals("minecraft:deepslate_iron_ore", registries.deepSlateOre(deepRedstone, iron).key());
+        assertEquals("minecraft:redstone_ore", registries.deepSlateOre(stone, deepRedstone).key());
+        assertSame(stone, registries.deepSlateOre(deepslate, stone));
+        assertEquals("minecraft:nether_gold_ore", registries.deepSlateOre(deepslate, registries.block("minecraft:nether_gold_ore")).key());
     }
 
     @Test

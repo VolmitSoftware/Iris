@@ -16,6 +16,9 @@ public final class PregenMapState {
     private final int width;
     private final int height;
     private final int[] pixels;
+    /** Pixels whose chunk is done but still shows its status colour. */
+    private final BitSet unpainted = new BitSet();
+    private final BitSet painted = new BitSet();
     private volatile PregenBlockMap blocks;
 
     synchronized void enableBlocks() {
@@ -62,6 +65,9 @@ public final class PregenMapState {
                 return;
             }
             pixels[index] = rgb;
+            if ((color == PregenRenderer.GENERATED || color == PregenRenderer.EXISTS) && !painted.get(index)) {
+                unpainted.set(index);
+            }
             for (int viewIndex = 0; viewIndex < views.size(); viewIndex++) {
                 View view = views.get(viewIndex);
                 view.dirty.set(index);
@@ -70,6 +76,35 @@ public final class PregenMapState {
         } finally {
             lock.unlock();
         }
+    }
+
+    /** The first pixel at or after this one whose finished chunk has no blocks yet, or -1. */
+    int nextUnpainted(int from) {
+        lock.lock();
+        try {
+            return unpainted.nextSetBit(from);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    void painted(int index) {
+        lock.lock();
+        try {
+            painted.set(index);
+            unpainted.clear(index);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** The first chunk a pixel stands for. */
+    int chunkX(int index) {
+        return (int) (bounds.minX() + Math.ceilDiv((index % width) * bounds.width(), (long) width));
+    }
+
+    int chunkZ(int index) {
+        return (int) (bounds.minZ() + Math.ceilDiv((index / width) * bounds.height(), (long) height));
     }
 
     View attach(int[] target) {

@@ -18,8 +18,10 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.generation.procedural.built.BlockForm;
 import art.arcane.iris.generation.procedural.built.BlockShape;
+import art.arcane.iris.structure.layout.Masonry.Stone;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
@@ -82,6 +84,9 @@ final class WallRuin {
         }
         masonry.settle(wall.draft, OVERHANG);
         topple(columns, highest);
+        while (dropRungs(columns, highest)) {
+            masonry.settle(wall.draft, OVERHANG);
+        }
         long[] heaped = heaps.keySet().toLongArray();
         Arrays.sort(heaped);
         for (long column : heaped) {
@@ -133,6 +138,34 @@ final class WallRuin {
                 tops.put(column, beside + LONE);
             }
         }
+    }
+
+    /** Takes off the rungs that lost the wall behind them and tells whether there were any. */
+    private boolean dropRungs(long[] columns, Long2IntOpenHashMap highest) {
+        boolean dropped = false;
+        for (long column : columns) {
+            int x = GroundWorks.x(column);
+            int z = GroundWorks.z(column);
+            for (int y = wall.draft.ground(x, z) + 1; y <= highest.get(column); y++) {
+                Stone rung = masonry.at(x, y, z);
+                if (!isRung(rung)) {
+                    continue;
+                }
+                BlockFace behind = rung.shape().facing().opposite();
+                int behindX = x + behind.stepX();
+                int behindZ = z + behind.stepZ();
+                Stone holds = masonry.at(behindX, y, behindZ);
+                if (y > wall.draft.ground(behindX, behindZ) && (holds == null || isRung(holds))) {
+                    masonry.open(x, z, y, y);
+                    dropped = true;
+                }
+            }
+        }
+        return dropped;
+    }
+
+    private boolean isRung(Stone stone) {
+        return stone != null && stone.blocks() == wall.materials.ladder().blocks();
     }
 
     private static void spill(Long2DoubleOpenHashMap heaps, int x, int z, double blocks) {

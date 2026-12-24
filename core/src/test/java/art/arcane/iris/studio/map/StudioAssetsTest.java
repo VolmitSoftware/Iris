@@ -10,7 +10,14 @@ import org.junit.Test;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
+import java.awt.Transparency;
+import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
+import java.awt.image.ColorModel;
+import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
+import java.awt.image.Raster;
+import java.awt.image.WritableRaster;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -128,6 +135,24 @@ public class StudioAssetsTest {
         var expected = BlockTextures.BlockTexture.fromImage(marker, MinecraftBlockTints.NO_TINT, null);
         assertArrayEquals(expected.pixels(), textures.topTexture(custom).orElseThrow().pixels());
         assertEquals(6, textures.model(custom).orElseThrow().faces().size());
+    }
+
+    @Test
+    public void greyPicturesKeepTheirBrightness() throws IOException {
+        for (int bands = 1; bands <= 2; bands++) {
+            int[] sample = bands == 1 ? new int[]{125} : new int[]{125, 64};
+            WritableRaster raster = Raster.createInterleavedRaster(DataBuffer.TYPE_BYTE, 1, 1, bands, null);
+            raster.setPixel(0, 0, sample);
+            ColorModel grey = new ComponentColorModel(ColorSpace.getInstance(ColorSpace.CS_GRAY), bands == 2, false,
+                    bands == 2 ? Transparency.TRANSLUCENT : Transparency.OPAQUE, DataBuffer.TYPE_BYTE);
+            ByteArrayOutputStream file = new ByteArrayOutputStream();
+            assertTrue(ImageIO.write(new BufferedImage(grey, raster, false, null), "png", file));
+            String path = StudioAssets.BLOCKS + "grey.png";
+
+            BufferedImage read = new StudioAssets(Map.of(path, file.toByteArray()), Map::of).readImage(path);
+
+            assertEquals(Integer.toHexString((bands == 1 ? 0xFF : 64) << 24 | 0x7D7D7D), Integer.toHexString(read.getRGB(0, 0)));
+        }
     }
 
     @Test

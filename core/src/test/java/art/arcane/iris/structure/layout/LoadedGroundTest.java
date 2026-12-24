@@ -346,7 +346,7 @@ public class LoadedGroundTest {
         when(state.key()).thenReturn("minecraft:stone");
         when(state.isSolid()).thenReturn(solid);
         when(state.isTreeBlock()).thenReturn(tree);
-        when(state.isWater()).thenReturn(water);
+        when(state.isFluid()).thenReturn(water);
         when(state.isAirOrFluid()).thenReturn(!solid);
         return state;
     }

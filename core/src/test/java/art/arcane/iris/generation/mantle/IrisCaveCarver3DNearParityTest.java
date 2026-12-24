@@ -16,6 +16,7 @@ import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.generation.noise.IrisStyledRange;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.noise.NoiseStyle;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.noise.program.NoiseProgram;
 import art.arcane.volmlib.util.collection.KList;
@@ -63,6 +64,8 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.withSettings;
 
 public class IrisCaveCarver3DNearParityTest {
+    /** A budget of its own, so other tests that fill the heap do not shrink the grid. */
+    private static final long GRID_BYTES = 64L * 1024L * 1024L;
     private static final long CARVE_SEED = -54_777_863_784_492_918L;
     private static final int SURFACE_CEILING_FADE_DEPTH = 12;
     private static final double SURFACE_CEILING_SOLID_EPSILON = 0.000001D;
@@ -1217,7 +1220,7 @@ public class IrisCaveCarver3DNearParityTest {
                 AtomicLong sharedSamples = new AtomicLong();
                 AtomicLong isolatedSamples = new AtomicLong();
                 IrisCaveCarver3D shared = new IrisCaveCarver3D(engine,
-                        createProfile(warp, modules).setAdaptiveSampling(true), new CaveDensityGrid(128));
+                        createProfile(warp, modules).setAdaptiveSampling(true), new CaveDensityGrid(128, new MemoryBudget(() -> GRID_BYTES)));
                 baseDensityField.set(shared, NoiseProgram.compileSigned3D(new CountingCNG((NoiseProgram) baseDensityField.get(shared), sharedSamples)));
                 for (int chunkX = -1; chunkX <= 1; chunkX++) {
                     for (int chunkZ = -1; chunkZ <= 1; chunkZ++) {
@@ -1382,7 +1385,7 @@ public class IrisCaveCarver3DNearParityTest {
     }
 
     private CaveDensityGrid countingGrid(AtomicInteger lookups) {
-        CaveDensityGrid grid = spy(new CaveDensityGrid(128));
+        CaveDensityGrid grid = spy(new CaveDensityGrid(128, new MemoryBudget(() -> GRID_BYTES)));
         doAnswer(invocation -> {
             lookups.incrementAndGet();
             return invocation.callRealMethod();

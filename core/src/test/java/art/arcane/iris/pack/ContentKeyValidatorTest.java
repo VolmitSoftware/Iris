@@ -60,6 +60,23 @@ public class ContentKeyValidatorTest {
     }
 
     @Test
+    public void theEquipmentOfAnEntityNamesItemsAndNotEntities() throws IOException {
+        write("entities/guard.json", """
+                {"type": "minecraft:zombie", "helmet": {"type": "diamond"}, "mainHand": {"type": "wooden_pikaxe"},
+                 "passengers": [{"type": "creper", "offHand": {"type": "stone_pickaxe"}}]}""");
+        IrisPlatform platform = mock(IrisPlatform.class);
+        when(platform.registries()).thenReturn(registries());
+        IrisPlatforms.bind(platform);
+        try {
+            List<String> found = ContentKeyValidator.collectContentKeyIssues(pack.getRoot()).strictKeys().stream()
+                    .map(error -> error.registry() + " " + error.key()).sorted().toList();
+            assertEquals(List.of("ENTITY minecraft:creper", "ITEM minecraft:wooden_pikaxe"), found);
+        } finally {
+            IrisPlatforms.unbind();
+        }
+    }
+
+    @Test
     public void findsUnknownKeysInEverythingAStructureIsMadeOf() throws IOException {
         String furniture = "{\"furniture\":[{\"blocks\":[{\"fixture\":{\"block\":\"%s\",\"spawner\":\"minecraft:%s\"}}]}]}";
         write("structures/crypt.json", "{\"layout\":{\"dungeon\":{\"contents\":[" + furniture.formatted("stone", "zombi") + "]}}}");

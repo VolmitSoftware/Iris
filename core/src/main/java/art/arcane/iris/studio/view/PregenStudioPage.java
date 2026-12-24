@@ -43,6 +43,7 @@ public final class PregenStudioPage extends JPanel {
             // Keep the final map and counts visible until a new job replaces them.
             if (renderer != null && !finalSnapshot) {
                 renderer.refresh();
+                if (job.isPainting()) return;
                 renderer.setRenderingEnabled(false);
                 finalSnapshot = true;
             }

@@ -22,8 +22,9 @@ import art.arcane.iris.generation.procedural.built.BlockForm;
 import art.arcane.iris.generation.procedural.built.BlockShape;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.structure.layout.GroundColumn.Kind;
+import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 
-/** Digs the ditch around a wall, fills it with water and lays the bridges to the gates. */
+/** Digs the ditch around a wall, fills it and lays the bridges to the gates. */
 final class MoatDigging {
     private static final int HEADROOM = 4;
     /** How many blocks its sides fall per block. */
@@ -46,12 +47,17 @@ final class MoatDigging {
 
     void dig() {
         LayoutBounds area = trace.area();
+        Long2IntLinkedOpenHashMap floors = new Long2IntLinkedOpenHashMap();
         for (int x = area.minX(); x <= area.maxX(); x++) {
             for (int z = area.minZ(); z <= area.maxZ(); z++) {
                 if (ring.isDug(x, z)) {
-                    dig(x, z, Math.toIntExact(Math.round(trace.moatDepth(x, z) * SIDES)));
+                    floors.put(GroundWorks.key(x, z), dig(x, z, Math.toIntExact(Math.round(trace.moatDepth(x, z) * SIDES))));
                 }
             }
+        }
+        if (settings.isWet()) {
+            floors.forEach((Long key, Integer floor) -> draft.flood(GroundWorks.x(key), GroundWorks.z(key),
+                    new GroundRun(floor + 1, ring.water(), wall.materials.fluid(), BlockShape.FULL, 0)));
         }
         ring.raiseBank(HEADROOM);
         for (WallTrace.GateSpot spot : trace.gates()) {
@@ -59,14 +65,13 @@ final class MoatDigging {
         }
     }
 
-    private void dig(int x, int z, int depth) {
+    /** @return how deep its floor lies */
+    private int dig(int x, int z, int depth) {
         int ground = draft.ground(x, z);
-        boolean water = settings.isWater();
-        int floor = water ? Math.min(ground, ring.water() - Math.clamp(depth, 1, Math.max(1, settings.getDepth() - 1))) : ground - Math.clamp(depth, 1, settings.getDepth());
-        draft.shape(x, z, new GroundColumn(floor, Kind.GROUND, water ? GroundSurface.paved(wall.materials.bed()) : GroundSurface.NATURAL, ground - floor + HEADROOM));
-        if (water) {
-            draft.raise(x, z, new GroundRun(floor + 1, ring.water(), wall.materials.water(), BlockShape.FULL, 0));
-        }
+        boolean wet = settings.isWet();
+        int floor = wet ? Math.min(ground, ring.water() - Math.clamp(depth, 1, Math.max(1, settings.getDepth() - 1))) : ground - Math.clamp(depth, 1, settings.getDepth());
+        draft.shape(x, z, new GroundColumn(floor, Kind.GROUND, wet ? GroundSurface.paved(wall.materials.bed()) : GroundSurface.NATURAL, ground - floor + HEADROOM));
+        return floor;
     }
 
     /** One deck as wide as the road and level with it, from the first column before a gate that is dug or wet to the last, with rails and piers. */

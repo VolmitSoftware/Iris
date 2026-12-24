@@ -160,7 +160,7 @@ public class IrisStructureGroundWorksTest {
             for (int y = LAND - 6; y < planned; y++) {
                 assertNotNull("solid at " + x + "," + y, generated(x, y, 3));
             }
-            assertEquals(planned == LAND ? null : GroundFinish.PLANTED, chunks.at(x, planned - BOTTOM, 3, GroundFinish.class));
+            assertEquals(planned == LAND ? GroundFinish.KEPT : GroundFinish.PLANTED, chunks.at(x, planned - BOTTOM, 3, GroundFinish.class));
         }
     }
 

@@ -190,7 +190,7 @@ public final class LoadedGround implements LayoutTerrain {
         int object = Integer.MIN_VALUE;
         while (y > minY) {
             NativeBlockState state = placer.get(x, y, z);
-            if (state != null && state.isWater() && surface == DRY) {
+            if (state != null && state.isFluid() && surface == DRY) {
                 surface = Math.max(y, ice);
             }
             boolean solid = state != null && state.isSolid() && !B.isAirOrFluid(state);

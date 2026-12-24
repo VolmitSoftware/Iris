@@ -71,6 +71,7 @@ public final class GroundWriter {
             }
         });
         works.forEachRaised((key, runs) -> runs.forEach(run -> writer.raise(GroundWorks.x(key), GroundWorks.z(key), run)));
+        works.forEachKept((x, y, z) -> space.finish(x, y, z, GroundFinish.KEPT));
     }
 
     private void shape(int x, int z, GroundColumn column) {
@@ -85,7 +86,7 @@ public final class GroundWriter {
         GroundSurface surface = column.surface();
         if (column.kind() == Kind.DECK && ground < y) {
             put(x, y, z, pick(surface.top() == null ? surface.fill() : surface.top(), x, y, z));
-            space.finish(x, y, z, false);
+            space.finish(x, y, z, GroundFinish.BARE);
             return;
         }
         boolean moved = y != ground;
@@ -111,9 +112,7 @@ public final class GroundWriter {
         if (surface.fill() != null) {
             face(x, z, y, surface.fill());
         }
-        if (moved || missing || !surface.planted()) {
-            space.finish(x, y, z, surface.planted());
-        }
+        space.finish(x, y, z, !surface.planted() ? GroundFinish.BARE : moved || missing ? GroundFinish.PLANTED : GroundFinish.KEPT);
     }
 
     /** Stairs turned so that they lead up from the paved column below them, around a corner when there are two; other blocks as they are. */

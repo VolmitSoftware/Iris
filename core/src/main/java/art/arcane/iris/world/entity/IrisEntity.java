@@ -83,6 +83,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootContext;
 import org.bukkit.loot.LootTable;
 import org.bukkit.loot.Lootable;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.Collection;
@@ -139,6 +141,9 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
 
     @Description("When an entity is invulnerable it can only be damaged by players increative mode.")
     private boolean invulnerable = false;
+
+    @Description("Fire and lava do not hurt this entity.")
+    private boolean fireproof = false;
 
     @Description("When an entity is silent it will not produce any sound.")
     private boolean silent = false;
@@ -372,6 +377,9 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
             LivingEntity l = (LivingEntity) e;
             l.setAI(isAi());
             l.setCanPickupItems(isPickupItems());
+            if (isFireproof()) {
+                l.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, PotionEffect.INFINITE_DURATION, 0, false, false));
+            }
 
             if (getLeashHolder() != null) {
                 l.setLeashHolder(getLeashHolder().spawn(gen, at, rng.nextParallelRNG(234548)));

@@ -3,6 +3,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter.SavedChunkMantle;
+import art.arcane.iris.world.history.SavedBiomeRuntime;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -46,11 +48,11 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -210,8 +212,7 @@ public class WorldChunkMaintenanceRoutingTest {
             fixture.prepare();
             assertTrue(fixture.maintenance.hasFailed(2, -1));
 
-            reset(fixture.router);
-            when(fixture.router.openSavedChunkMantle(2, -1)).thenReturn(fixture.saved);
+            doReturn(fixture.saved).when(fixture.router).openSavedChunkMantle(2, -1);
             fixture.schedule();
             fixture.prepare();
             fixture.apply();
@@ -289,6 +290,25 @@ public class WorldChunkMaintenanceRoutingTest {
     }
 
     @Test
+    public void materializationWaitsUntilTheSavedBiomesAreInMemory() throws Exception {
+        try (Fixture fixture = new Fixture()) {
+            CompletableFuture<SavedBiomeRuntime.ReadSession> reading = new CompletableFuture<>();
+            fixture.biomeRead.set(reading);
+
+            fixture.schedule();
+            assertTrue(fixture.async.isEmpty());
+            verify(fixture.router, never()).openSavedChunkMantle(anyInt(), anyInt());
+
+            reading.complete(null);
+            fixture.prepare();
+            fixture.apply();
+            fixture.awaitRelease();
+
+            verify(fixture.spawner).spawnInitially(fixture.chunk);
+        }
+    }
+
+    @Test
     public void discoveredChunksAreRecordedWithoutWaitingForStorageOnTheServerThread() throws Exception {
         try (Fixture fixture = new Fixture(); MockedStatic<BukkitWorldBinding> binding = mockStatic(BukkitWorldBinding.class)) {
             Player player = mock(Player.class);
@@ -319,6 +339,9 @@ public class WorldChunkMaintenanceRoutingTest {
         private final IrisEngine engine = mock(IrisEngine.class);
         private final IrisWorldManager manager = mock(IrisWorldManager.class);
         private final GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
+        private final SavedBiomeRuntime biomes = mock(SavedBiomeRuntime.class);
+        private final AtomicReference<CompletableFuture<SavedBiomeRuntime.ReadSession>> biomeRead =
+                new AtomicReference<>(CompletableFuture.completedFuture(null));
         private final SavedChunkMantle saved = mock(SavedChunkMantle.class);
         private final SavedChunkMantle.Scope scope = mock(SavedChunkMantle.Scope.class);
         private final EngineMantle currentEngineMantle = mock(EngineMantle.class);
@@ -356,6 +379,8 @@ public class WorldChunkMaintenanceRoutingTest {
             field.set(manager, spawner);
             when(manager.getEngine()).thenReturn(engine);
             when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
+            when(router.biomes()).thenReturn(biomes);
+            when(biomes.readChunkAsync(anyInt(), anyInt())).thenAnswer(invocation -> biomeRead.get());
             when(manager.getMantle()).thenReturn(currentMantle);
             when(engine.getMantle()).thenReturn(currentEngineMantle);
             when(currentEngineMantle.getMantle()).thenReturn(currentMantle);

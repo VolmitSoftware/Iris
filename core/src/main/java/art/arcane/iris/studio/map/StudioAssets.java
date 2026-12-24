@@ -7,7 +7,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import javax.imageio.ImageIO;
+import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
+import java.awt.image.Raster;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -162,6 +164,24 @@ final class StudioAssets {
         if (bytes == null) {
             bytes = vanillaTexture(path);
         }
-        return bytes == null ? null : ImageIO.read(new ByteArrayInputStream(bytes));
+        return bytes == null ? null : withPlainGrey(ImageIO.read(new ByteArrayInputStream(bytes)));
+    }
+
+    /** Java takes the values of a grey picture for linear light and brightens them; the game takes them as they are. */
+    private static BufferedImage withPlainGrey(BufferedImage image) {
+        if (image == null || image.getColorModel().getColorSpace().getType() != ColorSpace.TYPE_GRAY) {
+            return image;
+        }
+        Raster samples = image.getRaster();
+        int shift = image.getColorModel().getComponentSize(0) - 8;
+        BufferedImage plain = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int grey = samples.getSample(x, y, 0) >> shift;
+                int alpha = samples.getNumBands() > 1 ? samples.getSample(x, y, 1) >> shift : 0xFF;
+                plain.setRGB(x, y, alpha << 24 | grey << 16 | grey << 8 | grey);
+            }
+        }
+        return plain;
     }
 }

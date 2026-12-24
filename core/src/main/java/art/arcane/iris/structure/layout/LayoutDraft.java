@@ -24,6 +24,7 @@ import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.layout.GroundColumn.Kind;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
@@ -51,6 +52,8 @@ public final class LayoutDraft {
     private final List<LayoutPlan.Walk> walks = new ArrayList<>();
     private final LongOpenHashSet occupied = new LongOpenHashSet();
     private final LongOpenHashSet ways = new LongOpenHashSet();
+    /** How high the fluid stands in the columns of a moat. */
+    private final Long2IntOpenHashMap moat = new Long2IntOpenHashMap();
     private IrisPosition known;
     private SiteDrawing drawing;
     private int minY = Integer.MAX_VALUE;
@@ -59,6 +62,7 @@ public final class LayoutDraft {
     public LayoutDraft(LayoutContext context) {
         this.terrain = context.terrain();
         this.reach = context.reach();
+        this.moat.defaultReturnValue(Integer.MIN_VALUE);
         this.known = new IrisPosition(context.x(), context.y(), context.z());
     }
 
@@ -212,6 +216,12 @@ public final class LayoutDraft {
         if (reach.contains(x, z)) {
             ground.raise(x, z, run);
         }
+    }
+
+    /** Fills a dug column. The ground beside it no longer sinks below the fluid. */
+    void flood(int x, int z, GroundRun fluid) {
+        raise(x, z, fluid);
+        moat.put(GroundWorks.key(x, z), fluid.to());
     }
 
     /** Puts a fence on the column, on whatever ground is planned there. */
@@ -525,8 +535,10 @@ public final class LayoutDraft {
 
     private int waterBeside(int x, int z) {
         int highest = terrain.waterSurface(x, z);
+        boolean isDug = moat.containsKey(GroundWorks.key(x, z));
         for (int[] side : BESIDE) {
             highest = Math.max(highest, terrain.waterSurface(x + side[0], z + side[1]));
+            highest = isDug ? highest : Math.max(highest, moat.get(GroundWorks.key(x + side[0], z + side[1])));
         }
         return highest;
     }

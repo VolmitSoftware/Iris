@@ -25,6 +25,7 @@ import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisMessage;
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
@@ -40,6 +41,7 @@ import art.arcane.iris.world.pregen.PregeneratorMethod;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
+import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.util.format.MemoryMonitor;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.iris.world.task.J;
@@ -47,7 +49,11 @@ import art.arcane.iris.world.task.J;
 import java.awt.Color;
 import java.awt.EventQueue;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -64,6 +70,7 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
     // 60s permit drain + 120s flush + plate reclaim), or a routine drain trips the deadline
     // and aborts the engine shutdown sequence mid-teardown.
     private static final long WORLD_SHUTDOWN_TIMEOUT_MILLIS = 200_000L;
+    private static final long SAVED_PAINT_NANOS = TimeUnit.MILLISECONDS.toNanos(400);
     private static final AtomicReference<PregeneratorJob> instance = new AtomicReference<>();
     private final String id = UUID.randomUUID().toString();
     private final MemoryMonitor monitor;
@@ -502,6 +509,11 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
                     : saving.getAndSet(false) ? PregenRenderSnapshot.Phase.SAVING : PregenRenderSnapshot.Phase.GENERATING);
         }
 
+        PregenRenderer activeRenderer = renderer;
+        if (activeRenderer != null && activeRenderer.isVisibleFrame()) {
+            service.execute(this::paintSaved);
+        }
+
         for (Consumer<Double> i : onProgress) {
             i.accept(percent);
         }
@@ -609,7 +621,12 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
         }
         instance.compareAndSet(this, null);
         whenDone.forEach(Runnable::run);
-        service.shutdownNow();
+        if (renderer == null || stopRequested.get()) {
+            service.shutdownNow();
+        } else {
+            service.execute(this::paintRemaining);
+            service.shutdown();
+        }
     }
 
     @Override
@@ -664,6 +681,50 @@ public class PregeneratorJob implements PregenListener, PregenRenderSource {
         } catch (RuntimeException error) {
             IrisLogging.reportError("Unable to preview generated surface at " + x + "," + z, error);
         }
+    }
+
+    /** Whether the map still takes in blocks after the job has ended. */
+    boolean isPainting() {
+        return !service.isTerminated();
+    }
+
+    private void paintRemaining() {
+        int painted;
+        do {
+            painted = paintSaved();
+        } while (painted > 0);
+    }
+
+    /** Paints finished chunks whose blocks were not captured, from their saved copy. */
+    private int paintSaved() {
+        PregenBlockMap blocks = mapState.blocks();
+        IrisWorld world = engine == null ? null : engine.getWorld();
+        File folder = world == null ? null : world.worldFolder();
+        if (blocks == null || folder == null || renderer == null || engine.isClosing()) {
+            return 0;
+        }
+        return blocks.paintSaved((x, z) -> savedTops(folder.toPath(), x, z), SAVED_PAINT_NANOS);
+    }
+
+    private static NativeBlockState[] savedTops(Path world, int x, int z) {
+        String[] keys;
+        try {
+            keys = SavedTerrainChunk.readTops(world, x, z);
+        } catch (IOException unsaved) {
+            // The server has yet to write this chunk.
+            return null;
+        }
+        if (keys == null) {
+            return null;
+        }
+        Map<String, NativeBlockState> states = new HashMap<>();
+        NativeBlockState[] tops = new NativeBlockState[keys.length];
+        for (int column = 0; column < keys.length; column++) {
+            if (keys[column] != null) {
+                tops[column] = states.computeIfAbsent(keys[column], IrisPlatforms.get().registries()::blockOrNull);
+            }
+        }
+        return tops;
     }
 
     private void drawChunkPreview(int x, int z, Color statusColor) {

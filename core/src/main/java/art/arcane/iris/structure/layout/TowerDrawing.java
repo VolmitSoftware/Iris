@@ -111,10 +111,13 @@ final class TowerDrawing {
             return;
         }
         boolean straight = x == tower.x() || z == tower.z();
-        if (!straight || tower.side(x, z) == tower.inward()) {
+        BlockFace side = tower.side(x, z);
+        if (!straight || side == tower.inward()) {
             return;
         }
-        masonry.open(x, z, level + 2, level + 2);
+        if (side != ladderSide(tower)) {
+            masonry.open(x, z, level + 2, level + 2);
+        }
         if (level - SLIT_BELOW - 1 > wall.draft.ground(x, z) + 1) {
             masonry.open(x, z, level - SLIT_BELOW, level - SLIT_BELOW + 1);
         }
@@ -175,10 +178,22 @@ final class TowerDrawing {
     }
 
     private void drawLadder(WallTower tower, int level, int top) {
+        BlockFace side = ladderSide(tower);
         int away = tower.radius() - 1;
-        int x = tower.x() + tower.inward().stepX() * away;
-        int z = tower.z() + tower.inward().stepZ() * away;
-        masonry.fill(x, z, level + 1, top, materials.ladder().cut(BlockShape.facing(BlockForm.FULL, tower.inward().opposite())));
+        int x = tower.x() + side.stepX() * away;
+        int z = tower.z() + side.stepZ() * away;
+        masonry.fill(x, z, level + 1, top, materials.ladder().cut(BlockShape.facing(BlockForm.FULL, side.opposite())));
+    }
+
+    /** The side of the room with a wall for the ladder to hang on, where the walk does not enter. */
+    private BlockFace ladderSide(WallTower tower) {
+        for (int turn = 0; turn < 4; turn++) {
+            BlockFace side = tower.inward().turned(turn);
+            if (!trace.isMiddle(tower.x() + side.stepX() * tower.radius(), tower.z() + side.stepZ() * tower.radius())) {
+                return side;
+            }
+        }
+        return tower.inward();
     }
 
     /**

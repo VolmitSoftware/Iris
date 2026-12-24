@@ -20,6 +20,7 @@ package art.arcane.iris.structure.layout;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ import java.util.function.BiConsumer;
 public final class GroundWorks {
     private final Long2ObjectLinkedOpenHashMap<GroundColumn> columns = new Long2ObjectLinkedOpenHashMap<>();
     private final Long2ObjectLinkedOpenHashMap<List<GroundRun>> runs = new Long2ObjectLinkedOpenHashMap<>();
+    private final LongLinkedOpenHashSet kept = new LongLinkedOpenHashSet();
 
     public void set(int x, int z, GroundColumn column) {
         columns.put(key(x, z), column);
@@ -71,6 +73,33 @@ public final class GroundWorks {
         }
     }
 
+    /** Keeps the land beside the shaped columns free of plants that hurt, up to {@code reach} blocks away and inside the bounds. */
+    public void keepAround(int reach, LayoutBounds bounds) {
+        LongLinkedOpenHashSet row = new LongLinkedOpenHashSet(columns.size() * 2);
+        columns.keySet().forEach((long key) -> {
+            for (int x = Math.max(bounds.minX(), x(key) - reach); x <= Math.min(bounds.maxX(), x(key) + reach); x++) {
+                row.add(key(x, z(key)));
+            }
+        });
+        row.forEach((long key) -> {
+            for (int z = Math.max(bounds.minZ(), z(key) - reach); z <= Math.min(bounds.maxZ(), z(key) + reach); z++) {
+                long beside = key(x(key), z);
+                if (!columns.containsKey(beside)) {
+                    kept.add(beside);
+                }
+            }
+        });
+    }
+
+    /** Every column kept beside the shaped ones. The height is near the ground, not exactly on it. */
+    public void forEachKept(KeptVisitor visitor) {
+        if (kept.isEmpty()) {
+            return;
+        }
+        int y = columns.get(columns.firstLongKey()).y();
+        kept.forEach((long key) -> visitor.visit(x(key), y, z(key)));
+    }
+
     /** The blocks that have to be free of trees and objects before the works are written, column by column. */
     public void forEachCleared(LayoutTerrain terrain, ClearedVisitor visitor) {
         forEach((key, column) -> {
@@ -86,6 +115,7 @@ public final class GroundWorks {
     public GroundWorks copy() {
         GroundWorks copy = new GroundWorks();
         copy.columns.putAll(columns);
+        copy.kept.addAll(kept);
         forEachRaised((key, raised) -> copy.runs.put(key.longValue(), new ArrayList<>(raised)));
         return copy;
     }
@@ -100,6 +130,11 @@ public final class GroundWorks {
 
     public static int z(long key) {
         return (int) key;
+    }
+
+    @FunctionalInterface
+    public interface KeptVisitor {
+        void visit(int x, int y, int z);
     }
 
     @FunctionalInterface

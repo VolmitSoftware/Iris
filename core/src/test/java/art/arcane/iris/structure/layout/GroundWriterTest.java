@@ -113,12 +113,28 @@ public class GroundWriterTest {
     public void aPavedColumnShowsItsPavingAndStaysBare() {
         works.set(0, 0, new GroundColumn(70, Kind.GROUND, GroundSurface.paved(palette("gravel")), 3));
         works.set(1, 0, new GroundColumn(71, Kind.GROUND, GroundSurface.NATURAL, 3));
+        works.set(2, 0, new GroundColumn(70, Kind.GROUND, GroundSurface.NATURAL, 3));
 
         write(SampleLand.flat());
 
         assertEquals("minecraft:gravel", land.at(0, 70, 0));
-        assertEquals(false, land.finished.get(GroundWorks.key(0, 0)));
-        assertEquals(true, land.finished.get(GroundWorks.key(1, 0)));
+        assertEquals(GroundFinish.BARE, land.finished.get(GroundWorks.key(0, 0)));
+        assertEquals(GroundFinish.PLANTED, land.finished.get(GroundWorks.key(1, 0)));
+        assertEquals("left as it was", GroundFinish.KEPT, land.finished.get(GroundWorks.key(2, 0)));
+    }
+
+    @Test
+    public void theLandAroundAPavedColumnIsKeptInsideTheBounds() {
+        works.set(0, 0, new GroundColumn(70, Kind.GROUND, GroundSurface.paved(palette("gravel")), 3));
+        works.keepAround(3, new LayoutBounds(-2, -10, 10, 10));
+
+        write(SampleLand.flat());
+
+        assertEquals(GroundFinish.BARE, land.finished.get(GroundWorks.key(0, 0)));
+        assertEquals(GroundFinish.KEPT, land.finished.get(GroundWorks.key(3, -3)));
+        assertEquals(GroundFinish.KEPT, land.finished.get(GroundWorks.key(-2, 3)));
+        assertNull("outside the bounds", land.finished.get(GroundWorks.key(-3, 0)));
+        assertNull("too far", land.finished.get(GroundWorks.key(4, 0)));
     }
 
     @Test
@@ -244,7 +260,7 @@ public class GroundWriterTest {
         for (int y = 40; y <= 70; y++) {
             assertEquals("at " + y, y == 70 ? "minecraft:grass_block" : y > 66 ? "minecraft:dirt" : "minecraft:stone", land.at(0, y, 0));
         }
-        assertEquals("plants grow on it", true, land.finished.get(GroundWorks.key(0, 0)));
+        assertEquals("plants grow on it", GroundFinish.PLANTED, land.finished.get(GroundWorks.key(0, 0)));
     }
 
     @Test
@@ -365,7 +381,7 @@ public class GroundWriterTest {
         /** What the terrain itself lays over its surface, which no object owns. */
         private final Map<Long, String> smoothed = new HashMap<>();
         private final Map<Long, Boolean> open = new HashMap<>();
-        private final Map<Long, Boolean> finished = new HashMap<>();
+        private final Map<Long, GroundFinish> finished = new HashMap<>();
         private LayoutTerrain terrain = SampleLand.flat();
 
         private static long key(int x, int y, int z) {
@@ -444,8 +460,8 @@ public class GroundWriterTest {
         }
 
         @Override
-        public void finish(int x, int y, int z, boolean planted) {
-            finished.put(GroundWorks.key(x, z), planted);
+        public void finish(int x, int y, int z, GroundFinish finish) {
+            finished.put(GroundWorks.key(x, z), finish);
         }
     }
 }

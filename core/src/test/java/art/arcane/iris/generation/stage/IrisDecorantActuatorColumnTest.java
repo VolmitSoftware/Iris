@@ -1,8 +1,10 @@
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
+import art.arcane.iris.generation.procedural.GameLikeBlocks;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.structure.layout.GroundFinish;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -87,6 +89,30 @@ public class IrisDecorantActuatorColumnTest {
         decorant.actuate();
 
         verify(decorant.surface).decorate(eq(0), eq(0), eq(CHUNK_X), eq(CHUNK_Z), any(), any(), eq(SURFACE_Y - 6), anyInt());
+    }
+
+    @Test
+    public void nothingThatHurtsGrowsBesideAStructure() {
+        new GameLikeBlocks().bind();
+        for (String plant : new String[]{"minecraft:fire[age=0]", "minecraft:cactus", "minecraft:sweet_berry_bush[age=3]"}) {
+            assertTrue(plant, B.isAir(grownBesideAStructure(plant, 1).get(0, SURFACE_Y + 1, 0)));
+        }
+        assertTrue("the top of a stack", B.isAir(grownBesideAStructure("minecraft:cactus", 3).get(0, SURFACE_Y + 3, 0)));
+        assertEquals("minecraft:poppy", grownBesideAStructure("minecraft:poppy", 1).get(0, SURFACE_Y + 1, 0).key());
+    }
+
+    private static Hunk<NativeBlockState> grownBesideAStructure(String plant, int height) {
+        DecorantFixture decorant = new DecorantFixture(WaterRole.NONE);
+        decorant.mantle.set(CHUNK_X >> 4 << 4, SURFACE_Y, CHUNK_Z >> 4 << 4, GroundFinish.class, GroundFinish.KEPT);
+        NativeBlockState grown = DecorantFixture.state(plant);
+        doAnswer(call -> {
+            for (int y = 1; y <= height; y++) {
+                decorant.output.set(0, SURFACE_Y + y, 0, grown);
+            }
+            return null;
+        }).when(decorant.surface).decorate(anyInt(), anyInt(), anyInt(), anyInt(), any(), any(), anyInt(), anyInt());
+        decorant.actuate();
+        return decorant.output;
     }
 
     @Test

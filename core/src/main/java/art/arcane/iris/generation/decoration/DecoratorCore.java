@@ -143,7 +143,7 @@ final class DecoratorCore {
         }
 
         if (decorator.getForceBlock() != null) {
-            if (caveSkipFluid && B.isFluid(bdx)) {
+            if (isBedrock(bdx) || caveSkipFluid && B.isFluid(bdx)) {
                 return;
             }
             data.set(x, height, z, fixFacesForHunk(
@@ -194,6 +194,10 @@ final class DecoratorCore {
         if (targetY < data.getHeight() && B.isAir(data.get(x, targetY, z))) {
             data.set(x, targetY, z, fixFacesForHunk(bd, data, x, z, realX, targetY, realZ, mantle));
         }
+    }
+
+    private static boolean isBedrock(NativeBlockState state) {
+        return state != null && "minecraft:bedrock".equals(IrisProceduralBlocks.materialKey(state));
     }
 
     private static boolean matchesPalette(NativeBlockState[] palette, NativeBlockState surface) {

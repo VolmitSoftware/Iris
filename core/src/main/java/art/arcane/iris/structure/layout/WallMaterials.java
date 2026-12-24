@@ -29,10 +29,10 @@ import art.arcane.iris.structure.layout.Masonry.Stone;
  * @param roof   null for towers without roofs
  * @param base   holds up a palisade where the ground falls away
  * @param bars   closes openings that nobody goes through
- * @param bed    the ground under the water of a moat
+ * @param bed    the ground under the fluid of a moat
  * @param lamp   stands beside gates without towers
  */
-record WallMaterials(Stone main, Stone trim, Stone base, Stone floor, Stone roof, Stone bars, Stone ladder, Stone bridge, IrisMaterialPalette water,
+record WallMaterials(Stone main, Stone trim, Stone base, Stone floor, Stone roof, Stone bars, Stone ladder, Stone bridge, IrisMaterialPalette fluid,
                      IrisMaterialPalette bed, Stone lamp) {
     static WallMaterials of(IrisLayoutWall settings, ProceduralTheme theme) {
         Usual usual = settings.usual();
@@ -49,9 +49,12 @@ record WallMaterials(Stone main, Stone trim, Stone base, Stone floor, Stone roof
             floor = themed == null && settings.getFloor() != null ? settings.getFloor() : timber ? usual.planks : main;
         }
         IrisMaterialPalette roof = settings.getTowers().getRoof();
-        IrisMaterialPalette bridge = settings.getMoat() == null || settings.getMoat().getBridge() == null ? usual.planks : settings.getMoat().getBridge();
+        IrisWallMoat moat = settings.getMoat();
+        IrisMaterialPalette bridge = moat == null || moat.getBridge() == null ? usual.planks : moat.getBridge();
+        IrisMaterialPalette fluid = moat == null || moat.getFluid() == null ? usual.water : moat.getFluid();
+        IrisMaterialPalette bed = moat == null || moat.getBed() == null ? usual.bed : moat.getBed();
         return new WallMaterials(Stone.of(main), Stone.of(trim), base == null ? Stone.of(trim) : Stone.of(base), Stone.of(floor), roof == null ? null : Stone.of(roof), Stone.of(usual.bars),
-                Stone.of(usual.ladder), Stone.of(bridge), usual.water, usual.bed, Stone.of(usual.lamp));
+                Stone.of(usual.ladder), Stone.of(bridge), fluid, bed, Stone.of(usual.lamp));
     }
 
     private static IrisMaterialPalette themed(ProceduralTheme theme, String role, WallRole part) {

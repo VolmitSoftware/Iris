@@ -41,6 +41,8 @@ final class PieceBaker {
     private static final Map<BlockFace, Double> DEGREES = degrees();
     /** How many blocks before an entrance nothing grows. */
     private static final int DOORWAY = 2;
+    /** How far around a site no fire burns and nothing with thorns grows. */
+    private static final int KEPT_REACH = 10;
 
     private PieceBaker() {
     }
@@ -85,6 +87,7 @@ final class PieceBaker {
                 skip(structure, "it is larger than the layout planned for", piece);
             }
         }
+        ground.keepAround(KEPT_REACH, plan.bounds());
         return new BakedSite(placed, ground, caves);
     }
 

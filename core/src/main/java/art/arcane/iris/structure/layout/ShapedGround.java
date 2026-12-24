@@ -24,10 +24,11 @@ import art.arcane.volmlib.util.matter.Matter;
 
 import java.util.Arrays;
 
-/** Where structures shaped the ground of one chunk, read from its {@link GroundFinish} marks. */
+/** What structures did to the ground of one chunk, read from its {@link GroundFinish} marks. */
 public final class ShapedGround {
     private static final int NATURAL = -1;
     private static final int BARE = -2;
+    private static final int KEPT = -3;
     private static final ShapedGround NONE = new ShapedGround(null);
 
     private final int[] heights;
@@ -48,7 +49,11 @@ public final class ShapedGround {
                     heights[0] = new int[256];
                     Arrays.fill(heights[0], NATURAL);
                 }
-                heights[0][z << 4 | x] = finish == GroundFinish.PLANTED ? y : BARE;
+                if (finish != GroundFinish.KEPT) {
+                    heights[0][z << 4 | x] = finish == GroundFinish.PLANTED ? y : BARE;
+                } else if (heights[0][z << 4 | x] == NATURAL) {
+                    heights[0][z << 4 | x] = KEPT;
+                }
             });
             return heights[0] == null ? NONE : new ShapedGround(heights[0]);
         } finally {
@@ -57,7 +62,12 @@ public final class ShapedGround {
     }
 
     public boolean isShaped(int localX, int localZ) {
-        return heights != null && heights[localZ << 4 | localX] != NATURAL;
+        return heights != null && heights[localZ << 4 | localX] != NATURAL && heights[localZ << 4 | localX] != KEPT;
+    }
+
+    /** Whether nothing that hurts may grow on the column. */
+    public boolean isKept(int localX, int localZ) {
+        return heights != null && (heights[localZ << 4 | localX] == KEPT || heights[localZ << 4 | localX] >= 0);
     }
 
     /** Whether nothing may grow on the column. */

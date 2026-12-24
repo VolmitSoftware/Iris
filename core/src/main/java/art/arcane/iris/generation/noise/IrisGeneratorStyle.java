@@ -22,15 +22,11 @@ import art.arcane.iris.generation.image.IrisImageMap;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Snippet;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 import lombok.AccessLevel;
@@ -41,12 +37,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Snippet("style")
 @Accessors(chain = true)
@@ -62,7 +55,6 @@ public class IrisGeneratorStyle {
     public static final double MIN_CELLULAR_FREQUENCY = 0D;
     public static final int MIN_CACHE_SIZE = 0;
     public static final int MAX_CACHE_SIZE = 8192;
-    private static final ConcurrentHashMap<String, String> ACTIVE_CACHE_KEYS = new ConcurrentHashMap<>();
     @Description("The base noise style. Used when neither expression nor imageMap is set; a failed expression also falls back to this style, except one that names an unknown engine stream, which fails the pack load.")
     private NoiseStyle style = NoiseStyle.FLAT;
 
@@ -106,7 +98,7 @@ public class IrisGeneratorStyle {
         return this;
     }
 
-    public CNG createNoCache(RNG rng, PackRuntime runtime) {
+    public CNG createNoCache(RNG rng, NoiseRuntime runtime) {
         return createNoCache(rng, runtime, 1, 0, false);
     }
 
@@ -150,15 +142,15 @@ public class IrisGeneratorStyle {
         }
     }
 
-    public CNG createScaledGenerator(RNG rng, PackRuntime runtime, double scaleFactor) {
+    public CNG createScaledGenerator(RNG rng, NoiseRuntime runtime, double scaleFactor) {
         return createNoCache(rng, runtime).bake().scale(scaleFactor).bake();
     }
 
-    public CNG createForLayer(RNG rng, PackRuntime runtime, int octaveMultiplier) {
+    public CNG createForLayer(RNG rng, NoiseRuntime runtime, int octaveMultiplier) {
         return createNoCache(rng, runtime, Math.clamp(octaveMultiplier, 1, 16), 0, false);
     }
 
-    public CNG createForPrebake(RNG rng, PackRuntime runtime, int fallbackCacheSize) {
+    public CNG createForPrebake(RNG rng, NoiseRuntime runtime, int fallbackCacheSize) {
         return createNoCache(rng, runtime, 1, Math.max(0, fallbackCacheSize), true);
     }
 
@@ -181,17 +173,16 @@ public class IrisGeneratorStyle {
     }
 
     /** The random a style is built from: the caller's, or for a seeded style one rolled from its seed and the world seed. */
-    public RNG rollFor(RNG callerRandom, Engine engine) {
+    public RNG rollFor(RNG callerRandom, NoiseRuntime runtime) {
         if (!isSeeded()) {
             return callerRandom;
         }
 
-        return new RNG(rolledSeed(engine));
+        return new RNG(rolledSeed(runtime));
     }
 
-    private long rolledSeed(Engine engine) {
-        long worldSeed = engine == null ? 0L : engine.getSeedManager().getSeed();
-        return splitMix(worldSeed ^ splitMix(seed));
+    private long rolledSeed(NoiseRuntime runtime) {
+        return splitMix(runtime.worldSeed() ^ splitMix(seed));
     }
 
     // Spreads nearby seed numbers far apart; Iris's own seed forking only adds.
@@ -206,48 +197,9 @@ public class IrisGeneratorStyle {
         return hash();
     }
 
-    private String cachePrefix(RNG rng, int effectiveCacheSize, long engineStamp, int octaveMultiplier) {
-        return "noise-" + NoiseCacheIdentity.FINGERPRINT + "-style-" + Integer.toUnsignedString(hash())
-                + "-seed-" + Long.toUnsignedString(rng.getSeed())
-                + "-eng-" + Long.toUnsignedString(engineStamp)
-                + "-oct-" + octaveMultiplier
-                + "-sz-" + effectiveCacheSize
-                + "-src-";
-    }
-
-    private String cacheKey(RNG rng, long sourceStamp, int effectiveCacheSize, long engineStamp, int octaveMultiplier) {
-        return cachePrefix(rng, effectiveCacheSize, engineStamp, octaveMultiplier) + Long.toUnsignedString(sourceStamp);
-    }
-
-    private void clearStaleCacheEntries(IrisData data, String prefix, String key) {
-        File cacheFolder = new File(data.getDataFolder(), ".cache");
-        String cacheFolderKey = cacheFolder.getAbsolutePath() + File.separator + prefix;
-        String previousKey = ACTIVE_CACHE_KEYS.put(cacheFolderKey, key);
-        if (key.equals(previousKey)) {
-            return;
-        }
-        File[] files = cacheFolder.listFiles((dir, name) -> name.endsWith(".cnm") && name.startsWith(prefix));
-        if (files == null) {
-            return;
-        }
-
-        String keepFile = key + ".cnm";
-        for (File file : files) {
-            if (keepFile.equals(file.getName())) {
-                continue;
-            }
-
-            if (!file.delete()) {
-                IrisLogging.debug("Unable to delete stale noise cache " + file.getName());
-            }
-        }
-    }
-
-    private CNG createNoCache(RNG callerRandom, PackRuntime runtime, int octaveMultiplier, int fallbackCacheSize,
+    private CNG createNoCache(RNG callerRandom, NoiseRuntime runtime, int octaveMultiplier, int fallbackCacheSize,
                               boolean quietCacheLog) {
-        IrisData data = runtime.data();
-        Engine engine = runtime.engine();
-        RNG rng = rollFor(callerRandom, engine);
+        RNG rng = rollFor(callerRandom, runtime);
         requirePositiveFinite("zoom", zoom);
         requirePositiveFinite("exponent", exponent);
         if (!Double.isFinite(cellularFrequency) || cellularFrequency < MIN_CELLULAR_FREQUENCY) {
@@ -262,14 +214,14 @@ public class IrisGeneratorStyle {
         CNG cng = null;
         long sourceStamp = 0L;
         if (getExpression() != null) {
-            IrisExpression e = data.getExpressionLoader().load(getExpression());
+            IrisExpression e = runtime.loadExpression(getExpression());
             if (e != null) {
                 cng = new CNG(rng, new ExpressionNoise(rng, runtime.expression(e)), 1D, 1).bake();
                 sourceStamp = Integer.toUnsignedLong(Objects.hash(getExpression(),
                         e.getLoadFile() == null ? 0L : e.getLoadFile().lastModified()));
             }
         } else if (getImageMap() != null) {
-            ImageNoise imageNoise = new ImageNoise(data, getImageMap());
+            ImageNoise imageNoise = runtime.loadImage(getImageMap());
             cng = new CNG(rng, imageNoise, 1D, 1).bake();
             sourceStamp = Integer.toUnsignedLong(imageNoise.getContentHash().hashCode());
         }
@@ -294,26 +246,24 @@ public class IrisGeneratorStyle {
 
         int effectiveCacheSize = cacheSize > 0 ? cacheSize : Math.max(0, fallbackCacheSize);
         if (effectiveCacheSize > 0) {
-            long engineStamp = engineStamp(engine);
-            String key = cacheKey(rng, sourceStamp, effectiveCacheSize, engineStamp, octaveMultiplier);
-            clearStaleCacheEntries(data, cachePrefix(rng, effectiveCacheSize, engineStamp, octaveMultiplier), key);
-            cng = cng.cached(effectiveCacheSize, key, data.getDataFolder(), quietCacheLog);
+            cng = runtime.cached(cng, new StyleCache(effectiveCacheSize, hash(), rng.getSeed(), octaveMultiplier,
+                    sourceStamp, quietCacheLog));
         }
 
         return cng;
     }
 
-    public double warp(RNG rng, PackRuntime runtime, double value, double... coords) {
+    public double warp(RNG rng, NoiseRuntime runtime, double value, double... coords) {
         return create(rng, runtime).noise(coords) + value;
     }
 
     /** The generator this runtime shares for this style and seed. */
-    public CNG create(RNG rng, PackRuntime runtime) {
+    public CNG create(RNG rng, NoiseRuntime runtime) {
         return create(rng.getSeed(), runtime);
     }
 
-    public CNG create(long callerSeed, PackRuntime runtime) {
-        return runtime.styleGenerator(this, isSeeded() ? rolledSeed(runtime.engine()) : callerSeed);
+    public CNG create(long callerSeed, NoiseRuntime runtime) {
+        return runtime.styleGenerator(this, isSeeded() ? rolledSeed(runtime) : callerSeed);
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
@@ -325,35 +275,9 @@ public class IrisGeneratorStyle {
         return multiplier;
     }
 
-    private long engineStamp(Engine engine) {
-        if (engine == null) {
-            return 0L;
-        }
-        return Integer.toUnsignedLong(Objects.hash(
-                engine.getSeedManager().getSeed(),
-                engine.getMinHeight(),
-                engine.getMaxHeight(),
-                engine.getDimension().getLoadKey(),
-                engine.getDimension().getFluidHeight()
-        ));
-    }
-
     private static void requirePositiveFinite(String field, double value) {
         if (!Double.isFinite(value) || value <= 0D || !Double.isFinite(1D / value)) {
             throw new IllegalArgumentException(field + " must be finite and positive");
-        }
-    }
-
-    private static final class NoiseCacheIdentity {
-        private static final String FINGERPRINT = fingerprint();
-
-        private static String fingerprint() {
-            GenerationKernelRegistry registry = GenerationKernelRegistry.standard();
-            try {
-                return registry.requireSupported(registry.current()).implementationFingerprint();
-            } catch (IOException failure) {
-                throw new IllegalStateException("Cannot identify the noise cache implementation", failure);
-            }
         }
     }
 }

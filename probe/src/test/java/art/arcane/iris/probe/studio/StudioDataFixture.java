@@ -26,12 +26,14 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.SortedMap;
 
 /** One export shared by the tests, because building it takes seconds. */
 final class StudioDataFixture {
     static final String VERSION = "1.2.3";
     static final byte[] REGISTRIES = registries();
+    static final List<String> BROWSER_MODULE = List.of("noise.js", "noise.wasm", "noise-script.js", "reads.json");
 
     static final byte[] PLACED_BLOCKS = "{\"spikes\":[\"minecraft:icicle\"]}".getBytes(StandardCharsets.UTF_8);
 
@@ -59,7 +61,11 @@ final class StudioDataFixture {
         try {
             Path work = Files.createTempDirectory("iris-studio-data-test-");
             try {
-                return StudioDataExport.export(work, REGISTRIES, PLACED_BLOCKS, Path.of(System.getProperty("iris.studio.coreSources")), VERSION);
+                Path module = Files.createDirectory(work.resolve("module"));
+                for (String file : BROWSER_MODULE) {
+                    Files.writeString(module.resolve(file), file);
+                }
+                return StudioDataExport.export(work, REGISTRIES, PLACED_BLOCKS, Path.of(System.getProperty("iris.studio.coreSources")), module, VERSION);
             } finally {
                 StudioDataExport.delete(work);
             }

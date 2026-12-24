@@ -109,8 +109,8 @@ public class IrisComplexWetlandSurfaceTest {
         assertSame(wetland, resolve(60D, wetland, region, wetland, sea, shore("beach")));
         assertSame("tops out at Y 60, the floor", wetland, resolve(59.5D, wetland, region, wetland, sea, shore("beach")));
         assertSame("tops out at Y 59, one block under the floor", sea, resolve(59.49D, wetland, region, wetland, sea, shore("beach")));
-        assertFalse(IrisComplex.belowSurfaceFloor(59.5D, wetland, FLUID));
-        assertTrue(IrisComplex.belowSurfaceFloor(59.49D, wetland, FLUID));
+        assertFalse(SurfaceBiomes.belowSurfaceFloor(59.5D, wetland, FLUID));
+        assertTrue(SurfaceBiomes.belowSurfaceFloor(59.49D, wetland, FLUID));
     }
 
     @Test
@@ -119,13 +119,13 @@ public class IrisComplexWetlandSurfaceTest {
         IrisRegion region = region();
         for (double height = 20D; height < FLUID - 3.5D; height += 0.25D) {
             assertSame("height " + height, wetland,
-                    resolve(height, wetland, region, constant(wetland), IrisComplex.NO_BIOMES, IrisComplex.NO_BIOMES));
-            assertTrue("height " + height, IrisComplex.belowSurfaceFloor(height, wetland, FLUID));
+                    resolve(height, wetland, region, constant(wetland), RegionBiomes.NONE, RegionBiomes.NONE));
+            assertTrue("height " + height, SurfaceBiomes.belowSurfaceFloor(height, wetland, FLUID));
         }
         for (double height = FLUID - 3.5D; height <= FLUID + 10D; height += 0.25D) {
             assertSame("height " + height, wetland,
-                    resolve(height, wetland, region, constant(wetland), IrisComplex.NO_BIOMES, IrisComplex.NO_BIOMES));
-            assertFalse("height " + height, IrisComplex.belowSurfaceFloor(height, wetland, FLUID));
+                    resolve(height, wetland, region, constant(wetland), RegionBiomes.NONE, RegionBiomes.NONE));
+            assertFalse("height " + height, SurfaceBiomes.belowSurfaceFloor(height, wetland, FLUID));
         }
     }
 
@@ -137,11 +137,11 @@ public class IrisComplexWetlandSurfaceTest {
         IrisBiome lowShore = shore("beach");
         lowShore.getGenerators().add(link("rolling", -2, 1));
         for (double height = 0D; height <= 90D; height += 0.5D) {
-            assertFalse(IrisComplex.belowSurfaceFloor(height, dry, FLUID));
-            assertFalse(IrisComplex.belowSurfaceFloor(height, deepSea, FLUID));
-            assertFalse(IrisComplex.belowSurfaceFloor(height, lowShore, FLUID));
+            assertFalse(SurfaceBiomes.belowSurfaceFloor(height, dry, FLUID));
+            assertFalse(SurfaceBiomes.belowSurfaceFloor(height, deepSea, FLUID));
+            assertFalse(SurfaceBiomes.belowSurfaceFloor(height, lowShore, FLUID));
         }
-        assertFalse(IrisComplex.belowSurfaceFloor(10D, null, FLUID));
+        assertFalse(SurfaceBiomes.belowSurfaceFloor(10D, null, FLUID));
     }
 
     @Test
@@ -155,7 +155,7 @@ public class IrisComplexWetlandSurfaceTest {
                 IrisBiome expected = height < FLUID - 1 ? sea : height <= BAND_TOP ? shore : land;
                 assertSame(land.getLoadKey() + " at " + height, expected, resolve(height, land, region, other, sea, shore));
                 assertSame(land.getLoadKey() + " at " + height, land,
-                        resolve(height, land, region, constant(other), IrisComplex.NO_BIOMES, IrisComplex.NO_BIOMES));
+                        resolve(height, land, region, constant(other), RegionBiomes.NONE, RegionBiomes.NONE));
             }
         }
     }
@@ -276,7 +276,7 @@ public class IrisComplexWetlandSurfaceTest {
 
     private static IrisBiome resolve(double height, IrisBiome base, IrisRegion region, ProceduralStream<IrisBiome> land,
                                      ProceduralStream<IrisBiome> sea, ProceduralStream<IrisBiome> shore) {
-        return IrisComplex.resolveSurfaceBiome(height, base, region, X, Z, FLUID, land, sea, shore,
+        return SurfaceBiomes.resolve(height, base, region, X, Z, FLUID, land, sea, shore,
                 ProceduralStream.ofDouble((x, z) -> 0D));
     }
 

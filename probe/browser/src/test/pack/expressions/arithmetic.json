@@ -1,0 +1,3 @@
+{
+  "expression": "sin(x / 40) * cos(z / 30) + tan(x / 900) + asin(sin(x / 9)) + acos(cos(z / 9)) + atan(x / 20) + atan2(x, z + 0.5) + sinh(x / 9000) + cosh(z / 9000) - tanh(x / 50) + pow(abs(x / 90), 1.7) + (z / 100) ^ 2 + (x / 100) ** 3 + sqrt(abs(z)) + log(abs(x) + 1) + ln(abs(z) + 1) + exp(x / 4000) + sign(z) + floor(x / 3) + ceil(z / 5) + round(x / 7 + z / 11) + min(x, z) + max(x / 2, z / 2) + sigmoid(x / 100, 2) + (x % 17) / 17 + |z| / 90 - -x / 80 + rad(x) + deg(z / 100) + if(x > z || x = 3 && z != 4, 2k / 1000, 5m * x) + pi * x / 100 + euler * z / 100"
+}

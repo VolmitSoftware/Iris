@@ -15,24 +15,20 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertSame;
 import static org.mockito.Mockito.mock;
 
 public class IrisBiomeFieldSeedCohesionTest {
     @Test
-    public void childrenGeneratorsSeparateSeedsSignaturesAndScales() {
+    public void childrenGeneratorsFollowTheSeedAndTheShrinkFactor() {
         IrisData data = MockPackData.create();
-        IrisBiome shared = biome(data);
-        for (long seed : new long[]{29L, 11L, 29L}) {
-            for (int signature : new int[]{2137, 91}) {
-                for (double scale : new double[]{4D, 0.25D}) {
-                    assertArrayEquals(samples(biome(data).getChildrenGenerator(data.standalonePackRuntime(), new RNG(seed), signature, scale)),
-                            samples(shared.getChildrenGenerator(data.standalonePackRuntime(), new RNG(seed), signature, scale)), 0D);
-                }
+        for (long seed : new long[]{29L, 11L}) {
+            for (double shrinkFactor : new double[]{4D, 0.25D}) {
+                IrisBiome biome = biome(data).setChildShrinkFactor(shrinkFactor);
+                double[] expected = samples(biome.getChildStyle().createScaledGenerator(
+                        new RNG(seed).nextParallelRNG(123 * 2137), data.standalonePackRuntime(), shrinkFactor));
+                assertArrayEquals(expected, samples(biome.createChildrenGenerator(new RNG(seed), data.standalonePackRuntime())), 0D);
             }
         }
-        CNG first = shared.getChildrenGenerator(data.standalonePackRuntime(), new RNG(29L), 2137, 4D);
-        assertSame(first, shared.getChildrenGenerator(data.standalonePackRuntime(), new RNG(29L), 2137, 4D));
     }
 
     @Test(timeout = 15000)

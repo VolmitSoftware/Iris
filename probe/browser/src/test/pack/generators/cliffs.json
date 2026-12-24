@@ -1,0 +1,16 @@
+{
+  "seed": -90210,
+  "zoom": 1.7,
+  "opacity": 0.8,
+  "exponent": 1.3,
+  "offsetX": 12.5,
+  "offsetZ": -7.25,
+  "multiplicitive": true,
+  "cliffHeightMin": 2.5,
+  "cliffHeightMax": 9,
+  "cliffHeightGenerator": {"style": {"style": "CELLULAR", "zoom": 0.9}},
+  "composite": [
+    {"style": {"style": "IRIS_THICK", "zoom": 1.4}, "exponent": 1.6},
+    {"style": {"style": "CELLULAR_IRIS_DOUBLE", "cellularFrequency": 1.8, "cellularZoom": 0.7}, "zoom": 2}
+  ]
+}

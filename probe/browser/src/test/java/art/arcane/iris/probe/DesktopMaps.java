@@ -1,0 +1,293 @@
+/*
+ * Iris is a World Generator for Minecraft Servers
+ * Copyright (c) 2026 Arcane Arts (Volmit Software)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package art.arcane.iris.probe;
+
+import art.arcane.iris.probe.browser.PreviewPack;
+import art.arcane.iris.probe.browser.Target;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+
+/** Asks the maps of the desktop what serve.cjs asks the browser module, and answers in the same form. */
+public final class DesktopMaps {
+    private static final int HANDLE = 7;
+
+    private final BlockingQueue<byte[]> answers = new LinkedBlockingQueue<>();
+    private final StudioMaps maps = new StudioMaps(answers::add);
+    private int fresh = 1;
+
+    private DesktopMaps() {
+    }
+
+    public static JsonObject ask(JsonObject files, JsonArray requests) throws InterruptedException {
+        return new DesktopMaps().answers(files.deepCopy(), requests);
+    }
+
+    private JsonObject answers(JsonObject files, JsonArray requests) throws InterruptedException {
+        JsonObject answers = new JsonObject();
+        answers.add("styles", names(ask(0, new Frame(1))));
+        ask(0, files(files));
+        JsonArray given = new JsonArray();
+        for (JsonElement element : requests) {
+            JsonObject request = element.getAsJsonObject();
+            if (request.has("change")) {
+                JsonObject change = request.getAsJsonObject("change");
+                change.entrySet().forEach(file -> files.add(file.getKey(), file.getValue()));
+                ask(0, files(change));
+            }
+            int pack = request.has("fresh") ? fresh++ : 0;
+            if (pack != 0) {
+                ask(pack, files(files));
+            }
+            try {
+                given.add(answer(pack, request));
+            } catch (Refused refused) {
+                given.add(refused.problem);
+            }
+            if (pack != 0) {
+                ask(pack, new Frame(9));
+            }
+        }
+        ask(0, new Frame(9));
+        answers.add("answers", given);
+        return answers;
+    }
+
+    private JsonElement answer(int pack, JsonObject request) throws InterruptedException {
+        if (request.has("check")) {
+            ask(pack, new Frame(8).string(request.get("check").getAsString()));
+            return JsonNull.INSTANCE;
+        }
+        return request.has("world") ? map(pack, request) : field(pack, request);
+    }
+
+    private JsonObject field(int pack, JsonObject request) throws InterruptedException {
+        JsonObject open = request.getAsJsonObject("open");
+        PreviewPack.Kind kind = open.has("generator") ? PreviewPack.Kind.GENERATOR
+                : open.has("expression") ? PreviewPack.Kind.EXPRESSION : PreviewPack.Kind.STYLE;
+        JsonElement value = open.get(kind.name().toLowerCase());
+        boolean key = value.isJsonPrimitive() && kind != PreviewPack.Kind.STYLE;
+        if (value.isJsonPrimitive() && !key) {
+            JsonObject style = new JsonObject();
+            style.add("style", value);
+            value = style;
+        }
+        ask(pack, new Frame(3).number(HANDLE).one(kind.ordinal()).one(key ? 0 : 1).string(key ? value.getAsString() : value.toString())
+                .whole(seed(open)));
+        JsonObject answer = new JsonObject();
+        if (request.has("places")) {
+            JsonArray places = request.getAsJsonArray("places");
+            Frame read = new Frame(10).number(HANDLE).number(places.size() / 3);
+            places.forEach(number -> read.decimal(number.getAsDouble()));
+            answer.addProperty("values", doubles(List.of(ask(pack, read)), places.size() / 3));
+            return answer;
+        }
+        JsonObject grid = request.getAsJsonObject("grid");
+        boolean cut = grid.has("y") && !grid.get("y").isJsonNull();
+        List<ByteBuffer> pieces = new ArrayList<>();
+        for (int[] rows : pieces(grid)) {
+            pieces.add(ask(pack, grid(new Frame(4).number(HANDLE), grid, rows).one(cut ? 1 : 0).decimal(cut ? grid.get("y").getAsDouble() : 0D)));
+        }
+        ask(pack, new Frame(7).number(HANDLE));
+        answer.addProperty("values", doubles(pieces, cells(grid)));
+        return answer;
+    }
+
+    private JsonObject map(int pack, JsonObject request) throws InterruptedException {
+        JsonObject grid = request.getAsJsonObject("grid");
+        JsonObject world = request.getAsJsonObject("world");
+        ByteBuffer opened = ask(pack, new Frame(5).number(HANDLE).string(world.get("dimension").getAsString()).whole(seed(world)));
+        opened.getInt();
+        JsonObject answer = new JsonObject();
+        for (String level : new String[]{"bottom", "top", "fluid"}) {
+            answer.addProperty(level, opened.getInt());
+        }
+        JsonArray regions = names(opened);
+        JsonArray biomes = names(opened);
+        answer.add("missing", names(opened));
+        int bits = 0;
+        for (Target target : Target.values()) {
+            String name = target.name().toLowerCase();
+            if (!request.has("targets") || request.getAsJsonArray("targets").toString().contains("\"" + name + "\"")) {
+                bits |= 1 << target.ordinal();
+                answer.add(name, new JsonArray());
+            }
+        }
+        List<ByteBuffer> heights = new ArrayList<>();
+        for (int[] rows : pieces(grid)) {
+            ByteBuffer piece = ask(pack, grid(new Frame(6).number(HANDLE).number(bits), grid, rows));
+            int cells = (rows[1] - rows[0]) * grid.get("width").getAsInt();
+            for (Target target : Target.of(bits)) {
+                if (target == Target.HEIGHT) {
+                    heights.add(piece.slice(piece.position(), cells * Float.BYTES).order(ByteOrder.LITTLE_ENDIAN));
+                    piece.position(piece.position() + cells * Float.BYTES);
+                    continue;
+                }
+                JsonArray cellsOfTarget = answer.getAsJsonArray(target.name().toLowerCase());
+                for (int cell = 0; cell < cells; cell++) {
+                    int number = Short.toUnsignedInt(piece.getShort());
+                    cellsOfTarget.add(number == Target.NONE ? "" : (target == Target.REGION ? regions : biomes).get(number).getAsString());
+                }
+            }
+        }
+        answer.remove("height");
+        if (!heights.isEmpty()) {
+            answer.addProperty("values", doubles(heights, cells(grid)));
+        }
+        return answer;
+    }
+
+    /** Two pieces, so that a mistake about the first row shows. */
+    private static int[][] pieces(JsonObject grid) {
+        int height = grid.get("height").getAsInt();
+        return new int[][]{{0, height / 3 + 1}, {height / 3 + 1, height}};
+    }
+
+    private static int cells(JsonObject grid) {
+        return grid.get("width").getAsInt() * grid.get("height").getAsInt();
+    }
+
+    private static long seed(JsonObject open) {
+        return open.has("seed") ? Long.parseLong(open.get("seed").getAsString()) : 0L;
+    }
+
+    private static Frame grid(Frame frame, JsonObject grid, int[] rows) {
+        for (String name : new String[]{"x", "z", "step"}) {
+            frame.decimal(grid.get(name).getAsDouble());
+        }
+        for (String name : new String[]{"column", "row", "width"}) {
+            frame.number(grid.has(name) ? grid.get(name).getAsInt() : 0);
+        }
+        return frame.number(rows[0]).number(rows[1]);
+    }
+
+    private static Frame files(JsonObject files) {
+        Frame frame = new Frame(2).number(files.size());
+        for (Map.Entry<String, JsonElement> file : files.entrySet()) {
+            frame.string(file.getKey()).string(file.getValue().getAsString());
+        }
+        return frame.number(0);
+    }
+
+    private static JsonArray names(ByteBuffer in) {
+        JsonArray names = new JsonArray();
+        for (int count = in.getInt(); count > 0; count--) {
+            names.add(string(in));
+        }
+        return names;
+    }
+
+    private static String string(ByteBuffer in) {
+        byte[] text = new byte[in.getInt()];
+        in.get(text);
+        return new String(text, StandardCharsets.UTF_8);
+    }
+
+    private static String doubles(List<ByteBuffer> pieces, int cells) {
+        ByteBuffer values = ByteBuffer.allocate(cells * Double.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+        for (ByteBuffer piece : pieces) {
+            while (piece.hasRemaining()) {
+                values.putDouble(piece.getFloat());
+            }
+        }
+        if (values.hasRemaining()) {
+            throw new AssertionError("Cells are missing: " + values);
+        }
+        return Base64.getEncoder().encodeToString(values.array());
+    }
+
+    /** The body of the answer. */
+    private ByteBuffer ask(int pack, Frame frame) throws InterruptedException {
+        maps.accept(frame.of(pack));
+        ByteBuffer answer = ByteBuffer.wrap(answers.take()).order(ByteOrder.LITTLE_ENDIAN);
+        if (answer.getInt() != pack) {
+            throw new AssertionError("Another pack has answered");
+        }
+        if (answer.get() == 0) {
+            return answer;
+        }
+        JsonObject problem = new JsonObject();
+        for (String part : new String[]{"file", "at", "message"}) {
+            problem.addProperty(part, string(answer));
+        }
+        throw new Refused(problem);
+    }
+
+    private static final class Refused extends RuntimeException {
+        private final JsonObject problem;
+
+        private Refused(JsonObject problem) {
+            super(problem.toString());
+            this.problem = problem;
+        }
+    }
+
+    private static final class Frame {
+        private final int operation;
+        private final ByteArrayOutputStream body = new ByteArrayOutputStream();
+
+        private Frame(int operation) {
+            this.operation = operation;
+        }
+
+        private Frame one(int value) {
+            body.write(value);
+            return this;
+        }
+
+        private Frame number(int value) {
+            return bytes(ByteBuffer.allocate(Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN).putInt(value));
+        }
+
+        private Frame whole(long value) {
+            return bytes(ByteBuffer.allocate(Long.BYTES).order(ByteOrder.LITTLE_ENDIAN).putLong(value));
+        }
+
+        private Frame decimal(double value) {
+            return bytes(ByteBuffer.allocate(Double.BYTES).order(ByteOrder.LITTLE_ENDIAN).putDouble(value));
+        }
+
+        private Frame string(String text) {
+            byte[] encoded = text.getBytes(StandardCharsets.UTF_8);
+            return number(encoded.length).bytes(ByteBuffer.wrap(encoded));
+        }
+
+        private Frame bytes(ByteBuffer bytes) {
+            body.writeBytes(bytes.array());
+            return this;
+        }
+
+        private byte[] of(int pack) {
+            return ByteBuffer.allocate(Integer.BYTES + 1 + body.size()).order(ByteOrder.LITTLE_ENDIAN)
+                    .putInt(pack).put((byte) operation).put(body.toByteArray()).array();
+        }
+    }
+}

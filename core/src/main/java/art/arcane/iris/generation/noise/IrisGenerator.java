@@ -19,7 +19,6 @@
 package art.arcane.iris.generation.noise;
 
 import art.arcane.iris.pack.loading.IrisRegistrant;
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
@@ -116,7 +115,7 @@ public class IrisGenerator extends IrisRegistrant {
         return created;
     }
 
-    public <T> T fit(PackRuntime runtime, T[] v, long superSeed, double rx, double rz) {
+    public <T> T fit(NoiseRuntime runtime, T[] v, long superSeed, double rx, double rz) {
         if (v.length == 0) {
             return null;
         }
@@ -128,7 +127,7 @@ public class IrisGenerator extends IrisRegistrant {
         return v[fit(runtime, 0, v.length - 1, superSeed, rx, rz)];
     }
 
-    public <T> T fit(PackRuntime runtime, List<T> v, long superSeed, double rx, double rz) {
+    public <T> T fit(NoiseRuntime runtime, List<T> v, long superSeed, double rx, double rz) {
         if (v.size() == 0) {
             return null;
         }
@@ -140,7 +139,7 @@ public class IrisGenerator extends IrisRegistrant {
         return v.get(fit(runtime, 0, v.size() - 1, superSeed, rx, rz));
     }
 
-    public int fit(PackRuntime runtime, int min, int max, long superSeed, double rx, double rz) {
+    public int fit(NoiseRuntime runtime, int min, int max, long superSeed, double rx, double rz) {
         if (min == max) {
             return min;
         }
@@ -150,7 +149,7 @@ public class IrisGenerator extends IrisRegistrant {
         return (int) Math.round(IrisInterpolation.lerp(min, max, noise));
     }
 
-    public int fit(PackRuntime runtime, double min, double max, long superSeed, double rx, double rz) {
+    public int fit(NoiseRuntime runtime, double min, double max, long superSeed, double rx, double rz) {
         if (min == max) {
             return (int) Math.round(min);
         }
@@ -160,7 +159,7 @@ public class IrisGenerator extends IrisRegistrant {
         return (int) Math.round(IrisInterpolation.lerp(min, max, noise));
     }
 
-    public double fitDouble(PackRuntime runtime, double min, double max, long superSeed, double rx, double rz) {
+    public double fitDouble(NoiseRuntime runtime, double min, double max, long superSeed, double rx, double rz) {
         if (min == max) {
             return min;
         }
@@ -170,16 +169,16 @@ public class IrisGenerator extends IrisRegistrant {
         return IrisInterpolation.lerp(min, max, noise);
     }
 
-    public double getHeight(PackRuntime runtime, double rx, double rz, long superSeed) {
+    public double getHeight(NoiseRuntime runtime, double rx, double rz, long superSeed) {
         return getHeight(runtime, rx, 0, rz, superSeed, true);
     }
 
 
-    public double getHeight(PackRuntime runtime, double rx, double ry, double rz, long superSeed) {
+    public double getHeight(NoiseRuntime runtime, double rx, double ry, double rz, long superSeed) {
         return getHeight(runtime, rx, ry, rz, superSeed, false);
     }
 
-    public double getHeight(PackRuntime runtime, double rx, double ry, double rz, long superSeed, boolean no3d) {
+    public double getHeight(NoiseRuntime runtime, double rx, double ry, double rz, long superSeed, boolean no3d) {
         requireValidSurfaceDetail(surfaceDetail);
         requireValidExponent();
         if (composite.isEmpty()) {
@@ -203,7 +202,7 @@ public class IrisGenerator extends IrisRegistrant {
         return !hasCliffs() || cliffHeightGenerator.supportsBatch();
     }
 
-    public GeneratorProgram compileProgram(PackRuntime runtime, long superSeed) {
+    public GeneratorProgram compileProgram(NoiseRuntime runtime, long superSeed) {
         requireValidSurfaceDetail(surfaceDetail);
         requireValidExponent();
         if (!supportsBatch()) {
@@ -252,7 +251,7 @@ public class IrisGenerator extends IrisRegistrant {
         return mixed;
     }
 
-    private double surfaceHeight(double rx, double rz, long superSeed, PackRuntime runtime) {
+    private double surfaceHeight(double rx, double rz, long superSeed, NoiseRuntime runtime) {
         SurfaceCacheStripe[] stripes = runtime.generator(this).surfaceStripes();
         double lowerX = Math.floor(rx / SURFACE_GRID) * SURFACE_GRID;
         double lowerZ = Math.floor(rz / SURFACE_GRID) * SURFACE_GRID;
@@ -275,7 +274,7 @@ public class IrisGenerator extends IrisRegistrant {
                 : smooth + (sampleHeight(rx, rz, superSeed, runtime) - smooth) * surfaceDetail;
     }
 
-    private double sampleHeight(double rx, double rz, long superSeed, PackRuntime runtime) {
+    private double sampleHeight(double rx, double rz, long superSeed, NoiseRuntime runtime) {
         int hc = (int) ((cliffHeightMin * 10) + 10 + cliffHeightMax * getSeed() + offsetX + offsetZ);
         double h = multiplicitive ? 1 : 0;
         double tp = 0;
@@ -338,7 +337,7 @@ public class IrisGenerator extends IrisRegistrant {
         }
     }
 
-    private double cachedSurfaceHeight(double x, double z, long superSeed, SurfaceCacheStripe[] stripes, PackRuntime runtime) {
+    private double cachedSurfaceHeight(double x, double z, long superSeed, SurfaceCacheStripe[] stripes, NoiseRuntime runtime) {
         if (x != (int) x || z != (int) z) {
             return sampleHeight(x, z, superSeed, runtime);
         }
@@ -363,7 +362,7 @@ public class IrisGenerator extends IrisRegistrant {
         return stripes;
     }
 
-    public double cell(PackRuntime runtime, double rx, double rz, double v, double superSeed) {
+    public double cell(NoiseRuntime runtime, double rx, double rz, double v, double superSeed) {
         double fractureX = rx / getCellFractureZoom();
         double fractureZ = rz / getCellFractureZoom();
         return runtime.generator(this).cellGenerator(getSeed() + 46222).getDistance(fractureX, fractureZ) > getCellPercentSize() ? (v * getCellFractureHeight()) : v;
@@ -373,7 +372,7 @@ public class IrisGenerator extends IrisRegistrant {
         return getCellFractureHeight() != 0;
     }
 
-    public double getCliffHeight(PackRuntime runtime, double rx, double rz, double superSeed) {
+    public double getCliffHeight(NoiseRuntime runtime, double rx, double rz, double superSeed) {
         int hc = (int) ((cliffHeightMin * 10) + 10 + cliffHeightMax * getSeed() + offsetX + offsetZ);
         double sampleX = (rx + offsetX) / zoom;
         double sampleZ = (rz + offsetZ) / zoom;
@@ -381,7 +380,7 @@ public class IrisGenerator extends IrisRegistrant {
         return IrisInterpolation.lerp(cliffHeightMin, cliffHeightMax, h);
     }
 
-    public double cliff(PackRuntime runtime, double rx, double rz, double v, double superSeed) {
+    public double cliff(NoiseRuntime runtime, double rx, double rz, double v, double superSeed) {
         double cliffHeight = getCliffHeight(runtime, rx, rz, superSeed - 34857);
         return (Math.round((v * 255D) / cliffHeight) * cliffHeight) / 255D;
     }

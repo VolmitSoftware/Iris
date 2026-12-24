@@ -1,0 +1,12 @@
+{
+  "variables": [
+    {"name": "one", "styleValue": {"style": "TRUCHET", "zoom": 2.5}},
+    {"name": "two", "styleValue": {"expression": "arithmetic"}},
+    {"name": "three", "staticValue": 0.25}
+  ],
+  "functions": [
+    {"name": "bend", "styleValue": {"style": "STATIC", "zoom": 9}, "args": 2},
+    {"name": "deep", "styleValue": {"style": "MARBLE", "fracture": {"style": "GABOR", "zoom": 3}}, "args": 3}
+  ],
+  "expression": "one * three + bend(x + sin(z / 9) * 4, z) / 2 + deep(x, y, z) / 4 + two / 100"
+}

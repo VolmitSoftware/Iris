@@ -14,7 +14,6 @@ import static org.junit.Assert.assertArrayEquals;
 
 public class IrisBiomeChildrenGeneratorTest {
     private static final long WORLD_SEED = 7L;
-    private static final int CHILDREN_SIGNATURE = 123;
     private static final double CHILD_SHRINK_FACTOR = 4D;
 
     private final IrisData packData = RunningEnginePackData.create();
@@ -31,7 +30,7 @@ public class IrisBiomeChildrenGeneratorTest {
     }
 
     private void buildChildrenGenerator() {
-        biome.getChildrenGenerator(PackRuntime.standalone(biome.getLoader()), new RNG(WORLD_SEED), CHILDREN_SIGNATURE, CHILD_SHRINK_FACTOR);
+        biome.setChildShrinkFactor(CHILD_SHRINK_FACTOR).createChildrenGenerator(new RNG(WORLD_SEED), PackRuntime.standalone(biome.getLoader()));
     }
 
     private double[] sampleUntouchedSharedChildStyleGenerator() {
@@ -43,7 +42,7 @@ public class IrisBiomeChildrenGeneratorTest {
     }
 
     private static RNG deriveSharedChildStyleSeed() {
-        return IrisBiome.deriveChildStyleSeed(new RNG(WORLD_SEED), CHILDREN_SIGNATURE);
+        return IrisBiome.deriveChildStyleSeed(new RNG(WORLD_SEED));
     }
 
     private static IrisBiome createBiomeWithSimplexChildStyle(IrisData packData) {

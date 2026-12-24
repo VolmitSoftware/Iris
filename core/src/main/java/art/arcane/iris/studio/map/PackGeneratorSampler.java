@@ -19,7 +19,7 @@
 package art.arcane.iris.studio.map;
 
 import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.runtime.PackRuntime;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.volmlib.util.function.NoiseProvider;
 import art.arcane.volmlib.util.math.RNG;
 
@@ -32,8 +32,13 @@ public final class PackGeneratorSampler {
     private PackGeneratorSampler() {
     }
 
-    public static NoiseProvider of(IrisGenerator generator, PackRuntime runtime, long seed) {
-        long mixedSeed = new RNG(seed).nextParallelRNG(SEED_CHANNEL).lmax();
+    /** The seed that generators read, from the one a viewer picks. */
+    public static long heightSeed(long seed) {
+        return new RNG(seed).nextParallelRNG(SEED_CHANNEL).lmax();
+    }
+
+    public static NoiseProvider of(IrisGenerator generator, NoiseRuntime runtime, long seed) {
+        long mixedSeed = heightSeed(seed);
         return (x, z) -> generator.getHeight(runtime, x, z, mixedSeed);
     }
 }

@@ -9,7 +9,7 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.v1X.NMSBinding1X;
 import art.arcane.iris.world.safeguard.IrisSafeguard;
 import art.arcane.iris.world.safeguard.Mode;
-import art.arcane.volmlib.util.noise.FractalBillowSimplexNoise;
+import art.arcane.volmlib.util.noise.NativeBillow;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -329,7 +329,7 @@ public final class BuildFacts {
     }
 
     private static Natives currentNatives() {
-        return new Natives(FractalBillowSimplexNoise.nativeBackendStatus(), currentTerrainProvider(), SimdSupport.shortStatus());
+        return new Natives(NativeBillow.status(), currentTerrainProvider(), SimdSupport.shortStatus());
     }
 
     private static TerrainProvider currentTerrainProvider() {

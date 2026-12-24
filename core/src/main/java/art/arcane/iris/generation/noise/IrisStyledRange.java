@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.noise;
 
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.volmlib.util.math.M;
@@ -46,7 +45,7 @@ public class IrisStyledRange {
     @Description("The style to pick the range")
     private IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.STATIC);
 
-    public double get(RNG rng, double x, double z, PackRuntime runtime) {
+    public double get(RNG rng, double x, double z, NoiseRuntime runtime) {
         if (min == max) {
             return min;
         }
@@ -58,7 +57,7 @@ public class IrisStyledRange {
         return style.create(rng, runtime).fitDouble(min, max, x, z);
     }
 
-    public ProceduralStream<Double> stream(RNG rng, PackRuntime runtime) {
+    public ProceduralStream<Double> stream(RNG rng, NoiseRuntime runtime) {
         return ProceduralStream.of((x, z) -> get(rng, x, z, runtime), Interpolated.DOUBLE);
     }
 

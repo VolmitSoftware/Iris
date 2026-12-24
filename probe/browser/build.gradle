@@ -1,0 +1,133 @@
+group = 'art.arcane'
+version = rootProject.version
+
+sourceSets {
+    // Runs in the build: writes sources and calls TeaVM.
+    tools
+    // Takes the place of what a browser has no equal for, so nothing may compile against it.
+    platform
+    // What noise.js calls. The main classes know nothing of a browser, and the desktop runs them as they are.
+    script {
+        compileClasspath += main.output
+    }
+}
+
+configurations {
+    // What TeaVM reads. Later entries only fill in what earlier ones lack.
+    translated {
+        canBeConsumed = false
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.CLASSES))
+        }
+    }
+    browserFiles {
+        canBeResolved = false
+    }
+    scriptCompileOnly.extendsFrom(translated)
+    platformCompileOnly.extendsFrom(translated)
+    toolsImplementation.extendsFrom(translated)
+}
+
+dependencies {
+    compileOnly(project(':core'))
+    compileOnly('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+        transitive = false
+    }
+    compileOnly(libs.paralithic)
+    compileOnly(libs.gson)
+    translated(project(':core')) {
+        transitive = false
+    }
+    translated(project(':spi')) {
+        transitive = false
+    }
+    translated('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+        transitive = false
+    }
+    translated('com.github.VolmitSoftware.VolmLib:native-api:master-SNAPSHOT') {
+        transitive = false
+    }
+    translated('com.github.VolmitSoftware.VolmLib:native-terrain-api:master-SNAPSHOT') {
+        transitive = false
+    }
+    translated(libs.paralithic) {
+        transitive = false
+    }
+    translated(libs.gson) {
+        transitive = false
+    }
+    translated(libs.asm)
+    translated(libs.teavm.classlib)
+    translated(libs.teavm.jso)
+    translated(libs.teavm.jso.apis)
+    translated(libs.teavm.jso.impl)
+    toolsImplementation(libs.asm.commons)
+    toolsImplementation(libs.teavm.tooling)
+    testImplementation(project(':probe'))
+    testImplementation(project(':core'))
+    testImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+        transitive = false
+    }
+    testImplementation(libs.gson)
+    testImplementation(libs.asm)
+    testImplementation('junit:junit:4.13.2')
+}
+
+Provider<Directory> moduleSources = layout.buildDirectory.dir('generated/module')
+Provider<Directory> platformSources = layout.buildDirectory.dir('generated/platform')
+Provider<Directory> moduleFiles = layout.buildDirectory.dir('module')
+
+TaskProvider<JavaExec> generateSources = tasks.register('generateSources', JavaExec) {
+    mainClass = 'art.arcane.iris.probe.browser.compile.SourceGenerator'
+    classpath = sourceSets.tools.runtimeClasspath
+    outputs.dirs(moduleSources, platformSources)
+    doFirst {
+        delete(moduleSources, platformSources)
+    }
+    args(moduleSources.get().asFile.absolutePath, platformSources.get().asFile.absolutePath)
+}
+
+sourceSets.main.java.srcDir(files(moduleSources).builtBy(generateSources))
+sourceSets.platform.java.srcDir(files(platformSources).builtBy(generateSources))
+
+TaskProvider<JavaExec> browserModule = tasks.register('browserModule', JavaExec) {
+    group = 'build'
+    description = 'Translates the noise and the base terrain of Iris for browsers: noise.wasm, noise-script.js and their loader noise.js.'
+    FileCollection classes = files(sourceSets.platform.output, sourceSets.script.output, sourceSets.main.output, configurations.translated)
+    File loader = file('src/main/javascript/noise.js')
+    mainClass = 'art.arcane.iris.probe.browser.compile.ModuleCompiler'
+    classpath = sourceSets.tools.runtimeClasspath
+    inputs.files(classes).withNormalizer(ClasspathNormalizer)
+    inputs.file(loader)
+    outputs.dir(moduleFiles)
+    argumentProviders.add({
+        [moduleFiles.get().asFile.absolutePath, temporaryDir.absolutePath, loader.absolutePath, classes.asPath,
+         'art.arcane.iris.probe.browser.NoiseModule']
+    } as CommandLineArgumentProvider)
+}
+
+artifacts {
+    browserFiles(moduleFiles) {
+        builtBy(browserModule)
+    }
+}
+
+// Behind the classes of Iris, which the platform classes must not replace here, and in front of the ones of TeaVM.
+FileCollection underTest = files(sourceSets.platform.output, sourceSets.tools.runtimeClasspath)
+
+tasks.named('compileTestJava', JavaCompile).configure {
+    classpath += underTest
+}
+
+tasks.named('test', Test).configure {
+    FileCollection built = files(browserModule)
+    classpath += underTest
+    inputs.files(built)
+    inputs.dir('src/test/pack')
+    inputs.dir('src/test/javascript')
+    // The sine of a processor differs from the one of the JDK in its last digit, which static noise turns into another value.
+    jvmArgs('--add-modules', 'jdk.incubator.vector', '-XX:+UnlockDiagnosticVMOptions',
+        '-XX:DisableIntrinsic=_dsin,_dcos,_dtan,_dexp,_dlog,_dlog10,_dpow')
+    jvmArgumentProviders.add({ ["-Diris.browser.module=${built.singleFile.absolutePath}".toString()] } as CommandLineArgumentProvider)
+}

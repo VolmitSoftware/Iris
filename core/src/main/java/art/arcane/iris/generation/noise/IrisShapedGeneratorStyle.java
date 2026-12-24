@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.noise;
 
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
@@ -63,15 +62,15 @@ public class IrisShapedGeneratorStyle {
         this.generator = new IrisGeneratorStyle(style);
     }
 
-    public double get(RNG rng, PackRuntime runtime, double... dim) {
+    public double get(RNG rng, NoiseRuntime runtime, double... dim) {
         return generator.create(rng, runtime).fitDouble(min, max, dim);
     }
 
-    public double get(RNG rng, PackRuntime runtime, double x, double z) {
+    public double get(RNG rng, NoiseRuntime runtime, double x, double z) {
         return generator.create(rng, runtime).fitDouble(min, max, x, z);
     }
 
-    public double get(RNG rng, PackRuntime runtime, double x, double y, double z) {
+    public double get(RNG rng, NoiseRuntime runtime, double x, double y, double z) {
         return generator.create(rng, runtime).fitDouble(min, max, x, y, z);
     }
 

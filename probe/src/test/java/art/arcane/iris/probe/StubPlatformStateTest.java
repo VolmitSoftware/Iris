@@ -50,6 +50,14 @@ public final class StubPlatformStateTest {
     }
 
     @Test
+    public void aNameWithoutANamespaceIsAMinecraftBlock() {
+        assertSame(state("minecraft:air"), state("AIR"));
+        assertSame(state("minecraft:oak_log[axis=x]"), state("oak_log[axis=x]"));
+        assertEquals("custom:lamp", state("custom:lamp").key());
+        assertTrue(state("WATER").isWater());
+    }
+
+    @Test
     public void rotatesFacingAxisAndConnectedFaces() {
         IrisObjectRotation rotation = IrisObjectRotation.of(0, 90, 0);
 

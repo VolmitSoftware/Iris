@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.bake;
 
 import art.arcane.iris.generation.noise.IrisGenerator;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.noise.TerrainBatchScratch;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.math.M;
@@ -97,7 +98,7 @@ public class TerrainProgramTest {
     }
 
     private static TerrainProgram program(IrisGenerator generator) {
-        return TerrainProgram.compile(PackRuntime.standalone(null), new IrisGenerator[]{generator}, 7331L);
+        return TerrainProgram.compile(owned -> PackRuntime.standalone(null), new IrisGenerator[]{generator}, 7331L);
     }
 
     private static void assertBits(double expected, double actual) {
@@ -114,7 +115,7 @@ public class TerrainProgramTest {
         }
 
         @Override
-        public double getHeight(PackRuntime runtime, double x, double z, long seed) {
+        public double getHeight(NoiseRuntime runtime, double x, double z, long seed) {
             calls++;
             return value;
         }

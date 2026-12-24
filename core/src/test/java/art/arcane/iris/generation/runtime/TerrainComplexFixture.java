@@ -125,9 +125,17 @@ final class TerrainComplexFixture implements AutoCloseable {
     /** Swaps the biomes and generators of a focused terrain for ones no pack holds. */
     void replaceBiomes(ProceduralStream<IrisBiome> stream, IrisBiome... biomes) throws ReflectiveOperationException {
         complex.setBaseBiomeStream(stream);
-        Field generators = IrisComplex.class.getDeclaredField("terrainGenerators");
-        generators.setAccessible(true);
-        generators.set(complex, TerrainGenerators.compile(List.of(biomes), complex));
+        TerrainGenerators terrain = TerrainGenerators.compile(List.of(biomes), FixedLink::find);
+        replace("terrainGenerators", terrain);
+        replace("baseHeights", new BaseHeights(terrain, generator -> complex.getPackRuntime(), new BaseHeights.Ground(
+                engine.getSeedManager().getHeight(), engine.getDimension().getBiomeBoundsSamplingStep(), 1,
+                FLUID_HEIGHT, engine.getHeight(), complex.getOverlayStream(), null), complex::sampleBounds));
+    }
+
+    private void replace(String field, Object value) throws ReflectiveOperationException {
+        Field replaced = IrisComplex.class.getDeclaredField(field);
+        replaced.setAccessible(true);
+        replaced.set(complex, value);
     }
 
     @Override

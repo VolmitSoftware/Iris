@@ -45,6 +45,7 @@ import java.util.function.Consumer;
  * run VIEW REQUEST             answers with files in VIEW
  * stop VIEW                    ends the request of a view
  * close                        ends the world and gives its memory back
+ * maps REQUEST                 asks {@link StudioMaps}, which needs no world, and gets {@code STUDIO_MAPS ANSWER}
  * </pre>
  * Every run gets one answer on stdout. The end of stdin ends the process, so none outlives Studio.
  */
@@ -54,6 +55,7 @@ public final class StudioServer {
     private final StudioFolder folder;
     private final Worlds worlds;
     private final Consumer<String> out;
+    private final StudioMaps maps;
     private final ExecutorService lifecycle = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().name("Iris Studio world").daemon().factory());
     private final Map<String, StudioJob.View> views = new HashMap<>();
@@ -65,6 +67,7 @@ public final class StudioServer {
         this.folder = folder;
         this.worlds = worlds;
         this.out = out;
+        maps = StudioMaps.lines(out);
     }
 
     public static void main(String[] args) throws IOException {
@@ -98,6 +101,7 @@ public final class StudioServer {
             case "run" -> run(words[1], Arrays.copyOfRange(words, 2, words.length));
             case "stop" -> stop(words[1]);
             case "close" -> retire();
+            case "maps" -> maps.accept(Base64.getDecoder().decode(words[1]));
             default -> throw new IllegalArgumentException("Unknown command " + words[0]);
         }
     }
@@ -199,13 +203,17 @@ public final class StudioServer {
         out.accept(failure(target, failure));
     }
 
-    private static String failure(String target, Throwable failure) {
+    static void endWithoutMemory(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof OutOfMemoryError) {
                 System.out.println(trace(failure));
                 Runtime.getRuntime().halt(1);
             }
         }
+    }
+
+    private static String failure(String target, Throwable failure) {
+        endWithoutMemory(failure);
         return "STUDIO_FAILED " + target + " " + Base64.getEncoder().encodeToString(trace(failure).getBytes(StandardCharsets.UTF_8));
     }
 

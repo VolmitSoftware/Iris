@@ -122,14 +122,14 @@ public class RegionBoundsTest {
     private record Fixed(Map<InferredType, List<IrisBiome>> picks, Map<IrisBiome, List<IrisBiome>> descendants)
             implements RegionBounds.Reach {
         @Override
-        public List<IrisBiome> picks(IrisRegion region, InferredType type) {
+        public List<IrisBiome> biomes(IrisRegion region, InferredType type) {
             return picks.get(type);
         }
 
         @Override
-        public Collection<IrisBiome> descendants(IrisBiome biome) {
-            List<IrisBiome> known = descendants.get(biome);
-            return known == null ? List.of(biome) : known;
+        public Collection<IrisBiome> reachable(Collection<IrisBiome> biomes) {
+            List<IrisBiome> known = descendants.get(biomes.iterator().next());
+            return known == null ? biomes : known;
         }
     }
 }

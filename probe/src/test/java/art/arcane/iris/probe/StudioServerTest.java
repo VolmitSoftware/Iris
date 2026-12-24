@@ -1,14 +1,18 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.noise.NoiseStyle;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -144,6 +148,44 @@ public final class StudioServerTest {
         open("w2", 1);
         assertEquals("STUDIO_LOADED w2", next());
         assertTrue(worlds.getFirst().closed);
+    }
+
+    @Test
+    public void mapsNeedNoWorld() throws Exception {
+        start();
+        ByteBuffer styles = maps(9, 1);
+        assertEquals(0, styles.get());
+        assertEquals(NoiseStyle.values().length, styles.getInt());
+        assertEquals(NoiseStyle.values()[0].name(), text(styles));
+
+        ByteBuffer problem = maps(-2, 8, "biomes/gone.json");
+        assertEquals(1, problem.get());
+        assertEquals(List.of("biomes/gone.json", "", "The pack has no file biomes/gone.json"), List.of(text(problem), text(problem), text(problem)));
+
+        ByteBuffer unknown = maps(9, 77);
+        assertEquals(1, unknown.get());
+        assertEquals(List.of("", "", "Unknown operation 77"), List.of(text(unknown), text(unknown), text(unknown)));
+    }
+
+    /** The answer behind the number of the pack. */
+    private ByteBuffer maps(int pack, int operation, String... texts) throws Exception {
+        ByteBuffer request = ByteBuffer.allocate(1000).order(ByteOrder.LITTLE_ENDIAN).putInt(pack).put((byte) operation);
+        for (String text : texts) {
+            byte[] encoded = text.getBytes(StandardCharsets.UTF_8);
+            request.putInt(encoded.length).put(encoded);
+        }
+        server.accept("maps " + Base64.getEncoder().encodeToString(Arrays.copyOf(request.array(), request.position())));
+        String[] answer = next().split(" ");
+        assertEquals(List.of("STUDIO_MAPS", 2), List.of(answer[0], answer.length));
+        ByteBuffer read = ByteBuffer.wrap(Base64.getDecoder().decode(answer[1])).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(pack, read.getInt());
+        return read;
+    }
+
+    private static String text(ByteBuffer in) {
+        byte[] encoded = new byte[in.getInt()];
+        in.get(encoded);
+        return new String(encoded, StandardCharsets.UTF_8);
     }
 
     private static void assertFailure(String start, String line, String reason) {

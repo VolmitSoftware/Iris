@@ -27,18 +27,16 @@ import art.arcane.iris.generation.decoration.DecoratorRuntime;
 import art.arcane.iris.generation.decoration.IrisDecorationPart;
 import art.arcane.iris.generation.decoration.IrisDecorator;
 
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.Supplier;
 
 /**
- * What one engine derives from an {@link IrisBiome}: its scatter generators, the children generators per shrink
- * scale, the height generators of its layer palettes and the runtimes of those palettes, linked by layer index so
- * painting a column reads them without looking each layer up.
+ * What one engine derives from an {@link IrisBiome}: its scatter generators, the height generators of its layer
+ * palettes and the runtimes of those palettes, linked by layer index so painting a column reads them without looking
+ * each layer up.
  */
 public final class BiomeRuntime {
     private static final int BIOME_SEED_CAPACITY = 8;
-    private static final int CHILD_SEED_CAPACITY = 8;
     private static final int LAYER_HEIGHT_SEED_CAPACITY = 32;
     private static final int SURFACE_LAYER_SEED_OFFSET = 7235;
     private static final int SEA_LAYER_SEED_OFFSET = 7735;
@@ -47,7 +45,6 @@ public final class BiomeRuntime {
     private final IrisBiome biome;
     private final PackRuntime runtime;
     private final SeedTable<CNG> biomeGenerators;
-    private final ConcurrentHashMap<Long, SeedTable<CNG>> childGeneratorsByScale = new ConcurrentHashMap<>();
     private final SeedTable<KList<CNG>> layerHeights;
     private final SeedTable<KList<CNG>> seaLayerHeights;
     private final SeedTable<KList<CNG>> ceilingLayerHeights;
@@ -74,12 +71,6 @@ public final class BiomeRuntime {
 
     public CNG biomeGenerator(long seed) {
         return biomeGenerators.get(seed);
-    }
-
-    public CNG childrenGenerator(long seed, double scale) {
-        return childGeneratorsByScale.computeIfAbsent(Double.doubleToLongBits(scale), ignored ->
-                new SeedTable<>(CHILD_SEED_CAPACITY, childSeed -> biome.createChildrenGenerator(childSeed, scale, runtime)))
-                .get(seed);
     }
 
     public KList<CNG> layerHeights(long seed) {

@@ -1,7 +1,7 @@
 package art.arcane.iris.pack.datapack.export.compile.biome;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.generation.runtime.SurfaceBiomes;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
@@ -17,7 +17,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -144,12 +143,8 @@ public class WetlandSurfaceParityTest {
         return region;
     }
 
-    private static IrisBiome resolve(double height, IrisBiome base, IrisRegion region, int[] column, double fluid, IrisBiome land, IrisBiome sea, IrisBiome shore) throws Exception {
-        Method method = IrisComplex.class.getDeclaredMethod("resolveSurfaceBiome", double.class, IrisBiome.class, IrisRegion.class, double.class, double.class, double.class,
-                ProceduralStream.class, ProceduralStream.class, ProceduralStream.class, ProceduralStream.class);
-        method.setAccessible(true);
-        return (IrisBiome) method.invoke(null, height, base, region, (double) column[0], (double) column[1], fluid,
-                constant(land), constant(sea), constant(shore), null);
+    private static IrisBiome resolve(double height, IrisBiome base, IrisRegion region, int[] column, double fluid, IrisBiome land, IrisBiome sea, IrisBiome shore) {
+        return SurfaceBiomes.resolve(height, base, region, column[0], column[1], fluid, constant(land), constant(sea), constant(shore), null);
     }
 
     @SuppressWarnings("unchecked")

@@ -530,7 +530,7 @@ public final class StubPlatform implements IrisPlatform {
                 open = normalized.indexOf('[');
             }
             if (open < 0 || !normalized.endsWith("]")) {
-                return new ParsedState(normalized, new LinkedHashMap<>());
+                return new ParsedState(namespaced(normalized), new LinkedHashMap<>());
             }
             LinkedHashMap<String, String> properties = new LinkedHashMap<>();
             int end = normalized.length() - 1;
@@ -547,7 +547,11 @@ public final class StubPlatform implements IrisPlatform {
                 }
                 start = propertyEnd + 1;
             }
-            return new ParsedState(normalized.substring(0, open), properties);
+            return new ParsedState(namespaced(normalized.substring(0, open)), properties);
+        }
+
+        private static String namespaced(String blockKey) {
+            return blockKey.indexOf(':') < 0 ? "minecraft:" + blockKey : blockKey;
         }
 
         private String serialize() {

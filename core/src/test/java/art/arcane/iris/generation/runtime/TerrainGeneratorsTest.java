@@ -4,6 +4,7 @@ import art.arcane.iris.generation.bake.TerrainProgram;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisInterpolator;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.noise.TerrainBatchScratch;
 import art.arcane.volmlib.util.interpolation.InterpolationMethod;
 import art.arcane.volmlib.util.interpolation.NoiseBounds;
@@ -45,7 +46,7 @@ public class TerrainGeneratorsTest {
             FixedLink[] links = Arrays.stream(permutation).mapToObj(index -> new FixedLink(generators.get(index), 0, 1)).toArray(FixedLink[]::new);
             IrisBiome biome = FixedLink.biome(links);
             TerrainGenerators terrain = compile(List.of(biome));
-            TerrainProgram program = TerrainProgram.compile(PackRuntime.standalone(null), terrain.generators(), 0L);
+            TerrainProgram program = TerrainProgram.compile(generator -> PackRuntime.standalone(null), terrain.generators(), 0L);
             ColumnBounds column = new ColumnBounds();
             column.append(terrain.links(0, biome));
             BatchBounds batch = new BatchBounds();
@@ -108,7 +109,7 @@ public class TerrainGeneratorsTest {
     }
 
     private static TerrainGenerators compile(List<IrisBiome> biomes) {
-        return TerrainGenerators.compile(biomes, () -> null);
+        return TerrainGenerators.compile(biomes, FixedLink::find);
     }
 
     private static List<IrisBiome> biomes(List<IrisGenerator> generators, int[] order) {
@@ -139,7 +140,7 @@ public class TerrainGeneratorsTest {
     private static IrisGenerator generator(String key, IrisInterpolator interpolator, double height) {
         IrisGenerator generator = new IrisGenerator() {
             @Override
-            public double getHeight(PackRuntime runtime, double x, double z, long seed) {
+            public double getHeight(NoiseRuntime runtime, double x, double z, long seed) {
                 return height;
             }
         };

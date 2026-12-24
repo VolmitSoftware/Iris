@@ -3,6 +3,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisInterpolator;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.interpolation.NoiseBounds;
 import art.arcane.volmlib.util.interpolation.NoiseBoundsProvider;
@@ -81,7 +82,7 @@ public class IrisComplexGridBoundsCacheTest {
         Path pack = varied(4);
         try (TerrainComplexFixture shared = new TerrainComplexFixture(pack); TerrainComplexFixture alone = new TerrainComplexFixture(pack);
              ExecutorService threads = Executors.newFixedThreadPool(4)) {
-            assertNull(shared.complex().getSharedCornerBounds());
+            assertNull(shared.complex().getBaseHeights().getSharedCornerBounds());
             CyclicBarrier start = new CyclicBarrier(4);
             List<Callable<SharedCornerBounds>> workers = new ArrayList<>();
             double[][] heights = new double[4][4096];
@@ -92,12 +93,12 @@ public class IrisComplexGridBoundsCacheTest {
                     for (int column = 0; column < 4096; column++) {
                         heights[index][column] = shared.height((column & 63) * 2, (column >> 6) * 2);
                     }
-                    return shared.complex().getSharedCornerBounds();
+                    return shared.complex().getBaseHeights().getSharedCornerBounds();
                 });
             }
             for (Future<SharedCornerBounds> table : threads.invokeAll(workers)) {
                 assertNotNull(table.get());
-                assertSame(shared.complex().getSharedCornerBounds(), table.get());
+                assertSame(shared.complex().getBaseHeights().getSharedCornerBounds(), table.get());
             }
             for (int column = 0; column < 4096; column++) {
                 double expected = alone.height((column & 63) * 2, (column >> 6) * 2);
@@ -235,7 +236,7 @@ public class IrisComplexGridBoundsCacheTest {
         }
 
         @Override
-        public double getHeight(PackRuntime runtime, double x, double z, long seed) {
+        public double getHeight(NoiseRuntime runtime, double x, double z, long seed) {
             calls++;
             return value;
         }
@@ -254,7 +255,7 @@ public class IrisComplexGridBoundsCacheTest {
         }
 
         @Override
-        public double getHeight(PackRuntime runtime, double x, double z, long seed) {
+        public double getHeight(NoiseRuntime runtime, double x, double z, long seed) {
             if (nested) {
                 return x * 0.0001D;
             }

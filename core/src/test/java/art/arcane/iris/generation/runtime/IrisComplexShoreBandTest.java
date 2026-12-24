@@ -53,8 +53,8 @@ public class IrisComplexShoreBandTest {
         }
         assertEquals(256D / 19683D, kernelPeak, 1e-9D);
         double amplitude = 50D * 3D * 256D / 19683D;
-        assertTrue(0.5D + amplitude / 2D < IrisComplex.SHORE_NOISE_HIGHEST);
-        assertTrue(0.5D - amplitude / 2D > IrisComplex.SHORE_NOISE_LOWEST);
+        assertTrue(0.5D + amplitude / 2D < SurfaceBiomes.SHORE_NOISE_HIGHEST);
+        assertTrue(0.5D - amplitude / 2D > SurfaceBiomes.SHORE_NOISE_LOWEST);
     }
 
     @Test
@@ -71,8 +71,8 @@ public class IrisComplexShoreBandTest {
                 highest = Math.max(highest, noise);
             }
         }
-        assertTrue("lowest " + lowest, lowest >= IrisComplex.SHORE_NOISE_LOWEST);
-        assertTrue("highest " + highest, highest <= IrisComplex.SHORE_NOISE_HIGHEST);
+        assertTrue("lowest " + lowest, lowest >= SurfaceBiomes.SHORE_NOISE_LOWEST);
+        assertTrue("highest " + highest, highest <= SurfaceBiomes.SHORE_NOISE_HIGHEST);
     }
 
     @Test
@@ -91,8 +91,8 @@ public class IrisComplexShoreBandTest {
                     : random.nextInt(-64, 320) + (random.nextBoolean() ? 0D : random.nextDouble());
             double x = random.nextInt(-30_000_000, 30_000_000);
             double z = random.nextInt(-30_000_000, 30_000_000);
-            boolean eager = height > IrisComplex.shoreBandTop(height, region, x, z, fluid, slopes);
-            assertEquals(eager, IrisComplex.aboveShoreBand(height, region, x, z, fluid, slopes));
+            boolean eager = height > SurfaceBiomes.shoreBandTop(height, region, x, z, fluid, slopes);
+            assertEquals(eager, SurfaceBiomes.aboveShoreBand(height, region, x, z, fluid, slopes));
         }
     }
 
@@ -125,7 +125,7 @@ public class IrisComplexShoreBandTest {
             double z = random.nextInt(-100_000, 100_000);
             IrisBiome base = bases[random.nextInt(bases.length)];
             IrisBiome expected = eagerSurfaceBiome(height, base, region, x, z, fluid, lands, seas, shores, slopes);
-            assertSame(expected, IrisComplex.resolveSurfaceBiome(height, base, region, x, z, fluid, lands, seas, shores, slopes));
+            assertSame(expected, SurfaceBiomes.resolve(height, base, region, x, z, fluid, lands, seas, shores, slopes));
         }
     }
 
@@ -139,10 +139,10 @@ public class IrisComplexShoreBandTest {
                 .when(region).getShoreHeight(anyDouble(), anyDouble());
         ProceduralStream<Double> slopes = ProceduralStream.ofDouble((x, z) -> 0D);
 
-        assertTrue(IrisComplex.aboveShoreBand(68D, region, 3D, 4D, 63D, slopes));
-        assertTrue(IrisComplex.aboveShoreBand(250D, region, 3D, 4D, 63D, slopes));
-        assertFalse(IrisComplex.aboveShoreBand(63.2D, region, 3D, 4D, 63D, slopes));
-        assertFalse(IrisComplex.aboveShoreBand(-20D, region, 3D, 4D, 63D, slopes));
+        assertTrue(SurfaceBiomes.aboveShoreBand(68D, region, 3D, 4D, 63D, slopes));
+        assertTrue(SurfaceBiomes.aboveShoreBand(250D, region, 3D, 4D, 63D, slopes));
+        assertFalse(SurfaceBiomes.aboveShoreBand(63.2D, region, 3D, 4D, 63D, slopes));
+        assertFalse(SurfaceBiomes.aboveShoreBand(-20D, region, 3D, 4D, 63D, slopes));
     }
 
     @Test
@@ -155,8 +155,8 @@ public class IrisComplexShoreBandTest {
                 .when(region).getShoreHeight(anyDouble(), anyDouble());
         ProceduralStream<Double> slopes = ProceduralStream.ofDouble((x, z) -> 0D);
 
-        assertFalse(IrisComplex.aboveShoreBand(65D, region, 3D, 4D, 63D, slopes));
-        assertTrue(IrisComplex.aboveShoreBand(65.0001D, region, 3D, 4D, 63D, slopes));
+        assertFalse(SurfaceBiomes.aboveShoreBand(65D, region, 3D, 4D, 63D, slopes));
+        assertTrue(SurfaceBiomes.aboveShoreBand(65.0001D, region, 3D, 4D, 63D, slopes));
     }
 
     private static IrisRegion region(int variant) {
@@ -183,7 +183,7 @@ public class IrisComplexShoreBandTest {
             ProceduralStream<IrisBiome> shoreBiomes,
             ProceduralStream<Double> shoreSlopes
     ) {
-        double shoreTop = IrisComplex.shoreBandTop(height, region, x, z, fluidHeight, shoreSlopes);
+        double shoreTop = SurfaceBiomes.shoreBandTop(height, region, x, z, fluidHeight, shoreSlopes);
         if (height >= fluidHeight - 1 && height <= shoreTop && !biome.isShore()) {
             return shoreBiomes.get(x, z);
         }

@@ -1,0 +1,9 @@
+{
+  // Lenient JSON and snippets, as Iris reads them.
+  "seed": 31,
+  "composite": [
+    "snippet/generator/layers",
+    {"style": "snippet/ridge", "opacity": 0.5},
+    {"style": {"expression": "bent", "zoom": 3, "seed": 99}},
+  ]
+}

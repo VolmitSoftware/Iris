@@ -28,12 +28,12 @@ final class IrisSelectionReference {
     private final CNG continent;
     private final Map<IrisRegion, Map<InferredType, RarityStream<IrisBiome>>> picks = new HashMap<>();
     private final Map<String, IrisRaritySelection<IrisBiome>> plans = new HashMap<>();
-    private final long childStyleSeed;
+    private final Map<String, CNG> childNoises = new HashMap<>();
+    private final RNG rng;
 
     IrisSelectionReference(IrisDimension dimension, IrisData data, long seed) {
         this.data = data;
-        RNG rng = new RNG(seed);
-        childStyleSeed = IrisBiome.childStyleSeed(rng, 123);
+        rng = new RNG(seed);
         landChance = dimension.getLandChance();
         KList<IrisRegion> loaded = new KList<>();
         for (IrisRegion region : data.getRegionLoader().loadAll(dimension.getRegionKeys())) {
@@ -86,7 +86,8 @@ final class IrisSelectionReference {
         long maximum = selection.size() - 1L;
         IrisBiome selected = maximum <= 0L
                 ? selection.get(0L)
-                : selection.get(biome.getChildrenGenerator(data.standalonePackRuntime(), childStyleSeed, biome.getChildShrinkFactor()).fit2D(0, (int) maximum, x, z));
+                : selection.get(childNoises.computeIfAbsent(biome.getLoadKey(), ignored -> biome.createChildrenGenerator(rng, data.standalonePackRuntime()))
+                        .fit2D(0, (int) maximum, x, z));
         if (selected.getLoadKey().equals(biome.getLoadKey())) {
             return biome;
         }

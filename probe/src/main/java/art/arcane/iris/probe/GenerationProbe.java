@@ -51,7 +51,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.volmlib.util.noise.FractalBillowSimplexNoise;
+import art.arcane.volmlib.util.noise.NativeBillow;
 
 import java.io.File;
 import java.io.IOException;
@@ -422,7 +422,7 @@ public final class GenerationProbe {
                     + " real_radius=" + engine.getMantle().getRealRadius());
             ProbeChunkGenerator generator = new ProbeChunkGenerator(engine, router, options.productionBuffers(),
                     options.historyDigest());
-            long nativeSamplesBefore = FractalBillowSimplexNoise.nativeSampleCount();
+            long nativeSamplesBefore = NativeBillow.sampleCount();
             GenerationResult generation = generateWithProfile(generator, configuration, options);
             verifyBackend(nativeSamplesBefore);
             if (options.productionBuffers()) {
@@ -463,8 +463,8 @@ public final class GenerationProbe {
     }
 
     private static void verifyBackend(long nativeSamplesBefore) {
-        String backend = FractalBillowSimplexNoise.nativeBackendStatus();
-        long nativeSamples = FractalBillowSimplexNoise.nativeSampleCount() - nativeSamplesBefore;
+        String backend = NativeBillow.status();
+        long nativeSamples = NativeBillow.sampleCount() - nativeSamplesBefore;
         System.out.println("IRIS_GENPROBE_BACKEND status=" + backend + " native_samples=" + nativeSamples
                 + " diagnostics=" + Boolean.getBoolean("volmlib.noise.nativeBillowDiagnostics"));
         String expected = System.getProperty("iris.probe.expectedBackend", "");

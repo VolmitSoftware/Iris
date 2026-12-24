@@ -325,8 +325,6 @@ public class IrisComplexBoundsBiomeCacheTest {
             try {
                 assertBits(new NoiseBounds(50D, 80D), fixture.sample(x + 200D, z));
                 nestedPasses++;
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
             } finally {
                 nested = false;
             }
@@ -337,19 +335,17 @@ public class IrisComplexBoundsBiomeCacheTest {
 
     private static final class Fixture {
         private final IrisComplex complex = mock(IrisComplex.class, CALLS_REAL_METHODS);
-        private final Method sample = IrisComplex.class.getDeclaredMethod("sampleBounds", BoundsBlend.class, double.class, double.class);
         private final TerrainGenerators generators;
 
         private Fixture(ProceduralStream<IrisBiome> stream, IrisBiome... biomes) throws ReflectiveOperationException {
             complex.setBaseBiomeStream(stream);
-            sample.setAccessible(true);
-            generators = TerrainGenerators.compile(List.of(biomes), () -> null);
+            generators = TerrainGenerators.compile(List.of(biomes), FixedLink::find);
             set("terrainGenerators", generators);
             forgetThreadMemos();
         }
 
-        private NoiseBounds sample(double x, double z) throws ReflectiveOperationException {
-            return ((GeneratorBounds) sample.invoke(complex, new BoundsBlend(), x, z)).of(0);
+        private NoiseBounds sample(double x, double z) {
+            return complex.sampleBounds(new BoundsBlend(), x, z).of(0);
         }
 
         private void forgetThreadMemos() throws ReflectiveOperationException {

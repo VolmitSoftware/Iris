@@ -3,16 +3,18 @@ package art.arcane.iris.generation.terrain;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.stream.RarityStream;
 import art.arcane.iris.generation.stream.WeightedStream;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.generation.BiomeBuffetLayout;
-import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 
 public final class RegionSelection {
+    private static final int REGION_SEED_SALT = 883;
+
     private RegionSelection() {
     }
 
@@ -20,9 +22,7 @@ public final class RegionSelection {
         if (options.focused() != null) {
             return options.focused();
         }
-        ProceduralStream<IrisRegion> selected = options.dimension().hasWeightedRegions()
-                ? new WeightedStream<>(options.style(), options.dimension().getWeightedRegions(options.data()))
-                : new RarityStream<>(options.style(), rarityRegions(options));
+        ProceduralStream<IrisRegion> selected = listed(options.dimension(), options.style(), new PackTerrainFiles(options::data));
         if (!options.imageMaps().has(IrisImageMapApplication.REGION)) {
             return selected;
         }
@@ -32,14 +32,17 @@ public final class RegionSelection {
         });
     }
 
-    private static KList<IrisRegion> rarityRegions(Options options) {
-        KList<IrisRegion> regions = new KList<>();
-        for (IrisRegion region : options.data().getRegionLoader().loadAll(options.dimension().getRegionKeys())) {
-            if (!region.isCompatExcluded()) {
-                regions.add(region);
-            }
-        }
-        return regions;
+    /** The noise the dimension's regions are picked with. */
+    public static ProceduralStream<Double> noise(IrisDimension dimension, RNG seeds, NoiseRuntime runtime) {
+        return dimension.getRegionStyle().create(seeds.nextParallelRNG(REGION_SEED_SALT), runtime).stream()
+                .zoom(dimension.getRegionZoom());
+    }
+
+    /** The regions the dimension lists, each where the noise picks it. */
+    public static ProceduralStream<IrisRegion> listed(IrisDimension dimension, ProceduralStream<Double> noise, TerrainFiles files) {
+        return dimension.hasWeightedRegions()
+                ? new WeightedStream<>(noise, files.weightedRegions(dimension))
+                : new RarityStream<>(noise, files.regions(dimension));
     }
 
     public static ProceduralStream<IrisRegion> restore(Snapshot snapshot) {
@@ -60,8 +63,7 @@ public final class RegionSelection {
             }
         }
         return select(new Options(dimension, data,
-                dimension.getRegionStyle().create(new RNG(snapshot.complexSeed()).nextParallelRNG(883), data.standalonePackRuntime())
-                        .stream().zoom(dimension.getRegionZoom()),
+                noise(dimension, new RNG(snapshot.complexSeed()), data.standalonePackRuntime()),
                 IrisImageMapRuntime.compile(data, dimension, dimension.getMinHeight()), focused));
     }
 

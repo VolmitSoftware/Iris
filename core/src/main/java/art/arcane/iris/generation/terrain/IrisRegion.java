@@ -330,7 +330,7 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
 
     public KSet<String> getAllBiomeIds(IrisDimension dimension, DataProvider g) {
         KSet<String> names = getNaturalBiomeIds();
-        names.addAll(ShoreBiomeLineages.placedIn(dimension, this, g));
+        names.addAll(ShoreBiomeLineages.placedIn(dimension, this, ShoreBiomeLineages.biomes(g)));
         return names;
     }
 

@@ -113,7 +113,7 @@ public class BoundsBlendTest {
         IrisGenerator varied = generator("varied", interpolator);
         IrisBiome west = FixedLink.biome(new FixedLink(agreed, -3, 11), new FixedLink(varied, 0, 5));
         IrisBiome east = FixedLink.biome(new FixedLink(agreed, -3, 11), new FixedLink(varied, 40, 90));
-        TerrainGenerators terrain = TerrainGenerators.compile(List.of(west, east), () -> null);
+        TerrainGenerators terrain = TerrainGenerators.compile(List.of(west, east), FixedLink::find);
         BoundsBlend blend = new BoundsBlend();
         blend.begin();
         blend.add(terrain, 0, 0D, 0D, (group, x, z) -> terrain.links(group, x < 0D ? west : east));
@@ -159,7 +159,7 @@ public class BoundsBlendTest {
             first = FixedLink.biome(new FixedLink(alpha, 2, 47));
             both = FixedLink.biome(new FixedLink(alpha, -7, 3), new FixedLink(beta, 5, 31));
             biomes = new IrisBiome[]{first, both, FixedLink.biome(new FixedLink(beta, 11, 83)), FixedLink.biome()};
-            compiled = TerrainGenerators.compile(List.of(biomes), () -> null);
+            compiled = TerrainGenerators.compile(List.of(biomes), FixedLink::find);
         }
 
         private IrisBiome biome(double x, double z) {

@@ -26,7 +26,7 @@ apply from: new File(settingsDir, 'gradle/runtime-cache.settings.gradle')
 apply from: new File(settingsDir, 'gradle/volmlib-resolution.settings.gradle')
 
 include(':core', ':core:agent')
-include(':probe')
+include(':probe', ':probe:browser')
 include(':spi')
 include(':adapters:bukkit:plugin')
 include(':adapters:bukkit:nms:v26_2_R1')

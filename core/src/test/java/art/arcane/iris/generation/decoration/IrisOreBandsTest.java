@@ -4,6 +4,7 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.testsupport.KeyedBlockState;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.pack.value.IrisRange;
@@ -141,7 +142,7 @@ public class IrisOreBandsTest {
         }
 
         @Override
-        public CNG create(RNG rng, PackRuntime runtime) {
+        public CNG create(RNG rng, NoiseRuntime runtime) {
             return chance;
         }
     }

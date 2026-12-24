@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.noise;
 
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
@@ -104,12 +103,12 @@ public class IrisNoiseGenerator {
         this.enabled = enabled;
     }
 
-    CNG getGenerator(long superSeed, PackRuntime runtime) {
+    CNG getGenerator(long superSeed, NoiseRuntime runtime) {
         return runtime.noiseLayerGenerator(this, superSeed + GENERATOR_SEED_SALT - seed);
     }
 
-    /** Builds this layer's generator for one derived seed; {@link PackRuntime} shares the result. */
-    public CNG buildGenerator(long generatorSeed, PackRuntime runtime) {
+    /** Builds this layer's generator for one derived seed; {@link NoiseRuntime} shares the result. */
+    public CNG buildGenerator(long generatorSeed, NoiseRuntime runtime) {
         return style.createForLayer(new RNG(generatorSeed), runtime, octaves);
     }
 
@@ -117,7 +116,7 @@ public class IrisNoiseGenerator {
         return getOffsetY() + opacity;
     }
 
-    public double getNoise(long superSeed, double xv, double zv, PackRuntime runtime) {
+    public double getNoise(long superSeed, double xv, double zv, NoiseRuntime runtime) {
         return getNoiseForAxis(superSeed, xv, zv, runtime, X_AXIS);
     }
 
@@ -125,7 +124,7 @@ public class IrisNoiseGenerator {
      * This layer read as the fracture of one axis. Each axis samples this layer's generator reseeded for that axis at
      * the same coordinates, so the x and z warps are uncorrelated instead of mirror images of each other.
      */
-    private double getNoiseForAxis(long superSeed, double xv, double zv, PackRuntime runtime, int axis) {
+    private double getNoiseForAxis(long superSeed, double xv, double zv, NoiseRuntime runtime, int axis) {
         if (!enabled) {
             return offsetY;
         }
@@ -181,11 +180,11 @@ public class IrisNoiseGenerator {
         return true;
     }
 
-    NoiseLayerProgram compileProgram(long superSeed, PackRuntime runtime) {
+    NoiseLayerProgram compileProgram(long superSeed, NoiseRuntime runtime) {
         return compileProgram(superSeed, runtime, false);
     }
 
-    private NoiseLayerProgram compileProgram(long superSeed, PackRuntime runtime, boolean readAsFracture) {
+    private NoiseLayerProgram compileProgram(long superSeed, NoiseRuntime runtime, boolean readAsFracture) {
         if (!enabled) {
             return NoiseLayerProgram.disabled(this);
         }
@@ -288,7 +287,7 @@ public class IrisNoiseGenerator {
         private int size;
         private boolean active;
 
-        private boolean prepare(IrisNoiseGenerator node, long superSeed, PackRuntime runtime) {
+        private boolean prepare(IrisNoiseGenerator node, long superSeed, NoiseRuntime runtime) {
             while (size < MAXIMUM_FRACTURE_NODES) {
                 if (node.getClass() != IrisNoiseGenerator.class || !node.enabled || !node.hasPureStyle()
                         || node.fracture.size() > 1) {

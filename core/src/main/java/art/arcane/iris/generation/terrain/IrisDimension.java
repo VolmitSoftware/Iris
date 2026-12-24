@@ -25,7 +25,6 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.biome.IrisBiomeEntry;
 import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.biome.IrisSurfaceLayerFallback;
@@ -119,6 +118,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -130,7 +130,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Accessors(chain = true)
@@ -604,32 +603,23 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         return focusRegion;
     }
 
+    /** The region of a focus biome: of several that qualify the one listed first. */
     public IrisRegion resolveFocusRegion(IrisBiome biome, DataProvider provider) {
         String biomeKey = Objects.requireNonNull(biome, "focus biome").getLoadKey();
         KList<IrisRegion> available = getAllRegions(provider);
-        for (IrisRegion region : available) {
-            if (region.getAllBiomeIds(this, provider).contains(biomeKey)) {
-                return region;
-            }
+        KList<String> listed = getRegionKeys();
+        available.sort(Comparator.comparingInt(region -> {
+            int position = listed.indexOf(region.getLoadKey());
+            return position < 0 ? listed.size() : position;
+        }));
+        IrisRegion found = FocusRegions.find(this, biomeKey, available, ShoreBiomeLineages.biomes(provider));
+        if (found != null) {
+            return found;
         }
-        for (IrisRegion region : available) {
-            for (IrisBiome member : region.getAllBiomes(this, provider)) {
-                if (biomeKey.equals(member.getLoadKey())) {
-                    return region;
-                }
-            }
-        }
-
-        String key = "iris-focus/" + UUID.nameUUIDFromBytes((getLoadKey() + "\u0000" + biomeKey)
-                .getBytes(StandardCharsets.UTF_8));
         IrisData data = provider.getData();
-        IrisRegion region = new IrisRegion();
-        region.getLandBiomes().add(IrisBiomeEntry.plain(biomeKey));
-        region.getSeaBiomes().add(IrisBiomeEntry.plain(biomeKey));
-        region.getShoreBiomes().add(IrisBiomeEntry.plain(biomeKey));
-        region.setLoadKey(key);
+        IrisRegion region = FocusRegions.around(this, biomeKey);
         region.setLoader(data);
-        region.setLoadFile(new File(data.getDataFolder(), data.getRegionLoader().getFolderName() + "/" + key + ".json"));
+        region.setLoadFile(new File(data.getDataFolder(), data.getRegionLoader().getFolderName() + "/" + region.getLoadKey() + ".json"));
         return region;
     }
 

@@ -32,12 +32,10 @@ import art.arcane.iris.generation.decoration.IrisDepositGenerator;
 import art.arcane.iris.generation.decoration.IrisOreBands;
 import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.generation.decoration.OreBandsRuntime;
-import art.arcane.iris.generation.noise.ExpressionRuntime;
-import art.arcane.iris.generation.noise.GeneratorRuntime;
+import art.arcane.iris.generation.noise.ImageNoise;
 import art.arcane.iris.generation.noise.IrisExpression;
-import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.noise.IrisGeneratorStyle;
-import art.arcane.iris.generation.noise.IrisNoiseGenerator;
+import art.arcane.iris.generation.noise.NoiseRuntime;
+import art.arcane.iris.generation.noise.StyleCache;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingEntry;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
@@ -45,9 +43,9 @@ import art.arcane.iris.structure.graph.StructureGraphCompilation;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.world.entity.IrisEffect;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
+import art.arcane.volmlib.util.stream.ProceduralStream;
 
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -58,9 +56,7 @@ import java.util.concurrent.ConcurrentMap;
  * read-only configuration, so everything built for a seed, an engine or a world lives here and dies with the owner.
  * An engine owns one per generation runtime; engine-less tools use the scope their {@link IrisData} owns.
  */
-public final class PackRuntime {
-    private static final int STYLE_SEED_CAPACITY = 8;
-    private static final int NOISE_LAYER_SEED_CAPACITY = 32;
+public final class PackRuntime extends NoiseRuntime {
     private static final int MATERIAL_PALETTE_SEED_CAPACITY = 32;
     private static final int CARVING_CHILD_SEED_CAPACITY = 8;
     private static final int ORE_CHANCE_SEED_CAPACITY = 32;
@@ -70,10 +66,6 @@ public final class PackRuntime {
     private final Engine engine;
     private final IrisData data;
     private final RuntimeTable<IrisData, PackRuntime> foreignDataScopes;
-    private final RuntimeTable<IrisGeneratorStyle, SeedTable<CNG>> styleGenerators = new RuntimeTable<>(
-            style -> new SeedTable<>(STYLE_SEED_CAPACITY, seed -> style.createNoCache(new RNG(seed), this)));
-    private final RuntimeTable<IrisNoiseGenerator, SeedTable<CNG>> noiseLayerGenerators = new RuntimeTable<>(
-            layer -> new SeedTable<>(NOISE_LAYER_SEED_CAPACITY, seed -> layer.buildGenerator(seed, this)));
     private final RuntimeTable<IrisMaterialPalette, SeedTable<CNG>> materialPaletteGenerators = new RuntimeTable<>(
             palette -> new SeedTable<>(MATERIAL_PALETTE_SEED_CAPACITY, seed -> palette.createLayerGenerator(seed, this)));
     private final RuntimeTable<IrisDimensionCarvingEntry, SeedTable<CNG>> carvingChildGenerators = new RuntimeTable<>(
@@ -94,9 +86,6 @@ public final class PackRuntime {
             new RuntimeTable<>(decorator -> new DecoratorRuntime(decorator, this));
     private final RuntimeTable<IrisDepositGenerator, DepositRuntime> deposits =
             new RuntimeTable<>(deposit -> new DepositRuntime(deposit, this));
-    private final RuntimeTable<IrisGenerator, GeneratorRuntime> generators = new RuntimeTable<>(GeneratorRuntime::new);
-    private final RuntimeTable<IrisExpression, ExpressionRuntime> expressions =
-            new RuntimeTable<>(expression -> new ExpressionRuntime(expression, this));
     private final RuntimeTable<IrisBiome, BiomeRuntime> biomes = new RuntimeTable<>(biome -> new BiomeRuntime(biome, this));
     private final RuntimeTable<IrisBiomePaletteLayer, PaletteLayerRuntime> paletteLayers =
             new RuntimeTable<>(layer -> new PaletteLayerRuntime(layer, this));
@@ -162,14 +151,41 @@ public final class PackRuntime {
         return foreignDataScopes.get(packData);
     }
 
-    /** Styles are shared configuration that each caller seeds itself, so a style keeps one generator per seed. */
-    public CNG styleGenerator(IrisGeneratorStyle style, long seed) {
-        return styleGenerators.get(style).get(seed);
+    @Override
+    protected long worldSeed() {
+        return engine == null ? 0L : engine.getSeedManager().getSeed();
     }
 
-    /** Noise layers are seeded from the generator that reads them, so a layer keeps one generator per seed. */
-    public CNG noiseLayerGenerator(IrisNoiseGenerator layer, long seed) {
-        return noiseLayerGenerators.get(layer).get(seed);
+    @Override
+    protected IrisExpression loadExpression(String key) {
+        return data.getExpressionLoader().load(key);
+    }
+
+    @Override
+    protected ImageNoise loadImage(String key) {
+        return new ImageNoise(data, key);
+    }
+
+    @Override
+    protected CNG cached(CNG noise, StyleCache cache) {
+        return cache.store(noise, data, engine);
+    }
+
+    @Override
+    protected double engineValue(IrisEngineValueType type, String user) {
+        return type.get(requireEngine(user));
+    }
+
+    @Override
+    protected ProceduralStream<Double> engineStream(IrisEngineStreamType type, String user) {
+        return type.get(requireEngine(user));
+    }
+
+    private Engine requireEngine(String user) {
+        if (engine == null) {
+            throw new IllegalStateException("Expression " + user + " requires an active Iris engine.");
+        }
+        return engine;
     }
 
     /** Material palettes are seeded by the stream or decorator that reads them, so a palette keeps one generator per seed. */
@@ -229,14 +245,6 @@ public final class PackRuntime {
 
     public DepositRuntime deposit(IrisDepositGenerator deposit) {
         return deposits.get(deposit);
-    }
-
-    public GeneratorRuntime generator(IrisGenerator generator) {
-        return generators.get(generator);
-    }
-
-    public ExpressionRuntime expression(IrisExpression expression) {
-        return expressions.get(expression);
     }
 
     public BiomeRuntime biome(IrisBiome biome) {

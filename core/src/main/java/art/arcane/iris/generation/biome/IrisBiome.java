@@ -21,6 +21,7 @@ package art.arcane.iris.generation.biome;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.CaveHost;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.decoration.IrisDecorationPart;
@@ -100,7 +101,7 @@ import java.util.Objects;
 @EqualsAndHashCode(callSuper = false)
 public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     public static final int CHILD_HOPS = 4;
-    private static final int CHILDREN_SEED_SALT = 2137;
+    private static final int CHILDREN_SEED_SALT = 123 * 2137;
 
     private final transient AtomicCache<KMap<String, IrisBiomeGeneratorLink>> genCache = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisObjectPlacement>> surfaceObjectsCache = new AtomicCache<>();
@@ -514,25 +515,14 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
         return biomeStyle.createNoCache(new RNG(seed).nextParallelRNG(signature), runtime);
     }
 
-    public CNG getChildrenGenerator(PackRuntime runtime, RNG random, int sig, double scale) {
-        return getChildrenGenerator(runtime, deriveChildStyleSeed(random, sig).getSeed(), scale);
+    /** The noise that picks between this biome and its children, made anew by every call. */
+    public CNG createChildrenGenerator(RNG parentSeedSource, NoiseRuntime runtime) {
+        return childStyle.createScaledGenerator(new RNG(deriveChildStyleSeed(parentSeedSource).getSeed()), runtime,
+                childStyle.isSeeded() ? 1 : childShrinkFactor);
     }
 
-    public CNG getChildrenGenerator(PackRuntime runtime, long seed, double scale) {
-        double childScale = getChildStyle().isSeeded() ? 1 : scale;
-        return runtime.biome(this).childrenGenerator(seed, childScale);
-    }
-
-    CNG createChildrenGenerator(long seed, double scale, PackRuntime runtime) {
-        return getChildStyle().createScaledGenerator(new RNG(seed), runtime, scale);
-    }
-
-    static RNG deriveChildStyleSeed(RNG random, int signature) {
-        return random.nextParallelRNG(signature * CHILDREN_SEED_SALT);
-    }
-
-    public static long childStyleSeed(RNG random, int signature) {
-        return deriveChildStyleSeed(random, signature).getSeed();
+    static RNG deriveChildStyleSeed(RNG parentSeedSource) {
+        return parentSeedSource.nextParallelRNG(CHILDREN_SEED_SALT);
     }
 
     public KList<NativeBlockState> generateLayers(IrisDimension dim, double wx, double wz, RNG random, int maxDepth, int height, PackRuntime runtime, IrisComplex complex) {

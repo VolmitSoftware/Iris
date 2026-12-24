@@ -1,0 +1,33 @@
+{
+  "seed": 6471092,
+  "composite": [
+    {
+      "style": {
+        "style": "STATIC",
+        "zoom": 1.811,
+        "exponent": 0.614,
+        "multiplier": 2.882,
+        "fracture": {"style": "CELLULAR_BICUBIC", "zoom": 2.795}
+      },
+      "parametric": true,
+      "fracture": [
+        {"style": {"style": "FRACTAL_BILLOW_SIMPLEX", "zoom": 3.437}, "zoom": 4.486, "opacity": 0.736, "sinCentered": true}
+      ]
+    },
+    {
+      "style": {"style": "NONOCTAVE_FRACTAL_FBM_SIMPLEX"},
+      "opacity": 0.944,
+      "negative": true,
+      "bezier": true,
+      "octaves": 3,
+      "offsetX": -159.962,
+      "offsetY": 45.806,
+      "offsetZ": -59.261
+    }
+  ],
+  "surfaceDetail": 0.575,
+  "cellFractureHeight": 8.594,
+  "cellFractureZoom": 0.543,
+  "cellFractureShuffle": 2.227,
+  "cellPercentSize": 0.223
+}

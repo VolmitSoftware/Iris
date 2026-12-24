@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.biome;
 
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.testsupport.MockPackData;
@@ -130,7 +131,7 @@ public final class PaletteLayerDepthCacheTest {
         }
 
         @Override
-        public CNG createNoCache(RNG rng, PackRuntime runtime) {
+        public CNG createNoCache(RNG rng, NoiseRuntime runtime) {
             builds.incrementAndGet();
             return super.createNoCache(rng, runtime);
         }

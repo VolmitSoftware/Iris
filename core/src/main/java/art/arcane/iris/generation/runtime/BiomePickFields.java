@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.terrain.BiomeSelection;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -12,11 +13,11 @@ import java.util.concurrent.ConcurrentHashMap;
 /** One seeded dimension shares a distribution across regions with the same type and zoom. */
 final class BiomePickFields {
     private final IrisDimension dimension;
-    private final PackRuntime runtime;
+    private final NoiseRuntime runtime;
     private final RNG rng;
     private final ConcurrentHashMap<Key, ProceduralStream<Double>> fields = new ConcurrentHashMap<>();
 
-    BiomePickFields(IrisDimension dimension, PackRuntime runtime, RNG rng) {
+    BiomePickFields(IrisDimension dimension, NoiseRuntime runtime, RNG rng) {
         this.dimension = dimension;
         this.runtime = runtime;
         this.rng = rng;

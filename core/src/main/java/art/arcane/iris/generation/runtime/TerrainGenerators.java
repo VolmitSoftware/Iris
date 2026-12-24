@@ -2,7 +2,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
-import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisInterpolator;
 import art.arcane.volmlib.util.interpolation.NoiseBounds;
@@ -15,6 +14,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Function;
 
 /**
  * The generators that shape the ground of a dimension and the height range every biome gives each of them.
@@ -49,11 +49,11 @@ final class TerrainGenerators {
     }
 
     /** Generators no biome gives a height range are left out. */
-    static TerrainGenerators compile(Collection<IrisBiome> biomes, DataProvider provider) {
+    static TerrainGenerators compile(Collection<IrisBiome> biomes, Function<IrisBiomeGeneratorLink, IrisGenerator> files) {
         Map<String, IrisGenerator> linked = new TreeMap<>();
         for (IrisBiome biome : biomes) {
             for (IrisBiomeGeneratorLink link : biome.getGenerators()) {
-                IrisGenerator generator = link.getCachedGenerator(provider);
+                IrisGenerator generator = files.apply(link);
                 String key = generator.getLoadKey();
                 if (biome.getGenLinkMin(key) != 0D || biome.getGenLinkMax(key) != 0D) {
                     linked.putIfAbsent(key, generator);

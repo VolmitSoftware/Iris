@@ -11,10 +11,12 @@ application {
 
 configurations {
     studioProbeApi
+    browserModule
 }
 
 dependencies {
     implementation(project(':core'))
+    implementation(project(':probe:browser'))
     implementation(libs.gson)
     implementation(libs.paralithic)
     implementation(libs.zip)
@@ -52,6 +54,7 @@ dependencies {
     studioProbeApi(libs.spigot) {
         transitive = false
     }
+    browserModule(project(path: ':probe:browser', configuration: 'browserFiles'))
 }
 
 tasks.named('run', JavaExec).configure {
@@ -128,12 +131,15 @@ tasks.register('studioData', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath + configurations.studioProbeApi
     jvmArgs('--add-modules', 'jdk.incubator.vector', '--enable-native-access=ALL-UNNAMED', '-Djava.awt.headless=true')
     workingDir = temporaryDir
+    FileCollection module = configurations.browserModule
     inputs.files(registries)
+    inputs.files(module)
     inputs.dir(coreSources)
     inputs.property('irisVersion', rootProject.version.toString())
     outputs.file(studioDataArchive)
     argumentProviders.add({
-        [studioDataArchive.get().asFile.absolutePath, registries.singleFile.absolutePath, coreSources.absolutePath, rootProject.version.toString()]
+        [studioDataArchive.get().asFile.absolutePath, registries.singleFile.absolutePath, coreSources.absolutePath,
+         module.singleFile.absolutePath, rootProject.version.toString()]
     } as CommandLineArgumentProvider)
 }
 

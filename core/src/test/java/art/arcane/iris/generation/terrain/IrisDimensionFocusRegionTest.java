@@ -105,6 +105,22 @@ public class IrisDimensionFocusRegionTest {
         assertSame(direct, dimension.resolveFocusRegion(biome("highlands"), () -> data));
     }
 
+    /** Ten regions, so that a hash order could not pass for the listed one by luck. */
+    @Test
+    public void theFirstListedOfSeveralRegionsOwnsAFocusBiome() {
+        IrisBiome focus = biome("meadow");
+        biome("parent").setChildren(IrisBiomeEntry.plainList("meadow"));
+        for (String owned : List.of("meadow", "parent")) {
+            KList<String> keys = new KList<>("zeta", "alpha", "tropical", "hot", "frozen", "swamp", "mushroom", "tundra", "forest", "coast");
+            for (int turn = 0; turn < keys.size(); turn++) {
+                keys.forEach(key -> region(key).setLandBiomes(IrisBiomeEntry.plainList(owned)));
+                dimension.setRegions(IrisRegionEntry.plainList(keys.toArray(new String[0])));
+                assertEquals(keys.getFirst(), dimension.resolveFocusRegion(focus, () -> data).getLoadKey());
+                keys.add(keys.removeFirst());
+            }
+        }
+    }
+
     @Test
     public void unownedFocusIsNeutralAndStableAcrossDimensionInstances() {
         region("tropical").setLandBiomes(IrisBiomeEntry.plainList("unrelated"));

@@ -326,7 +326,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(1D).when(region).getShoreHeightMin();
         doReturn(5D).when(region).getShoreHeightMax();
 
-        IrisBiome resolved = IrisComplex.resolveSurfaceBiome(
+        IrisBiome resolved = SurfaceBiomes.resolve(
                 68D,
                 base,
                 region,
@@ -352,7 +352,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(1D).when(region).getShoreHeightMin();
         doReturn(5D).when(region).getShoreHeightMax();
 
-        IrisBiome resolved = IrisComplex.resolveSurfaceBiome(
+        IrisBiome resolved = SurfaceBiomes.resolve(
                 63D,
                 base,
                 region,
@@ -377,7 +377,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(1D).when(region).getShoreHeightMin();
         doReturn(5D).when(region).getShoreHeightMax();
 
-        IrisBiome resolved = IrisComplex.resolveSurfaceBiome(
+        IrisBiome resolved = SurfaceBiomes.resolve(
                 63D,
                 base,
                 region,
@@ -386,7 +386,7 @@ public class IrisComplexSurfaceBiomeTest {
                 63D,
                 constant(base),
                 constant(base),
-                IrisComplex.NO_BIOMES,
+                RegionBiomes.NONE,
                 constantSlope(0D)
         );
 
@@ -404,7 +404,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(1D).when(region).getShoreHeightMin();
         doReturn(5D).when(region).getShoreHeightMax();
 
-        IrisBiome resolved = IrisComplex.resolveSurfaceBiome(
+        IrisBiome resolved = SurfaceBiomes.resolve(
                 50D,
                 base,
                 region,
@@ -412,8 +412,8 @@ public class IrisComplexSurfaceBiomeTest {
                 18D,
                 63D,
                 constant(base),
-                IrisComplex.NO_BIOMES,
-                IrisComplex.NO_BIOMES,
+                RegionBiomes.NONE,
+                RegionBiomes.NONE,
                 constantSlope(0D)
         );
 
@@ -425,17 +425,17 @@ public class IrisComplexSurfaceBiomeTest {
         IrisRegion sealess = mock(IrisRegion.class);
         IrisRegion coastal = mock(IrisRegion.class);
         IrisBiome sea = mock(IrisBiome.class);
-        java.util.Map<IrisRegion, java.util.Map<InferredType, ProceduralStream<IrisBiome>>> streams =
-                IrisComplex.compileInferredBiomeStreams(List.of(sealess, coastal),
-                        (IrisRegion region, InferredType type) -> region == sealess && type == InferredType.SEA
-                                ? IrisComplex.NO_BIOMES : constant(sea));
+        List<InferredType> types = List.of(InferredType.LAND, InferredType.SEA);
+        RegionBiomes regions = RegionBiomes.compile(List.of(sealess, coastal), types,
+                (IrisRegion region, InferredType type) -> region == sealess && type == InferredType.SEA
+                        ? RegionBiomes.NONE : constant(sea));
 
-        assertEquals(InferredType.LAND, IrisComplex.baseType(streams, sealess, InferredType.SEA));
-        assertEquals(InferredType.LAND, IrisComplex.baseType(streams, sealess, InferredType.LAND));
-        assertEquals(InferredType.SEA, IrisComplex.baseType(streams, coastal, InferredType.SEA));
-        assertTrue(IrisComplex.lacks(streams, InferredType.SEA));
-        assertFalse(IrisComplex.lacks(IrisComplex.compileInferredBiomeStreams(List.of(coastal),
-                (IrisRegion region, InferredType type) -> constant(sea)), InferredType.SEA));
+        assertEquals(InferredType.LAND, regions.baseType(sealess, InferredType.SEA));
+        assertEquals(InferredType.LAND, regions.baseType(sealess, InferredType.LAND));
+        assertEquals(InferredType.SEA, regions.baseType(coastal, InferredType.SEA));
+        assertTrue(regions.sealess());
+        assertFalse(RegionBiomes.compile(List.of(coastal), types,
+                (IrisRegion region, InferredType type) -> constant(sea)).sealess());
     }
 
     @Test
@@ -447,15 +447,14 @@ public class IrisComplexSurfaceBiomeTest {
         unlisted.setLoadKey("bare");
 
         IllegalStateException excluded = assertThrows(IllegalStateException.class,
-                () -> IrisComplex.requireLandBiomes(listed, new KList<>()));
+                () -> BiomeLayout.requireLandBiomes(listed, new KList<>()));
         IllegalStateException empty = assertThrows(IllegalStateException.class,
-                () -> IrisComplex.requireLandBiomes(unlisted, new KList<>()));
-        KList<IrisBiome> land = new KList<>(new IrisBiome());
+                () -> BiomeLayout.requireLandBiomes(unlisted, new KList<>()));
 
         assertTrue(excluded.getMessage(), excluded.getMessage().contains("Region 'void'"));
         assertTrue(excluded.getMessage(), excluded.getMessage().contains("Minecraft version"));
         assertTrue(empty.getMessage(), empty.getMessage().contains("Region 'bare'"));
-        assertSame(land, IrisComplex.requireLandBiomes(unlisted, land));
+        BiomeLayout.requireLandBiomes(unlisted, List.of(new IrisBiome()));
     }
 
     @Test
@@ -469,7 +468,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(0.5D).when(region).getShoreHeightMin();
         doReturn(1.5D).when(region).getShoreHeightMax();
 
-        IrisBiome resolved = IrisComplex.resolveSurfaceBiome(
+        IrisBiome resolved = SurfaceBiomes.resolve(
                 66D,
                 aquatic,
                 region,
@@ -497,7 +496,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(5D).when(region).getShoreHeightMax();
         doReturn(0D).when(region).getShoreMinimumWidth();
 
-        IrisBiome resolved = IrisComplex.resolveSurfaceBiome(
+        IrisBiome resolved = SurfaceBiomes.resolve(
                 72D,
                 base,
                 region,
@@ -524,7 +523,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(5D).when(region).getShoreHeightMax();
         doReturn(3D).when(region).getShoreMinimumWidth();
 
-        IrisBiome resolved = IrisComplex.resolveSurfaceBiome(
+        IrisBiome resolved = SurfaceBiomes.resolve(
                 74D,
                 base,
                 region,
@@ -552,7 +551,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(5D).when(region).getShoreHeightMax();
         doReturn(3D).when(region).getShoreMinimumWidth();
 
-        IrisBiome resolved = IrisComplex.resolveSurfaceBiome(
+        IrisBiome resolved = SurfaceBiomes.resolve(
                 67D,
                 base,
                 region,
@@ -582,7 +581,7 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(5D).when(region).getShoreHeightMax();
         doReturn(3D).when(region).getShoreMinimumWidth();
 
-        assertSame(sea, IrisComplex.resolveSurfaceBiome(
+        assertSame(sea, SurfaceBiomes.resolve(
                 60D,
                 base,
                 region,
@@ -594,7 +593,7 @@ public class IrisComplexSurfaceBiomeTest {
                 constant(base),
                 unsampledSlopes()
         ));
-        assertSame(land, IrisComplex.resolveSurfaceBiome(
+        assertSame(land, SurfaceBiomes.resolve(
                 200D,
                 base,
                 region,
@@ -616,11 +615,11 @@ public class IrisComplexSurfaceBiomeTest {
         doReturn(5D).when(region).getShoreHeightMax();
         doReturn(3D).when(region).getShoreMinimumWidth();
 
-        assertEquals(66D, IrisComplex.shoreBandTop(67D, region, 12D, 18D, 63D, constantSlope(0D)), 0D);
-        assertEquals(75D, IrisComplex.shoreBandTop(74D, region, 12D, 18D, 63D, constantSlope(9D)), 0D);
-        assertEquals(75D, IrisComplex.shoreBandTop(74D, region, 12D, 18D, 63D, constantSlope(120D)), 0D);
-        assertEquals(66D, IrisComplex.shoreBandTop(80D, region, 12D, 18D, 63D, constantSlope(120D)), 0D);
-        assertEquals(66D, IrisComplex.shoreBandTop(64D, region, 12D, 18D, 63D, unsampledSlopes()), 0D);
+        assertEquals(66D, SurfaceBiomes.shoreBandTop(67D, region, 12D, 18D, 63D, constantSlope(0D)), 0D);
+        assertEquals(75D, SurfaceBiomes.shoreBandTop(74D, region, 12D, 18D, 63D, constantSlope(9D)), 0D);
+        assertEquals(75D, SurfaceBiomes.shoreBandTop(74D, region, 12D, 18D, 63D, constantSlope(120D)), 0D);
+        assertEquals(66D, SurfaceBiomes.shoreBandTop(80D, region, 12D, 18D, 63D, constantSlope(120D)), 0D);
+        assertEquals(66D, SurfaceBiomes.shoreBandTop(64D, region, 12D, 18D, 63D, unsampledSlopes()), 0D);
     }
 
     private static ProceduralStream<Double> constantSlope(double slope) {

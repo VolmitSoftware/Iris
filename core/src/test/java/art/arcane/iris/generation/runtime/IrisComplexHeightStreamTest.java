@@ -103,9 +103,9 @@ public class IrisComplexHeightStreamTest {
     @Test
     public void sharedCornersRemainUnallocatedUntilTerrainSamplesThem() throws Exception {
         try (Fixture fixture = new Fixture(pack())) {
-            assertNull(fixture.complex.getSharedCornerBounds());
+            assertNull(fixture.complex.getBaseHeights().getSharedCornerBounds());
             fixture.complex.getBaseTerrainHeightStream().getDouble(0, 0);
-            assertNotNull(fixture.complex.getSharedCornerBounds());
+            assertNotNull(fixture.complex.getBaseHeights().getSharedCornerBounds());
         }
     }
 
@@ -118,12 +118,12 @@ public class IrisComplexHeightStreamTest {
             assertSame(mapped, fixture.complex.getBaseBiomeStream().get(-16.75, 10, 32.5));
             assertSame(mapped, fixture.complex.getNaturalTrueBiomeStream().get(-16, 32));
             assertSame(mapped, fixture.complex.getNaturalTrueBiomeStream().get(-16.75, 10, 32.5));
-            assertNull(fixture.complex.getSharedCornerBounds());
+            assertNull(fixture.complex.getBaseHeights().getSharedCornerBounds());
 
             when(fixture.images.sampleBiome(anyDouble(), anyDouble())).thenReturn(null);
             assertEquals("plain", fixture.complex.getBaseBiomeStream().get(16, 32).getLoadKey());
             assertEquals("plain", fixture.complex.getNaturalTrueBiomeStream().get(16, 32).getLoadKey());
-            assertNotNull(fixture.complex.getSharedCornerBounds());
+            assertNotNull(fixture.complex.getBaseHeights().getSharedCornerBounds());
         }
     }
 

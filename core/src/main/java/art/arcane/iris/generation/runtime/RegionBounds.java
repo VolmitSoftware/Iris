@@ -27,8 +27,8 @@ final class RegionBounds {
             if (compiled.containsKey(region)) {
                 continue;
             }
-            GeneratorBounds[] land = typeConstants(reach.picks(region, InferredType.LAND), groups, reach, bounds, picks);
-            GeneratorBounds[] sea = typeConstants(reach.picks(region, InferredType.SEA), groups, reach, bounds, picks);
+            GeneratorBounds[] land = typeConstants(reach.biomes(region, InferredType.LAND), groups, reach, bounds, picks);
+            GeneratorBounds[] sea = typeConstants(reach.biomes(region, InferredType.SEA), groups, reach, bounds, picks);
             GeneratorBounds[] any = new GeneratorBounds[groups];
             for (int group = 0; group < groups; group++) {
                 any[group] = land[group] == sea[group] ? land[group] : null;
@@ -54,7 +54,7 @@ final class RegionBounds {
         }
         Set<IrisBiome> reached = Collections.newSetFromMap(new IdentityHashMap<>());
         for (IrisBiome biome : picked) {
-            Collection<IrisBiome> descendants = reach.descendants(biome);
+            Collection<IrisBiome> descendants = reach.reachable(List.of(biome));
             reached.addAll(descendants);
             if (!picks.containsKey(biome)) {
                 picks.put(biome, constants(descendants, groups, bounds));
@@ -102,9 +102,9 @@ final class RegionBounds {
     }
 
     interface Reach {
-        List<IrisBiome> picks(IrisRegion region, InferredType type);
+        List<IrisBiome> biomes(IrisRegion region, InferredType type);
 
-        Collection<IrisBiome> descendants(IrisBiome biome);
+        Collection<IrisBiome> reachable(Collection<IrisBiome> biomes);
     }
 
     /** Biomes that agree on a group must get the same instance for it. */

@@ -52,13 +52,13 @@ public final class SeedCohesionProbeTest {
         assertEquals(first, restarted);
         assertNotEquals(first.blocks(), alternate.blocks());
         assertEquals(new GenerationOrderProbe.AggregateSignature(
-                "3ddfe89b98273ec609574918ac461bdd0e15365a2840a8ab73285818981feb74",
+                "9ea4c657be98d6dce8d217aceacced494b75753555a4e20932eb88ada52b458e",
                 "0f54e6504dc0b66b3c0d9b9cc4406a07a63d14e5eba4c30db7c3d7f74a5d61c7",
-                "9bcf2d354c6f17849046153c25beeb3ce08b81d3409037d2968f28d30d832253"), first);
+                "a0054c1c3e589aad37d61a867de24645d50ce9772c76e40430331af614d68bac"), first);
         assertEquals(new GenerationOrderProbe.AggregateSignature(
-                "0ad13dd2ea0d3eb467f1fded74403f7efb5245a3a06799b39c1d1d17dd32b926",
+                "65315169f5b7cbf45c7420caa040eb1622109aa01b61ce59e85375b38dc0b54e",
                 "0f54e6504dc0b66b3c0d9b9cc4406a07a63d14e5eba4c30db7c3d7f74a5d61c7",
-                "e4f6fb0c86cae9be76a1e957156e42a762b4d75458fb1483fe856bda1cfd3a1e"), alternate);
+                "25d513776c3750f29b1695ad0953b16602454f01bb5c65f3b77b8c2aab3c795e"), alternate);
     }
 
     private static GenerationOrderProbe.AggregateSignature generate(long seed, boolean multicore) throws Exception {

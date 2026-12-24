@@ -2,30 +2,35 @@ package art.arcane.iris.generation.bake;
 
 import art.arcane.iris.generation.noise.GeneratorProgram;
 import art.arcane.iris.generation.noise.IrisGenerator;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.noise.TerrainBatchScratch;
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.math.M;
+
+import java.util.function.Function;
 
 /** The compiled noises of a dimension's terrain generators. Each one turns its own height range into blocks. */
 public final class TerrainProgram {
-    private final PackRuntime runtime;
+    private final NoiseRuntime[] runtimes;
     private final IrisGenerator[] generators;
     private final GeneratorProgram[] programs;
     private final long heightSeed;
 
-    private TerrainProgram(PackRuntime runtime, IrisGenerator[] generators, GeneratorProgram[] programs, long heightSeed) {
-        this.runtime = runtime;
+    private TerrainProgram(NoiseRuntime[] runtimes, IrisGenerator[] generators, GeneratorProgram[] programs, long heightSeed) {
+        this.runtimes = runtimes;
         this.generators = generators;
         this.programs = programs;
         this.heightSeed = heightSeed;
     }
 
-    public static TerrainProgram compile(PackRuntime runtime, IrisGenerator[] generators, long heightSeed) {
+    /** @param owners the runtime that keeps the noise of a generator */
+    public static TerrainProgram compile(Function<IrisGenerator, ? extends NoiseRuntime> owners, IrisGenerator[] generators, long heightSeed) {
+        NoiseRuntime[] runtimes = new NoiseRuntime[generators.length];
         GeneratorProgram[] programs = new GeneratorProgram[generators.length];
         for (int index = 0; index < generators.length; index++) {
-            programs[index] = generators[index].supportsBatch() ? generators[index].compileProgram(runtime, heightSeed) : null;
+            runtimes[index] = owners.apply(generators[index]);
+            programs[index] = generators[index].supportsBatch() ? generators[index].compileProgram(runtimes[index], heightSeed) : null;
         }
-        return new TerrainProgram(runtime, generators, programs, heightSeed);
+        return new TerrainProgram(runtimes, generators, programs, heightSeed);
     }
 
     /** The noise runs only when the range leaves it something to decide. */
@@ -36,7 +41,7 @@ public final class TerrainProgram {
         }
         GeneratorEvaluations.scalar(1);
         GeneratorProgram program = programs[generator];
-        double noise = program != null ? program.height(scratch, x, z) : generators[generator].getHeight(runtime, x, z, heightSeed);
+        double noise = program != null ? program.height(scratch, x, z) : generators[generator].getHeight(runtimes[generator], x, z, heightSeed);
         requireFinite(generator, noise, low, high, x, z);
         return M.lerp(low, high, noise);
     }
@@ -71,7 +76,7 @@ public final class TerrainProgram {
                 program.heights(scratch, activeX, activeZ, activeCount, noise);
             } else {
                 for (int index = 0; index < activeCount; index++) {
-                    noise[index] = generators[generator].getHeight(runtime, activeX[index], activeZ[index], heightSeed);
+                    noise[index] = generators[generator].getHeight(runtimes[generator], activeX[index], activeZ[index], heightSeed);
                 }
             }
             for (int index = 0; index < activeCount; index++) {

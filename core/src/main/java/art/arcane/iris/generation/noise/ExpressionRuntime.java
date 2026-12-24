@@ -18,8 +18,6 @@
 
 package art.arcane.iris.generation.noise;
 
-import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.SeedTable;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
@@ -50,7 +48,7 @@ public final class ExpressionRuntime {
     private final Expression parsed;
     private final SeedTable<ProceduralStream<Double>> streams;
 
-    public ExpressionRuntime(IrisExpression expression, PackRuntime runtime) {
+    public ExpressionRuntime(IrisExpression expression, NoiseRuntime runtime) {
         this.variables = expression.getVariables().stream()
                 .map(variable -> new VariableRuntime(variable, runtime))
                 .toArray(VariableRuntime[]::new);
@@ -114,20 +112,12 @@ public final class ExpressionRuntime {
         }
     }
 
-    private static Engine requireEngine(PackRuntime runtime, String kind, String name) {
-        Engine engine = runtime.engine();
-        if (engine == null) {
-            throw new IllegalStateException("Expression " + kind + " '" + name + "' requires an active Iris engine.");
-        }
-        return engine;
-    }
-
     private static final class FunctionRuntime implements DynamicFunction {
         private final IrisExpressionFunction function;
-        private final PackRuntime runtime;
+        private final NoiseRuntime runtime;
         private final SeedTable<Provider> providers;
 
-        private FunctionRuntime(IrisExpressionFunction function, PackRuntime runtime) {
+        private FunctionRuntime(IrisExpressionFunction function, NoiseRuntime runtime) {
             this.function = function;
             this.runtime = runtime;
             this.providers = new SeedTable<>(SEED_CAPACITY, this::createProvider);
@@ -157,8 +147,8 @@ public final class ExpressionRuntime {
 
         private Provider createProvider(long seed) {
             if (function.getEngineStreamValue() != null) {
-                Engine engine = requireEngine(runtime, "function", function.getName());
-                ProceduralStream<Double> stream = function.getEngineStreamValue().get(engine);
+                ProceduralStream<Double> stream = runtime.engineStream(function.getEngineStreamValue(),
+                        "function '" + function.getName() + "'");
                 return coordinates -> stream.get(coordinates[0], coordinates[1]);
             }
             if (function.getStyleValue() != null) {
@@ -175,12 +165,12 @@ public final class ExpressionRuntime {
 
     private static final class VariableRuntime {
         private final IrisExpressionLoad variable;
-        private final PackRuntime runtime;
+        private final NoiseRuntime runtime;
         private final SeedTable<CNG> styles;
         private volatile ProceduralStream<Double> engineStream;
         private volatile Double engineValue;
 
-        private VariableRuntime(IrisExpressionLoad variable, PackRuntime runtime) {
+        private VariableRuntime(IrisExpressionLoad variable, NoiseRuntime runtime) {
             this.variable = variable;
             this.runtime = runtime;
             this.styles = new SeedTable<>(SEED_CAPACITY,
@@ -216,7 +206,7 @@ public final class ExpressionRuntime {
         private double engineValue() {
             Double value = engineValue;
             if (value == null) {
-                value = variable.getEngineValue().get(requireEngine(runtime, "variable", variable.getName()));
+                value = runtime.engineValue(variable.getEngineValue(), user());
                 engineValue = value;
             }
             return value;
@@ -225,10 +215,14 @@ public final class ExpressionRuntime {
         private ProceduralStream<Double> engineStream() {
             ProceduralStream<Double> stream = engineStream;
             if (stream == null) {
-                stream = variable.getEngineStreamValue().get(requireEngine(runtime, "variable", variable.getName()));
+                stream = runtime.engineStream(variable.getEngineStreamValue(), user());
                 engineStream = stream;
             }
             return stream;
+        }
+
+        private String user() {
+            return "variable '" + variable.getName() + "'";
         }
     }
 

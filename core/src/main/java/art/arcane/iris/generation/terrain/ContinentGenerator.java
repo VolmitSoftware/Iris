@@ -1,8 +1,9 @@
 package art.arcane.iris.generation.terrain;
 
-import art.arcane.iris.generation.runtime.PackRuntime;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
+import art.arcane.volmlib.util.stream.ProceduralStream;
 
 public final class ContinentGenerator {
     private static final int CONTINENT_SEED_SALT = 234234565;
@@ -10,11 +11,17 @@ public final class ContinentGenerator {
     private ContinentGenerator() {
     }
 
-    public static CNG create(IrisDimension dimension, RNG parentSeedSource, PackRuntime runtime) {
+    public static CNG create(IrisDimension dimension, RNG parentSeedSource, NoiseRuntime runtime) {
         return createScaledContinentalStyleGenerator(dimension, deriveContinentSeed(parentSeedSource), runtime);
     }
 
-    private static CNG createScaledContinentalStyleGenerator(IrisDimension dimension, RNG continentSeed, PackRuntime runtime) {
+    /** Land or sea, before a region without sea biomes turns its sea into land. */
+    public static ProceduralStream<InferredType> types(IrisDimension dimension, RNG parentSeedSource, NoiseRuntime runtime) {
+        return create(dimension, parentSeedSource, runtime).stream()
+                .convert(value -> value >= dimension.getLandChance() ? InferredType.SEA : InferredType.LAND);
+    }
+
+    private static CNG createScaledContinentalStyleGenerator(IrisDimension dimension, RNG continentSeed, NoiseRuntime runtime) {
         return dimension.getContinentalStyle().createScaledGenerator(continentSeed, runtime, inverseContinentZoom(dimension));
     }
 

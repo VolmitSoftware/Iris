@@ -137,19 +137,19 @@ public class IrisGeneratorStyleSeedTest {
     @Test
     public void rollForPinsTheRolledRandomSeed() {
         IrisGeneratorStyle style = seededSimplex(510L);
-        assertEquals(1582317604285492835L, style.rollFor(new RNG(1L), engineOfWorld(0L)).getSeed());
-        assertEquals(1582317604285492835L, style.rollFor(new RNG(2L), null).getSeed());
+        assertEquals(1582317604285492835L, style.rollFor(new RNG(1L), dataOfWorld(0L)).getSeed());
+        assertEquals(1582317604285492835L, style.rollFor(new RNG(2L), dataWithoutEngine()).getSeed());
 
         IrisGeneratorStyle negativeSeed = seededSimplex(-7L);
-        assertEquals(-8111716878092126206L, negativeSeed.rollFor(new RNG(1L), engineOfWorld(123456789L)).getSeed());
+        assertEquals(-8111716878092126206L, negativeSeed.rollFor(new RNG(1L), dataOfWorld(123456789L)).getSeed());
     }
 
     @Test
     public void rollForKeepsTheCallerRandomOfAnUnseededStyle() {
         RNG caller = new RNG(CALLER_SEED);
 
-        assertSame(caller, simplex().rollFor(caller, engineOfWorld(WORLD_SEED)));
-        assertSame(caller, simplex().rollFor(caller, null));
+        assertSame(caller, simplex().rollFor(caller, dataOfWorld(WORLD_SEED)));
+        assertSame(caller, simplex().rollFor(caller, dataWithoutEngine()));
         assertFalse(simplex().isSeeded());
         assertTrue(seededSimplex(0L).isSeeded());
     }
@@ -192,11 +192,11 @@ public class IrisGeneratorStyleSeedTest {
         PackRuntime runtime = dataOfWorld(WORLD_SEED);
         IrisBiome biome = biomeWithChildStyle(seededSimplex(STYLE_SEED));
 
-        double[] unscaled = samples(biome.getChildrenGenerator(runtime, CALLER_SEED, 1D));
+        double[] unscaled = samples(biome.setChildShrinkFactor(1D).createChildrenGenerator(new RNG(CALLER_SEED), runtime));
 
-        assertArrayEquals(unscaled, samples(biome.getChildrenGenerator(runtime, CALLER_SEED, 4D)), 0D);
-        assertArrayEquals(unscaled, samples(biome.getChildrenGenerator(runtime, CALLER_SEED, 0.25D)), 0D);
-        assertArrayEquals(unscaled, samples(biome.getChildrenGenerator(runtime, new RNG(5L), 123, 9D)), 0D);
+        assertArrayEquals(unscaled, samples(biome.setChildShrinkFactor(4D).createChildrenGenerator(new RNG(CALLER_SEED), runtime)), 0D);
+        assertArrayEquals(unscaled, samples(biome.setChildShrinkFactor(0.25D).createChildrenGenerator(new RNG(CALLER_SEED), runtime)), 0D);
+        assertArrayEquals(unscaled, samples(biome.setChildShrinkFactor(9D).createChildrenGenerator(new RNG(5L), runtime)), 0D);
     }
 
     @Test
@@ -204,8 +204,8 @@ public class IrisGeneratorStyleSeedTest {
         PackRuntime runtime = dataOfWorld(WORLD_SEED);
         IrisBiome biome = biomeWithChildStyle(simplex());
 
-        double[] unscaled = samples(biome.getChildrenGenerator(runtime, CALLER_SEED, 1D));
-        double[] scaled = samples(biome.getChildrenGenerator(runtime, CALLER_SEED, 4D));
+        double[] unscaled = samples(biome.setChildShrinkFactor(1D).createChildrenGenerator(new RNG(CALLER_SEED), runtime));
+        double[] scaled = samples(biome.setChildShrinkFactor(4D).createChildrenGenerator(new RNG(CALLER_SEED), runtime));
 
         assertFalse(java.util.Arrays.equals(unscaled, scaled));
     }

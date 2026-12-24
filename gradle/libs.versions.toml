@@ -28,6 +28,7 @@ zip = "1.18.3" # https://central.sonatype.com/artifact/org.zeroturnaround/zt-zip
 gson = "2.15.0" # https://central.sonatype.com/artifact/com.google.code.gson/gson
 guava = "33.6.0-jre" # https://central.sonatype.com/artifact/com.google.guava/guava
 asm = "9.11.1" # https://central.sonatype.com/artifact/org.ow2.asm/asm
+teavm = "0.17.1" # https://central.sonatype.com/artifact/org.teavm/teavm-tooling
 caffeine = "3.3.1" # https://central.sonatype.com/artifact/com.github.ben-manes.caffeine/caffeine
 mockito = "5.25.0" # https://central.sonatype.com/artifact/org.mockito/mockito-core
 pitest = "1.30.2" # https://central.sonatype.com/artifact/org.pitest/pitest-command-line
@@ -94,6 +95,12 @@ zip = { module = "org.zeroturnaround:zt-zip", version.ref = "zip" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
+asm-commons = { module = "org.ow2.asm:asm-commons", version.ref = "asm" }
+teavm-tooling = { module = "org.teavm:teavm-tooling", version.ref = "teavm" }
+teavm-classlib = { module = "org.teavm:teavm-classlib", version.ref = "teavm" }
+teavm-jso = { module = "org.teavm:teavm-jso", version.ref = "teavm" }
+teavm-jso-apis = { module = "org.teavm:teavm-jso-apis", version.ref = "teavm" }
+teavm-jso-impl = { module = "org.teavm:teavm-jso-impl", version.ref = "teavm" }
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version.ref = "caffeine" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 pitest-commandLine = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }

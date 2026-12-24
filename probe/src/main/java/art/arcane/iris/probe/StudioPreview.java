@@ -219,7 +219,7 @@ public final class StudioPreview {
     }
 
     /** Samples a field of the pack as big-endian floats. */
-    public static byte[] noise(IrisData data, long seed, int x, int z, String[] args, Consumer<String> progress) {
+    private static byte[] noise(IrisData data, long seed, int x, int z, String[] args, Consumer<String> progress) {
         String key = value(args[3]);
         double step = Double.parseDouble(args[4]);
         int size = Integer.parseInt(args[5]);

@@ -126,4 +126,11 @@ public final class StudioDataExportTest {
         assertEquals(new String(StudioDataFixture.PLACED_BLOCKS, StandardCharsets.UTF_8),
                 new String(StudioDataFixture.entries().get("placed-blocks.json"), StandardCharsets.UTF_8));
     }
+
+    @Test
+    public void theBrowserModuleIsPassedThrough() {
+        for (String file : StudioDataFixture.BROWSER_MODULE) {
+            assertEquals(file, new String(StudioDataFixture.entries().get("browser/" + file), StandardCharsets.UTF_8));
+        }
+    }
 }

@@ -2,8 +2,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.bake.TerrainProgram;
 import art.arcane.iris.generation.stream.GenerationStreams;
-import art.arcane.iris.generation.stream.RarityStream;
-import art.arcane.iris.generation.stream.WeightedStream;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
@@ -12,7 +10,9 @@ import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.generation.noise.IrisShapedGeneratorStyle;
+import art.arcane.iris.generation.terrain.PackTerrainFiles;
+import art.arcane.iris.generation.terrain.RegionSelection;
+import art.arcane.iris.generation.terrain.TerrainFiles;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.generation.terrain.Terrain3DRuntime;
 import art.arcane.iris.spi.IrisLogging;
@@ -24,7 +24,6 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -162,6 +161,7 @@ public final class DimensionTerrainContext implements DataProvider {
         RNG rng = new RNG(engine.getSeedManager().getComplex() ^ seedOffset);
         double fluidHeight = dimension.getFluidHeight();
         DataProvider dataProvider = () -> dimensionData;
+        TerrainFiles files = new PackTerrainFiles(dataProvider);
         IrisBiome configuredFocusBiome = loadFocusBiome(dimension, dimensionData);
         IrisBiome focusBiome = configuredFocusBiome == null
                 ? null
@@ -171,8 +171,6 @@ public final class DimensionTerrainContext implements DataProvider {
                 : dimension.resolveFocusRegion(focusBiome, dataProvider);
 
         Set<IrisBiome> allBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
-        Map<IrisBiome, IrisComplex.ChildSelectionPlan> childSelectionPlans =
-                Collections.synchronizedMap(new IdentityHashMap<>());
         KList<IrisRegion> preparedRegions = new KList<>();
         if (focusRegion != null) {
             preparedRegions.add(focusRegion);
@@ -193,13 +191,10 @@ public final class DimensionTerrainContext implements DataProvider {
         }
 
         TerrainGenerators terrainGenerators = TerrainGenerators.compile(
-                focusBiome == null ? allBiomes : List.of(focusBiome), dataProvider);
+                focusBiome == null ? allBiomes : List.of(focusBiome), files::generator);
 
-        ProceduralStream<Double> regionStyleStream = dimension.getRegionStyle()
-                .create(rng.nextParallelRNG(883), dimensionRuntime).stream()
-                .zoom(dimension.getRegionZoom());
         ProceduralStream<IrisRegion> proceduralRegionStream = focusRegion == null
-                ? selectRegions(dimension, dimensionData, regionStyleStream)
+                ? RegionSelection.listed(dimension, RegionSelection.noise(dimension, rng, dimensionRuntime), files)
                 : ProceduralStream.of(
                         (x, z) -> focusRegion,
                         Interpolated.of(value -> 0D, value -> focusRegion)
@@ -208,20 +203,18 @@ public final class DimensionTerrainContext implements DataProvider {
                 ? GenerationStreams.cache2D(proceduralRegionStream
                         .convertAware2D((region, x, z) -> mappedRegion(imageMapRuntime, region, x, z)), cachePrefix + "ImageMappedRegionStream", engine)
                 : proceduralRegionStream;
-        Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> preparedBiomeStreams =
-                compileInferredBiomeStreams(dimension, dimensionRuntime, rng, preparedRegions);
+        BiomeLayout layout = new BiomeLayout(new BiomeLayout.Source(files, dimensionRuntime, rng,
+                new BiomePickFields(dimension, dimensionRuntime, rng)), preparedRegions,
+                List.of(InferredType.LAND, InferredType.SEA, InferredType.SHORE));
 
         ProceduralStream<IrisBiome> landBiomeStream = regionStream
-                .convert(region -> IrisComplex.preparedInferredBiomeStream(
-                        preparedBiomeStreams, region, InferredType.LAND))
+                .convert(region -> layout.regions().stream(region, InferredType.LAND))
                 .convertAware2D(ProceduralStream::get);
         ProceduralStream<IrisBiome> seaBiomeStream = regionStream
-                .convert(region -> IrisComplex.preparedInferredBiomeStream(
-                        preparedBiomeStreams, region, InferredType.SEA))
+                .convert(region -> layout.regions().stream(region, InferredType.SEA))
                 .convertAware2D(ProceduralStream::get);
         ProceduralStream<IrisBiome> shoreBiomeStream = regionStream
-                .convert(region -> IrisComplex.preparedInferredBiomeStream(
-                        preparedBiomeStreams, region, InferredType.SHORE))
+                .convert(region -> layout.regions().stream(region, InferredType.SHORE))
                 .convertAware2D(ProceduralStream::get);
 
         Map<InferredType, ProceduralStream<IrisBiome>> inferredStreams = new HashMap<>();
@@ -230,29 +223,24 @@ public final class DimensionTerrainContext implements DataProvider {
         inferredStreams.put(InferredType.SHORE, shoreBiomeStream);
 
         ProceduralStream<InferredType> bridgeStream = focusBiome == null
-                ? ContinentGenerator.create(dimension, rng, dimensionRuntime).stream()
-                        .convert(value -> value >= dimension.getLandChance()
-                                ? InferredType.SEA
-                                : InferredType.LAND)
+                ? ContinentGenerator.types(dimension, rng, dimensionRuntime)
                 : ProceduralStream.of(
                         (x, z) -> focusBiome.getInferredType(),
                         Interpolated.of(value -> 0D, value -> focusBiome.getInferredType())
                 );
 
-        boolean sealessRegions = IrisComplex.lacks(preparedBiomeStreams, InferredType.SEA);
         ProceduralStream<IrisBiome> proceduralBaseBiomeStream = focusBiome == null
                 ? bridgeStream
                         .convertAware2D((continent, x, z) -> {
-                            InferredType type = sealessRegions
-                                    ? IrisComplex.baseType(preparedBiomeStreams, regionStream.get(x, z), continent)
+                            InferredType type = layout.regions().sealess()
+                                    ? layout.regions().baseType(regionStream.get(x, z), continent)
                                     : continent;
                             ProceduralStream<IrisBiome> stream = inferredStreams.get(type);
                             return stream != null
                                     ? stream.get(x, z)
                                     : inferredStreams.get(InferredType.LAND).get(x, z);
                         })
-                        .convertAware2D((biome, x, z) -> implode(
-                                biome, x, z, rng, dimensionRuntime, dataProvider, childSelectionPlans, 3))
+                        .convertAware2D(layout::implode)
                 : ProceduralStream.of(
                         (x, z) -> focusBiome,
                         Interpolated.of(value -> 0D, value -> focusBiome)
@@ -262,20 +250,11 @@ public final class DimensionTerrainContext implements DataProvider {
                         .convertAware2D((biome, x, z) -> mappedBiome(imageMapRuntime, biome, x, z)), cachePrefix + "ImageMappedBaseBiomeStream", engine)
                 : proceduralBaseBiomeStream;
 
-        KList<IrisShapedGeneratorStyle> overlayNoise = dimension.getOverlayNoise();
-        ProceduralStream<Double> overlayStream = overlayNoise.isEmpty()
-                ? ProceduralStream.ofDouble((x, z) -> 0D)
-                : ProceduralStream.ofDouble((x, z) -> {
-            double value = 0D;
-            for (IrisShapedGeneratorStyle style : overlayNoise) {
-                value += style.get(rng, dimensionRuntime, x, z);
-            }
-            return value;
-        });
+        ProceduralStream<Double> overlayStream = BaseHeights.overlay(dimension, rng, dimensionRuntime);
 
         long heightSeed = engine.getSeedManager().getHeight() ^ seedOffset;
         TerrainProgram terrainProgram = TerrainProgram.compile(
-                dimensionRuntime, terrainGenerators.generators(), heightSeed + 239945);
+                generator -> dimensionRuntime, terrainGenerators.generators(), heightSeed + 239945);
         BoundsBlend.Links links = (group, x, z) -> {
             try {
                 IrisBiome biome = baseBiomeStream.get(x, z);
@@ -319,7 +298,7 @@ public final class DimensionTerrainContext implements DataProvider {
                         return mappedBiome;
                     }
                     IrisBiome baseBiome = baseBiomeStream.get(x, z);
-                    IrisBiome resolvedBiome = IrisComplex.resolveSurfaceBiome(
+                    IrisBiome resolvedBiome = SurfaceBiomes.resolve(
                             height,
                             baseBiome,
                             regionStream.get(x, z),
@@ -333,7 +312,7 @@ public final class DimensionTerrainContext implements DataProvider {
                     );
                     return resolvedBiome == baseBiome
                             ? baseBiome
-                            : implode(resolvedBiome, x, z, rng, dimensionRuntime, dataProvider, childSelectionPlans, 3);
+                            : layout.implode(resolvedBiome, x, z);
                 }), cachePrefix + "ImageMappedFinalBiomeStream", engine)
                 : GenerationStreams.cache2D(ProceduralStream.of(
                         (x, z) -> focusBiome,
@@ -444,93 +423,6 @@ public final class DimensionTerrainContext implements DataProvider {
         return mappedBlock == null ? proceduralBlock : mappedBlock;
     }
 
-    static ProceduralStream<IrisRegion> selectRegions(
-            IrisDimension dimension,
-            IrisData data,
-            ProceduralStream<Double> regionStyleStream
-    ) {
-        if (dimension.hasWeightedRegions()) {
-            return new WeightedStream<>(regionStyleStream, dimension.getWeightedRegions(data));
-        }
-        KList<IrisRegion> regionPool = new KList<>();
-        for (IrisRegion region : data.getRegionLoader().loadAll(dimension.getRegionKeys())) {
-            if (!region.isCompatExcluded()) {
-                regionPool.add(region);
-            }
-        }
-        return regionStyleStream.selectRarity(regionPool);
-    }
-
-    static ProceduralStream<IrisBiome> selectBiomes(
-            ProceduralStream<Double> pickNoise,
-            IrisData data,
-            IrisRegion region,
-            InferredType type
-    ) {
-        if (region.hasWeightedBiomes(type)) {
-            var entries = region.getWeightedBiomes(data, type);
-            return new WeightedStream<>(pickNoise, type == InferredType.LAND ? IrisComplex.requireLandBiomes(region, entries) : entries);
-        }
-        KList<IrisBiome> biomes = loadInferredBiomes(data, region.getBiomeKeys(type), type);
-        return new RarityStream<>(pickNoise, type == InferredType.LAND ? IrisComplex.requireLandBiomes(region, biomes) : biomes);
-    }
-
-    private static Map<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> compileInferredBiomeStreams(
-            IrisDimension dimension,
-            PackRuntime runtime,
-            RNG rng,
-            Iterable<IrisRegion> regions
-    ) {
-        IdentityHashMap<IrisRegion, Map<InferredType, ProceduralStream<IrisBiome>>> compiled =
-                new IdentityHashMap<>();
-        BiomePickFields fields = new BiomePickFields(dimension, runtime, rng);
-        for (IrisRegion region : regions) {
-            if (compiled.containsKey(region)) {
-                continue;
-            }
-            EnumMap<InferredType, ProceduralStream<IrisBiome>> streams = new EnumMap<>(InferredType.class);
-            streams.put(InferredType.LAND, createInferredBiomeStream(
-                    fields, runtime.data(), region, InferredType.LAND));
-            streams.put(InferredType.SEA, createInferredBiomeStream(
-                    fields, runtime.data(), region, InferredType.SEA));
-            streams.put(InferredType.SHORE, createInferredBiomeStream(
-                    fields, runtime.data(), region, InferredType.SHORE));
-            compiled.put(region, Collections.unmodifiableMap(streams));
-        }
-        return Collections.unmodifiableMap(compiled);
-    }
-
-    private static ProceduralStream<IrisBiome> createInferredBiomeStream(
-            BiomePickFields fields,
-            IrisData data,
-            IrisRegion region,
-            InferredType type
-    ) {
-        if ((type == InferredType.SEA || type == InferredType.SHORE) && loadInferredBiomes(data, biomeKeys(region, type), type).isEmpty()) {
-            return IrisComplex.NO_BIOMES;
-        }
-        return selectBiomes(fields.get(region, type), data, region, type);
-    }
-
-    private static KList<String> biomeKeys(IrisRegion region, InferredType type) {
-        return region.getBiomeKeys(type);
-    }
-
-    private static KList<IrisBiome> loadInferredBiomes(
-            IrisData data,
-            KList<String> keys,
-            InferredType type
-    ) {
-        KList<IrisBiome> inferredBiomes = new KList<>();
-        for (IrisBiome biome : data.getBiomeLoader().loadAll(keys)) {
-            if (biome.isCompatExcluded()) {
-                continue;
-            }
-            inferredBiomes.add(biome.withInferredType(type));
-        }
-        return inferredBiomes;
-    }
-
     private static IrisBiome loadFocusBiome(IrisDimension dimension, IrisData data) {
         String key = dimension.getFocus();
         if (key == null || key.isBlank()) {
@@ -547,48 +439,6 @@ public final class DimensionTerrainContext implements DataProvider {
         }
         IrisRegion region = data.getRegionLoader().load(key);
         return region == null || region.isCompatExcluded() ? null : region;
-    }
-
-    private static IrisBiome implode(
-            IrisBiome biome,
-            double x,
-            double z,
-            RNG rng,
-            PackRuntime runtime,
-            DataProvider dataProvider,
-            Map<IrisBiome, IrisComplex.ChildSelectionPlan> childSelectionPlans,
-            int remainingDepth
-    ) {
-        if (biome == null || remainingDepth < 0 || biome.getChildren().isEmpty()) {
-            return biome;
-        }
-
-        IrisComplex.ChildSelectionPlan selectionPlan = childSelectionPlans.get(biome);
-        if (selectionPlan == null) {
-            synchronized (childSelectionPlans) {
-                selectionPlan = childSelectionPlans.get(biome);
-                if (selectionPlan == null) {
-                    selectionPlan = IrisComplex.ChildSelectionPlan.of(biome, dataProvider);
-                    childSelectionPlans.put(biome, selectionPlan);
-                }
-            }
-        }
-
-        IrisBiome selected = selectionPlan.select(
-                biome.getChildrenGenerator(runtime, rng, 123, biome.getChildShrinkFactor()), x, z);
-        if (selected == null) {
-            return biome;
-        }
-        return implode(
-                selected.withInferredType(biome.getInferredType()),
-                x,
-                z,
-                rng,
-                runtime,
-                dataProvider,
-                childSelectionPlans,
-                remainingDepth - 1
-        );
     }
 
     public double getNormalTerrainHeight(double x, double z) {

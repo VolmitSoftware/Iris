@@ -2,7 +2,6 @@ package art.arcane.iris.generation.noise;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 
@@ -19,7 +18,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class IrisGeneratorSurfaceDetailTest {
@@ -211,12 +209,10 @@ public class IrisGeneratorSurfaceDetailTest {
 
     @Test
     public void cachedLatticeHeightsBelongToTheirRuntime() {
-        IrisData firstData = mock(IrisData.class);
-        IrisData secondData = mock(IrisData.class);
-        PackRuntime first = PackRuntime.standalone(firstData);
-        PackRuntime second = PackRuntime.standalone(secondData);
+        PackRuntime first = PackRuntime.standalone(null);
+        PackRuntime second = PackRuntime.standalone(null);
         IrisGenerator generator = new IrisGenerator().setSurfaceDetail(0.5D).setComposite(new KList<>(
-                new ContextNoise(scope -> scope.data() == firstData ? 0.2D : 0.8D)));
+                new ContextNoise(scope -> scope == first ? 0.2D : 0.8D)));
 
         assertEquals(0.2D, generator.getHeight(first, 0, 0, 27L), 1e-12D);
         assertEquals(0.2D, generator.getHeight(first, 1, 1, 27L), 1e-12D);
@@ -256,20 +252,20 @@ public class IrisGeneratorSurfaceDetailTest {
         }
 
         @Override
-        public double getNoise(long superSeed, double x, double z, PackRuntime runtime) {
+        public double getNoise(long superSeed, double x, double z, NoiseRuntime runtime) {
             return sampler.sample(superSeed, x, z);
         }
     }
 
     private static final class ContextNoise extends IrisNoiseGenerator {
-        private final ToDoubleFunction<PackRuntime> sampler;
+        private final ToDoubleFunction<NoiseRuntime> sampler;
 
-        private ContextNoise(ToDoubleFunction<PackRuntime> sampler) {
+        private ContextNoise(ToDoubleFunction<NoiseRuntime> sampler) {
             this.sampler = sampler;
         }
 
         @Override
-        public double getNoise(long superSeed, double x, double z, PackRuntime runtime) {
+        public double getNoise(long superSeed, double x, double z, NoiseRuntime runtime) {
             return sampler.applyAsDouble(runtime);
         }
     }

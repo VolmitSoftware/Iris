@@ -2,7 +2,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
-import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.volmlib.util.collection.KList;
 
@@ -19,9 +18,8 @@ final class FixedLink extends IrisBiomeGeneratorLink {
         setMax(max);
     }
 
-    @Override
-    public IrisGenerator getCachedGenerator(DataProvider provider) {
-        return generator;
+    static IrisGenerator find(IrisBiomeGeneratorLink link) {
+        return ((FixedLink) link).generator;
     }
 
     static IrisBiome biome(FixedLink... links) {

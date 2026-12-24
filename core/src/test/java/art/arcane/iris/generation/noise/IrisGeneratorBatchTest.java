@@ -84,7 +84,7 @@ public class IrisGeneratorBatchTest {
     public void customGeneratorsCannotCompile() {
         IrisGenerator generator = new IrisGenerator() {
             @Override
-            public double getHeight(PackRuntime runtime, double x, double z, long seed) {
+            public double getHeight(NoiseRuntime runtime, double x, double z, long seed) {
                 return x;
             }
         };

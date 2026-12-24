@@ -44,14 +44,15 @@ import java.util.stream.Stream;
  * Writes {@code iris.zip}, the archive Iris Studio reads every Iris and Minecraft fact from.
  */
 public final class StudioDataExport {
+    private static final List<String> BROWSER_MODULE = List.of("noise.js", "noise.wasm", "noise-script.js", "reads.json");
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
 
     private StudioDataExport() {
     }
 
     public static void main(String[] args) throws IOException {
-        if (args.length != 4) {
-            throw new IllegalArgumentException("Expected output archive, folder of the Minecraft files, source folder of the core and Iris version");
+        if (args.length != 5) {
+            throw new IllegalArgumentException("Expected output archive, folder of the Minecraft files, source folder of the core, folder of the browser module and Iris version");
         }
         Path output = Path.of(args[0]).toAbsolutePath();
         Files.createDirectories(output.getParent());
@@ -59,13 +60,13 @@ public final class StudioDataExport {
         Path work = Files.createTempDirectory("iris-studio-data-");
         try {
             StudioArchive.write(output, export(work, Files.readAllBytes(minecraft.resolve("registries.json")),
-                    Files.readAllBytes(minecraft.resolve("placed-blocks.json")), Path.of(args[2]), args[3]));
+                    Files.readAllBytes(minecraft.resolve("placed-blocks.json")), Path.of(args[2]), Path.of(args[3]), args[4]));
         } finally {
             delete(work);
         }
     }
 
-    static SortedMap<String, byte[]> export(Path work, byte[] registries, byte[] placedBlocks, Path coreSources, String irisVersion) throws IOException {
+    static SortedMap<String, byte[]> export(Path work, byte[] registries, byte[] placedBlocks, Path coreSources, Path browserModule, String irisVersion) throws IOException {
         SortedMap<String, byte[]> entries = new TreeMap<>();
         Queue<Throwable> failures = new ConcurrentLinkedQueue<>();
         StudioPlatform.bind(work);
@@ -89,6 +90,9 @@ public final class StudioDataExport {
             entries.put("shapes.json", StudioShapes.files());
             entries.put("tints.json", json(StudioShapes.tints(blocks)));
             entries.put("golden/shapes.json", json(StudioShapes.golden(blocks)));
+            for (String file : BROWSER_MODULE) {
+                entries.put("browser/" + file, Files.readAllBytes(browserModule.resolve(file)));
+            }
             StudioNoiseStyles.tiles(entries);
             entries.put("golden/noise.json", json(StudioNoiseStyles.golden()));
             requireNone(failures);

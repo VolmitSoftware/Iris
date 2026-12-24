@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.noise;
 
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.interpolation.IrisInterpolation;
 
 import java.util.Arrays;
@@ -23,11 +22,11 @@ public final class GeneratorProgram {
     private final double cliffHeightMin;
     private final double cliffHeightMax;
     private final boolean cellCracks;
-    private final PackRuntime runtime;
+    private final NoiseRuntime runtime;
     private final IrisGenerator.SurfaceCacheStripe[] surfaceStripes;
 
     GeneratorProgram(IrisGenerator generator, long superSeed, NoiseLayerProgram[] layers, double totalOpacity,
-                     NoiseLayerProgram cliffs, PackRuntime runtime) {
+                     NoiseLayerProgram cliffs, NoiseRuntime runtime) {
         this.generator = generator;
         this.runtime = runtime;
         this.surfaceStripes = runtime.generator(generator).surfaceStripes();

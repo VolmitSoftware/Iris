@@ -19,7 +19,7 @@
 package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
-import art.arcane.iris.probe.StudioPreview;
+import art.arcane.iris.probe.StudioServer;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.studio.render.IrisRenderer;
@@ -34,8 +34,10 @@ import org.junit.rules.TemporaryFolder;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.BufferedInputStream;
+import java.io.BufferedReader;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.io.Writer;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -43,6 +45,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
@@ -79,7 +82,7 @@ public final class StudioBridgeTest {
         } finally {
             StudioPlatform.unbind();
         }
-        Result result = run("", StudioObjects.class, input.toString(), "tree", folder.resolve("preview.bin").toString());
+        Result result = run(StudioObjects.class, input.toString(), "tree", folder.resolve("preview.bin").toString());
         assertEquals(result.output(), 0, result.code());
         assertEquals(List.of("variant", "0 -1 0 minecraft:oak_log[axis=y]", "0 0 0 minecraft:oak_leaves[distance=1,persistent=false,waterlogged=false]"),
                 Files.readAllLines(folder.resolve("preview.bin")));
@@ -87,7 +90,7 @@ public final class StudioBridgeTest {
 
     @Test
     public void aMissingObjectEndsWithAnError() throws Exception {
-        Result result = run("", StudioObjects.class, input.toString(), "absent", folder.resolve("preview.bin").toString());
+        Result result = run(StudioObjects.class, input.toString(), "absent", folder.resolve("preview.bin").toString());
         assertEquals(1, result.code());
         assertTrue(result.output(), result.output().contains("No loadable model for absent"));
     }
@@ -97,9 +100,8 @@ public final class StudioBridgeTest {
         Files.createDirectories(input.resolve("expressions"));
         Files.writeString(input.resolve("expressions/step.json"), "{\"expression\":\"if(x > 0, 1, 0)\"}");
         String key = Base64.getUrlEncoder().withoutPadding().encodeToString("step".getBytes(StandardCharsets.UTF_8));
-        Result result = run("noise 0 0 " + key + " 8 4 expression 1337\nquit\n", StudioNoise.class);
-        assertEquals(result.output(), 0, result.code());
-        assertEquals(List.of("STUDIO_PROGRESS Sampling step", "STUDIO_READY"), result.protocol());
+        Result result = preview("noise 0 0 " + key + " 8 4 expression");
+        assertTrue(result.output(), result.protocol().contains("STUDIO_PROGRESS v1 Sampling step"));
         ByteBuffer samples = ByteBuffer.wrap(Files.readAllBytes(folder.resolve("preview.bin")));
         assertEquals(4 * 4 * Float.BYTES, samples.remaining());
         float[] row = new float[4];
@@ -110,7 +112,7 @@ public final class StudioBridgeTest {
     @Test
     public void validationReportsThePackErrorsAsJson() throws Exception {
         Files.writeString(input.resolve("dimensions/input.json"), "{\"name\":\"Bridge\",\"logicalHeight\":-1}");
-        Result result = run("", StudioExport.class, "input", "validate");
+        Result result = run(StudioExport.class, "input", "validate");
         assertEquals(result.output(), 0, result.code());
         assertFalse(result.protocol().isEmpty());
         String report = Files.readString(folder.resolve("preview.bin"));
@@ -119,9 +121,8 @@ public final class StudioBridgeTest {
 
     @Test
     public void aRegionIsWrittenAsColumnsOfRuns() throws Exception {
-        Result result = preview("region 1 1 4\nquit\n");
-        assertEquals("STUDIO_READY", result.protocol().getLast());
-        assertTrue(result.output(), result.protocol().contains("STUDIO_PROGRESS Generated 16 of 16 chunks"));
+        Result result = preview("region 1 1 4");
+        assertTrue(result.output(), result.protocol().contains("STUDIO_PROGRESS v1 Generated 16 of 16 chunks"));
         try (DataInputStream region = new DataInputStream(new BufferedInputStream(Files.newInputStream(folder.resolve("preview.bin"))))) {
             assertEquals(0x49525331, region.readInt());
             assertEquals("chunk X", 0, region.readInt());
@@ -158,7 +159,7 @@ public final class StudioBridgeTest {
         Files.writeString(input.resolve("structures/ring.json"), """
                 {"layout":{"site":{"count":4,"objects":[{"place":["procedural/hut"]}],"floor":{"palette":[{"block":"minecraft:gravel"}]}}}}""");
         String key = Base64.getUrlEncoder().withoutPadding().encodeToString("ring".getBytes(StandardCharsets.UTF_8));
-        preview("assemble 0 0 " + key + " 7 -\nquit\n");
+        preview("assemble 0 0 " + key + " 7 -");
         JsonObject layout = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
         JsonArray transforms = layout.getAsJsonArray("transforms");
         assertEquals(4, transforms.size());
@@ -179,7 +180,7 @@ public final class StudioBridgeTest {
                 {"layout":{"themes":[{"name":"crypt","materials":[{"role":"wall","block":"minecraft:stone_bricks"}]}],
                 "dungeon":{"count":8,"levels":2,"depth":14}}}""");
         String key = Base64.getUrlEncoder().withoutPadding().encodeToString("crypt".getBytes(StandardCharsets.UTF_8));
-        preview("assemble 0 0 " + key + " 7 -\nquit\n");
+        preview("assemble 0 0 " + key + " 7 -");
         JsonObject layout = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
         assertEquals("COMPLETE · 1 piece", layout.getAsJsonObject("replay").get("outcome").getAsString());
         JsonArray floors = layout.getAsJsonArray("floors");
@@ -190,7 +191,7 @@ public final class StudioBridgeTest {
 
     @Test
     public void mapsWriteAnImageWithItsSubjectsHeightsAndCoverage() throws Exception {
-        preview("map 0 0 HEIGHT 4 32 false false false PICKS\nquit\n");
+        preview("map 0 0 HEIGHT 4 32 false false false PICKS");
         BufferedImage image = ImageIO.read(folder.resolve("preview.bin").toFile());
         assertEquals(32, image.getWidth());
         assertEquals(32, image.getHeight());
@@ -209,42 +210,70 @@ public final class StudioBridgeTest {
 
     @Test
     public void theWaterMapNamesEveryWaterType() throws Exception {
-        preview("map 0 0 RIVER 1 32 false false false PICKS\nquit\n");
+        preview("map 0 0 RIVER 1 32 false false false PICKS");
         String subjects = Files.readString(folder.resolve("labels.json"));
         for (HydrologyFeatureType type : IrisRenderer.mapWaterTypes()) {
             assertTrue(subjects, subjects.contains("\"key\":\"" + type.key() + "\""));
         }
     }
 
-    private Result preview(String requests) throws Exception {
+    /** Asks a world of the pack in the test resources and puts the files of the answer into the folder. */
+    private Result preview(String request) throws Exception {
         Files.delete(input.resolve("dimensions/input.json"));
-        Path pack = Path.of(StudioBridgeTest.class.getResource("/engine-release").toURI());
-        try (Stream<Path> files = Files.walk(pack)) {
+        copy(Path.of(StudioBridgeTest.class.getResource("/engine-release").toURI()), input);
+        Path server = Files.createDirectory(folder.resolve("server"));
+        Files.createDirectory(server.resolve("home"));
+        Process process = start(StudioServer.class, server.toString()).start();
+        CompletableFuture.delayedExecutor(2, TimeUnit.MINUTES).execute(process::destroyForcibly);
+        StringBuilder output = new StringBuilder();
+        try (BufferedReader lines = process.inputReader(StandardCharsets.UTF_8); Writer requests = process.outputWriter(StandardCharsets.UTF_8)) {
+            readUntil(lines, output, "STUDIO_STARTED");
+            copy(input, server.resolve("w1/input"));
+            requests.append("open w1 ").append(Base64.getUrlEncoder().encodeToString("release".getBytes(StandardCharsets.UTF_8))).append(" 1337\n");
+            requests.append("run v1 ").append(request).append('\n').flush();
+            readUntil(lines, output, "STUDIO_READY v1");
+            copy(server.resolve("v1"), folder);
+        } finally {
+            process.destroyForcibly();
+        }
+        return new Result(0, output.toString());
+    }
+
+    private static void readUntil(BufferedReader lines, StringBuilder output, String last) throws IOException {
+        for (String line = lines.readLine(); !last.equals(line); line = lines.readLine()) {
+            assertTrue("The engine ended: " + output, line != null);
+            output.append(line).append('\n');
+            assertFalse(output.toString(), line.startsWith("STUDIO_FAILED"));
+        }
+    }
+
+    private static void copy(Path from, Path to) throws IOException {
+        try (Stream<Path> files = Files.walk(from)) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
-                Path copy = input.resolve(pack.relativize(file).toString());
+                Path copy = to.resolve(from.relativize(file).toString());
                 Files.createDirectories(copy.getParent());
                 Files.copy(file, copy);
             }
         }
-        Result result = run(requests, StudioPreview.class, "release", "1337");
-        assertEquals(result.output(), 0, result.code());
-        return result;
     }
 
-    private Result run(String requests, Class<?> main, String... arguments) throws Exception {
-        List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "--add-modules", "jdk.incubator.vector", "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true",
-                "-Diris.studio.registries=" + System.getProperty("iris.studio.registries"), "-Duser.home=" + folder, "-Djava.io.tmpdir=" + folder, "-cp", System.getProperty("iris.studio.engineClasspath"), main.getName()));
-        command.addAll(List.of(arguments));
+    private Result run(Class<?> main, String... arguments) throws Exception {
         Path output = folder.resolve("output.txt");
-        Process process = new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true).redirectOutput(output.toFile()).start();
+        Process process = start(main, arguments).redirectOutput(output.toFile()).start();
         try {
-            process.outputWriter(StandardCharsets.UTF_8).append(requests).close();
             assertTrue("The engine did not finish", process.waitFor(2, TimeUnit.MINUTES));
         } finally {
             process.destroyForcibly();
         }
         return new Result(process.exitValue(), Files.readString(output));
+    }
+
+    private ProcessBuilder start(Class<?> main, String... arguments) {
+        List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "--add-modules", "jdk.incubator.vector", "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true",
+                "-Diris.studio.registries=" + System.getProperty("iris.studio.registries"), "-Duser.home=" + folder, "-Djava.io.tmpdir=" + folder, "-cp", System.getProperty("iris.studio.engineClasspath"), main.getName()));
+        command.addAll(List.of(arguments));
+        return new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true);
     }
 
     private record Result(int code, String output) {

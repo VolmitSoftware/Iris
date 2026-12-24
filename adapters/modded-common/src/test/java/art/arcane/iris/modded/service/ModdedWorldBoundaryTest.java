@@ -2,16 +2,25 @@ package art.arcane.iris.modded.service;
 
 import art.arcane.iris.world.IrisWorldBoundary;
 import art.arcane.iris.world.IrisWorldBoundaryCenter;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.server.level.ServerLevel;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedPlatformWorld;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
 public class ModdedWorldBoundaryTest {
+    @BeforeClass
+    public static void bootstrapMinecraftRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     public void omittedBoundaryDoesNotTouchTheNativeLevel() {
         WorldBorder worldBorder = new WorldBorder();

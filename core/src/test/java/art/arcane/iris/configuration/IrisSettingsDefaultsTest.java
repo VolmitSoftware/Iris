@@ -145,4 +145,24 @@ public class IrisSettingsDefaultsTest {
             IrisSettings.settings = previous;
         }
     }
+
+    @Test
+    public void betterBoatsStaysOffUntilEnabledAndBoundsItsNumbers() {
+        IrisSettings.IrisSettingsBetterBoats defaults = new Gson().fromJson("{}", IrisSettings.class).getBetterBoats();
+        assertFalse(defaults.isEnabled());
+        assertFalse(defaults.isAllowJumping());
+        assertEquals(0.35, defaults.getClimbSpeed(), 0);
+
+        IrisSettings.IrisSettingsBetterBoats configured = IrisSettings.parseHotloadSnapshot(
+                "{\"betterBoats\":{\"enabled\":true,\"allowJumping\":true,\"climbSpeed\":99,\"jumpMultiplier\":-1,"
+                        + "\"lookAheadBlocks\":50,\"ejectTicks\":-5,\"obstacleBlocks\":null}}").getBetterBoats();
+        assertTrue(configured.isEnabled());
+        assertTrue(configured.isAllowJumping());
+        assertEquals(4, configured.getClimbSpeed(), 0);
+        assertEquals(0, configured.getJumpMultiplier(), 0);
+        assertEquals(8, configured.getLookAheadBlocks(), 0);
+        assertEquals(0, configured.getEjectTicks());
+        assertTrue(configured.getObstacleBlocks().isEmpty());
+        assertFalse(IrisSettings.parseHotloadSnapshot("{\"betterBoats\":null}").getBetterBoats().isEnabled());
+    }
 }

@@ -66,6 +66,7 @@ import art.arcane.iris.modded.command.ModdedPregenBossBar;
 import art.arcane.iris.modded.command.ModdedPregenJob;
 import art.arcane.iris.modded.command.ModdedStudioCommands;
 import art.arcane.iris.modded.command.ModdedWandService;
+import art.arcane.iris.modded.service.ModdedBetterBoatsService;
 import art.arcane.iris.modded.service.ModdedChunkUpdateService;
 import art.arcane.iris.modded.service.ModdedEngineMaintenanceService;
 import art.arcane.iris.modded.service.ModdedEntitySpawnService;
@@ -508,6 +509,7 @@ public final class ModdedEngineBootstrap {
                 createdServices.register(ModdedChunkUpdateService.class, new ModdedChunkUpdateService());
                 createdServices.register(ModdedEntitySpawnService.class, new ModdedEntitySpawnService());
                 createdServices.register(ModdedTreeFellerService.class, new ModdedTreeFellerService());
+                createdServices.register(ModdedBetterBoatsService.class, new ModdedBetterBoatsService());
 
                 bindService(PreservationRegistry.class, preservation, rollback);
                 bindService(EngineEffectsProvider.class,

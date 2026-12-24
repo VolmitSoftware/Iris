@@ -44,6 +44,7 @@ public class ModdedMixinAuditTest {
     private static final Set<String> UNAUDITED = Set.of(
             "volmlib.entity.mixins.json/ServerLevelStructureBootstrapMixin",
             "volmlib.entity.mixins.json/WorldGenerationWriteGuardMixin",
+            "volmlib.entity.mixins.json/BoatStateAccess",
             "volmlib.entity.mixins.json/ChunkMapTerrainReceiptAccess",
             "volmlib.entity.mixins.json/ChunkTerrainReceiptMixin",
             "volmlib.entity.mixins.json/LevelChunkTerrainReceiptMixin",

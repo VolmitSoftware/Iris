@@ -55,6 +55,7 @@ public class IrisSettings {
     private IrisSettingsPerformance performance = new IrisSettingsPerformance();
     private IrisSettingsPregen pregen = new IrisSettingsPregen();
     private IrisSettingsTreeFeller treeFeller = new IrisSettingsTreeFeller();
+    private IrisSettingsBetterBoats betterBoats = new IrisSettingsBetterBoats();
 
     public static int getThreadCount(int c) {
         return Math.max(switch (c) {
@@ -208,6 +209,7 @@ public class IrisSettings {
         performance = performance == null ? new IrisSettingsPerformance() : performance;
         pregen = pregen == null ? new IrisSettingsPregen() : pregen;
         treeFeller = treeFeller == null ? new IrisSettingsTreeFeller() : treeFeller;
+        betterBoats = betterBoats == null ? new IrisSettingsBetterBoats() : betterBoats;
     }
 
     @Data
@@ -367,6 +369,53 @@ public class IrisSettings {
 
         public int getDurabilityPreservationChance() {
             return Math.max(0, Math.min(durabilityPreservationChance, 100));
+        }
+    }
+
+    /** Lets boats climb ledges, stream steps and ice ramps. Block lists take ids or #tags; empty allows every block. */
+    @Data
+    public static class IrisSettingsBetterBoats {
+        public boolean enabled = false;
+        public boolean irisWorldsOnly = false;
+        public boolean playersOnly = true;
+        public boolean climbInWater = true;
+        public boolean climbUnderwater = true;
+        public boolean climbOnLand = true;
+        public double climbSpeed = 0.35;
+        public double lookAheadBlocks = 0.5;
+        public List<String> groundBlocks = new ArrayList<>();
+        public List<String> obstacleBlocks = new ArrayList<>();
+        public boolean allowJumping = false;
+        public boolean allowAirJumps = false;
+        public double jumpMultiplier = 1.2;
+        public int ejectTicks = 200;
+
+        public double getClimbSpeed() {
+            return bounded(climbSpeed, 4);
+        }
+
+        public double getLookAheadBlocks() {
+            return bounded(lookAheadBlocks, 8);
+        }
+
+        public double getJumpMultiplier() {
+            return bounded(jumpMultiplier, 8);
+        }
+
+        public int getEjectTicks() {
+            return Math.max(0, Math.min(ejectTicks, 10_000));
+        }
+
+        public List<String> getGroundBlocks() {
+            return groundBlocks == null ? List.of() : groundBlocks;
+        }
+
+        public List<String> getObstacleBlocks() {
+            return obstacleBlocks == null ? List.of() : obstacleBlocks;
+        }
+
+        private static double bounded(double value, double maximum) {
+            return Double.isNaN(value) ? 0 : Math.max(0, Math.min(value, maximum));
         }
     }
 

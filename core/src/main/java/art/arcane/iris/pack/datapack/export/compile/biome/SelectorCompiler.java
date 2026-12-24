@@ -106,6 +106,7 @@ public final class SelectorCompiler {
         copy.setImageMap(style.getImageMap());
         copy.setMultiplier(style.getMultiplier());
         copy.setExponent(style.getExponent());
+        copy.setOctaves(style.getOctaves());
         copy.setCacheSize(style.getCacheSize());
         copy.setFracture(style.getFracture() == null ? null : copy(style.getFracture()));
         return copy;

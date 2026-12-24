@@ -4,7 +4,9 @@ import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
+import art.arcane.volmlib.util.noise.CNGFactory;
 import art.arcane.volmlib.util.noise.FastNoiseDouble;
+import art.arcane.volmlib.util.noise.NoiseType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,7 +40,11 @@ final class IrisSampleFit {
     }
 
     static Profile style(NoiseStyle style) {
-        return PROFILES.computeIfAbsent("style/" + style.name(), ignored -> styleProfile(style));
+        return PROFILES.computeIfAbsent("style/" + style.name(), ignored -> irisProfile(style::create));
+    }
+
+    static Profile type(NoiseType type) {
+        return PROFILES.computeIfAbsent("type/" + type.name(), ignored -> irisProfile(rng -> new CNG(rng, type, 1.0D, 1).bake().scale(type.getCoordinateScale()).bake()));
     }
 
     static Profile simplexSlice() {
@@ -57,10 +63,10 @@ final class IrisSampleFit {
         return quantiles;
     }
 
-    private static Profile styleProfile(NoiseStyle style) {
+    private static Profile irisProfile(CNGFactory factory) {
         List<DoubleBinaryOperator> samplers = new ArrayList<>(STYLE_SEEDS);
         for (int index = 0; index < STYLE_SEEDS; index++) {
-            CNG generator = style.create(new RNG(seed(index)));
+            CNG generator = factory.create(new RNG(seed(index)));
             samplers.add(generator::noise);
         }
         return measure(samplers, STYLE_STEP, STYLE_ROW_SPACING, STYLE_MARGINAL_SPACING);

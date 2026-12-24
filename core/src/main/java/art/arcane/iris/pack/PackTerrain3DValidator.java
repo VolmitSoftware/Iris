@@ -25,8 +25,9 @@ final class PackTerrain3DValidator {
     private static final Set<String> PROFILE_FIELDS = Set.of("$schema", "enabled", "seed", "amplitude",
             "horizontalScale", "verticalScale", "densityStyle", "crackDepth", "crackWidth", "crackScale",
             "crackStyle", "minimumSlope", "slopeFade", "fluidClearance", "fluidFade");
-    private static final Set<String> STYLE_FIELDS = Set.of("$schema", "style", "cellularFrequency",
-            "cellularZoom", "zoom", "expression", "imageMap", "multiplier", "fracture", "exponent", "cacheSize");
+    static final Set<String> STYLE_FIELDS = Set.of("$schema", "style", "cellularFrequency",
+            "cellularZoom", "zoom", "expression", "imageMap", "multiplier", "fracture", "exponent", "octaves",
+            "seed", "cacheSize");
 
     private PackTerrain3DValidator() {
     }
@@ -151,6 +152,12 @@ final class PackTerrain3DValidator {
                         requireRange(value, path, IrisGeneratorStyle.MIN_CACHE_SIZE, IrisGeneratorStyle.MAX_CACHE_SIZE, errors);
                     }
                 }
+                case "octaves" -> {
+                    if (requireInteger(value, path, errors)) {
+                        requireRange(value, path, IrisGeneratorStyle.MIN_OCTAVES, IrisGeneratorStyle.MAX_OCTAVES, errors);
+                    }
+                }
+                case "seed" -> requireInteger(value, path, errors);
                 case "exponent" -> requireRange(value, path, IrisGeneratorStyle.MIN_EXPONENT, IrisGeneratorStyle.MAX_EXPONENT, errors);
                 case "cellularFrequency" -> requireRange(value, path, IrisGeneratorStyle.MIN_CELLULAR_FREQUENCY, Double.MAX_VALUE, errors);
                 default -> requireRange(value, path, IrisGeneratorStyle.MIN_SCALE, Double.MAX_VALUE, errors);

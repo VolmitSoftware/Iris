@@ -65,7 +65,7 @@ public final class NoiseStyleCompiler implements StyleCompiler {
     }
 
     public static CNG generator(IrisGeneratorStyle style) {
-        return build(prepared(Objects.requireNonNull(style, "style"), 1.0), 1, PackRuntime.standalone(null));
+        return build(prepared(Objects.requireNonNull(style, "style"), 1.0), PackRuntime.standalone(null));
     }
 
     @Override
@@ -199,8 +199,9 @@ public final class NoiseStyleCompiler implements StyleCompiler {
     private Field style(IrisGeneratorStyle style, int octaveMultiplier, Domain domain, Emit emit, String path) {
         reportSeed(style);
         IrisGeneratorStyle prepared = prepared(Objects.requireNonNull(style, "noise style"), domain.zoom());
+        prepared.setOctaves(Math.clamp((long) prepared.getOctaves() * octaveMultiplier, IrisGeneratorStyle.MIN_OCTAVES, IrisGeneratorStyle.MAX_OCTAVES));
         String stylePath = path + "/" + styleName(style);
-        CNG root = build(prepared, octaveMultiplier, runtime);
+        CNG root = build(prepared, runtime);
         if (cellular(prepared, root)) {
             if (domain.warpX() != null || domain.warpZ() != null) {
                 throw new IllegalArgumentException("Cellular noise style " + styleName(style) + " cannot be exported under a layer fracture warp");
@@ -411,8 +412,8 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         }
     }
 
-    private static CNG build(IrisGeneratorStyle style, int octaveMultiplier, PackRuntime runtime) {
-        return style.createForLayer(new RNG(BUILD_SEED), runtime, octaveMultiplier);
+    private static CNG build(IrisGeneratorStyle style, PackRuntime runtime) {
+        return style.createNoCache(new RNG(BUILD_SEED), runtime);
     }
 
     private static IrisGeneratorStyle prepared(IrisGeneratorStyle style, double zoom) {
@@ -425,6 +426,7 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         copy.setZoom(style.getZoom() * zoom);
         copy.setMultiplier(style.getMultiplier());
         copy.setExponent(style.getExponent());
+        copy.setOctaves(style.getOctaves());
         copy.setCacheSize(0);
         copy.setFracture(style.getFracture() == null ? null : prepared(style.getFracture(), 1.0));
         return copy;

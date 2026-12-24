@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class PackTerrain3DValidatorTest {
@@ -37,6 +38,17 @@ public class PackTerrain3DValidatorTest {
                 """);
 
         assertTrue(PackTerrain3DValidator.validate(pack).toString(), PackTerrain3DValidator.validate(pack).isEmpty());
+    }
+
+    @Test
+    public void acceptsSeedAndOctavesOfAStyle() throws Exception {
+        File pack = temporaryFolder.newFolder();
+        write(pack, "biomes/detailed.json", "{\"terrain3D\":{\"densityStyle\":{\"style\":\"SIMPLEX\",\"seed\":12,\"octaves\":3}}}");
+        write(pack, "biomes/toomany.json", "{\"terrain3D\":{\"crackStyle\":{\"style\":\"SIMPLEX\",\"octaves\":17}}}");
+
+        List<String> errors = PackTerrain3DValidator.validate(pack);
+        assertEquals(errors.toString(), 1, errors.size());
+        assertTrue(errors.toString(), errors.getFirst().contains("crackStyle.octaves must be between 1.0 and 16.0"));
     }
 
     @Test

@@ -9,7 +9,6 @@ public final class NoiseLayerProgram {
     private final boolean enabled;
     private final double offsetY;
     private final NoiseProgram program;
-    private final NoiseProgram zAxisProgram;
     private final double zoom;
     private final double opacity;
     private final double offsetX;
@@ -22,12 +21,10 @@ public final class NoiseLayerProgram {
     private final NoiseLayerProgram[] children;
     private final double[] childOffsets;
 
-    private NoiseLayerProgram(IrisNoiseGenerator layer, NoiseProgram program, NoiseProgram zAxisProgram,
-                              NoiseLayerProgram[] children, double[] childOffsets) {
+    private NoiseLayerProgram(IrisNoiseGenerator layer, NoiseProgram program, NoiseLayerProgram[] children, double[] childOffsets) {
         this.enabled = program != null;
         this.offsetY = layer.getOffsetY();
         this.program = program;
-        this.zAxisProgram = zAxisProgram;
         this.zoom = layer.getZoom();
         this.opacity = layer.getOpacity();
         this.offsetX = layer.getOffsetX();
@@ -42,16 +39,12 @@ public final class NoiseLayerProgram {
     }
 
     static NoiseLayerProgram disabled(IrisNoiseGenerator layer) {
-        return new NoiseLayerProgram(layer, null, null, new NoiseLayerProgram[0], new double[0]);
+        return new NoiseLayerProgram(layer, null, new NoiseLayerProgram[0], new double[0]);
     }
 
-    /**
-     * zAxisProgram is the layer's generator reseeded for the z axis; only a layer read as a fracture needs it, and the
-     * root layer passes null.
-     */
-    static NoiseLayerProgram of(IrisNoiseGenerator layer, NoiseProgram program, NoiseProgram zAxisProgram,
-                                NoiseLayerProgram[] children, double[] childOffsets) {
-        return new NoiseLayerProgram(layer, program, zAxisProgram, children, childOffsets);
+    /** The program of a layer read as a fracture is compiled for both axes. */
+    static NoiseLayerProgram of(IrisNoiseGenerator layer, NoiseProgram program, NoiseLayerProgram[] children, double[] childOffsets) {
+        return new NoiseLayerProgram(layer, program, children, childOffsets);
     }
 
     public void evaluate(TerrainBatchScratch scratch, double[] xs, double[] zs, int count, double[] out) {
@@ -71,7 +64,7 @@ public final class NoiseLayerProgram {
         }
     }
 
-    /** Fills this layer read as a fracture: the x warp from its generator, the z warp from its z-axis generator. */
+    /** Fills this layer read as a fracture, one warp per axis. */
     void evaluateAxes(TerrainBatchScratch scratch, double[] xs, double[] zs, int count, double[] xWarp, double[] zWarp) {
         if (!enabled) {
             Arrays.fill(xWarp, 0, count, offsetY);
@@ -83,8 +76,7 @@ public final class NoiseLayerProgram {
             double[] sampleX = scratch.buffer(count);
             double[] sampleZ = scratch.buffer(count);
             warpedSampleCoordinates(scratch, xs, zs, count, sampleX, sampleZ);
-            program.fill2D(scratch.noise(), sampleX, sampleZ, count, xWarp);
-            zAxisProgram.fill2D(scratch.noise(), sampleX, sampleZ, count, zWarp);
+            program.fillAxes2D(scratch.noise(), sampleX, sampleZ, count, xWarp, zWarp);
             applyPost(xWarp, count);
             applyPost(zWarp, count);
         } finally {
@@ -138,8 +130,9 @@ public final class NoiseLayerProgram {
         try {
             double[] sampleCoordinates = scratch.buffer(2);
             warpedSampleCoordinate(scratch, x, z, sampleCoordinates);
-            out[0] = post(program.sample2D(sampleCoordinates[0], sampleCoordinates[1]));
-            out[1] = post(zAxisProgram.sample2D(sampleCoordinates[0], sampleCoordinates[1]));
+            program.sampleAxes2D(sampleCoordinates[0], sampleCoordinates[1], out);
+            out[0] = post(out[0]);
+            out[1] = post(out[1]);
         } finally {
             scratch.reset(mark);
         }

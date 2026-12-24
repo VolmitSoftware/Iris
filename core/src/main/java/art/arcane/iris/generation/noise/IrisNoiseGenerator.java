@@ -28,14 +28,6 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.interpolation.IrisInterpolation;
 import art.arcane.volmlib.util.noise.CNG;
-import art.arcane.volmlib.util.noise.FlatNoise;
-import art.arcane.volmlib.util.noise.FractalBillowPerlinNoise;
-import art.arcane.volmlib.util.noise.FractalBillowSimplexNoise;
-import art.arcane.volmlib.util.noise.FractalFBMSimplexNoise;
-import art.arcane.volmlib.util.noise.NoiseGenerator;
-import art.arcane.volmlib.util.noise.OffsetNoiseGenerator;
-import art.arcane.volmlib.util.noise.PerlinNoise;
-import art.arcane.volmlib.util.noise.SimplexNoise;
 import art.arcane.volmlib.util.noise.program.NoiseProgram;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -52,12 +44,7 @@ import java.util.Objects;
 @Data
 public class IrisNoiseGenerator {
     private static final long GENERATOR_SEED_SALT = 33_955_677L;
-    private static final int MINIMUM_FRACTURE_DEPTH = 4;
-    private static final int MAXIMUM_FRACTURE_NODES = 32;
-    // Fracture axes as CNG.reseededForAxis numbers them for a 2D read: x is axis 0, z is axis 1.
-    static final int X_AXIS = 0;
-    static final int Z_AXIS = 1;
-    private static final ThreadLocal<FractureSamples> FRACTURE_SAMPLES = ThreadLocal.withInitial(FractureSamples::new);
+    private static final ThreadLocal<double[]> AXES = ThreadLocal.withInitial(() -> new double[2]);
 
     @MinNumber(0.0001)
     @Description("The coordinate input zoom")
@@ -117,46 +104,48 @@ public class IrisNoiseGenerator {
     }
 
     public double getNoise(long superSeed, double xv, double zv, NoiseRuntime runtime) {
-        return getNoiseForAxis(superSeed, xv, zv, runtime, X_AXIS);
-    }
-
-    /**
-     * This layer read as the fracture of one axis. Each axis samples this layer's generator reseeded for that axis at
-     * the same coordinates, so the x and z warps are uncorrelated instead of mirror images of each other.
-     */
-    private double getNoiseForAxis(long superSeed, double xv, double zv, NoiseRuntime runtime, int axis) {
         if (!enabled) {
             return offsetY;
         }
+        CNG generator = getGenerator(superSeed, runtime);
+        double[] point = AXES.get();
+        bend(superSeed, xv, zv, runtime, point);
+        return shape(generator.noiseFast2D(point[0], point[1]));
+    }
 
-        if (hasDeepFracture()) {
-            FractureSamples samples = FRACTURE_SAMPLES.get();
-            if (!samples.active) {
-                samples.active = true;
-                try {
-                    if (samples.prepare(this, superSeed, runtime)) {
-                        return samples.sample(xv, zv, axis);
-                    }
-                } finally {
-                    samples.clear();
-                }
-            }
+    /**
+     * This layer read as a fracture. Each axis samples the generator reseeded for that axis at the same coordinates, so
+     * the x and z warps are uncorrelated instead of mirror images of each other.
+     */
+    private void readAxes(long superSeed, double xv, double zv, NoiseRuntime runtime, double[] axes) {
+        if (!enabled) {
+            axes[0] = offsetY;
+            axes[1] = offsetY;
+            return;
         }
+        CNG generator = getGenerator(superSeed, runtime);
+        bend(superSeed, xv, zv, runtime, axes);
+        generator.noiseAxes2D(axes[0], axes[1], axes);
+        axes[0] = shape(axes[0]);
+        axes[1] = shape(axes[1]);
+    }
 
+    /** The point this layer's style is read at. Every fracture uses the same array, so its values are taken at once. */
+    private void bend(long superSeed, double xv, double zv, NoiseRuntime runtime, double[] point) {
         double x = xv;
         double z = zv;
-        int g = 33;
-
-        for (IrisNoiseGenerator i : fracture) {
-            if (i.isEnabled()) {
-                double fractureOffset = i.getOpacity() / 2D;
-                x += i.getNoiseForAxis(superSeed + seed + g, xv, zv, runtime, X_AXIS) - fractureOffset;
-                z += i.getNoiseForAxis(superSeed + seed + g, xv, zv, runtime, Z_AXIS) - fractureOffset;
+        int salt = 33;
+        for (IrisNoiseGenerator child : fracture) {
+            if (child.isEnabled()) {
+                child.readAxes(superSeed + seed + salt, xv, zv, runtime, point);
+                double fractureOffset = child.getOpacity() / 2D;
+                x += point[0] - fractureOffset;
+                z += point[1] - fractureOffset;
             }
-            g += 819;
+            salt += 819;
         }
-
-        return sample(getGenerator(superSeed, runtime).reseededForAxis(axis), x, z);
+        point[0] = (x / zoom) + offsetX;
+        point[1] = (z / zoom) + offsetZ;
     }
 
     boolean supportsBatch() {
@@ -206,8 +195,8 @@ public class IrisNoiseGenerator {
             salt += 819;
         }
         CNG generator = Objects.requireNonNull(getGenerator(superSeed, runtime), "Noise layer generator");
-        NoiseProgram zAxisProgram = readAsFracture ? NoiseProgram.compile2D(generator.reseededForAxis(Z_AXIS)) : null;
-        return NoiseLayerProgram.of(this, NoiseProgram.compile2D(generator), zAxisProgram, children, offsets);
+        NoiseProgram program = readAsFracture ? NoiseProgram.compileAxes2D(generator) : NoiseProgram.compile2D(generator);
+        return NoiseLayerProgram.of(this, program, children, offsets);
     }
 
     public KList<IrisNoiseGenerator> getAllComposites() {
@@ -222,10 +211,8 @@ public class IrisNoiseGenerator {
         return g;
     }
 
-    private double sample(CNG cng, double x, double z) {
-        double sampleX = (x / zoom) + offsetX;
-        double sampleZ = (z / zoom) + offsetZ;
-        double n = cng.noiseFast2D(sampleX, sampleZ) * opacity;
+    private double shape(double raw) {
+        double n = raw * opacity;
         n = negative ? (-n + opacity) : n;
         n = (exponent != 1 ? n < 0 ? -Math.pow(-n, exponent) : Math.pow(n, exponent) : n) + offsetY;
         n = parametric ? IrisInterpolation.parametric(n, 2D) : n;
@@ -233,110 +220,5 @@ public class IrisNoiseGenerator {
         n = sinCentered ? IrisInterpolation.sinCenter(n) : n;
 
         return n;
-    }
-
-    private boolean hasDeepFracture() {
-        IrisNoiseGenerator node = this;
-        for (int depth = 0; depth < MINIMUM_FRACTURE_DEPTH; depth++) {
-            if (node.getClass() != IrisNoiseGenerator.class || !node.enabled || node.fracture.size() != 1) {
-                return false;
-            }
-            node = node.fracture.get(0);
-        }
-        return true;
-    }
-
-    private boolean hasPureStyle() {
-        return style != null && style.getClass() == IrisGeneratorStyle.class
-                && style.getExpression() == null && style.getImageMap() == null
-                && style.getFracture() == null && style.getCellularFrequency() == 0D
-                && style.getCacheSize() == 0;
-    }
-
-    private static boolean isPureGenerator(CNG cng) {
-        for (int depth = 0; depth < MAXIMUM_FRACTURE_NODES; depth++) {
-            if (cng.getClass() != CNG.class || cng.getChildren() != null
-                    || cng.getCustomGenerator() != null || cng.getInjector() != CNG.ADD
-                    || !isPureBase(cng.getGenerator())) {
-                return false;
-            }
-            cng = cng.getFracture();
-            if (cng == null) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isPureBase(NoiseGenerator generator) {
-        for (int depth = 0; depth < MAXIMUM_FRACTURE_NODES && generator != null; depth++) {
-            Class<?> type = generator.getClass();
-            if (type != OffsetNoiseGenerator.class) {
-                return type == SimplexNoise.class || type == PerlinNoise.class || type == FlatNoise.class
-                        || type == FractalBillowPerlinNoise.class || type == FractalBillowSimplexNoise.class
-                        || type == FractalFBMSimplexNoise.class;
-            }
-            generator = ((OffsetNoiseGenerator) generator).getBase();
-        }
-        return false;
-    }
-
-    private static final class FractureSamples {
-        private final IrisNoiseGenerator[] nodes = new IrisNoiseGenerator[MAXIMUM_FRACTURE_NODES];
-        private final CNG[] generators = new CNG[MAXIMUM_FRACTURE_NODES];
-        private int size;
-        private boolean active;
-
-        private boolean prepare(IrisNoiseGenerator node, long superSeed, NoiseRuntime runtime) {
-            while (size < MAXIMUM_FRACTURE_NODES) {
-                if (node.getClass() != IrisNoiseGenerator.class || !node.enabled || !node.hasPureStyle()
-                        || node.fracture.size() > 1) {
-                    return false;
-                }
-                CNG generator = node.getGenerator(superSeed, runtime);
-                if (!isPureGenerator(generator)) {
-                    return false;
-                }
-                nodes[size] = node;
-                generators[size++] = generator;
-                if (node.fracture.isEmpty()) {
-                    return true;
-                }
-                superSeed += node.seed + 33;
-                node = node.fracture.get(0);
-            }
-            return false;
-        }
-
-        /**
-         * Both axes of a fracture node read the same warped coordinates, since a reseeded generator shares the
-         * node's own fracture, so each level samples its generator once per axis.
-         */
-        private double sample(double x, double z, int rootAxis) {
-            int leaf = size - 1;
-            if (leaf == 0) {
-                return nodes[0].sample(generators[0].reseededForAxis(rootAxis), x, z);
-            }
-            double warpX = nodes[leaf].sample(generators[leaf], x, z);
-            double warpZ = nodes[leaf].sample(generators[leaf].reseededForAxis(Z_AXIS), x, z);
-            for (int index = leaf - 1; index > 0; index--) {
-                double offset = nodes[index + 1].opacity / 2D;
-                double warpedX = x + (warpX - offset);
-                double warpedZ = z + (warpZ - offset);
-                warpX = nodes[index].sample(generators[index], warpedX, warpedZ);
-                warpZ = nodes[index].sample(generators[index].reseededForAxis(Z_AXIS), warpedX, warpedZ);
-            }
-            double offset = nodes[1].opacity / 2D;
-            return nodes[0].sample(generators[0].reseededForAxis(rootAxis), x + (warpX - offset), z + (warpZ - offset));
-        }
-
-        private void clear() {
-            for (int index = 0; index < size; index++) {
-                nodes[index] = null;
-                generators[index] = null;
-            }
-            size = 0;
-            active = false;
-        }
     }
 }

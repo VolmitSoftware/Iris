@@ -1,6 +1,6 @@
 {
   "seed": 12,
   "composite": [
-    {"style": {"style": "PERLIN", "zoom": 0.4, "cacheSize": 100}}
+    {"style": {"style": "CLOUDS", "zoom": 0.4, "cacheSize": 100}}
   ]
 }

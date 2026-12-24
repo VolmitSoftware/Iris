@@ -22,11 +22,11 @@ public class IrisGeneratorStyleCacheIsolationTest {
 
     @Test
     public void persistedCacheSignaturesUseStableStyleNames() {
-        assertEquals(-492944473, new IrisGeneratorStyle(NoiseStyle.SIMPLEX).prebakeSignature());
-        assertEquals(992324154, new IrisGeneratorStyle(NoiseStyle.FLAT).prebakeSignature());
-        assertEquals(-848988881, new IrisGeneratorStyle(NoiseStyle.STATIC).prebakeSignature());
-        assertEquals(990163649, new IrisGeneratorStyle().setStyle(null).prebakeSignature());
-        assertEquals(1067243926, new IrisGeneratorStyle(NoiseStyle.SIMPLEX)
+        assertEquals(182456036, new IrisGeneratorStyle(NoiseStyle.SIMPLEX).prebakeSignature());
+        assertEquals(1667724663, new IrisGeneratorStyle(NoiseStyle.FLAT).prebakeSignature());
+        assertEquals(-173588372, new IrisGeneratorStyle(NoiseStyle.STATIC).prebakeSignature());
+        assertEquals(1665564158, new IrisGeneratorStyle().setStyle(null).prebakeSignature());
+        assertEquals(-644891400, new IrisGeneratorStyle(NoiseStyle.SIMPLEX)
                 .setFracture(new IrisGeneratorStyle(NoiseStyle.STATIC)).prebakeSignature());
     }
 

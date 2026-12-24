@@ -163,7 +163,7 @@ public class TerrainStageTest {
         TerrainTestPacks.generator(pack, "ranges", TerrainTestPacks.twoLayers("BILINEAR_STARCAST_12", 200));
         TerrainTestPacks.generator(pack, "terraces", """
                 {"interpolator":{"function":"BILINEAR_STARCAST_9","horizontalScale":26},"cliffHeightMin":20,"cliffHeightMax":80,
-                 "surfaceDetail":0.5,"composite":[{"style":{"style":"SIMPLEX"},"seed":3,"bezier":true},{"style":{"style":"PERLIN"},"seed":4,"exponent":1.5}]}""");
+                 "surfaceDetail":0.5,"composite":[{"style":{"style":"SIMPLEX"},"seed":3,"bezier":true},{"style":{"style":"CLOUDS"},"seed":4,"exponent":1.5}]}""");
         TerrainTestPacks.biome(pack, "a", "{\"name\":\"A\",\"generators\":[" + TerrainTestPacks.link("hills", 20, 140) + ","
                 + TerrainTestPacks.link("ranges", 0, 60) + "],\"terrain3D\":" + TerrainTestPacks.TERRAIN3D + "}");
         TerrainTestPacks.biome(pack, "b", "{\"name\":\"B\",\"generators\":[" + TerrainTestPacks.link("terraces", 5, 70) + "],"

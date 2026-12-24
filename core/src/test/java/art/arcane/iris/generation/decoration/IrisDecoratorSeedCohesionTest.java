@@ -36,7 +36,7 @@ public class IrisDecoratorSeedCohesionTest {
 
     @Test
     public void decorationKeepsPinnedOutputAcrossColumnOrderAndWarmup() {
-        long[] expected = {151633654196388515L, -2981136988801910995L, -8591254808024440278L};
+        long[] expected = {-928466276964116778L, 4659397611896220047L, -55197085677930206L};
         long[] actual = new long[SEEDS.length];
         for (int i = 0; i < SEEDS.length; i++) {
             Fixture cold = new Fixture(SEEDS[i], decorator(), RunningEnginePackData.create());

@@ -3,35 +3,34 @@ package art.arcane.iris.studio.map;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import org.junit.Test;
 
-import java.util.EnumSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 
 public final class NoiseCategoryTest {
     @Test
-    public void onlyTheListedStylesHaveNoFamilyOfTheirOwn() {
-        Set<NoiseStyle> expected = EnumSet.of(NoiseStyle.BIOCTAVE_FRACTAL_BILLOW_PERLIN, NoiseStyle.BIOCTAVE_FRACTAL_CUBIC,
-                NoiseStyle.TRIOCTAVE_FRACTAL_CUBIC, NoiseStyle.QUADOCTAVE_FRACTAL_CUBIC, NoiseStyle.GYROID, NoiseStyle.QUASICRYSTAL,
-                NoiseStyle.TRUCHET, NoiseStyle.CRATER, NoiseStyle.VORTEX, NoiseStyle.DUNE, NoiseStyle.STRATA, NoiseStyle.WOOD,
-                NoiseStyle.GABOR, NoiseStyle.MARBLE, NoiseStyle.SCALES, NoiseStyle.CHLADNI, NoiseStyle.KALEIDOSCOPE,
-                NoiseStyle.MENGER_SPONGE, NoiseStyle.CIRCUIT);
-        Set<NoiseStyle> other = EnumSet.noneOf(NoiseStyle.class);
+    public void stylesOfOneGroupStandNextToEachOther() {
+        List<NoiseCategory> groups = new ArrayList<>();
         for (NoiseStyle style : NoiseStyle.values()) {
-            if (NoiseCategory.of(style) == NoiseCategory.OTHER) {
-                other.add(style);
+            NoiseCategory category = NoiseCategory.of(style);
+            if (groups.isEmpty() || groups.getLast() != category) {
+                groups.add(category);
             }
         }
-        assertEquals(expected, other);
+        assertEquals(List.of(NoiseCategory.UTILITY, NoiseCategory.SMOOTH, NoiseCategory.RIDGED, NoiseCategory.CELLS,
+                NoiseCategory.HEXAGONS, NoiseCategory.PATTERNS, NoiseCategory.LAND), groups);
     }
 
     @Test
-    public void familiesFollowTheStyleName() {
-        assertEquals(NoiseCategory.STATIC, NoiseCategory.of(NoiseStyle.STATIC));
-        assertEquals(NoiseCategory.UTILITY, NoiseCategory.of(NoiseStyle.FLAT));
-        assertEquals(NoiseCategory.IRIS, NoiseCategory.of(NoiseStyle.IRIS));
-        assertEquals(NoiseCategory.SIMPLEX, NoiseCategory.of(NoiseStyle.SIMPLEX));
+    public void groupsNameTheLook() {
+        assertEquals(NoiseCategory.UTILITY, NoiseCategory.of(NoiseStyle.STATIC));
+        assertEquals(NoiseCategory.SMOOTH, NoiseCategory.of(NoiseStyle.IRIS));
+        assertEquals(NoiseCategory.RIDGED, NoiseCategory.of(NoiseStyle.NOWHERE_SUPERFRACTAL));
+        assertEquals(NoiseCategory.CELLS, NoiseCategory.of(NoiseStyle.VASCULAR_IRIS));
+        assertEquals(NoiseCategory.HEXAGONS, NoiseCategory.of(NoiseStyle.HEX_JAMES));
+        assertEquals(NoiseCategory.PATTERNS, NoiseCategory.of(NoiseStyle.GYROID));
+        assertEquals(NoiseCategory.LAND, NoiseCategory.of(NoiseStyle.VEINS));
         assertEquals("Pack Generators", NoiseCategory.PACK_GENERATORS.label());
-        assertEquals("Sierpinski", NoiseCategory.SIERPINSKI.label());
     }
 }

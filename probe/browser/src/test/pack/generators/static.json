@@ -7,7 +7,7 @@
         "zoom": 1.811,
         "exponent": 0.614,
         "multiplier": 2.882,
-        "fracture": {"style": "CELLULAR_BICUBIC", "zoom": 2.795}
+        "fracture": {"style": "CLOVER", "zoom": 2.795}
       },
       "parametric": true,
       "fracture": [
@@ -15,7 +15,7 @@
       ]
     },
     {
-      "style": {"style": "NONOCTAVE_FRACTAL_FBM_SIMPLEX"},
+      "style": {"style": "SIMPLEX", "octaves": 9},
       "opacity": 0.944,
       "negative": true,
       "bezier": true,

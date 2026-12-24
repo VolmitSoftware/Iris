@@ -65,9 +65,9 @@ public class ObjectPlacementGoldenTest {
 
     private static final int OBJECTS = 200;
     private static final int SEEDS = 5;
-    private static final long GOLDEN = 0x5d9f5406bd51858bL;
+    private static final long GOLDEN = 0x3e611b28f392ec6aL;
     private static final long MARKER_GOLDEN = 0x67ae55d574c3894eL;
-    private static final long HIGH_VARIANT_GOLDEN = 0xdd61791b0f7e4d37L;
+    private static final long HIGH_VARIANT_GOLDEN = 0xb178826f52af58bbL;
 
     private static final List<String> PALETTE = List.of(
             "minecraft:stone",

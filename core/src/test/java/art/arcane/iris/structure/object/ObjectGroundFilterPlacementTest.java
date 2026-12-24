@@ -256,7 +256,7 @@ public class ObjectGroundFilterPlacementTest {
     public void warpedFootprintsCheckExactlyTheColumnsBlocksLandOn() {
         assertExactColumns(warped(NoiseStyle.SIMPLEX, WARP_MULTIPLIER));
         assertExactColumns(warped(NoiseStyle.CELLULAR, WARP_MULTIPLIER - 1));
-        assertExactColumns(warped(NoiseStyle.PERLIN, -WARP_MULTIPLIER));
+        assertExactColumns(warped(NoiseStyle.IRIS, -WARP_MULTIPLIER));
     }
 
     @Test

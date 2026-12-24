@@ -202,17 +202,17 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @Description("The land chance. Up to 1.0 for total land or 0.0 for total sea")
     private double landChance = 0.625;
     @Description("The placement style of regions")
-    private IrisGeneratorStyle regionStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle regionStyle = NoiseStyle.CELLULAR_IRIS.style();
     @Description("The placement style of land/sea")
-    private IrisGeneratorStyle continentalStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle continentalStyle = NoiseStyle.CELLULAR_IRIS.style();
     @Description("The noise style used to select land biomes within a region")
-    private IrisGeneratorStyle landBiomeStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle landBiomeStyle = NoiseStyle.CELLULAR_IRIS.style();
     @Description("The noise style used to select shore biomes within a region")
-    private IrisGeneratorStyle shoreBiomeStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle shoreBiomeStyle = NoiseStyle.CELLULAR_IRIS.style();
     @Description("The noise style used to select sea biomes within a region")
-    private IrisGeneratorStyle seaBiomeStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle seaBiomeStyle = NoiseStyle.CELLULAR_IRIS.style();
     @Description("The noise style used to select cave biomes within a region")
-    private IrisGeneratorStyle caveBiomeStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle caveBiomeStyle = NoiseStyle.CELLULAR_IRIS.style();
     @Description("Instead of filling objects with air, fills them with cobweb so you can see them")
     private boolean debugSmartBore = false;
     @Description("Generate decorations or not")

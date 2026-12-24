@@ -41,7 +41,7 @@ public class IrisCaveProfile {
     private double verticalEdgeFadeStrength = 0.18;
 
     @Description("Base density style for cave field generation.")
-    private IrisGeneratorStyle baseDensityStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle baseDensityStyle = NoiseStyle.CELLULAR_IRIS.style();
 
     @Description("Detail density style blended into base caves.")
     private IrisGeneratorStyle detailDensityStyle = new IrisGeneratorStyle(NoiseStyle.SIMPLEX);
@@ -62,7 +62,7 @@ public class IrisCaveProfile {
     private double warpStrength = 0;
 
     @Description("Threshold range used for carve cutoff decisions.")
-    private IrisStyledRange densityThreshold = new IrisStyledRange(-0.2, 0.2, NoiseStyle.CELLULAR_IRIS_DOUBLE.style());
+    private IrisStyledRange densityThreshold = new IrisStyledRange(-0.2, 0.2, NoiseStyle.CELLULAR_IRIS.style());
 
     @MinNumber(0)
     @MaxNumber(1)

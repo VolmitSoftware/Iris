@@ -57,7 +57,7 @@ import lombok.experimental.Accessors;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode
-@Description("Declares a floating biome layer above this biome's terrain. A 2D footprint noise decides which columns are part of the island (threshold + style control blankets, swirls, scattered blobs). The top profile is driven by the target biome's own terrain generators (so a mountains biome produces real peaks, desert produces real dunes). The bottom tail hanging below is a separately configurable noise (pick VASCULAR for drippy roots, FRACTAL_RM_SIMPLEX for crystalline spikes, PERLIN for smooth rounded bowls).")
+@Description("Declares a floating biome layer above this biome's terrain. A 2D footprint noise decides which columns are part of the island (threshold + style control blankets, swirls, scattered blobs). The top profile is driven by the target biome's own terrain generators (so a mountains biome produces real peaks, desert produces real dunes). The bottom tail hanging below is a separately configurable noise (pick VASCULAR for drippy roots, FRACTAL_RM_SIMPLEX for crystalline spikes, SIMPLEX for smooth rounded bowls).")
 @Data
 public class IrisFloatingChildBiomes implements Rarity {
     private final transient AtomicCache<IrisBiome> resolvedBiome = new AtomicCache<>();
@@ -162,7 +162,7 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("Selection rarity when multiple floating child entries are defined on one parent biome. Lower is more common.")
     private int rarity = 1;
 
-    @Description("2D noise that decides which columns are part of this island. Set feature size via the style's own zoom field (e.g. {\"style\":\"CELLULAR\",\"zoom\":0.3} for ~30-block shards, {\"style\":\"SIMPLEX\",\"zoom\":1.0} for ~100-block blobs). Pick SIMPLEX for smooth blobs, CELLULAR for angular shards, VASCULAR for vein/branch strips, FRACTAL_FBM_SIMPLEX for large irregular blanket regions. Fracture (domain warp) this to get swirly silhouettes.")
+    @Description("2D noise that decides which columns are part of this island. Set feature size via the style's own zoom field (e.g. {\"style\":\"CELLULAR\",\"zoom\":0.3} for ~30-block shards, {\"style\":\"SIMPLEX\",\"zoom\":1.0} for ~100-block blobs). Pick SIMPLEX for smooth blobs, CELLULAR for angular shards, VASCULAR for vein/branch strips, CLOUDS for large irregular blanket regions. Fracture (domain warp) this to get swirly silhouettes.")
     private IrisGeneratorStyle footprintStyle = NoiseStyle.SIMPLEX.style();
 
     @MinNumber(0)
@@ -180,7 +180,7 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("Shape exponent for the rounded edge. Values below 1 fill into a softer, fuller curve; values above 1 keep the rim thinner before rising into the island interior.")
     private double edgeTaperExponent = FloatingIslandEdgeProfile.DEFAULT_EXPONENT;
 
-    @Description("Broad 2D noise that organically varies the rounded edge without changing the island footprint. Low-frequency SIMPLEX or PERLIN styles give coherent natural contours; high-frequency or cellular styles can look speckled.")
+    @Description("Broad 2D noise that organically varies the rounded edge without changing the island footprint. A large SIMPLEX gives coherent natural contours; high-frequency or cellular styles can look speckled.")
     private IrisGeneratorStyle edgeTaperVariationStyle = NoiseStyle.SIMPLEX.style().zoomed(0.18D);
 
     @MinNumber(0)
@@ -226,7 +226,7 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("Amplitude multiplier applied to the NOISE top profile. 0 = no top (flat at base), 1 = full maxTopHeight range.")
     private double topShapeAmp = 1.0;
 
-    @Description("2D noise driving the bottom tail hanging below the island base. VASCULAR = drippy organic roots. FRACTAL_RM_SIMPLEX = crystalline spikes. CELLULAR = jagged chunks. PERLIN = smooth rounded bowl. SIMPLEX = gentle lobes. Set feature scale via the style's zoom field.")
+    @Description("2D noise driving the bottom tail hanging below the island base. VASCULAR = drippy organic roots. FRACTAL_RM_SIMPLEX = crystalline spikes. CELLULAR = jagged chunks. SIMPLEX = smooth rounded bowls. Set feature scale via the style's zoom field.")
     private IrisGeneratorStyle bottomStyle = NoiseStyle.SIMPLEX.style();
 
     @MinNumber(0)
@@ -256,7 +256,7 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("Hard cap on the total Y-extent (top minus bottom) of a single island column. Safety limit.")
     private int maxThickness = 96;
 
-    @Description("Optional 3D noise that shifts the footprint's XZ sample position per Y layer — naturalizes the walls so they stop looking like a straight extrusion of the 2D footprint. Leave null to disable and keep straight vertical walls. Good defaults: {\"style\":\"SIMPLEX\",\"zoom\":0.25} for gentle undulation, {\"style\":\"FRACTAL_FBM_SIMPLEX\",\"zoom\":0.4} for craggier walls.")
+    @Description("Optional 3D noise that shifts the footprint's XZ sample position per Y layer — naturalizes the walls so they stop looking like a straight extrusion of the 2D footprint. Leave null to disable and keep straight vertical walls. Good defaults: {\"style\":\"SIMPLEX\",\"zoom\":0.25} for gentle undulation, {\"style\":\"CLOUDS\",\"zoom\":0.4} for craggier walls.")
     private IrisGeneratorStyle wallWarpStyle = null;
 
     @MinNumber(0)

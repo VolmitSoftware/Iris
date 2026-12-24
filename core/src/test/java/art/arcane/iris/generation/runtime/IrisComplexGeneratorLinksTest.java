@@ -151,7 +151,7 @@ public class IrisComplexGeneratorLinksTest {
         TerrainComplexFixture.generator(pack, "rolling", "{\"interpolator\":" + SHARED
                 + ",\"seed\":3,\"composite\":[{\"style\":{\"style\":\"SIMPLEX\",\"zoom\":1.5},\"seed\":71}]}");
         TerrainComplexFixture.generator(pack, "ridged", "{\"interpolator\":" + SHARED
-                + ",\"seed\":9,\"composite\":[{\"style\":{\"style\":\"PERLIN\",\"zoom\":0.4},\"seed\":1205}]}");
+                + ",\"seed\":9,\"composite\":[{\"style\":{\"style\":\"CLOUDS\",\"zoom\":0.4},\"seed\":1205}]}");
         return pack;
     }
 }

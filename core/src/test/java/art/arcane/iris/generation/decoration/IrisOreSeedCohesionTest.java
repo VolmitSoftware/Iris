@@ -46,7 +46,7 @@ public class IrisOreSeedCohesionTest {
             assertArrayEquals(expected, sample(generator(), consumed, data, true));
             actual[i] = hash(expected);
         }
-        assertEquals(Arrays.toString(new long[]{8469391283002463309L, -3738838309875838243L, 8458758241968211373L}), Arrays.toString(actual));
+        assertEquals(Arrays.toString(new long[]{-6241126157160814475L, -3032132585155864003L, 550382527652522181L}), Arrays.toString(actual));
     }
 
     @Test

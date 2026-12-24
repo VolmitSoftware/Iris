@@ -21,7 +21,7 @@ import lombok.experimental.Accessors;
 @Data
 public class IrisCaveFieldModule {
     @Description("Density style used by this module.")
-    private IrisGeneratorStyle style = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle style = NoiseStyle.CELLULAR_IRIS.style();
 
     @MinNumber(0)
     @Description("Layer contribution multiplier.")

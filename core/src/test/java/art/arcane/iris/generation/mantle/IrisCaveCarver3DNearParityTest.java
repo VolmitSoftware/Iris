@@ -1033,8 +1033,8 @@ public class IrisCaveCarver3DNearParityTest {
     public void floorRequiredFluidResolvesAfterTheCompleteCarveMask() {
         Engine engine = createEngine(80, 70);
         int[] surfaceHeights = filledHeights(70);
-        int chunkX = -8;
-        int chunkZ = -1;
+        int chunkX = 9;
+        int chunkZ = -3;
 
         IrisStyledRange cupThreshold = new IrisStyledRange(0.15D, 0.15D, new IrisGeneratorStyle(NoiseStyle.FLAT));
         IrisCaveProfile supportedProfile = createFluidProfile()
@@ -1097,6 +1097,8 @@ public class IrisCaveCarver3DNearParityTest {
     public void floorRequiredFluidSeesLaterProfileCarvePasses() {
         Engine engine = createEngine(80, 70);
         int[] surfaceHeights = filledHeights(70);
+        int chunkX = 7;
+        int chunkZ = 3;
         WriterCapture capture = createWriterCapture(80);
         CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
         IrisCaveProfile fluidProfile = createFluidProfile()
@@ -1105,17 +1107,17 @@ public class IrisCaveCarver3DNearParityTest {
         IrisCaveProfile airProfile = createFluidProfile().setAllowFluid(false);
 
         new IrisCaveCarver3D(engine, fluidProfile).carve(
-                capture.writer, 0, 0, fullWeights(), 0D, 0D, null, surfaceHeights,
+                capture.writer, chunkX, chunkZ, fullWeights(), 0D, 0D, null, surfaceHeights,
                 null, null, null, new IrisRange(20D, 64D), fluidSupportPlan, WaterCaveCorridor.NONE);
         String fluidCell = firstCellWithLiquid(capture, (byte) 1);
         assertTrue(fluidCell != null);
         int fluidY = coordinate(fluidCell, 1);
         new IrisCaveCarver3D(engine, airProfile).carve(
-                capture.writer, 0, 0, fullWeights(), 0D, 0D, null, surfaceHeights,
+                capture.writer, chunkX, chunkZ, fullWeights(), 0D, 0D, null, surfaceHeights,
                 null, null, null, new IrisRange(fluidY - 1D, fluidY - 1D), fluidSupportPlan, WaterCaveCorridor.NONE);
 
         assertEquals(Byte.valueOf((byte) 1), capture.carvedLiquids.get(fluidCell));
-        fluidSupportPlan.resolve(capture.writer.acquireChunk(0, 0));
+        fluidSupportPlan.resolve(capture.writer.acquireChunk(chunkX, chunkZ));
         assertEquals(Byte.valueOf((byte) 0), capture.carvedLiquids.get(fluidCell));
     }
 

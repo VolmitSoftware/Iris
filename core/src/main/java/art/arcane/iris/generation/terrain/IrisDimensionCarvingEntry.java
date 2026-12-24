@@ -56,7 +56,7 @@ public class IrisDimensionCarvingEntry {
 
     @DependsOn({"children"})
     @Description("If this carving entry has child carving entries, this controls the shape pattern used to pick them.")
-    private IrisGeneratorStyle childStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle childStyle = NoiseStyle.CELLULAR_IRIS.style();
 
     @ArrayType(min = 1, type = String.class)
     @LocalReference("carving[].id")

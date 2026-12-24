@@ -233,7 +233,7 @@ public class MaterialProgramCompilerTest {
     public void compilationIsDeterministic() throws Exception {
         Map<String, String> biomes = new LinkedHashMap<>();
         biomes.put("plains", layers("{\"palette\":[{\"block\":\"grass_block\"},{\"block\":\"moss_block\"}],\"minHeight\":1,\"maxHeight\":2}",
-                "{\"palette\":[{\"block\":\"dirt\"},{\"block\":\"gravel\"}],\"style\":{\"style\":\"PERLIN\"},\"minHeight\":2,\"maxHeight\":3}"));
+                "{\"palette\":[{\"block\":\"dirt\"},{\"block\":\"gravel\"}],\"style\":{\"style\":\"CLOUDS\"},\"minHeight\":2,\"maxHeight\":3}"));
         biomes.put("cave", "{\"layers\":[{\"palette\":[{\"block\":\"stone\"}]}],\"caveCeilingLayers\":[{\"palette\":[{\"block\":\"tuff\"}]}],"
                 + "\"wall\":{\"palette\":[{\"block\":\"tuff\",\"weight\":2},{\"block\":\"calcite\"},{\"block\":\"diorite\"},{\"block\":\"granite\"}]}}");
         MaterialProgram first = compile(DIMENSION, biomes, DataVersion.V26_3, new PackCompileContext[1], context -> context.setCaveField(CAVE_FIELD, WALL_BAND));

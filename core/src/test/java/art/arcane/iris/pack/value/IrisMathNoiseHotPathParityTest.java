@@ -23,10 +23,10 @@ public class IrisMathNoiseHotPathParityTest {
         HexRandomSizeNoise randomSize = new HexRandomSizeNoise(12345L);
         HexJamesNoise james = new HexJamesNoise(54321L);
 
-        assertEquals(0.4924242426867459D, randomSize.noise(12.5D, -8.25D), 0D);
-        assertEquals(0.4856492100555178D, randomSize.noise(-31.75D, 44.5D, 9.125D), 0D);
-        assertEquals(0.3769400526313378D, james.noise(12.5D, -8.25D), 0D);
-        assertEquals(0.5487488096537423D, james.noise(-31.75D, 44.5D, 9.125D), 0D);
+        assertEquals(0.6074498975499258D, randomSize.noise(12.5D, -8.25D), 0D);
+        assertEquals(0.3595886195268598D, randomSize.noise(-31.75D, 44.5D, 9.125D), 0D);
+        assertEquals(0.24194025139359226D, james.noise(12.5D, -8.25D), 0D);
+        assertEquals(0.6962999522538363D, james.noise(-31.75D, 44.5D, 9.125D), 0D);
     }
 
     @Test
@@ -36,20 +36,20 @@ public class IrisMathNoiseHotPathParityTest {
                 .setOffsetX(1.75D)
                 .setOffsetZ(-3.5D)
                 .setOpacity(0.82D)
-                .setStyle(NoiseStyle.PERLIN_IRIS.style())
+                .setStyle(NoiseStyle.IRIS.style())
                 .setExponent(1.15D);
 
-        assertEquals(0.4646529061250786D, noiseGenerator.getNoise(9988L, 31.25D, -17.5D, PackRuntime.standalone(null)), 0D);
+        assertEquals(0.1594028079538311D, noiseGenerator.getNoise(9988L, 31.25D, -17.5D, PackRuntime.standalone(null)), 0D);
 
-        IrisGeneratorStyle style = NoiseStyle.IRIS_DOUBLE.style();
-        assertEquals(0.6855680984398492D, style.createNoCache(new RNG(112233L), PackRuntime.standalone(null)).noiseFast2D(42.5D, -19.75D), 0D);
+        IrisGeneratorStyle style = NoiseStyle.NOWHERE.style();
+        assertEquals(0.4992531703096674D, style.createNoCache(new RNG(112233L), PackRuntime.standalone(null)).noiseFast2D(42.5D, -19.75D), 0D);
 
         IrisGenerator generator = new IrisGenerator()
                 .setZoom(9.5D)
                 .setOpacity(0.91D)
                 .setComposite(new KList<IrisNoiseGenerator>().qadd(noiseGenerator));
 
-        assertEquals(0.5023367573389593D, generator.getHeight(PackRuntime.standalone(null), 63.0D, -27.0D, 445566L), 0D);
+        assertEquals(0.3285810238367743D, generator.getHeight(PackRuntime.standalone(null), 63.0D, -27.0D, 445566L), 0D);
     }
 
     @Test

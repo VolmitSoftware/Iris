@@ -254,13 +254,13 @@ public class LayoutPlacementTest {
             return Math.floorMod(z, 700) < 250 ? 80 + 3 * Math.floorMod(z, 250) : 80;
         });
         int radius = 40;
-        Set<String> generated = new HashSet<>();
+        Map<String, Long> generated = new HashMap<>();
         int refused = 0;
         for (int chunkX = -radius; chunkX <= radius; chunkX++) {
             for (int chunkZ = -radius; chunkZ <= radius; chunkZ++) {
                 ResolvedPlacement resolved = resolve(engine, chunkX, chunkZ);
                 if (resolved != null) {
-                    generated.add(resolved.originX() + "," + resolved.originZ());
+                    generated.put(resolved.originX() + "," + resolved.originZ(), chunkOf(chunkX, chunkZ));
                 } else if (StructurePlacementGrid.startsInChunk(spread(), chunkX, chunkZ, engine.getSeedManager().getMantle())) {
                     refused++;
                 }
@@ -268,15 +268,18 @@ public class LayoutPlacementTest {
         }
 
         Set<String> found = new HashSet<>();
+        // A site is found at one of its pieces, which may stand outside the chunk it starts in.
         Set<Long> taken = new HashSet<>();
         LocateResult next = IrisStructureLocator.locate(engine, CIRCLE, 0, 0, radius, ANYWHERE, 60_000);
         while (next.found()) {
-            found.add(next.originX() + "," + next.originZ());
-            assertTrue("the search ends", taken.add(chunkOf(next.originX() >> 4, next.originZ() >> 4)));
+            String site = next.originX() + "," + next.originZ();
+            found.add(site);
+            assertNotNull("generated at " + site, generated.get(site));
+            assertTrue("the search ends", taken.add(generated.get(site)));
             next = IrisStructureLocator.locate(engine, CIRCLE, 0, 0, radius, (chunkX, chunkZ) -> !taken.contains(chunkOf(chunkX, chunkZ)), 60_000);
         }
 
-        assertEquals(generated, found);
+        assertEquals(generated.keySet(), found);
         assertTrue(generated.size() + " stand, " + refused + " refused", generated.size() > 10 && refused > 10);
     }
 
@@ -585,15 +588,15 @@ public class LayoutPlacementTest {
     @Test
     public void importedFeaturesKeepOffASite() {
         Engine engine = withFeatures(engine(spread()));
-        LayoutPlan plan = firstOf(engine).site().plan();
+        LayoutPlan plan = firstOf(engine, chunks(WIDE_AREA)).site().plan();
         LayoutBounds bounds = plan.bounds();
+        List<LayoutSite> sites = standing(engine(spread()), chunks(2 * WIDE_AREA), new HashSet<>());
         ImportedFeaturePolicy policy = new ImportedFeaturePolicy(engine);
 
         for (int chunkX = (bounds.minX() >> 4) - 2; chunkX <= (bounds.maxX() >> 4) + 2; chunkX++) {
             for (int chunkZ = (bounds.minZ() >> 4) - 2; chunkZ <= (bounds.maxZ() >> 4) + 2; chunkZ++) {
                 NativeImportedFeaturePolicy.Placement placement = policy.placement(chunkX, chunkZ);
-                boolean near = chunkX >= (bounds.minX() >> 4) - 1 && chunkX <= (bounds.maxX() >> 4) + 1
-                        && chunkZ >= (bounds.minZ() >> 4) - 1 && chunkZ <= (bounds.maxZ() >> 4) + 1;
+                boolean near = isBesideOneOf(sites, chunkX, chunkZ);
                 String at = chunkX + "," + chunkZ;
                 assertEquals("a pool cut off at the edge of a site, or refused far from it, at " + at, !near, placement.runsStep().test(IrisDecorationStep.LAKES.ordinal()));
                 assertEquals(!near, placement.runsStep().test(IrisDecorationStep.FLUID_SPRINGS.ordinal()));
@@ -606,6 +609,12 @@ public class LayoutPlacementTest {
         plan.ground().forEach((key, column) -> assertTrue(placement.protectedPosition().test(GroundWorks.x(key), column.y(), GroundWorks.z(key))));
         assertFalse("under the site", placement.protectedPosition().test(bounds.minX(), plan.minY() - 1, bounds.minZ()));
         assertFalse("beside the site", placement.protectedPosition().test(bounds.maxX() + 1, plan.minY(), bounds.minZ()));
+    }
+
+    private static boolean isBesideOneOf(List<LayoutSite> sites, int chunkX, int chunkZ) {
+        return sites.stream().map(site -> site.plan().bounds())
+                .anyMatch(bounds -> chunkX >= (bounds.minX() >> 4) - 1 && chunkX <= (bounds.maxX() >> 4) + 1
+                        && chunkZ >= (bounds.minZ() >> 4) - 1 && chunkZ <= (bounds.maxZ() >> 4) + 1);
     }
 
     @Test
@@ -682,7 +691,11 @@ public class LayoutPlacementTest {
     }
 
     private static ResolvedPlacement firstOf(Engine engine) {
-        for (int[] chunk : chunks()) {
+        return firstOf(engine, chunks());
+    }
+
+    private static ResolvedPlacement firstOf(Engine engine, List<int[]> chunks) {
+        for (int[] chunk : chunks) {
             ResolvedPlacement resolved = resolve(engine, chunk[0], chunk[1]);
             if (resolved != null) {
                 return resolved;

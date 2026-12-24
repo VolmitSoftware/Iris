@@ -155,14 +155,14 @@ public class IrisGeneratorStyleSeedTest {
     }
 
     @Test
-    public void unseededStylesHashExactlyAsBeforeTheSeedField() {
-        int simplexHash = Objects.hash((Object) null, 0, 1D, 0, 1D, 0, 1D, 1D, 0D, "SIMPLEX");
-        int fractureHash = Objects.hash((Object) null, 0, 1D, 0, 1D, 0, 1D, 1D, 0D, "STATIC");
+    public void unseededStylesLeaveTheSeedOutOfTheirHash() {
+        int simplexHash = Objects.hash((Object) null, 0, 1D, 0, 1D, 1, 0, 1D, 1D, 0D, "SIMPLEX");
+        int fractureHash = Objects.hash((Object) null, 0, 1D, 0, 1D, 1, 0, 1D, 1D, 0D, "STATIC");
 
         assertEquals(simplexHash, simplex().prebakeSignature());
-        assertEquals(Objects.hash((Object) null, 0, 1D, fractureHash, 1D, 0, 1D, 1D, 0D, "SIMPLEX"),
+        assertEquals(Objects.hash((Object) null, 0, 1D, fractureHash, 1D, 1, 0, 1D, 1D, 0D, "SIMPLEX"),
                 simplex().setFracture(new IrisGeneratorStyle(NoiseStyle.STATIC)).prebakeSignature());
-        assertEquals(Objects.hash("expr", 0, 2D, 0, 3D, 8, 4D, 5D, 0.5D, null),
+        assertEquals(Objects.hash("expr", 0, 2D, 0, 3D, 1, 8, 4D, 5D, 0.5D, null),
                 new IrisGeneratorStyle().setStyle(null).setExpression("expr").setMultiplier(2D).setExponent(3D)
                         .setCacheSize(8).setZoom(4D).setCellularZoom(5D).setCellularFrequency(0.5D).prebakeSignature());
     }

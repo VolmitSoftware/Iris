@@ -207,7 +207,7 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     private double childShrinkFactor = 1.5;
     @DependsOn({"children"})
     @Description("If this biome has children biomes, and the gen layer chooses one of this biomes children, How will it be shaped?")
-    private IrisGeneratorStyle childStyle = NoiseStyle.CELLULAR_IRIS_DOUBLE.style();
+    private IrisGeneratorStyle childStyle = NoiseStyle.CELLULAR_IRIS.style();
     @ArrayType(min = 1, type = IrisBiomeEntry.class)
     @Description("Child biome keys or objects with a biome and a weight. Iris follows up to four hops. All-string lists include the parent and allow cycles. Weighted lists require an explicit parent entry to keep the parent and cannot cycle through another biome.")
     private KList<IrisBiomeEntry> children = new KList<>();

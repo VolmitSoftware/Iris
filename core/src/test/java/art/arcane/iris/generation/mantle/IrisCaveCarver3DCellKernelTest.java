@@ -56,47 +56,47 @@ public class IrisCaveCarver3DCellKernelTest {
 
     @Test
     public void warpModulesProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.WARP_MODULES, 0xdf617c77d3c3cc5eL, 67798);
+        assertScenario(Scenario.WARP_MODULES, 0x1ec8e80a897cda6fL, 65885);
     }
 
     @Test
     public void warpOnlyTerrainProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.WARP_TERRAIN, 0x7e0b63cab5bb3904L, 67036);
+        assertScenario(Scenario.WARP_TERRAIN, 0x79ba7b6b050c709bL, 60308);
     }
 
     @Test
     public void styledThresholdBlendProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.STYLED_BLEND, 0x25792d49143774faL, 30387);
+        assertScenario(Scenario.STYLED_BLEND, 0xbc2931d7fb0938a0L, 35010);
     }
 
     @Test
     public void fluidBoundaryProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.FLUID_BOUNDARY, 0xb102145856119afeL, 17584);
+        assertScenario(Scenario.FLUID_BOUNDARY, 0xdb9a25494b554e2dL, 18709);
     }
 
     @Test
     public void noWarpModulesProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.NO_WARP_MODULES, 0x5a83dc20c89c6398L, 47534);
+        assertScenario(Scenario.NO_WARP_MODULES, 0x131ff038de1850dL, 45862);
     }
 
     @Test
     public void verticalStepProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.VERTICAL_STEP, 0xac0413031ed65b61L, 48011);
+        assertScenario(Scenario.VERTICAL_STEP, 0xdbce453f6e347369L, 44054);
     }
 
     @Test
     public void latticeProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.LATTICE, 0xc7ffab155e6bdef9L, 72714);
+        assertScenario(Scenario.LATTICE, 0xe7a9d662756b4798L, 72328);
     }
 
     @Test
     public void floorFluidProfilesSharingChunksMatchGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.FLOOR_FLUID_LAYERED, 0x3cddfc5eaf0d1dbdL, 69491);
+        assertScenario(Scenario.FLOOR_FLUID_LAYERED, 0xcfadf3b9e6e3cc03L, 63023);
     }
 
     @Test
     public void packStyleProfilesSharingFieldsMatchGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.PACK_SHARED, 0xb464b50d050e766dL, 288720);
+        assertScenario(Scenario.PACK_SHARED, 0x5f903a668aa2b589L, 314609);
     }
 
     @Test
@@ -303,16 +303,16 @@ public class IrisCaveCarver3DCellKernelTest {
         IrisCaveProfile[] profiles() {
             if (this == PACK_SHARED) {
                 return new IrisCaveProfile[]{
-                        packProfile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D, NoiseStyle.PERLIN_IRIS, 0.72D, -0.02D,
-                                packModule(NoiseStyle.FRACTAL_FBM_SIMPLEX, 0.24D, 0.08D, 0.03D, 10D, 140D, false),
+                        packProfile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D, NoiseStyle.IRIS, 0.72D, -0.02D,
+                                packModule(NoiseStyle.CLOUDS, 0.24D, 0.08D, 0.03D, 10D, 140D, false),
                                 packModule(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 0.05D, 0.07D, 4D, 90D, true)),
                         packProfile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D, NoiseStyle.FRACTAL_BILLOW_SIMPLEX, 0.656D, 0.01D,
-                                packModule(NoiseStyle.CELLULAR_BILINEAR, 1.32D, 0.06D, 0.02D, 20D, 150D, false)),
-                        packProfile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D, NoiseStyle.PERLIN_IRIS, 0.72D, 0.04D,
-                                packModule(NoiseStyle.FRACTAL_FBM_SIMPLEX, 0.24D, 0.08D, 0.03D, 10D, 140D, false),
+                                packModule(NoiseStyle.CLOVER, 1.32D, 0.06D, 0.02D, 20D, 150D, false)),
+                        packProfile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D, NoiseStyle.IRIS, 0.72D, 0.04D,
+                                packModule(NoiseStyle.CLOUDS, 0.24D, 0.08D, 0.03D, 10D, 140D, false),
                                 packModule(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 0.05D, 0.07D, 4D, 90D, true)),
-                        packProfile(NoiseStyle.PERLIN_IRIS, 0.35D, 2.4D, NoiseStyle.IRIS_DOUBLE, 0.68D, -0.04D,
-                                packModule(NoiseStyle.VASCULAR_THIN, 1.28D, 0.04D, 0.05D, 8D, 120D, false))
+                        packProfile(NoiseStyle.IRIS, 0.35D, 2.4D, NoiseStyle.NOWHERE, 0.68D, -0.04D,
+                                packModule(NoiseStyle.VASCULAR, 1.28D, 0.04D, 0.05D, 8D, 120D, false))
                 };
             }
             if (this == FLOOR_FLUID_LAYERED) {

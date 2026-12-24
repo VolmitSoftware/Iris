@@ -83,7 +83,7 @@ public class ClimateHeightCompilerTest {
         File pack = TerrainTestPacks.twoBiomes(temporaryFolder.newFolder("pack"),
                 TerrainTestPacks.link("hills", 5, 20) + "," + TerrainTestPacks.link("dunes", -8, 6), TerrainTestPacks.link("dunes", 60, 100));
         TerrainTestPacks.generator(pack, "hills", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 12, "SIMPLEX"));
-        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 12, "PERLIN"));
+        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 12, "CLOUDS"));
         IrisData data = IrisData.openRuntime(pack);
         try {
             NoiseRegistry registry = new NoiseRegistry(TerrainTestSupport.NAMESPACE);

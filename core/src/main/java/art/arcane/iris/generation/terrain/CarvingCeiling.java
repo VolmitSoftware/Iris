@@ -1,18 +1,19 @@
 package art.arcane.iris.generation.terrain;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.volmlib.util.noise.SimplexNoise;
+import art.arcane.volmlib.util.noise.NoiseGenerator;
+import art.arcane.volmlib.util.noise.NoiseType;
 
 /** The exposed upper edge of the highest dimension carving band, in absolute world coordinates. */
 public final class CarvingCeiling {
     private final int level;
     private final int variation;
-    private final SimplexNoise noise;
+    private final NoiseGenerator noise;
 
     CarvingCeiling(int level, int variation, long seed) {
         this.level = level;
         this.variation = variation;
-        noise = new SimplexNoise(seed ^ 0x632BE59BD9B4E019L);
+        noise = NoiseType.SIMPLEX.create(seed ^ 0x632BE59BD9B4E019L);
     }
 
     static CarvingCeiling create(Engine engine, IrisDimension dimension) {

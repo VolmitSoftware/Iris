@@ -5,7 +5,8 @@ import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
-import art.arcane.volmlib.util.noise.SimplexNoise;
+import art.arcane.volmlib.util.noise.NoiseGenerator;
+import art.arcane.volmlib.util.noise.NoiseType;
 
 /** Collects written object bounds, then bends terrain to meet them. Installed for vacuum modes. */
 final class PlacementModuleVacuum implements PlacementModule {
@@ -40,7 +41,7 @@ final class PlacementModuleVacuum implements PlacementModule {
         boolean wavyEdge = mode == ObjectPlaceMode.VACUUM_WAVY;
         double waveAmplitude = IrisObjectVacuum.resolveWaveAmplitude(settings);
         double waveScale = IrisObjectVacuum.resolveWaveScale(settings);
-        SimplexNoise waveNoise = (wavyEdge && waveAmplitude > 0) ? new SimplexNoise(VACUUM_WAVE_SEED) : null;
+        NoiseGenerator waveNoise = (wavyEdge && waveAmplitude > 0) ? NoiseType.SIMPLEX.create(VACUUM_WAVE_SEED) : null;
         int meetY = baseY - 1;
 
         IrisComplex complex = placer.getEngine().getComplex();

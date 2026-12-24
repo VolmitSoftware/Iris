@@ -21,27 +21,19 @@ package art.arcane.iris.studio.map;
 import art.arcane.iris.generation.noise.NoiseStyle;
 
 /**
- * The groups of the noise source list, and the family each built-in style belongs to.
+ * The groups of the noise source list, and the group each built-in style belongs to.
  */
 public enum NoiseCategory {
     CUSTOM("Custom"),
     PACK_GENERATORS("Pack Generators"),
     PACK_PALETTES("Pack Palettes"),
-    SIMPLEX("Simplex"),
-    PERLIN("Perlin"),
-    CELLULAR("Cellular"),
-    IRIS("Iris"),
-    CLOVER("Clover"),
-    HEXAGON("Hexagon"),
-    VASCULAR("Vascular"),
-    GLOBE("Globe"),
-    CUBIC("Cubic"),
-    FRACTAL("Fractal"),
-    STATIC("Static"),
-    NOWHERE("Nowhere"),
-    SIERPINSKI("Sierpinski"),
-    UTILITY("Utility"),
-    OTHER("Other");
+    SMOOTH("Smooth"),
+    RIDGED("Ridged"),
+    CELLS("Cells"),
+    HEXAGONS("Hexagons"),
+    PATTERNS("Patterns"),
+    LAND("Land shapes"),
+    UTILITY("Utility");
 
     private final String label;
 
@@ -58,49 +50,17 @@ public enum NoiseCategory {
     }
 
     public static NoiseCategory of(NoiseStyle style) {
-        String name = style.name();
-        if (name.startsWith("STATIC")) {
-            return STATIC;
-        }
-        if (name.startsWith("IRIS")) {
-            return IRIS;
-        }
-        if (name.startsWith("CLOVER")) {
-            return CLOVER;
-        }
-        if (name.startsWith("VASCULAR")) {
-            return VASCULAR;
-        }
-        if (name.equals("FLAT")) {
-            return UTILITY;
-        }
-        if (name.startsWith("CELLULAR")) {
-            return CELLULAR;
-        }
-        if (name.startsWith("HEX") || name.equals("HEXAGON")) {
-            return HEXAGON;
-        }
-        if (name.startsWith("SIERPINSKI")) {
-            return SIERPINSKI;
-        }
-        if (name.startsWith("NOWHERE")) {
-            return NOWHERE;
-        }
-        if (name.startsWith("GLOB")) {
-            return GLOBE;
-        }
-        if (name.startsWith("PERLIN")) {
-            return PERLIN;
-        }
-        if (name.startsWith("CUBIC") || (name.startsWith("FRACTAL") && name.contains("CUBIC"))) {
-            return CUBIC;
-        }
-        if (name.contains("SIMPLEX") && !name.startsWith("FRACTAL")) {
-            return SIMPLEX;
-        }
-        if (name.startsWith("FRACTAL")) {
-            return FRACTAL;
-        }
-        return OTHER;
+        return switch (style) {
+            case FLAT, STATIC -> UTILITY;
+            case SIMPLEX, CLOUDS, CLOVER, IRIS, NOWHERE, FRACTAL_WATER, FRACTAL_SMOKE, SIMPLEX_VASCULAR, SIMPLEX_CELLS -> SMOOTH;
+            case FRACTAL_BILLOW_SIMPLEX, BILLOWS, FRACTAL_BILLOW_IRIS, FRACTAL_RM_SIMPLEX, NOWHERE_SUPERFRACTAL -> RIDGED;
+            case CELLULAR, CELLULAR_IRIS, NOWHERE_CELLULAR, CELLULAR_HEIGHT, CELLULAR_HEIGHT_IRIS, VASCULAR, VASCULAR_IRIS,
+                 NOWHERE_VASCULAR, SHARDS, GLOB -> CELLS;
+            case HEXAGON, HEX_RANDOM_SIZE, HEX_JAMES -> HEXAGONS;
+            case SIERPINSKI_TRIANGLE, GYROID, QUASICRYSTAL, TRUCHET, CRATER, VORTEX, DUNE, STRATA, WOOD, GABOR, MARBLE, SCALES,
+                 CHLADNI, KALEIDOSCOPE, MENGER_SPONGE, CIRCUIT -> PATTERNS;
+            case PLATEAU, TERRACE, LEDGES, FAULTS, COLUMNS, BASIN, SINKHOLES, RAVINE, BRAIDED, POLYGONS, KARST, MOUNDS, DRUMLINS,
+                 CUESTA, PLATES, RANGES, ALPINE, ERODED, ATOLLS, SASTRUGI, PATCHES, VEINS -> LAND;
+        };
     }
 }

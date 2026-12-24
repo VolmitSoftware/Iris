@@ -14,8 +14,8 @@
     {
       "seed": 311,
       "style": {
-        "style": "CLOVER_HERMITE",
-        "zoom": 0.1
+        "style": "SIMPLEX",
+        "zoom": 0.24
       }
     }
   ]

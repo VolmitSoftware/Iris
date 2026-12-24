@@ -9,7 +9,8 @@ import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
-import art.arcane.volmlib.util.noise.SimplexNoise;
+import art.arcane.volmlib.util.noise.NoiseGenerator;
+import art.arcane.volmlib.util.noise.NoiseType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,12 +40,12 @@ public final class PondPlanner {
 
     private final HydrologySettings settings;
     private final CupCarver carver;
-    private final SimplexNoise shore;
+    private final NoiseGenerator shore;
 
     public PondPlanner(HydrologySettings settings) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.carver = new CupCarver(settings);
-        this.shore = new SimplexNoise(CellHash.mix(settings.seed(), SALT_SHORE, 0, 0));
+        this.shore = NoiseType.SIMPLEX.create(CellHash.mix(settings.seed(), SALT_SHORE, 0, 0));
     }
 
     public CupSet subtractCups(DemGrid raw, WindowKey key, HydrologySampleBuffer samples, BitSet channelHint) {

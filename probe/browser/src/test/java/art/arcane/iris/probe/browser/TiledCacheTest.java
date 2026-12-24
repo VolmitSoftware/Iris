@@ -45,6 +45,6 @@ public final class TiledCacheTest {
     }
 
     private static PreviewNoise cached() {
-        return new PreviewPack().open(PreviewPack.Kind.STYLE, "{\"style\": \"PERLIN\", \"zoom\": 0.4, \"cacheSize\": 256}", true, 7L);
+        return new PreviewPack().open(PreviewPack.Kind.STYLE, "{\"style\": \"CLOUDS\", \"zoom\": 0.4, \"cacheSize\": 256}", true, 7L);
     }
 }

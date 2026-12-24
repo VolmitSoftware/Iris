@@ -11,6 +11,8 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.util.EnumSet;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
@@ -45,9 +47,8 @@ public final class NoiseStyleContractTest {
 
     @Test
     public void classicPresetsShareOneBaseScale() {
-        NoiseStyle[] styles = {NoiseStyle.SIMPLEX, NoiseStyle.PERLIN, NoiseStyle.CUBIC,
-                NoiseStyle.FRACTAL_CUBIC, NoiseStyle.BIOCTAVE_SIMPLEX, NoiseStyle.VIGOCTAVE_SIMPLEX,
-                NoiseStyle.BIOCTAVE_FRACTAL_CUBIC, NoiseStyle.QUADOCTAVE_FRACTAL_CUBIC};
+        NoiseStyle[] styles = {NoiseStyle.SIMPLEX, NoiseStyle.CLOUDS, NoiseStyle.FRACTAL_BILLOW_SIMPLEX,
+                NoiseStyle.BILLOWS, NoiseStyle.FRACTAL_RM_SIMPLEX, NoiseStyle.CELLULAR, NoiseStyle.VASCULAR};
         for (NoiseStyle style : styles) {
             CNG generator = style.create(new RNG(7751L));
             NoiseGenerator source = generator.getGenerator();
@@ -127,25 +128,18 @@ public final class NoiseStyleContractTest {
     }
 
     @Test
-    public void configuredExponentCompoundsThePresetCurve() {
-        CNG base = NoiseStyle.VASCULAR_THIN.style().createNoCache(new RNG(8831L), PackRuntime.standalone(null));
-        CNG squared = NoiseStyle.VASCULAR_THIN.style().setExponent(2D).createNoCache(new RNG(8831L), PackRuntime.standalone(null));
+    public void configuredExponentBendsTheHeights() {
+        CNG base = NoiseStyle.VASCULAR.style().createNoCache(new RNG(8831L), PackRuntime.standalone(null));
+        CNG squared = NoiseStyle.VASCULAR.style().setExponent(2D).createNoCache(new RNG(8831L), PackRuntime.standalone(null));
         double value = base.noise(29.5D, -33.25D);
         assertEquals(value * value, squared.noise(29.5D, -33.25D), 0.000000000001D);
     }
 
     @Test
-    public void octavePresetsKeepTheirBaseSeed() {
-        NoiseStyle[][] families = {
-                {NoiseStyle.SIMPLEX, NoiseStyle.BIOCTAVE_SIMPLEX},
-                {NoiseStyle.FRACTAL_FBM_SIMPLEX, NoiseStyle.BIOCTAVE_FRACTAL_FBM_SIMPLEX},
-                {NoiseStyle.FRACTAL_BILLOW_SIMPLEX, NoiseStyle.BIOCTAVE_FRACTAL_BILLOW_SIMPLEX},
-                {NoiseStyle.FRACTAL_RM_SIMPLEX, NoiseStyle.BIOCTAVE_FRACTAL_RM_SIMPLEX},
-                {NoiseStyle.FRACTAL_BILLOW_PERLIN, NoiseStyle.BIOCTAVE_FRACTAL_BILLOW_PERLIN},
-                {NoiseStyle.FRACTAL_CUBIC, NoiseStyle.BIOCTAVE_FRACTAL_CUBIC}
-        };
+    public void octavesOnSimplexAndBillowsGiveThePresetsOfFour() {
+        NoiseStyle[][] families = {{NoiseStyle.SIMPLEX, NoiseStyle.CLOUDS}, {NoiseStyle.FRACTAL_BILLOW_SIMPLEX, NoiseStyle.BILLOWS}};
         for (NoiseStyle[] family : families) {
-            CNG configured = family[0].create(new RNG(82731L)).oct(2);
+            CNG configured = family[0].style().setOctaves(4).createNoCache(new RNG(82731L), PackRuntime.standalone(null));
             CNG preset = family[1].create(new RNG(82731L));
             for (int index = 0; index < 32; index++) {
                 double x = index * 7.125D;
@@ -157,8 +151,34 @@ public final class NoiseStyleContractTest {
     }
 
     @Test
+    public void octavesAddDetailToEveryStyle() {
+        Set<NoiseStyle> withoutDetail = EnumSet.of(NoiseStyle.FLAT, NoiseStyle.STATIC);
+        for (NoiseStyle style : NoiseStyle.values()) {
+            CNG plain = style.create(new RNG(4121L));
+            CNG detailed = style.style().setOctaves(3).createNoCache(new RNG(4121L), PackRuntime.standalone(null));
+            double change = 0D;
+            for (int index = 0; index < 256; index++) {
+                double x = index * 17.12345D - 2000D;
+                double z = index * -27.98765D + 3000D;
+                double value = detailed.noise(x, z);
+                assertTrue(style + " produced " + value, value >= 0D && value <= 1D);
+                change = Math.max(change, Math.abs(value - plain.noise(x, z)));
+            }
+            assertEquals(style.name(), !withoutDetail.contains(style), change > 0.01D);
+        }
+    }
+
+    @Test
+    public void octavesOutsideTheirRangeFail() {
+        for (int octaves : new int[]{Integer.MIN_VALUE, 0, IrisGeneratorStyle.MAX_OCTAVES + 1, Integer.MAX_VALUE}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> NoiseStyle.SIMPLEX.style().setOctaves(octaves).createNoCache(new RNG(1L), PackRuntime.standalone(null)));
+        }
+    }
+
+    @Test
     public void layerOctavesPreserveAndMultiplyPresetDetail() {
-        IrisGeneratorStyle style = NoiseStyle.QUADOCTAVE_SIMPLEX.style();
+        IrisGeneratorStyle style = NoiseStyle.CLOUDS.style();
         CNG unchanged = style.createForLayer(new RNG(71L), PackRuntime.standalone(null), 1);
         CNG detailed = style.createForLayer(new RNG(71L), PackRuntime.standalone(null), 2);
         assertEquals(4, unchanged.getOct());
@@ -172,10 +192,10 @@ public final class NoiseStyleContractTest {
         File dataFolder = folder.newFolder("pack");
         IrisData data = mock(IrisData.class);
         when(data.getDataFolder()).thenReturn(dataFolder);
-        IrisGeneratorStyle cached = NoiseStyle.BIOCTAVE_SIMPLEX.style().setCacheSize(32);
+        IrisGeneratorStyle cached = NoiseStyle.SIMPLEX.style().setOctaves(2).setCacheSize(32);
         CNG first = cached.createForLayer(new RNG(921L), PackRuntime.standalone(data), 3);
         CNG reloaded = cached.createForLayer(new RNG(921L), PackRuntime.standalone(data), 3);
-        CNG uncached = NoiseStyle.BIOCTAVE_SIMPLEX.style().createForLayer(new RNG(921L), PackRuntime.standalone(data), 3);
+        CNG uncached = NoiseStyle.SIMPLEX.style().setOctaves(2).createForLayer(new RNG(921L), PackRuntime.standalone(data), 3);
         CNG different = cached.createForLayer(new RNG(921L), PackRuntime.standalone(data), 1);
         assertEquals(6, first.getOct());
         assertEquals(6, reloaded.getOct());

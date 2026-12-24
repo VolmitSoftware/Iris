@@ -45,7 +45,7 @@ public class HydrologySettingsTest {
     private static final int SEA_LEVEL = 62;
     private static final int MIN_Y = -64;
     private static final int MAX_Y = 320;
-    private static final long DEFAULT_FINGERPRINT = -4563855043192680537L;
+    private static final long DEFAULT_FINGERPRINT = -2044731715035142673L;
 
     @Test
     public void densityIsBoundedAndChangesThePlanIdentity() {

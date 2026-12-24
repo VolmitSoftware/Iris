@@ -1,8 +1,8 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
-import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ir.Field;
+import art.arcane.volmlib.util.noise.NoiseType;
 
 import java.util.List;
 
@@ -30,7 +30,7 @@ final class CellularWarp {
     }
 
     private static Offsets level(String name, Level level, Offsets inner, double zoom, String leafId, IrisSampleFit.Profile vanilla) {
-        IrisSampleFit.Profile iris = IrisSampleFit.style(level.leaf());
+        IrisSampleFit.Profile iris = IrisSampleFit.type(level.leaf());
         double frequency = level.scale() * IRIS_FREQUENCY / zoom;
         double xzScale = LeafNoise.xzScale(vanilla, iris.correlationLength() * STYLE_FREQUENCY / frequency);
         Field amplitude = new Field.Const(level.fracture() * zoom * iris.deviation() / vanilla.deviation());
@@ -45,12 +45,8 @@ final class CellularWarp {
     }
 
     enum Signature {
-        IRIS(List.of(new Level(NoiseStyle.SIMPLEX, 0.9D, 44.0D), new Level(NoiseStyle.SIMPLEX, 0.21D, 145.0D), new Level(NoiseStyle.SIMPLEX, 0.9D, 620.0D))),
-        THICK(List.of(new Level(NoiseStyle.SIMPLEX, 0.5D, 44.0D), new Level(NoiseStyle.SIMPLEX, 0.11D, 145.0D), new Level(NoiseStyle.SIMPLEX, 0.4D, 620.0D))),
-        HALF(List.of(new Level(NoiseStyle.SIMPLEX, 0.9D, 22.0D), new Level(NoiseStyle.SIMPLEX, 0.21D, 99.0D), new Level(NoiseStyle.SIMPLEX, 0.9D, 420.0D))),
-        DOUBLE(List.of(new Level(NoiseStyle.SIMPLEX, 1.0D, 93.0D), new Level(NoiseStyle.SIMPLEX, 0.9D, 44.0D), new Level(NoiseStyle.SIMPLEX, 0.21D, 145.0D),
-                new Level(NoiseStyle.SIMPLEX, 0.9D, 620.0D))),
-        PERLIN(List.of(new Level(NoiseStyle.PERLIN, 1.25D, 250.0D)));
+        IRIS(List.of(new Level(NoiseType.SIMPLEX, 0.9D, 44.0D), new Level(NoiseType.SIMPLEX, 0.21D, 145.0D), new Level(NoiseType.SIMPLEX, 0.9D, 620.0D))),
+        PERLIN(List.of(new Level(NoiseType.PERLIN, 1.25D, 250.0D)));
 
         private final List<Level> levels;
 
@@ -66,6 +62,6 @@ final class CellularWarp {
     record Offsets(Field x, Field z) {
     }
 
-    record Level(NoiseStyle leaf, double scale, double fracture) {
+    record Level(NoiseType leaf, double scale, double fracture) {
     }
 }

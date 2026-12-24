@@ -10,7 +10,7 @@
   "cliffHeightMax": 9,
   "cliffHeightGenerator": {"style": {"style": "CELLULAR", "zoom": 0.9}},
   "composite": [
-    {"style": {"style": "IRIS_THICK", "zoom": 1.4}, "exponent": 1.6},
-    {"style": {"style": "CELLULAR_IRIS_DOUBLE", "cellularFrequency": 1.8, "cellularZoom": 0.7}, "zoom": 2}
+    {"style": {"style": "IRIS", "zoom": 1.4}, "exponent": 1.6},
+    {"style": {"style": "CELLULAR_IRIS", "cellularFrequency": 1.8, "cellularZoom": 0.7}, "zoom": 2}
   ]
 }

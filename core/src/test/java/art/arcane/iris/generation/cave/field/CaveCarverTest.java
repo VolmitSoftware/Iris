@@ -44,7 +44,7 @@ public class CaveCarverTest {
             "{\"tunnel\": {\"width\": {\"min\": 3, \"max\": 5}, \"spacing\": {\"horizontal\": 40, \"vertical\": 32}, \"coverage\": {\"share\": 0.6}},"
                     + " \"cavern\": {\"size\": 32, \"height\": 14, \"coverage\": 0.12, \"pillars\": {\"spacing\": 12, \"thickness\": 3}}}",
             "{\"cavern\": {\"size\": 110, \"height\": 40, \"coverage\": 0.18, \"pillars\": {\"spacing\": 26, \"thickness\": 5}}, \"fade\": 14, \"surfaceClearance\": 16}");
-    private static final List<String> PINNED_CARVES = List.of("237606:-1730180205", "49915:356905046", "573305:-908930314", "301577:-1515008400", "456345:1514141239");
+    private static final List<String> PINNED_CARVES = List.of("240258:814421920", "117004:943037438", "544420:-526036293", "334618:-2041373290", "451257:1682925441");
 
     @Test
     public void pinnedCavesCarveTheSameBlocksOnEveryRun() {
@@ -65,8 +65,12 @@ public class CaveCarverTest {
                  "surfaceClearance": 6}
                 """;
 
-        int byDefaults = carve(defaults, SEED, false).cardinality();
-        int bySpelledOut = carve(spelledOut, SEED, false).cardinality();
+        int byDefaults = 0;
+        int bySpelledOut = 0;
+        for (long seed = 0L; seed < 24L; seed++) {
+            byDefaults += carve(defaults, seed, false).cardinality();
+            bySpelledOut += carve(spelledOut, seed, false).cardinality();
+        }
 
         assertWithin("spelled out against defaults", bySpelledOut, byDefaults, 0.2D);
     }

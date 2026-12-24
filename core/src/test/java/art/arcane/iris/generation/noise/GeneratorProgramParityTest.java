@@ -12,10 +12,9 @@ public class GeneratorProgramParityTest {
     private final PackRuntime runtime = PackRuntime.standalone(null);
 
     private static final NoiseStyle[] STYLES = {
-            NoiseStyle.SIMPLEX, NoiseStyle.PERLIN, NoiseStyle.IRIS, NoiseStyle.IRIS_HALF, NoiseStyle.FRACTAL_SMOKE,
-            NoiseStyle.FRACTAL_WATER, NoiseStyle.CLOVER, NoiseStyle.CELLULAR, NoiseStyle.NOWHERE,
-            NoiseStyle.CELLULAR_IRIS_DOUBLE, NoiseStyle.SIMPLEX_VASCULAR, NoiseStyle.FLAT, NoiseStyle.STATIC,
-            NoiseStyle.GLOB_IRIS_THICK, NoiseStyle.FRACTAL_BILLOW_PERLIN, NoiseStyle.PERLIN_IRIS
+            NoiseStyle.SIMPLEX, NoiseStyle.CLOUDS, NoiseStyle.IRIS, NoiseStyle.FRACTAL_SMOKE, NoiseStyle.FRACTAL_WATER,
+            NoiseStyle.CLOVER, NoiseStyle.CELLULAR, NoiseStyle.NOWHERE, NoiseStyle.CELLULAR_IRIS, NoiseStyle.SIMPLEX_VASCULAR,
+            NoiseStyle.FLAT, NoiseStyle.STATIC, NoiseStyle.GLOB, NoiseStyle.BILLOWS, NoiseStyle.PLATEAU, NoiseStyle.ERODED
     };
 
     @Test

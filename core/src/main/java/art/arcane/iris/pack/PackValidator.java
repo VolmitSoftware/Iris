@@ -184,6 +184,7 @@ public final class PackValidator {
         blockingErrors.addAll(PackCaveValidator.validate(packFolder));
         addDistinct(warnings, PackReachValidator.validate(packFolder));
         addDistinct(blockingErrors, PackTerrain3DValidator.validate(packFolder));
+        blockingErrors.addAll(PackNoiseStyleValidator.validate(packFolder));
         PackLootValidator.LootGraphIssues lootIssues = PackLootValidator.validateLootGraph(packFolder);
         addDistinct(blockingErrors, lootIssues.errors());
         addDistinct(warnings, lootIssues.warnings());

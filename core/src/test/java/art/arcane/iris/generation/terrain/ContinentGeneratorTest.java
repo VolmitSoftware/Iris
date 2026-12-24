@@ -21,8 +21,8 @@ public class ContinentGeneratorTest {
     private static final double SQUARED_CONTINENT_ZOOM = POWER_OF_TWO_CONTINENT_ZOOM * POWER_OF_TWO_CONTINENT_ZOOM;
     private static final double OVERWORLD_STYLE_ZOOM = 6D;
     private static final double[][] BLOCKS_SHRUNK_BY_CONTINENT_ZOOM = shrinkByContinentZoom(SAMPLE_BLOCKS);
-    private static final double[] CONTINENT_MAP_OF_EXISTING_WORLDS =
-            {0.21889892332042843D, 0.6984934456740721D, 0.2708759584352327D};
+    private static final double[] PINNED_CONTINENT_MAP =
+            {0.6430308574601136D, 0.5847269290481083D, 0.5537558525515264D};
 
     private final IrisData packData = RunningEnginePackData.create();
     private final IrisDimension baseZoomDimension = createDimensionWithContinentZoom(POWER_OF_TWO_CONTINENT_ZOOM);
@@ -30,8 +30,8 @@ public class ContinentGeneratorTest {
     private final IrisDimension overworldStyleDimension = createDimensionWithOverworldContinentalStyle();
 
     @Test
-    public void doesTheContinentMapAtWorldStartMatchExistingWorlds() {
-        assertArrayEquals(CONTINENT_MAP_OF_EXISTING_WORLDS, sampleContinentMapAtWorldStart(baseZoomDimension), 0D);
+    public void doesTheContinentMapAtWorldStartMatchItsPinnedValues() {
+        assertArrayEquals(PINNED_CONTINENT_MAP, sampleContinentMapAtWorldStart(baseZoomDimension), 0D);
     }
 
     @Test
@@ -42,12 +42,12 @@ public class ContinentGeneratorTest {
 
     @Test
     public void doesRebuildingTheSameWorldZoomItsContinentMapOnlyOnce() {
-        assertArrayEquals(CONTINENT_MAP_OF_EXISTING_WORLDS, sampleContinentMapAfterRebuild(baseZoomDimension), 0D);
+        assertArrayEquals(PINNED_CONTINENT_MAP, sampleContinentMapAfterRebuild(baseZoomDimension), 0D);
     }
 
     @Test
     public void doesRebuildingTheSameWorldTwiceZoomItsContinentMapOnlyOnce() {
-        assertArrayEquals(CONTINENT_MAP_OF_EXISTING_WORLDS, sampleContinentMapAfterSecondRebuild(baseZoomDimension), 0D);
+        assertArrayEquals(PINNED_CONTINENT_MAP, sampleContinentMapAfterSecondRebuild(baseZoomDimension), 0D);
     }
 
     @Test

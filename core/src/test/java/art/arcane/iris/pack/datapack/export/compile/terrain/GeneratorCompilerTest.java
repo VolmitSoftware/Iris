@@ -91,7 +91,7 @@ public class GeneratorCompilerTest {
     @Test
     public void layersAverageByOpacity() {
         IrisNoiseGenerator heavy = layer(NoiseStyle.SIMPLEX, 1.0);
-        IrisNoiseGenerator light = layer(NoiseStyle.PERLIN, 0.5);
+        IrisNoiseGenerator light = layer(NoiseStyle.CLOUDS, 0.5);
         light.setSeed(9);
         IrisGenerator blended = generator("blend", heavy, light);
         blended.setOpacity(0.8);
@@ -185,8 +185,8 @@ public class GeneratorCompilerTest {
 
     @Test
     public void compileIsDeterministic() {
-        IrisGenerator first = generator("same", layer(NoiseStyle.SIMPLEX, 1.0), layer(NoiseStyle.PERLIN, 0.5));
-        IrisGenerator second = generator("same", layer(NoiseStyle.SIMPLEX, 1.0), layer(NoiseStyle.PERLIN, 0.5));
+        IrisGenerator first = generator("same", layer(NoiseStyle.SIMPLEX, 1.0), layer(NoiseStyle.CLOUDS, 0.5));
+        IrisGenerator second = generator("same", layer(NoiseStyle.SIMPLEX, 1.0), layer(NoiseStyle.CLOUDS, 0.5));
         NoiseRegistry firstRegistry = new NoiseRegistry(TerrainTestSupport.NAMESPACE);
         NoiseRegistry secondRegistry = new NoiseRegistry(TerrainTestSupport.NAMESPACE);
 

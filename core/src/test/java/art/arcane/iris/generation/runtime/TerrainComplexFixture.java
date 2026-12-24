@@ -184,12 +184,12 @@ final class TerrainComplexFixture implements AutoCloseable {
         blended(pack, "magnet", "BILINEAR_STARCAST_9", 52, 0.5D, """
                 [{"style":{"style":"FRACTAL_SMOKE","zoom":0.6},"seed":911}]""", "");
         blended(pack, "plain", "BILINEAR_STARCAST_9", 12, 0.5D, """
-                [{"style":{"style":"IRIS_DOUBLE","zoom":0.87,"fracture":{"style":"NOWHERE","zoom":0.195,"multiplier":18}},"seed":10056,"bezier":true}]""", "");
+                [{"style":{"style":"IRIS","zoom":0.87,"fracture":{"style":"NOWHERE","zoom":0.195,"multiplier":18}},"seed":10056,"bezier":true}]""", "");
         blended(pack, "cliffs", "BILINEAR_STARCAST_9", 12, 0.5D, """
                 [{"style":{"style":"GLOB","zoom":0.4,"exponent":0.7,"fracture":{"style":"NOWHERE","zoom":0.1,"multiplier":5}},"negative":true,"seed":10056}]""",
                 ",\"cliffHeightMax\":80,\"cliffHeightMin\":35,\"cliffHeightGenerator\":{\"seed\":2348,\"style\":{\"style\":\"CELLULAR_HEIGHT\"},\"zoom\":0.4}");
         blended(pack, "dunes", "BILINEAR_STARCAST_9", 23, 1D, """
-                [{"style":{"style":"SIMPLEX","zoom":2},"seed":77,"fracture":[{"style":{"style":"PERLIN"},"seed":5,"opacity":2.5}]}]""", "");
+                [{"style":{"style":"SIMPLEX","zoom":2},"seed":77,"fracture":[{"style":{"style":"CLOUDS"},"seed":5,"opacity":2.5}]}]""", "");
         blended(pack, "spikes", "STARCAST_12", 42, 0D, """
                 [{"style":{"style":"CELLULAR","zoom":0.5},"seed":4}]""", "");
         biome(pack, "peaks", "[{\"generator\":\"mountain\",\"min\":40,\"max\":120},{\"generator\":\"spikes\",\"min\":0,\"max\":20}]",

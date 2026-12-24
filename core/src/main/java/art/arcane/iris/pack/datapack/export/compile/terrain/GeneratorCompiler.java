@@ -65,6 +65,7 @@ public final class GeneratorCompiler {
         copy.setMultiplier(source.getMultiplier());
         copy.setFracture(source.getFracture());
         copy.setExponent(source.getExponent());
+        copy.setOctaves(source.getOctaves());
         copy.setCacheSize(source.getCacheSize());
         return copy;
     }

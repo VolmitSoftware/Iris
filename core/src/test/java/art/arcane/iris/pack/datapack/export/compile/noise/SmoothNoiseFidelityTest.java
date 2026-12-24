@@ -74,7 +74,7 @@ public final class SmoothNoiseFidelityTest {
 
     @Test
     public void fbmSpectrumPeakWithin10Percent() {
-        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.QUADOCTAVE_FRACTAL_FBM_SIMPLEX).zoomed(0.5);
+        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CLOUDS).zoomed(0.5);
         NoiseRegistry registry = new NoiseRegistry(NAMESPACE);
         Field field = COMPILER.compile(style, SALT, registry, CAPABILITIES);
         CNG iris = style.createNoCache(new RNG(IRIS_SEED), PackRuntime.standalone(null));
@@ -94,7 +94,7 @@ public final class SmoothNoiseFidelityTest {
 
     @Test
     public void ridgedUsesAbsFold() {
-        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.TRIOCTAVE_FRACTAL_RM_SIMPLEX);
+        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.FRACTAL_RM_SIMPLEX).setOctaves(3);
         NoiseRegistry registry = new NoiseRegistry(NAMESPACE);
         Field field = COMPILER.compile(style, SALT, registry, CAPABILITIES);
         List<Field> nodes = new ArrayList<>();

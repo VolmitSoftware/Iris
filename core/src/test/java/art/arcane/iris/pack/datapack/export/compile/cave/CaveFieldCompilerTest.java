@@ -192,7 +192,7 @@ public class CaveFieldCompilerTest {
     @Test
     public void threeDimensionalCellularOnlyInsideGrid() throws Exception {
         IrisCaveProfile profile = CaveTestPacks.profile()
-                .setBaseDensityStyle(CaveTestPacks.style(NoiseStyle.CELLULAR_IRIS_DOUBLE, 0.7))
+                .setBaseDensityStyle(CaveTestPacks.style(NoiseStyle.CELLULAR_IRIS, 0.7))
                 .setModules(new KList<>(List.of(CaveTestPacks.module(NoiseStyle.CELLULAR, 0.3, 0.0, false, new IrisRange(0, 256)))));
         File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(8),
                 CaveTestPacks.region(List.of("cave-cells"), null), Map.of("cave-cells", profile));
@@ -220,7 +220,7 @@ public class CaveFieldCompilerTest {
     @Test
     public void lowWeightCellularModulesUseSmoothSubstitutes() throws Exception {
         IrisCaveProfile profile = CaveTestPacks.profile().setModules(new KList<>(List.of(
-                CaveTestPacks.module(NoiseStyle.CELLULAR_BILINEAR, 0.05, 0.0, false, new IrisRange(0, 256)),
+                CaveTestPacks.module(NoiseStyle.CELLULAR_HEIGHT, 0.05, 0.0, false, new IrisRange(0, 256)),
                 CaveTestPacks.module(NoiseStyle.SIMPLEX_VASCULAR, 0.08, 0.1, true, new IrisRange(0, 256)),
                 CaveTestPacks.module(NoiseStyle.VASCULAR, 0.2, 0.0, false, new IrisRange(0, 256)))));
         File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(8),
@@ -233,7 +233,7 @@ public class CaveFieldCompilerTest {
             new CaveStage().apply(context);
 
             List<NoiseStyle> requests = styles.requests();
-            assertFalse(requests.toString(), requests.contains(NoiseStyle.CELLULAR_BILINEAR));
+            assertFalse(requests.toString(), requests.contains(NoiseStyle.CELLULAR_HEIGHT));
             assertFalse(requests.toString(), requests.contains(NoiseStyle.SIMPLEX_VASCULAR));
             assertTrue(requests.toString(), requests.contains(NoiseStyle.VASCULAR));
         } finally {
@@ -265,7 +265,7 @@ public class CaveFieldCompilerTest {
 
     @Test
     public void planarCellularStylesExportAsSmoothNoise() throws Exception {
-        IrisCaveProfile profile = CaveTestPacks.profile().setBaseDensityStyle(CaveTestPacks.style(NoiseStyle.CELLULAR_IRIS_DOUBLE, 0.7));
+        IrisCaveProfile profile = CaveTestPacks.profile().setBaseDensityStyle(CaveTestPacks.style(NoiseStyle.CELLULAR_IRIS, 0.7));
         File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(8),
                 CaveTestPacks.region(List.of("cave-cells"), null), Map.of("cave-cells", profile));
         IrisData data = IrisData.openRuntime(pack);
@@ -300,7 +300,7 @@ public class CaveFieldCompilerTest {
                 .setSurfaceBreakThresholdBoost(0.2)
                 .setModules(new KList<>(List.of(
                         CaveTestPacks.module(NoiseStyle.SIMPLEX, 0.08, 0.1, true, new IrisRange(20, 120)),
-                        CaveTestPacks.module(NoiseStyle.FRACTAL_FBM_SIMPLEX, 0.06, 0.0, false, new IrisRange(0, 256)))));
+                        CaveTestPacks.module(NoiseStyle.CLOUDS, 0.06, 0.0, false, new IrisRange(0, 256)))));
         File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(8),
                 CaveTestPacks.region(List.of("cave-real"), null), Map.of("cave-real", profile));
         IrisData data = IrisData.openRuntime(pack);

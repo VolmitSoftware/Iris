@@ -26,518 +26,95 @@ import art.arcane.volmlib.util.noise.NoiseType;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 @Description("Styles of noise")
 public enum NoiseStyle {
-    @Description("White Noise is like static. Useful for block scattering but not terrain.")
-    STATIC(rng -> new CNG(rng, NoiseType.WHITE, 1D, 1), NoiseType.WHITE),
-
-    @Description("White Noise is like static. Useful for block scattering but not terrain.")
-    STATIC_BILINEAR(rng -> new CNG(rng, NoiseType.WHITE_BILINEAR, 1D, 1), NoiseType.WHITE_BILINEAR),
-
-    @Description("White Noise is like static. Useful for block scattering but not terrain.")
-    STATIC_BICUBIC(rng -> new CNG(rng, NoiseType.WHITE_BICUBIC, 1D, 1), NoiseType.WHITE_BICUBIC),
-
-    @Description("White Noise is like static. Useful for block scattering but not terrain.")
-    STATIC_HERMITE(rng -> new CNG(rng, NoiseType.WHITE_HERMITE, 1D, 1), NoiseType.WHITE_HERMITE),
-
-    @Description("Wispy Perlin-looking simplex noise. The 'iris' style noise.")
-    IRIS(rng -> CNG.signature(rng)),
-
-    @Description("Clover Noise")
-    CLOVER(rng -> new CNG(rng, NoiseType.CLOVER, 1D, 1).bake(), NoiseType.CLOVER),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_STARCAST_3(rng -> new CNG(rng, NoiseType.CLOVER_STARCAST_3, 1D, 1), NoiseType.CLOVER_STARCAST_3),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_STARCAST_6(rng -> new CNG(rng, NoiseType.CLOVER_STARCAST_6, 1D, 1), NoiseType.CLOVER_STARCAST_6),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_STARCAST_9(rng -> new CNG(rng, NoiseType.CLOVER_STARCAST_9, 1D, 1), NoiseType.CLOVER_STARCAST_9),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_STARCAST_12(rng -> new CNG(rng, NoiseType.CLOVER_STARCAST_12, 1D, 1), NoiseType.CLOVER_STARCAST_12),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_BILINEAR_STARCAST_3(rng -> new CNG(rng, NoiseType.CLOVER_BILINEAR_STARCAST_3, 1D, 1), NoiseType.CLOVER_BILINEAR_STARCAST_3),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_BILINEAR_STARCAST_6(rng -> new CNG(rng, NoiseType.CLOVER_BILINEAR_STARCAST_6, 1D, 1), NoiseType.CLOVER_BILINEAR_STARCAST_6),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_BILINEAR_STARCAST_9(rng -> new CNG(rng, NoiseType.CLOVER_BILINEAR_STARCAST_9, 1D, 1), NoiseType.CLOVER_BILINEAR_STARCAST_9),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_BILINEAR_STARCAST_12(rng -> new CNG(rng, NoiseType.CLOVER_BILINEAR_STARCAST_12, 1D, 1), NoiseType.CLOVER_BILINEAR_STARCAST_12),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_HERMITE_STARCAST_3(rng -> new CNG(rng, NoiseType.CLOVER_HERMITE_STARCAST_3, 1D, 1), NoiseType.CLOVER_HERMITE_STARCAST_3),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_HERMITE_STARCAST_6(rng -> new CNG(rng, NoiseType.CLOVER_HERMITE_STARCAST_6, 1D, 1), NoiseType.CLOVER_HERMITE_STARCAST_6),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_HERMITE_STARCAST_9(rng -> new CNG(rng, NoiseType.CLOVER_HERMITE_STARCAST_9, 1D, 1), NoiseType.CLOVER_HERMITE_STARCAST_9),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_HERMITE_STARCAST_12(rng -> new CNG(rng, NoiseType.CLOVER_HERMITE_STARCAST_12, 1D, 1), NoiseType.CLOVER_HERMITE_STARCAST_12),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_BILINEAR(rng -> new CNG(rng, NoiseType.CLOVER_BILINEAR, 1D, 1), NoiseType.CLOVER_BILINEAR),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_BICUBIC(rng -> new CNG(rng, NoiseType.CLOVER_BICUBIC, 1D, 1), NoiseType.CLOVER_BICUBIC),
-
-    @Description("Clover noise smoothed with the selected interpolation kernel.")
-    CLOVER_HERMITE(rng -> new CNG(rng, NoiseType.CLOVER_HERMITE, 1D, 1), NoiseType.CLOVER_HERMITE),
-
-    @Description("Vascular noise gets higher as the position nears a cell border.")
-    VASCULAR(rng -> new CNG(rng, NoiseType.VASCULAR, 1D, 1), NoiseType.VASCULAR),
-
-    @Description("It always returns 1.0")
+    @Description("Always 1.")
     FLAT(rng -> new CNG(rng, NoiseType.FLAT, 1D, 1), NoiseType.FLAT),
 
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR(rng -> new CNG(rng, NoiseType.CELLULAR, 1D, 1), NoiseType.CELLULAR),
+    @Description("A new random value for every block, like TV static. For scattering blocks, not for terrain.")
+    STATIC(rng -> new CNG(rng, NoiseType.WHITE, 1D, 1), NoiseType.WHITE),
 
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_STARCAST_3(rng -> new CNG(rng, NoiseType.CELLULAR_STARCAST_3, 1D, 1), NoiseType.CELLULAR_STARCAST_3),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_STARCAST_6(rng -> new CNG(rng, NoiseType.CELLULAR_STARCAST_6, 1D, 1), NoiseType.CELLULAR_STARCAST_6),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_STARCAST_9(rng -> new CNG(rng, NoiseType.CELLULAR_STARCAST_9, 1D, 1), NoiseType.CELLULAR_STARCAST_9),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_STARCAST_12(rng -> new CNG(rng, NoiseType.CELLULAR_STARCAST_12, 1D, 1), NoiseType.CELLULAR_STARCAST_12),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_BILINEAR_STARCAST_3(rng -> new CNG(rng, NoiseType.CELLULAR_BILINEAR_STARCAST_3, 1D, 1), NoiseType.CELLULAR_BILINEAR_STARCAST_3),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_BILINEAR_STARCAST_6(rng -> new CNG(rng, NoiseType.CELLULAR_BILINEAR_STARCAST_6, 1D, 1), NoiseType.CELLULAR_BILINEAR_STARCAST_6),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_BILINEAR_STARCAST_9(rng -> new CNG(rng, NoiseType.CELLULAR_BILINEAR_STARCAST_9, 1D, 1), NoiseType.CELLULAR_BILINEAR_STARCAST_9),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_BILINEAR_STARCAST_12(rng -> new CNG(rng, NoiseType.CELLULAR_BILINEAR_STARCAST_12, 1D, 1), NoiseType.CELLULAR_BILINEAR_STARCAST_12),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_HERMITE_STARCAST_3(rng -> new CNG(rng, NoiseType.CELLULAR_HERMITE_STARCAST_3, 1D, 1), NoiseType.CELLULAR_HERMITE_STARCAST_3),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_HERMITE_STARCAST_6(rng -> new CNG(rng, NoiseType.CELLULAR_HERMITE_STARCAST_6, 1D, 1), NoiseType.CELLULAR_HERMITE_STARCAST_6),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_HERMITE_STARCAST_9(rng -> new CNG(rng, NoiseType.CELLULAR_HERMITE_STARCAST_9, 1D, 1), NoiseType.CELLULAR_HERMITE_STARCAST_9),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_HERMITE_STARCAST_12(rng -> new CNG(rng, NoiseType.CELLULAR_HERMITE_STARCAST_12, 1D, 1), NoiseType.CELLULAR_HERMITE_STARCAST_12),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_BILINEAR(rng -> new CNG(rng, NoiseType.CELLULAR_BILINEAR, 1D, 1), NoiseType.CELLULAR_BILINEAR),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_BICUBIC(rng -> new CNG(rng, NoiseType.CELLULAR_BICUBIC, 1D, 1), NoiseType.CELLULAR_BICUBIC),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders.")
-    CELLULAR_HERMITE(rng -> new CNG(rng, NoiseType.CELLULAR_HERMITE, 1D, 1), NoiseType.CELLULAR_HERMITE),
-
-    @Description("Solid regular hexagons colored by a coherent simplex field.")
-    HEXAGON(rng -> new CNG(rng, NoiseType.HEXAGON, 1D, 1), NoiseType.HEXAGON),
-
-    @Description("Recursive contained hexagons with alternating subdivision probabilities and simplex colors.")
-    HEX_JAMES(rng -> new CNG(rng, NoiseType.HEX_JAMES, 1D, 1), NoiseType.HEX_JAMES),
-
-    @Description("Interlocked solid hex cells with per-cell values from a smooth simplex heatmap.")
-    HEX_SIMPLEX(rng -> new CNG(rng, NoiseType.HEX_SIMPLEX, 1D, 1), NoiseType.HEX_SIMPLEX),
-
-    @Description("Finite-depth hexagonal subdivision selected by a seeded field, with coherent simplex colors.")
-    HEX_RANDOM_SIZE(rng -> new CNG(rng, NoiseType.HEX_RANDOM_SIZE, 1D, 1), NoiseType.HEX_RANDOM_SIZE),
-
-    @Description("Finite-depth equilateral Sierpinski triangles colored by simplex heat.")
-    SIERPINSKI_TRIANGLE(rng -> new CNG(rng, NoiseType.SIERPINSKI_TRIANGLE, 1D, 1), NoiseType.SIERPINSKI_TRIANGLE),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE(rng -> CNG.signaturePerlin(rng).bake()),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_CELLULAR(rng -> CNG.signaturePerlin(rng, NoiseType.CELLULAR).bake(), NoiseType.CELLULAR),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_CLOVER(rng -> CNG.signaturePerlin(rng, NoiseType.CLOVER).bake(), NoiseType.CLOVER),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_HEXAGON(rng -> CNG.signaturePerlin(rng, NoiseType.HEXAGON).bake(), NoiseType.HEXAGON),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_HEX_JAMES(rng -> CNG.signaturePerlin(rng, NoiseType.HEX_JAMES).bake(), NoiseType.HEX_JAMES),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_HEX_SIMPLEX(rng -> CNG.signaturePerlin(rng, NoiseType.HEX_SIMPLEX).bake(), NoiseType.HEX_SIMPLEX),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_HEX_RANDOM_SIZE(rng -> CNG.signaturePerlin(rng, NoiseType.HEX_RANDOM_SIZE).bake(), NoiseType.HEX_RANDOM_SIZE),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_SIERPINSKI_TRIANGLE(rng -> CNG.signaturePerlin(rng, NoiseType.SIERPINSKI_TRIANGLE).bake(), NoiseType.SIERPINSKI_TRIANGLE),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_SIMPLEX(rng -> CNG.signaturePerlin(rng, NoiseType.SIMPLEX).bake(), NoiseType.SIMPLEX),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_GLOB(rng -> CNG.signaturePerlin(rng, NoiseType.GLOB).bake(), NoiseType.GLOB),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_VASCULAR(rng -> CNG.signaturePerlin(rng, NoiseType.VASCULAR).bake(), NoiseType.VASCULAR),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_CUBIC(rng -> CNG.signaturePerlin(rng, NoiseType.CUBIC).bake(), NoiseType.CUBIC),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_SUPERFRACTAL(rng -> CNG.signaturePerlin(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX).bake(), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Perlin-warped noise with broad, flowing distortion.")
-    NOWHERE_FRACTAL(rng -> CNG.signaturePerlin(rng, NoiseType.FRACTAL_BILLOW_PERLIN).bake(), NoiseType.FRACTAL_BILLOW_PERLIN),
-
-    @Description("Wispy Perlin-looking simplex noise. The 'iris' style noise.")
-    IRIS_DOUBLE(rng -> CNG.signatureDouble(rng)),
-
-    @Description("Wispy Perlin-looking simplex noise. The 'iris' style noise.")
-    IRIS_THICK(rng -> CNG.signatureThick(rng)),
-
-    @Description("Wispy Perlin-looking simplex noise. The 'iris' style noise.")
-    IRIS_HALF(rng -> CNG.signatureHalf(rng)),
-
-    @Description("Basic, Smooth & Fast Simplex noise.")
+    @Description("Smooth, round hills and hollows of one size. The cheapest smooth noise.")
     SIMPLEX(rng -> new CNG(rng, 1D, 1)),
 
-    @Description("Very Detailed smoke using simplex fractured with fractal billow simplex at high octaves.")
-    FRACTAL_SMOKE(rng -> new CNG(rng, 1D, 1).fractureWith(new CNG(rng.nextParallelRNG(1), NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 8).scale(0.2), 1000), NoiseType.FRACTAL_BILLOW_SIMPLEX),
+    @Description("Soft shapes with finer and finer detail on top: SIMPLEX with 4 octaves.")
+    CLOUDS(rng -> new CNG(rng, 1D, 4)),
 
-    @Description("Thinner Veins.")
-    VASCULAR_THIN(rng -> new CNG(rng.nextParallelRNG(1), NoiseType.VASCULAR, 1D, 1).scale(1).pow(1D / 0.65D), NoiseType.VASCULAR),
+    @Description("Flat patches of random height that melt into each other.")
+    CLOVER(rng -> new CNG(rng, NoiseType.CLOVER, 1D, 1).bake(), NoiseType.CLOVER),
 
-    @Description("Cells of simplex noise")
-    SIMPLEX_CELLS(rng -> new CNG(rng.nextParallelRNG(1), NoiseType.SIMPLEX, 1D, 1).scale(1).fractureWith(new CNG(rng.nextParallelRNG(8), NoiseType.CELLULAR, 1D, 1).scale(1), 200), NoiseType.SIMPLEX),
+    @Description("SIMPLEX pulled into wisps and folds. The signature noise of Iris.")
+    IRIS(rng -> CNG.signature(rng)),
 
-    @Description("Veins of simplex noise")
+    @Description("Broad flowing folds, calmer and wider than IRIS.")
+    NOWHERE(rng -> CNG.signaturePerlin(rng).bake()),
+
+    @Description("Long flowing lines, like ripples on water.")
+    FRACTAL_WATER(rng -> new CNG(rng, 1D, 1).fractureWith(new CNG(rng.nextParallelRNG(1), NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 4).scale(0.06), 5000), NoiseType.FRACTAL_FBM_SIMPLEX),
+
+    @Description("Dense curls and swirls, like smoke. Rough as terrain.")
+    FRACTAL_SMOKE(rng -> new CNG(rng, 1D, 1).fractureWith(new CNG(rng.nextParallelRNG(1), NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 5).scale(0.2), 1000), NoiseType.FRACTAL_BILLOW_SIMPLEX),
+
+    @Description("Bundles of curved streaks that turn around cell borders.")
     SIMPLEX_VASCULAR(rng -> new CNG(rng.nextParallelRNG(1), NoiseType.SIMPLEX, 1D, 1).scale(1).fractureWith(new CNG(rng.nextParallelRNG(8), NoiseType.VASCULAR, 1D, 1).scale(1), 200), NoiseType.SIMPLEX),
 
-    @Description("Very Detailed fluid using simplex fractured with fractal billow simplex at high octaves.")
-    FRACTAL_WATER(rng -> new CNG(rng, 1D, 1).fractureWith(new CNG(rng.nextParallelRNG(1), NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 9).scale(0.03), 9900), NoiseType.FRACTAL_FBM_SIMPLEX),
+    @Description("SIMPLEX broken along cell borders, like shifted glass.")
+    SIMPLEX_CELLS(rng -> new CNG(rng.nextParallelRNG(1), NoiseType.SIMPLEX, 1D, 1).scale(1).fractureWith(new CNG(rng.nextParallelRNG(8), NoiseType.CELLULAR, 1D, 1).scale(1), 200), NoiseType.SIMPLEX),
 
-    @Description("Perlin. Like simplex but more natural")
-    PERLIN(rng -> new CNG(rng, NoiseType.PERLIN, 1D, 1), NoiseType.PERLIN),
-
-    @Description("Perlin. Like simplex but more natural")
-    PERLIN_IRIS(rng -> CNG.signature(rng, NoiseType.PERLIN), NoiseType.PERLIN),
-
-    @Description("Perlin. Like simplex but more natural")
-    PERLIN_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.PERLIN), NoiseType.PERLIN),
-
-    @Description("Perlin. Like simplex but more natural")
-    PERLIN_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.PERLIN), NoiseType.PERLIN),
-
-    @Description("Perlin. Like simplex but more natural")
-    PERLIN_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.PERLIN), NoiseType.PERLIN),
-
-    @Description("Billow Fractal Perlin Noise.")
-    FRACTAL_BILLOW_PERLIN(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_PERLIN, 1D, 1), NoiseType.FRACTAL_BILLOW_PERLIN),
-
-    @Description("Billow Fractal Perlin Noise. 2 Octaves")
-    BIOCTAVE_FRACTAL_BILLOW_PERLIN(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_PERLIN, 1D, 2), NoiseType.FRACTAL_BILLOW_PERLIN),
-
-    @Description("Billow Fractal Simplex Noise. Single octave.")
+    @Description("Rounded pillows with narrow creases between them.")
     FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 1), NoiseType.FRACTAL_BILLOW_SIMPLEX),
 
-    @Description("FBM Fractal Simplex Noise. Single octave.")
-    FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 1), NoiseType.FRACTAL_FBM_SIMPLEX),
+    @Description("Puffed bumps with sharp creases and fine detail: FRACTAL_BILLOW_SIMPLEX with 4 octaves.")
+    BILLOWS(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 4), NoiseType.FRACTAL_BILLOW_SIMPLEX),
 
-    @Description("Billow Fractal Iris Noise. Single octave.")
+    @Description("FRACTAL_BILLOW_SIMPLEX with creases bent like IRIS.")
     FRACTAL_BILLOW_IRIS(rng -> CNG.signature(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX), NoiseType.FRACTAL_BILLOW_SIMPLEX),
 
-    @Description("FBM Fractal Iris Noise. Single octave.")
-    FRACTAL_FBM_IRIS(rng -> CNG.signature(rng, NoiseType.FRACTAL_FBM_SIMPLEX), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Billow Fractal Iris Noise. Single octave.")
-    FRACTAL_BILLOW_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Iris Noise. Single octave.")
-    FRACTAL_FBM_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.FRACTAL_FBM_SIMPLEX), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Billow Fractal Iris Noise. Single octave.")
-    FRACTAL_BILLOW_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Iris Noise. Single octave.")
-    FRACTAL_FBM_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.FRACTAL_FBM_SIMPLEX), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Fractal hexagonal cell noise.")
-    FRACTAL_HEXAGON(rng -> new CNG(rng, NoiseType.HEXAGON, 1D, 4), NoiseType.HEXAGON),
-
-    @Description("Recursive contained hexagons colored by fractal simplex noise.")
-    FRACTAL_HEX_JAMES(rng -> new CNG(rng, NoiseType.HEX_JAMES, 1D, 4), NoiseType.HEX_JAMES),
-
-    @Description("Interlocked solid hex cells with per-cell fractal simplex heatmap values.")
-    FRACTAL_HEX_SIMPLEX(rng -> new CNG(rng, NoiseType.HEX_SIMPLEX, 1D, 4), NoiseType.HEX_SIMPLEX),
-
-    @Description("Recursive hexagonal subdivision colored by fractal simplex noise.")
-    FRACTAL_HEX_RANDOM_SIZE(rng -> new CNG(rng, NoiseType.HEX_RANDOM_SIZE, 1D, 4), NoiseType.HEX_RANDOM_SIZE),
-
-    @Description("Finite-depth equilateral Sierpinski triangles colored by fractal simplex heat.")
-    FRACTAL_SIERPINSKI_TRIANGLE(rng -> new CNG(rng, NoiseType.SIERPINSKI_TRIANGLE, 1D, 4), NoiseType.SIERPINSKI_TRIANGLE),
-
-    @Description("Rigid Multi Fractal Simplex Noise. Single octave.")
+    @Description("Narrow connected ridges around rounded hollows.")
     FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 1), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
 
-    @Description("Billow Fractal Simplex Noise. 2 octaves.")
-    BIOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 2), NoiseType.FRACTAL_BILLOW_SIMPLEX),
+    @Description("Ridge lines drawn out into long flowing curves.")
+    NOWHERE_SUPERFRACTAL(rng -> CNG.signaturePerlin(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX).bake(), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
 
-    @Description("FBM Fractal Simplex Noise. 2 octaves.")
-    BIOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 2), NoiseType.FRACTAL_FBM_SIMPLEX),
+    @Description("Straight-edged cells, each with its own level height.")
+    CELLULAR(rng -> new CNG(rng, NoiseType.CELLULAR, 1D, 1), NoiseType.CELLULAR),
 
-    @Description("Rigid Multi Fractal Simplex Noise. 2 octaves.")
-    BIOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 2), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Rigid Multi Fractal Simplex Noise. 3 octaves.")
-    TRIOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 3), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Billow Fractal Simplex Noise. 3 octaves.")
-    TRIOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 3), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Simplex Noise. 3 octaves.")
-    TRIOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 3), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Rigid Multi Fractal Simplex Noise. 4 octaves.")
-    QUADOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 4), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Billow Fractal Simplex Noise. 4 octaves.")
-    QUADOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 4), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Simplex Noise. 4 octaves.")
-    QUADOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 4), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Rigid Multi Fractal Simplex Noise. 5 octaves.")
-    QUINTOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 5), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Billow Fractal Simplex Noise. 5 octaves.")
-    QUINTOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 5), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Simplex Noise. 5 octaves.")
-    QUINTOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 5), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Rigid Multi Fractal Simplex Noise. 6 octaves.")
-    SEXOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 6), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Billow Fractal Simplex Noise. 6 octaves.")
-    SEXOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 6), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Simplex Noise. 6 octaves.")
-    SEXOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 6), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Rigid Multi Fractal Simplex Noise. 7 octaves.")
-    SEPTOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 7), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Billow Fractal Simplex Noise. 7 octaves.")
-    SEPTOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 7), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Simplex Noise. 7 octaves.")
-    SEPTOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 7), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Rigid Multi Fractal Simplex Noise. 8 octaves.")
-    OCTOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 8), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Billow Fractal Simplex Noise. 8 octaves.")
-    OCTOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 8), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Simplex Noise. 8 octaves.")
-    OCTOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 8), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Rigid Multi Fractal Simplex Noise. 9 octaves.")
-    NONOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 9), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Billow Fractal Simplex Noise. 9 octaves.")
-    NONOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 9), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Simplex Noise. 9 octaves.")
-    NONOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 9), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Rigid Multi Fractal Simplex Noise. 10 octaves.")
-    VIGOCTAVE_FRACTAL_RM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX, 1D, 10), NoiseType.FRACTAL_RIGID_MULTI_SIMPLEX),
-
-    @Description("Billow Fractal Simplex Noise. 10 octaves.")
-    VIGOCTAVE_FRACTAL_BILLOW_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_BILLOW_SIMPLEX, 1D, 10), NoiseType.FRACTAL_BILLOW_SIMPLEX),
-
-    @Description("FBM Fractal Simplex Noise. 10 octaves.")
-    VIGOCTAVE_FRACTAL_FBM_SIMPLEX(rng -> new CNG(rng, NoiseType.FRACTAL_FBM_SIMPLEX, 1D, 10), NoiseType.FRACTAL_FBM_SIMPLEX),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 2 octaves")
-    BIOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 2)),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 3 octaves")
-    TRIOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 3)),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 4 octaves")
-    QUADOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 4)),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 5 octaves")
-    QUINTOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 5)),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 6 octaves")
-    SEXOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 6)),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 7 octaves")
-    SEPTOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 7)),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 8 octaves")
-    OCTOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 8)),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 9 octaves")
-    NONOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 9)),
-
-    @Description("Basic, Smooth & Fast Simplex noise. Uses 10 octaves")
-    VIGOCTAVE_SIMPLEX(rng -> new CNG(rng, 1D, 10)),
-
-    @Description("Glob noise is like cellular, but with globs...")
-    GLOB(rng -> new CNG(rng, NoiseType.GLOB, 1D, 1), NoiseType.GLOB),
-
-    @Description("Glob noise is like cellular, but with globs...")
-    GLOB_IRIS(rng -> CNG.signature(rng, NoiseType.GLOB), NoiseType.GLOB),
-
-    @Description("Glob noise is like cellular, but with globs...")
-    GLOB_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.GLOB), NoiseType.GLOB),
-
-    @Description("Glob noise is like cellular, but with globs...")
-    GLOB_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.GLOB), NoiseType.GLOB),
-
-    @Description("Glob noise is like cellular, but with globs...")
-    GLOB_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.GLOB), NoiseType.GLOB),
-
-    @Description("Cubic Noise")
-    CUBIC(rng -> new CNG(rng, NoiseType.CUBIC, 1D, 1), NoiseType.CUBIC),
-
-    @Description("Fractal Cubic Noise")
-    FRACTAL_CUBIC(rng -> new CNG(rng, NoiseType.FRACTAL_CUBIC, 1D, 1), NoiseType.FRACTAL_CUBIC),
-
-    @Description("Fractal Cubic Noise With Iris Swirls")
-    FRACTAL_CUBIC_IRIS(rng -> CNG.signature(rng, NoiseType.FRACTAL_CUBIC), NoiseType.FRACTAL_CUBIC),
-
-    @Description("Fractal Cubic Noise With Iris Swirls")
-    FRACTAL_CUBIC_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.FRACTAL_CUBIC), NoiseType.FRACTAL_CUBIC),
-
-    @Description("Fractal Cubic Noise With Iris Swirls")
-    FRACTAL_CUBIC_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.FRACTAL_CUBIC), NoiseType.FRACTAL_CUBIC),
-
-    @Description("Fractal Cubic Noise With Iris Swirls")
-    FRACTAL_CUBIC_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.FRACTAL_CUBIC), NoiseType.FRACTAL_CUBIC),
-
-    @Description("Fractal Cubic Noise, 2 Octaves")
-    BIOCTAVE_FRACTAL_CUBIC(rng -> new CNG(rng, NoiseType.FRACTAL_CUBIC, 1D, 2), NoiseType.FRACTAL_CUBIC),
-
-    @Description("Fractal Cubic Noise, 3 Octaves")
-    TRIOCTAVE_FRACTAL_CUBIC(rng -> new CNG(rng, NoiseType.FRACTAL_CUBIC, 1D, 3), NoiseType.FRACTAL_CUBIC),
-
-    @Description("Fractal Cubic Noise, 4 Octaves")
-    QUADOCTAVE_FRACTAL_CUBIC(rng -> new CNG(rng, NoiseType.FRACTAL_CUBIC, 1D, 4), NoiseType.FRACTAL_CUBIC),
-
-    @Description("Cubic Noise")
-    CUBIC_IRIS(rng -> CNG.signature(rng, NoiseType.CUBIC), NoiseType.CUBIC),
-
-    @Description("Cubic Noise")
-    CUBIC_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.CUBIC), NoiseType.CUBIC),
-
-    @Description("Cubic Noise")
-    CUBIC_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.CUBIC), NoiseType.CUBIC),
-
-    @Description("Cubic Noise")
-    CUBIC_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.CUBIC), NoiseType.CUBIC),
-
-    @Description("Hexagonal cell noise distorted using Iris styled wispy noise.")
-    HEXAGON_IRIS(rng -> CNG.signature(rng, NoiseType.HEXAGON), NoiseType.HEXAGON),
-
-    @Description("Hexagonal cell noise distorted using Iris styled wispy noise.")
-    HEXAGON_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.HEXAGON), NoiseType.HEXAGON),
-
-    @Description("Hexagonal cell noise distorted using Iris styled wispy noise.")
-    HEXAGON_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.HEXAGON), NoiseType.HEXAGON),
-
-    @Description("Hexagonal cell noise distorted using Iris styled wispy noise.")
-    HEXAGON_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.HEXAGON), NoiseType.HEXAGON),
-
-    @Description("Hex James substitution pattern distorted using Iris styled wispy noise.")
-    HEX_JAMES_IRIS(rng -> CNG.signature(rng, NoiseType.HEX_JAMES), NoiseType.HEX_JAMES),
-
-    @Description("Hex James substitution pattern distorted using Iris styled wispy noise.")
-    HEX_JAMES_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.HEX_JAMES), NoiseType.HEX_JAMES),
-
-    @Description("Hex James substitution pattern distorted using Iris styled wispy noise.")
-    HEX_JAMES_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.HEX_JAMES), NoiseType.HEX_JAMES),
-
-    @Description("Hex James substitution pattern distorted using Iris styled wispy noise.")
-    HEX_JAMES_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.HEX_JAMES), NoiseType.HEX_JAMES),
-
-    @Description("Interlocked solid hex-cell simplex heatmap distorted using Iris styled wispy noise.")
-    HEX_SIMPLEX_IRIS(rng -> CNG.signature(rng, NoiseType.HEX_SIMPLEX), NoiseType.HEX_SIMPLEX),
-
-    @Description("Interlocked solid hex-cell simplex heatmap distorted using Iris styled wispy noise.")
-    HEX_SIMPLEX_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.HEX_SIMPLEX), NoiseType.HEX_SIMPLEX),
-
-    @Description("Interlocked solid hex-cell simplex heatmap distorted using Iris styled wispy noise.")
-    HEX_SIMPLEX_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.HEX_SIMPLEX), NoiseType.HEX_SIMPLEX),
-
-    @Description("Interlocked solid hex-cell simplex heatmap distorted using Iris styled wispy noise.")
-    HEX_SIMPLEX_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.HEX_SIMPLEX), NoiseType.HEX_SIMPLEX),
-
-    @Description("Hexagonal random-size gradient noise and distorted using Iris styled wispy noise.")
-    HEX_RANDOM_SIZE_IRIS(rng -> CNG.signature(rng, NoiseType.HEX_RANDOM_SIZE), NoiseType.HEX_RANDOM_SIZE),
-
-    @Description("Hexagonal random-size gradient noise and distorted using Iris styled wispy noise.")
-    HEX_RANDOM_SIZE_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.HEX_RANDOM_SIZE), NoiseType.HEX_RANDOM_SIZE),
-
-    @Description("Hexagonal random-size gradient noise and distorted using Iris styled wispy noise.")
-    HEX_RANDOM_SIZE_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.HEX_RANDOM_SIZE), NoiseType.HEX_RANDOM_SIZE),
-
-    @Description("Hexagonal random-size gradient noise and distorted using Iris styled wispy noise.")
-    HEX_RANDOM_SIZE_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.HEX_RANDOM_SIZE), NoiseType.HEX_RANDOM_SIZE),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders. Cells are distorted using Iris styled wispy noise.")
+    @Description("Level cells with ragged, wavy borders.")
     CELLULAR_IRIS(rng -> CNG.signature(rng, NoiseType.CELLULAR), NoiseType.CELLULAR),
 
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders. Cells are distorted using Iris styled wispy noise.")
-    CELLULAR_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.CELLULAR), NoiseType.CELLULAR),
+    @Description("Level cells melted into long curved patches, like camouflage.")
+    NOWHERE_CELLULAR(rng -> CNG.signaturePerlin(rng, NoiseType.CELLULAR).bake(), NoiseType.CELLULAR),
 
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders. Cells are distorted using Iris styled wispy noise.")
-    CELLULAR_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.CELLULAR), NoiseType.CELLULAR),
-
-    @Description("Cellular noise creates the same noise level for cells, changes noise level on cell borders. Cells are distorted using Iris styled wispy noise.")
-    CELLULAR_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.CELLULAR), NoiseType.CELLULAR),
-
-    @Description("Inverse of vascular, height gets to 1.0 as it approaches the center of a cell")
+    @Description("A peak in the middle of every cell that falls to 0 at its border.")
     CELLULAR_HEIGHT(rng -> new CNG(rng, NoiseType.CELLULAR_HEIGHT, 1D, 1), NoiseType.CELLULAR_HEIGHT),
 
-    @Description("Inverse of vascular, height gets to 1.0 as it approaches the center of a cell, using the iris style.")
+    @Description("Cell peaks with folded, wavy slopes.")
     CELLULAR_HEIGHT_IRIS(rng -> CNG.signature(rng, NoiseType.CELLULAR_HEIGHT), NoiseType.CELLULAR_HEIGHT),
 
-    @Description("Inverse of vascular, height gets to 1.0 as it approaches the center of a cell, using the iris style.")
-    CELLULAR_HEIGHT_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.CELLULAR_HEIGHT), NoiseType.CELLULAR_HEIGHT),
+    @Description("A net of ridges along the cell borders, with a hollow in every cell.")
+    VASCULAR(rng -> new CNG(rng, NoiseType.VASCULAR, 1D, 1), NoiseType.VASCULAR),
 
-    @Description("Inverse of vascular, height gets to 1.0 as it approaches the center of a cell, using the iris style.")
-    CELLULAR_HEIGHT_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.CELLULAR_HEIGHT), NoiseType.CELLULAR_HEIGHT),
-
-    @Description("Inverse of vascular, height gets to 1.0 as it approaches the center of a cell, using the iris style.")
-    CELLULAR_HEIGHT_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.CELLULAR_HEIGHT), NoiseType.CELLULAR_HEIGHT),
-
-    @Description("Vascular noise gets higher as the position nears a cell border. Cells are distorted using Iris styled wispy noise.")
+    @Description("The border net of VASCULAR with folded, wavy lines.")
     VASCULAR_IRIS(rng -> CNG.signature(rng, NoiseType.VASCULAR), NoiseType.VASCULAR),
 
-    @Description("Vascular noise gets higher as the position nears a cell border. Cells are distorted using Iris styled wispy noise.")
-    VASCULAR_IRIS_DOUBLE(rng -> CNG.signatureDouble(rng, NoiseType.VASCULAR), NoiseType.VASCULAR),
+    @Description("The border net of VASCULAR drawn out into long flowing curves.")
+    NOWHERE_VASCULAR(rng -> CNG.signaturePerlin(rng, NoiseType.VASCULAR).bake(), NoiseType.VASCULAR),
 
-    @Description("Vascular noise gets higher as the position nears a cell border. Cells are distorted using Iris styled wispy noise.")
-    VASCULAR_IRIS_THICK(rng -> CNG.signatureThick(rng, NoiseType.VASCULAR), NoiseType.VASCULAR),
+    @Description("Large overlapping blocks like tinted glass, with straight edges in every direction.")
+    SHARDS(rng -> new CNG(rng, NoiseType.SHARDS, 1D, 1), NoiseType.SHARDS),
 
-    @Description("Vascular noise gets higher as the position nears a cell border. Cells are distorted using Iris styled wispy noise.")
-    VASCULAR_IRIS_HALF(rng -> CNG.signatureHalf(rng, NoiseType.VASCULAR), NoiseType.VASCULAR),
+    @Description("Round pits that press against each other, with walls between them.")
+    GLOB(rng -> new CNG(rng, NoiseType.GLOB, 1D, 1), NoiseType.GLOB),
+
+    @Description("Regular hexagons, each with one level height. Neighbours are close in height.")
+    HEXAGON(rng -> new CNG(rng, NoiseType.HEXAGON, 1D, 1), NoiseType.HEXAGON),
+
+    @Description("Large whole hexagons next to hexagons divided into many small ones.")
+    HEX_RANDOM_SIZE(rng -> new CNG(rng, NoiseType.HEX_RANDOM_SIZE, 1D, 1), NoiseType.HEX_RANDOM_SIZE),
+
+    @Description("Hexagons filled with smaller hexagons, over and over, on a soft height field.")
+    HEX_JAMES(rng -> new CNG(rng, NoiseType.HEX_JAMES, 1D, 1), NoiseType.HEX_JAMES),
+
+    @Description("Triangles made of smaller triangles, in rows.")
+    SIERPINSKI_TRIANGLE(rng -> new CNG(rng, NoiseType.SIERPINSKI_TRIANGLE, 1D, 1), NoiseType.SIERPINSKI_TRIANGLE),
 
     @Description("Warped gyroid sheets form rounded mazes in 2D and interconnected labyrinths in 3D.")
     GYROID(rng -> new CNG(rng, NoiseType.GYROID, 1D, 1), NoiseType.GYROID),
@@ -583,7 +160,72 @@ public enum NoiseStyle {
 
     @Description("Orthogonal tracks and ring pads form connected circuits that shift through height.")
     CIRCUIT(rng -> new CNG(rng, NoiseType.CIRCUIT, 1D, 1), NoiseType.CIRCUIT),
-    ;
+
+    @Description("Broad level shelves at six heights, joined by gentle ramps. About 60% of the area is truly level.")
+    PLATEAU(rng -> new CNG(rng, NoiseType.PLATEAU, 1D, 1), NoiseType.PLATEAU),
+
+    @Description("Mesa steps: level treads with steep risers and ragged outlines.")
+    TERRACE(rng -> new CNG(rng, NoiseType.TERRACE, 1D, 1), NoiseType.TERRACE),
+
+    @Description("Stacked slabs with cut-out edges: level tops and sudden drops. Overhanging shelves in 3D.")
+    LEDGES(rng -> new CNG(rng, NoiseType.LEDGES, 1D, 1), NoiseType.LEDGES),
+
+    @Description("Level blocks shifted up and down along long straight breaks.")
+    FAULTS(rng -> new CNG(rng, NoiseType.FAULTS, 1D, 1), NoiseType.FAULTS),
+
+    @Description("Six-sided basalt columns whose flat tops climb in steps along a slow slope.")
+    COLUMNS(rng -> new CNG(rng, NoiseType.COLUMNS, 1D, 1), NoiseType.COLUMNS),
+
+    @Description("Wide bowls with level floors at different heights and broad soft rims.")
+    BASIN(rng -> new CNG(rng, NoiseType.BASIN, 1D, 1), NoiseType.BASIN),
+
+    @Description("Level ground broken by round pits with steep walls. The opposite of KARST.")
+    SINKHOLES(rng -> new CNG(rng, NoiseType.SINKHOLES, 1D, 1), NoiseType.SINKHOLES),
+
+    @Description("A level top cut by winding channels that branch into shallower side channels.")
+    RAVINE(rng -> new CNG(rng, NoiseType.RAVINE, 1D, 1), NoiseType.RAVINE),
+
+    @Description("A level plain with shallow channels that split and join again around islands.")
+    BRAIDED(rng -> new CNG(rng, NoiseType.BRAIDED, 1D, 1), NoiseType.BRAIDED),
+
+    @Description("Level cells walled in by low rims, like dried mud or salt pans.")
+    POLYGONS(rng -> new CNG(rng, NoiseType.POLYGONS, 1D, 1), NoiseType.POLYGONS),
+
+    @Description("Groups of steep towers and cones with open level ground between them.")
+    KARST(rng -> new CNG(rng, NoiseType.KARST, 1D, 1), NoiseType.KARST),
+
+    @Description("Soft, rounded domes of mixed size with level gaps.")
+    MOUNDS(rng -> new CNG(rng, NoiseType.MOUNDS, 1D, 1), NoiseType.MOUNDS),
+
+    @Description("Low stretched hills lined up like a school of fish, with level ground between them.")
+    DRUMLINS(rng -> new CNG(rng, NoiseType.DRUMLINS, 1D, 1), NoiseType.DRUMLINS),
+
+    @Description("One-sided hills that all face the same way: a long gentle back slope and a steep front.")
+    CUESTA(rng -> new CNG(rng, NoiseType.CUESTA, 1D, 1), NoiseType.CUESTA),
+
+    @Description("Broken plates tilted against each other, with pressure ridges along the seams.")
+    PLATES(rng -> new CNG(rng, NoiseType.PLATES, 1D, 1), NoiseType.PLATES),
+
+    @Description("Long connected mountain chains with passes, and level ground between them.")
+    RANGES(rng -> new CNG(rng, NoiseType.RANGES, 1D, 1), NoiseType.RANGES),
+
+    @Description("Rough, ridged peaks above calm, nearly flat valley floors.")
+    ALPINE(rng -> new CNG(rng, NoiseType.ALPINE, 1D, 1), NoiseType.ALPINE),
+
+    @Description("Ridges and slopes cut by gullies that run downhill.")
+    ERODED(rng -> new CNG(rng, NoiseType.ERODED, 1D, 1), NoiseType.ERODED),
+
+    @Description("Broken ring islands around calm shallow lagoons.")
+    ATOLLS(rng -> new CNG(rng, NoiseType.ATOLLS, 1D, 1), NoiseType.ATOLLS),
+
+    @Description("Fine wind-cut ridges that all run the same way.")
+    SASTRUGI(rng -> new CNG(rng, NoiseType.SASTRUGI, 1D, 1), NoiseType.SASTRUGI),
+
+    @Description("A soft mask, 0 or 1 almost everywhere. Use it to mix two other noises.")
+    PATCHES(rng -> new CNG(rng, NoiseType.PATCHES, 1D, 1), NoiseType.PATCHES),
+
+    @Description("Winding threads that thicken, thin out and end. Round tubes in 3D.")
+    VEINS(rng -> new CNG(rng, NoiseType.VEINS, 1D, 1), NoiseType.VEINS);
 
     private final CNGFactory f;
     private final NoiseType type;

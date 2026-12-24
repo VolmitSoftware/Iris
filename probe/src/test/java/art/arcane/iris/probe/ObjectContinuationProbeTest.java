@@ -51,6 +51,7 @@ import static org.junit.Assert.assertTrue;
 
 public final class ObjectContinuationProbeTest {
     private static final long SEED = 1338;
+    private static final int CONTROL_WORLDS = 200;
     private static final Fixture TREE = new Fixture("boundary-tree", "trees/boundary", Set.of("minecraft:oak_log", "minecraft:oak_leaves"), true);
     private static final Fixture STRUCTURE = new Fixture("boundary-structure", "buildings/boundary", Set.of("minecraft:bricks", "minecraft:oak_planks", "minecraft:chest"), false);
 
@@ -145,18 +146,12 @@ public final class ObjectContinuationProbeTest {
     }
 
     private void verifyCompletion(boolean secondUpdate, Fixture fixture) throws Exception {
-        Map<Position, ObjectVoxel> controlOld;
-        Map<Position, ObjectVoxel> controlNew;
-        GeneratedSnapshot nativeSource;
-        GeneratedSnapshot nativeDestination;
-        try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(
-                fixture(fixture.pack()).toFile(), "transition", "[object-control]");
-             RealPackProbeSupport.EngineSession session = workspace.openEngine(SEED, true, "control")) {
-            nativeSource = generatedObjects(session.engine(), 0, fixture);
-            controlOld = nativeSource.objects();
-            nativeDestination = generatedObjects(session.engine(), 1, fixture);
-            controlNew = nativeDestination.objects();
-        }
+        Control control = control(fixture);
+        long seed = control.seed();
+        GeneratedSnapshot nativeSource = control.source();
+        GeneratedSnapshot nativeDestination = control.destination();
+        Map<Position, ObjectVoxel> controlOld = nativeSource.objects();
+        Map<Position, ObjectVoxel> controlNew = nativeDestination.objects();
         Set<String> historicalPlacements = new HashSet<>();
         for (ObjectVoxel voxel : controlOld.values()) {
             historicalPlacements.add(voxel.marker());
@@ -169,28 +164,7 @@ public final class ObjectContinuationProbeTest {
         }
         assertFalse("Fixture must have old object blocks in the saved chunk", controlOld.isEmpty());
         assertFalse("Fixture must have an old placement crossing into the next chunk", expectedTail.isEmpty());
-        if (fixture.tree()) {
-            assertFalse("Fixture must include old placements wholly inside the new area", unrelated.isEmpty());
-            Map<String, Position> centers = new HashMap<>();
-            Map<Position, ObjectVoxel> control = new HashMap<>(controlOld);
-            control.putAll(controlNew);
-            int trunkY = control.keySet().stream().mapToInt(Position::y).min().orElseThrow();
-            for (Map.Entry<Position, ObjectVoxel> entry : control.entrySet()) {
-                if (entry.getKey().y() == trunkY) {
-                    centers.put(entry.getValue().marker(), entry.getKey());
-                }
-            }
-            boolean crossingFromNewSource = false;
-            boolean unrelatedFromNewSource = false;
-            for (Map.Entry<String, Position> entry : centers.entrySet()) {
-                if (entry.getValue().x() >= 16 && entry.getValue().x() < 32) {
-                    crossingFromNewSource |= historicalPlacements.contains(entry.getKey());
-                    unrelatedFromNewSource |= !historicalPlacements.contains(entry.getKey());
-                }
-            }
-            assertTrue("Fixture must distinguish two placements from the same new source chunk: " + centers,
-                    crossingFromNewSource && unrelatedFromNewSource);
-        } else {
+        if (!fixture.tree()) {
             assertTrue("Structure fixture must place foundations", nativeDestination.foundations() > 0);
             assertTrue("Structure fixture must carve solid ground", nativeDestination.carvedGround() > 0);
         }
@@ -202,7 +176,7 @@ public final class ObjectContinuationProbeTest {
             IrisWorld world;
             byte[] oldReceipt;
             long originalActivation;
-            try (RealPackProbeSupport.EngineSession session = workspace.openEngine(SEED, true, "original")) {
+            try (RealPackProbeSupport.EngineSession session = workspace.openEngine(seed, true, "original")) {
                 IrisEngine engine = (IrisEngine) session.engine();
                 GenerationHistoryRuntimeRouter router = engine.getGenerationHistoryRuntimeRouter().orElseThrow();
                 originalActivation = router.history().activeActivation().activationId();
@@ -226,7 +200,7 @@ public final class ObjectContinuationProbeTest {
                     assertTrue(cutover.promotePending().activationId() > originalActivation);
                 }
             }
-            GenerationHistory reopened = GenerationHistory.open(world.worldFolder().toPath(), SEED);
+            GenerationHistory reopened = GenerationHistory.open(world.worldFolder().toPath(), seed);
             if (secondUpdate) {
                 Path third = workspace.pack().toPath().getParent().resolve("third-pack");
                 copyPack(fixture("mountain"), third);
@@ -242,7 +216,7 @@ public final class ObjectContinuationProbeTest {
                     thirdData.close();
                 }
                 reopened.prepareCurrentGenerator(32);
-                reopened = GenerationHistory.open(world.worldFolder().toPath(), SEED);
+                reopened = GenerationHistory.open(world.worldFolder().toPath(), seed);
                 assertTrue(reopened.activeActivation().activationId() > originalActivation + 1);
             }
             IrisData data = IrisData.openRuntime(reopened.activePackRoot().toFile());
@@ -294,6 +268,49 @@ public final class ObjectContinuationProbeTest {
                 data.close();
             }
         }
+    }
+
+    /** The first world that shows what the fixture is about, so it does not hang on where one seed puts the trees. */
+    private static Control control(Fixture fixture) throws Exception {
+        try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(
+                fixture(fixture.pack()).toFile(), "transition", "[object-control]")) {
+            for (long seed = SEED; seed < SEED + CONTROL_WORLDS; seed++) {
+                try (RealPackProbeSupport.EngineSession session = workspace.openEngine(seed, true, "control")) {
+                    Control control = new Control(seed, generatedObjects(session.engine(), 0, fixture),
+                            generatedObjects(session.engine(), 1, fixture));
+                    if (!fixture.tree() || distinguishesTrees(control)) {
+                        return control;
+                    }
+                }
+            }
+        }
+        throw new AssertionError("No world distinguishes two placements from the same new source chunk");
+    }
+
+    /**
+     * Whether one tree that starts in the new chunk reaches into the saved one and another does not. No two trees may share a
+     * row: the control hides what the upper one covers, and a completed world leaves the unrelated one out.
+     */
+    private static boolean distinguishesTrees(Control control) {
+        Map<Position, ObjectVoxel> trees = new HashMap<>(control.source().objects());
+        trees.putAll(control.destination().objects());
+        int trunkY = trees.keySet().stream().mapToInt(Position::y).min().orElseThrow();
+        Map<Integer, String> rows = new HashMap<>();
+        Set<String> starting = new HashSet<>();
+        for (Map.Entry<Position, ObjectVoxel> entry : trees.entrySet()) {
+            Position position = entry.getKey();
+            String marker = entry.getValue().marker();
+            String known = rows.putIfAbsent(position.z(), marker);
+            if (known != null && !known.equals(marker)) {
+                return false;
+            }
+            if (position.y() == trunkY && position.x() >= 16) {
+                starting.add(marker);
+            }
+        }
+        Set<String> crossing = new HashSet<>();
+        control.source().objects().values().forEach(voxel -> crossing.add(voxel.marker()));
+        return starting.stream().anyMatch(crossing::contains) && !crossing.containsAll(starting);
     }
 
     private static GeneratedSnapshot generateClaimed(IrisEngine engine, Bindings bindings, int chunkX, Fixture fixture)
@@ -435,6 +452,9 @@ public final class ObjectContinuationProbeTest {
     }
 
     private record Fixture(String pack, String objectKey, Set<String> materials, boolean tree) {
+    }
+
+    private record Control(long seed, GeneratedSnapshot source, GeneratedSnapshot destination) {
     }
 
     private record GeneratedSnapshot(Map<Position, ObjectVoxel> objects, Map<Position, String> blocks,

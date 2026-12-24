@@ -40,7 +40,7 @@ public class CavePreviewTest {
                 IrisEngineMantle.createRuntimeHooks());
         var recorded = plate.getOrCreate(31, 31);
         recorded.flag(ReservedFlag.CARVED, true);
-        new MantleCaveCellSink(recorded, 128).set(15, 4, 15, new MatterCavern(true, "", (byte) 3));
+        new MantleCaveCellSink(recorded, 128).set(15, 66, 15, new MatterCavern(true, "", (byte) 3));
         doReturn(plate).when(mantle).getLoadedRegion(-1, -1);
         when(mantle.getWorldHeight()).thenReturn(128);
         when(engine.getMantle()).thenReturn(em);
@@ -68,8 +68,8 @@ public class CavePreviewTest {
         when(data.getCaveLoader().load("halls")).thenReturn(halls);
         var result = CavePreview.sample(engine, -1,-28,4,"caves/halls",0);
         assertEquals(CavePreview.Comparison.UNAVAILABLE, result.comparison(0,0,0));
-        assertEquals(CavePreview.Comparison.LOADED_ONLY, result.comparison(32, 0, 27));
-        assertEquals(CavePreview.Comparison.SAME, result.comparison(31, 0, 27));
+        assertEquals(CavePreview.Comparison.LOADED_ONLY, result.comparison(32, 62, 27));
+        assertEquals(CavePreview.Comparison.SAME, result.comparison(31, 62, 27));
         assertEquals(-33,result.x0());
         assertEquals(-60,result.y0());
         int pillars = 0, openings = 0;
@@ -112,7 +112,7 @@ public class CavePreviewTest {
         engine.getDimension().setCaveProfile(noise.noise());
         var combined = CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0);
         assertFalse(combined.hasDensity());
-        assertEquals(CavePreview.Comparison.LOADED_ONLY, combined.comparison(32, 0, 27));
+        assertEquals(CavePreview.Comparison.LOADED_ONLY, combined.comparison(32, 62, 27));
         WaterCave river = TestWaterCaves.cave(5L, 0f, TestWaterCaves.straight(-60, 4F, 30,
                 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 36));
         HydrologyRuntime hydrology = mock(HydrologyRuntime.class);

@@ -40,7 +40,7 @@ public class PackExportClosureTest {
         }
         Files.writeString(terrain, "{\"amplitude\":57,\"densityStyle\":\"snippet/style/cliffs/density\"}");
         Files.writeString(density, "{\"style\":\"SIMPLEX\",\"zoom\":1.5,\"fracture\":\"snippet/style/cliffs/fracture\"}");
-        Files.writeString(fracture, "{\"style\":\"PERLIN\",\"zoom\":2}");
+        Files.writeString(fracture, "{\"style\":\"IRIS\",\"zoom\":2}");
         Files.writeString(decorator, "{\"chance\":0.2}");
         Files.writeString(source.resolve("snippet/notes.txt"), "not pack data");
 

@@ -115,7 +115,7 @@ public class IrisGeneratorExponentTest {
     private static IrisGenerator generator(boolean multiplicitive, double opacity) {
         KList<IrisNoiseGenerator> composite = new KList<>();
         composite.add(new IrisNoiseGenerator().setStyle(NoiseStyle.SIMPLEX.style()).setSeed(11L).setZoom(1.3D).setOpacity(0.7D));
-        composite.add(new IrisNoiseGenerator().setStyle(NoiseStyle.PERLIN.style()).setSeed(23L).setZoom(2.1D).setOpacity(1.4D));
+        composite.add(new IrisNoiseGenerator().setStyle(NoiseStyle.CLOUDS.style()).setSeed(23L).setZoom(2.1D).setOpacity(1.4D));
         return new IrisGenerator().setComposite(composite)
                 .setMultiplicitive(multiplicitive)
                 .setSeed(5L)

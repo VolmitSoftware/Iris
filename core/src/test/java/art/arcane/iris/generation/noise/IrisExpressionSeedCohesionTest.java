@@ -80,7 +80,7 @@ public class IrisExpressionSeedCohesionTest {
         IrisExpression expression = new IrisExpression()
                 .setExpression("field(x, z) + value")
                 .setFunctions(new KList<>(function()))
-                .setVariables(new KList<>(new IrisExpressionLoad().setName("value").setStyleValue(NoiseStyle.PERLIN.style())));
+                .setVariables(new KList<>(new IrisExpressionLoad().setName("value").setStyleValue(NoiseStyle.SIMPLEX.style())));
         expression.setLoader(data);
         return expression;
     }

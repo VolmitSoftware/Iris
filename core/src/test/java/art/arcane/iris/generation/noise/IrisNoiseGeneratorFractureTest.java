@@ -31,12 +31,15 @@ import static org.mockito.Mockito.verify;
 
 public final class IrisNoiseGeneratorFractureTest {
     private static final PackRuntime RUNTIME = PackRuntime.standalone(null);
+    // Fracture axes as CNG.reseededForAxis numbers them for a 2D read.
+    private static final int X_AXIS = 0;
+    private static final int Z_AXIS = 1;
 
     @Test
     public void deepChainsMatchRecursiveSamplingBits() {
         Random coordinates = new Random(718311L);
-        for (NoiseStyle style : List.of(NoiseStyle.SIMPLEX, NoiseStyle.PERLIN, NoiseStyle.IRIS,
-                NoiseStyle.FRACTAL_BILLOW_SIMPLEX, NoiseStyle.FRACTAL_FBM_SIMPLEX)) {
+        for (NoiseStyle style : List.of(NoiseStyle.SIMPLEX, NoiseStyle.CLOUDS, NoiseStyle.IRIS,
+                NoiseStyle.FRACTAL_BILLOW_SIMPLEX, NoiseStyle.NOWHERE)) {
             for (int depth : new int[]{0, 1, 3, 4, 5, 8}) {
                 IrisNoiseGenerator root = chain(depth, style).getFirst();
                 for (long seed : new long[]{0L, -4193L, Long.MIN_VALUE, Long.MAX_VALUE}) {
@@ -54,28 +57,14 @@ public final class IrisNoiseGeneratorFractureTest {
     }
 
     @Test
-    public void fourFracturesReducePrimitiveSamplesFromThirtyOneToNine() {
-        List<IrisNoiseGenerator> chain = chain(4, NoiseStyle.SIMPLEX);
-        List<NoiseGenerator> bases = spyBases(chain, 71L);
-        reference(chain.getFirst(), 71L, 13.25D, -21.75D, RUNTIME);
-        for (int index = 0; index < bases.size(); index++) {
-            verify(bases.get(index), times(1 << index)).noise(anyDouble(), anyDouble());
-            clearInvocations(bases.get(index));
-        }
-
-        chain.getFirst().getNoise(71L, 13.25D, -21.75D, RUNTIME);
-        for (int index = 0; index < bases.size(); index++) {
-            verify(bases.get(index), times(index == 0 ? 1 : 2)).noise(anyDouble(), anyDouble());
-        }
-    }
-
-    @Test
-    public void shallowChainsKeepTheirSamplingCounts() {
-        List<IrisNoiseGenerator> chain = chain(3, NoiseStyle.SIMPLEX);
-        List<NoiseGenerator> bases = spyBases(chain, 71L);
-        chain.getFirst().getNoise(71L, 13.25D, -21.75D, RUNTIME);
-        for (int index = 0; index < bases.size(); index++) {
-            verify(bases.get(index), times(1 << index)).noise(anyDouble(), anyDouble());
+    public void everyFractureIsReadOncePerAxis() {
+        for (int depth : new int[]{1, 3, 4, 9}) {
+            List<IrisNoiseGenerator> chain = chain(depth, NoiseStyle.SIMPLEX);
+            List<NoiseGenerator> bases = spyBases(chain, 71L);
+            chain.getFirst().getNoise(71L, 13.25D, -21.75D, RUNTIME);
+            for (int index = 0; index < bases.size(); index++) {
+                verify(bases.get(index), times(index == 0 ? 1 : 2)).noise(anyDouble(), anyDouble());
+            }
         }
     }
 
@@ -90,48 +79,11 @@ public final class IrisNoiseGeneratorFractureTest {
         chain.get(4).setEnabled(false);
         assertParity(root, 19L, 31D, -79D, RUNTIME);
         chain.get(4).setEnabled(true);
-        chain.get(2).getFracture().add(new IrisNoiseGenerator().setStyle(NoiseStyle.PERLIN.style()));
+        chain.get(2).getFracture().add(new IrisNoiseGenerator().setStyle(NoiseStyle.CLOUDS.style()));
         assertParity(root, 19L, 31D, -79D, RUNTIME);
         chain.get(2).getFracture().removeLast();
         chain.getLast().getFracture().add(new IrisNoiseGenerator().setStyle(NoiseStyle.SIMPLEX.style()));
         assertParity(root, 19L, 31D, -79D, RUNTIME);
-    }
-
-    @Test
-    public void statefulRuntimeGeneratorsKeepAllEvaluations() {
-        List<IrisNoiseGenerator> chain = chain(4, NoiseStyle.SIMPLEX);
-        long leafSeed = childSeed(chain, 23L, chain.size() - 1);
-        StatefulNoise stateful = new StatefulNoise();
-        chain.getLast().getGenerator(leafSeed, RUNTIME).setGenerator(stateful);
-        double expected = reference(chain.getFirst(), 23L, 17D, -31D, RUNTIME);
-        assertEquals(16, stateful.samples);
-        stateful.samples = 0;
-        double actual = chain.getFirst().getNoise(23L, 17D, -31D, RUNTIME);
-        assertBits(expected, actual);
-        assertEquals(16, stateful.samples);
-    }
-
-    @Test
-    public void expressionConfigurationDoesNotReuseEvenPreviouslyCachedPureNoise() {
-        List<IrisNoiseGenerator> chain = chain(4, NoiseStyle.SIMPLEX);
-        List<NoiseGenerator> bases = spyBases(chain, 71L);
-        chain.getLast().getStyle().setExpression("custom");
-        chain.getFirst().getNoise(71L, 13.25D, -21.75D, RUNTIME);
-        verify(bases.getLast(), times(16)).noise(anyDouble(), anyDouble());
-        chain.getLast().getStyle().setExpression(null).setImageMap("map");
-        clearInvocations(bases.getLast());
-        chain.getFirst().getNoise(71L, 13.25D, -21.75D, RUNTIME);
-        verify(bases.getLast(), times(16)).noise(anyDouble(), anyDouble());
-    }
-
-    @Test
-    public void customStylesKeepTheScalarPath() {
-        List<IrisNoiseGenerator> chain = chain(4, NoiseStyle.SIMPLEX);
-        List<NoiseGenerator> bases = spyBases(chain, 71L);
-        chain.getLast().setStyle(new IrisGeneratorStyle(NoiseStyle.SIMPLEX) {
-        });
-        chain.getFirst().getNoise(71L, 13.25D, -21.75D, RUNTIME);
-        verify(bases.getLast(), times(16)).noise(anyDouble(), anyDouble());
     }
 
     @Test
@@ -210,13 +162,6 @@ public final class IrisNoiseGeneratorFractureTest {
         return bases;
     }
 
-    private static long childSeed(List<IrisNoiseGenerator> nodes, long seed, int index) {
-        for (int child = 0; child < index; child++) {
-            seed += nodes.get(child).getSeed() + 33;
-        }
-        return seed;
-    }
-
     private static void assertParity(IrisNoiseGenerator node, long seed, double x, double z,
                                      PackRuntime RUNTIME) {
         assertBits(reference(node, seed, x, z, RUNTIME), node.getNoise(seed, x, z, RUNTIME));
@@ -228,7 +173,7 @@ public final class IrisNoiseGeneratorFractureTest {
 
     private static double reference(IrisNoiseGenerator node, long superSeed, double xv, double zv,
                                     PackRuntime RUNTIME) {
-        return reference(node, superSeed, xv, zv, RUNTIME, IrisNoiseGenerator.X_AXIS);
+        return reference(node, superSeed, xv, zv, RUNTIME, X_AXIS);
     }
 
     private static double reference(IrisNoiseGenerator node, long superSeed, double xv, double zv,
@@ -243,8 +188,8 @@ public final class IrisNoiseGeneratorFractureTest {
             if (child.isEnabled()) {
                 double offset = child.getOpacity() / 2D;
                 long childSeed = superSeed + node.getSeed() + salt;
-                x += reference(child, childSeed, xv, zv, RUNTIME, IrisNoiseGenerator.X_AXIS) - offset;
-                z += reference(child, childSeed, xv, zv, RUNTIME, IrisNoiseGenerator.Z_AXIS) - offset;
+                x += reference(child, childSeed, xv, zv, RUNTIME, X_AXIS) - offset;
+                z += reference(child, childSeed, xv, zv, RUNTIME, Z_AXIS) - offset;
             }
             salt += 819;
         }
@@ -258,24 +203,5 @@ public final class IrisNoiseGeneratorFractureTest {
         result = node.isParametric() ? IrisInterpolation.parametric(result, 2D) : result;
         result = node.isBezier() ? IrisInterpolation.bezier(result) : result;
         return node.isSinCentered() ? IrisInterpolation.sinCenter(result) : result;
-    }
-
-    private static final class StatefulNoise implements NoiseGenerator {
-        private int samples;
-
-        @Override
-        public double noise(double x) {
-            return ++samples * 0.01D;
-        }
-
-        @Override
-        public double noise(double x, double z) {
-            return ++samples * 0.01D;
-        }
-
-        @Override
-        public double noise(double x, double y, double z) {
-            return ++samples * 0.01D;
-        }
     }
 }

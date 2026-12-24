@@ -126,7 +126,7 @@ public class HeightCompilerTest {
         File pack = TerrainTestPacks.twoBiomes(temporaryFolder.newFolder("pack"),
                 TerrainTestPacks.link("hills", 0, 40) + "," + TerrainTestPacks.link("dunes", -6, 24), TerrainTestPacks.link("hills", 0, 40));
         TerrainTestPacks.generator(pack, "hills", TerrainTestPacks.twoLayers("BILINEAR_STARCAST_9", 12));
-        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 12, "PERLIN"));
+        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 12, "CLOUDS"));
         IrisData data = IrisData.openRuntime(pack);
         try {
             NoiseRegistry registry = new NoiseRegistry(TerrainTestSupport.NAMESPACE);
@@ -232,7 +232,7 @@ public class HeightCompilerTest {
                 TerrainTestPacks.link("hills", 0, 20) + "," + TerrainTestPacks.link("dunes", 5, 9),
                 TerrainTestPacks.link("hills", 40, 90));
         TerrainTestPacks.generator(pack, "hills", TerrainTestPacks.twoLayers("BILINEAR_STARCAST_9", 12));
-        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 23, "PERLIN"));
+        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", 23, "CLOUDS"));
         IrisData data = IrisData.openRuntime(pack);
         try {
             NoiseRegistry first = new NoiseRegistry(TerrainTestSupport.NAMESPACE);
@@ -252,7 +252,7 @@ public class HeightCompilerTest {
         File pack = TerrainTestPacks.twoBiomes(temporaryFolder.newFolder("pack"),
                 TerrainTestPacks.link("hills", 5, 20) + "," + TerrainTestPacks.link("dunes", -8, 6), TerrainTestPacks.link("dunes", 60, 100));
         TerrainTestPacks.generator(pack, "hills", TerrainTestPacks.twoLayers("BILINEAR_STARCAST_9", BLEND_RADIUS));
-        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", BLEND_RADIUS, "PERLIN"));
+        TerrainTestPacks.generator(pack, "dunes", TerrainTestPacks.singleLayer("BILINEAR_STARCAST_9", BLEND_RADIUS, "CLOUDS"));
         return pack;
     }
 

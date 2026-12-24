@@ -37,7 +37,7 @@ final class TerrainTestPacks {
 
     static String twoLayers(String function, double radius) {
         return "{\"interpolator\":{\"function\":\"" + function + "\",\"horizontalScale\":" + radius + "},"
-                + "\"composite\":[{\"style\":{\"style\":\"SIMPLEX\"},\"seed\":3},{\"style\":{\"style\":\"PERLIN\"},\"seed\":5,\"opacity\":0.5}]}";
+                + "\"composite\":[{\"style\":{\"style\":\"SIMPLEX\"},\"seed\":3},{\"style\":{\"style\":\"CLOUDS\"},\"seed\":5,\"opacity\":0.5}]}";
     }
 
     static String link(String generator, int min, int max) {

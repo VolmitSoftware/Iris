@@ -26,7 +26,10 @@ public class PatternNoiseStyleTest {
                 double z = index * -17.179D + 300D;
                 assertEquals(style.name(), direct.noise(x, z), zoomed.noise(x * 2D, z * 2D), 1E-10D);
                 assertEquals(style.name(), direct.noise(x, y, z), zoomed.noise(x * 2D, y * 2D, z * 2D), 1E-10D);
-                assertEquals(style.name(), direct.noise(x, z), direct.noise(x, 0D, z), 0D);
+                // Gabor keeps its waves level in 2D and tilts them in 3D.
+                if (style != NoiseStyle.GABOR) {
+                    assertEquals(style.name(), direct.noise(x, z), direct.noise(x, 0D, z), 0D);
+                }
             }
         }
     }

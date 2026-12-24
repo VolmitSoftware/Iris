@@ -45,9 +45,9 @@ public final class NoiseStyleCompilerTest {
             return marker;
         });
         NoiseRegistry registry = new NoiseRegistry("iris_export");
-        List<NoiseStyle> cellular = List.of(NoiseStyle.CELLULAR, NoiseStyle.CELLULAR_IRIS_DOUBLE, NoiseStyle.NOWHERE_CELLULAR,
-                NoiseStyle.SIMPLEX_CELLS, NoiseStyle.SIMPLEX_VASCULAR, NoiseStyle.STATIC, NoiseStyle.HEXAGON, NoiseStyle.VASCULAR_THIN,
-                NoiseStyle.GLOB_IRIS_THICK, NoiseStyle.CELLULAR_BILINEAR, NoiseStyle.CELLULAR_HEIGHT);
+        List<NoiseStyle> cellular = List.of(NoiseStyle.CELLULAR, NoiseStyle.CELLULAR_IRIS, NoiseStyle.NOWHERE_CELLULAR,
+                NoiseStyle.SIMPLEX_CELLS, NoiseStyle.SIMPLEX_VASCULAR, NoiseStyle.STATIC, NoiseStyle.HEXAGON, NoiseStyle.VASCULAR,
+                NoiseStyle.GLOB, NoiseStyle.CELLULAR_HEIGHT);
         for (NoiseStyle style : cellular) {
             assertSame(marker, compiler.compile(new IrisGeneratorStyle(style), 7L, registry, CAPABILITIES));
         }
@@ -60,7 +60,7 @@ public final class NoiseStyleCompilerTest {
         List<ExportDiagnostic> diagnostics = new ArrayList<>();
         NoiseRegistry registry = new NoiseRegistry("iris_export");
         IrisGeneratorStyle fracture = new IrisGeneratorStyle(NoiseStyle.SIMPLEX).setZoom(3.0).setMultiplier(9.0);
-        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS_DOUBLE).setZoom(2.0).setFracture(fracture);
+        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS).setZoom(2.0).setFracture(fracture);
         style.setCellularFrequency(2.0);
 
         Field field = NoiseStyleCompiler.create(diagnostics).compile(style, 7L, registry, ExportCapabilities.forTarget(DataVersion.V26_3));
@@ -75,7 +75,7 @@ public final class NoiseStyleCompilerTest {
         NoiseStyleCompiler compiler = NoiseStyleCompiler.create(new ArrayList<>());
         NoiseRegistry registry = new NoiseRegistry("iris_export");
         ExportCapabilities current = ExportCapabilities.forTarget(DataVersion.V26_3);
-        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS_DOUBLE);
+        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS);
 
         Field terrain = compiler.compile(style, 7L, registry, current);
         Field selector = compiler.selectors().compile(style, 7L, registry, current);
@@ -193,10 +193,10 @@ public final class NoiseStyleCompilerTest {
     @Test
     public void layerOffsetsTranslateTheSampledNoise() {
         IrisNoiseGenerator plain = new IrisNoiseGenerator();
-        plain.setStyle(new IrisGeneratorStyle(NoiseStyle.PERLIN));
+        plain.setStyle(new IrisGeneratorStyle(NoiseStyle.SIMPLEX));
         plain.setZoom(2.0);
         IrisNoiseGenerator shifted = new IrisNoiseGenerator();
-        shifted.setStyle(new IrisGeneratorStyle(NoiseStyle.PERLIN));
+        shifted.setStyle(new IrisGeneratorStyle(NoiseStyle.SIMPLEX));
         shifted.setZoom(2.0);
         shifted.setOffsetX(3.0);
         shifted.setOffsetZ(-2.0);
@@ -205,7 +205,7 @@ public final class NoiseStyleCompilerTest {
         Field shiftedField = SMOOTH.compileLayer(shifted, SEED, registry, CAPABILITIES);
         for (int x = -40; x <= 40; x += 13) {
             for (int z = -40; z <= 40; z += 17) {
-                assertEquals(sample(plainField, registry, x + 6, z - 4), sample(shiftedField, registry, x, z), 1.0e-9);
+                assertEquals(sample(plainField, registry, x + 6, z - 4), sample(shiftedField, registry, x, z), FLOAT_TOLERANCE);
             }
         }
     }
@@ -215,9 +215,9 @@ public final class NoiseStyleCompilerTest {
         NoiseRegistry registry = new NoiseRegistry("iris_export");
         IrisStyledRange flat = new IrisStyledRange(10.0, 20.0, new IrisGeneratorStyle(NoiseStyle.FLAT));
         assertEquals(15.0, sample(SMOOTH.compileRange(flat, SEED, registry, CAPABILITIES), registry, 0, 0), 0.0);
-        IrisStyledRange perlin = new IrisStyledRange(10.0, 20.0, new IrisGeneratorStyle(NoiseStyle.PERLIN));
-        Field range = SMOOTH.compileRange(perlin, SEED, registry, CAPABILITIES);
-        Field unit = SMOOTH.compile(perlin.getStyle(), SEED, registry, CAPABILITIES);
+        IrisStyledRange simplex = new IrisStyledRange(10.0, 20.0, new IrisGeneratorStyle(NoiseStyle.SIMPLEX));
+        Field range = SMOOTH.compileRange(simplex, SEED, registry, CAPABILITIES);
+        Field unit = SMOOTH.compile(simplex.getStyle(), SEED, registry, CAPABILITIES);
         for (int x = 0; x < 64; x += 9) {
             assertEquals(10.0 + 10.0 * sample(unit, registry, x, 3 * x), sample(range, registry, x, 3 * x), 20.0 * FLOAT_TOLERANCE);
         }
@@ -230,7 +230,7 @@ public final class NoiseStyleCompilerTest {
         assertTrue(warp.isPresent());
         FieldValidator.requireTwoDimensional(warp.get().x(), "warp x");
         FieldValidator.requireTwoDimensional(warp.get().z(), "warp z");
-        assertTrue(SMOOTH.compileRootWarp(new IrisGeneratorStyle(NoiseStyle.PERLIN), SEED, registry, CAPABILITIES).isEmpty());
+        assertTrue(SMOOTH.compileRootWarp(new IrisGeneratorStyle(NoiseStyle.SIMPLEX), SEED, registry, CAPABILITIES).isEmpty());
     }
 
     @Test

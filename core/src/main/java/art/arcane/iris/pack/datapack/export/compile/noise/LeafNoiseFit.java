@@ -58,7 +58,7 @@ public final class LeafNoiseFit {
         double spacing = irisHalf / TOPOLOGY_PIXELS_PER_HALF;
         int irisFragments = fragments((x, z) -> iris.applyAsDouble(TOPOLOGY_ORIGIN + x * spacing, TOPOLOGY_ORIGIN + z * spacing));
         Candidate best = null;
-        for (List<Double> profile : profiles(type, effectiveOctaves)) {
+        for (List<Double> profile : profiles(effectiveOctaves)) {
             Candidate candidate = candidate(profile, target, irisProfile, irisHalf, window, spacing, irisFragments);
             if (best == null || candidate.error() < best.error()) {
                 best = candidate;
@@ -74,8 +74,8 @@ public final class LeafNoiseFit {
         return type.name().toLowerCase(Locale.ROOT) + "_" + octaves;
     }
 
-    private static List<List<Double>> profiles(NoiseType type, int octaves) {
-        List<Double> base = NoiseLeaves.isOctaveSum(type) ? Collections.nCopies(octaves, 1.0) : List.of(1.0);
+    private static List<List<Double>> profiles(int octaves) {
+        List<Double> base = Collections.nCopies(octaves, 1.0);
         List<List<Double>> profiles = new ArrayList<>(TAIL_AMPLITUDES.length);
         for (double tail : TAIL_AMPLITUDES) {
             List<Double> profile = new ArrayList<>(base);

@@ -37,11 +37,11 @@ public class IrisCaveCarver3DLatticeTest {
         Engine engine = createEngine();
         CaveDensityGrid grid = new CaveDensityGrid(WORLD_HEIGHT);
         IrisCaveProfile[] profiles = {
-                profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D, NoiseStyle.PERLIN_IRIS, 0.72D,
-                        module(NoiseStyle.FRACTAL_FBM_SIMPLEX, 0.24D, 10D, 140D, false),
-                        module(NoiseStyle.CELLULAR_BILINEAR, 1.32D, 4D, 300D, true)),
-                profile(NoiseStyle.PERLIN_IRIS, 0.35D, 2.4D, NoiseStyle.IRIS_DOUBLE, 0.68D,
-                        module(NoiseStyle.VASCULAR_THIN, 1.28D, 8D, 220D, false)),
+                profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D, NoiseStyle.IRIS, 0.72D,
+                        module(NoiseStyle.CLOUDS, 0.24D, 10D, 140D, false),
+                        module(NoiseStyle.CLOVER, 1.32D, 4D, 300D, true)),
+                profile(NoiseStyle.IRIS, 0.35D, 2.4D, NoiseStyle.NOWHERE, 0.68D,
+                        module(NoiseStyle.VASCULAR, 1.28D, 8D, 220D, false)),
                 profile(NoiseStyle.SIMPLEX, 0.5D, 0D, NoiseStyle.FRACTAL_BILLOW_SIMPLEX, 0.656D)
         };
         Method sampleLatticePoints = IrisCaveCarver3D.class.getDeclaredMethod("sampleLatticePoints",
@@ -95,16 +95,16 @@ public class IrisCaveCarver3DLatticeTest {
         Field warpOwnerField = IrisCaveCarver3D.class.getDeclaredField("warpOwner");
         warpOwnerField.setAccessible(true);
         IrisCaveCarver3D first = new IrisCaveCarver3D(engine, profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D,
-                NoiseStyle.PERLIN_IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 90D, true)), grid);
+                NoiseStyle.IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 90D, true)), grid);
         IrisCaveCarver3D sameDensity = new IrisCaveCarver3D(engine, profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D,
-                NoiseStyle.PERLIN_IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 90D, true))
+                NoiseStyle.IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 90D, true))
                 .setDensityThreshold(new IrisStyledRange(0.2D, 0.2D, new IrisGeneratorStyle(NoiseStyle.FLAT))), grid);
         IrisCaveCarver3D sameWarp = new IrisCaveCarver3D(engine, profile(NoiseStyle.FRACTAL_WATER, 0.44D, 1.7D,
                 NoiseStyle.FRACTAL_BILLOW_SIMPLEX, 0.656D), grid);
         IrisCaveCarver3D otherWarp = new IrisCaveCarver3D(engine, profile(NoiseStyle.FRACTAL_WATER, 0.46D, 3.2D,
-                NoiseStyle.PERLIN_IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 90D, true)), grid);
+                NoiseStyle.IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 90D, true)), grid);
         IrisCaveCarver3D otherModule = new IrisCaveCarver3D(engine, profile(NoiseStyle.FRACTAL_WATER, 0.44D, 3.2D,
-                NoiseStyle.PERLIN_IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 91D, true)), grid);
+                NoiseStyle.IRIS, 0.72D, module(NoiseStyle.SIMPLEX_VASCULAR, 1.02D, 4D, 91D, true)), grid);
         assertSame(densityOwnerField.get(first), densityOwnerField.get(sameDensity));
         assertSame(warpOwnerField.get(first), warpOwnerField.get(sameDensity));
         assertSame(warpOwnerField.get(first), warpOwnerField.get(sameWarp));

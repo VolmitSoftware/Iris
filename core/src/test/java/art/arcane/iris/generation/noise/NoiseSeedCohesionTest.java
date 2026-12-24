@@ -13,26 +13,24 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 
 public class NoiseSeedCohesionTest {
     private static final long[] SEEDS = {813753L, -935731L, Long.MIN_VALUE};
     private static final double[] COORDINATES = {-29_999_983.25D, -513D, -64D, -1D, 0D, 0.125D, 17D, 64D, 8192D, 29_999_983.25D};
-    private static final double PINNED_SAMPLE_SCALE = 1.0E9D;
-    private static final long PINNED_HASH_WINDOWS = 6074446696529759284L;
-    private static final long PINNED_HASH_MAC = 2357650562814976004L;
+    private static final long PINNED_HASH = 3088090231113055571L;
 
     @Test
-    public void allStylesRetainPinnedSamples() {
+    public void allStylesRetainPinnedSamplesOnEveryPlatform() {
         long hash = 0xcbf29ce484222325L;
         for (NoiseStyle style : NoiseStyle.values()) {
             for (long seed : SEEDS) {
                 for (double sample : samples(style.create(new RNG(seed)), false)) {
-                    hash = (hash ^ Math.round(sample * PINNED_SAMPLE_SCALE)) * 0x100000001b3L;
+                    hash = (hash ^ Double.doubleToLongBits(sample)) * 0x100000001b3L;
                 }
             }
         }
-        assertTrue("All noise style samples: " + hash, hash == PINNED_HASH_WINDOWS || hash == PINNED_HASH_MAC);
+        assertEquals(PINNED_HASH, hash);
     }
 
     @Test(timeout = 30000)

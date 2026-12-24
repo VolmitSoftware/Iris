@@ -124,6 +124,7 @@ public class IrisTerrain3D {
         requireRange(path + ".cellularZoom", style.getCellularZoom(), IrisGeneratorStyle.MIN_SCALE, Double.MAX_VALUE);
         requireRange(path + ".multiplier", style.getMultiplier(), IrisGeneratorStyle.MIN_SCALE, Double.MAX_VALUE);
         requireRange(path + ".exponent", style.getExponent(), IrisGeneratorStyle.MIN_EXPONENT, IrisGeneratorStyle.MAX_EXPONENT);
+        requireRange(path + ".octaves", style.getOctaves(), IrisGeneratorStyle.MIN_OCTAVES, IrisGeneratorStyle.MAX_OCTAVES);
         requireRange(path + ".cacheSize", style.getCacheSize(), IrisGeneratorStyle.MIN_CACHE_SIZE, IrisGeneratorStyle.MAX_CACHE_SIZE);
         if (style.getFracture() != null) {
             validateStyle(style.getFracture(), path + ".fracture", depth + 1);

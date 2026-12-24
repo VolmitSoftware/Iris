@@ -47,7 +47,7 @@ public class DefaultCellularStyleLoweringTest {
     @Test
     public void quadrantModeLowersCellValuesFromFourCandidatesUnderTheirOwnNames() {
         NoiseRegistry registry = new NoiseRegistry(NAMESPACE);
-        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS_DOUBLE);
+        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS);
         Field grid = lowering(new ArrayList<>()).lower(style, 7L, registry, MODERN);
         Field quadrant = new DefaultCellularStyleLowering(new ArrayList<>(), NO_NESTED_STYLES, CellularMode.QUADRANT_2X2).lower(style, 7L, registry, MODERN);
 
@@ -67,7 +67,7 @@ public class DefaultCellularStyleLoweringTest {
     @Test
     public void quadrantCellValuesDrawTheGridCells() {
         NoiseRegistry registry = new NoiseRegistry(NAMESPACE);
-        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS_DOUBLE).setZoom(0.5D);
+        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS).setZoom(0.5D);
         Field grid = lowering(new ArrayList<>()).lower(style, 7L, registry, MODERN);
         Field quadrant = new DefaultCellularStyleLowering(new ArrayList<>(), NO_NESTED_STYLES, CellularMode.QUADRANT_2X2).lower(style, 7L, registry, MODERN);
         Map<String, NoiseDef> noises = FieldWalk.noiseDefinitions(registry);
@@ -135,7 +135,7 @@ public class DefaultCellularStyleLoweringTest {
         assertFalse(DefaultCellularStyleLowering.supports(NoiseStyle.SIMPLEX));
         assertFalse(DefaultCellularStyleLowering.supports(NoiseStyle.FLAT));
         assertFalse(DefaultCellularStyleLowering.supports(NoiseStyle.CLOVER));
-        assertTrue(DefaultCellularStyleLowering.supports(NoiseStyle.CELLULAR_IRIS_DOUBLE));
+        assertTrue(DefaultCellularStyleLowering.supports(NoiseStyle.CELLULAR_IRIS));
         assertTrue(DefaultCellularStyleLowering.supports(NoiseStyle.STATIC));
         assertTrue(DefaultCellularStyleLowering.supports(NoiseStyle.HEXAGON));
         NoiseRegistry registry = new NoiseRegistry(NAMESPACE);
@@ -175,9 +175,8 @@ public class DefaultCellularStyleLoweringTest {
         DefaultCellularStyleLowering lowering = lowering(new ArrayList<>());
         assertEquals(0, noisesNamed(lowering.lower(new IrisGeneratorStyle(NoiseStyle.CELLULAR), 1L, registry, MODERN), LeafNoise.NOISE_ID).size());
         assertEquals(6, noisesNamed(lowering.lower(new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS), 1L, registry, MODERN), LeafNoise.NOISE_ID).size());
-        assertEquals(8, noisesNamed(lowering.lower(new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS_DOUBLE), 1L, registry, MODERN), LeafNoise.NOISE_ID).size());
         assertEquals(2, noisesNamed(lowering.lower(new IrisGeneratorStyle(NoiseStyle.NOWHERE_CELLULAR), 1L, registry, MODERN), LeafNoise.NOISE_ID).size());
-        assertEquals(6, noisesNamed(lowering.lower(new IrisGeneratorStyle(NoiseStyle.GLOB_IRIS_THICK), 1L, registry, MODERN), LeafNoise.NOISE_ID).size());
+        assertEquals(0, noisesNamed(lowering.lower(new IrisGeneratorStyle(NoiseStyle.GLOB), 1L, registry, MODERN), LeafNoise.NOISE_ID).size());
     }
 
     @Test
@@ -191,7 +190,7 @@ public class DefaultCellularStyleLoweringTest {
             return new Field.Noise(fractureNoise, 1.0D, 0.0D, null, null, null);
         };
         IrisGeneratorStyle fracture = new IrisGeneratorStyle(NoiseStyle.SIMPLEX).setZoom(3.0D).setMultiplier(9.0D);
-        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS_DOUBLE).setZoom(2.0D).setFracture(fracture);
+        IrisGeneratorStyle style = new IrisGeneratorStyle(NoiseStyle.CELLULAR_IRIS).setZoom(2.0D).setFracture(fracture);
         Field field = new DefaultCellularStyleLowering(new ArrayList<>(), nested, CellularMode.GRID_3X3).lower(style, 5L, registry, MODERN);
         assertEquals(2, calls.get());
         assertEquals(0, noisesNamed(field, LeafNoise.NOISE_ID).size());
@@ -218,9 +217,6 @@ public class DefaultCellularStyleLoweringTest {
         assertEquals(Field.BinaryOp.POW, power.op());
         assertTrue(power.left() instanceof Field.Clamp);
         assertEquals(new Field.Const(2.0D), power.right());
-        Field thin = lowering.lower(new IrisGeneratorStyle(NoiseStyle.VASCULAR_THIN), 1L, registry, MODERN);
-        Field.Binary thinPower = (Field.Binary) ((Field.Shared) thin).expr();
-        assertEquals(new Field.Const(1.0D / 0.65D), thinPower.right());
     }
 
     @Test
@@ -246,11 +242,12 @@ public class DefaultCellularStyleLoweringTest {
     }
 
     @Test
-    public void bilinearCellularInterpolatesOnTheIrisLattice() {
-        NoiseRegistry registry = new NoiseRegistry(NAMESPACE);
-        Field field = lowering(new ArrayList<>()).lower(new IrisGeneratorStyle(NoiseStyle.CELLULAR_BILINEAR).setZoom(1.5D), 1L, registry, MODERN);
-        Field.Grid grid = (Field.Grid) ((Field.Shared) field).expr();
-        assertEquals(48, grid.cellXZ());
+    public void octavesOfCellularStylesAreReported() {
+        List<ExportDiagnostic> diagnostics = new ArrayList<>();
+        Field field = lowering(diagnostics).lower(new IrisGeneratorStyle(NoiseStyle.CELLULAR).setOctaves(3), 1L, new NoiseRegistry(NAMESPACE), MODERN);
+        FieldWalk.assertTwoDimensional(field);
+        assertEquals(1, diagnostics.size());
+        assertSame(ExportLimit.NOISE_STYLE, diagnostics.getFirst().limit());
     }
 
     @Test

@@ -87,7 +87,7 @@ final class EngineFixture implements AutoCloseable {
         generator(pack, "mountain", "BILINEAR_STARCAST_9", 52, 0.5D, """
                 [{"style":{"style":"FRACTAL_SMOKE","zoom":1},"seed":3356}]""");
         generator(pack, "plain", "BILINEAR_STARCAST_9", 12, 0.5D, """
-                [{"style":{"style":"IRIS_DOUBLE","zoom":0.87,"fracture":{"style":"NOWHERE","zoom":0.195,"multiplier":18}},"seed":10056,"bezier":true}]""");
+                [{"style":{"style":"IRIS","zoom":0.71,"fracture":{"style":"NOWHERE","zoom":0.195,"multiplier":18}},"seed":10056,"bezier":true}]""");
         generator(pack, "spikes", "STARCAST_12", 42, 0D, """
                 [{"style":{"style":"CELLULAR","zoom":0.5},"seed":4}]""");
         biome(pack, "peaks", "[{\"generator\":\"mountain\",\"min\":40,\"max\":120},{\"generator\":\"spikes\",\"min\":0,\"max\":20}]",

@@ -52,9 +52,9 @@ public final class PaletteLayerDepthCacheTest {
     public void cachedDepthGeneratorsMatchFreshBuilds() {
         assertMatchesFreshBuilds(new IrisGeneratorStyle(NoiseStyle.SIMPLEX));
         assertMatchesFreshBuilds(new IrisGeneratorStyle(NoiseStyle.CELLULAR).setFracture(
-                new IrisGeneratorStyle(NoiseStyle.PERLIN).zoomed(3D)).zoomed(0.5D));
+                new IrisGeneratorStyle(NoiseStyle.IRIS).zoomed(3D)).zoomed(0.5D));
         assertMatchesFreshBuilds(new IrisGeneratorStyle(NoiseStyle.SIMPLEX).setSeed(77L));
-        assertMatchesFreshBuilds(new IrisGeneratorStyle(NoiseStyle.PERLIN).setSeed(-3L)
+        assertMatchesFreshBuilds(new IrisGeneratorStyle(NoiseStyle.IRIS).setSeed(-3L)
                 .setFracture(new IrisGeneratorStyle(NoiseStyle.SIMPLEX)));
     }
 
@@ -66,7 +66,7 @@ public final class PaletteLayerDepthCacheTest {
             for (boolean fractured : new boolean[]{false, true}) {
                 CountingStyle style = new CountingStyle(fractured ? NoiseStyle.CELLULAR : NoiseStyle.SIMPLEX);
                 if (fractured) {
-                    style.setFracture(new IrisGeneratorStyle(NoiseStyle.PERLIN).zoomed(3D));
+                    style.setFracture(new IrisGeneratorStyle(NoiseStyle.IRIS).zoomed(3D));
                 }
                 IrisBiomePaletteLayer layer = layer(style, BENCH_THICKNESS);
                 PackRuntime runtime = MockPackData.create().standalonePackRuntime();

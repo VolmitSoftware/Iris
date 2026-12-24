@@ -52,6 +52,8 @@ public class IrisGeneratorStyle {
     public static final double MIN_SCALE = 0.00001D;
     public static final double MIN_EXPONENT = 0.01562D;
     public static final double MAX_EXPONENT = 64D;
+    public static final int MIN_OCTAVES = 1;
+    public static final int MAX_OCTAVES = 16;
     public static final double MIN_CELLULAR_FREQUENCY = 0D;
     public static final int MIN_CACHE_SIZE = 0;
     public static final int MAX_CACHE_SIZE = 8192;
@@ -82,6 +84,10 @@ public class IrisGeneratorStyle {
     @MaxNumber(MAX_EXPONENT)
     @Description("The exponent")
     private double exponent = 1;
+    @MinNumber(MIN_OCTAVES)
+    @MaxNumber(MAX_OCTAVES)
+    @Description("Layers of detail. Every octave adds the same noise at half the size and half the strength, and costs about as much as the first. Multiplies the octaves a style already has, up to 16. FLAT, STATIC, expressions and image maps have no octaves.")
+    private int octaves = 1;
     @MinNumber(MIN_CACHE_SIZE)
     @MaxNumber(MAX_CACHE_SIZE)
     @Description("If the cache size is set above 0, this generator will be cached")
@@ -147,7 +153,7 @@ public class IrisGeneratorStyle {
     }
 
     public CNG createForLayer(RNG rng, NoiseRuntime runtime, int octaveMultiplier) {
-        return createNoCache(rng, runtime, Math.clamp(octaveMultiplier, 1, 16), 0, false);
+        return createNoCache(rng, runtime, Math.clamp(octaveMultiplier, MIN_OCTAVES, MAX_OCTAVES), 0, false);
     }
 
     public CNG createForPrebake(RNG rng, NoiseRuntime runtime, int fallbackCacheSize) {
@@ -164,7 +170,7 @@ public class IrisGeneratorStyle {
     }
 
     private int hash() {
-        int unseededHash = Objects.hash(expression, imageMapHash(), multiplier, fracture != null ? fracture.hash() : 0, exponent, cacheSize, zoom, cellularZoom, cellularFrequency, style == null ? null : style.name());
+        int unseededHash = Objects.hash(expression, imageMapHash(), multiplier, fracture != null ? fracture.hash() : 0, exponent, octaves, cacheSize, zoom, cellularZoom, cellularFrequency, style == null ? null : style.name());
         return isSeeded() ? Objects.hash(unseededHash, seed) : unseededHash;
     }
 
@@ -202,6 +208,9 @@ public class IrisGeneratorStyle {
         RNG rng = rollFor(callerRandom, runtime);
         requirePositiveFinite("zoom", zoom);
         requirePositiveFinite("exponent", exponent);
+        if (octaves < MIN_OCTAVES || octaves > MAX_OCTAVES) {
+            throw new IllegalArgumentException("octaves must be between " + MIN_OCTAVES + " and " + MAX_OCTAVES);
+        }
         if (!Double.isFinite(cellularFrequency) || cellularFrequency < MIN_CELLULAR_FREQUENCY) {
             throw new IllegalArgumentException("cellularFrequency must be finite and nonnegative");
         }
@@ -230,7 +239,7 @@ public class IrisGeneratorStyle {
             cng = (style != null ? style : NoiseStyle.FLAT).create(rng).bake();
         }
 
-        cng = cng.oct(Math.clamp((long) cng.getOct() * octaveMultiplier, 1, 16))
+        cng = cng.oct(Math.clamp((long) cng.getOct() * octaves * octaveMultiplier, MIN_OCTAVES, MAX_OCTAVES))
                 .pow(cng.getPower() * exponent);
 
         if (fracture != null) {

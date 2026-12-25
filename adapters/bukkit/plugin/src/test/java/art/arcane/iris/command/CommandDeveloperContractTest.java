@@ -37,7 +37,5 @@ public class CommandDeveloperContractTest {
         assertTrue(CommandSVC.usage(hash).contains("center-x="));
         assertTrue(hash.node().getParameters().stream().anyMatch(parameter ->
                 parameter.getDescriptor().getAliases().contains("centerX")));
-        var cleanup = engine.route(new DirectorInvocation(sender, "iris", List.of("pack", "cleanup")));
-        assertTrue(CommandSVC.usage(cleanup).contains("preview|apply"));
     }
 }

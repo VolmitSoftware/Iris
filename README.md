@@ -130,14 +130,14 @@ Pregeneration requires a radius in blocks. On the plugin, optional arguments are
 servers they are positional and composable:
 
 ```
-/iris pregen start 352 world=myworld center=0,0 gui=false
+/iris pregen start 352 world=myworld center=0,0
 /iris pregen start 352 irisworldgen:myworld at 0 0 sync
 ```
 
 Players with the client mod see the native HUD; everyone else gets a boss bar (modded) or
 console/status output. `/iris pregen status` reports progress on the plugin.
 
-## Studio and VSCode workspace
+## Studio
 
 The studio is the pack authoring environment, available on all platforms. Studio worlds are
 transient - they are deleted on close and purged at startup.
@@ -147,8 +147,6 @@ Plugin:
 ```
 /iris studio create name=<name> [template=<pack>]
 /iris studio open <pack> [seed=1337]
-/iris studio vscode [dimension=<pack>]
-/iris studio update [dimension=<pack>]
 /iris studio close
 ```
 
@@ -157,16 +155,11 @@ Mod:
 ```
 /iris studio create [name] [template]
 /iris studio open <pack> [seed]
-/iris studio vscode [pack]
-/iris studio update [pack]
 /iris studio close
 ```
 
-The generated VSCode workspace wires per-type JSON schemas (dimensions, biomes, regions, objects,
-loot, entities, snippets) for full autocomplete. Schemas are generated from the server's live
-registries, so on modded servers block, item, entity, enchantment, and potion-effect completion
-includes installed mod content (for example `create:brass_ingot`). Editing an open studio's pack
-files hotloads the changes and regenerates the schemas.
+Saving a file of an open studio's pack hotloads the change. Iris Studio edits packs, checks them and
+exports them as `.iris` packages or datapacks.
 
 ## PlaceholderAPI
 

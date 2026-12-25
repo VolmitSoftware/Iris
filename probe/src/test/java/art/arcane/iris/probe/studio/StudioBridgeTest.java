@@ -37,6 +37,7 @@ import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Writer;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -48,10 +49,14 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /** Runs the engine's main classes the way Studio does: the installed libraries, their own process, in the folder that holds {@code input}. */
@@ -117,6 +122,42 @@ public final class StudioBridgeTest {
         assertFalse(result.protocol().isEmpty());
         String report = Files.readString(folder.resolve("preview.bin"));
         assertTrue(report, report.contains("logicalHeight is -1; it cannot be negative."));
+    }
+
+    @Test
+    public void aDatapackTurnsOffDisabledStructuresAndMovesAdjustedOnes() throws Exception {
+        useEnginePack();
+        Path dimension = input.resolve("dimensions/release.json");
+        JsonObject settings = JsonParser.parseString(Files.readString(dimension)).getAsJsonObject();
+        settings.add("importedStructures", JsonParser.parseString("""
+                {"disabled": ["minecraft:village_plains"], "adjustments": [{"match": ["minecraft:trial_chambers"], "yShift": 12}]}"""));
+        Files.writeString(dimension, settings.toString());
+        for (String version : List.of("26.3", "26.4.1")) {
+            Result result = run(StudioExport.class, "release", "datapack", version, "overworld", "bridge", "true");
+            assertEquals(result.output(), 0, result.code());
+            JsonObject report = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
+            assertTrue(report.toString(), report.getAsJsonArray("errors").isEmpty());
+            Path product = folder.resolve("product");
+            try (ZipFile datapack = new ZipFile(product.toFile())) {
+                JsonObject village = json(datapack, "data/minecraft/worldgen/structure/village_plains.json");
+                assertEquals("#bridge:structure/disabled", village.get("biomes").getAsString());
+                assertEquals("minecraft:village/plains/town_centers", village.get("start_pool").getAsString());
+                assertTrue(json(datapack, "data/bridge/tags/worldgen/biome/structure/disabled.json").getAsJsonArray("values").isEmpty());
+                JsonObject chambers = json(datapack, "data/minecraft/worldgen/structure/trial_chambers.json").getAsJsonObject("start_height");
+                assertEquals(-40 + 12, chambers.getAsJsonObject("min_inclusive").get("absolute").getAsInt());
+                assertEquals(-20 + 12, chambers.getAsJsonObject("max_inclusive").get("absolute").getAsInt());
+                assertNull(datapack.getEntry("data/minecraft/worldgen/structure/village_desert.json"));
+            }
+            Files.delete(product);
+        }
+    }
+
+    private static JsonObject json(ZipFile archive, String path) throws IOException {
+        ZipEntry entry = archive.getEntry(path);
+        assertNotNull(path, entry);
+        try (InputStream file = archive.getInputStream(entry)) {
+            return JsonParser.parseString(new String(file.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+        }
     }
 
     @Test
@@ -219,8 +260,7 @@ public final class StudioBridgeTest {
 
     /** Asks a world of the pack in the test resources and puts the files of the answer into the folder. */
     private Result preview(String request) throws Exception {
-        Files.delete(input.resolve("dimensions/input.json"));
-        copy(Path.of(StudioBridgeTest.class.getResource("/engine-release").toURI()), input);
+        useEnginePack();
         Path server = Files.createDirectory(folder.resolve("server"));
         Files.createDirectory(server.resolve("home"));
         Process process = start(StudioServer.class, server.toString()).start();
@@ -237,6 +277,11 @@ public final class StudioBridgeTest {
             process.destroyForcibly();
         }
         return new Result(0, output.toString());
+    }
+
+    private void useEnginePack() throws Exception {
+        Files.delete(input.resolve("dimensions/input.json"));
+        copy(Path.of(StudioBridgeTest.class.getResource("/engine-release").toURI()), input);
     }
 
     private static void readUntil(BufferedReader lines, StringBuilder output, String last) throws IOException {

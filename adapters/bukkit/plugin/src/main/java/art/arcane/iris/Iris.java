@@ -31,7 +31,6 @@ import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletionStage;
 
@@ -39,20 +38,21 @@ import java.util.concurrent.CompletionStage;
 public class Iris extends VolmitPlugin implements Listener, ReloadAware {
     public static Iris instance;
     private final IrisPluginRuntime runtime;
-    // Not typed as StudioLink, which would pull the editor into the packed jar's bootstrap classes.
+    // Not typed as StudioPairing, which would pull the editor into the packed jar's bootstrap classes.
     private Runnable studioClose;
 
-    public synchronized void connectStudio(Runnable close) throws IOException {
-        disconnectStudio();
-        if (!isEnabled()) {
-            close.run();
-            throw new IOException("Iris is stopping.");
-        }
+    /** Runs {@code close} when the plugin stops, or now when it already has. */
+    public synchronized void closeOnStop(Runnable close) {
         studioClose = close;
+        if (!isEnabled()) {
+            closeStudio();
+        }
     }
 
-    public synchronized void disconnectStudio() {
-        if (studioClose != null) studioClose.run();
+    private synchronized void closeStudio() {
+        if (studioClose != null) {
+            studioClose.run();
+        }
         studioClose = null;
     }
 
@@ -148,13 +148,13 @@ public class Iris extends VolmitPlugin implements Listener, ReloadAware {
 
     @Override
     public void onDisable() {
-        disconnectStudio();
+        closeStudio();
         runtime.onDisable();
     }
 
     @Override
     public CompletionStage<Void> commitReload(ReloadAware.PreUnloadReason reason) {
-        disconnectStudio();
+        closeStudio();
         return runtime.commitReload(reason);
     }
 

@@ -44,9 +44,7 @@ public final class GenerationRevisionScope {
             "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandPack.java",
             "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandStructure.java",
             "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandWhat.java",
-            "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandFind.java",
-            "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandEdit.java",
-            "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandDatapack.java"
+            "adapters/bukkit/plugin/src/main/java/art/arcane/iris/command/CommandFind.java"
     );
 
     private GenerationRevisionScope() {

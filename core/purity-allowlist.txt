@@ -101,7 +101,6 @@ art/arcane/iris/platform/generation/DummyBiomeProvider.java
 art/arcane/iris/platform/generation/DummyChunkGenerator.java
 art/arcane/iris/platform/generation/EngineBukkitOps.java
 art/arcane/iris/platform/reflect/KeyedType.java
-art/arcane/iris/platform/registry/Attributes.java
 art/arcane/iris/platform/registry/KeyedRegistry.java
 art/arcane/iris/platform/registry/Materials.java
 art/arcane/iris/platform/registry/Particles.java

@@ -32,8 +32,6 @@ import art.arcane.iris.generation.terrain.Terrain3DColumn;
 
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.studio.render.RenderType;
-import art.arcane.iris.studio.render.Renderer;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
@@ -41,7 +39,6 @@ import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.pack.value.IrisColor;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.structure.layout.SiteDrawing;
@@ -75,7 +72,6 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.jetbrains.annotations.Nullable;
 
-import java.awt.Color;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -88,7 +84,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, Hotloadable {
+public interface Engine extends DataProvider, Fallible, BlockUpdater, Hotloadable {
     IrisComplex getComplex();
 
     /** The runtime objects this engine derived from its pack, or null while no runtime is active. */
@@ -298,30 +294,6 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Renderer, 
 
     default IrisDimension getDimension() {
         return getTarget().getDimension();
-    }
-
-    @BlockCoordinates
-    default Color draw(double x, double z) {
-        return drawBiomeEnvironment((int) x, (int) z, getSurfaceBiomeEnvironment((int) x, (int) z));
-    }
-
-    @BlockCoordinates
-    default Color drawForPreview(int x, int z) throws InterruptedException {
-        return draw(x, z);
-    }
-
-    @BlockCoordinates
-    default Color drawBiomeEnvironment(int x, int z, BiomeEnvironment environment) {
-        IrisRegion region = environment.region();
-        IrisBiome biome = environment.biome();
-        int height = getHeight(x, z);
-        double heightFactor = M.lerpInverse(0, getTarget().getHeight(), height);
-        Color irc = region.getColor(environment::data, RenderType.BIOME);
-        Color ibc = biome.getColor(this, RenderType.BIOME);
-        Color rc = irc != null ? irc : Color.GREEN.darker();
-        Color bc = ibc != null ? ibc : biome.isAquatic() ? Color.BLUE : Color.YELLOW;
-
-        return IrisColor.blend(rc, bc, bc, Color.getHSBColor(0, 0, (float) heightFactor));
     }
 
     @BlockCoordinates

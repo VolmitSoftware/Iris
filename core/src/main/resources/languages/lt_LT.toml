@@ -119,7 +119,6 @@
 #   {goldenSeed}  Etaloniniame fiksavime išsaugota pasaulio sėkla.
 #   {goldenVersion}  Etaloniniam fiksavimui naudota Minecraft versija.
 #   {group}  Pranešimų grupė kalbos redaktoriuje arba importuoto objekto kategorija.
-#   {guiNote}  Neprivaloma pastaba apie išankstinio generavimo eigos langą.
 #   {h}  Objekto aukštis blokais.
 #   {hash}  Bendra lyginamų sugeneruotų chunk kontrolinė suma.
 #   {health}  Tikrinamos esybės dabartinė gyvybė.
@@ -347,6 +346,7 @@ failed = "Nustatymai įkelti iš naujo, tačiau kalba {locale} atmesta; toliau n
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Iš naujo įkelti atidarytą Studio paketą naujai generuojamam reljefui"
+"entry.command.editor" = "Prijungti Iris Studio prie šio serverio paketo"
 unknown_section = "Nežinomas Iris pagalbos skyrius: {section}"
 back_hover = "Grįžti į {parent}."
 command_parameter = "Komandų parametras"
@@ -771,7 +771,7 @@ this_dimension_is_not_generated_by_iris_5 = "Šios dimensijos nesugeneravo Iris.
 is_not_generated_by_iris_see_iris_info_loaded_iris = "{value} nėra sugeneruotas Iris; įkeltas Iris dimensijas žr. /iris info."
 current_dimension_is_not_generated_by_iris_name_one_explicitly = "Dabartinė dimensija ({value}) nėra sugeneruota Iris. Nurodykite ją aiškiai: /iris pregen start {radius} <dimension>; įkeltas Iris dimensijas žr. /iris info."
 pregeneration_task_is_already_running_stop_it_first_with_iris = "Jau vykdoma išankstinio generavimo užduotis. Pirmiausia ją sustabdykite komanda /iris pregen stop."
-pregen_started_by_blocks_from_progress_logs_console_see_iris = "Išankstinis generavimas pradėtas {value}: {value2} x {value3} blokų nuo {centerX},{centerZ}.{modeNote} Eiga rašoma į konsolę; žr. /iris pregen status.{guiNote}"
+pregen_started_by_blocks_from_progress_logs_console_see_iris = "Išankstinis generavimas pradėtas {value}: {value2} x {value3} blokų nuo {centerX},{centerZ}.{modeNote} Eiga rašoma į konsolę; žr. /iris pregen status."
 stopping_pregeneration_finishing_up_current_region = "Stabdomas išankstinis generavimas; baigiamas dabartinis regionas..."
 no_active_pregeneration_task_stop = "Nėra aktyvios išankstinio generavimo užduoties, kurią būtų galima sustabdyti."
 no_active_pregeneration_task_pause_resume = "Nėra aktyvios išankstinio generavimo užduoties, kurią būtų galima pristabdyti / tęsti."
@@ -992,6 +992,7 @@ pregen_it_with_iris_pregen_start_radius = "Iš anksto sugeneruokite ją su: /iri
 remove_it_with_iris_studio_close = "Pašalinkite jį su: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio atidarytas: {dimensionId} dabar vykdo '{pack}' su sėkla {seed}. Baigę naudokite /iris studio close."
 you_do_not_have_open_studio_use_iris_studio_open = "Neturite atidaryto Studio. Pirmiausia naudokite /iris studio open <pack>."
+invalid_editor_arguments = "Netinkami argumentai: {reason}. Naudojimas: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
 studio_close_failed = "Nepavyko uždaryti Studio: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio uždarytas: {dimensionId} evakuota, iškelta, o jos regionų duomenys ištrinti."
 no_studio_dimensions_are_currently_open = "Šiuo metu nėra atidarytų Studio dimensijų."

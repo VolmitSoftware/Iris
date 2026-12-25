@@ -118,7 +118,7 @@ public final class IrisModdedAPI {
             return false;
         }
         return ModdedPregenJob.start(level, engine, new ModdedPregenJob.PregenOptions(
-                radiusBlocks, centerBlockX, centerBlockZ, false, sync, cached));
+                radiusBlocks, centerBlockX, centerBlockZ, sync, cached));
     }
 
     /**

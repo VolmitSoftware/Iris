@@ -44,7 +44,7 @@ public final class SheetRenderer {
 
     /** @param cache where the game's textures are kept between runs */
     public SheetRenderer(String minecraftVersion, Path cache) throws IOException {
-        textures = new BlockTextures(new StudioAssets(Map.of(), () -> StudioAssets.vanilla(minecraftVersion, cache)));
+        textures = new BlockTextures(new StudioAssets(StudioAssets.vanilla(minecraftVersion, cache)));
     }
 
     /** One picture of a sheet. */
@@ -96,8 +96,8 @@ public final class SheetRenderer {
 
     private BufferedImage picture(Cell cell, int size, double yaw, double pitch) {
         ObjectMesh mesh = ObjectMesh.build(cell.blocks(), this::modelOf);
-        OrbitCamera camera = new OrbitCamera(Math.toRadians(yaw), Math.toRadians(pitch), ZOOM, Vec3.ZERO);
-        return ObjectRenderer.render(mesh, camera, size, size, 0).patches().getFirst().image();
+        OrbitCamera camera = new OrbitCamera(Math.toRadians(yaw), Math.toRadians(pitch), ZOOM);
+        return ObjectRenderer.render(mesh, camera, size, size);
     }
 
     private BlockModel modelOf(NativeBlockState block) {

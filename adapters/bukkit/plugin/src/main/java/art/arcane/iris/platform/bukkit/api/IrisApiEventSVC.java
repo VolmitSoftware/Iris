@@ -7,7 +7,7 @@ import art.arcane.iris.api.pregen.IrisPregenerationEvent;
 import art.arcane.iris.api.terrain.IrisWorldInfo;
 import art.arcane.iris.api.world.IrisWorldEngineEvent;
 import art.arcane.iris.api.world.IrisWorldPhase;
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.world.pregen.PregenApiPhase;
 import art.arcane.iris.world.pregen.PregenApiSink;
 import art.arcane.iris.platform.bukkit.terrain.IrisWorldInfoFactory;

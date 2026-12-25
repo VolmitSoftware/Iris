@@ -74,7 +74,7 @@ public final class StudioMapOptions {
             described.addProperty("minimum", palette.minimum());
             described.addProperty("maximum", palette.maximum());
             described.add("stops", stops);
-            described.addProperty("invalid", color(palette.colorInvalid()));
+            described.addProperty("invalid", color(NoisePalette.INVALID_COLOR));
             palettes.add(described);
         }
         return palettes;

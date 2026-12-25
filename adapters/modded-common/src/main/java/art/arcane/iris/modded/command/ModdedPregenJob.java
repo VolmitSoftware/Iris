@@ -18,7 +18,7 @@
 
 package art.arcane.iris.modded.command;
 
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.terrain.NativePregenRuntime;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedPregenRuntime;
@@ -56,7 +56,6 @@ public final class ModdedPregenJob {
 
         NativePregenRuntime runtime = NativeModdedPregenRuntime.from(world);
         PregenTask task = PregenTask.builder()
-                .gui(options.gui())
                 .center(new Position2(options.centerBlockX(), options.centerBlockZ()))
                 .radiusX(options.radiusBlocks())
                 .radiusZ(options.radiusBlocks())
@@ -246,7 +245,7 @@ public final class ModdedPregenJob {
     }
 
     public record PregenOptions(int radiusBlocks, int centerBlockX, int centerBlockZ,
-                               boolean gui, boolean sync, boolean cached) {
+                               boolean sync, boolean cached) {
     }
 
     private record ActivePregen(Engine engine, ModdedPregenMethod method) {

@@ -117,7 +117,6 @@
 #   {goldenSeed}  参照データに保存されているワールドのシード。
 #   {goldenVersion}  参照データの作成に使用した Minecraft のバージョン。
 #   {group}  言語エディターのメッセージグループ、またはインポートしたオブジェクトの分類。
-#   {guiNote}  事前生成の進捗ウィンドウに関する任意の補足。
 #   {h}  オブジェクトの高さ（ブロック）。
 #   {hash}  比較対象の生成チャンクをまとめたチェックサム。
 #   {health}  調べているエンティティの現在の体力。
@@ -345,6 +344,7 @@ failed = "設定は再読み込みされましたが、言語 {locale} は拒否
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "開いている Studio パックを再読み込みし、これから生成される地形に適用"
+"entry.command.editor" = "Iris Studio をこのサーバーのパックに接続"
 unknown_section = "不明な Iris ヘルプセクション: {section}"
 back_hover = "{parent} に戻ります。"
 command_parameter = "コマンドパラメーター"
@@ -769,7 +769,7 @@ this_dimension_is_not_generated_by_iris_5 = "このディメンションは Iris
 is_not_generated_by_iris_see_iris_info_loaded_iris = "{value} は Iris によって生成されていません。読み込まれている Iris ディメンションは /iris info で確認できます。"
 current_dimension_is_not_generated_by_iris_name_one_explicitly = "現在のディメンション（{value}）は Iris によって生成されていません。/iris pregen start {radius} <dimension> のように明示的に指定してください。読み込まれている Iris ディメンションは /iris info で確認できます。"
 pregeneration_task_is_already_running_stop_it_first_with_iris = "事前生成タスクはすでに実行中です。先に /iris pregen stop で停止してください。"
-pregen_started_by_blocks_from_progress_logs_console_see_iris = "{centerX},{centerZ} を中心に、{value2} の {value} で半径 {value3} ブロックの事前生成を開始しました。{modeNote} 進捗はコンソールに記録されます。/iris pregen status を確認してください。{guiNote}"
+pregen_started_by_blocks_from_progress_logs_console_see_iris = "{centerX},{centerZ} を中心に、{value2} の {value} で半径 {value3} ブロックの事前生成を開始しました。{modeNote} 進捗はコンソールに記録されます。/iris pregen status を確認してください。"
 stopping_pregeneration_finishing_up_current_region = "事前生成を停止しています。現在のリージョンを完了しています..."
 no_active_pregeneration_task_stop = "停止できる実行中の事前生成タスクはありません。"
 no_active_pregeneration_task_pause_resume = "一時停止または再開できる事前生成タスクはありません。"
@@ -990,6 +990,7 @@ pregen_it_with_iris_pregen_start_radius = "事前生成するには次を実行�
 remove_it_with_iris_studio_close = "削除するには次を実行してください: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "スタジオを開きました: {dimensionId} はパック '{pack}'、シード {seed} で実行中です。完了後は /iris studio close を実行してください。"
 you_do_not_have_open_studio_use_iris_studio_open = "開いているスタジオがありません。先に /iris studio open <pack> を実行してください。"
+invalid_editor_arguments = "引数が無効です: {reason}。使い方: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
 studio_close_failed = "スタジオを閉じられませんでした: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "スタジオを閉じました: {dimensionId} から退避し、アンロードしてリージョンデータを削除しました。"
 no_studio_dimensions_are_currently_open = "現在開いているスタジオディメンションはありません。"

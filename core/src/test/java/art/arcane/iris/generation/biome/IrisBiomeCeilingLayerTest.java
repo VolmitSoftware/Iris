@@ -37,7 +37,7 @@ public class IrisBiomeCeilingLayerTest {
         IrisBiome first = variableBiome(1, 1);
         IrisBiome second = variableBiome(7, 31);
         RNG rng = new RNG(37);
-        second.getLayerHeightGenerators(rng, RUNTIME);
+        RUNTIME.biome(second).layerHeights(rng.getSeed());
         for (int x = -200; x <= 200; x += 7) {
             KList<NativeBlockState> firstCeiling = first.generateCeilingLayers(
                     new IrisDimension(), x, -x, rng, 100, 120, RUNTIME, null);
@@ -45,9 +45,9 @@ public class IrisBiomeCeilingLayerTest {
                     new IrisDimension(), x, -x, rng, 100, 120, RUNTIME, null);
             assertEquals(firstCeiling.size(), secondCeiling.size());
         }
-        first.getLayerHeightGenerators(rng, RUNTIME);
-        assertNotSame(first.getLayerHeightGenerators(rng, RUNTIME).get(0),
-                first.getCaveCeilingLayerHeightGenerators(rng, RUNTIME).get(0));
+        RUNTIME.biome(first).layerHeights(rng.getSeed());
+        assertNotSame(RUNTIME.biome(first).layerHeights(rng.getSeed()).get(0),
+                RUNTIME.biome(first).ceilingLayerHeights(rng.getSeed()).get(0));
     }
 
     @Test

@@ -4,6 +4,9 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.command.IrisModdedCommands;
+import art.arcane.iris.modded.command.ModdedStudioEditor;
+import art.arcane.iris.studio.editor.StudioLink;
+import art.arcane.iris.studio.editor.StudioPairing;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeServerSpawn;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -19,11 +22,13 @@ import org.junit.Test;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
+import java.lang.reflect.Field;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -90,6 +95,22 @@ public class ModdedEngineBootstrapShutdownTest {
 
         verify(engine).close();
         assertFalse(ModdedWorldEngines.activeEngines().contains(engine));
+    }
+
+    @Test
+    public void aStoppingServerEndsItsStudioLink() throws ReflectiveOperationException {
+        Field pairing = ModdedStudioEditor.class.getDeclaredField("LINK");
+        Field current = StudioPairing.class.getDeclaredField("link");
+        pairing.setAccessible(true);
+        current.setAccessible(true);
+        StudioLink link = mock(StudioLink.class);
+        current.set(pairing.get(null), link);
+
+        ModdedEngineBootstrap.stop();
+
+        verify(link).close();
+        assertNull(current.get(pairing.get(null)));
+        ModdedEngineBootstrap.stopped();
     }
 
     private static NativeWorld level() {

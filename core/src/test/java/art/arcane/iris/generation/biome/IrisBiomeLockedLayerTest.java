@@ -175,7 +175,7 @@ public class IrisBiomeLockedLayerTest {
                                                           int maxDepth, int height, double slope) {
         KList<NativeBlockState> expanded = new KList<>();
         KList<NativeBlockState> result = new KList<>();
-        KList<CNG> heights = biome.getLayerHeightGenerators(rng, RUNTIME);
+        KList<CNG> heights = RUNTIME.biome(biome).layerHeights(rng.getSeed());
         for (int index = 0; index < biome.getLayers().size(); index++) {
             IrisBiomePaletteLayer layer = biome.getLayers().get(index);
             double zoom = layer.getZoom();

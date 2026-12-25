@@ -121,7 +121,7 @@ public final class StudioShapes {
 
     /** Every face of some blocks: its corner, both edges, where these lie in the texture and its light. */
     public static JsonArray golden(BlockTable blocks) throws IOException {
-        BlockModelBuilder builder = new BlockModelBuilder(new BlockTextures(new StudioAssets(Map.of(), StudioShapes::plainTextures)));
+        BlockModelBuilder builder = new BlockModelBuilder(new BlockTextures(new StudioAssets(plainTextures())));
         JsonArray golden = new JsonArray();
         for (String name : COMPARED) {
             for (Map<String, String> state : states(blocks, VANILLA + name)) {

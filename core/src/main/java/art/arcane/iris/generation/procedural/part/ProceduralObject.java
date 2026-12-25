@@ -110,8 +110,6 @@ public final class ProceduralObject extends IrisRegistrant {
         return variants;
     }
 
-    void setPreviewSeed(long seed) { this.seed = seed; }
-
     public long seed() {
         return seed;
     }

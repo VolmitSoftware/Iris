@@ -133,7 +133,7 @@ public final class ModdedCommandMessages {
     );
     public static final TextKey IRIS_MODDED_COMMANDS_PREGEN_STARTED_BY_BLOCKS_FROM_PROGRESS_LOGS_CONSOLE_SEE_IRIS = TextKey.of(
             "iris.modded.irismoddedcommands.pregen_started_by_blocks_from_progress_logs_console_see_iris",
-            "Pregen started in " + "{value}" + " of " + "{value2}" + " by " + "{value3}" + " blocks from " + "{centerX}" + "," + "{centerZ}" + "." + "{modeNote}" + " Progress logs to console; see /iris pregen status." + "{guiNote}"
+            "Pregen started in " + "{value}" + " of " + "{value2}" + " by " + "{value3}" + " blocks from " + "{centerX}" + "," + "{centerZ}" + "." + "{modeNote}" + " Progress logs to console; see /iris pregen status."
     );
     public static final TextKey IRIS_MODDED_COMMANDS_STOPPING_PREGENERATION_FINISHING_UP_CURRENT_REGION = TextKey.of(
             "iris.modded.irismoddedcommands.stopping_pregeneration_finishing_up_current_region",
@@ -948,6 +948,11 @@ public final class ModdedCommandMessages {
             "iris.modded.moddedstudiocommands.you_do_not_have_open_studio_use_iris_studio_open",
             "You do not have an open studio. Use /iris studio open <pack> first."
     );
+    public static final TextKey MODDED_STUDIO_COMMANDS_INVALID_EDITOR_ARGUMENTS = TextKey.of(
+            "iris.modded.moddedstudiocommands.invalid_editor_arguments",
+            "Invalid arguments: {reason}. Usage: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] "
+                    + "[launch=web|desktop] [stop=true]"
+    );
     public static final TextKey MODDED_STUDIO_COMMANDS_STUDIO_CLOSE_FAILED = TextKey.of(
             "iris.modded.moddedstudiocommands.studio_close_failed",
             "Studio close failed: " + "{value}" + "{errorMessage}"
@@ -1453,6 +1458,7 @@ public final class ModdedCommandMessages {
             MODDED_STUDIO_COMMANDS_REMOVE_IT_WITH_IRIS_STUDIO_CLOSE,
             MODDED_STUDIO_COMMANDS_STUDIO_OPEN_NOW_RUNS_SEED_USE_IRIS_STUDIO_CLOSE_WHEN,
             MODDED_STUDIO_COMMANDS_YOU_DO_NOT_HAVE_OPEN_STUDIO_USE_IRIS_STUDIO_OPEN,
+            MODDED_STUDIO_COMMANDS_INVALID_EDITOR_ARGUMENTS,
             MODDED_STUDIO_COMMANDS_STUDIO_CLOSE_FAILED,
             MODDED_STUDIO_COMMANDS_STUDIO_HOTLOAD_COMPLETE,
             MODDED_STUDIO_COMMANDS_STUDIO_HOTLOAD_BUSY,

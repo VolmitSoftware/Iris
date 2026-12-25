@@ -45,7 +45,6 @@ import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.modded.command.ModdedGuiHost;
 import art.arcane.iris.spi.IrisPlatforms;
 
 import java.io.File;
@@ -120,8 +119,6 @@ public final class ModdedWorldEngines {
         if (removed[0] == null) {
             return;
         }
-        // The GUI host holds strong Engine/NativeWorld references with no other remove path.
-        ModdedGuiHost.unbind(removed[0]);
         ModdedIrisLog.info("Iris engine evicted for {}", level.name());
     }
 
@@ -141,7 +138,6 @@ public final class ModdedWorldEngines {
         ENGINES.compute(activeLevel, (NativeWorld ignored, Engine current) -> {
             if (current != null && current != activeReplacement) {
                 close(current);
-                ModdedGuiHost.unbind(current);
             }
             return activeReplacement;
         });
@@ -204,7 +200,6 @@ public final class ModdedWorldEngines {
     static void closeUnregistered(Engine engine) {
         close(engine);
         ENGINES.entrySet().removeIf((Map.Entry<NativeWorld, Engine> entry) -> entry.getValue() == engine);
-        ModdedGuiHost.unbind(engine);
     }
 
     private static Engine createAndApplyWorldBoundary(

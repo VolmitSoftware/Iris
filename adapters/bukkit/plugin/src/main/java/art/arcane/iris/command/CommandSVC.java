@@ -37,7 +37,6 @@ import art.arcane.volmlib.util.director.runtime.DirectorRuntimeEngine;
 import art.arcane.volmlib.util.director.runtime.DirectorRuntimeNode;
 import art.arcane.volmlib.util.director.runtime.DirectorRoute;
 import art.arcane.iris.localization.RuntimeUiMessages;
-import art.arcane.iris.command.specialhandlers.FixedChoiceHandler;
 import art.arcane.volmlib.util.director.runtime.DirectorSender;
 import art.arcane.volmlib.util.director.help.DirectorMiniMenu;
 import art.arcane.volmlib.util.director.help.DirectorMiniMenu.DirectorHelpPage;
@@ -283,20 +282,6 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
             DirectorInvocation invocation = new DirectorInvocation(new BukkitDirectorSender(sender), label, Arrays.asList(args));
             DirectorRoute route = getDirector().route(invocation);
             // Director resolves required contextual arguments before it invokes the method.
-            if (route.invocable() && route.node().getInstance() instanceof CommandEdit edit) {
-                String denial = edit.studioDenial();
-                if (denial != null) {
-                    ComponentMessenger.sendSection(sender, denial);
-                    return DirectorExecutionResult.failure(denial);
-                }
-                // Contextual arguments normally require key=value. Keep the original single-key edit syntax.
-                if (route.remainingArgs().size() == 1 && !route.remainingArgs().getFirst().contains("=")) {
-                    String[] keyed = args.clone();
-                    String name = route.node().getParameters().getFirst().getDescriptor().getName();
-                    keyed[keyed.length - 1] = name + "=" + route.remainingArgs().getFirst();
-                    invocation = new DirectorInvocation(invocation.getSender(), label, Arrays.asList(keyed));
-                }
-            }
             DirectorExecutionResult result = getDirector().execute(invocation);
             // Studio reports the actual outcome after loading and teleporting the player.
             if (result.isSuccess() && IrisPlatforms.isBound() && !(route.invocable() && route.node().getInstance() instanceof CommandStudio
@@ -324,9 +309,7 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
         for (var parameter : route.node().getParameters()) {
             var descriptor = parameter.getDescriptor();
             boolean optional = !descriptor.isRequired() || descriptor.isContextual();
-            String value = parameter.getCustomHandlerOrNull() instanceof FixedChoiceHandler choices
-                    ? String.join("|", choices.getPossibilities()) : descriptor.getType().getSimpleName();
-            usage.append(optional ? " [" : " ").append(descriptor.getName()).append("=<").append(value).append(">");
+            usage.append(optional ? " [" : " ").append(descriptor.getName()).append("=<").append(descriptor.getType().getSimpleName()).append(">");
             if (optional) {
                 usage.append("]");
             }

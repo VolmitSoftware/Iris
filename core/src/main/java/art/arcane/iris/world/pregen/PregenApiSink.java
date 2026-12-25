@@ -18,7 +18,7 @@
 
 package art.arcane.iris.world.pregen;
 
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 
 public interface PregenApiSink {
     void pregen(PregenApiPhase phase, PregeneratorJob.PregenProgress progress);

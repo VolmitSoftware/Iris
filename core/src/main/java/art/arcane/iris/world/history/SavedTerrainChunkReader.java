@@ -27,7 +27,6 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -154,33 +153,6 @@ final class SavedTerrainChunkReader {
             throw new IOException("Native terrain receipt is not a byte array");
         }
         return bytes.getValue();
-    }
-
-    static String[] readTops(Path dimensionRoot, int chunkX, int chunkZ) throws IOException {
-        CompoundTag root = readRoot(dimensionRoot, chunkX, chunkZ);
-        if (!SavedTerrainChunk.isComplete(status(root))) {
-            return null;
-        }
-        TreeMap<Integer, CompoundTag> sections = new TreeMap<>(Comparator.reverseOrder());
-        for (Tag<?> entry : list(root, "sections")) {
-            if (entry instanceof CompoundTag section && section.containsKey("block_states")) {
-                sections.put(number(section, "Y"), section);
-            }
-        }
-        String[] tops = new String[256];
-        int open = tops.length;
-        for (CompoundTag section : sections.values()) {
-            Palette<BoundaryColumnGeometry.Voxel> blocks = decodeSection(root, section).blocks();
-            for (int index = 4095; index >= 0 && open > 0; index--) {
-                int column = index & 255;
-                BoundaryColumnGeometry.Voxel voxel = tops[column] == null ? blocks.get(index) : AIR;
-                if (voxel.phase() != BoundaryColumnGeometry.Phase.AIR) {
-                    tops[column] = voxel.stateKey();
-                    open--;
-                }
-            }
-        }
-        return tops;
     }
 
     static String readStatus(Path dimensionRoot, int chunkX, int chunkZ) throws IOException {

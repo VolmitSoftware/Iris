@@ -117,7 +117,6 @@
 #   {goldenSeed}  基準記錄中儲存的世界種子。
 #   {goldenVersion}  建立基準記錄時使用的 Minecraft 版本。
 #   {group}  語言編輯器的訊息群組，或匯入物件的分類。
-#   {guiNote}  有關預生成進度視窗的選用說明。
 #   {h}  物件高度，單位為方塊。
 #   {hash}  被比較的生成區塊的合併檢查碼。
 #   {health}  正在檢查的實體的目前生命值。
@@ -345,6 +344,7 @@ failed = "設定已重新載入，但語言 {locale} 驗證失敗；繼續使用
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "重新載入已開啟的 Studio 包，套用至之後生成的地形"
+"entry.command.editor" = "將 Iris Studio 連線至此伺服器上的包"
 unknown_section = "未知的 Iris 說明章節：{section}"
 back_hover = "返回 {parent}。"
 command_parameter = "命令參數"
@@ -769,7 +769,7 @@ this_dimension_is_not_generated_by_iris_5 = "此維度不是由 Iris 生成的�
 is_not_generated_by_iris_see_iris_info_loaded_iris = "{value} 不是由 Iris 生成的；已載入的 Iris 維度請見 /iris info。"
 current_dimension_is_not_generated_by_iris_name_one_explicitly = "目前的維度（{value}）不是由 Iris 生成的。請明確指定一個：/iris pregen start {radius} <dimension>；已載入的 Iris 維度請見 /iris info。"
 pregeneration_task_is_already_running_stop_it_first_with_iris = "已有預先生成任務正在執行。請先使用 /iris pregen stop 停止它。"
-pregen_started_by_blocks_from_progress_logs_console_see_iris = "已在 {value} 開始預先生成 {value2} × {value3} 方塊的範圍，中心為 {centerX},{centerZ}。{modeNote} 進度會記錄到主控台；請見 /iris pregen status。{guiNote}"
+pregen_started_by_blocks_from_progress_logs_console_see_iris = "已在 {value} 開始預先生成 {value2} × {value3} 方塊的範圍，中心為 {centerX},{centerZ}。{modeNote} 進度會記錄到主控台；請見 /iris pregen status。"
 stopping_pregeneration_finishing_up_current_region = "正在停止預先生成；正在完成目前的區域..."
 no_active_pregeneration_task_stop = "沒有可停止的進行中預先生成任務。"
 no_active_pregeneration_task_pause_resume = "沒有可暫停/繼續的進行中預先生成任務。"
@@ -990,6 +990,7 @@ pregen_it_with_iris_pregen_start_radius = "使用以下命令預先生成：/iri
 remove_it_with_iris_studio_close = "使用以下命令移除：/iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio 已開啟：{dimensionId} 現在執行 '{pack}'，種子 {seed}。完成後請使用 /iris studio close。"
 you_do_not_have_open_studio_use_iris_studio_open = "你沒有開啟的 Studio。請先使用 /iris studio open <pack>。"
+invalid_editor_arguments = "參數無效：{reason}。用法：/iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
 studio_close_failed = "Studio 關閉失敗：{value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio 已關閉：{dimensionId} 已疏散、卸載，且其區域資料已刪除。"
 no_studio_dimensions_are_currently_open = "目前沒有開啟的 Studio 維度。"

@@ -130,6 +130,8 @@ nmsBindings.each { String key ->
             testImplementation(rootProject.libs.mockito.core)
             if (key == 'v26_4_R1') {
                 testImplementation(project(':probe'))
+                testImplementation(project(':authoring'))
+                testImplementation(testFixtures(project(':authoring')))
             }
             testImplementation(project(':core'))
             testImplementation(testFixtures(project(':core')))
@@ -236,7 +238,6 @@ List<Object> moddedSharedInputs = []
     'core/src/main',
     'core/src/testFixtures',
     'core/build.gradle',
-    'gradle/vanilla-textures.gradle',
     'core/agent/src',
     'core/agent/build.gradle',
     'spi/src/main',
@@ -298,11 +299,6 @@ List<String> commonModdedArtifactEntries = [
     'native/windows-x86_64/jlibdeflate.dll',
     'META-INF/iris/generation-kernels/catalog.tsv',
     'META-INF/iris/generation-kernels/abi-1.revision',
-    'iris/studio/minecraft-blocks.zip',
-    'iris/studio/preview-models.json',
-    'art/arcane/iris/studio/map/StudioTexturePack.class',
-    'art/arcane/iris/studio/map/StudioAssets.class',
-    'art/arcane/volmlib/util/mojang/MojangAssets.class',
     'META-INF/volmit/volmlib.properties',
     'META-INF/services/art.arcane.iris.localization.IrisMessageContributor',
     'art/arcane/iris/generation/runtime/IrisEngine.class',
@@ -532,10 +528,6 @@ List<String> requiredBukkitArtifactEntries = [
     'slimjar.dat',
     'slimjar-resolutions.dat',
     'META-INF/iris/native-runtime.properties',
-    'iris/studio/preview-models.json',
-    'art/arcane/iris/studio/map/StudioTexturePack.class',
-    'art/arcane/iris/studio/map/StudioAssets.class',
-    'art/arcane/volmlib/util/mojang/MojangAssets.class',
     NoiseNativeArtifacts.MANIFEST,
     'META-INF/volmit/volmlib.properties',
     'iris-language-source.properties',
@@ -772,7 +764,7 @@ pluginPackaging {
             policyName = 'Iris Bukkit'
             packed = true
             packedJarAccessors = ['art/arcane/iris/platform/bukkit/plugin/VolmitPlugin#getJarFile']
-            packedPayloadOnlyPrefixes = ['iris-language-guides/', 'META-INF/iris/generation-kernels/abi-', 'iris/icons/views/', 'iris/datapack/']
+            packedPayloadOnlyPrefixes = ['iris-language-guides/', 'META-INF/iris/generation-kernels/abi-', 'iris/datapack/']
             packedMaximumBootstrapClasses = 90
             prunePrefixes = ['art/arcane/volmlib/']
             keepPrefixes = ['art/arcane/volmlib/util/matter/slices/', 'art/arcane/volmlib/nativelib/']
@@ -846,6 +838,7 @@ project(':adapters:bukkit:nms:v26_4_R1') {
     }
     dependencies {
         offlineImplementation(project(':probe'))
+        offlineImplementation(project(':authoring'))
         offlineImplementation(project(':core'))
         offlineImplementation('com.github.VolmitSoftware.VolmLib:native-common:master-SNAPSHOT') {
             transitive = false

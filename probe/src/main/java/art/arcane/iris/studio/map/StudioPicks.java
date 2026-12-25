@@ -41,7 +41,7 @@ public final class StudioPicks {
         if (!layer.type().drawsPickNoise()) {
             return List.of();
         }
-        MapCensus.ViewArea area = new MapCensus.ViewArea(x - width / 2, z - height / 2, x + width / 2, z + height / 2);
+        PickMeasuring.ViewArea area = new PickMeasuring.ViewArea(x - width / 2, z - height / 2, x + width / 2, z + height / 2);
         IrisComplex complex = engine.getComplex();
         if (layer.type() == TileType.REGION) {
             NoisePickSpread spread = NoisePickSpread.of("Region noise in view", PickMeasuring.regionOptions(engine));

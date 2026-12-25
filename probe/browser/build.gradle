@@ -72,6 +72,7 @@ dependencies {
     testImplementation(libs.gson)
     testImplementation(libs.asm)
     testImplementation('junit:junit:4.13.2')
+    testImplementation(libs.mockito.core)
 }
 
 Provider<Directory> moduleSources = layout.buildDirectory.dir('generated/module')

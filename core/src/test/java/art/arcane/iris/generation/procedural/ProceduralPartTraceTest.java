@@ -60,17 +60,13 @@ public class ProceduralPartTraceTest {
 
                 assertFalse(path + " " + variant.getLoadKey() + " has no part blocks", parts.isEmpty());
                 assertEquals(path + " " + variant.getLoadKey() + " traced blocks that are not shown", trace.blockCount(), parts.size());
-                for (var point : parts.keySet()) {
-                    String source = trace.sourceAt((int) point.getX(), (int) point.getY(), (int) point.getZ());
-                    assertTrue(source, source.startsWith("parts["));
-                }
                 assertTrue(parts.values().stream().allMatch(part -> part < object.outline().nodeCount()));
             }
         }
     }
 
     @Test
-    public void previewingOneVariantMatchesTheFullBakeIncludingItsBlockSources() throws IOException {
+    public void previewingOneVariantMatchesTheFullBakeIncludingItsParts() throws IOException {
         for (String path : OBJECTS) {
             var recipe = fixture.resolved(path);
             int index = recipe.variantCount() - 1;

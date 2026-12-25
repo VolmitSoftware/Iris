@@ -138,7 +138,6 @@ final class IrisLanguageGuide {
             Map.entry("goldenSeed", "World seed stored in the reference capture."),
             Map.entry("goldenVersion", "Minecraft version used to create the reference capture."),
             Map.entry("group", "Message group in the language editor, or an imported object's category."),
-            Map.entry("guiNote", "Optional note about the pregeneration progress window."),
             Map.entry("h", "Object height in blocks."),
             Map.entry("hash", "Combined checksum of the generated chunks being compared."),
             Map.entry("health", "Current health of the inspected entity."),

@@ -24,7 +24,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.world.pregen.PregenPerformanceProfile;

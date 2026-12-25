@@ -24,7 +24,6 @@ import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.PackDirectoryResolver;
-import art.arcane.iris.pack.PackResourceCleanup;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackCommandSyntax;
 import art.arcane.iris.localization.RuntimeUiMessages;
@@ -64,28 +63,6 @@ public final class ModdedPackCommands {
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> validate(context.getSource(), NativeCommandRegistration.getString(context, "pack"))))));
-
-        root.then(NativeCommandRegistration.literal("cleanup")
-                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), NativeCommandRegistration.getString(context, "pack"), false)))
-                        .then(NativeCommandRegistration.literal("apply")
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), NativeCommandRegistration.getString(context, "pack"), true))))));
-        root.then(NativeCommandRegistration.literal("c")
-                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), NativeCommandRegistration.getString(context, "pack"), false)))
-                        .then(NativeCommandRegistration.literal("apply")
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> cleanup(context.getSource(), NativeCommandRegistration.getString(context, "pack"), true))))));
-
-        root.then(NativeCommandRegistration.literal("restore")
-                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), NativeCommandRegistration.getString(context, "pack"), false)))
-                        .then(NativeCommandRegistration.literal("apply")
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), NativeCommandRegistration.getString(context, "pack"), true))))));
-        root.then(NativeCommandRegistration.literal("r")
-                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), NativeCommandRegistration.getString(context, "pack"), false)))
-                        .then(NativeCommandRegistration.literal("apply")
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> restore(context.getSource(), NativeCommandRegistration.getString(context, "pack"), true))))));
 
         root.then(NativeCommandRegistration.literal("status")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> status(context.getSource(), null)))
@@ -155,46 +132,6 @@ public final class ModdedPackCommands {
             int brokenTotal = broken;
             source.execute(() -> IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_VALIDATION_COMPLETE_BROKEN_PACKS, MessageArgument.untrusted("brokenTotal", brokenTotal), MessageArgument.untrusted("value", targets.size()))));
         }, "Iris Pack Validator");
-        thread.setDaemon(true);
-        thread.start();
-        return 1;
-    }
-
-    private static int cleanup(NativeCommandSource source, String pack, boolean apply) {
-        File packFolder = PackDirectoryResolver.resolveExisting(packsRoot(), pack);
-        if (packFolder == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_PACK_NOT_FOUND_UNDER_2, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("value", packsRoot().getAbsolutePath())));
-            return 0;
-        }
-        Thread thread = new Thread(() -> {
-            if (apply) {
-                PackResourceCleanup.ApplyResult result = PackResourceCleanup.apply(packFolder);
-                source.execute(() -> reportCleanupApply(source, pack, result));
-            } else {
-                PackResourceCleanup.Preview result = PackResourceCleanup.preview(packFolder);
-                source.execute(() -> reportCleanupPreview(source, pack, result));
-            }
-        }, "Iris Pack Cleanup");
-        thread.setDaemon(true);
-        thread.start();
-        return 1;
-    }
-
-    private static int restore(NativeCommandSource source, String pack, boolean apply) {
-        File packFolder = PackDirectoryResolver.resolveExisting(packsRoot(), pack);
-        if (packFolder == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_PACK_NOT_FOUND_UNDER_3, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("value", packsRoot().getAbsolutePath())));
-            return 0;
-        }
-        Thread thread = new Thread(() -> {
-            if (apply) {
-                PackResourceCleanup.RestoreResult result = PackResourceCleanup.restoreLatest(packFolder);
-                source.execute(() -> reportRestoreApply(source, pack, result));
-            } else {
-                PackResourceCleanup.RestorePreview result = PackResourceCleanup.previewRestore(packFolder);
-                source.execute(() -> reportRestorePreview(source, pack, result));
-            }
-        }, "Iris Pack Restore");
         thread.setDaemon(true);
         thread.start();
         return 1;
@@ -320,81 +257,6 @@ public final class ModdedPackCommands {
         }
         if (result.getWarnings().size() > warningMax) {
             IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_MORE_WARNING_S, MessageArgument.untrusted("value", (result.getWarnings().size() - warningMax))));
-        }
-    }
-
-    private static void reportCleanupPreview(NativeCommandSource source, String pack, PackResourceCleanup.Preview result) {
-        if (!result.success()) {
-            IrisModdedCommands.fail(source, result.error());
-            return;
-        }
-        if (!result.hasCandidates()) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_NO_CLEANUP_CANDIDATES_FOUND_PACK, MessageArgument.untrusted("pack", pack)));
-            return;
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_CLEANUP_PREVIEW_PACK_CANDIDATE_S_NO_FILES_WERE_CHANGED, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("value", result.candidatePaths().size())));
-        reportPaths(source, result.candidatePaths(), "candidate");
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RUN_IRIS_PACK_CLEANUP_APPLY_QUARANTINE_AFTER_FRESH_SCAN, MessageArgument.untrusted("pack", pack)));
-    }
-
-    private static void reportCleanupApply(NativeCommandSource source, String pack, PackResourceCleanup.ApplyResult result) {
-        if (!result.success()) {
-            IrisModdedCommands.fail(source, result.error());
-            reportPaths(source, result.quarantinedPaths(), "still quarantined");
-            return;
-        }
-        if (!result.changed()) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_NO_CLEANUP_CANDIDATES_FOUND_PACK_2, MessageArgument.untrusted("pack", pack)));
-            return;
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_QUARANTINED_CLEANUP_CANDIDATE_S_UNDER, MessageArgument.untrusted("value", result.quarantinedPaths().size()), MessageArgument.untrusted("value2", result.quarantinePath())));
-        reportPaths(source, result.quarantinedPaths(), "quarantined");
-    }
-
-    private static void reportRestorePreview(NativeCommandSource source, String pack, PackResourceCleanup.RestorePreview result) {
-        if (!result.success()) {
-            IrisModdedCommands.fail(source, result.error());
-            return;
-        }
-        if (!result.hasFiles()) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_NOTHING_RESTORE_PACK, MessageArgument.untrusted("pack", pack)));
-            return;
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RESTORE_PREVIEW_FILE_S_NO_FILES_WERE_CHANGED, MessageArgument.untrusted("value", result.dumpPath()), MessageArgument.untrusted("value2", result.filePaths().size())));
-        reportPaths(source, result.filePaths(), "file");
-        if (!result.conflicts().isEmpty()) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RESTORE_IS_BLOCKED_BY_EXISTING_DESTINATION_S, MessageArgument.untrusted("value", result.conflicts().size())));
-            reportPaths(source, result.conflicts(), "conflict");
-            return;
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RUN_IRIS_PACK_RESTORE_APPLY_RESTORE_AFTER_FRESH_CONFLICT_CHECK, MessageArgument.untrusted("pack", pack)));
-    }
-
-    private static void reportRestoreApply(NativeCommandSource source, String pack, PackResourceCleanup.RestoreResult result) {
-        if (!result.conflicts().isEmpty()) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RESTORE_REFUSED_BECAUSE_DESTINATION_S_ALREADY_EXIST, MessageArgument.untrusted("value", result.conflicts().size())));
-            reportPaths(source, result.conflicts(), "conflict");
-            return;
-        }
-        if (!result.success()) {
-            IrisModdedCommands.fail(source, result.error());
-            return;
-        }
-        if (!result.changed()) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_NOTHING_RESTORE_PACK_2, MessageArgument.untrusted("pack", pack)));
-            return;
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_RESTORED_FILE_S_FROM, MessageArgument.untrusted("value", result.restoredPaths().size()), MessageArgument.untrusted("value2", result.dumpPath())));
-        reportPaths(source, result.restoredPaths(), "restored");
-    }
-
-    private static void reportPaths(NativeCommandSource source, List<String> paths, String label) {
-        int max = Math.min(10, paths.size());
-        for (int i = 0; i < max; i++) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_MESSAGE_3, MessageArgument.untrusted("label", label), MessageArgument.untrusted("value", paths.get(i))));
-        }
-        if (paths.size() > max) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_PACK_COMMANDS_MORE, MessageArgument.untrusted("value", (paths.size() - max))));
         }
     }
 }

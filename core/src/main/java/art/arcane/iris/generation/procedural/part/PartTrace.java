@@ -24,19 +24,12 @@ import java.util.Map;
  * belong to no part.
  */
 public final class PartTrace {
-    public static final PartTrace EMPTY = new PartTrace(Map.of(), Map.of());
+    public static final PartTrace EMPTY = new PartTrace(Map.of());
 
     private final Map<Long, Integer> partsByBlock;
 
-    private final Map<Long, String> sources;
-
-    PartTrace(Map<Long, Integer> partsByBlock, Map<Long, String> sources) {
+    PartTrace(Map<Long, Integer> partsByBlock) {
         this.partsByBlock = partsByBlock;
-        this.sources = sources;
-    }
-
-    public String sourceAt(int x, int y, int z) {
-        return sources.get(PartCanvas.key(x, y, z));
     }
 
     /** How many blocks a part placed. */

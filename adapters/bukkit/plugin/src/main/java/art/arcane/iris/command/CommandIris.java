@@ -92,11 +92,9 @@ public class CommandIris implements DirectorExecutor {
     private CommandObject object;
     private CommandStructure structure;
     private CommandWhat what;
-    private CommandEdit edit;
     private CommandDeveloper developer;
     private CommandPack pack;
     private CommandFind find;
-    private CommandDatapack datapack;
     private CommandDebug debug;
     VolmitSender sender = Iris.getSender();
 

@@ -48,7 +48,6 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.plugin.PackActions;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.studio.workspace.IrisProject;
-import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisProjectCopier;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
@@ -69,7 +68,6 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.exceptions.IrisException;
 import art.arcane.volmlib.util.io.IO;
-import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.generation.concurrent.MultiBurst;
@@ -1108,10 +1106,6 @@ public class StudioSVC implements IrisService {
         });
     }
 
-    public void openVSCode(VolmitSender sender, String dim) {
-        new IrisCodeWorkspace(new IrisProject(new File(getWorkspaceFolder(), dim))).openVSCode(sender);
-    }
-
     public File getWorkspaceFolder(String... sub) {
         return art.arcane.iris.platform.bukkit.BukkitPlatform.volmitPlugin().getDataFolderList(WORKSPACE_NAME, sub);
     }
@@ -1217,24 +1211,7 @@ public class StudioSVC implements IrisService {
         String sourceKey = normalizeProjectName(sourceDimensionKey);
         String targetName = normalizeProjectName(newName);
         File workspace = requireSafeWorkspace(getWorkspaceFolder());
-        File newPack = new File(workspace, targetName);
         IrisProjectCopier.copyProject(sourcePack, workspace, sourceKey, targetName);
-
-        try {
-            IrisProject project = new IrisProject(newPack);
-            JSONObject workspaceConfiguration = new IrisCodeWorkspace(project).createCodeWorkspaceConfig();
-            writeWorkspaceAtomically(newPack.toPath(), targetName, workspaceConfiguration.toString(0));
-        } catch (Throwable e) {
-            try {
-                AtomicDirectoryPublisher.deleteTree(newPack.toPath());
-            } catch (IOException cleanupFailure) {
-                e.addSuppressed(cleanupFailure);
-            }
-            if (e instanceof Error error) {
-                throw error;
-            }
-            throw new IOException("Failed to create the editor workspace for project '" + targetName + "'.", e);
-        }
     }
 
     public void create(VolmitSender sender, String s, String downloadable) {
@@ -1525,7 +1502,6 @@ public class StudioSVC implements IrisService {
         String safeName = normalizeProjectName(projectName);
         Path target = safeWorkspace.toPath().resolve(safeName);
         Path stage = Files.createTempDirectory(safeWorkspace.toPath(), ".iris-starter-" + safeName + "-");
-        boolean published = false;
         try {
             Files.createDirectories(stage.resolve("dimensions"));
             Files.createDirectories(stage.resolve("regions"));
@@ -1565,24 +1541,6 @@ public class StudioSVC implements IrisService {
                     }
                     """, StandardCharsets.UTF_8);
             publishNewDirectory(stage, target);
-            published = true;
-            IrisProject project = new IrisProject(target.toFile());
-            JSONObject workspaceConfiguration = new IrisCodeWorkspace(project).createCodeWorkspaceConfig();
-            writeWorkspaceAtomically(target, safeName, workspaceConfiguration.toString(0));
-        } catch (Throwable failure) {
-            if (published) {
-                Throwable cleanupFailure = rollbackCreatedProjectFiles(target.toFile());
-                if (cleanupFailure != null && cleanupFailure != failure) {
-                    failure.addSuppressed(cleanupFailure);
-                }
-            }
-            if (failure instanceof Error error) {
-                throw error;
-            }
-            if (failure instanceof IOException ioFailure) {
-                throw ioFailure;
-            }
-            throw new IOException("Failed to create starter project '" + safeName + "'.", failure);
         } finally {
             AtomicDirectoryPublisher.deleteTree(stage);
         }
@@ -1759,36 +1717,6 @@ public class StudioSVC implements IrisService {
         }
     }
 
-    private static void writeWorkspaceAtomically(Path project, String projectName, String content) throws IOException {
-        Path target = project.resolve(projectName + ".code-workspace");
-        Path stage = Files.createTempFile(project, "." + projectName + ".workspace-", ".tmp");
-        IOException operationFailure = null;
-        try {
-            Files.writeString(stage, content, StandardCharsets.UTF_8);
-            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(target)) {
-                throw new FileAlreadyExistsException(target.toString());
-            }
-            try {
-                Files.move(stage, target, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(stage, target);
-            }
-        } catch (IOException e) {
-            operationFailure = e;
-            throw e;
-        } finally {
-            try {
-                Files.deleteIfExists(stage);
-            } catch (IOException cleanupFailure) {
-                if (operationFailure != null) {
-                    operationFailure.addSuppressed(cleanupFailure);
-                } else {
-                    throw cleanupFailure;
-                }
-            }
-        }
-    }
-
     static final class StudioTransitionQueue {
         private final Object monitor;
         private CompletableFuture<Void> tail;
@@ -1857,11 +1785,5 @@ public class StudioSVC implements IrisService {
 
     public IrisProject getActiveProject() {
         return activeProject;
-    }
-
-    public void updateWorkspace() {
-        if (isProjectOpen()) {
-            new IrisCodeWorkspace(activeProject).updateWorkspace();
-        }
     }
 }

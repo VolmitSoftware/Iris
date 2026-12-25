@@ -221,11 +221,9 @@ public class CommandDeveloper implements DirectorExecutor {
             @Param(description = "The pack to bench", descriptionKey = "iris.director.commanddeveloper.param.pack_bench", aliases = {"pack"}, defaultValue = "overworld")
             IrisDimension dimension,
             @Param(description = "Radius in regions", descriptionKey = "iris.director.commanddeveloper.param.radius_regions", defaultValue = "2048")
-            int radius,
-            @Param(description = "Open GUI while benchmarking", descriptionKey = "iris.director.commanddeveloper.param.open_gui_while_benchmarking", defaultValue = "false")
-            boolean gui
+            int radius
     ) {
-        new IrisPackBenchmarking(dimension, radius, gui);
+        new IrisPackBenchmarking(dimension, radius);
     }
 
     @Director(description = "Upgrade to another Minecraft version", descriptionKey = "iris.director.commanddeveloper.director.upgrade_another_minecraft_version")

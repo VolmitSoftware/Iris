@@ -48,14 +48,6 @@ public final class CompiledIrisImageMap {
                 : new CompiledIrisImageMap(state.withoutDecodedValues());
     }
 
-    public int getClippedPixelCount() {
-        return state.clippedPixelCount();
-    }
-
-    public int getUnknownColorPixelCount() {
-        return state.unknownColorPixelCount();
-    }
-
     /** Raw coordinates before interpolation and the configured out-of-bounds policy. */
     public double sourceX(double worldX, double worldZ) {
         return state.sourceTransform().sourceX(worldX, worldZ);
@@ -63,19 +55,6 @@ public final class CompiledIrisImageMap {
 
     public double sourceZ(double worldX, double worldZ) {
         return state.sourceTransform().sourceZ(worldX, worldZ);
-    }
-
-    public boolean containsWorld(double worldX, double worldZ) {
-        if (!Double.isFinite(worldX) || !Double.isFinite(worldZ)) {
-            return false;
-        }
-        double sourceX = state.sourceTransform().sourceX(worldX, worldZ);
-        double sourceZ = state.sourceTransform().sourceZ(worldX, worldZ);
-        return validSourceCoordinate(sourceX, sourceZ)
-                && sourceX >= 0D
-                && sourceZ >= 0D
-                && sourceX < state.sourceMetadata().width()
-                && sourceZ < state.sourceMetadata().height();
     }
 
     public boolean containsWorldForSampling(double worldX, double worldZ) {
@@ -333,8 +312,6 @@ public final class CompiledIrisImageMap {
             double maximumHeight,
             double verticalOffset,
             boolean clampHeight,
-            int clippedPixelCount,
-            int unknownColorPixelCount,
             String contentHash
     ) {
         State withoutDecodedValues() {
@@ -354,8 +331,6 @@ public final class CompiledIrisImageMap {
                     maximumHeight,
                     verticalOffset,
                     clampHeight,
-                    clippedPixelCount,
-                    unknownColorPixelCount,
                     contentHash
             );
         }

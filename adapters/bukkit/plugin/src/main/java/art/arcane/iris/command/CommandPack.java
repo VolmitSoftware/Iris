@@ -19,13 +19,11 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.command.specialhandlers.PackFolderHandler;
-import art.arcane.iris.command.specialhandlers.PreviewApplyModeHandler;
 import art.arcane.iris.pack.PackFingerprints;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.PackDirectoryResolver;
-import art.arcane.iris.pack.PackResourceCleanup;
 import art.arcane.iris.pack.PackValidationCache;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
@@ -54,7 +52,6 @@ import java.util.List;
 import java.util.Map;
 
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 @Director(name = "pack", aliases = {"pk"}, description = "Pack validation and maintenance", descriptionKey = "iris.director.commandpack.director.pack_validation_maintenance")
@@ -141,117 +138,6 @@ public class CommandPack implements DirectorExecutor {
         }
         runValidate(s, target);
         persistValidationCache(packsRoot);
-    }
-
-    @Director(description = "Preview or apply unused-resource cleanup", descriptionKey = "iris.director.commandpack.director.preview_apply_unused_resource_cleanup", aliases = {"c"})
-    public void cleanup(
-            @Param(description = "The pack folder name to clean", descriptionKey = "iris.director.commandpack.param.pack_folder_name_clean", customHandler = PackFolderHandler.class)
-            String pack,
-            @Param(description = "preview or apply", descriptionKey = "iris.director.commandpack.param.preview_apply", defaultValue = "preview", customHandler = PreviewApplyModeHandler.class)
-            String mode
-    ) {
-        VolmitSender s = sender();
-        File packFolder = findPack(s, pack);
-        if (packFolder == null) {
-            return;
-        }
-        if ("apply".equalsIgnoreCase(mode)) {
-            PackResourceCleanup.ApplyResult result = PackResourceCleanup.apply(packFolder);
-            if (!result.success()) {
-                s.sendMessage(IrisLanguage.text(
-                        BukkitRuntimeMessages.COMMAND_PACK_CLEANUP_FAILED,
-                        MessageArgument.untrusted("error", String.valueOf(result.error()))
-                ));
-                reportPaths(s, result.quarantinedPaths(), BukkitRuntimeMessages.COMMAND_PACK_PATH_STILL_QUARANTINED);
-                return;
-            }
-            if (!result.changed()) {
-                s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_NO_CLEANUP_CANDIDATES_FOUND_PACK, MessageArgument.untrusted("pack", String.valueOf(pack))));
-                return;
-            }
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_QUARANTINED_CLEANUP_CANDIDATE_S_UNDER, MessageArgument.untrusted("size", String.valueOf(result.quarantinedPaths().size())), MessageArgument.untrusted("quarantinePath", String.valueOf(result.quarantinePath()))));
-            reportPaths(s, result.quarantinedPaths(), BukkitRuntimeMessages.COMMAND_PACK_PATH_QUARANTINED);
-            return;
-        }
-        if (!"preview".equalsIgnoreCase(mode)) {
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_CLEANUP_MODE_MUST_BE_PREVIEW_APPLY));
-            return;
-        }
-        PackResourceCleanup.Preview preview = PackResourceCleanup.preview(packFolder);
-        if (!preview.success()) {
-            s.sendMessage(IrisLanguage.text(
-                    BukkitRuntimeMessages.COMMAND_PACK_CLEANUP_FAILED,
-                    MessageArgument.untrusted("error", String.valueOf(preview.error()))
-            ));
-            return;
-        }
-        if (!preview.hasCandidates()) {
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_NO_CLEANUP_CANDIDATES_FOUND_PACK_2, MessageArgument.untrusted("pack", String.valueOf(pack))));
-            return;
-        }
-        s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_CLEANUP_PREVIEW_PACK_CANDIDATE_S_NO_FILES_WERE_CHANGED, MessageArgument.untrusted("pack", String.valueOf(pack)), MessageArgument.untrusted("size", String.valueOf(preview.candidatePaths().size()))));
-        reportPaths(s, preview.candidatePaths(), BukkitRuntimeMessages.COMMAND_PACK_PATH_CANDIDATE);
-        s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_RUN_IRIS_PACK_CLEANUP_MODE_APPLY_QUARANTINE_THESE_CANDIDATES_AFTER_FRESH_SCAN, MessageArgument.untrusted("pack", String.valueOf(pack))));
-    }
-
-    @Director(description = "Preview or apply restoration of the latest quarantine", descriptionKey = "iris.director.commandpack.director.preview_apply_restoration_latest_quarantine", aliases = {"r"})
-    public void restore(
-            @Param(description = "The pack folder name to restore", descriptionKey = "iris.director.commandpack.param.pack_folder_name_restore", customHandler = PackFolderHandler.class)
-            String pack,
-            @Param(description = "preview or apply", descriptionKey = "iris.director.commandpack.param.preview_apply_2", defaultValue = "preview", customHandler = PreviewApplyModeHandler.class)
-            String mode
-    ) {
-        VolmitSender s = sender();
-        File packFolder = findPack(s, pack);
-        if (packFolder == null) {
-            return;
-        }
-        if ("apply".equalsIgnoreCase(mode)) {
-            PackResourceCleanup.RestoreResult result = PackResourceCleanup.restoreLatest(packFolder);
-            if (!result.conflicts().isEmpty()) {
-                s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_RESTORE_REFUSED_BECAUSE_DESTINATION_S_ALREADY_EXIST, MessageArgument.untrusted("size", String.valueOf(result.conflicts().size()))));
-                reportPaths(s, result.conflicts(), BukkitRuntimeMessages.COMMAND_PACK_PATH_CONFLICT);
-                return;
-            }
-            if (!result.success()) {
-                s.sendMessage(IrisLanguage.text(
-                        BukkitRuntimeMessages.COMMAND_PACK_RESTORE_FAILED,
-                        MessageArgument.untrusted("error", String.valueOf(result.error()))
-                ));
-                return;
-            }
-            if (!result.changed()) {
-                s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_NOTHING_RESTORE_PACK, MessageArgument.untrusted("pack", String.valueOf(pack))));
-                return;
-            }
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_RESTORED_FILE_S_FROM, MessageArgument.untrusted("size", String.valueOf(result.restoredPaths().size())), MessageArgument.untrusted("dumpPath", String.valueOf(result.dumpPath()))));
-            reportPaths(s, result.restoredPaths(), BukkitRuntimeMessages.COMMAND_PACK_PATH_RESTORED);
-            return;
-        }
-        if (!"preview".equalsIgnoreCase(mode)) {
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_RESTORE_MODE_MUST_BE_PREVIEW_APPLY));
-            return;
-        }
-        PackResourceCleanup.RestorePreview preview = PackResourceCleanup.previewRestore(packFolder);
-        if (!preview.success()) {
-            s.sendMessage(IrisLanguage.text(
-                    BukkitRuntimeMessages.COMMAND_PACK_RESTORE_FAILED,
-                    MessageArgument.untrusted("error", String.valueOf(preview.error()))
-            ));
-            return;
-        }
-        if (!preview.hasFiles()) {
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_NOTHING_RESTORE_PACK_2, MessageArgument.untrusted("pack", String.valueOf(pack))));
-            return;
-        }
-        s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_RESTORE_PREVIEW_FILE_S_NO_FILES_WERE_CHANGED, MessageArgument.untrusted("dumpPath", String.valueOf(preview.dumpPath())), MessageArgument.untrusted("size", String.valueOf(preview.filePaths().size()))));
-        reportPaths(s, preview.filePaths(), BukkitRuntimeMessages.COMMAND_PACK_PATH_FILE);
-        if (!preview.conflicts().isEmpty()) {
-            s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_RESTORE_IS_BLOCKED_BY_EXISTING_DESTINATION_S, MessageArgument.untrusted("size", String.valueOf(preview.conflicts().size()))));
-            reportPaths(s, preview.conflicts(), BukkitRuntimeMessages.COMMAND_PACK_PATH_CONFLICT);
-            return;
-        }
-        s.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.COMMAND_PACK_RUN_IRIS_PACK_RESTORE_MODE_APPLY_RESTORE_AFTER_FRESH_CONFLICT_CHECK, MessageArgument.untrusted("pack", String.valueOf(pack))));
     }
 
     @Director(description = "Show cached validation status for a pack", descriptionKey = "iris.director.commandpack.director.show_cached_validation_status_pack", aliases = {"s"})
@@ -457,33 +343,6 @@ public class CommandPack implements DirectorExecutor {
                     BukkitRuntimeMessages.COMMAND_PACK_MORE_WARNING_S,
                     MessageArgument.trusted("count", result.getWarnings().size() - wMax)
             ));
-        }
-    }
-
-    private File findPack(VolmitSender sender, String pack) {
-        if (pack == null || pack.isBlank()) {
-            sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_PACK_YOU_MUST_SPECIFY_PACK_NAME));
-            return null;
-        }
-        File packFolder = PackDirectoryResolver.resolveExisting(Iris.instance.getDataFolder("packs"), pack);
-        if (packFolder == null) {
-            sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_PACK_PACK_NOT_FOUND_UNDER_PACKS, MessageArgument.untrusted("pack", pack)));
-            return null;
-        }
-        return packFolder;
-    }
-
-    private void reportPaths(VolmitSender sender, List<String> paths, TextKey label) {
-        int max = Math.min(10, paths.size());
-        for (int i = 0; i < max; i++) {
-            sender.sendMessage(IrisLanguage.text(
-                    BukkitCommandMessages.COMMAND_PACK_MESSAGE,
-                    MessageArgument.untrusted("label", IrisLanguage.text(label)),
-                    MessageArgument.untrusted("value", paths.get(i))
-            ));
-        }
-        if (paths.size() > max) {
-            sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_PACK_MORE, MessageArgument.untrusted("value", (paths.size() - max))));
         }
     }
 }

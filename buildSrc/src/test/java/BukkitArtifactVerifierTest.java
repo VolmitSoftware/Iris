@@ -57,6 +57,19 @@ public class BukkitArtifactVerifierTest {
     }
 
     @Test
+    public void rejectsRemovedWindowCode() throws Exception {
+        Map<String, byte[]> entries = validEntries();
+        String window = "art/arcane/iris/studio/map/StudioWindow";
+        entries.put(window + ".class", emptyClass(window));
+        File artifact = createArtifact(entries);
+
+        GradleException failure = assertThrows(GradleException.class, () -> BukkitArtifactVerifier.verify(artifact,
+                REQUIRED_ENTRIES, MATTER_SLICES, RUNTIME_DOWNLOADED_PREFIXES, LANGUAGE_SOURCE));
+
+        assertTrue(failure.getMessage().contains(window));
+    }
+
+    @Test
     public void rejectsMissingRequiredEntry() throws Exception {
         Map<String, byte[]> entries = validEntries();
         entries.remove(PLUGIN_DESCRIPTOR);
@@ -187,6 +200,20 @@ public class BukkitArtifactVerifierTest {
         GradleException failure = assertThrows(GradleException.class,
                 () -> BukkitArtifactVerifier.verify(artifact, REQUIRED_ENTRIES, MATTER_SLICES, RUNTIME_DOWNLOADED_PREFIXES, LANGUAGE_SOURCE));
         assertTrue(failure.getMessage().contains("Matter slice types"));
+    }
+
+    @Test
+    public void rejectsStudioAuthoringCode() throws Exception {
+        for (String entry : List.of("art/arcane/iris/pack/datapack/export/WorldgenDatapackExporter",
+                "art/arcane/iris/pack/schema/SchemaBuilder")) {
+            Map<String, byte[]> entries = validEntries();
+            entries.put(entry + ".class", emptyClass(entry));
+            File artifact = createArtifact(entries);
+
+            GradleException failure = assertThrows(GradleException.class, () -> BukkitArtifactVerifier.verify(artifact,
+                    REQUIRED_ENTRIES, MATTER_SLICES, RUNTIME_DOWNLOADED_PREFIXES, LANGUAGE_SOURCE));
+            assertTrue(failure.getMessage(), failure.getMessage().contains(entry));
+        }
     }
 
     @Test

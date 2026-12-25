@@ -18,7 +18,7 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.IrisWorld;

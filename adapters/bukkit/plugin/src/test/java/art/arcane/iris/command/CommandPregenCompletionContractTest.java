@@ -22,8 +22,6 @@ public class CommandPregenCompletionContractTest {
         assertTrue(suggestions.contains("radius="));
         assertTrue(suggestions.contains("world="));
         assertTrue(suggestions.contains("center="));
-        assertTrue(suggestions.contains("gui=false"));
-        assertTrue(suggestions.contains("gui=true"));
         assertTrue(suggestions.contains("serial=false"));
         assertTrue(suggestions.contains("serial=true"));
         assertFalse(suggestions.contains("true"));

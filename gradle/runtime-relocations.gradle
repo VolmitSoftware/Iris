@@ -10,8 +10,6 @@ ext.runtimeDownloadRelocations = [
     'org.eclipse.sisu'                      : 'art.arcane.iris.util.sisu',
     'org.eclipse.aether'                    : 'art.arcane.iris.util.aether',
     'com.google.inject'                     : 'art.arcane.iris.util.guice',
-    'org.dom4j'                             : 'art.arcane.iris.util.dom4j',
-    'org.jaxen'                             : 'art.arcane.iris.util.jaxen',
     'com.github.benmanes.caffeine'          : 'art.arcane.iris.util.caffeine'
 ] as LinkedHashMap<String, String>
 

@@ -26,7 +26,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockProperties;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.iris.generation.mantle.DeferredPlacementRecords;

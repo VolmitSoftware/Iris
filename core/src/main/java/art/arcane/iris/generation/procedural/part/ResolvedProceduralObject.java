@@ -96,12 +96,6 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
         return definition;
     }
 
-    public ResolvedProceduralObject preview(IrisData data, long seed) {
-        var copy = data.getGson().fromJson(data.getGson().toJson(definition), ProceduralObject.class);
-        copy.setPreviewSeed(seed);
-        return new ResolvedProceduralObject(path(), copy, data);
-    }
-
     @Override
     public boolean isTree() {
         return definition.rootRole() != null;

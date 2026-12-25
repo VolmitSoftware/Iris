@@ -79,9 +79,8 @@ import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.edit.EditSVC;
 import art.arcane.iris.studio.object.ObjectSVC;
-import art.arcane.iris.studio.view.BukkitGuiHost;
-import art.arcane.iris.studio.view.GuiHost;
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregenBossBarSVC;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.studio.wand.WandSVC;
 import art.arcane.iris.update.IrisUpdateNotifier;
 import art.arcane.iris.world.BukkitWorldReconciler;
@@ -688,6 +687,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new MultiverseSVC(),
                 new IrisProtocolService(),
                 new IrisApiEventSVC(),
+                new PregenBossBarSVC(),
                 new CommandSVC()
         );
         for (IrisService i : orderedServices) {
@@ -987,7 +987,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
             return;
         }
-        BukkitGuiHost.install();
         // super.onEnable() already registers this instance as a listener.
         plugin.enablePlugin();
         if (IrisStartupValidation.isRestartRequired()) {
@@ -1057,7 +1056,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
     @Override
     public void onDisable() {
         pendingWorldReplacements.awaitStagingForShutdown();
-        GuiHost.shutdown();
         preservePendingBlockDrops();
         papiLifecycleActive = false;
         if (updateNotifier != null) {

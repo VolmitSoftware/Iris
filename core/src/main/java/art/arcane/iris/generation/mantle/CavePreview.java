@@ -35,8 +35,6 @@ public final class CavePreview {
     private static final MatterCavern OUTSIDE = new MatterCavern(true, "", (byte) 3);
     private final Cell[] cells = new Cell[SIZE * SIZE * SIZE];
     private final String[] biomes = new String[cells.length];
-    public enum Comparison { UNAVAILABLE, SAME, PREVIEW_ONLY, LOADED_ONLY }
-    private final byte[] loaded = new byte[cells.length];
     private final float[] density;
     private final int x0, z0, y0;
     private final int height;
@@ -60,13 +58,6 @@ public final class CavePreview {
     public long seed() { return seed; }
     public boolean hasDensity() { return density != null; }
     public Cell cell(int x, int y, int z) { return cells[index(x,y,z)]; }
-    public Comparison comparison(int x, int y, int z) {
-        byte recorded = loaded[index(x,y,z)];
-        if (recorded == 0) return Comparison.UNAVAILABLE;
-        boolean preview = cell(x,y,z) != Cell.ROCK && cell(x,y,z) != Cell.PILLAR;
-        if (preview == (recorded == 2)) return Comparison.SAME;
-        return preview ? Comparison.PREVIEW_ONLY : Comparison.LOADED_ONLY;
-    }
 
     public String biome(int x, int y, int z) { return biomes[index(x,y,z)]; }
     public float density(int x, int y, int z) { return density[index(x,y,z)]; }
@@ -212,9 +203,6 @@ public final class CavePreview {
 
     private void copy(Engine engine, MatterCavern[] sample, int stride, int ox, int oz, int low,
                       MantleChunk<Matter> chunk, IrisCaveCarver3D noise) {
-        var plate = engine.getMantle().getMantle().getLoadedRegion(ox >> 9, oz >> 9);
-        var recorded = plate == null || plate.isClosed() ? null : plate.get((ox >> 4) & 31, (oz >> 4) & 31);
-        if (recorded != null && !recorded.isFlagged(ReservedFlag.CARVED)) recorded = null;
         var scratch = noise == null ? null : CaveCarveScratch.borrow();
         try {
             for (int x = Math.max(-1, ox-x0); x <= Math.min(SIZE, ox-x0+15); x++) {
@@ -225,10 +213,6 @@ public final class CavePreview {
                         sample[((y+1)*stride+z+1)*stride+x+1] = cell;
                         if (!inside(x,z) || y < 0) continue;
                         int i = index(x,y,z);
-                        if (recorded != null) {
-                            var prior = TerrainMatterView.getComposedCavern(recorded, wx, low+y, wz);
-                            loaded[i] = prior != null && prior.isCavern() ? (byte) 2 : 1;
-                        }
                         if (noise != null) density[i] = (float) noise.sampleDensityOptimized(scratch, wx, low+y, wz);
                         if (cell == null || !cell.isCavern()) continue;
                         String biome = cell.getCustomBiome();

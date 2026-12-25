@@ -36,7 +36,7 @@ final class ModdedPregenCommands {
     private ModdedPregenCommands() {
     }
 
-    static int pregenStart(CommandContext<NativeCommandSource> context, boolean withDimension, boolean withCenter, boolean gui, boolean sync, boolean nocache) throws CommandSyntaxException {
+    static int pregenStart(CommandContext<NativeCommandSource> context, boolean withDimension, boolean withCenter, boolean sync, boolean nocache) throws CommandSyntaxException {
         NativeCommandSource source = context.getSource();
         int radius = NativeCommandRegistration.getInteger(context, "radius");
         int centerX = withCenter ? NativeCommandRegistration.getInteger(context, "x") : 0;
@@ -51,11 +51,10 @@ final class ModdedPregenCommands {
             }
             return 0;
         }
-        boolean showGui = gui && ModdedGuiHost.isGuiLaunchable();
         boolean started;
         try {
             started = ModdedPregenJob.start(level, engine, new ModdedPregenJob.PregenOptions(
-                    radius, centerX, centerZ, showGui, sync, !nocache));
+                    radius, centerX, centerZ, sync, !nocache));
         } catch (IllegalArgumentException failure) {
             IrisModdedCommands.fail(source, failure.getMessage());
             return 0;
@@ -65,16 +64,8 @@ final class ModdedPregenCommands {
             return 0;
         }
         ModdedPregenBossBar.begin(source);
-        String guiNote;
-        if (!gui) {
-            guiNote = "";
-        } else if (showGui) {
-            guiNote = " A progress map window is opening on the server display.";
-        } else {
-            guiNote = " (GUI requested but unavailable: " + ModdedGuiHost.guiUnavailableReason() + ")";
-        }
         String modeNote = " Mode: " + (sync ? "sync" : "async") + (nocache ? ", cache disabled." : ", resumable (checkpoint cache).");
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_PREGEN_STARTED_BY_BLOCKS_FROM_PROGRESS_LOGS_CONSOLE_SEE_IRIS, MessageArgument.untrusted("value", level.name()), MessageArgument.untrusted("value2", (radius * 2)), MessageArgument.untrusted("value3", (radius * 2)), MessageArgument.untrusted("centerX", centerX), MessageArgument.untrusted("centerZ", centerZ), MessageArgument.untrusted("modeNote", modeNote), MessageArgument.untrusted("guiNote", guiNote)));
+        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_PREGEN_STARTED_BY_BLOCKS_FROM_PROGRESS_LOGS_CONSOLE_SEE_IRIS, MessageArgument.untrusted("value", level.name()), MessageArgument.untrusted("value2", (radius * 2)), MessageArgument.untrusted("value3", (radius * 2)), MessageArgument.untrusted("centerX", centerX), MessageArgument.untrusted("centerZ", centerZ), MessageArgument.untrusted("modeNote", modeNote)));
         return 1;
     }
 

@@ -562,18 +562,6 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
         return IrisBiomeLayerGenerator.getMaxWithObjectHeight(this, data, engine);
     }
 
-    public KList<CNG> getLayerHeightGenerators(RNG rng, PackRuntime runtime) {
-        return runtime.biome(this).layerHeights(rng.getSeed());
-    }
-
-    public KList<CNG> getLayerSeaHeightGenerators(RNG rng, PackRuntime runtime) {
-        return runtime.biome(this).seaLayerHeights(rng.getSeed());
-    }
-
-    public KList<CNG> getCaveCeilingLayerHeightGenerators(RNG rng, PackRuntime runtime) {
-        return runtime.biome(this).ceilingLayerHeights(rng.getSeed());
-    }
-
     public NativeBlockState getSurfaceBlock(int x, int z, RNG rng, PackRuntime runtime) {
         return IrisBiomeLayerGenerator.getSurfaceBlock(this, x, z, rng, runtime);
     }

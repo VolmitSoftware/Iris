@@ -35,12 +35,10 @@ public class IrisPackBenchmarking {
     private final PrecisionStopwatch stopwatch = new PrecisionStopwatch();
     private final IrisDimension dimension;
     private final int radius;
-    private final boolean gui;
 
-    public IrisPackBenchmarking(IrisDimension dimension, int radius, boolean gui) {
+    public IrisPackBenchmarking(IrisDimension dimension, int radius) {
         this.dimension = dimension;
         this.radius = radius;
-        this.gui = gui;
         runBenchmark();
     }
 
@@ -159,7 +157,6 @@ public class IrisPackBenchmarking {
             instance.set(this);
             IrisToolbelt.pregenerate(PregenTask
                     .builder()
-                    .gui(gui)
                     .radiusX(radius)
                     .radiusZ(radius)
                     .build(), benchmarkWorld()

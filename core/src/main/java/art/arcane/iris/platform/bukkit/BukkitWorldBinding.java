@@ -25,11 +25,9 @@ import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.generator.WorldInfo;
 
-import java.util.Collection;
 import java.util.List;
 
 public final class BukkitWorldBinding {
@@ -79,11 +77,6 @@ public final class BukkitWorldBinding {
     public static List<Player> players(IrisWorld target) {
         World world = world(target);
         return world == null ? List.of() : world.getPlayers();
-    }
-
-    public static <T extends Entity> Collection<? extends T> entities(IrisWorld target, Class<T> type) {
-        World world = world(target);
-        return world == null ? List.of() : world.getEntitiesByClass(type);
     }
 
     public static Location spawnLocation(IrisWorld target) {

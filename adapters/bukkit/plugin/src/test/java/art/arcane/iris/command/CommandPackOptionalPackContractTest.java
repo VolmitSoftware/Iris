@@ -5,7 +5,6 @@ import art.arcane.volmlib.util.director.runtime.DirectorNodeDescriptor;
 import art.arcane.volmlib.util.director.runtime.DirectorParameterDescriptor;
 import org.junit.Test;
 
-import java.lang.reflect.Method;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -33,32 +32,11 @@ public class CommandPackOptionalPackContractTest {
     }
 
     @Test
-    public void cleanupAndRestoreStillRequireAPack() throws Exception {
-        for (String method : List.of("cleanup", "restore")) {
-            DirectorNodeDescriptor node = DirectorAnnotationCompatibility
-                    .fromMethod(findMethod(method))
-                    .orElseThrow();
-            DirectorParameterDescriptor pack = node.getParameters().get(0);
-            assertEquals("pack", pack.getName());
-            assertTrue(method + " must keep requiring a pack", pack.isRequired());
-        }
-    }
-
-    @Test
     public void allPacksPredicateAcceptsSentinelBlankAndNull() {
         assertTrue(CommandPack.wantsAllPacks(null));
         assertTrue(CommandPack.wantsAllPacks(""));
         assertTrue(CommandPack.wantsAllPacks(" "));
         assertTrue(CommandPack.wantsAllPacks("*"));
         assertFalse(CommandPack.wantsAllPacks("overworld"));
-    }
-
-    private static Method findMethod(String name) {
-        for (Method method : CommandPack.class.getDeclaredMethods()) {
-            if (method.getName().equals(name)) {
-                return method;
-            }
-        }
-        throw new AssertionError("CommandPack must declare " + name);
     }
 }

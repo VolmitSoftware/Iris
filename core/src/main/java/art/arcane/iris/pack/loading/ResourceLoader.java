@@ -23,7 +23,6 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.pack.schema.SchemaBuilder;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.volmlib.util.cache.AtomicCache;
@@ -38,7 +37,6 @@ import art.arcane.iris.localization.C;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.io.CustomOutputStream;
 import art.arcane.volmlib.util.io.IO;
-import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
@@ -67,11 +65,6 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -94,8 +87,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
     private static final String MISSING_KEY_KIND = "missing:";
     private static final String LITERAL_NULL_KEY_KIND = "literal-null:";
     private static final String READ_KEY_KIND = "read:";
-    private static volatile ExecutorService schemaBuildExecutor;
-    private static final Set<String> schemaBuildQueue = ConcurrentHashMap.newKeySet();
     protected final AtomicCache<KList<File>> folderCache;
     protected volatile KSet<String> firstAccess;
     protected File root;
@@ -136,83 +127,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         if (options.registerPreservation()) {
             IrisServices.get(PreservationRegistry.class).registerCache(this);
         }
-    }
-
-    /**
-     * Lazily (re)creates the schema-build pool. PreservationSVC shutdownNow()s every
-     * registered executor on plugin disable; a static final pool registered once was dead for
-     * the rest of the JVM after a hot reload, breaking every studio workspace refresh. Each
-     * created pool is registered with the CURRENT cycle's preservation registry.
-     */
-    private static synchronized ExecutorService schemaBuildExecutor() {
-        ExecutorService current = schemaBuildExecutor;
-        if (current == null || current.isShutdown()) {
-            schemaBuildQueue.clear();
-            current = Executors.newSingleThreadExecutor(runnable -> {
-                Thread thread = new Thread(runnable, "Iris-Schema-Builder");
-                thread.setDaemon(true);
-                thread.setPriority(Thread.MIN_PRIORITY);
-                return thread;
-            });
-            schemaBuildExecutor = current;
-            PreservationRegistry preservation = IrisServices.getOrNull(PreservationRegistry.class);
-            if (preservation != null) {
-                preservation.register(current);
-            }
-        }
-        return current;
-    }
-
-    public JSONObject buildSchema() {
-        return buildSchema(false);
-    }
-
-    public JSONObject buildSchemaImmediately() {
-        return buildSchema(true);
-    }
-
-    private JSONObject buildSchema(boolean immediate) {
-        IrisLogging.debug("Building Schema " + objectClass.getSimpleName() + " " + root.getPath());
-        JSONObject o = new JSONObject();
-        KList<String> fm = new KList<>();
-
-        for (int g = 1; g < 8; g++) {
-            fm.add("/" + folderName + Form.repeat("/*", g) + fileExtension());
-        }
-
-        o.put("fileMatch", new JSONArray(fm.toArray()));
-        o.put("url", "./.iris/schema/" + getFolderName() + "-schema.json");
-        File a = new File(getManager().getDataFolder(), ".iris/schema/" + getFolderName() + "-schema.json");
-        if (immediate) {
-            try {
-                IO.writeAll(a, new SchemaBuilder(objectClass, manager).construct().toString(4));
-            } catch (IOException e) {
-                throw new IllegalStateException("Could not write schema " + a.getAbsolutePath(), e);
-            }
-            return o;
-        }
-
-        String schemaPath = a.getAbsolutePath();
-        if (schemaBuildQueue.add(schemaPath)) {
-            try {
-                schemaBuildExecutor().execute(() -> {
-                    try {
-                        IO.writeAll(a, new SchemaBuilder(objectClass, manager).construct().toString(4));
-                    } catch (Throwable e) {
-                        IrisLogging.reportError(e);
-                    } finally {
-                        schemaBuildQueue.remove(schemaPath);
-                    }
-                });
-            } catch (RejectedExecutionException rejected) {
-                // Never let a dead pool leak the queue entry or escape into workspace
-                // generation (which would delete the user's .code-workspace on the way out).
-                schemaBuildQueue.remove(schemaPath);
-                IrisLogging.warn("Schema build skipped (executor unavailable): " + schemaPath);
-            }
-        }
-
-        return o;
     }
 
     public File findFile(String name) {

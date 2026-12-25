@@ -16,6 +16,7 @@ configurations {
 
 dependencies {
     implementation(project(':core'))
+    implementation(project(':authoring'))
     implementation(project(':probe:browser'))
     implementation(libs.gson)
     implementation(libs.paralithic)
@@ -39,18 +40,9 @@ dependencies {
     runtimeOnly(libs.lz4)
     runtimeOnly('com.fulcrumgenomics:jlibdeflate:0.2.0')
     runtimeOnly(libs.guava)
-    runtimeOnly(libs.flatlaf)
-    runtimeOnly(libs.flatlaf.extras)
-    runtimeOnly(libs.jsvg)
     runtimeOnly(libs.oshi)
     runtimeOnly(libs.byteBuddy.core)
     runtimeOnly(libs.byteBuddy.agent)
-    runtimeOnly(libs.lwjgl)
-    runtimeOnly(libs.lwjgl.opengl)
-    runtimeOnly(libs.lwjgl.egl)
-    runtimeOnly(libs.lwjgl.jawt)
-    runtimeOnly(variantOf(libs.lwjgl) { classifier('natives-linux') })
-    runtimeOnly(variantOf(libs.lwjgl.opengl) { classifier('natives-linux') })
     studioProbeApi(libs.spigot) {
         transitive = false
     }
@@ -61,6 +53,12 @@ tasks.named('run', JavaExec).configure {
     args(project(':core').layout.buildDirectory.dir('classes/java/main').get().asFile.absolutePath)
     jvmArgs('--add-modules', 'jdk.incubator.vector')
     dependsOn(':core:compileJava')
+}
+
+tasks.named('processTestResources').configure {
+    from(rootProject.file('gradle/mod-targets.json')) {
+        into('studio-assets')
+    }
 }
 
 // Studio calculates with some classes of the core, which the export rewrites as Dart.
@@ -154,7 +152,7 @@ tasks.register('contactSheet', JavaExec) {
     inputs.files(registries)
     doFirst {
         systemProperty('sheet.registries', new File(registries.singleFile, 'registries.json').absolutePath)
-        systemProperty('sheet.textures', rootProject.file('core/build/mojang-assets').absolutePath)
+        systemProperty('sheet.textures', layout.buildDirectory.dir('mojang-assets').get().asFile.absolutePath)
         providers.gradlePropertiesPrefixedBy('sheet').get().each { String name, String value ->
             systemProperty('sheet.' + name.substring(5).uncapitalize(), value)
         }

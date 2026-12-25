@@ -20,15 +20,11 @@ package art.arcane.iris.command;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.studio.editor.StudioLaunch;
-import art.arcane.iris.studio.editor.StudioLink;
-import art.arcane.iris.studio.map.MapWindow;
-import art.arcane.iris.studio.map.PaletteExplorerStart;
-import art.arcane.iris.studio.view.GuiHost;
+import art.arcane.iris.studio.editor.BukkitStudioOperator;
+import art.arcane.iris.studio.editor.BukkitStudios;
+import art.arcane.iris.studio.editor.StudioPairing;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProject;
-import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 import art.arcane.iris.studio.StudioSVC;
@@ -97,9 +93,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessages;
@@ -123,7 +117,7 @@ public class CommandStudio implements DirectorExecutor {
     }
 
     private static final long CHUNK_SCAN_TIMEOUT_MS = 3_000;
-    private CommandEdit edit;
+    private static final StudioPairing STUDIO_LINK = new StudioPairing(new BukkitStudios());
     //private CommandDeepSearch deepSearch;
 
     public static String hrf(Duration duration) {
@@ -140,15 +134,6 @@ public class CommandStudio implements DirectorExecutor {
             boolean force) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_STUDIO_PACK_SEED, MessageArgument.untrusted("value", dimension.getName()), MessageArgument.untrusted("seed", seed)));
         Iris.service(StudioSVC.class).open(sender(), seed, dimension.getLoadKey(), force);
-    }
-
-    @Director(description = "Open VSCode for a dimension", descriptionKey = "iris.director.commandstudio.director.open_vscode_dimension", aliases = {"vsc"})
-    public void vscode(
-            @Param(defaultValue = "default", description = "The dimension to open VSCode for", descriptionKey = "iris.director.commandstudio.param.dimension_open_vscode", aliases = "dim", customHandler = DimensionHandler.class)
-            IrisDimension dimension
-    ) {
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_VSCODE_PACK, MessageArgument.untrusted("value", dimension.getName())));
-        Iris.service(StudioSVC.class).openVSCode(sender(), dimension.getLoadKey());
     }
 
     @Director(description = "Close an open studio project", descriptionKey = "iris.director.commandstudio.director.close_open_studio_project", aliases = {"x"}, sync = true)
@@ -247,37 +232,6 @@ public class CommandStudio implements DirectorExecutor {
             IrisDimension dimension
     ) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_PACK_HAS_VERSION, MessageArgument.untrusted("value", dimension.getName()), MessageArgument.untrusted("value2", dimension.getVersion())));
-    }
-
-    @Director(hidden = true, description = "Open the noise explorer (External GUI)", descriptionKey = "iris.director.commandstudio.director.open_noise_explorer_external_gui", aliases = {"nmap"})
-    public void noise(
-            @Param(description = "Optional pack generator to preview", descriptionKey = "iris.director.commandstudio.param.optional_pack_generator_preview", defaultValue = "null", contextual = true, contextualOverride = true)
-            IrisGenerator generator,
-            @Param(description = "The seed to preview the generator with", descriptionKey = "iris.director.commandstudio.param.seed_preview_generator_with", defaultValue = "12345")
-            long seed
-    ) {
-        if (noGUI()) return;
-        VolmitSender commandSender = sender();
-        UUID openerId = commandSender.isPlayer() ? commandSender.player().getUniqueId() : null;
-        MapWindow.NoiseSelection selection = new MapWindow.NoiseSelection(generator == null ? null : generator.getLoadKey(), generator, seed);
-        withPlayerContext(opener -> openNoiseAtPlayer(commandSender, openerId, opener, selection));
-    }
-
-    @Director(hidden = true, description = "Open the image-map studio (External GUI)", descriptionKey = "iris.director.commandstudio.director.open_image_map_studio_external_gui", aliases = {"imap"})
-    public void imagemap(
-            @Param(name = "world", description = "The Iris world whose active pack receives image-map exports", descriptionKey = "iris.director.commandstudio.param.world_open_image_map_studio", contextual = true, contextualOverride = true)
-            World world
-    ) {
-        if (noGUI()) {
-            return;
-        }
-        if (!IrisToolbelt.isIrisWorld(world)) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_NEED_BE_SPECIFY_IRIS_GENERATED_WORLD));
-            return;
-        }
-
-        requestMapStart(world, MapWindow::openImageMaps);
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_IMAGE_MAP_STUDIO));
     }
 
     @Director(description = "Show loot if a chest were right here", descriptionKey = "iris.director.commandstudio.director.show_loot_if_chest_were_right_here", origin = DirectorOrigin.PLAYER, sync = true)
@@ -420,146 +374,19 @@ public class CommandStudio implements DirectorExecutor {
     public void editor(
             @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
             @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop,
-            @Param(name = "apply", description = "Allow reviewed writes to an idle authoring pack", defaultValue = "false") boolean apply,
+            @Param(name = "apply", description = "Allow reviewed writes to a pack no running world uses", defaultValue = "false") boolean apply,
             @Param(name = "pregen", description = "Allow pausing and cancelling pregeneration", defaultValue = "false") boolean pregen,
             @Param(name = "launch", description = "Local console shortcut: manual, web or desktop", defaultValue = "manual") String launch
     ) {
         VolmitSender user = sender();
-        if (!(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)
-                && !(user.isPlayer() && user.hasPermission("iris.all"))) {
+        boolean console = user.getS() instanceof org.bukkit.command.ConsoleCommandSender;
+        if (!console && !(user.isPlayer() && user.hasPermission("iris.all"))) {
             user.sendMessage("Use the local console or a player with iris.all.");
             return;
         }
-        if (stop) {
-            Iris.instance.disconnectStudio();
-            user.sendMessage("Studio link closed.");
-            return;
-        }
-        if (apply && !(user.getS() instanceof org.bukkit.command.ConsoleCommandSender)) {
-            user.sendMessage("Only the local console can grant Apply.");
-            return;
-        }
-        StudioLaunch action;
-        try {
-            action = StudioLaunch.parse(launch);
-        } catch (IllegalArgumentException invalid) {
-            user.sendMessage("Choose launch=manual, launch=web or launch=desktop.");
-            return;
-        }
-        if (action != StudioLaunch.MANUAL && user.isPlayer()) {
-            user.sendMessage("Only the local console can launch Studio on the server computer.");
-            return;
-        }
-        try {
-            var access = new StudioLink.Access(apply, pregen);
-            // A fixed port must be free before the next listener can bind it.
-            Iris.instance.disconnectStudio();
-            var link = StudioLink.start(Iris.instance.getDataFolder().toPath(), pack, access,
-                    IrisSettings.get().getStudio().getEditor(), message -> Iris.instance.getLogger().info(message));
-            Iris.instance.connectStudio(link::close);
-            try {
-                if (user.isPlayer()) {
-                    user.player().sendMessage(net.kyori.adventure.text.Component.text(
-                            "Copy the Studio code for " + pack + " (" + access.describe() + ", expires in 10 minutes)")
-                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.copyToClipboard(link.code())));
-                    user.player().sendMessage(net.kyori.adventure.text.Component.text("Open " + StudioLaunch.SITE)
-                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(StudioLaunch.SITE.toString())));
-                } else {
-                    String file = link.saveCode(Iris.instance.getDataFolder().toPath());
-                    user.sendMessage("Studio code for " + pack + " saved to Iris/" + file
-                            + " (" + access.describe() + ", expires in 10 minutes). Address " + link.url() + ".");
-                }
-            } catch (Exception failure) {
-                Iris.instance.disconnectStudio();
-                user.sendMessage("Could not deliver a private Studio code.");
-                return;
-            }
-            if (action != StudioLaunch.MANUAL && !noGUI()) {
-                var data = Iris.instance.getDataFolder().toPath();
-                J.a(() -> {
-                    try {
-                        action.open(data);
-                    } catch (IOException | RuntimeException unavailable) {
-                        String hint = action == StudioLaunch.WEB
-                                ? "Open " + StudioLaunch.SITE + " in a browser."
-                                : "Open the installed Iris Studio application manually.";
-                        J.s(() -> user.sendMessage("Could not launch Studio. " + hint + " The .pair file is still valid."));
-                    }
-                });
-            }
-        } catch (IllegalArgumentException settings) {
-            user.sendMessage("Cannot pair Studio. " + settings.getMessage());
-        } catch (IOException | IllegalStateException failure) {
-            Iris.reportError(failure);
-            user.sendMessage("Cannot pair Studio. Check the pack folder, studio.editor.port and the console.");
-        }
-    }
-
-    @Director(description = "Open Iris Studio with maps, generators, inspectors and pregeneration", aliases = {"map", "render"})
-    public void ui(
-            @Param(name = "world", description = "Iris world to inspect", contextual = true, contextualOverride = true)
-            World world
-    ) {
-        if (noGUI()) return;
-
-        if (!IrisToolbelt.isIrisWorld(world)) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_NEED_BE_SPECIFY_IRIS_GENERATED_WORLD));
-            return;
-        }
-
-        requestMapStart(world, MapWindow::openStudio);
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_MAP));
-    }
-
-    // The map opens where the player stands when they are in that world, otherwise at the world origin.
-    private PaletteExplorerStart mapStartIn(World world, Player opener, UUID openerId) {
-        Location center = opener != null && opener.getWorld().equals(world) ? opener.getLocation() : null;
-        return new PaletteExplorerStart(
-                IrisToolbelt.access(world).getEngine(),
-                world.getUID(),
-                openerId,
-                null,
-                center == null ? 0D : center.getX(),
-                center == null ? 0D : center.getZ()
-        );
-    }
-
-    private void requestMapStart(World world, Consumer<PaletteExplorerStart> launch) {
-        UUID openerId = sender().isPlayer() ? player().getUniqueId() : null;
-        withPlayerContext(opener -> launch.accept(mapStartIn(world, opener, openerId)));
-    }
-
-    private void openNoiseAtPlayer(VolmitSender commandSender, UUID openerId, Player opener, MapWindow.NoiseSelection selection) {
-        World world = opener == null ? null : opener.getWorld();
-        PlatformChunkGenerator worldGenerator = world == null ? null : IrisToolbelt.access(world);
-        Engine engine = worldGenerator == null ? GuiHost.get().findActiveEngine() : worldGenerator.getEngine();
-        if (engine == null) {
-            commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_NEED_BE_SPECIFY_IRIS_GENERATED_WORLD));
-            return;
-        }
-        PaletteExplorerStart start = worldGenerator == null
-                ? new PaletteExplorerStart(engine, null, openerId, null, 0D, 0D)
-                : mapStartIn(world, opener, openerId);
-        MapWindow.openNoise(start, selection);
-        commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_NOISE_EXPLORER));
-    }
-
-    private void withPlayerContext(Consumer<Player> action) {
-        Player opener = sender().isPlayer() ? player() : null;
-        if (opener == null) {
-            action.accept(null);
-            return;
-        }
-        AtomicBoolean completed = new AtomicBoolean();
-        Consumer<Player> complete = player -> {
-            if (completed.compareAndSet(false, true)) {
-                action.accept(player);
-            }
-        };
-        Runnable retired = () -> complete.accept(null);
-        if (!J.runEntity(opener, () -> complete.accept(opener.isOnline() ? opener : null), 0, retired)) {
-            retired.run();
-        }
+        STUDIO_LINK.run(new BukkitStudioOperator(user, console),
+                new StudioPairing.Request(pack, stop, apply, pregen, launch));
+        Iris.instance.closeOnStop(STUDIO_LINK::close);
     }
 
     @Director(description = "Profiles the performance of a dimension", descriptionKey = "iris.director.commandstudio.director.profiles_performance_dimension", origin = DirectorOrigin.PLAYER)
@@ -831,19 +658,6 @@ public class CommandStudio implements DirectorExecutor {
                 });
     }
 
-    @Director(description = "Update your dimension projects VSCode workspace", descriptionKey = "iris.director.commandstudio.director.update_your_dimension_projects_vscode_workspace")
-    public void update(
-            @Param(description = "The dimension to update the workspace of", descriptionKey = "iris.director.commandstudio.param.dimension_update_workspace", contextual = true, contextualOverride = true, defaultValue = "default", customHandler = DimensionHandler.class)
-            IrisDimension dimension
-    ) {
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_UPDATING_CODE_WORKSPACE, MessageArgument.untrusted("value", dimension.getName())));
-        if (new IrisCodeWorkspace(new IrisProject(dimension.getLoader().getDataFolder())).updateWorkspace()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_UPDATED_CODE_WORKSPACE, MessageArgument.untrusted("value", dimension.getName())));
-        } else {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_INVALID_PROJECT_TRY_DELETING_CODE_WORKSPACE_FILE_TRY_AGAIN, MessageArgument.untrusted("value", dimension.getName())));
-        }
-    }
-
     @Director(aliases = "find-objects", description = "Capture an IGenData chunk report for nearby chunks", descriptionKey = "iris.director.commandstudio.director.capture_igendata_chunk_report_nearby_chunks", origin = DirectorOrigin.PLAYER)
     public void objects() {
         if (!IrisToolbelt.isIrisWorld(player().getWorld())) {
@@ -1026,21 +840,6 @@ public class CommandStudio implements DirectorExecutor {
                         .computeIfAbsent(n2, (k) -> new KList<>()).addIfMissing(n3);
             }
         }
-    }
-
-    /**
-     * @return true if server GUIs are not enabled
-     */
-    private boolean noGUI() {
-        if (!IrisSettings.get().getGui().isUseServerLaunchedGuis()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_MUST_HAVE_SERVER_LAUNCHED_GUIS_ENABLED_SETTINGS));
-            return true;
-        }
-        if (!GuiHost.isAvailable()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_DESKTOP_UNAVAILABLE));
-            return true;
-        }
-        return false;
     }
 
     /**

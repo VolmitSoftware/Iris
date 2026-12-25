@@ -225,11 +225,8 @@ final class EngineHotloader {
                 engine.getPrefetchSaveStarted().set(false);
                 engine.getEngineData().getStatistics().hotloaded();
                 if (engine.getWorld().hasPlatformWorld()) {
-                    if (!engine.backgroundTasks.scheduleTrackedTask(() -> {
-                        engine.getPlatformHooks().refreshWorkspace(engine);
-                        engine.getPlatformHooks().reloadDatapacks(engine);
-                    })) {
-                        throw new IllegalStateException("Iris background task admission closed before workspace refresh.");
+                    if (!engine.backgroundTasks.scheduleTrackedTask(() -> engine.getPlatformHooks().reloadDatapacks(engine))) {
+                        throw new IllegalStateException("Iris background task admission closed before datapack refresh.");
                     }
                 }
                 engine.getPlatformHooks().applyWorldBoundary(engine);

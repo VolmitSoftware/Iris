@@ -114,7 +114,6 @@
 #   {goldenSeed}  Seme del mondo memorizzato nell’acquisizione di riferimento.
 #   {goldenVersion}  Versione di Minecraft usata per creare l’acquisizione di riferimento.
 #   {group}  Gruppo di messaggi nell’editor delle lingue o categoria di un oggetto importato.
-#   {guiNote}  Nota facoltativa sulla finestra di avanzamento della pregenerazione.
 #   {h}  Altezza dell’oggetto in blocchi.
 #   {hash}  Somma di controllo combinata dei chunk generati confrontati.
 #   {health}  Salute attuale dell’entità esaminata.
@@ -342,6 +341,7 @@ failed = "Le impostazioni sono state ricaricate, ma la lingua {locale} è stata 
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Ricarica il pack Studio aperto per il terreno generato successivamente"
+"entry.command.editor" = "Collega Iris Studio a un pack di questo server"
 unknown_section = "Sezione della guida Iris sconosciuta: {section}"
 back_hover = "Torna a {parent}."
 command_parameter = "Parametro di comando"
@@ -766,7 +766,7 @@ this_dimension_is_not_generated_by_iris_5 = "Questa dimensione non è stata gene
 is_not_generated_by_iris_see_iris_info_loaded_iris = "{value} non è generata da Iris; usa /iris info per vedere le dimensioni Iris caricate."
 current_dimension_is_not_generated_by_iris_name_one_explicitly = "La dimensione corrente ({value}) non è generata da Iris. Specificane una esplicitamente: /iris pregen start {radius} <dimension>; usa /iris info per vedere le dimensioni Iris caricate."
 pregeneration_task_is_already_running_stop_it_first_with_iris = "È già in esecuzione un'attività di pregenerazione. Arrestala prima con /iris pregen stop."
-pregen_started_by_blocks_from_progress_logs_console_see_iris = "Pregenerazione avviata in {value} di {value2}, per {value3} blocchi da {centerX},{centerZ}.{modeNote} I progressi vengono registrati nella console; usa /iris pregen status.{guiNote}"
+pregen_started_by_blocks_from_progress_logs_console_see_iris = "Pregenerazione avviata in {value} di {value2}, per {value3} blocchi da {centerX},{centerZ}.{modeNote} I progressi vengono registrati nella console; usa /iris pregen status."
 stopping_pregeneration_finishing_up_current_region = "Arresto della pregenerazione; completamento della regione corrente..."
 no_active_pregeneration_task_stop = "Nessuna attività di pregenerazione attiva da fermare."
 no_active_pregeneration_task_pause_resume = "Nessuna attività di pregenerazione attiva da mettere in pausa o riprendere."
@@ -987,6 +987,7 @@ pregen_it_with_iris_pregen_start_radius = "Pregeneralo con: /iris pregen start <
 remove_it_with_iris_studio_close = "Rimuovilo con: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio aperto: {dimensionId} ora usa '{pack}' con seed {seed}. Al termine usa /iris studio close."
 you_do_not_have_open_studio_use_iris_studio_open = "Non hai uno studio aperto. Usa prima /iris studio open <pack>."
+invalid_editor_arguments = "Argomenti non validi: {reason}. Uso: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
 studio_close_failed = "Chiusura dello studio non riuscita: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio chiuso: {dimensionId} è stato evacuato, scaricato e i suoi dati della regione cancellati."
 no_studio_dimensions_are_currently_open = "Attualmente non sono aperte dimensioni dello studio."

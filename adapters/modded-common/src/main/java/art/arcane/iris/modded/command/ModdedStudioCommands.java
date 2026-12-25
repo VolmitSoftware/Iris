@@ -18,26 +18,17 @@
 
 package art.arcane.iris.modded.command;
 
-import art.arcane.volmlib.nativelib.view.WorldView;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldView;
 
 import art.arcane.iris.modded.ModdedIrisLog;
-import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.studio.map.MapWindow;
-import art.arcane.iris.studio.map.PaletteExplorerStart;
-import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProjectCopier;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.studio.RegionSamples;
 import art.arcane.iris.modded.ModdedDimensionManager;
 import art.arcane.iris.modded.ModdedEngineBootstrap;
 import art.arcane.iris.modded.ModdedScheduler;
-import art.arcane.iris.modded.ModdedWorkspaceGenerator;
 import art.arcane.iris.modded.service.ModdedStudioHotloadService;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
@@ -46,8 +37,6 @@ import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.math.Spiraler;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
@@ -55,9 +44,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldTeleport;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 
-import java.awt.Desktop;
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -85,18 +72,6 @@ public final class ModdedStudioCommands {
     private static final UUID CONSOLE_OWNER = new UUID(0L, 0L);
     private static final Map<UUID, String> STUDIOS = new ConcurrentHashMap<>();
     private static final ModdedStudioTransitionQueue TRANSITIONS = new ModdedStudioTransitionQueue();
-    private static final SuggestionProvider<NativeCommandSource> GENERATOR_KEYS = (CommandContext<NativeCommandSource> context, SuggestionsBuilder builder) -> {
-        ModdedCommandFeedback.tab(context.getSource());
-        try {
-            Engine engine = IrisModdedCommands.engineFor(context.getSource().world());
-            if (engine != null) {
-                return NativeCommandRegistration.suggest(engine.getData().getGeneratorLoader().getPossibleKeys(), builder);
-            }
-        } catch (Throwable e) {
-            IrisModdedCommands.warnTabFailure("generator keys", context.getSource(), e);
-        }
-        return builder.buildFuture();
-    };
 
     private ModdedStudioCommands() {
     }
@@ -139,16 +114,7 @@ public final class ModdedStudioCommands {
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> hotload(context.getSource()))));
         root.then(NativeCommandRegistration.literal("refresh")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> hotload(context.getSource()))));
-        root.then(workspaceTree("vscode", true));
-        root.then(workspaceTree("vsc", true));
-        root.then(workspaceTree("update", false));
-        root.then(noiseTree("noise"));
-        root.then(noiseTree("nmap"));
-        root.then(mapTree("ui"));
-        root.then(mapTree("map"));
-        root.then(mapTree("render"));
-        root.then(imageMapTree("imagemap"));
-        root.then(imageMapTree("imap"));
+        root.then(ModdedStudioEditor.tree());
         root.then(message("loot", "Loot simulation opens a Bukkit chest inventory GUI; it is not available on modded servers."));
         root.then(message("profile", "Pack performance profiling is part of the Bukkit studio toolchain and is not ported to modded servers."));
         root.then(message("spawn", "Iris entity spawning uses the Bukkit entity pipeline and is not ported to modded servers."));
@@ -191,156 +157,6 @@ public final class ModdedStudioCommands {
     private static int openHelp(NativeCommandSource source) {
         IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PROVIDE_DIMENSION_PACK_IRIS_STUDIO_OPEN_PACK_SEED));
         return 0;
-    }
-
-    private static LiteralArgumentBuilder<NativeCommandSource> noiseTree(String name) {
-        return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), null, 12345L)))
-                .then(NativeCommandRegistration.argument("generator", NativeCommandRegistration.word()).suggests(GENERATOR_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), NativeCommandRegistration.getString(context, "generator"), 12345L)))
-                        .then(NativeCommandRegistration.argument("seed", NativeCommandRegistration.longArg())
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> noise(context.getSource(), NativeCommandRegistration.getString(context, "generator"), NativeCommandRegistration.getLong(context, "seed"))))));
-    }
-
-    private static LiteralArgumentBuilder<NativeCommandSource> mapTree(String name) {
-        return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> map(context.getSource())));
-    }
-
-    private static LiteralArgumentBuilder<NativeCommandSource> imageMapTree(String name) {
-        return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> imageMap(context.getSource())));
-    }
-
-    private static int noise(NativeCommandSource source, String generatorKey, long seed) {
-        NativeWorld level = source.world();
-        Engine engine = IrisModdedCommands.engineFor(level);
-        if (!GuiHost.isAvailable() || !IrisSettings.get().getGui().isUseServerLaunchedGuis()) {
-            IrisModdedCommands.fail(source, guiUnavailableMessage());
-            return 0;
-        }
-        if (engine != null) {
-            NativeProtocolPlayer player = source.player();
-            ModdedGuiHost.bindContext(worldView(source.server(), level), engine, player == null ? null : player.id());
-        }
-        Engine mapEngine = engine != null ? engine : GuiHost.get().findActiveEngine();
-        if ((generatorKey == null || generatorKey.isBlank()) && mapEngine != null) {
-            MapWindow.openNoise(mapStart(mapEngine, source.player()), new MapWindow.NoiseSelection(null, null, seed));
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_OPENING_NOISE_EXPLORER_ON_SERVER_DISPLAY));
-            return 1;
-        }
-        if (engine == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_RUN_IRIS_STUDIO));
-            return 0;
-        }
-        IrisGenerator generator = engine.getData().getGeneratorLoader().load(generatorKey.trim());
-        if (generator == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_UNKNOWN_GENERATOR_PACK, MessageArgument.untrusted("generatorKey", generatorKey), MessageArgument.untrusted("value", engine.getDimension().getLoadKey())));
-            return 0;
-        }
-        String selectedGeneratorKey = generatorKey.trim();
-        MapWindow.openNoise(mapStart(engine, source.player()), new MapWindow.NoiseSelection(selectedGeneratorKey, generator, seed));
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_OPENING_NOISE_EXPLORER_GENERATOR_SEED, MessageArgument.untrusted("value", generatorKey.trim()), MessageArgument.untrusted("seed", seed)));
-        return 1;
-    }
-
-    private static int map(NativeCommandSource source) {
-        NativeWorld level = source.world();
-        Engine engine = IrisModdedCommands.engineFor(level);
-        if (engine == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_STAND_IRIS_STUDIO));
-            return 0;
-        }
-        if (!GuiHost.isAvailable() || !IrisSettings.get().getGui().isUseServerLaunchedGuis()) {
-            IrisModdedCommands.fail(source, guiUnavailableMessage());
-            return 0;
-        }
-        NativeProtocolPlayer player = source.player();
-        ModdedGuiHost.bindContext(worldView(source.server(), level), engine, player == null ? null : player.id());
-        MapWindow.openStudio(mapStart(engine, player));
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_OPENING_VISION_MAP_ON_SERVER_DISPLAY, MessageArgument.untrusted("value", level.name())));
-        return 1;
-    }
-
-    // Modded worlds have no Bukkit world id; the map finds the engine again through the bound GUI context.
-    private static PaletteExplorerStart mapStart(Engine engine, NativeProtocolPlayer player) {
-        IrisWorld world = engine.getWorld();
-        NativeWorld level = world == null ? null : world.platformWorld();
-        boolean inWorld = player != null && player.connected() && level != null && player.inWorld(level);
-        return new PaletteExplorerStart(engine, null, player == null ? null : player.id(), null,
-                inWorld ? player.x() : 0D, inWorld ? player.z() : 0D);
-    }
-
-    private static int imageMap(NativeCommandSource source) {
-        NativeWorld level = source.world();
-        Engine engine = IrisModdedCommands.engineFor(level);
-        if (engine == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(
-                    ModdedCommandMessages.MODDED_STUDIO_COMMANDS_IMAGE_MAP_REQUIRES_IRIS_DIMENSION
-            ));
-            return 0;
-        }
-        if (!GuiHost.isAvailable() || !IrisSettings.get().getGui().isUseServerLaunchedGuis()) {
-            IrisModdedCommands.fail(source, guiUnavailableMessage());
-            return 0;
-        }
-        NativeProtocolPlayer player = source.player();
-        ModdedGuiHost.bindContext(worldView(source.server(), level), engine, player == null ? null : player.id());
-        MapWindow.openImageMaps(mapStart(engine, player));
-        IrisModdedCommands.ok(source, IrisLanguage.plain(
-                ModdedCommandMessages.MODDED_STUDIO_COMMANDS_OPENING_IMAGE_MAP_STUDIO_ON_SERVER_DISPLAY,
-                MessageArgument.untrusted("value", level.name())
-        ));
-        return 1;
-    }
-
-    private static LiteralArgumentBuilder<NativeCommandSource> workspaceTree(String name, boolean open) {
-        return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> workspace(context.getSource(), null, open)))
-                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> workspace(context.getSource(), NativeCommandRegistration.getString(context, "pack"), open))));
-    }
-
-    private static int workspace(NativeCommandSource source, String pack, boolean open) {
-        File folder = resolvePack(source, pack);
-        if (folder == null) {
-            return 0;
-        }
-        File workspace;
-        try {
-            workspace = ModdedWorkspaceGenerator.writeWorkspace(IrisData.get(folder), folder, open);
-        } catch (Throwable e) {
-            ModdedIrisLog.error("Iris workspace write failed for {}", folder, e);
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_FAILED_WRITE_WORKSPACE, MessageArgument.untrusted("value", folder.getAbsolutePath()), MessageArgument.untrusted("value2", String.valueOf(e.getMessage()))));
-            return 0;
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_WORKSPACE_REGENERATED_WITH_JSON_SCHEMAS_AUTOCOMPLETE, MessageArgument.untrusted("value", workspace.getAbsolutePath())));
-        if (!open) {
-            return 1;
-        }
-        if (!GuiHost.isAvailable() || !Desktop.isDesktopSupported()) {
-            IrisModdedCommands.fail(source, guiUnavailableMessage());
-            return 0;
-        }
-        try {
-            Desktop.getDesktop().open(workspace);
-        } catch (Throwable e) {
-            ModdedIrisLog.error("Iris workspace open failed for {}", workspace, e);
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_COULD_NOT_OPEN, MessageArgument.untrusted("value", workspace.getName()), MessageArgument.untrusted("value2", e.getClass().getSimpleName())));
-            return 0;
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_OPENING_YOUR_EDITOR, MessageArgument.untrusted("value", workspace.getName())));
-        return 1;
-    }
-
-    private static String guiUnavailableMessage() {
-        if (GuiHost.isDesktopSuppressed()) {
-            return "Iris desktop GUIs are disabled in singleplayer/client to avoid crashing the game client; use the in-game map and chat output instead.";
-        }
-        if (!GuiHost.isAvailable()) {
-            return "This server has no display (headless JVM); the Iris desktop GUIs need an AWT-capable session.";
-        }
-        return "Server-launched GUIs are disabled (gui.useServerLaunchedGuis=false in Iris settings).";
     }
 
     private static LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
@@ -452,7 +268,6 @@ public final class ModdedStudioCommands {
                 throw new IllegalStateException("Studio pack '" + pack
                         + "' has no dimensions/" + pack + ".json definition.");
             }
-            ModdedWorkspaceGenerator.writeWorkspace(data, packFolder, true);
             server.execute(() -> executeStudioOpen(
                     source,
                     server,
@@ -886,14 +701,8 @@ public final class ModdedStudioCommands {
                     return;
                 }
                 IrisProjectCopier.copyProject(templateFolder, target, template, name);
-                try {
-                    ModdedWorkspaceGenerator.writeWorkspace(IrisData.get(target), target);
-                } catch (IOException e) {
-                    ModdedIrisLog.error("Iris studio create workspace generation failed for {}", name, e);
-                }
                 server.execute(() -> {
                     IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_CREATED_PROJECT_AT, MessageArgument.untrusted("name", name), MessageArgument.untrusted("value", target.getAbsolutePath())));
-                    IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_EDIT_DIMENSIONS_JSON_REST_PACK_VSCODE_WORKSPACE_WITH_JSON_SCHEMA, MessageArgument.untrusted("name", name)));
                 });
             } catch (Throwable e) {
                 ModdedIrisLog.error("Iris studio create failed for {}", name, e);
@@ -960,9 +769,6 @@ public final class ModdedStudioCommands {
         thread.setDaemon(true);
         thread.start();
         return 1;
-    }
-    private static WorldView worldView(NativeModdedServer server, NativeWorld level) {
-        return new NativeWorldView(server, level);
     }
 
 }

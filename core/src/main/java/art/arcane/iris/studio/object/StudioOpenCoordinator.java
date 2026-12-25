@@ -15,7 +15,6 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.studio.workspace.IrisProject;
-import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.world.IrisCreator;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisEngine;
@@ -232,9 +231,6 @@ public final class StudioOpenCoordinator {
             updateStage(request, "finalize_open", 1.00D);
             if (request.project() != null) {
                 request.project().setActiveProvider(provider);
-            }
-            if (request.project() != null) {
-                new IrisCodeWorkspace(request.project()).openVSCode(request.sender());
             }
             runOpenFinalizer(request.onDone(), world);
             t = logStudioPhase(request, "finalize_open", t, openStart);

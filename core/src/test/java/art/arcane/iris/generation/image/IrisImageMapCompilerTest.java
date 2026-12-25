@@ -68,7 +68,7 @@ public class IrisImageMapCompilerTest {
     }
 
     @Test
-    public void mapsOriginsScaleNegativeCoordinatesAndContainmentWithFloorSemantics() {
+    public void mapsOriginsScaleAndNegativeCoordinatesWithFloorSemantics() {
         IrisImageMap definition = scalarDefinition(IrisImageMapType.GRAYSCALE_HEIGHT)
                 .setBlocksPerPixel(2D)
                 .setOrigin(new IrisImageMapOrigin(10D, 20D))
@@ -80,9 +80,6 @@ public class IrisImageMapCompilerTest {
         assertEquals(128D / 255D, compiled.sampleNormalized(10D, 20D), EPSILON);
         assertEquals(1D, compiled.sampleNormalized(12D, 20D), EPSILON);
         assertEquals(0.75D, compiled.sampleNormalized(7.999D, 20D), EPSILON);
-        assertTrue(compiled.containsWorld(8D, 20D));
-        assertFalse(compiled.containsWorld(7.999D, 20D));
-        assertFalse(compiled.containsWorld(Double.POSITIVE_INFINITY, 20D));
     }
 
     @Test
@@ -233,7 +230,6 @@ public class IrisImageMapCompilerTest {
         assertEquals(curvedValue, curved.sampleNormalized(0D, 0D), EPSILON);
         assertEquals(15D + (curvedValue * 10D), curved.sampleHeight(0D, 0D), EPSILON);
         assertEquals(20D, curved.sampleHeight(1D, 0D), EPSILON);
-        assertEquals(1, curved.getClippedPixelCount());
     }
 
     @Test
@@ -297,7 +293,6 @@ public class IrisImageMapCompilerTest {
         assertEquals("red", compiled.sampleTarget(1D, 0D));
         assertEquals("blue", compiled.sampleTarget(2D, 0D));
         assertNull(compiled.sampleTarget(3D, 0D));
-        assertEquals(1, compiled.getUnknownColorPixelCount());
     }
 
     @Test

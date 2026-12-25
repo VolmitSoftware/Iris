@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.world.lifecycle.WorldUnloadBoundaryRegistry;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.memory.HeapHeadroomMonitor;

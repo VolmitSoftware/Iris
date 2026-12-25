@@ -14,7 +14,7 @@ import static org.junit.Assert.assertNotNull;
 
 public class IrisEnginePlatformHookIsolationTest {
     private static final List<String> BUKKIT_ENGINE_CLASSES = List.of(
-            "art/arcane/iris/studio/view/PregeneratorJob",
+            "art/arcane/iris/world/pregen/PregeneratorJob",
             "art/arcane/iris/pack/datapack/ServerConfigurator",
             "art/arcane/iris/world/event/IrisEngineHotloadEvent",
             "art/arcane/iris/studio/workspace/IrisProject",
@@ -30,13 +30,13 @@ public class IrisEnginePlatformHookIsolationTest {
             "org/bukkit/"
     );
     private static final List<String> ENGINE_POLICY_CLASSES = List.of(
-            "art/arcane/iris/studio/view/PregeneratorJob",
+            "art/arcane/iris/world/pregen/PregeneratorJob",
             "art/arcane/iris/world/WorldMaintenance",
             "art/arcane/iris/platform/bukkit/",
             "org/bukkit/"
     );
     private static final List<String> PLATFORM_POLICY_CLASSES = List.of(
-            "art/arcane/iris/studio/view/PregeneratorJob",
+            "art/arcane/iris/world/pregen/PregeneratorJob",
             "art/arcane/iris/world/WorldMaintenance",
             "art/arcane/iris/world/task/J",
             "art/arcane/iris/platform/bukkit/",

@@ -112,10 +112,6 @@ dependencies {
     compileOnly(libs.log4j.api)
     compileOnly(libs.log4j.core)
     compileOnly(libs.guava)
-    compileOnly(libs.lwjgl)
-    compileOnly(libs.lwjgl.opengl)
-    compileOnly(libs.lwjgl.egl)
-    compileOnly(libs.lwjgl.jawt)
 
     // Third Party Integrations
     compileOnly(libs.nexo)
@@ -139,6 +135,9 @@ dependencies {
     // Shaded
     implementation('de.crazydev22.slimjar.helper:spigot:2.1.9')
     implementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+        transitive = false
+    }
+    implementation('com.github.VolmitSoftware.VolmLib:volmlib-editor-link:master-SNAPSHOT') {
         transitive = false
     }
     implementation('com.moandjiezana.toml:toml4j:0.7.2') {
@@ -167,14 +166,13 @@ dependencies {
     slim(libs.asm)
     slim(libs.byteBuddy.core)
     slim(libs.byteBuddy.agent)
-    slim(libs.dom4j)
-    slim(libs.jaxen)
-    slim(libs.flatlaf)
-    slim(libs.flatlaf.extras)
 
     testFixturesImplementation('junit:junit:4.13.2')
     testFixturesImplementation(libs.mockito.core)
     testFixturesCompileOnly(libs.paper.api)
+    testFixturesCompileOnly('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+        transitive = false
+    }
 
     testImplementation('junit:junit:4.13.2')
     testImplementation(libs.mockito.core)
@@ -184,18 +182,6 @@ dependencies {
     testImplementation(libs.multiverseCore)
     testImplementation(libs.annotations)
     testImplementation(libs.mythic)
-    testRuntimeOnly(libs.lwjgl)
-    testRuntimeOnly(libs.lwjgl.opengl)
-    testRuntimeOnly(libs.lwjgl.egl)
-    testRuntimeOnly(libs.lwjgl.jawt)
-    testRuntimeOnly(variantOf(libs.lwjgl) { classifier('natives-linux') })
-    testRuntimeOnly(variantOf(libs.lwjgl.opengl) { classifier('natives-linux') })
-}
-
-tasks.named('processTestResources').configure {
-    from(rootProject.file('gradle/mod-targets.json')) {
-        into('studio-assets')
-    }
 }
 
 tasks.named('test').configure {
@@ -203,10 +189,6 @@ tasks.named('test').configure {
     maxHeapSize = '2g'
     jvmArgs('-XX:+ExitOnOutOfMemoryError')
     systemProperty('iris.generation.counters', 'true')
-    String exportProbePack = providers.gradleProperty('iris.exportProbePack').orNull
-    if (exportProbePack != null) {
-        systemProperty('iris.exportProbePack', exportProbePack)
-    }
 }
 
 java {

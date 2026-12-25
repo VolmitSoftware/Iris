@@ -47,7 +47,6 @@ public class IrisSettings {
     public static volatile IrisSettings settings;
     private IrisSettingsGeneral general = new IrisSettingsGeneral();
     private IrisSettingsWorld world = new IrisSettingsWorld();
-    private IrisSettingsGUI gui = new IrisSettingsGUI();
     private IrisSettingsAutoconfiguration autoConfiguration = new IrisSettingsAutoconfiguration();
     private IrisSettingsGenerator generator = new IrisSettingsGenerator();
     private transient IrisSettingsConcurrency concurrency = new IrisSettingsConcurrency();
@@ -201,7 +200,6 @@ public class IrisSettings {
     private void fillMissingSections() {
         general = general == null ? new IrisSettingsGeneral() : general;
         world = world == null ? new IrisSettingsWorld() : world;
-        gui = gui == null ? new IrisSettingsGUI() : gui;
         autoConfiguration = autoConfiguration == null ? new IrisSettingsAutoconfiguration() : autoConfiguration;
         generator = generator == null ? new IrisSettingsGenerator() : generator;
         concurrency = concurrency == null ? new IrisSettingsConcurrency() : concurrency;
@@ -336,14 +334,6 @@ public class IrisSettings {
     }
 
     @Data
-    public static class IrisSettingsGUI {
-        public boolean useServerLaunchedGuis = true;
-        public boolean maximumPregenGuiFPS = false;
-        public boolean colorMode = true;
-        public String theme = "auto";
-    }
-
-    @Data
     public static class IrisSettingsGenerator {
         public String defaultWorldType = "overworld";
         public boolean preventLeafDecay = true;
@@ -413,7 +403,6 @@ public class IrisSettings {
 
     @Data
     public static class IrisSettingsStudio {
-        public boolean openVSCode = true;
         public boolean blendChanges = true;
         public boolean previewUnregisteredBiomes = false;
         public boolean disableTimeAndWeather = true;

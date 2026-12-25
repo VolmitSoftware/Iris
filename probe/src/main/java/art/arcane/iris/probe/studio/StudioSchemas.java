@@ -21,7 +21,6 @@ package art.arcane.iris.probe.studio;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.schema.SchemaBuilder;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -30,8 +29,6 @@ import java.util.Map;
 import java.util.TreeMap;
 
 final class StudioSchemas {
-    private static final String HTML = "x-intellij-html-description";
-
     private StudioSchemas() {
     }
 
@@ -41,8 +38,8 @@ final class StudioSchemas {
         for (ResourceLoader<?> loader : StudioModel.loaders(pack)) {
             if (loader.supportsSchemas()) {
                 String folder = loader.getFolderName();
-                JsonObject schema = withoutHtml(JsonParser.parseString(
-                        new SchemaBuilder(loader.getObjectClass(), pack).construct().toString())).getAsJsonObject();
+                JsonObject schema = JsonParser.parseString(
+                        new SchemaBuilder(loader.getObjectClass(), pack).construct().toString()).getAsJsonObject();
                 merge(definitions, folder, schema.remove("definitions").getAsJsonObject());
                 types.add(folder, schema);
             }
@@ -64,15 +61,5 @@ final class StudioSchemas {
                 throw new IllegalStateException("The " + folder + " schema describes " + definition.getKey() + " differently from another type");
             }
         }
-    }
-
-    static JsonElement withoutHtml(JsonElement element) {
-        if (element instanceof JsonObject object) {
-            object.remove(HTML);
-            object.asMap().values().forEach(StudioSchemas::withoutHtml);
-        } else if (element instanceof JsonArray array) {
-            array.forEach(StudioSchemas::withoutHtml);
-        }
-        return element;
     }
 }

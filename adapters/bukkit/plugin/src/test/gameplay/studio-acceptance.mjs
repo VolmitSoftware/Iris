@@ -8,10 +8,10 @@ async function prepare(context, fixture) {
   context.expect(!(await exists(fixture.marker)) && !(await exists(fixture.pack)), 'Prepare requires a new disposable instance and an unused fixture pack')
   const settingsFile = path.join(fixture.irisRoot, 'iris.json')
   const settings = await readJson(settingsFile)
-  settings.studio = { ...settings.studio, openVSCode: false, entitySpawning: false }
+  settings.studio = { ...settings.studio, entitySpawning: false }
   await writeJson(settingsFile, settings)
   await context.command(`/iris studio create name=${packKey}`, new RegExp(`Created studio project '${packKey}'`), 180000)
-  for (const relative of [`dimensions/${packKey}.json`, 'regions/starter.json', 'biomes/starter.json', `${packKey}.code-workspace`]) {
+  for (const relative of [`dimensions/${packKey}.json`, 'regions/starter.json', 'biomes/starter.json']) {
     context.expect(await exists(path.join(fixture.pack, relative)), `Studio create omitted ${relative}`)
   }
   const source = fileURLToPath(new URL('./native-terrain-pack/', import.meta.url))

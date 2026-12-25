@@ -63,7 +63,6 @@ final class MaterialPainter {
 
     /** The block of every claimed position, leaving out those a rule turned to air. */
     Map<Long, NativeBlockState> paint() {
-        canvas.forgetRules();
         Map<Long, NativeBlockState> painted = new HashMap<>();
         for (Map.Entry<Long, PartCanvas.Cell> entry : canvas.cells().entrySet()) {
             NativeBlockState state = blockFor(entry.getKey(), entry.getValue());
@@ -103,7 +102,6 @@ final class MaterialPainter {
         List<MaterialRule> rules = material.rules();
         for (int index = 0; index < rules.size(); index++) {
             if (applies(rules.get(index), index, x, y, z, cell)) {
-                canvas.rule(key, index);
                 choice = rules.get(index).choice();
                 break;
             }

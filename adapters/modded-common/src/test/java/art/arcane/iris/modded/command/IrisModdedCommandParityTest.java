@@ -56,13 +56,6 @@ public class IrisModdedCommandParityTest {
             assertTrue(replace, child(child(iris, replace), "arguments").getChildren().isEmpty());
         }
 
-        CommandNode<CommandSourceStack> edit = child(iris, "edit");
-        child(edit, "b");
-        child(edit, "r");
-        child(edit, "d");
-        CommandNode<CommandSourceStack> datapackExport = child(child(iris, "datapack"), "export");
-        assertNotNull(datapackExport.getCommand());
-        assertNotNull(child(datapackExport, "args").getCommand());
 
         CommandNode<CommandSourceStack> download = child(iris, "download");
         CommandNode<CommandSourceStack> source = child(download, "source");
@@ -172,7 +165,6 @@ public class IrisModdedCommandParityTest {
         assertTrue(ModdedCommandHelp.documents("", "dust"));
         assertTrue(ModdedCommandHelp.documents("", "teleport"));
         assertTrue(ModdedCommandHelp.documents("", "c"));
-        assertTrue(ModdedCommandHelp.documents("edit", "b"));
         assertTrue(ModdedCommandHelp.documents("object", "we"));
         assertTrue(ModdedCommandHelp.documents("world", "mainworld"));
         assertTrue(ModdedCommandHelp.documents("", "replace"));
@@ -194,7 +186,7 @@ public class IrisModdedCommandParityTest {
         CommandNode<CommandSourceStack> iris = child(dispatcher.getRoot(), "iris");
         assertNotNull("iris", iris.getCommand());
         for (String category : new String[]{"help", "find", "goto", "pregen", "pregenerate", "object", "o",
-                "edit", "studio", "std", "s", "pack", "pk", "world", "w", "datapack", "datapacks", "dp",
+                "studio", "std", "s", "pack", "pk", "world", "w", "datapack", "datapacks", "dp",
                 "structure", "struct", "str", "developer", "dev"}) {
             assertNotNull(category, child(iris, category).getCommand());
         }
@@ -209,9 +201,7 @@ public class IrisModdedCommandParityTest {
         assertTrue(root.stream().anyMatch((String line) -> line.startsWith("/iris developer (dev) - ")));
         assertTrue(root.stream().anyMatch((String line) -> line.startsWith("/iris teleport <dimension> [player] (tp) - ")));
         assertTrue(ModdedCommandHelp.consoleLines("pregen").stream().anyMatch((String line) ->
-                line.startsWith("/iris pregen start <radius> [dimension] [at] [x] [z] [gui] [sync] [nocache] - ")));
-        assertTrue(ModdedCommandHelp.consoleLines("datapack").stream().anyMatch((String line) ->
-                line.startsWith("/iris datapack export <dimension> [version=] [mode=overworld] [namespace=iris_export] [output=] [format=zip] [objects=true] [replace=false] - ")));
+                line.startsWith("/iris pregen start <radius> [dimension] [at] [x] [z] [sync] [nocache] - ")));
     }
 
     private static CommandNode<CommandSourceStack> child(

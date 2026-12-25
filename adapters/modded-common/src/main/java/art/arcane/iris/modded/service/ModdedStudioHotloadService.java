@@ -19,8 +19,7 @@
 package art.arcane.iris.modded.service;
 
 import art.arcane.iris.modded.ModdedIrisLog;
-import art.arcane.iris.studio.view.PregeneratorJob;
-import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.SavedTerrainChunk;
@@ -42,7 +41,6 @@ import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.iris.modded.ModdedDimensionManager;
 import art.arcane.iris.modded.ModdedForcedDatapack;
 import art.arcane.iris.modded.ModdedScheduler;
-import art.arcane.iris.modded.ModdedWorkspaceGenerator;
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.iris.modded.command.ModdedPregenJob;
 import art.arcane.volmlib.util.collection.KList;
@@ -65,7 +63,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ModdedStudioHotloadService implements ModdedTickableService, EnginePlatformHooks {
-    private static final String STUDIO_DIMENSION_PREFIX = "irisworldgen:studio_";
+    public static final String STUDIO_DIMENSION_PREFIX = "irisworldgen:studio_";
     private static final long POLL_MILLIS = StudioPackWatcher.POLL_MILLIS;
     private static final long RECENT_GENERATION_HOLDOFF_MILLIS = 2_000L;
     private static final long SHUTDOWN_TIMEOUT_SECONDS = 30L;
@@ -122,13 +120,19 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
         watches.clear();
     }
 
-    public CompletableFuture<Boolean> requestHotload(String dimensionId, Engine engine) {
+    private static RuntimeException refusal(String dimensionId, Engine engine, ExecutorService active) {
         if (!dimensionId.startsWith(STUDIO_DIMENSION_PREFIX) || !engine.isStudio()) {
-            return CompletableFuture.failedFuture(new IllegalArgumentException("Only Studio worlds can be hotloaded."));
+            return new IllegalArgumentException("Only Studio worlds can be hotloaded.");
         }
+        return active == null || active.isShutdown()
+                ? new IllegalStateException("Iris Studio hotload is unavailable.") : null;
+    }
+
+    public CompletableFuture<Boolean> requestHotload(String dimensionId, Engine engine) {
         ExecutorService active = executor;
-        if (active == null || active.isShutdown()) {
-            return CompletableFuture.failedFuture(new IllegalStateException("Iris Studio hotload is unavailable."));
+        RuntimeException refusal = refusal(dimensionId, engine, active);
+        if (refusal != null) {
+            return CompletableFuture.failedFuture(refusal);
         }
         Watch watch = watches.computeIfAbsent(dimensionId, (String key) -> new Watch());
         if (!watch.busy.compareAndSet(false, true)) {
@@ -149,9 +153,18 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
         }
     }
 
-    @Override
-    public void refreshWorkspace(Engine engine) {
-        writeWorkspace(engine, "workspace refresh");
+    /** Waits for a running check of the pack folder, which {@link #requestHotload} does not. */
+    public CompletableFuture<Void> queueHotload(String dimensionId, Engine engine) {
+        ExecutorService active = executor;
+        RuntimeException refusal = refusal(dimensionId, engine, active);
+        if (refusal != null) {
+            return CompletableFuture.failedFuture(refusal);
+        }
+        try {
+            return CompletableFuture.runAsync(() -> hotload(dimensionId, engine), active);
+        } catch (RejectedExecutionException rejected) {
+            return CompletableFuture.failedFuture(rejected);
+        }
     }
 
     @Override
@@ -417,15 +430,6 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
             return runtimeException;
         }
         return new IllegalStateException(message, error);
-    }
-
-    private void writeWorkspace(Engine engine, String operation) {
-        try {
-            IrisData data = engine.getData();
-            ModdedWorkspaceGenerator.writeWorkspace(data, engine.getPackSource().toFile());
-        } catch (Throwable e) {
-            ModdedIrisLog.error("Iris {} failed for {}", operation, engine.getDimension().getLoadKey(), e);
-        }
     }
 
     private static final class Watch {

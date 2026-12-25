@@ -61,8 +61,6 @@ public class PregenTask {
     };
 
     @Builder.Default
-    private final boolean gui = false;
-    @Builder.Default
     private final Position2 center = new Position2(0, 0);
     @Builder.Default
     private final int radiusX = 1;
@@ -71,13 +69,12 @@ public class PregenTask {
 
     private final Bounds bounds = new Bounds();
 
-    protected PregenTask(boolean gui, Position2 center, int radiusX, int radiusZ) {
+    protected PregenTask(Position2 center, int radiusX, int radiusZ) {
         if (radiusX <= 0 || radiusZ <= 0) {
             throw new IllegalArgumentException("Pregen radii must be greater than zero blocks.");
         }
         requireWithinWorld(center, radiusX, radiusZ);
 
-        this.gui = gui;
         this.center = new ProxiedPos(center);
         this.radiusX = radiusX;
         this.radiusZ = radiusZ;

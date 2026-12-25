@@ -86,6 +86,7 @@ public final class BukkitArtifactVerifier {
                 throw new GradleException(artifact.getName() + " ships " + locales + " locale files; translations must download on demand");
             }
             verifyLanguageSource(artifact, jar, languageSource);
+            RemovedContent.verify(artifact, jar);
             // Matter.read() resolves slice types from the canonical name stored in the payload.
             if (matterSlices < minimumMatterSlices) {
                 throw new GradleException(artifact.getName() + " ships " + matterSlices

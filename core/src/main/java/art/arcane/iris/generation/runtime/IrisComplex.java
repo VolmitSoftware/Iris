@@ -1011,13 +1011,6 @@ public class IrisComplex implements DataProvider {
     }
 
     /**
-     * The biome the noise picks from the region's biomes of this type, before child biomes or the coast replace it.
-     */
-    public IrisBiome biomePickedByNoise(IrisRegion region, InferredType inferredType, double x, double z) {
-        return biomeLayout.regions().stream(region, inferredType).get(x, z);
-    }
-
-    /**
      * The dimension's regions in the order their rarities split the region noise.
      */
     public KList<IrisRegion> noisePickedRegions() {
@@ -1606,10 +1599,6 @@ public class IrisComplex implements DataProvider {
         }
 
         return null;
-    }
-
-    public double sampleProceduralTerrainHeight(double worldX, double worldZ) {
-        return baseHeights.get(worldX, worldZ);
     }
 
     private IrisBiome resolveHydrologySurfaceBiome(double terrainHeight, double x, double z) {

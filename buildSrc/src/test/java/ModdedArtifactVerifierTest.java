@@ -66,6 +66,19 @@ public class ModdedArtifactVerifierTest {
     }
 
     @Test
+    public void rejectsRemovedDesktopLibraries() throws Exception {
+        Map<String, byte[]> entries = validEntries();
+        String library = "art/arcane/iris/shadow/dom4j/Document";
+        entries.put(library + ".class", classExtending(library, "java/lang/Object"));
+        File artifact = createArtifact(entries);
+
+        GradleException failure = assertThrows(GradleException.class,
+                () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
+
+        assertTrue(failure.getMessage().contains(library));
+    }
+
+    @Test
     public void rejectsBukkitDependencyBootstrapClassesAndNestedClasses() throws Exception {
         for (String internalName : List.of("art/arcane/iris/platform/bootstrap/SlimJar",
                 "art/arcane/iris/platform/bootstrap/SlimJar$BootstrapLogger",
@@ -353,6 +366,29 @@ public class ModdedArtifactVerifierTest {
         GradleException failure = assertThrows(GradleException.class,
                 () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
         assertTrue(failure.getMessage().contains("registers no mixin configs"));
+    }
+
+    @Test
+    public void rejectsStudioAuthoringCode() throws Exception {
+        for (String entry : List.of("art/arcane/iris/pack/datapack/export/WorldgenDatapackExporter.class",
+                "art/arcane/iris/pack/schema/SchemaBuilder.class", "iris/vanilla/26.3.zip")) {
+            Map<String, byte[]> entries = validEntries();
+            entries.put(entry, entry.endsWith(".class")
+                    ? classExtending(entry.substring(0, entry.length() - ".class".length()), "java/lang/Object") : new byte[]{1});
+            File artifact = createArtifact(entries);
+
+            GradleException failure = assertThrows(GradleException.class, () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
+            assertTrue(failure.getMessage(), failure.getMessage().contains(entry));
+        }
+    }
+
+    @Test
+    public void acceptsTheSchemaPartsTheServerReads() throws Exception {
+        Map<String, byte[]> entries = validEntries();
+        String catalog = "art/arcane/iris/pack/schema/RegistryCatalog";
+        entries.put(catalog + ".class", classExtending(catalog, "java/lang/Object"));
+
+        ModdedArtifactVerifier.verify(createArtifact(entries), REQUIRED_ENTRIES);
     }
 
     @Test

@@ -54,16 +54,16 @@ public class IrisBiomeLayerHeightCacheTest {
         IrisBiome biome = biome();
         long[] seeds = {FLOATING_SEED, CARVE_SEED, TERRAIN_SEED, FLOATING_SEED + 733L};
         for (long seed : seeds) {
-            assertGenerators(biome().getLayerHeightGenerators(new RNG(seed), RUNTIME),
-                    biome.getLayerHeightGenerators(new RNG(seed), RUNTIME));
+            assertGenerators(RUNTIME.biome(biome()).layerHeights(seed),
+                    RUNTIME.biome(biome).layerHeights(seed));
         }
         IrisBiome reversed = biome();
         for (int i = seeds.length - 1; i >= 0; i--) {
-            assertGenerators(biome.getLayerHeightGenerators(new RNG(seeds[i]), RUNTIME),
-                    reversed.getLayerHeightGenerators(new RNG(seeds[i]), RUNTIME));
+            assertGenerators(RUNTIME.biome(biome).layerHeights(seeds[i]),
+                    RUNTIME.biome(reversed).layerHeights(seeds[i]));
         }
-        assertNotEquals(biome.getLayerHeightGenerators(new RNG(TERRAIN_SEED), RUNTIME).get(0).noise(13, -29),
-                biome.getLayerHeightGenerators(new RNG(FLOATING_SEED), RUNTIME).get(0).noise(13, -29), 0D);
+        assertNotEquals(RUNTIME.biome(biome).layerHeights(TERRAIN_SEED).get(0).noise(13, -29),
+                RUNTIME.biome(biome).layerHeights(FLOATING_SEED).get(0).noise(13, -29), 0D);
     }
 
     @Test
@@ -76,11 +76,11 @@ public class IrisBiomeLayerHeightCacheTest {
         try {
             for (int worker = 0; worker < 8; worker++) {
                 long seed = seeds[worker % seeds.length];
-                KList<CNG> expected = biome().getLayerHeightGenerators(new RNG(seed), RUNTIME);
+                KList<CNG> expected = RUNTIME.biome(biome()).layerHeights(seed);
                 tasks.add(executor.submit(() -> {
                     assertTrue(start.await(5, TimeUnit.SECONDS));
                     for (int sample = 0; sample < 30; sample++) {
-                        assertGenerators(expected, shared.getLayerHeightGenerators(new RNG(seed), RUNTIME));
+                        assertGenerators(expected, RUNTIME.biome(shared).layerHeights(seed));
                     }
                     return null;
                 }));
@@ -102,15 +102,15 @@ public class IrisBiomeLayerHeightCacheTest {
         PackRuntime otherData = MockPackData.create().standalonePackRuntime();
         PackRuntime engineScope = PackRuntime.forEngine(mock(Engine.class), data);
         RNG rng = new RNG(TERRAIN_SEED);
-        KList<CNG> original = biome.getLayerHeightGenerators(rng, standalone);
-        assertSame(original, biome.getLayerHeightGenerators(rng, standalone));
+        KList<CNG> original = standalone.biome(biome).layerHeights(rng.getSeed());
+        assertSame(original, standalone.biome(biome).layerHeights(rng.getSeed()));
         for (PackRuntime other : new PackRuntime[]{otherData, engineScope}) {
-            KList<CNG> separate = biome.getLayerHeightGenerators(rng, other);
+            KList<CNG> separate = other.biome(biome).layerHeights(rng.getSeed());
             assertNotSame(original, separate);
             assertNotSame(original.get(0), separate.get(0));
             assertGenerators(original, separate);
         }
-        assertSame(original, biome.getLayerHeightGenerators(rng, standalone));
+        assertSame(original, standalone.biome(biome).layerHeights(rng.getSeed()));
     }
 
     @Test
@@ -137,11 +137,11 @@ public class IrisBiomeLayerHeightCacheTest {
     @Test
     public void evictionRecomputesTheSameNoise() {
         IrisBiome biome = biome();
-        KList<CNG> original = biome.getLayerHeightGenerators(new RNG(TERRAIN_SEED), RUNTIME);
+        KList<CNG> original = RUNTIME.biome(biome).layerHeights(TERRAIN_SEED);
         for (int seed = 0; seed < 96; seed++) {
-            biome.getLayerHeightGenerators(new RNG(seed), RUNTIME);
+            RUNTIME.biome(biome).layerHeights(seed);
         }
-        KList<CNG> recomputed = biome.getLayerHeightGenerators(new RNG(TERRAIN_SEED), RUNTIME);
+        KList<CNG> recomputed = RUNTIME.biome(biome).layerHeights(TERRAIN_SEED);
         assertNotSame(original, recomputed);
         assertNotSame(original.get(0), recomputed.get(0));
         assertGenerators(original, recomputed);

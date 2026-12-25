@@ -29,7 +29,6 @@ public class StudioSVCProjectSafetyTest {
         assertTrue(Files.isRegularFile(project.resolve("regions/starter.json")));
         assertTrue(Files.isRegularFile(project.resolve("biomes/starter.json")));
         assertTrue(Files.isRegularFile(project.resolve("generators/flat.json")));
-        assertTrue(Files.isRegularFile(project.resolve("new_pack.code-workspace")));
         PackValidationResult validation = PackValidator.validate(project.toFile());
         assertTrue(validation.getBlockingErrors().toString(), validation.isLoadable());
     }

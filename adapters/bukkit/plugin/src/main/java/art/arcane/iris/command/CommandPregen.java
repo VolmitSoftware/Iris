@@ -20,7 +20,8 @@ package art.arcane.iris.command;
 
 import art.arcane.iris.localization.IrisMessages;
 import art.arcane.iris.Iris;
-import art.arcane.iris.studio.view.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregeneratorJob;
+import art.arcane.iris.world.pregen.PregenBossBarSVC;
 import art.arcane.iris.world.pregen.PregenTask;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.director.annotations.Director;
@@ -46,8 +47,6 @@ public class CommandPregen implements DirectorExecutor {
             World world,
             @Param(aliases = "middle", description = "The center location of the pregen. Use \"me\" for your current location", descriptionKey = "iris.director.commandpregen.param.center_location_pregen_use_me_your_current_location", defaultValue = "0,0")
             Vector center,
-            @Param(description = "Open the Iris pregen gui", descriptionKey = "iris.director.commandpregen.param.open_iris_pregen_gui", defaultValue = "true")
-            boolean gui,
             @Param(name = "serial", description = "Generate only one chunk at a time", descriptionKey = "iris.director.commandpregen.param.generate_only_one_chunk_at_time", defaultValue = "false")
             boolean serial
             ) {
@@ -70,7 +69,6 @@ public class CommandPregen implements DirectorExecutor {
             PregenTask task = PregenTask
                     .builder()
                     .center(new Position2(center.getBlockX(), center.getBlockZ()))
-                    .gui(gui)
                     .radiusX(radius)
                     .radiusZ(radius)
                     .build();
@@ -78,6 +76,9 @@ public class CommandPregen implements DirectorExecutor {
                 IrisToolbelt.pregenerateSerial(task, world);
             } else {
                 IrisToolbelt.pregenerate(task, world);
+            }
+            if (sender().isPlayer()) {
+                Iris.service(PregenBossBarSVC.class).begin(sender().player());
             }
             String msg = C.GREEN + "Pregen started in " + C.GOLD + world.getName() + C.GREEN + " of " + C.GOLD + (radius * 2) + C.GREEN + " by " + C.GOLD + (radius * 2) + C.GREEN + " blocks from " + C.GOLD + center.getX() + "," + center.getZ();
             sender().sendMessage(msg);
@@ -93,6 +94,7 @@ public class CommandPregen implements DirectorExecutor {
     @Director(description = "Stop the active pregeneration task", descriptionKey = "iris.director.commandpregen.director.stop_active_pregeneration_task", aliases = "x")
     public void stop() {
         if (PregeneratorJob.shutdownInstance()) {
+            Iris.service(PregenBossBarSVC.class).clear();
             String message = C.BLUE + "Pregen stop requested; finishing active work before cancellation.";
             sender().sendMessage(message);
             if (sender().isPlayer()) {

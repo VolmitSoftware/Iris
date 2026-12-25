@@ -162,7 +162,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.pack.loading.IrisRegistrant", "loadFile", "the key and file this object was loaded from"),
             config("art.arcane.iris.pack.loading.IrisRegistrant", "loadKey", "the key and file this object was loaded from"),
             config("art.arcane.iris.pack.loading.IrisRegistrant", "loader", "the IrisData that loaded this object"),
-            config("art.arcane.iris.pack.value.IrisColor", "color", "color parsed from its own hex or channels"),
             config("art.arcane.iris.structure.object.IrisAxisRotationClamp", "forceLock", "lock flag derived from the clamp's own settings"),
             config("art.arcane.iris.structure.layout.IrisLayoutWall", "usual", "palettes a wall is built of where its settings name none"),
             config("art.arcane.iris.structure.object.IrisObject", "aabb", "geometry derived from the object's own blocks"),

@@ -34,12 +34,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-import java.util.function.Function;
 
 public final class SavedBiomeRuntime implements AutoCloseable {
     private static final int MAXIMUM_QUERIES = 128;
@@ -77,31 +75,6 @@ public final class SavedBiomeRuntime implements AutoCloseable {
 
     public Optional<BiomeEnvironment> resolve(int blockX, int worldY, int blockZ, boolean surface) {
         return resolve(blockX, worldY, blockZ, surface ? QueryKind.SURFACE : QueryKind.VOLUME);
-    }
-
-    public <T> T readSurfaceBiome(int blockX, int blockZ, Function<Optional<BiomeEnvironment>, T> reader)
-            throws InterruptedException {
-        Objects.requireNonNull(reader, "reader");
-        PreparedQuery prepared;
-        try {
-            prepared = queryAsync(Math.floorDiv(blockX, 16), Math.floorDiv(blockZ, 16)).get();
-        } catch (ExecutionException failure) {
-            Throwable cause = failure.getCause();
-            if (cause instanceof RuntimeException runtimeFailure) {
-                throw runtimeFailure;
-            }
-            if (cause instanceof Error error) {
-                throw error;
-            }
-            throw new IllegalStateException("Unable to prepare a saved biome preview.", cause);
-        }
-        consumption.readLock().lockInterruptibly();
-        try {
-            requireOpen();
-            return reader.apply(resolve(prepared, blockX, 0, blockZ, QueryKind.SURFACE));
-        } finally {
-            consumption.readLock().unlock();
-        }
     }
 
     public NativeBiomeSpawnSelection nativeSpawnSelection(int blockX, int worldY, int blockZ, String physicalBiomeKey) {

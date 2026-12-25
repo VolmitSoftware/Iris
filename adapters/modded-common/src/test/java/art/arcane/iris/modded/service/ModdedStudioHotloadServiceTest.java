@@ -16,6 +16,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertThrows;
@@ -71,6 +72,37 @@ public class ModdedStudioHotloadServiceTest {
             release.countDown();
             service.onDisable();
         }
+    }
+
+    @Test
+    public void queuedHotloadWaitsForTheRunningOneAndReturnsItsOwnResult() throws Exception {
+        ModdedStudioHotloadService service = new ModdedStudioHotloadService();
+        Engine engine = studioEngine();
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            entered.countDown();
+            assertTrue(release.await(5L, TimeUnit.SECONDS));
+            return null;
+        }).doThrow(new IllegalStateException("No biome.")).doNothing().when(engine).hotloadSilently();
+        service.onEnable();
+        try {
+            CompletableFuture<Boolean> first = service.requestHotload("irisworldgen:studio_test", engine);
+            assertTrue(entered.await(5L, TimeUnit.SECONDS));
+            CompletableFuture<Void> failing = service.queueHotload("irisworldgen:studio_test", engine);
+            CompletableFuture<Void> next = service.queueHotload("irisworldgen:studio_test", engine);
+            assertFalse(failing.isDone());
+            release.countDown();
+            assertTrue(first.get(5L, TimeUnit.SECONDS));
+            ExecutionException failure = assertThrows(ExecutionException.class, () -> failing.get(5L, TimeUnit.SECONDS));
+            assertEquals("No biome.", failure.getCause().getCause().getMessage());
+            next.get(5L, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            service.onDisable();
+        }
+        assertTrue(service.queueHotload("irisworldgen:studio_test", engine).isCompletedExceptionally());
+        assertTrue(service.queueHotload("irisworldgen:production", engine).isCompletedExceptionally());
     }
 
     @Test

@@ -75,7 +75,6 @@ final class PartCanvas {
     private long remainingCells = PackLimits.MAX_PROCEDURAL_SAMPLES;
     /** The blocks to join to their neighbours, each with the point on the middle of its part it was drawn from. */
     private final Map<Long, double[]> joined = new HashMap<>();
-    private final Map<Long, Integer> rules = new HashMap<>();
     private final Map<Long, Integer> decorations = new HashMap<>();
     private final Map<Long, Long> supports = new LinkedHashMap<>();
     private final Map<Long, BuildBlock> built = new HashMap<>();
@@ -94,9 +93,6 @@ final class PartCanvas {
         remainingCells -= cells;
     }
 
-    void rule(long key, int index) { rules.put(key, index); }
-    int rule(long key) { return rules.getOrDefault(key, -1); }
-    void forgetRules() { rules.clear(); }
     void decorate(long key, int index, long support) {
         decorations.put(key, index);
         supports.put(key, support);

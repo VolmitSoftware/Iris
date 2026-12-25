@@ -59,22 +59,16 @@ public final class IrisImageMapCompiler {
             CompiledIrisImageMap.FloatTiles scalarValues = null;
             CompiledIrisImageMap.IntTiles targetIndices = null;
             String[] targets = null;
-            int clippedPixelCount = 0;
-            int unknownColorPixelCount = 0;
 
             if (definition.getType() == IrisImageMapType.COLOR_MAP) {
                 CompiledTargets compiledTargets = compileTargets(definition, image);
                 targetIndices = compiledTargets.indices();
                 targets = compiledTargets.targets();
-                unknownColorPixelCount = compiledTargets.unknownColorPixelCount();
             } else {
                 scalarValues = compileScalars(definition, image);
                 if (definition.getSmoothingRadius() > 0) {
                     smooth(scalarValues, image.getWidth(), image.getHeight(), definition.getSmoothingRadius());
                 }
-                clippedPixelCount = countClippedPixels(
-                        definition, scalarValues, Math.multiplyExact(image.getWidth(), image.getHeight())
-                );
             }
 
             String contentHash = hashContent(snapshot, metadata);
@@ -98,8 +92,6 @@ public final class IrisImageMapCompiler {
                     definition.getMaximumHeight(),
                     definition.getVerticalOffset(),
                     definition.isClamp(),
-                    clippedPixelCount,
-                    unknownColorPixelCount,
                     contentHash
             );
             return new CompiledIrisImageMap(state);
@@ -355,7 +347,6 @@ public final class IrisImageMapCompiler {
         CompiledIrisImageMap.IntTiles indices = new CompiledIrisImageMap.IntTiles(
                 Math.multiplyExact(width, height)
         );
-        int unknownColorPixelCount = 0;
         for (int sourceZ = 0; sourceZ < height; sourceZ++) {
             for (int sourceX = 0; sourceX < width; sourceX++) {
                 double alpha = image.getAlphaNormalized(sourceX, sourceZ);
@@ -374,16 +365,12 @@ public final class IrisImageMapCompiler {
                     }
                 } else {
                     int rgb = image.getRawRgb8(sourceX, sourceZ);
-                    TargetMatch match = matchTarget(definition, legend, rgb, sourceX, sourceZ);
-                    targetIndex = match.targetIndex();
-                    if (match.unknown()) {
-                        unknownColorPixelCount++;
-                    }
+                    targetIndex = matchTarget(definition, legend, rgb, sourceX, sourceZ);
                 }
                 indices.set((sourceZ * width) + sourceX, targetIndex);
             }
         }
-        return new CompiledTargets(indices, legend.targets(), unknownColorPixelCount);
+        return new CompiledTargets(indices, legend.targets());
     }
 
     private static Legend compileLegend(IrisImageMap definition) {
@@ -418,7 +405,7 @@ public final class IrisImageMapCompiler {
         return new Legend(List.copyOf(compiled), Map.copyOf(exact), targets, fallbackIndex);
     }
 
-    private static TargetMatch matchTarget(
+    private static int matchTarget(
             IrisImageMap definition,
             Legend legend,
             int rgb,
@@ -427,7 +414,7 @@ public final class IrisImageMapCompiler {
     ) {
         LegendEntry exact = legend.exact().get(rgb);
         if (exact != null) {
-            return new TargetMatch(exact.targetIndex(), false);
+            return exact.targetIndex();
         }
 
         double toleranceSquared = definition.getColorTolerance() * definition.getColorTolerance();
@@ -450,7 +437,7 @@ public final class IrisImageMapCompiler {
             );
         }
         if (matched != null) {
-            return new TargetMatch(matched.targetIndex(), false);
+            return matched.targetIndex();
         }
 
         int targetIndex = switch (definition.getUnknownColor()) {
@@ -460,31 +447,7 @@ public final class IrisImageMapCompiler {
             case FALLBACK -> legend.fallbackIndex();
             case IGNORE -> -1;
         };
-        return new TargetMatch(targetIndex, true);
-    }
-
-    private static int countClippedPixels(
-            IrisImageMap definition,
-            CompiledIrisImageMap.FloatTiles values,
-            int size
-    ) {
-        if (!definition.isClamp()
-                || (definition.getType() != IrisImageMapType.GRAYSCALE_HEIGHT
-                && definition.getType() != IrisImageMapType.RGB_HEIGHT)) {
-            return 0;
-        }
-        double minimum = definition.getMinimumHeight();
-        double maximum = definition.getMaximumHeight();
-        double range = maximum - minimum;
-        double offset = definition.getVerticalOffset();
-        int clipped = 0;
-        for (int index = 0; index < size; index++) {
-            double height = minimum + (values.get(index) * range) + offset;
-            if (height < minimum || height > maximum) {
-                clipped++;
-            }
-        }
-        return clipped;
+        return targetIndex;
     }
 
     private static void validateAlphaPixel(IrisImageMap definition, int sourceX, int sourceZ, double alpha) {
@@ -753,12 +716,8 @@ public final class IrisImageMapCompiler {
 
     private record CompiledTargets(
             CompiledIrisImageMap.IntTiles indices,
-            String[] targets,
-            int unknownColorPixelCount
+            String[] targets
     ) {
-    }
-
-    private record TargetMatch(int targetIndex, boolean unknown) {
     }
 
     private record SourceDigest(String hash, double minimumAlpha, double maximumAlpha) {

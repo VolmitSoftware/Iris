@@ -55,7 +55,7 @@ public final class StudioSchemasTest {
     }
 
     @Test
-    public void everyReferenceResolvesAndNoHtmlCopyIsLeft() {
+    public void everyReferenceResolves() {
         JsonObject schemas = StudioDataFixture.json("schemas.json").getAsJsonObject();
         JsonObject definitions = schemas.getAsJsonObject("definitions");
         assertEquals(new ArrayList<>(new TreeSet<>(definitions.keySet())), new ArrayList<>(definitions.keySet()));
@@ -66,7 +66,6 @@ public final class StudioSchemasTest {
             if (element instanceof JsonArray array) {
                 open.addAll(array.asList());
             } else if (element instanceof JsonObject object) {
-                assertFalse(object.has("x-intellij-html-description"));
                 if (object.has("$ref")) {
                     String reference = object.get("$ref").getAsString();
                     assertTrue(reference, definitions.has(reference.substring("#/definitions/".length())));
@@ -99,14 +98,6 @@ public final class StudioSchemasTest {
         IllegalStateException failure = assertThrows(IllegalStateException.class,
                 () -> StudioSchemas.merge(shared, "caves", object("{\"range\":{\"type\":\"string\"}}")));
         assertTrue(failure.getMessage(), failure.getMessage().contains("caves") && failure.getMessage().contains("range"));
-    }
-
-    @Test
-    public void metadataFromTheSchemaBuilderIsKept() {
-        JsonObject cleaned = StudioSchemas.withoutHtml(object("{\"a\":{\"x-doc\":\"Text\",\"default\":{\"min\":1},"
-                + "\"x-options\":{\"open\":true,\"sources\":[{\"kind\":\"block\"}]},\"x-intellij-html-description\":\"<b>\"}}")).getAsJsonObject();
-        assertEquals("{\"a\":{\"x-doc\":\"Text\",\"default\":{\"min\":1},\"x-options\":{\"open\":true,\"sources\":[{\"kind\":\"block\"}]}}}",
-                cleaned.toString());
     }
 
     private static JsonObject object(String json) {

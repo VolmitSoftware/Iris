@@ -183,13 +183,13 @@ final class InsideView {
                 double u = dot(inside, alongU);
                 double v = dot(inside, alongV);
                 if (u >= -EDGE && u <= 1 + EDGE && v >= -EDGE && v <= 1 + EDGE) {
-                    paint(face, y * width + x, u, v, shade, depth, blended ? quad.opacity() : -1);
+                    paint(face, y * width + x, u, v, shade, depth, blended);
                 }
             }
         }
     }
 
-    private void paint(Face face, int index, double u, double v, double shade, double depth, double opacity) {
+    private void paint(Face face, int index, double u, double v, double shade, double depth, boolean blended) {
         BlockTexture texture = face.texture();
         TextureMapping mapping = face.mapping();
         int texelX = Math.clamp((int) ((mapping.u() + u * mapping.uAlongU() + v * mapping.uAlongV()) * texture.width()), 0, texture.width() - 1);
@@ -199,12 +199,12 @@ final class InsideView {
             return;
         }
         int color = BlockPreviewColors.shade(texture.pixels()[texel], shade);
-        if (opacity < 0) {
+        if (!blended) {
             nearest[index] = depth;
             pixels[index] = color;
             return;
         }
-        double coverage = (texture.alphas() == null ? 1D : texture.alphas()[texel] / FULL_ALPHA) * opacity;
+        double coverage = texture.alphas()[texel] / FULL_ALPHA;
         pixels[index] = mix(color, pixels[index], coverage, 16) << 16 | mix(color, pixels[index], coverage, 8) << 8 | mix(color, pixels[index], coverage, 0);
     }
 

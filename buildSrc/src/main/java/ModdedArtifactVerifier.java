@@ -196,6 +196,7 @@ public final class ModdedArtifactVerifier {
                         + " core/purity-allowlist.txt: " + preview(bukkitSupertypeClasses));
             }
 
+            RemovedContent.verify(artifact, jar);
             verifyNestedJarDeclarations(artifact, jar, shippedNestedJars);
             verifyMixinCompatibilityLevels(artifact, jar);
         } catch (IOException e) {

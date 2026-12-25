@@ -1,0 +1,121 @@
+import org.gradle.process.ExecOperations
+
+import javax.inject.Inject
+
+plugins {
+    id 'java-library'
+    id 'java-test-fixtures'
+}
+
+group = 'art.arcane'
+version = rootProject.version
+
+configurations {
+    vanillaDataTool {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+
+// Only Studio's engine uses this module. No shipped jar may contain it, so :core never depends on it.
+dependencies {
+    vanillaDataTool('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT')
+    vanillaDataTool(libs.gson)
+    api(project(':core'))
+    implementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+        transitive = false
+    }
+    implementation(libs.gson)
+    implementation(libs.caffeine)
+    compileOnly(libs.annotations)
+    compileOnly(libs.paper.api)
+
+    testFixturesApi(testFixtures(project(':core')))
+    testFixturesImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+        transitive = false
+    }
+    testFixturesImplementation(libs.gson)
+    testFixturesImplementation('junit:junit:4.13.2')
+    testFixturesImplementation(libs.mockito.core)
+    testFixturesCompileOnly(libs.paper.api)
+
+    testImplementation('junit:junit:4.13.2')
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.paper.api)
+}
+
+abstract class FetchVanillaData extends DefaultTask {
+    @Input
+    abstract ListProperty<String> getVersions()
+
+    @Input
+    abstract ListProperty<String> getFolders()
+
+    @Classpath
+    abstract ConfigurableFileCollection getTool()
+
+    @Internal
+    abstract DirectoryProperty getCache()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutput()
+
+    @Inject
+    abstract ExecOperations getExecs()
+
+    @Inject
+    abstract FileSystemOperations getFiles()
+
+    @TaskAction
+    void fetch() {
+        files.delete { delete(output) }
+        versions.get().each { String version ->
+            folders.get().each { String folder ->
+                execs.javaexec {
+                    classpath(tool)
+                    mainClass = 'art.arcane.volmlib.util.mojang.MojangAssets'
+                    args(cache.get().asFile.path, output.dir(version).get().asFile.path, folder, version)
+                }
+            }
+        }
+    }
+}
+
+// The versions of WorldgenExportTargets, as Mojang names them.
+List<String> exportVersions = ['26.3', '26.4.1']
+
+TaskProvider<FetchVanillaData> fetchVanillaData = tasks.register('fetchVanillaData', FetchVanillaData) {
+    group = 'build'
+    description = 'Fetch the vanilla biomes, structures and biome tags the datapack export builds on from Mojang.'
+    versions = exportVersions
+    folders = ['data/minecraft/worldgen/biome/', 'data/minecraft/worldgen/structure/', 'data/minecraft/tags/worldgen/biome/']
+    tool.from(configurations.vanillaDataTool)
+    cache = new File(gradle.gradleUserHomeDir, 'caches/iris-mojang-assets')
+    output = layout.buildDirectory.dir('vanilla-data/files')
+}
+
+exportVersions.each { String version ->
+    TaskProvider<Zip> bundle = tasks.register("bundleVanillaData${version.replace('.', '_')}", Zip) {
+        from(fetchVanillaData.map { FetchVanillaData fetch -> fetch.output.dir(version) })
+        archiveFileName = "${version}.zip"
+        destinationDirectory = layout.buildDirectory.dir('vanilla-data')
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+    tasks.named('processResources', ProcessResources).configure {
+        from(bundle) {
+            into('iris/vanilla')
+        }
+    }
+}
+
+tasks.named('test', Test).configure {
+    maxHeapSize = '2g'
+    jvmArgs('-XX:+ExitOnOutOfMemoryError', '--add-modules', 'jdk.incubator.vector', '-Djava.awt.headless=true')
+    systemProperty('iris.generation.counters', 'true')
+    String exportProbePack = providers.gradleProperty('iris.exportProbePack').orNull
+    if (exportProbePack != null) {
+        systemProperty('iris.exportProbePack', exportProbePack)
+    }
+}

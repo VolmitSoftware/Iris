@@ -46,7 +46,6 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityBehavior;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeStateMerger;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedServerAccess;
 
-import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.generation.decoration.DecoratorPlatformHooks;
 import art.arcane.iris.generation.runtime.Engine;
@@ -60,11 +59,11 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.modded.api.ModdedCustomContentRegistry;
 import art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs;
 import art.arcane.iris.modded.command.IrisModdedCommands;
-import art.arcane.iris.modded.command.ModdedGuiHost;
 import art.arcane.iris.modded.command.ModdedObjectUndo;
 import art.arcane.iris.modded.command.ModdedPregenBossBar;
 import art.arcane.iris.modded.command.ModdedPregenJob;
 import art.arcane.iris.modded.command.ModdedStudioCommands;
+import art.arcane.iris.modded.command.ModdedStudioEditor;
 import art.arcane.iris.modded.command.ModdedWandService;
 import art.arcane.iris.modded.service.ModdedBetterBoatsService;
 import art.arcane.iris.modded.service.ModdedChunkUpdateService;
@@ -223,6 +222,7 @@ public final class ModdedEngineBootstrap {
         stoppingThread = Thread.currentThread();
         stoppedPending = true;
         Throwable failure = null;
+        failure = runStopStage(failure, "studio link", ModdedStudioEditor::close);
         failure = runStopStage(failure, "pack downloads", IrisModdedCommands::shutdownDownloads);
         failure = runStopStage(failure, "dimension creations", ModdedDimensionCreations::cancelAll);
         failure = runStopStage(failure, "world check", () -> ModdedWorldCheck.serverStopped(stoppingServer));
@@ -232,8 +232,6 @@ public final class ModdedEngineBootstrap {
         failure = runStopStage(failure, "wand service", ModdedWandService::clearAll);
         failure = runStopStage(failure, "block break handler", ModdedBlockBreakHandler::clear);
         failure = runStopStage(failure, "studio commands", ModdedStudioCommands::clear);
-        failure = runStopStage(failure, "gui windows", GuiHost::shutdown);
-        failure = runStopStage(failure, "gui host", ModdedGuiHost::clear);
         failure = runStopStage(failure, "services", () -> services().disableAll());
         reportStopFailure("stopping", failure);
     }
@@ -465,10 +463,6 @@ public final class ModdedEngineBootstrap {
             ModdedServiceManager createdServices = new ModdedServiceManager();
             BindRollback rollback = new BindRollback();
             try {
-                boolean previousDesktopSuppression = GuiHost.isDesktopSuppressed();
-                GuiHost.suppressDesktop(boundLoader.clientEnvironment());
-                rollback.add(() -> GuiHost.suppressDesktop(previousDesktopSuppression));
-
                 IrisPlatform previousPlatform = IrisPlatforms.isBound() ? IrisPlatforms.get() : null;
                 IrisPlatforms.bind(created);
                 rollback.add(() -> restorePlatform(previousPlatform));
@@ -489,10 +483,6 @@ public final class ModdedEngineBootstrap {
 
                 TileData.TileFactory previousTileFactory = TileData.bindPlatformFactory(ModdedTileData::fromProperties);
                 rollback.add(() -> TileData.restorePlatformFactory(previousTileFactory));
-
-                GuiHost.Provider previousGuiHost = GuiHost.get();
-                ModdedGuiHost.install();
-                rollback.add(() -> GuiHost.set(previousGuiHost));
 
                 ModdedDecoratorHooks decoratorHooks = new ModdedDecoratorHooks();
                 DecoratorPlatformHooks.Bindings previousDecoratorBindings = DecoratorPlatformHooks.bind(decoratorHooks, decoratorHooks);

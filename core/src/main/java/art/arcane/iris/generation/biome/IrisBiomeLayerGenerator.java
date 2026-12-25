@@ -311,18 +311,6 @@ final class IrisBiomeLayerGenerator {
         return data;
     }
 
-    static KList<CNG> getLayerHeightGenerators(IrisBiome biome, RNG rng, PackRuntime runtime) {
-        return runtime.biome(biome).layerHeights(rng.getSeed());
-    }
-
-    static KList<CNG> getLayerSeaHeightGenerators(IrisBiome biome, RNG rng, PackRuntime runtime) {
-        return runtime.biome(biome).seaLayerHeights(rng.getSeed());
-    }
-
-    static KList<CNG> getCaveCeilingLayerHeightGenerators(IrisBiome biome, RNG rng, PackRuntime runtime) {
-        return runtime.biome(biome).ceilingLayerHeights(rng.getSeed());
-    }
-
     static KList<CNG> createHeightGenerators(KList<IrisBiomePaletteLayer> layers, int seedOffset, long seed,
                                              PackRuntime runtime) {
         RNG rng = new RNG(seed);

@@ -69,8 +69,6 @@ Properties rootProperties = new Properties()
 file('../../gradle.properties').withInputStream { InputStream stream -> rootProperties.load(stream) }
 String irisVersion = providers.gradleProperty('irisVersion').getOrElse(rootProperties.getProperty('irisVersion'))
 String minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse(rootProperties.getProperty('minecraftVersion', '26.3'))
-ext.vanillaTexturesVersion = minecraftVersion
-apply from: file('../../gradle/vanilla-textures.gradle')
 String fabricLoaderVersion = providers.gradleProperty('fabricLoaderVersion').getOrElse(irisModTarget.fabricLoader.toString())
 Closure<String> irisArtifactName = { String platform, String targetVersion ->
     return "Iris v${project.version} [${platform}] ${targetVersion}.jar"
@@ -138,8 +136,6 @@ configurations.named('bundle').configure {
     exclude(group: 'de.crazydev22.slimjar.helper')
     exclude(group: 'de.crazydev22.slimjar')
     exclude(group: 'io.github.slimjar')
-    // The game ships its own LWJGL; without the modules it leaves out, the map's 3D views draw in software.
-    exclude(group: 'org.lwjgl')
 }
 
 configurations.compileClasspath.extendsFrom(configurations.devBundle)
@@ -210,6 +206,12 @@ dependencies {
     add('devBundle', 'com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
         transitive = false
     }
+    add('bundle', 'com.github.VolmitSoftware.VolmLib:volmlib-editor-link:master-SNAPSHOT') {
+        transitive = false
+    }
+    add('devBundle', 'com.github.VolmitSoftware.VolmLib:volmlib-editor-link:master-SNAPSHOT') {
+        transitive = false
+    }
     add('bundle', libs.zip) {
         transitive = false
     }
@@ -224,11 +226,7 @@ dependencies {
         libs.asm,
         libs.lru,
         libs.caffeine,
-        'com.fulcrumgenomics:jlibdeflate:0.2.0',
-        libs.dom4j,
-        libs.jaxen,
-        libs.flatlaf,
-        libs.flatlaf.extras
+        'com.fulcrumgenomics:jlibdeflate:0.2.0'
     ]
     shared.each { Object notation ->
         ['bundle', 'devBundle'].each { String configuration ->
@@ -398,13 +396,11 @@ tasks.named('shadowJar', ShadowJar).configure {
     relocate('org.objectweb.asm', 'art.arcane.iris.shadow.asm')
     // Split-package guard. A co-installed mod that ships any of these at their original coordinates
     // puts two copies of the same package on one module layer, which the loaders reject at boot
-    // (Terra ships paralithic; caffeine and dom4j are common in mod dependency trees). First-party
+    // (Terra ships paralithic; caffeine is common in mod dependency trees). First-party
     // art.arcane.volmlib is deliberately NOT relocated.
     relocate('com.github.benmanes.caffeine', 'art.arcane.iris.shadow.caffeine')
     relocate('com.googlecode.concurrentlinkedhashmap', 'art.arcane.iris.shadow.clhm')
     relocate('com.dfsek.paralithic', 'art.arcane.iris.shadow.paralithic')
-    relocate('org.dom4j', 'art.arcane.iris.shadow.dom4j')
-    relocate('org.jaxen', 'art.arcane.iris.shadow.jaxen')
     relocate('org.zeroturnaround.zip', 'art.arcane.iris.shadow.ztzip')
     from(project.configurations.named('jij')) {
         into('META-INF/jars')

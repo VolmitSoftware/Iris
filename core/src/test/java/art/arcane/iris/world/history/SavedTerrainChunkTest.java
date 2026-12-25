@@ -23,16 +23,13 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.GZIPOutputStream;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -78,31 +75,6 @@ public final class SavedTerrainChunkTest {
         SavedTerrainChunk chunk = SavedTerrainChunk.read(world, -1, -2, -16, 16);
         assertEquals("minecraft:terrain", chunk.nativeStatus());
         assertEquals("minecraft:water[level=0]", chunk.column(-16, -32).geometry().voxelAt(-15).stateKey());
-    }
-
-    @Test
-    public void readsTheHighestBlockOfEveryColumnOfAFinishedChunk() throws Exception {
-        Path world = temporaryFolder.newFolder("tops").toPath();
-        assertThrows(IOException.class, () -> SavedTerrainChunk.readTops(world, -1, -2));
-        writeChunk(world, root("minecraft:terrain"), 2, false);
-        assertNull(SavedTerrainChunk.readTops(world, -1, -2));
-        assertThrows(IOException.class, () -> SavedTerrainChunk.readTops(world, -3, -2));
-
-        CompoundTag saved = root("minecraft:full");
-        writeChunk(world, saved, 2, false);
-        String[] tops = new String[256];
-        Arrays.fill(tops, "minecraft:stone");
-        assertArrayEquals(tops, SavedTerrainChunk.readTops(world, -1, -2));
-
-        CompoundTag blocks = ((CompoundTag) saved.getListTag("sections").get(0)).getCompoundTag("block_states");
-        ((CompoundTag) blocks.getListTag("palette").get(0)).putString("Name", "minecraft:air");
-        writeChunk(world, saved, 2, false);
-        Arrays.fill(tops, "minecraft:water[level=0]");
-        assertArrayEquals(tops, SavedTerrainChunk.readTops(world, -1, -2));
-
-        blocks.putLongArray("data", new long[256]);
-        writeChunk(world, saved, 2, false);
-        assertArrayEquals(new String[256], SavedTerrainChunk.readTops(world, -1, -2));
     }
 
     @Test

@@ -211,23 +211,15 @@ final class ObjectBaker {
         }
         ProceduralBlocks.Anchor anchor = baked.anchor();
         Map<Long, Integer> partsByBlock = new HashMap<>();
-        Map<Long, String> sources = new HashMap<>();
         PartCanvas canvas = baked.canvas();
         for (long key : baked.painted().keySet()) {
-            ProceduralBlock position = anchor.place(baked.sunkPosition(key));
-            long local = PartCanvas.key(position.x(), position.y(), position.z());
             if (canvas.decoration(key) >= 0) {
-                int decoration = canvas.decoration(key);
-                sources.put(local, decoration < Decorator.OVERGROWTH ? "decorations[" + decoration + "]"
-                        : "wear.overgrowth[" + (decoration - Decorator.OVERGROWTH) + "]");
                 continue;
             }
-            PartCanvas.Cell cell = canvas.get(key);
-            partsByBlock.put(local, cell.part());
-            String rule = canvas.rule(key) < 0 ? "base" : "rules[" + canvas.rule(key) + "]";
-            sources.put(local, recipe.outline().pathOf(cell.part()) + " · " + canvas.roleName(cell.role()) + " · " + rule);
+            ProceduralBlock position = anchor.place(baked.sunkPosition(key));
+            partsByBlock.put(PartCanvas.key(position.x(), position.y(), position.z()), canvas.get(key).part());
         }
-        return new PartTrace(partsByBlock, sources);
+        return new PartTrace(partsByBlock);
     }
 
     private static BakedBlocks bakeBlocks(VariantRecipe recipe, EmbeddedObjects.Drawn objects, RNG rng, ObjectBuilder blocks,

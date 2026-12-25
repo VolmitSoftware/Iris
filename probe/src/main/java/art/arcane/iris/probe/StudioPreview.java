@@ -94,7 +94,7 @@ public final class StudioPreview {
     private final StudioPools pools;
     private TileKey last;
     private MapTile cached;
-    private MapTileRenderer.TileRender pendingWater;
+    private MapTileRenderer.TileRender pending;
     private String measurements;
     private List<String> surfaceMaterials;
     private StudioPools.Projection poolPixels;
@@ -365,7 +365,7 @@ public final class StudioPreview {
             sample(new TileKey(x, z, step, size, layer), shade, progressive, job);
         } catch (CancellationException stopped) {
             last = null;
-            pendingWater = null;
+            pending = null;
             throw stopped;
         }
         MapTile tile = cached;
@@ -435,28 +435,29 @@ public final class StudioPreview {
         long revision = revision();
         boolean water = type == TileType.RIVER || query.layer().waterOverlay();
         if (query.equals(last) && cached != null && (!shade || cached.hasHeights())
-                && (!water || (complete && revision == waterRevision))) {
+                && complete && (!water || revision == waterRevision)) {
             return;
         }
         int size = query.size();
         double step = query.step();
         job.progress("Sampling " + size + " × " + size + " map");
         // Partial frames of one tile share its rasters and terrain samples; a pan or zoom starts a new tile.
-        boolean resume = pendingWater != null && query.equals(last) && (!shade || cached.hasHeights());
+        boolean resume = pending != null && query.equals(last) && (!shade || cached.hasHeights());
         if (!resume && type == TileType.RIVER && step <= 2) {
             focusWater(query.x(), query.z());
         }
-        MapTileRenderer.TileRender render = resume ? pendingWater
+        MapTileRenderer.TileRender render = resume ? pending
                 : renderer.prepareTile(query.x() - size * step / 2, query.z() - size * step / 2, step, size, query.layer(), shade);
         if (!resume || revision != waterRevision) {
             lastSample = System.nanoTime();
             cached = render.render(job::stopped);
             complete = waterReady(render, query);
         }
-        if (type == TileType.RIVER && !complete) {
+        // Rivers shape land and biomes as well, so a followed map of any layer waits for its catchments.
+        if (!complete && (progressive || type == TileType.RIVER)) {
             revision = planWater(render, query, revision, progressive ? PROGRESSIVE_BUDGET_NANOS : WATER_BUDGET_NANOS, job);
         }
-        pendingWater = type == TileType.RIVER && !complete ? render : null;
+        pending = complete ? null : render;
         waterRevision = revision;
         last = query;
         if (!resume) {

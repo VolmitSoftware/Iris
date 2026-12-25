@@ -7,6 +7,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.testsupport.Await;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.context.GenerationStoppedException;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
@@ -196,6 +197,31 @@ public class MatterGeneratorConcurrencyTest {
         assertSame(failure, observed.getCause());
         verify(fixture.mantle.getChunk(-4, -4)).release();
         assertEquals(0, activeClaims(fixture, 0, 4));
+    }
+
+    @Test
+    public void aViewThatStopsEndsBetweenTwoChunksAndGivesItsClaimsBack() {
+        GeneratorFixture fixture = new GeneratorFixture(true);
+        AtomicInteger completed = new AtomicInteger();
+        doAnswer(invocation -> {
+            if (completed.get() >= 5) {
+                throw new GenerationStoppedException();
+            }
+            return null;
+        }).when(fixture.context).checkStopped();
+        RecordingComponent component = new RecordingComponent(ReservedFlag.OBJECT, 0, 64) {
+            @Override
+            public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
+                completed.incrementAndGet();
+            }
+        };
+        TestMatterGenerator generator = fixture.generator(List.of(new MantlePass(List.of(component), 4, 0)));
+
+        assertThrows(GenerationStoppedException.class, () -> generator.generateMatter(0, 0, false, fixture.context));
+
+        assertEquals(5, completed.get());
+        assertEquals(0, activeClaims(fixture, 0, 4));
+        verify(fixture.mantle.getChunk(-4, -4)).release();
     }
 
     @Test

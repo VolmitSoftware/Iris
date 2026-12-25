@@ -1,0 +1,61 @@
+{
+  "name": "Sea",
+  "derivative": "minecraft:ocean",
+  "vanillaDerivative": "minecraft:ocean",
+  "layers": [
+    {
+      "minHeight": 2,
+      "maxHeight": 4,
+      "palette": [
+        {
+          "block": "minecraft:sand"
+        },
+        {
+          "block": "minecraft:gravel"
+        }
+      ]
+    }
+  ],
+  "generators": [
+    {
+      "generator": "hills",
+      "min": -30,
+      "max": -8
+    }
+  ],
+  "decorators": [
+    {
+      "chance": 0.2,
+      "palette": [
+        {
+          "block": "minecraft:kelp"
+        },
+        {
+          "block": "minecraft:seagrass"
+        }
+      ],
+      "partOf": "SEA_FLOOR"
+    }
+  ],
+  "objects": [
+    {
+      "chance": 0.5,
+      "density": 2,
+      "place": [
+        "procedural/coral/ocean/reef-brain",
+        "procedural/coral/ocean/reef-fan",
+        "procedural/coral/ocean/reef-branch"
+      ],
+      "rotation": {
+        "enabled": true,
+        "yAxis": {
+          "enabled": true,
+          "min": 0,
+          "max": 270,
+          "interval": 90
+        }
+      },
+      "underwater": true
+    }
+  ]
+}

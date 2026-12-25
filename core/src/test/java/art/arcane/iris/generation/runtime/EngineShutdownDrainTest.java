@@ -140,6 +140,25 @@ public class EngineShutdownDrainTest {
     }
 
     @Test
+    public void aPreviewIsDroppedWithoutSaving() throws Exception {
+        ShutdownFixture fixture = new ShutdownFixture();
+        IrisData data = mock(IrisData.class);
+        when(fixture.engine.isPreview()).thenReturn(true);
+        when(fixture.engine.getData()).thenReturn(data);
+        doCallRealMethod().when(fixture.engine).savePrefetchOnce();
+        doCallRealMethod().when(fixture.engine).saveEngineData();
+        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
+            fixture.shutdown.close();
+        }
+        assertTrue(fixture.engine.closed);
+        verify(fixture.mantle).discard();
+        verify(fixture.mantle, never()).saveAllNow();
+        verify(fixture.mantle, never()).close();
+        verify(data, never()).savePrefetch(any());
+        verify(fixture.engine.engineDataStore, never()).saveEngineData();
+    }
+
+    @Test
     public void closedEngineRemovesItselfFromEveryStructureRegistry() throws Exception {
         ShutdownFixture fixture = new ShutdownFixture();
         try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class);

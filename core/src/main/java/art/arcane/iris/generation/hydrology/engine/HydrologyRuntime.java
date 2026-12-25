@@ -427,6 +427,15 @@ public final class HydrologyRuntime {
         return prepared;
     }
 
+    CompletableFuture<Void> demandPregeneration(Object epoch, int regionX, int regionZ, int rings) {
+        if (cache == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        int chunkX = Math.multiplyExact(regionX, CHUNKS_PER_WINDOW);
+        int chunkZ = Math.multiplyExact(regionZ, CHUNKS_PER_WINDOW);
+        return cache.demandWindowsAround(chunkX, chunkZ, chunkX + CHUNKS_PER_WINDOW - 1, chunkZ + CHUNKS_PER_WINDOW - 1, rings, epoch);
+    }
+
     void boundPregeneration(Object epoch, int minRegionX, int minRegionZ, int maxRegionX, int maxRegionZ) {
         Objects.requireNonNull(epoch, "epoch");
         if (maxRegionX < minRegionX || maxRegionZ < minRegionZ) {

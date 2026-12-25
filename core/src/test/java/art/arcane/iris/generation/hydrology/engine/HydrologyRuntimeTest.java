@@ -596,6 +596,32 @@ public class HydrologyRuntimeTest {
     }
 
     @Test(timeout = 180_000L)
+    public void aDemandedRegionGoesBeforeOthersAndEndsWithItsPregeneration() throws Exception {
+        FakePlanners planners = new FakePlanners(settings());
+        ExecutorService pool = pool(planners, 1);
+        CountDownLatch blocker = block(pool);
+        HydrologyRuntime runtime = runtime(planners, pool, () -> false);
+        runtime.openPregeneration().prepare(List.of(new long[]{40L, 40L}));
+        HydrologyPregeneration stopped = runtime.openPregeneration();
+        CompletableFuture<Void> dropped = stopped.demand(-40, -40, 1);
+        CompletableFuture<Void> wanted = runtime.openPregeneration().demand(0, 0, 1);
+
+        stopped.close();
+        assertTrue(dropped.isCompletedExceptionally());
+        assertTrue(stopped.demand(-40, -40, 1).isCompletedExceptionally());
+        blocker.countDown();
+        wanted.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        await(() -> planners.windowOrder().size() == 18, "both regions' windows planned");
+
+        List<WindowKey> order = planners.windowOrder();
+        for (int index = 0; index < 18; index++) {
+            int expected = index < 9 ? 0 : 40;
+            WindowKey key = order.get(index);
+            assertTrue(index + " " + order, Math.abs(key.wx() - expected) <= 1 && Math.abs(key.wz() - expected) <= 1);
+        }
+    }
+
+    @Test(timeout = 180_000L)
     public void previewsNeverHoldMoreThanTheirCapOfPlanRequests() throws Exception {
         FakePlanners planners = new FakePlanners(settings());
         planners.gate = new CountDownLatch(1);

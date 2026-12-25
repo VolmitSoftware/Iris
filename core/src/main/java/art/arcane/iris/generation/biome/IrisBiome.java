@@ -604,6 +604,15 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
         return IrisBiomeColorRenderer.getColor(this, engine, type);
     }
 
+    /** Takes on the name and the color of a revision that is the same otherwise, in an engine that goes on. */
+    public synchronized void relabel(IrisBiome edited, PackRuntime runtime) {
+        name = edited.name;
+        color = edited.color;
+        cacheColor.reset();
+        runtime.biome(this).renamed();
+        inferredVariants.values().forEach(variant -> variant.relabel(edited, runtime));
+    }
+
     @Override
     public String getFolderName() {
         return "biomes";

@@ -1,0 +1,64 @@
+{
+  "name": "Cave",
+  "derivative": "minecraft:dripstone_caves",
+  "vanillaDerivative": "minecraft:dripstone_caves",
+  "layers": [
+    {
+      "minHeight": 1,
+      "maxHeight": 2,
+      "palette": [
+        {
+          "block": "minecraft:dripstone_block"
+        },
+        {
+          "block": "minecraft:calcite"
+        }
+      ]
+    }
+  ],
+  "generators": [
+    {
+      "generator": "hills",
+      "min": 2,
+      "max": 6
+    }
+  ],
+  "decorators": [
+    {
+      "chance": 0.1,
+      "palette": [
+        {
+          "block": "minecraft:pointed_dripstone"
+        }
+      ]
+    },
+    {
+      "chance": 0.1,
+      "partOf": "CEILING",
+      "palette": [
+        {
+          "block": "minecraft:hanging_roots"
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "chance": 0.3,
+      "density": 2,
+      "place": [
+        "procedural/crystals/frozen/glacial-frost-sprigs",
+        "procedural/formations/frozen/glacial-cave-needle"
+      ],
+      "rotation": {
+        "enabled": true,
+        "yAxis": {
+          "enabled": true,
+          "min": 0,
+          "max": 270,
+          "interval": 90
+        }
+      }
+    }
+  ]
+}

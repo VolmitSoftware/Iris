@@ -53,6 +53,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.atomics.AtomicRollingSequence;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.context.GenerationStoppedException;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
@@ -73,6 +74,7 @@ import lombok.AccessLevel;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -88,6 +90,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -290,15 +293,17 @@ public class IrisEngine implements Engine {
             getData().registerEngine(this);
             _t0 = M.ms();
             long phaseStartedAt = System.nanoTime();
-            PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
+            PreparedHydrologyCacheIdentity cacheIdentity = isPreview() ? null : PreparedHydrologyCacheIdentity.capture(
                     getTarget(), EngineRuntimeBuilder.selectRuntimeKernel(initialKernelVersion), initialTransitionPlan);
             getData().loadPrefetch(this);
             IrisLogging.debug("[IrisEngine timing] loadPrefetch=" + (M.ms() - _t0) + "ms");
             diagnostics.logStudioInitializationPhase("load_prefetch", phaseStartedAt, false);
-            try {
-                StructureIndexService.writeOnce(getData());
-            } catch (Throwable e) {
-                IrisLogging.reportError(e);
+            if (!isPreview()) {
+                try {
+                    StructureIndexService.writeOnce(getData());
+                } catch (Throwable e) {
+                    IrisLogging.reportError(e);
+                }
             }
             IrisLogging.notice("Engine init: " + requiredTarget.getWorld().name() + "/" + requiredTarget.getDimension().getLoadKey()
                     + " seed=" + getSeedManager().getSeed() + " billow2D=" + NativeBillow.status());
@@ -340,10 +345,14 @@ public class IrisEngine implements Engine {
     }
 
     void prepareGenerationCaches(InitializationMode mode, long phaseStartedAt) {
-        if (mode == InitializationMode.RUNTIME) {
-            warmGenerationCaches(phaseStartedAt);
-        } else {
-            startGenerationCacheWarm(phaseStartedAt);
+        switch (mode) {
+            case RUNTIME -> warmGenerationCaches(phaseStartedAt);
+            case PREVIEW -> {
+                // Its recipes are baked when a chunk needs them.
+                GenerationCacheWarmer.warmNoise(this);
+                generationCacheWarm.complete(null);
+            }
+            case WORLD_CREATION, STUDIO -> startGenerationCacheWarm(phaseStartedAt);
         }
     }
 
@@ -378,13 +387,13 @@ public class IrisEngine implements Engine {
     }
 
     @Override
-    public CompletableFuture<Void> prepareStructures(ChunkArea chunks) {
+    public CompletableFuture<Void> prepareStructures(ChunkArea chunks, BooleanSupplier wanted) {
         GenerationRuntimeBinding binding = getActiveGenerationRuntimeBinding();
-        EngineBackgroundTasks.ClaimableTask task = backgroundTasks.scheduleClaimableTask(() -> planStructures(binding, chunks));
+        EngineBackgroundTasks.ClaimableTask task = backgroundTasks.scheduleClaimableTask(() -> planStructures(binding, chunks, wanted));
         return task == null ? CompletableFuture.completedFuture(null) : task.completion();
     }
 
-    private void planStructures(GenerationRuntimeBinding binding, ChunkArea chunks) {
+    private void planStructures(GenerationRuntimeBinding binding, ChunkArea chunks, BooleanSupplier wanted) {
         try (GenerationSessionLease lease = acquireGenerationLease("structure_look_ahead");
              GenerationRuntimeScope runtimeScope = threadState.open(binding);
              IrisContext.Scope context = IrisContext.open(this, lease.sessionId(), null)) {
@@ -392,21 +401,21 @@ public class IrisEngine implements Engine {
                     instanceof IrisStructureComponent component ? component : null;
             int radius = getMantle().getStructureQueryRadius();
             ChunkArea asked = chunks.grown(radius);
-            planStructures(structures, List.of(asked));
+            planStructures(structures, List.of(asked), wanted);
             if (structures != null) {
                 // A structure that reaches into the chunks is built with them, and before it the ground under all of it.
                 planStructures(structures, structures.reaching(chunks).stream().map(area -> area.grown(radius))
-                        .filter(area -> !asked.union(area).equals(asked)).toList());
+                        .filter(area -> !asked.union(area).equals(asked)).toList(), wanted);
             }
         } catch (GenerationSessionException closed) {
             // The chunks find out for themselves, or are not asked for any more.
         }
     }
 
-    private void planStructures(IrisStructureComponent structures, List<ChunkArea> areas) {
+    private void planStructures(IrisStructureComponent structures, List<ChunkArea> areas, BooleanSupplier wanted) {
         List<Runnable> unknown = new ArrayList<>();
         Consumer<Runnable> found = answer -> unknown.add(() -> {
-            if (generationSessions.isAccepting()) {
+            if (generationSessions.isAccepting() && wanted.getAsBoolean()) {
                 answer.run();
             }
         });
@@ -1036,6 +1045,11 @@ public class IrisEngine implements Engine {
     }
 
     @Override
+    public boolean isPreview() {
+        return initializationMode == InitializationMode.PREVIEW;
+    }
+
+    @Override
     public int getBlockUpdatesPerSecond() {
         return buds.get();
     }
@@ -1395,7 +1409,7 @@ public class IrisEngine implements Engine {
     }
 
     void savePrefetchOnce() {
-        if (prefetchSaveStarted.compareAndSet(false, true)) {
+        if (!isPreview() && prefetchSaveStarted.compareAndSet(false, true)) {
             try {
                 getData().savePrefetch(this);
             } catch (Throwable e) {
@@ -1632,6 +1646,47 @@ public class IrisEngine implements Engine {
     @BlockCoordinates
     @Override
     public void generate(int x, int z, Hunk<NativeBlockState> vblocks, Hunk<NativeBiome> vbiomes, boolean multicore) throws WrongEngineBroException {
+        generateChunk(x, z, session -> {
+            PrecisionStopwatch p = PrecisionStopwatch.start();
+            Hunk<NativeBlockState> blocks = listening(x, z, vblocks);
+            if (!drawCrossSection(x, z, blocks)) {
+                getMode().generate(x, z, blocks, vbiomes, multicore, session);
+            }
+            finishChunk(x, z, p);
+            return null;
+        });
+    }
+
+    @BlockCoordinates
+    @Override
+    public @Nullable ChunkContext generateLand(int x, int z, Hunk<NativeBlockState> vblocks, Hunk<NativeBiome> vbiomes, BooleanSupplier stopped) throws WrongEngineBroException {
+        return generateChunk(x, z, session -> {
+            PrecisionStopwatch p = PrecisionStopwatch.start();
+            Hunk<NativeBlockState> blocks = listening(x, z, vblocks);
+            if (drawCrossSection(x, z, blocks)) {
+                finishChunk(x, z, p);
+                return null;
+            }
+            return getMode().generateLand(x, z, blocks, vbiomes, false, session, stopped);
+        });
+    }
+
+    @Override
+    public void generateContent(ChunkContext land, Hunk<NativeBlockState> vblocks, Hunk<NativeBiome> vbiomes) throws WrongEngineBroException {
+        int x = land.getX();
+        int z = land.getZ();
+        generateChunk(x, z, session -> {
+            if (session != land.getGenerationSessionId()) {
+                throw new GenerationSessionException("The terrain of chunk " + (x >> 4) + "," + (z >> 4) + " is from an earlier session.");
+            }
+            PrecisionStopwatch p = PrecisionStopwatch.start();
+            getMode().generateContent(x, z, listening(x, z, vblocks), vbiomes, false, land);
+            finishChunk(x, z, p);
+            return null;
+        });
+    }
+
+    private <T> T generateChunk(int x, int z, ChunkWork<T> work) throws WrongEngineBroException {
         awaitGenerationCacheWarm();
         if (platformHooks.shouldRefuseGeneration(this)) {
             refuseMaintenanceGeneration(x >> 4, z >> 4);
@@ -1640,41 +1695,8 @@ public class IrisEngine implements Engine {
                      openGenerationHistoryCoordinateScope(x, z);
              GenerationSessionLease lease = acquireGenerationLease("chunk_generate");
              IrisContext.Scope generationScope = IrisContext.open(this, lease.sessionId(), null)) {
-            getEngineData().getStatistics().generatedChunk();
-            PrecisionStopwatch p = PrecisionStopwatch.start();
-            Hunk<NativeBlockState> blocks = new ColumnExtentListeningHunk<>(vblocks, new ChunkBlockUpdateListener(this, x, z));
-
-            if (getDimension().isDebugChunkCrossSections() && ((x >> 4) % getDimension().getDebugCrossSectionsMod() == 0 || (z >> 4) % getDimension().getDebugCrossSectionsMod() == 0)) {
-                NativeBlockState crossSection = B.getState("CRYING_OBSIDIAN");
-                for (int i = 0; i < 16; i++) {
-                    for (int j = 0; j < 16; j++) {
-                        blocks.set(i, 0, j, crossSection);
-                    }
-                }
-            } else {
-                EngineMode activeMode = getMode();
-                activeMode.generate(x, z, blocks, vbiomes, multicore, lease.sessionId());
-            }
-
-            MantleChunk<Matter> chunk = getMantle().getMantle().useChunk(x >> 4, z >> 4);
-            try {
-                synchronized (chunk) {
-                    Matter section = chunk.get(0);
-                    if (section != null) {
-                        section.deleteSlice(ObjectContinuationBundle.class);
-                    }
-                    chunk.flag(MantleFlag.REAL, true);
-                }
-            } finally {
-                chunk.release();
-            }
-            getMetrics().getTotal().put(p.getMilliseconds());
-            generated.incrementAndGet();
-
-            if (generated.get() == 661 && !isPregeneratorActiveForThisWorld()) {
-                backgroundTasks.scheduleTrackedTask(this::savePrefetchOnce);
-            }
-        } catch (GenerationSessionException e) {
+            return work.generate(lease.sessionId());
+        } catch (GenerationSessionException | GenerationStoppedException e) {
             throw e;
         } catch (Throwable e) {
             fail("Failed to generate " + x + ", " + z, e);
@@ -1682,6 +1704,51 @@ public class IrisEngine implements Engine {
                 throw wrongEngine;
             }
             throw new WrongEngineBroException("Failed to generate chunk at " + x + ", " + z + ".", e);
+        }
+    }
+
+    @FunctionalInterface
+    private interface ChunkWork<T> {
+        T generate(long session) throws WrongEngineBroException;
+    }
+
+    private Hunk<NativeBlockState> listening(int x, int z, Hunk<NativeBlockState> blocks) {
+        return new ColumnExtentListeningHunk<>(blocks, new ChunkBlockUpdateListener(this, x, z));
+    }
+
+    private boolean drawCrossSection(int x, int z, Hunk<NativeBlockState> blocks) {
+        if (!getDimension().isDebugChunkCrossSections()
+                || (x >> 4) % getDimension().getDebugCrossSectionsMod() != 0 && (z >> 4) % getDimension().getDebugCrossSectionsMod() != 0) {
+            return false;
+        }
+        NativeBlockState crossSection = B.getState("CRYING_OBSIDIAN");
+        for (int i = 0; i < 16; i++) {
+            for (int j = 0; j < 16; j++) {
+                blocks.set(i, 0, j, crossSection);
+            }
+        }
+        return true;
+    }
+
+    private void finishChunk(int x, int z, PrecisionStopwatch p) {
+        MantleChunk<Matter> chunk = getMantle().getMantle().useChunk(x >> 4, z >> 4);
+        try {
+            synchronized (chunk) {
+                Matter section = chunk.get(0);
+                if (section != null) {
+                    section.deleteSlice(ObjectContinuationBundle.class);
+                }
+                chunk.flag(MantleFlag.REAL, true);
+            }
+        } finally {
+            chunk.release();
+        }
+        getEngineData().getStatistics().generatedChunk();
+        getMetrics().getTotal().put(p.getMilliseconds());
+        generated.incrementAndGet();
+
+        if (generated.get() == 661 && !isPregeneratorActiveForThisWorld()) {
+            backgroundTasks.scheduleTrackedTask(this::savePrefetchOnce);
         }
     }
 
@@ -1721,7 +1788,9 @@ public class IrisEngine implements Engine {
 
     @Override
     public void saveEngineData() {
-        engineDataStore.saveEngineData();
+        if (!isPreview()) {
+            engineDataStore.saveEngineData();
+        }
     }
 
     @Override
@@ -1856,7 +1925,9 @@ public class IrisEngine implements Engine {
     public enum InitializationMode {
         RUNTIME(false),
         WORLD_CREATION(false),
-        STUDIO(true);
+        STUDIO(true),
+        /** A world that is deleted when it closes. See {@link Engine#isPreview()}. */
+        PREVIEW(false);
 
         private final boolean studio;
 

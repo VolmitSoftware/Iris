@@ -4,6 +4,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -56,6 +57,19 @@ public class ProceduralObjectValidatorTest {
             write("procedural/invalid.json", recipe.formatted(invalid));
             assertTrue(validate().stream().anyMatch(message -> message.contains("procedural/invalid.json")));
         }
+    }
+
+    @Test
+    public void namesBrokenRecipesInTheOrderOfTheirFiles() throws IOException {
+        for (int i = 0; i < 64; i++) {
+            write("procedural/%02d.json".formatted(i), i % 2 == 0
+                    ? "{\"materials\":[{\"role\":\"wood\"}],\"parts\":[{\"stem\":{}}]}"
+                    : "{\"materials\":[{\"role\":\"wood\"}],\"parts\":[{\"role\":\"rock\",\"stem\":{}}]}");
+        }
+        List<String> listed = PackValidationIo.listJsonRecursive(new File(pack.getRoot(), "procedural")).stream()
+                .map(File::getName).filter(name -> Integer.parseInt(name.substring(0, 2)) % 2 == 1).toList();
+        List<String> named = validate().stream().map(problem -> problem.substring("procedural/".length(), problem.indexOf(" — "))).toList();
+        assertEquals(listed, named);
     }
 
     private String problemWith(String settings) throws IOException {

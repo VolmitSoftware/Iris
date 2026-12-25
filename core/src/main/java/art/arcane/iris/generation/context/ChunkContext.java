@@ -18,6 +18,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 
+import java.util.function.BooleanSupplier;
 
 public class ChunkContext {
     private boolean naturalTerrain = true;
@@ -41,6 +42,7 @@ public class ChunkContext {
     private final FloatingIslandBoundarySampler floatingIslandBoundarySampler;
     private final DimensionStackContext dimensionStackContext;
     private final DimensionStackLayout[] dimensionStackLayouts;
+    private BooleanSupplier stopped;
 
     public ChunkContext(int x, int z, IrisComplex complex) {
         this(x, z, complex, 0L, true, PrefillPlan.NO_CAVE, null);
@@ -197,6 +199,17 @@ public class ChunkContext {
 
     public boolean isNaturalTerrain() {
         return naturalTerrain;
+    }
+
+    /** For a view that may lose interest. Work that takes long then ends with a {@link GenerationStoppedException}. */
+    public void stopWhen(BooleanSupplier stopped) {
+        this.stopped = stopped;
+    }
+
+    public void checkStopped() {
+        if (stopped != null && stopped.getAsBoolean()) {
+            throw new GenerationStoppedException();
+        }
     }
 
     public void beginContent() {

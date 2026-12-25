@@ -1,0 +1,70 @@
+{
+  "variants": 2,
+  "seed": 4,
+  "params": [
+    {
+      "name": "width",
+      "whole": true,
+      "value": [
+        7,
+        11
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "role": "wall",
+      "block": "minecraft:oak_planks"
+    }
+  ],
+  "parts": [
+    {
+      "building": {
+        "width": {
+          "param": "width"
+        },
+        "depth": 9,
+        "footprints": [
+          "RECTANGLE",
+          "L"
+        ],
+        "storeys": [
+          1,
+          2
+        ],
+        "storeyHeight": [
+          4,
+          5
+        ],
+        "frames": [
+          "CORNERS",
+          "TIMBER"
+        ],
+        "windows": [
+          {
+            "width": 1,
+            "height": 2,
+            "chance": 0.7
+          }
+        ],
+        "doors": [
+          {
+            "width": 1
+          }
+        ],
+        "roofs": [
+          {
+            "shape": "GABLE",
+            "pitch": [
+              0.5,
+              1
+            ]
+          },
+          {
+            "shape": "HIP"
+          }
+        ]
+      }
+    }
+  ]
+}

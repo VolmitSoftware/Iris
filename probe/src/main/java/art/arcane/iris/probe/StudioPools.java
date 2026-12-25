@@ -23,6 +23,7 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.util.hunk.Hunk;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -48,7 +49,7 @@ final class StudioPools {
         return revision.get();
     }
 
-    void record(Engine engine, RealPackProbeSupport.GeneratedChunk chunk) {
+    void record(Engine engine, int chunkX, int chunkZ, Hunk<NativeBlockState> blocks) {
         IrisHydrology hydrology = engine.getDimension().getHydrology();
         if (hydrology == null || !hydrology.isEnabled() || hydrology.getDensity() <= 0) {
             return;
@@ -56,12 +57,12 @@ final class StudioPools {
         Projection fluids = new Projection();
         // The mantle does not visit cells in Y order, and one column can cross a deep and a shallow pool.
         int[] top = new int[CHUNK_AREA];
-        engine.getMantle().getMantle().iterateChunk(chunk.chunkX(), chunk.chunkZ(),
+        engine.getMantle().getMantle().iterateChunk(chunkX, chunkZ,
                 HydrologyCaveCell.class, (x, y, z, cell) -> {
                     if (cell == null || cell.action() != HydrologyCaveAction.POOL_SOURCE) {
                         return;
                     }
-                    NativeBlockState block = chunk.blocks().get(x, y, z);
+                    NativeBlockState block = blocks.get(x, y, z);
                     if (block != null && (block.isFluid() || block.isWaterLogged())) {
                         int i = z * 16 + x;
                         if (y < top[i]) {
@@ -72,7 +73,7 @@ final class StudioPools {
                         fluids.lava.set(i, !block.isWater() && !block.isWaterLogged());
                     }
                 });
-        put(new Chunk(chunk.chunkX(), chunk.chunkZ()), fluids);
+        put(new Chunk(chunkX, chunkZ), fluids);
     }
 
     private void put(Chunk key, Projection fluids) {

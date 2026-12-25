@@ -46,8 +46,13 @@ public final class GenerationCacheWarmer {
 
     public static void warm(Engine engine) {
         long start = M.ms();
-        IrisData data = engine.getData();
-        PackRuntime runtime = PackRuntime.of(engine, data);
+        warmProcedural(warmNoise(engine), engine.getData());
+        IrisLogging.debug("[IrisEngine timing] cache warm=" + (M.ms() - start) + "ms");
+    }
+
+    /** The first caller seeds these caches, so this comes before any chunk. Returns the recipes that are left to bake. */
+    static List<ProceduralWarmTask> warmNoise(Engine engine) {
+        PackRuntime runtime = PackRuntime.of(engine, engine.getData());
         RNG root = new RNG(engine.getSeedManager().getComponent() + 7777L);
         int[] counter = {0};
         List<ProceduralWarmTask> proceduralTasks = new ArrayList<>();
@@ -70,9 +75,7 @@ public final class GenerationCacheWarmer {
         }
 
         warmOres(engine.getDimension().getOres(), engine.getSeedManager().getTerrain(), counter, runtime);
-        warmProcedural(proceduralTasks, data);
-
-        IrisLogging.debug("[IrisEngine timing] cache warm " + counter[0] + " configs=" + (M.ms() - start) + "ms");
+        return proceduralTasks;
     }
 
     private static void warmPlacements(KList<IrisObjectPlacement> placements, RNG root, int[] counter,

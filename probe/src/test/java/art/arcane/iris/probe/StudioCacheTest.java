@@ -58,6 +58,12 @@ public final class StudioCacheTest {
     }
 
     @Test
+    public void knowsWhichEntriesItHas() {
+        assertTrue(cache.has(key("this")));
+        assertFalse(cache.has(key("that")));
+    }
+
+    @Test
     public void leavesNoHalfWrittenFiles() throws IOException {
         keep();
         try (Stream<Path> files = Files.list(entry)) {

@@ -140,6 +140,18 @@ tasks.register('studioData', JavaExec) {
     } as CommandLineArgumentProvider)
 }
 
+// Studio runs StudioTraining on this pack with its own Java runtime, which then starts the previews faster.
+distributions {
+    main {
+        contents {
+            into('lib/training') {
+                from('src/training/pack')
+                from(project(':core').file('src/test/resources/procedural-parts'))
+            }
+        }
+    }
+}
+
 tasks.register('contactSheet', JavaExec) {
     group = 'verification'
     description = 'Draws variants of a pack\'s objects to a PNG. Pass -PsheetPack, -PsheetKeys and -PsheetOut, and any other ContactSheet setting as -Psheet<Name>.'

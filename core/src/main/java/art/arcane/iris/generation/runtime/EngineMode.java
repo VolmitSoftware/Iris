@@ -35,9 +35,11 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.matter.Matter;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 public interface EngineMode extends Staged {
     KList<EngineStage> getTerrainStages();
@@ -204,6 +206,17 @@ public interface EngineMode extends Staged {
 
     @BlockCoordinates
     default void generate(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, boolean multicore, long generationSessionId) {
+        generateContent(x, z, blocks, biomes, multicore, generateLand(x, z, blocks, biomes, multicore, generationSessionId, null));
+    }
+
+    /**
+     * Generates a chunk up to its natural terrain. {@link #generateContent} needs the context and the same blocks.
+     *
+     * @param stopped null when the chunk is wanted in any case
+     */
+    @BlockCoordinates
+    default ChunkContext generateLand(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, boolean multicore, long generationSessionId,
+                                      @Nullable BooleanSupplier stopped) {
         getComplex().prepareGenerationWater(x >> 4, z >> 4);
         boolean cacheContext = !getEngine().getPlatformHooks().shouldDisableChunkContextCache(getEngine());
         ChunkContext.PrefillPlan prefillPlan = cacheContext ? ChunkContext.PrefillPlan.NO_CAVE : ChunkContext.PrefillPlan.NONE;
@@ -217,8 +230,8 @@ public interface EngineMode extends Staged {
                 getEngine().getMetrics(),
                 getEngine().getDimensionStackContext()
         );
+        ctx.stopWhen(stopped);
 
-        EngineStage[] stages = getStages().toArray(new EngineStage[0]);
         try (IrisContext.Scope chunkScope = IrisContext.open(getEngine(), generationSessionId, ctx)) {
             if (getComplex().getTerrainTransform() == null) {
                 generateTerrain(x, z, blocks, biomes, multicore, ctx);
@@ -227,6 +240,14 @@ public interface EngineMode extends Staged {
             }
             recordNaturalTerrain(x, z, blocks, biomes, ctx);
             IrisDimensionStackActuator.clearHostNaturalMetadata(getEngine(), x, z, biomes.getHeight(), ctx);
+        }
+        return ctx;
+    }
+
+    @BlockCoordinates
+    default void generateContent(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, boolean multicore, ChunkContext ctx) {
+        EngineStage[] stages = getStages().toArray(new EngineStage[0]);
+        try (IrisContext.Scope chunkScope = IrisContext.open(getEngine(), ctx.getGenerationSessionId(), ctx)) {
             ctx.beginContent();
             List<Matter> continuations = restoreObjectContinuations(x, z, blocks);
             if (!continuations.isEmpty()) {

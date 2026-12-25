@@ -1,0 +1,46 @@
+{
+  "seed": 28,
+  "priority": 10,
+  "depth": {
+    "min": -60,
+    "max": 40
+  },
+  "fade": 10,
+  "surfaceClearance": 14,
+  "ceilingFade": 7,
+  "allowFluid": true,
+  "fluid": "WATER",
+  "fluidLevel": 12,
+  "tunnel": {
+    "width": 4,
+    "height": {
+      "min": 4,
+      "max": 6,
+      "style": {
+        "style": "SIMPLEX",
+        "zoom": 1
+      }
+    },
+    "spacing": {
+      "horizontal": 53,
+      "vertical": 36
+    },
+    "warp": {
+      "style": "SIMPLEX",
+      "multiplier": 6
+    },
+    "verticalWarp": 0.27,
+    "coverage": 0.5
+  },
+  "cavern": {
+    "size": 36,
+    "height": 16,
+    "coverage": 0.2,
+    "roughness": 0.4,
+    "pillars": {
+      "spacing": 17,
+      "thickness": 4,
+      "flare": 2
+    }
+  }
+}

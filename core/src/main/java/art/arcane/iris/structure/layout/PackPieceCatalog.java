@@ -27,6 +27,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.ObjectDetails;
+import art.arcane.iris.structure.placement.IrisStructure;
 
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,13 @@ public final class PackPieceCatalog implements PieceCatalog {
             sizes.put(key, known);
         }
         return known.orElse(null);
+    }
+
+    /** What is left to measure of a structure before all its objects are known; independent of each other. */
+    public List<Runnable> unmeasured(IrisStructure structure) {
+        return structure.requireLayout().planners().stream().flatMap(planner -> planner.pieces().stream())
+                .flatMap(piece -> piece.getPlace().stream()).filter(key -> key != null && !sizes.containsKey(key)).distinct()
+                .<Runnable>map(key -> () -> size(key)).toList();
     }
 
     @Override

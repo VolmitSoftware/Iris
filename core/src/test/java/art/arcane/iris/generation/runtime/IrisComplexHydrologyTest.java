@@ -31,6 +31,9 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class IrisComplexHydrologyTest {
@@ -109,6 +112,21 @@ public class IrisComplexHydrologyTest {
             }
             assertTrue("the river bed is cut", complex.getHeightStream().getDouble(COLUMN_X, RIVER_Z) < SEA_LEVEL);
             assertEquals(SEA_LEVEL, Math.round(complex.getWaterHeadStream().getDouble(COLUMN_X, RIVER_Z)));
+        }
+    }
+
+    @Test(timeout = 120_000L)
+    public void onlyAWorldThatStaysPlansWaterAhead() throws Exception {
+        Path pack = HydrologyFixture.pack(temporaryFolder.newFolder().toPath(), null, null);
+        try (HydrologyFixture fixture = new HydrologyFixture(pack);
+             FakeHydrology hydrology = new FakeHydrology(() -> false, (x, z) -> GROUND, SEA_LEVEL, List.of(), List.of())) {
+            HydrologyRuntime water = spy(hydrology.runtime);
+            IrisComplex complex = fixture.complex(water);
+            complex.prepareGenerationWater(0, 0);
+            verify(water).prepareAhead(0, 0);
+            when(fixture.engine.isPreview()).thenReturn(true);
+            complex.prepareGenerationWater(1, 0);
+            verify(water, never()).prepareAhead(1, 0);
         }
     }
 

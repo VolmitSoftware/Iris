@@ -1,0 +1,71 @@
+{
+  "maxSizeChunks": 5,
+  "layout": {
+    "dungeon": {
+      "count": [
+        4,
+        6
+      ],
+      "levels": 2,
+      "branches": 0.4,
+      "loops": 0.3,
+      "spacing": [
+        8,
+        14
+      ],
+      "depth": [
+        14,
+        20
+      ],
+      "entrance": {
+        "way": "SHAFT"
+      },
+      "corridors": [
+        {
+          "style": "TUNNEL",
+          "width": 3,
+          "height": 4,
+          "supports": 5
+        }
+      ],
+      "chambers": [
+        {
+          "rough": true,
+          "width": [
+            7,
+            9
+          ],
+          "length": [
+            7,
+            9
+          ],
+          "height": [
+            4,
+            5
+          ],
+          "furniture": [
+            {
+              "at": "WALL",
+              "count": 2,
+              "blocks": [
+                {
+                  "fixture": {
+                    "block": "minecraft:barrel"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "overgrowth": [
+        {
+          "block": "minecraft:cobweb",
+          "at": "SIDE",
+          "chance": 0.08
+        }
+      ],
+      "lights": 0.5
+    }
+  }
+}

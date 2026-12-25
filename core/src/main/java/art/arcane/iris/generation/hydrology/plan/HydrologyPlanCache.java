@@ -164,11 +164,16 @@ public final class HydrologyPlanCache {
     }
 
     public CompletableFuture<Void> prepareWindowsAround(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ, int rings) {
-        return prepare(minChunkX, minChunkZ, maxChunkX, maxChunkZ, rings, Interest.HELD);
+        return prepare(minChunkX, minChunkZ, maxChunkX, maxChunkZ, rings, Interest.HELD, false);
     }
 
     public CompletableFuture<Void> prepareWindowsAround(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ, int rings, Object epoch) {
-        return prepare(minChunkX, minChunkZ, maxChunkX, maxChunkZ, rings, Interest.of(Objects.requireNonNull(epoch, "epoch")));
+        return prepare(minChunkX, minChunkZ, maxChunkX, maxChunkZ, rings, Interest.of(Objects.requireNonNull(epoch, "epoch")), false);
+    }
+
+    /** Like {@link #prepareWindowsAround}, for windows that somebody waits for. */
+    public CompletableFuture<Void> demandWindowsAround(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ, int rings, Object epoch) {
+        return prepare(minChunkX, minChunkZ, maxChunkX, maxChunkZ, rings, Interest.of(Objects.requireNonNull(epoch, "epoch")), true);
     }
 
     public void cancel(Object epoch) {
@@ -220,7 +225,7 @@ public final class HydrologyPlanCache {
         dispatch();
     }
 
-    private CompletableFuture<Void> prepare(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ, int rings, Interest interest) {
+    private CompletableFuture<Void> prepare(int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ, int rings, Interest interest, boolean demanded) {
         if (rings < 0 || maxChunkX < minChunkX || maxChunkZ < minChunkZ) {
             throw new IllegalArgumentException("Invalid prepare area " + minChunkX + "," + minChunkZ + " to " + maxChunkX + "," + maxChunkZ
                     + " with " + rings + " rings");
@@ -229,10 +234,10 @@ public final class HydrologyPlanCache {
             return CompletableFuture.completedFuture(null);
         }
         List<WindowKey> keys = nearestFirst(minChunkX, minChunkZ, maxChunkX, maxChunkZ, rings);
-        long first = speculativePriority();
+        long first = demanded ? 0L : speculativePriority();
         CompletableFuture<?>[] futures = new CompletableFuture<?>[keys.size()];
         for (int index = 0; index < keys.size(); index++) {
-            long priority = first + index;
+            long priority = demanded ? demandPriority() : first + index;
             futures[index] = windows.obtain(keys.get(index), false, slot -> attachLocked(slot, priority, interest)).future;
         }
         return CompletableFuture.allOf(futures);

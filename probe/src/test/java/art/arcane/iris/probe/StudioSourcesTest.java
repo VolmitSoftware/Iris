@@ -6,18 +6,22 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assume.assumeNotNull;
 
@@ -26,6 +30,8 @@ public final class StudioSourcesTest {
     public final TemporaryFolder folder = new TemporaryFolder();
     private final StudioSources sources = new StudioSources();
     private Path input;
+    private Set<String> changed;
+    private int revisions;
 
     @Before
     public void writePack() throws IOException {
@@ -47,9 +53,15 @@ public final class StudioSourcesTest {
 
     private Path copy(String name) throws IOException {
         Path target = folder.getRoot().toPath().resolve(name);
-        sources.copy(input, target);
+        changed = update(target);
         assertEquals(contents(input), contents(target));
         return target;
+    }
+
+    /** Studio links every revision of its pack into a folder of its own. */
+    private Set<String> update(Path target) throws IOException {
+        sources.read(Files.createSymbolicLink(folder.getRoot().toPath().resolve("revision" + ++revisions), input));
+        return Set.copyOf(sources.copy(target));
     }
 
     private static Map<String, String> contents(Path root) throws IOException {
@@ -90,6 +102,7 @@ public final class StudioSourcesTest {
 
         assertFalse(Files.exists(first));
         assertEquals(kept, key(second.resolve("objects/oak.iob")));
+        assertEquals(Set.of("biomes/forest.json", "biomes/new.json"), changed);
     }
 
     @Test
@@ -132,11 +145,48 @@ public final class StudioSourcesTest {
     }
 
     @Test
+    public void aCopyInUseChangesFileByFile() throws IOException {
+        Path copy = copy("first");
+        Path cache = Files.writeString(Files.createDirectories(copy.resolve(".iris/cache")).resolve("heights.bin"), "old");
+        Object kept = key(copy.resolve("objects/oak.iob"));
+        try (InputStream open = Files.newInputStream(copy.resolve("biomes/forest.json"))) {
+            write("biomes/forest.json", "{\"a\":2}");
+            write("biomes/new.json", "{}");
+            Files.delete(input.resolve("biomes/deep/cave.json"));
+            Files.delete(input.resolve("biomes/deep"));
+
+            changed = update(copy);
+
+            assertEquals("a reader keeps its revision", "{\"a\":1}", new String(open.readAllBytes(), StandardCharsets.UTF_8));
+        }
+        assertEquals(Set.of("biomes/forest.json", "biomes/new.json"), changed);
+        assertEquals(kept, key(copy.resolve("objects/oak.iob")));
+        assertEquals("what Iris wrote stays with its world", "old", Files.readString(cache));
+        Files.delete(cache);
+        Files.delete(cache.getParent());
+        Files.delete(cache.getParent().getParent());
+        assertEquals(contents(input), contents(copy));
+    }
+
+    @Test
+    public void knowsAPackByWhatItsFilesSay() throws IOException {
+        write("dimensions/plain.json", "{\"regions\":[]}");
+        copy("first");
+        String blocks = sources.read(folder.getRoot().toPath().resolve("revision1")).blocks("plain", Set.of());
+        write("dimensions/plain.json", "{\"regions\":[], \"entitySpawners\":[]}");
+        copy("second");
+        assertEquals(blocks, sources.read(folder.getRoot().toPath().resolve("revision2")).blocks("plain", Set.of()));
+        write("dimensions/plain.json", "{\"regions\":[\"hills\"]}");
+        copy("third");
+        assertNotEquals(blocks, sources.read(folder.getRoot().toPath().resolve("revision3")).blocks("plain", Set.of()));
+    }
+
+    @Test
     public void startsAgainAfterAFailure() throws IOException {
         copy("first");
         Path taken = folder.newFolder("taken").toPath();
         Files.writeString(taken.resolve("file"), "");
-        assertThrows(IOException.class, () -> sources.copy(input, taken));
+        assertThrows(IOException.class, () -> update(taken));
         copy("second");
     }
 }

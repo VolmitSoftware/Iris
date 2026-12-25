@@ -7,7 +7,9 @@ import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationFailures;
+import art.arcane.iris.generation.runtime.WorkAhead;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.spi.IrisLogging;
@@ -17,12 +19,15 @@ import art.arcane.iris.structure.object.IrisObjectVacuum;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.util.collection.KList;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /** How far the objects of a dimension, and of each of its biomes and regions, reach from the column they stand on. */
@@ -32,8 +37,8 @@ final class ObjectReaches {
     private final IrisDimension dimension;
     private final DataProvider dataProvider;
     private final Set<ObjectPlaceMode> caveVacuumModes;
-    private final Map<String, List<PlacementReach.Extent>> extents = new HashMap<>();
-    private final Map<RoomRecipe, List<PlacementReach.Extent>> roomExtents = new HashMap<>();
+    private final Map<String, List<PlacementReach.Extent>> extents = new ConcurrentHashMap<>();
+    private final Map<RoomRecipe, List<PlacementReach.Extent>> roomExtents = new ConcurrentHashMap<>();
     private final Map<Object, Integer> known = new IdentityHashMap<>();
     private int underground = -1;
 
@@ -44,7 +49,8 @@ final class ObjectReaches {
     }
 
     /** The reach of everything the dimension places, with the margin its placements read around them. */
-    synchronized PlacementReach dimension() {
+    synchronized PlacementReach dimension(Engine engine) {
+        measureTogether(engine);
         PlacementReach reach = PlacementReach.NONE;
         for (IrisRegion region : dimension.getAllRegions(dataProvider)) {
             if (region != null) {
@@ -57,6 +63,41 @@ final class ObjectReaches {
             }
         }
         return reach.withReadMargin(PlacementReach.supportReadMargin(dimension.getObjectSurfaceSupportBuffer()));
+    }
+
+    /** Every chunk waits for these sizes, so the recipes are baked side by side. */
+    private void measureTogether(Engine engine) {
+        Set<String> objects = new LinkedHashSet<>();
+        Set<RoomRecipe> rooms = new LinkedHashSet<>();
+        for (IrisRegion region : dimension.getAllRegions(dataProvider)) {
+            if (region != null) {
+                collect(region.getObjects(), region.getProceduralObjects(), objects, rooms);
+            }
+        }
+        for (IrisBiome biome : dimension.getReachableBiomes(dataProvider)) {
+            if (biome != null) {
+                collect(biome.getObjects(), biome.getProceduralObjects(), objects, rooms);
+            }
+        }
+        List<Runnable> unknown = new ArrayList<>();
+        objects.forEach(key -> unknown.add(() -> extents(key)));
+        rooms.forEach(recipe -> unknown.add(() -> roomExtents(recipe)));
+        WorkAhead.find(engine, unknown);
+    }
+
+    private static void collect(KList<IrisObjectPlacement> placements, IrisProceduralObjects procedural, Set<String> objects, Set<RoomRecipe> rooms) {
+        if (placements != null) {
+            placements.stream().filter(Objects::nonNull).forEach(placement -> objects.addAll(placement.getPlace()));
+        }
+        if (procedural == null) {
+            return;
+        }
+        for (IrisObjectPlacement placement : procedural.placements()) {
+            objects.addAll(placement.getPlace());
+            if (placement.getCarvingSupport() == CarvingMode.CARVING_ONLY) {
+                placement.getPlace().forEach(key -> rooms.add(new RoomRecipe(key, placement.getHeadroom())));
+            }
+        }
     }
 
     /** The reach of the dimension's surface objects where it hangs upside down over another one. */
@@ -187,7 +228,7 @@ final class ObjectReaches {
     }
 
     private List<PlacementReach.Extent> extents(String objectKey) {
-        return extents.computeIfAbsent(objectKey, key -> {
+        return objectKey == null ? List.of() : known(extents, objectKey, key -> {
             if (ProceduralObjectCatalog.isProceduralKey(key)) {
                 return extentsOf(dataProvider.getData().objectVariants(key));
             }
@@ -197,8 +238,18 @@ final class ObjectReaches {
     }
 
     private List<PlacementReach.Extent> roomExtents(RoomRecipe recipe) {
-        return roomExtents.computeIfAbsent(recipe,
+        return known(roomExtents, recipe,
                 wanted -> extentsOf(dataProvider.getData().roomVariants(wanted.key(), wanted.headroom()::allows)));
+    }
+
+    /** Measures outside the map's locks, which would hold up the recipes beside this one for as long as it bakes. */
+    private static <K> List<PlacementReach.Extent> known(Map<K, List<PlacementReach.Extent>> extents, K key, Function<K, List<PlacementReach.Extent>> measure) {
+        List<PlacementReach.Extent> known = extents.get(key);
+        if (known == null) {
+            known = measure.apply(key);
+            extents.put(key, known);
+        }
+        return known;
     }
 
     private static List<PlacementReach.Extent> extentsOf(List<IrisObject> objects) {

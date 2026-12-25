@@ -53,6 +53,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.context.GenerationStoppedException;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.iris.generation.block.B;
@@ -81,6 +82,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -173,8 +175,11 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
         return hooks == null ? NativeStructureVolume.NONE : hooks.nativeStructureVolumes(this, minX, minZ, maxX, maxZ);
     }
 
-    /** Works out the structures around the chunks before they ask. Done once that has ended, however it did. */
-    default CompletableFuture<Void> prepareStructures(ChunkArea chunks) {
+    /**
+     * Works out the structures around the chunks before they ask, as long as they are {@code wanted}. Done once that
+     * has ended, however it did.
+     */
+    default CompletableFuture<Void> prepareStructures(ChunkArea chunks, BooleanSupplier wanted) {
         return CompletableFuture.completedFuture(null);
     }
 
@@ -254,6 +259,16 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
 
     @BlockCoordinates
     void generate(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, boolean multicore) throws WrongEngineBroException;
+
+    /**
+     * Generates the natural terrain of a chunk on this thread, for a view that shows it before the rest is done. Null when the
+     * chunk has no content to follow. Both steps end with a {@link GenerationStoppedException} soon after {@code stopped}.
+     */
+    @BlockCoordinates
+    @Nullable ChunkContext generateLand(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, BooleanSupplier stopped) throws WrongEngineBroException;
+
+    /** Finishes a chunk. {@code blocks} and {@code biomes} hold what {@link #generateLand} wrote. */
+    void generateContent(ChunkContext land, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes) throws WrongEngineBroException;
 
     EngineMetrics getMetrics();
 
@@ -741,6 +756,11 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
     }
 
     boolean isStudio();
+
+    /** Whether nobody opens this world again, so it saves nothing and prepares no more than it is asked for. */
+    default boolean isPreview() {
+        return false;
+    }
 
     default StudioRestartRequirement getStudioRestartRequirement() {
         return StudioRestartRequirement.none();

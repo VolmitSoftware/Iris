@@ -1,0 +1,114 @@
+{
+  "name": "Hills",
+  "derivative": "minecraft:plains",
+  "vanillaDerivative": "minecraft:plains",
+  "layers": [
+    {
+      "minHeight": 1,
+      "maxHeight": 1,
+      "palette": [
+        {
+          "block": "minecraft:grass_block"
+        }
+      ]
+    },
+    {
+      "minHeight": 2,
+      "maxHeight": 4,
+      "palette": [
+        {
+          "block": "minecraft:dirt"
+        },
+        {
+          "block": "minecraft:coarse_dirt"
+        }
+      ],
+      "style": {
+        "style": "SIMPLEX",
+        "zoom": 1
+      }
+    }
+  ],
+  "generators": [
+    {
+      "generator": "hills",
+      "min": 12,
+      "max": 60
+    }
+  ],
+  "decorators": [
+    {
+      "chance": 0.2,
+      "palette": [
+        {
+          "block": "minecraft:short_grass"
+        },
+        {
+          "block": "minecraft:poppy"
+        },
+        {
+          "block": "minecraft:dandelion"
+        }
+      ],
+      "style": {
+        "style": "SIMPLEX",
+        "zoom": 2
+      }
+    },
+    {
+      "chance": 0.05,
+      "stackMin": 1,
+      "stackMax": 3,
+      "palette": [
+        {
+          "block": "minecraft:sugar_cane"
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "chance": 0.6,
+      "density": 2,
+      "place": [
+        "procedural/trees/estranged/emberbark",
+        "procedural/trees/estranged/skyreach-pine",
+        "procedural/trees/estranged/weeping-willow",
+        "procedural/trees/estranged/baobab-young",
+        "procedural/trees/estranged/snarlwood",
+        "procedural/trees/estranged/stiltroot"
+      ],
+      "rotation": {
+        "enabled": true,
+        "yAxis": {
+          "enabled": true,
+          "min": 0,
+          "max": 270,
+          "interval": 90
+        }
+      }
+    },
+    {
+      "chance": 0.4,
+      "density": 2,
+      "place": [
+        "procedural/fungi/mushroom/red-cap",
+        "procedural/fungi/mushroom/spindle-toadstool",
+        "procedural/formations/estranged/boulder",
+        "procedural/ruins/estranged/ruined-pillar",
+        "procedural/crystals/estranged/amethyst-cluster"
+      ],
+      "rotation": {
+        "enabled": true,
+        "yAxis": {
+          "enabled": true,
+          "min": 0,
+          "max": 270,
+          "interval": 90
+        }
+      },
+      "mode": "STILT"
+    }
+  ],
+  "entitySpawners": []
+}

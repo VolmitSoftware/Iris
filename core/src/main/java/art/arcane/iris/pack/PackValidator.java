@@ -50,6 +50,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -78,7 +80,7 @@ public final class PackValidator {
     }
 
     public static PackValidationResult validate(File packFolder) {
-        return validate(packFolder, true, null);
+        return validate(packFolder, true, null, () -> false);
     }
 
     /**
@@ -86,7 +88,7 @@ public final class PackValidator {
      * runtime from the same data does not load the pack a second time. The data stays open.
      */
     public static PackValidationResult validateStudio(File packFolder, IrisData loadedPack) {
-        return validate(packFolder, true, Objects.requireNonNull(loadedPack, "loadedPack"));
+        return validate(packFolder, true, Objects.requireNonNull(loadedPack, "loadedPack"), () -> false);
     }
 
     /**
@@ -114,11 +116,16 @@ public final class PackValidator {
     }
 
     public static PackValidationResult validateForDatapackBootstrap(File packFolder) {
-        return validate(packFolder, false, null);
+        return validateForPreview(packFolder, () -> false);
+    }
+
+    /** Throws a {@link java.util.concurrent.CancellationException} soon after nobody needs the result anymore. */
+    public static PackValidationResult validateForPreview(File packFolder, BooleanSupplier stopped) {
+        return validate(packFolder, false, null, stopped);
     }
 
     public static PackValidationResult validateForPackaging(File packFolder) {
-        return validate(packFolder, false, null);
+        return validate(packFolder, false, null, () -> false);
     }
 
     public static void requireValidObjectSettings(File packFolder, String dimensionKey, JSONObject dimension) {
@@ -131,8 +138,8 @@ public final class PackValidator {
     }
 
     private static PackValidationResult validate(File packFolder, boolean validateLiveRegistries,
-                                                 IrisData loadedPack) {
-        return PackValidationIo.withinValidationRun(() -> validateWithinRun(packFolder, validateLiveRegistries, loadedPack));
+                                                 IrisData loadedPack, BooleanSupplier stopped) {
+        return PackValidationIo.withinValidationRun(stopped, () -> validateWithinRun(packFolder, validateLiveRegistries, loadedPack));
     }
 
     private static PackValidationResult validateWithinRun(File packFolder, boolean validateLiveRegistries,
@@ -161,37 +168,67 @@ public final class PackValidator {
         discoveredDimensions.sort((first, second) -> first.getPath().compareTo(second.getPath()));
         File[] dimensionFiles = discoveredDimensions.toArray(File[]::new);
 
-        PackDimensionValidator.validateDimensions(packFolder, dimensionFiles, blockingErrors, warnings);
-        ProceduralObjectValidator.validate(packFolder, blockingErrors);
-        PackImageMapValidator.Validation imageMaps = PackImageMapValidator.validate(
-                packFolder, dimensionFiles, validateLiveRegistries);
-        addDistinct(blockingErrors, imageMaps.errors());
-        addDistinct(warnings, imageMaps.warnings());
-        PackHydrologyValidator.Validation hydrologyValidation =
-                PackHydrologyValidator.validate(packFolder, dimensionFiles);
-        addDistinct(blockingErrors, hydrologyValidation.errors());
-        addDistinct(warnings, hydrologyValidation.warnings());
-        blockingErrors.addAll(PackCaveValidator.validate(packFolder));
-        addDistinct(warnings, PackReachValidator.validate(packFolder));
-        addDistinct(blockingErrors, PackTerrain3DValidator.validate(packFolder));
-        blockingErrors.addAll(PackNoiseStyleValidator.validate(packFolder));
-        PackLootValidator.LootGraphIssues lootIssues = PackLootValidator.validateLootGraph(packFolder);
-        addDistinct(blockingErrors, lootIssues.errors());
-        addDistinct(warnings, lootIssues.warnings());
-        blockingErrors.addAll(PackObjectSurfaceValidator.validateObjectSurfaceSupport(packFolder));
-        blockingErrors.addAll(PackObjectSurfaceValidator.validateUnsupportedStructureTransforms(packFolder));
-        blockingErrors.addAll(PackObjectSurfaceValidator.validateStructures(packFolder, validateLiveRegistries));
-        blockingErrors.addAll(PackNativeStructureValidator.validateNativeStructureReplacements(packFolder));
-        blockingErrors.addAll(PackSpawnValidator.validateSpawnerEntityReferences(
-                new File(packFolder, "spawners"), new File(packFolder, "entities")));
-        blockingErrors.addAll(PackSpawnValidator.validateCustomBiomeSpawns(
-                new File(packFolder, "biomes"), PackSpawnValidator::resolveEntitySpawnCategory));
-        blockingErrors.addAll(PackBiomeLayerValidator.validateLayers(new File(packFolder, "biomes")));
-        blockingErrors.addAll(PackBiomeLayerValidator.validateDecoratorPalettes(
-                new File(packFolder, "biomes"), new File(packFolder, "snippet/decorator")));
-        PackStyledRangeDefaultValidator.Validation styledRanges = PackStyledRangeDefaultValidator.validate(packFolder);
-        addDistinct(blockingErrors, styledRanges.errors());
-        addDistinct(warnings, styledRanges.warnings());
+        // The checks do not depend on each other. Their findings are kept in this order.
+        List<Supplier<Runnable>> checks = List.of(
+                () -> {
+                    List<String> errors = new ArrayList<>();
+                    List<String> advice = new ArrayList<>();
+                    PackDimensionValidator.validateDimensions(packFolder, dimensionFiles, errors, advice);
+                    return () -> {
+                        blockingErrors.addAll(errors);
+                        warnings.addAll(advice);
+                    };
+                },
+                () -> {
+                    List<String> errors = new ArrayList<>();
+                    ProceduralObjectValidator.validate(packFolder, errors);
+                    return () -> blockingErrors.addAll(errors);
+                },
+                () -> {
+                    PackImageMapValidator.Validation imageMaps = PackImageMapValidator.validate(
+                            packFolder, dimensionFiles, validateLiveRegistries);
+                    return () -> {
+                        addDistinct(blockingErrors, imageMaps.errors());
+                        addDistinct(warnings, imageMaps.warnings());
+                    };
+                },
+                () -> {
+                    PackHydrologyValidator.Validation hydrology = PackHydrologyValidator.validate(packFolder, dimensionFiles);
+                    return () -> {
+                        addDistinct(blockingErrors, hydrology.errors());
+                        addDistinct(warnings, hydrology.warnings());
+                    };
+                },
+                () -> all(blockingErrors, PackCaveValidator.validate(packFolder)),
+                () -> distinct(warnings, PackReachValidator.validate(packFolder)),
+                () -> distinct(blockingErrors, PackTerrain3DValidator.validate(packFolder)),
+                () -> all(blockingErrors, PackNoiseStyleValidator.validate(packFolder)),
+                () -> {
+                    PackLootValidator.LootGraphIssues loot = PackLootValidator.validateLootGraph(packFolder);
+                    return () -> {
+                        addDistinct(blockingErrors, loot.errors());
+                        addDistinct(warnings, loot.warnings());
+                    };
+                },
+                () -> all(blockingErrors, PackObjectSurfaceValidator.validateObjectSurfaceSupport(packFolder)),
+                () -> all(blockingErrors, PackObjectSurfaceValidator.validateUnsupportedStructureTransforms(packFolder)),
+                () -> all(blockingErrors, PackObjectSurfaceValidator.validateStructures(packFolder, validateLiveRegistries)),
+                () -> all(blockingErrors, PackNativeStructureValidator.validateNativeStructureReplacements(packFolder)),
+                () -> all(blockingErrors, PackSpawnValidator.validateSpawnerEntityReferences(
+                        new File(packFolder, "spawners"), new File(packFolder, "entities"))),
+                () -> all(blockingErrors, PackSpawnValidator.validateCustomBiomeSpawns(
+                        new File(packFolder, "biomes"), PackSpawnValidator::resolveEntitySpawnCategory)),
+                () -> all(blockingErrors, PackBiomeLayerValidator.validateLayers(new File(packFolder, "biomes"))),
+                () -> all(blockingErrors, PackBiomeLayerValidator.validateDecoratorPalettes(
+                        new File(packFolder, "biomes"), new File(packFolder, "snippet/decorator"))),
+                () -> {
+                    PackStyledRangeDefaultValidator.Validation styledRanges = PackStyledRangeDefaultValidator.validate(packFolder);
+                    return () -> {
+                        addDistinct(blockingErrors, styledRanges.errors());
+                        addDistinct(warnings, styledRanges.warnings());
+                    };
+                });
+        PackValidationIo.inParallel(checks, Supplier::get).forEach(Runnable::run);
 
         // Strict content mode promotes unresolved keys and bad block properties from advisory to blocking. Palette
         // -sourced findings are exempt and stay warnings - see ContentKeyValidator.collectContentKeyIssues.
@@ -494,6 +531,14 @@ public final class PackValidator {
             return minecraftVersion;
         }
         return result.getMinecraftVersion();
+    }
+
+    private static Runnable all(List<String> destination, List<String> additions) {
+        return () -> destination.addAll(additions);
+    }
+
+    private static Runnable distinct(List<String> destination, List<String> additions) {
+        return () -> addDistinct(destination, additions);
     }
 
     private static void addDistinct(List<String> destination, List<String> additions) {

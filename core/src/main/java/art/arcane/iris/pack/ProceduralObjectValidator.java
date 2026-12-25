@@ -28,19 +28,12 @@ public final class ProceduralObjectValidator {
         Map<String, Integer> variants = new HashMap<>();
         Map<String, ProceduralObject> recipes = new TreeMap<>();
         Gson gson = new GsonBuilder().registerTypeAdapterFactory(new SnippetReferences(pack)).create();
-        for (File file : PackValidationIo.listJsonRecursive(folder)) {
-            String name = folder.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/');
-            String path = name.substring(0, name.length() - 5);
-            try {
-                require(path.equals(ProceduralObjectCatalog.definitionPath("procedural/" + path)), "invalid recipe path");
-                require(!new File(pack, "objects/procedural/" + path + ".iob").isFile(), "key already names an .iob");
-                JSONObject json = PackValidationIo.parseJson(file);
-                ProceduralObject recipe = gson.fromJson(json.toString(), ProceduralObject.class);
-                validateRecipe(recipe);
-                variants.put(path, recipe.variants());
-                recipes.put(path, recipe);
-            } catch (IOException | RuntimeException failure) {
-                errors.add("procedural/" + name + " — " + failure.getMessage());
+        for (CheckedRecipe checked : PackValidationIo.inParallel(PackValidationIo.listJsonRecursive(folder), file -> check(pack, folder, gson, file))) {
+            if (checked.recipe() == null) {
+                errors.add("procedural/" + checked.path() + ".json — " + checked.problem());
+            } else {
+                variants.put(checked.path(), checked.recipe().variants());
+                recipes.put(checked.path(), checked.recipe());
             }
         }
         recipes.forEach((path, recipe) -> embedded(pack, path, recipe, recipes, errors));
@@ -51,6 +44,25 @@ public final class ProceduralObjectValidator {
                 if (json != null) references(pack, file, json, variants, errors);
             }
         }
+    }
+
+    private static CheckedRecipe check(File pack, File folder, Gson gson, File file) {
+        String name = folder.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/');
+        String path = name.substring(0, name.length() - 5);
+        try {
+            require(path.equals(ProceduralObjectCatalog.definitionPath("procedural/" + path)), "invalid recipe path");
+            require(!new File(pack, "objects/procedural/" + path + ".iob").isFile(), "key already names an .iob");
+            JSONObject json = PackValidationIo.parseJson(file);
+            ProceduralObject recipe = gson.fromJson(json.toString(), ProceduralObject.class);
+            validateRecipe(recipe);
+            return new CheckedRecipe(path, recipe, null);
+        } catch (IOException | RuntimeException failure) {
+            return new CheckedRecipe(path, null, failure.getMessage());
+        }
+    }
+
+    /** The recipe is null when it has a problem. */
+    private record CheckedRecipe(String path, ProceduralObject recipe, String problem) {
     }
 
     public static void validateRecipe(ProceduralObject recipe) {

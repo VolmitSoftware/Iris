@@ -48,7 +48,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinTask;
-import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.locks.LockSupport;
@@ -80,7 +79,7 @@ public final class RealPackProbeSupport {
             File pack = clonePack(packSource, workRoot);
             configureRuntime(new File(workRoot, "platform-validation"), bindings);
             validatePack(pack, logPrefix);
-            return new Workspace(workRoot, pack, dimensionKey, logPrefix, bindings, true);
+            return new Workspace(workRoot, pack, dimensionKey, logPrefix, bindings);
         } catch (Throwable failure) {
             clearRuntime();
             Throwable cleanupFailure = deleteWorkRoot(workRoot);
@@ -92,13 +91,11 @@ public final class RealPackProbeSupport {
         }
     }
 
-    /**
-     * Takes a private pack copy that the caller made and keeps. The copy is validated while the engine starts,
-     * so no engine leaves {@link Workspace#openEngine} before its pack passed.
-     */
+    /** Takes a private pack copy that the caller made, checks and keeps. */
     static Workspace adoptWorkspace(File workRoot, File pack, String dimensionKey, String logPrefix) {
         requireDimensionKey(dimensionKey);
-        return new Workspace(workRoot, pack, dimensionKey, logPrefix, null, false);
+        configureRuntime(new File(workRoot, "platform"), null);
+        return new Workspace(workRoot, pack, dimensionKey, logPrefix, null);
     }
 
     private static void requireDimensionKey(String dimensionKey) {
@@ -278,7 +275,6 @@ public final class RealPackProbeSupport {
         private final String dimensionKey;
         private final String logPrefix;
         private final RuntimeBindings bindings;
-        private boolean validated;
         private int sessionSequence;
         private boolean sessionOpen;
         private boolean closed;
@@ -288,18 +284,35 @@ public final class RealPackProbeSupport {
                 File pack,
                 String dimensionKey,
                 String logPrefix,
-                RuntimeBindings bindings,
-                boolean validated
+                RuntimeBindings bindings
         ) {
             this.workRoot = workRoot;
             this.pack = pack;
             this.dimensionKey = dimensionKey;
             this.logPrefix = logPrefix;
             this.bindings = bindings;
-            this.validated = validated;
         }
 
-        EngineSession openEngine(long seed, boolean studio, String runLabel) throws Exception {
+        /** An engine that shows a world and keeps nothing of it. It does not wait for the check of its pack. */
+        EngineSession openPreview(long seed) throws Exception {
+            claimSession();
+            IrisData data = IrisData.openRuntime(pack);
+            try {
+                long started = System.nanoTime();
+                Engine engine = new IrisEngine(new EngineTarget(world(new File(workRoot, "world"), dimension(data), seed), dimension(data), data),
+                        IrisEngine.InitializationMode.PREVIEW);
+                return new EngineSession(this, data, engine, System.nanoTime() - started);
+            } catch (Throwable failure) {
+                sessionOpen = false;
+                Throwable cleanupFailure = closeResources(null, data);
+                if (cleanupFailure != null) {
+                    failure.addSuppressed(cleanupFailure);
+                }
+                throw failure;
+            }
+        }
+
+        private void claimSession() {
             if (closed) {
                 throw new IllegalStateException("Probe workspace is closed.");
             }
@@ -307,24 +320,39 @@ public final class RealPackProbeSupport {
                 throw new IllegalStateException("Only one real-pack engine session may be open at a time.");
             }
             sessionOpen = true;
+        }
+
+        private IrisDimension dimension(IrisData data) {
+            IrisDimension dimension = data.getDimensionLoader().load(dimensionKey);
+            if (dimension == null) {
+                throw new IllegalStateException("Dimension '" + dimensionKey
+                        + "' did not load from " + pack.getAbsolutePath());
+            }
+            return dimension;
+        }
+
+        private static IrisWorld world(File worldRoot, IrisDimension dimension, long seed) {
+            return IrisWorld.builder()
+                    .platformIdentity("iris:probe")
+                    .name("probe")
+                    .seed(seed)
+                    .worldFolder(worldRoot)
+                    .minHeight(dimension.getMinHeight())
+                    .maxHeight(dimension.getMaxHeight())
+                    .build();
+        }
+
+        EngineSession openEngine(long seed, boolean studio, String runLabel) throws Exception {
+            claimSession();
             int sequence = sessionSequence++;
             File platformRoot = new File(workRoot, "platform-" + sequence);
             File worldRoot = new File(workRoot, "world-" + sequence);
             IrisData data = null;
             Engine engine = null;
-            FutureTask<Void> validation = null;
             try {
                 configureRuntime(platformRoot, bindings);
-                if (!validated) {
-                    validation = new FutureTask<>(() -> validatePack(pack, logPrefix), null);
-                    Thread.ofPlatform().name("Iris pack validation").daemon().start(validation);
-                }
                 data = IrisData.openRuntime(pack);
-                IrisDimension dimension = data.getDimensionLoader().load(dimensionKey);
-                if (dimension == null) {
-                    throw new IllegalStateException("Dimension '" + dimensionKey
-                            + "' did not load from " + pack.getAbsolutePath());
-                }
+                IrisDimension dimension = dimension(data);
                 if (bindings != null) {
                     bindings.prepare(data, dimension);
                 }
@@ -340,14 +368,7 @@ public final class RealPackProbeSupport {
                         throw new IOException("Immutable generation pack does not contain dimension " + dimensionKey);
                     }
                 }
-                IrisWorld world = IrisWorld.builder()
-                        .platformIdentity("iris:probe")
-                        .name("probe")
-                        .seed(seed)
-                        .worldFolder(worldRoot)
-                        .minHeight(dimension.getMinHeight())
-                        .maxHeight(dimension.getMaxHeight())
-                        .build();
+                IrisWorld world = world(worldRoot, dimension, seed);
                 long started = System.nanoTime();
                 EngineTarget target = new EngineTarget(world, dimension, data);
                 IrisEngine.InitializationMode mode = studio
@@ -373,13 +394,8 @@ public final class RealPackProbeSupport {
                     }
                     throw failure;
                 }
-                if (validation != null) {
-                    validation.get();
-                    validated = true;
-                }
                 return new EngineSession(this, data, engine, readyNanos);
-            } catch (Throwable thrown) {
-                Throwable failure = validation == null ? thrown : validationFailure(validation, thrown);
+            } catch (Throwable failure) {
                 Throwable cleanupFailure = closeResources(engine, data);
                 clearRuntime();
                 sessionOpen = false;
@@ -565,18 +581,12 @@ public final class RealPackProbeSupport {
     record HistoryRequest(Path worldRoot, IrisData data, IrisDimension dimension, long seed) {
     }
 
-    // A pack that fails its validation also breaks the engine in odd ways, so its own message counts.
-    private static Throwable validationFailure(FutureTask<Void> validation, Throwable otherwise) throws InterruptedException {
-        try {
-            validation.get();
-            return otherwise;
-        } catch (ExecutionException rejected) {
-            return rejected.getCause();
-        }
+    private static void validatePack(File pack, String logPrefix) {
+        requireLoadable(PackValidator.validateForDatapackBootstrap(pack), logPrefix);
     }
 
-    private static void validatePack(File pack, String logPrefix) {
-        PackValidationResult validation = PackValidator.validateForDatapackBootstrap(pack);
+    /** Prints what the check of a pack found, and fails when that keeps the pack from generating. */
+    static void requireLoadable(PackValidationResult validation, String logPrefix) {
         for (String warning : validation.getWarnings()) {
             System.out.println(logPrefix + " pack warning: " + warning);
         }
@@ -589,7 +599,7 @@ public final class RealPackProbeSupport {
         System.out.println(logPrefix + " offline pack validation: PASS");
     }
 
-    private static File clonePack(File source, File workRoot) throws Exception {
+    static File clonePack(File source, File workRoot) throws Exception {
         File destination = new File(workRoot, "pack");
         if (System.getProperty("os.name").startsWith("Mac")) {
             Process clone = new ProcessBuilder("/bin/cp", "-RLc", source.getAbsolutePath(), destination.getAbsolutePath())

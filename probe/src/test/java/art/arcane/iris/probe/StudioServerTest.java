@@ -24,6 +24,7 @@ import java.util.function.Consumer;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public final class StudioServerTest {
@@ -94,6 +95,31 @@ public final class StudioServerTest {
     }
 
     @Test
+    public void aPartWaitsUntilTheOneBeforeIsRead() throws Exception {
+        start();
+        open("w1", 1);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("run v1 parts");
+        assertEquals("STUDIO_PART v1", next());
+        assertEquals("1", result("v1"));
+        assertNull(answers.poll(100, TimeUnit.MILLISECONDS));
+        server.accept("more v1");
+        assertEquals("STUDIO_PART v1", next());
+        assertEquals("2", result("v1"));
+        server.accept("more v1");
+        assertEquals("STUDIO_READY v1", next());
+        assertEquals("3", result("v1"));
+
+        server.accept("more v1");
+        server.accept("run v1 parts");
+        assertEquals("STUDIO_PART v1", next());
+        server.accept("stop v1");
+        assertEquals("STUDIO_STOPPED v1", next());
+        assertTrue(worlds.getFirst().ended.await(10, TimeUnit.SECONDS));
+        assertEquals("1", result("v1"));
+    }
+
+    @Test
     public void aNewWorldStopsTheOldOneFirst() throws Exception {
         start();
         open("w1", 1);
@@ -126,6 +152,60 @@ public final class StudioServerTest {
         assertFailure("STUDIO_FAILED w1", next(), "no such view");
         open("w2", 1);
         assertEquals("STUDIO_LOADED w2", next());
+    }
+
+    @Test
+    public void anEditThatLeavesTheBlocksKeepsTheWorld() throws Exception {
+        start();
+        open("w1", 1);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("run v1 hold late");
+        assertTrue(worlds.getFirst().holding.await(10, TimeUnit.SECONDS));
+        open("w2", 1);
+        assertEquals("STUDIO_STOPPED v1", next());
+        assertEquals("STUDIO_LOADED w2", next());
+        server.accept("run v1 say second");
+        assertEquals("STUDIO_READY v1", next());
+        worlds.getFirst().release.countDown();
+
+        assertEquals(1, worlds.size());
+        assertFalse(worlds.getFirst().closed);
+    }
+
+    @Test
+    public void aWorldThatFailedIsNotKept() throws Exception {
+        start();
+        open("w1", 1);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("run v1 region");
+        assertFailure("STUDIO_FAILED v1", next(), "no such view");
+        assertFailure("STUDIO_FAILED w1", next(), "no such view");
+        open("w2", 1);
+        assertEquals("STUDIO_LOADED w2", next());
+        assertEquals(2, worlds.size());
+        assertTrue(worlds.getFirst().closed);
+    }
+
+    @Test
+    public void aRefusedPackFailsTheRequestAndKeepsTheWorld() throws Exception {
+        start();
+        open("w1", 1);
+        assertEquals("STUDIO_LOADED w1", next());
+        server.accept("run v1 refused");
+        assertFailure("STUDIO_FAILED v1", next(), "pack error: loot/a.json");
+        open("w2", 1);
+        assertEquals("STUDIO_LOADED w2", next());
+        assertEquals(1, worlds.size());
+    }
+
+    @Test
+    public void aWorldGetsReadyAheadOfItsViews() throws Exception {
+        start();
+        server.accept("warm");
+        open("w1", 1);
+        server.accept("warm");
+        assertEquals("STUDIO_LOADED w1", next());
+        assertTrue(worlds.getFirst().warm.await(10, TimeUnit.SECONDS));
     }
 
     @Test
@@ -201,6 +281,7 @@ public final class StudioServerTest {
         private final CountDownLatch holding = new CountDownLatch(1);
         private final CountDownLatch release = new CountDownLatch(1);
         private final CountDownLatch ended = new CountDownLatch(1);
+        private final CountDownLatch warm = new CountDownLatch(1);
         private volatile boolean closed;
 
         private FakeWorld(String dimension, long seed) {
@@ -220,6 +301,21 @@ public final class StudioServerTest {
         public boolean serve(String[] request, StudioJob job) throws Exception {
             switch (request[0]) {
                 case "say" -> job.publish(out -> out.write(request[1].getBytes(StandardCharsets.UTF_8)));
+                case "parts" -> {
+                    try {
+                        for (int part = 1; part <= 3; part++) {
+                            job.awaitRead();
+                            int number = part;
+                            job.publish(out -> out.write('0' + number));
+                            if (part < 3) {
+                                job.part();
+                            }
+                        }
+                    } catch (CancellationException stopped) {
+                        ended.countDown();
+                        throw stopped;
+                    }
+                }
                 case "same" -> {
                     return false;
                 }
@@ -233,13 +329,27 @@ public final class StudioServerTest {
                         throw stopped;
                     }
                 }
+                case "refused" -> {
+                    job.refuse(new IllegalStateException("pack error: loot/a.json"));
+                    job.check();
+                }
                 default -> throw new IllegalArgumentException("no such view");
             }
             return true;
         }
 
         @Override
-        public void closing() {
+        public boolean reopen(Path folder, String dimension, long seed, Runnable loaded, Consumer<String> progress) {
+            if (seed != this.seed) {
+                return false;
+            }
+            loaded.run();
+            return true;
+        }
+
+        @Override
+        public void warm() {
+            warm.countDown();
         }
 
         @Override

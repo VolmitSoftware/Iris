@@ -1,0 +1,75 @@
+{
+  "maxSizeChunks": 7,
+  "layout": {
+    "apart": 64,
+    "compound": {
+      "outline": "RECTANGLE",
+      "wall": {
+        "height": 4,
+        "gates": {
+          "width": 3
+        },
+        "thickness": 1
+      },
+      "main": [
+        {
+          "place": [
+            "procedural/house"
+          ],
+          "max": 12
+        }
+      ],
+      "cloister": {
+        "garden": 9,
+        "walk": 3,
+        "roof": {
+          "palette": [
+            {
+              "block": "minecraft:deepslate_tiles"
+            }
+          ]
+        },
+        "floor": {
+          "palette": [
+            {
+              "block": "minecraft:stone_bricks"
+            }
+          ]
+        }
+      },
+      "buildings": [
+        {
+          "place": [
+            "procedural/house"
+          ],
+          "max": 12
+        }
+      ],
+      "count": [
+        3,
+        4
+      ],
+      "center": [
+        {
+          "place": [
+            "procedural/ruins/estranged/ruined-pillar"
+          ]
+        }
+      ],
+      "path": {
+        "style": {
+          "style": "STATIC"
+        },
+        "palette": [
+          {
+            "block": "minecraft:gravel"
+          },
+          {
+            "block": "minecraft:cobblestone"
+          }
+        ]
+      },
+      "clearance": 6
+    }
+  }
+}

@@ -1784,7 +1784,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
     }
 
     protected int computeRadius() {
-        PlacementReach reach = new ObjectReaches(getDimension(), this::getData).dimension();
+        PlacementReach reach = new ObjectReaches(getDimension(), this::getData).dimension(getEngineMantle().getEngine());
         UpperDimensionContext upperContext = activeUpperContext();
         if (upperContext != null) {
             reach = reach.union(new ObjectReaches(upperContext.getDimension(), upperContext).upperDimension());

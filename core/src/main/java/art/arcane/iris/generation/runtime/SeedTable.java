@@ -71,6 +71,16 @@ public final class SeedTable<T> {
         return value;
     }
 
+    /** Builds every value anew, for a pack object that changed. */
+    public void clear() {
+        synchronized (entries) {
+            entries.clear();
+        }
+        for (int slot = 0; slot <= recentMask; slot++) {
+            recent.set(slot, null);
+        }
+    }
+
     private T stored(long seed) {
         synchronized (entries) {
             return entries.get(seed);

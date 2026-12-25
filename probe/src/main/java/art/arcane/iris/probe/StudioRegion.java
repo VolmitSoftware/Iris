@@ -18,12 +18,17 @@
 
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.chunk.SectionBuffer;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.iris.generation.runtime.WrongEngineBroException;
+import art.arcane.volmlib.util.hunk.Hunk;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -39,8 +44,7 @@ import java.util.stream.IntStream;
  */
 final class StudioRegion {
     private static final int MAGIC = 0x49525331;
-    private static final int INITIAL_RUNS = 256 * 16;
-    private static final int MAX_PALETTE = 65535;
+    static final int MAX_PALETTE = 65535;
 
     private StudioRegion() {
     }
@@ -64,15 +68,18 @@ final class StudioRegion {
                 return null;
             }
             try {
-                RealPackProbeSupport.GeneratedChunk chunk = RealPackProbeSupport.generateChunk(engine, cx + i / size, cz + i % size);
-                pools.record(engine, chunk);
-                Tile tile = tile(chunk, height);
+                int chunkX = cx + i / size;
+                int chunkZ = cz + i % size;
+                SectionBuffer blocks = new SectionBuffer(height);
+                engine.generate(chunkX << 4, chunkZ << 4, blocks, new Unread<>(height), false);
+                pools.record(engine, chunkX, chunkZ, blocks);
+                Tile tile = StudioColumns.of(blocks).named();
                 int finished = done.incrementAndGet();
                 if (finished % size == 0) {
                     progress.accept("Generated " + finished + " of " + count + " chunks");
                 }
                 return tile;
-            } catch (RuntimeException | Error thrown) {
+            } catch (WrongEngineBroException | RuntimeException | Error thrown) {
                 // A stream that throws leaves its other chunks running, and they need an open engine.
                 failure.compareAndSet(null, thrown);
                 return null;
@@ -81,12 +88,13 @@ final class StudioRegion {
         if (stopped.getAsBoolean()) {
             throw new CancellationException("Region stopped");
         }
-        if (failure.get() instanceof Error error) {
-            throw error;
+        if (failure.get() != null) {
+            throw new IOException("Failed to generate the region at " + cx + "," + cz, failure.get());
         }
-        if (failure.get() instanceof RuntimeException exception) {
-            throw exception;
-        }
+        return encode(cx, cz, engine.getMinHeight(), height, size, tiles);
+    }
+
+    static byte[] encode(int cx, int cz, int minHeight, int height, int size, Tile[] tiles) throws IOException {
         Map<String, Integer> palette = new LinkedHashMap<>();
         for (Tile tile : tiles) {
             for (String key : tile.names) {
@@ -101,7 +109,7 @@ final class StudioRegion {
             out.writeInt(MAGIC);
             out.writeInt(cx);
             out.writeInt(cz);
-            out.writeInt(engine.getMinHeight());
+            out.writeInt(minHeight);
             out.writeShort(height);
             out.writeShort(size);
             out.writeInt(palette.size());
@@ -119,36 +127,74 @@ final class StudioRegion {
         return bytes.toByteArray();
     }
 
-    private static Tile tile(RealPackProbeSupport.GeneratedChunk chunk, int height) {
-        int[] runs = new int[INITIAL_RUNS];
-        int next = 0;
-        Map<String, Integer> names = new LinkedHashMap<>();
-        for (int dx = 0; dx < 16; dx++) {
-            for (int dz = 0; dz < 16; dz++) {
-                NativeBlockState last = null;
-                String previous = null;
-                for (int y = 0; y < height; y++) {
-                    NativeBlockState state = chunk.blocks().get(dx, y, dz);
-                    if (y != 0 && state == last) {
-                        continue;
-                    }
-                    last = state;
-                    String key = state == null ? "minecraft:air" : state.key();
-                    if (key.equals(previous)) {
-                        continue;
-                    }
-                    previous = key;
-                    int index = names.computeIfAbsent(key, name -> names.size());
-                    if (next == runs.length) {
-                        runs = Arrays.copyOf(runs, next * 2);
-                    }
-                    runs[next++] = (index << 16) | y;
-                }
+    /** Reads what {@link #encode} wrote. Every chunk gets the names of the whole square. */
+    static Square decode(byte[] bytes) throws IOException {
+        ByteBuffer in = ByteBuffer.wrap(bytes);
+        if (in.getInt() != MAGIC) {
+            throw new IOException("Not a region");
+        }
+        int cx = in.getInt();
+        int cz = in.getInt();
+        int minHeight = in.getInt();
+        int height = in.getShort();
+        int size = in.getShort();
+        String[] names = new String[in.getInt()];
+        for (int i = 0; i < names.length; i++) {
+            byte[] name = new byte[Short.toUnsignedInt(in.getShort())];
+            in.get(name);
+            names[i] = new String(name, StandardCharsets.UTF_8);
+        }
+        int[] runs = new int[in.remaining() / Integer.BYTES];
+        in.order(ByteOrder.LITTLE_ENDIAN).asIntBuffer().get(runs);
+        Tile[] tiles = new Tile[size * size];
+        int column = 0;
+        int start = 0;
+        for (int i = 1; i <= runs.length; i++) {
+            if ((i == runs.length || (runs[i] & 65535) == 0) && ++column % 256 == 0) {
+                tiles[column / 256 - 1] = new Tile(names, Arrays.copyOfRange(runs, start, i));
+                start = i;
             }
         }
-        return new Tile(names.keySet().toArray(String[]::new), Arrays.copyOf(runs, next));
+        if (column != tiles.length * 256) {
+            throw new IOException("Incomplete region");
+        }
+        return new Square(cx, cz, minHeight, height, size, tiles);
     }
 
-    private record Tile(String[] names, int[] runs) {
+    record Square(int cx, int cz, int minHeight, int height, int size, Tile[] tiles) {
+    }
+
+    record Tile(String[] names, int[] runs) {
+    }
+
+    /** Takes the biomes of a chunk, which no volume shows. */
+    record Unread<T>(int height) implements Hunk<T> {
+        @Override
+        public void setRaw(int x, int y, int z, T value) {
+        }
+
+        @Override
+        public void set(int x1, int y1, int z1, int x2, int y2, int z2, T value) {
+        }
+
+        @Override
+        public T getRaw(int x, int y, int z) {
+            return null;
+        }
+
+        @Override
+        public int getWidth() {
+            return 16;
+        }
+
+        @Override
+        public int getHeight() {
+            return height;
+        }
+
+        @Override
+        public int getDepth() {
+            return 16;
+        }
     }
 }

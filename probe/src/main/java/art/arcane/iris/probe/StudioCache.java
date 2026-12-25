@@ -50,8 +50,9 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * Finished tiles and water plans of worlds that Studio opened before. Every entry can be computed again, so a damaged
- * file counts as missing. The name of an entry is a digest of all that shaped it.
+ * Finished tiles and water plans of worlds that Studio opened before, and an empty entry for each pack that passed its
+ * check. Every entry can be computed again, so a damaged file counts as missing. The name of an entry is a digest of all
+ * that shaped it.
  */
 final class StudioCache {
     private static final Duration MAX_AGE = Duration.ofDays(14);
@@ -74,6 +75,10 @@ final class StudioCache {
         Path entry = Files.createDirectories(root.resolve(key));
         Files.setLastModifiedTime(entry, FileTime.from(Instant.now()));
         return entry;
+    }
+
+    boolean has(String key) {
+        return Files.isDirectory(root.resolve(key));
     }
 
     /** Where the water plans of an entry are. */

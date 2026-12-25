@@ -73,6 +73,11 @@ public final class BiomeRuntime {
         return biomeGenerators.get(seed);
     }
 
+    /** The length of the biome's name seeds the scatter generators. */
+    void renamed() {
+        biomeGenerators.clear();
+    }
+
     public KList<CNG> layerHeights(long seed) {
         return layerHeights.get(seed);
     }

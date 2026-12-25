@@ -60,6 +60,7 @@ final class WallTrace {
     /** The tower drawn on every column, or null. */
     private final WallTower[] standing;
     private final double[] moatDepth;
+    private final int eaves;
 
     /** @param reach how far the gate goes to either side of its middle, {@code back} into the site and {@code front} out of it */
     record GateSpot(WallGate gate, int step, int reach, int back, int front, PieceDraw.Option object) {
@@ -81,6 +82,7 @@ final class WallTrace {
         this.terrain = context.terrain();
         this.settings = settings;
         this.held = held;
+        eaves = settings.getTowers().eaves();
         WallPlaces places = new WallPlaces(context, settings, corners, roads, held, cliffs, lead);
         area = places.area();
         line = places.line();
@@ -400,6 +402,12 @@ final class WallTrace {
     private void markMoat(int width) {
         int reach = BERM + width;
         byte[] taken = marks.clone();
+        double[][] distances = new double[reach + 1][reach + 1];
+        for (int along = 0; along <= reach; along++) {
+            for (int across = 0; across <= reach; across++) {
+                distances[along][across] = Math.hypot(along, across);
+            }
+        }
         for (int x = area.minX(); x <= area.maxX(); x++) {
             for (int z = area.minZ(); z <= area.maxZ(); z++) {
                 double out = nearest.out(x, z);
@@ -410,7 +418,7 @@ final class WallTrace {
                 for (int besideX = Math.max(area.minX(), x - reach); besideX <= Math.min(area.maxX(), x + reach); besideX++) {
                     for (int besideZ = Math.max(area.minZ(), z - reach); besideZ <= Math.min(area.maxZ(), z + reach); besideZ++) {
                         if (taken[index(besideX, besideZ)] != FREE) {
-                            away = Math.min(away, Math.hypot(besideX - x, besideZ - z));
+                            away = Math.min(away, distances[Math.abs(besideX - x)][Math.abs(besideZ - z)]);
                         }
                     }
                 }
@@ -543,7 +551,6 @@ final class WallTrace {
 
     /** Whether the roof of a tower drawn there reaches over a column that is not beside it. */
     boolean isUnderEaves(int x, int z) {
-        int eaves = settings.getTowers().eaves();
         for (TowerSpot spot : eaves > 1 ? towers : List.<TowerSpot>of()) {
             if (spot.object() == null && spot.tower().plot().grown(eaves).contains(x, z)) {
                 return true;

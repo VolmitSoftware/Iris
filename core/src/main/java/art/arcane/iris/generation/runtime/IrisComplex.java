@@ -597,7 +597,9 @@ public class IrisComplex implements DataProvider {
             }
         }
         effectiveChunks.get().put(chunkX, chunkZ, buildEffectiveChunk(chunkX, chunkZ, around));
-        hydrologyRuntime.prepareAhead(chunkX, chunkZ);
+        if (!terrainEngine.isPreview()) {
+            hydrologyRuntime.prepareAhead(chunkX, chunkZ);
+        }
     }
 
     private EffectiveWater.Chunk effectiveChunk(int chunkX, int chunkZ) {

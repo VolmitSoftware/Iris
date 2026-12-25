@@ -439,13 +439,20 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
                 "region", getLoadKey(), field, sink);
     }
 
+    /** Takes on the name and the color of a revision that is the same otherwise. */
+    public void relabel(IrisRegion edited) {
+        name = edited.name;
+        color = edited.color;
+        cacheColor.reset();
+    }
+
     public Color getColor(DataProvider dataProvider) {
         return this.cacheColor.aquire(() -> {
             if (this.color == null) {
                 Random rand = new Random(getName().hashCode() + getNaturalBiomeIds().hashCode());
                 RandomColor randomColor = new RandomColor(rand);
 
-                KList<IrisBiome> biomes = getRealLandBiomes(dataProvider);
+                KList<IrisBiome> biomes = getRealLandBiomes(dataProvider).copy();
 
                 while (biomes.size() > 0) {
                     int index = rand.nextInt(biomes.size());

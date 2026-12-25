@@ -1,0 +1,29 @@
+{
+  "seed": 9,
+  "interpolator": {
+    "function": "HERMITE_STARCAST_9",
+    "horizontalScale": 24
+  },
+  "composite": [
+    {
+      "seed": 1,
+      "zoom": 2,
+      "style": {
+        "style": "FRACTAL_RM_SIMPLEX"
+      }
+    },
+    {
+      "seed": 4,
+      "zoom": 4,
+      "style": {
+        "style": "CELLULAR_HEIGHT"
+      }
+    },
+    {
+      "seed": 5,
+      "style": {
+        "style": "VASCULAR"
+      }
+    }
+  ]
+}

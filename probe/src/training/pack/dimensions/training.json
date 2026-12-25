@@ -1,0 +1,197 @@
+{
+  "name": "Training",
+  "version": 1,
+  "mode": {
+    "type": "OVERWORLD"
+  },
+  "environment": "NORMAL",
+  "dimensionHeight": {
+    "min": -64,
+    "max": 320
+  },
+  "logicalHeight": 320,
+  "fluidHeight": 62,
+  "landChance": 0.6,
+  "regions": [
+    "country"
+  ],
+  "regionStyle": {
+    "style": "CELLULAR",
+    "fracture": {
+      "style": "SIMPLEX",
+      "octaves": 2,
+      "multiplier": 60
+    }
+  },
+  "continentalStyle": {
+    "style": "NOWHERE_CELLULAR",
+    "fracture": {
+      "style": "SIMPLEX",
+      "octaves": 2,
+      "multiplier": 40
+    }
+  },
+  "landBiomeStyle": {
+    "style": "CELLULAR"
+  },
+  "seaBiomeStyle": {
+    "style": "SIMPLEX",
+    "zoom": 1
+  },
+  "shoreBiomeStyle": {
+    "style": "NOWHERE_CELLULAR"
+  },
+  "caves": [
+    "noise",
+    "rooms"
+  ],
+  "carving": [
+    {
+      "id": "hall",
+      "biome": "cave",
+      "worldYRange": {
+        "min": -60,
+        "max": -20
+      }
+    }
+  ],
+  "subterrainFeatures": [
+    {
+      "id": "tubes",
+      "family": "LAVA_TUBE",
+      "biome": "cave",
+      "worldYRange": {
+        "min": -50,
+        "max": 0
+      },
+      "spacing": 256,
+      "length": 96,
+      "radius": 8,
+      "height": 10,
+      "fluid": "LAVA",
+      "fluidDepth": 2,
+      "solid": "minecraft:basalt"
+    }
+  ],
+  "ores": [
+    {
+      "threshold": 1,
+      "range": {
+        "min": 0,
+        "max": 0
+      },
+      "palette": {
+        "palette": [
+          {
+            "block": "minecraft:bedrock"
+          }
+        ]
+      },
+      "chanceStyle": {
+        "style": "FLAT"
+      }
+    }
+  ],
+  "deposits": [
+    {
+      "minHeight": 0,
+      "maxHeight": 200,
+      "minPerChunk": 2,
+      "maxPerChunk": 8,
+      "minSize": 8,
+      "maxSize": 25,
+      "palette": [
+        {
+          "block": "minecraft:granite"
+        }
+      ]
+    }
+  ],
+  "hydrology": {
+    "enabled": true,
+    "fluids": [
+      {
+        "name": "water",
+        "palette": {
+          "palette": [
+            {
+              "block": "minecraft:water"
+            }
+          ]
+        }
+      },
+      {
+        "name": "lava",
+        "palette": {
+          "palette": [
+            {
+              "block": "minecraft:lava"
+            }
+          ]
+        }
+      }
+    ],
+    "climate": {
+      "enabled": true,
+      "style": {
+        "style": "SIMPLEX",
+        "zoom": 4
+      }
+    },
+    "underground": {
+      "seaInlets": {
+        "enabled": true
+      },
+      "cavePools": {
+        "enabled": true
+      },
+      "caveSprings": {
+        "enabled": true
+      }
+    }
+  },
+  "structures": [
+    {
+      "structures": [
+        "town"
+      ],
+      "distribution": "RANDOM_SPREAD",
+      "spacing": 16,
+      "separation": 8,
+      "salt": 1
+    },
+    {
+      "structures": [
+        "abbey"
+      ],
+      "distribution": "RANDOM_SPREAD",
+      "spacing": 16,
+      "separation": 8,
+      "salt": 2
+    },
+    {
+      "structures": [
+        "mine"
+      ],
+      "distribution": "RANDOM_SPREAD",
+      "spacing": 16,
+      "separation": 8,
+      "salt": 3
+    },
+    {
+      "structures": [
+        "stones"
+      ],
+      "distribution": "RANDOM_SPREAD",
+      "spacing": 16,
+      "separation": 8,
+      "salt": 4,
+      "terrain": {
+        "mode": "BORE"
+      },
+      "anchor": "HEIGHT_BAND",
+      "minHeight": 0,
+      "maxHeight": 16
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.context.GenerationStoppedException;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -22,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -163,6 +165,56 @@ public final class EngineModeTerrainGenerationTest {
     }
 
     @Test
+    public void contentCanFollowItsLandLaterOnOtherBlocks() {
+        Fixture fixture = new Fixture();
+        when(fixture.mode.getStages()).thenReturn(new KList<>((x, z, blocks, biomes, multicore, context) -> {
+            assertSame(context, IrisContext.require().getChunkContext());
+            assertEquals(41L, IrisContext.require().getGenerationSessionId());
+            assertFalse(context.isNaturalTerrain());
+            blocks.setRaw(0, 0, 0, fixture.air);
+            fixture.events.add("content");
+        }));
+        Hunk<NativeBlockState> land = Hunk.newArrayHunk(16, 16, 16);
+
+        ChunkContext context = fixture.mode.generateLand(0, 0, land, Hunk.newArrayHunk(16, 16, 16), false, 41L, null);
+
+        assertEquals(List.of("terrain"), fixture.events);
+        assertTrue(context.isNaturalTerrain());
+        assertSame(fixture.stone, land.getRaw(0, 0, 0));
+        assertNull(IrisContext.get());
+        Hunk<NativeBlockState> restored = Hunk.newArrayHunk(16, 16, 16);
+        land.iterateSync(restored::setRaw);
+
+        fixture.mode.generateContent(0, 0, restored, Hunk.newArrayHunk(16, 16, 16), false, context);
+
+        assertEquals(List.of("terrain", "content"), fixture.events);
+        assertSame(fixture.air, restored.getRaw(0, 0, 0));
+        assertSame(land.getRaw(5, 3, 5), restored.getRaw(5, 3, 5));
+        assertEquals(Map.of("0,0", 1), fixture.computations);
+        assertNull(IrisContext.get());
+    }
+
+    @Test
+    public void landThatNobodyWantsAnyMoreEndsWithoutAReceipt() {
+        Fixture fixture = new Fixture();
+        AtomicBoolean stopped = new AtomicBoolean();
+        fixture.terrainOverride = (x, z, blocks, biomes, multicore, context) -> {
+            context.checkStopped();
+            fixture.events.add("wanted");
+            stopped.set(true);
+            context.checkStopped();
+            fixture.events.add("unwanted");
+        };
+
+        assertThrows(GenerationStoppedException.class, () -> fixture.mode.generateLand(
+                0, 0, Hunk.newArrayHunk(16, 16, 16), Hunk.newArrayHunk(16, 16, 16), false, 41L, stopped::get));
+
+        assertEquals(List.of("terrain", "wanted"), fixture.events);
+        verify(fixture.router, never()).recordNaturalTerrain(any());
+        assertNull(IrisContext.get());
+    }
+
+    @Test
     public void naturalContextGuardAppliesOnlyToItsOwnComplexUntilContentBegins() {
         Fixture fixture = new Fixture();
         IrisComplex other = mock(IrisComplex.class);
@@ -207,6 +259,8 @@ public final class EngineModeTerrainGenerationTest {
             when(mode.getComplex()).thenReturn(complex);
             when(mode.getStages()).thenReturn(new KList<>());
             doCallRealMethod().when(mode).generate(anyInt(), anyInt(), any(), any(), anyBoolean(), anyLong());
+            doCallRealMethod().when(mode).generateLand(anyInt(), anyInt(), any(), any(), anyBoolean(), anyLong(), any());
+            doCallRealMethod().when(mode).generateContent(anyInt(), anyInt(), any(), any(), anyBoolean(), any());
             when(biome.key()).thenReturn("minecraft:plains");
             ProceduralStream<Double> height = mock(ProceduralStream.class);
             when(height.getDouble(anyDouble(), anyDouble())).thenReturn(3D);

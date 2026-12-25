@@ -1,0 +1,15 @@
+{
+  "maxSizeChunks": 3,
+  "layout": {
+    "site": {
+      "center": [
+        {
+          "place": [
+            "procedural/ruins/estranged/ruined-wall"
+          ],
+          "sink": 2
+        }
+      ]
+    }
+  }
+}

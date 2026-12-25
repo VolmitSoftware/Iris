@@ -1,0 +1,83 @@
+{
+  "name": "Cliffs",
+  "derivative": "minecraft:windswept_hills",
+  "vanillaDerivative": "minecraft:windswept_hills",
+  "layers": [
+    {
+      "minHeight": 1,
+      "maxHeight": 1,
+      "palette": [
+        {
+          "block": "minecraft:grass_block"
+        }
+      ]
+    },
+    {
+      "minHeight": 3,
+      "maxHeight": 6,
+      "palette": [
+        {
+          "block": "minecraft:stone"
+        },
+        {
+          "block": "minecraft:andesite"
+        }
+      ]
+    }
+  ],
+  "generators": [
+    {
+      "generator": "ridges",
+      "min": 20,
+      "max": 90
+    }
+  ],
+  "wall": {
+    "palette": [
+      {
+        "block": "minecraft:stone"
+      },
+      {
+        "block": "minecraft:tuff"
+      }
+    ]
+  },
+  "terrain3D": {
+    "enabled": true,
+    "seed": 5,
+    "amplitude": 18,
+    "horizontalScale": 112,
+    "verticalScale": 36,
+    "densityStyle": {
+      "style": "HEXAGON"
+    },
+    "crackWidth": 2,
+    "crackScale": 416,
+    "crackStyle": {
+      "style": "SIMPLEX",
+      "zoom": 1
+    },
+    "crackDepth": 4
+  },
+  "objects": [
+    {
+      "chance": 0.5,
+      "density": 2,
+      "place": [
+        "procedural/formations/frozen/glacial-arch",
+        "procedural/formations/frozen/glacial-spiral",
+        "procedural/formations/magnetics/glacial-shard-fan",
+        "procedural/formations/estranged/obelisk-spire"
+      ],
+      "rotation": {
+        "enabled": true,
+        "yAxis": {
+          "enabled": true,
+          "min": 0,
+          "max": 270,
+          "interval": 90
+        }
+      }
+    }
+  ]
+}

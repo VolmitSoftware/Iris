@@ -1,0 +1,48 @@
+{
+  "noise": {
+    "enabled": true,
+    "verticalRange": {
+      "min": -60,
+      "max": 200
+    },
+    "baseDensityStyle": {
+      "style": "SIMPLEX",
+      "fracture": {
+        "style": "IRIS",
+        "zoom": 0.6,
+        "multiplier": 25
+      }
+    },
+    "detailDensityStyle": {
+      "style": "SIMPLEX",
+      "zoom": 0.5
+    },
+    "warpStyle": {
+      "style": "FRACTAL_WATER"
+    },
+    "warpStrength": 0.24,
+    "densityThreshold": {
+      "min": -0.1,
+      "max": -0.02,
+      "style": {
+        "style": "SIMPLEX",
+        "zoom": 1
+      }
+    },
+    "allowSurfaceBreak": true,
+    "allowLava": true,
+    "modules": [
+      {
+        "style": {
+          "style": "SIMPLEX_VASCULAR"
+        },
+        "weight": 0.08,
+        "threshold": 0.03,
+        "verticalRange": {
+          "min": 0,
+          "max": 200
+        }
+      }
+    ]
+  }
+}

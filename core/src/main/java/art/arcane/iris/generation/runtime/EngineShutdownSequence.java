@@ -549,7 +549,10 @@ final class EngineShutdownSequence {
         return failure;
     }
 
-    private static Throwable closeMantle(EngineMantle mantle) {
+    private Throwable closeMantle(EngineMantle mantle) {
+        if (engine != null && engine.isPreview()) {
+            return runCleanup(null, mantle::discard);
+        }
         Throwable failure = runCleanup(null, mantle::saveAllNow);
         return failure == null ? runCleanup(null, mantle::close) : failure;
     }

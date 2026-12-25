@@ -1,0 +1,33 @@
+{
+  "seed": 7,
+  "interpolator": {
+    "function": "BICUBIC",
+    "horizontalScale": 28
+  },
+  "composite": [
+    {
+      "seed": 1,
+      "zoom": 3,
+      "style": {
+        "style": "NOWHERE",
+        "fracture": {
+          "style": "IRIS",
+          "multiplier": 25
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "zoom": 6,
+      "style": {
+        "style": "FRACTAL_BILLOW_SIMPLEX"
+      }
+    },
+    {
+      "seed": 3,
+      "style": {
+        "expression": "waves"
+      }
+    }
+  ]
+}

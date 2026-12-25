@@ -33,33 +33,71 @@ final class StudioJob {
 
     private final View view;
     private final Consumer<String> progress;
+    private final Runnable part;
+    private boolean read = true;
     private volatile boolean stopped;
+    private volatile Throwable refusal;
 
-    StudioJob(View view, Consumer<String> progress) {
+    /** {@code part} tells the view that {@link #RESULT} holds a part of the answer. */
+    StudioJob(View view, Consumer<String> progress, Runnable part) {
         this.view = view;
         this.progress = progress;
+        this.part = part;
     }
 
     View view() {
         return view;
     }
 
-    void stop() {
+    synchronized void stop() {
         stopped = true;
+        notifyAll();
+    }
+
+    /** Announces what was just published, unless the view gave up. */
+    synchronized void part() {
+        check();
+        read = false;
+        part.run();
+    }
+
+    /** The view is done with the last part. */
+    synchronized void read() {
+        read = true;
+        notifyAll();
+    }
+
+    synchronized void awaitRead() throws InterruptedException {
+        while (!read) {
+            check();
+            wait();
+        }
+        check();
+    }
+
+    /** Ends the work on a pack that did not pass its check. */
+    synchronized void refuse(Throwable reason) {
+        refusal = reason;
+        notifyAll();
+    }
+
+    /** Why Iris refused the pack, or null. */
+    Throwable refusal() {
+        return refusal;
     }
 
     boolean stopped() {
-        return stopped;
+        return stopped || refusal != null;
     }
 
     void check() {
-        if (stopped) {
+        if (stopped()) {
             throw new CancellationException("Request stopped");
         }
     }
 
     void progress(String message) {
-        if (!stopped) {
+        if (!stopped()) {
             progress.accept(message);
         }
     }

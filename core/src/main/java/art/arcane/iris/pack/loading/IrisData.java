@@ -120,6 +120,7 @@ import java.util.function.IntPredicate;
 @Data
 public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private static final int CUSTOM_BIOME_KEY_CACHE_LIMIT = 4096;
+    private static final Gson PLAIN = new Gson();
     private static final String PACK_ONCE_KEY_PREFIX = "pack|";
     private static final String PACK_ONCE_KEY_SEPARATOR = "|";
     private static final Map<File, IrisData> dataLoaders = new ConcurrentHashMap<>();
@@ -1002,6 +1003,26 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private static @Nullable String snippetTypeOf(Class<?> type) {
         Snippet snippet = type.getDeclaredAnnotation(Snippet.class);
         return snippet == null ? null : snippet.value();
+    }
+
+    /**
+     * Whether a file still loads with this value in a field of this type. One wrong value fails the whole file, except
+     * inside a snippet type, where Iris goes on with a default.
+     */
+    public static boolean canRead(Type type, JsonElement value) {
+        TypeToken<?> token = TypeToken.get(type);
+        if (snippetTypeOf(token.getRawType()) != null) {
+            return true;
+        }
+        if (snippetTypeListedBy(token) != null) {
+            return value.isJsonArray() || value.isJsonNull();
+        }
+        try {
+            PLAIN.getAdapter(token).fromJsonTree(value);
+            return true;
+        } catch (RuntimeException wrong) {
+            return false;
+        }
     }
 
     /** The snippet type a list of this type holds, or null when it holds none. */

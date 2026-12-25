@@ -202,6 +202,11 @@ public interface EngineMantle extends MatterGenerator {
         getMantle().close();
     }
 
+    /** Closes without saving, for a world that is deleted next. */
+    default void discard() {
+        getMantle().discard();
+    }
+
     default void saveAllNow() {
         getMantle().saveAll();
     }

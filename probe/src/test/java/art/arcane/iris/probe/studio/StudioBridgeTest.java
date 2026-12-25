@@ -94,25 +94,16 @@ public final class StudioBridgeTest {
         } finally {
             StudioPlatform.unbind();
         }
-        Result result = run(StudioObjects.class, input.toString(), "tree", folder.resolve("preview.bin").toString());
-        assertEquals(result.output(), 0, result.code());
+        preview("model " + encode("tree") + " - -");
         assertEquals(List.of("variant", "0 -1 0 minecraft:oak_log[axis=y]", "0 0 0 minecraft:oak_leaves[distance=1,persistent=false,waterlogged=false]"),
                 Files.readAllLines(folder.resolve("preview.bin")));
-    }
-
-    @Test
-    public void aMissingObjectEndsWithAnError() throws Exception {
-        Result result = run(StudioObjects.class, input.toString(), "absent", folder.resolve("preview.bin").toString());
-        assertEquals(1, result.code());
-        assertTrue(result.output(), result.output().contains("No loadable model for absent"));
     }
 
     @Test
     public void aFieldRequestAnswersReadyWithBigEndianFloats() throws Exception {
         Files.createDirectories(input.resolve("expressions"));
         Files.writeString(input.resolve("expressions/step.json"), "{\"expression\":\"if(x > 0, 1, 0)\"}");
-        String key = Base64.getUrlEncoder().withoutPadding().encodeToString("step".getBytes(StandardCharsets.UTF_8));
-        Result result = preview("noise 0 0 " + key + " 8 4 expression");
+        Result result = preview("noise 0 0 " + encode("step") + " 8 4 expression");
         assertTrue(result.output(), result.protocol().contains("STUDIO_PROGRESS v1 Sampling step"));
         ByteBuffer samples = ByteBuffer.wrap(Files.readAllBytes(folder.resolve("preview.bin")));
         assertEquals(4 * 4 * Float.BYTES, samples.remaining());
@@ -364,8 +355,7 @@ public final class StudioBridgeTest {
                 "parts":[{"box":{"width":5,"height":3,"depth":5},"children":[{"roof":{}}]}]}""");
         Files.writeString(input.resolve("structures/ring.json"), """
                 {"layout":{"site":{"count":4,"objects":[{"place":["procedural/hut"]}],"floor":{"palette":[{"block":"minecraft:gravel"}]}}}}""");
-        String key = Base64.getUrlEncoder().withoutPadding().encodeToString("ring".getBytes(StandardCharsets.UTF_8));
-        preview("assemble 0 0 " + key + " 7 -");
+        preview("assemble 0 0 " + encode("ring") + " 7 -");
         JsonObject layout = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
         JsonArray transforms = layout.getAsJsonArray("transforms");
         assertEquals(4, transforms.size());
@@ -385,8 +375,7 @@ public final class StudioBridgeTest {
         Files.writeString(input.resolve("structures/crypt.json"), """
                 {"layout":{"themes":[{"name":"crypt","materials":[{"role":"wall","block":"minecraft:stone_bricks"}]}],
                 "dungeon":{"count":8,"levels":2,"depth":14}}}""");
-        String key = Base64.getUrlEncoder().withoutPadding().encodeToString("crypt".getBytes(StandardCharsets.UTF_8));
-        preview("assemble 0 0 " + key + " 7 -");
+        preview("assemble 0 0 " + encode("crypt") + " 7 -");
         JsonObject layout = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
         assertEquals("COMPLETE · 1 piece", layout.getAsJsonObject("replay").get("outcome").getAsString());
         JsonArray floors = layout.getAsJsonArray("floors");
@@ -434,7 +423,7 @@ public final class StudioBridgeTest {
         try (BufferedReader lines = process.inputReader(StandardCharsets.UTF_8); Writer requests = process.outputWriter(StandardCharsets.UTF_8)) {
             readUntil(lines, output, "STUDIO_STARTED");
             copy(input, server.resolve("w1/input"));
-            requests.append("open w1 ").append(Base64.getUrlEncoder().encodeToString("release".getBytes(StandardCharsets.UTF_8))).append(" 1337\n");
+            requests.append("open w1 ").append(encode("release")).append(" 1337\n");
             requests.append("run v1 ").append(request).append('\n').flush();
             readUntil(lines, output, "STUDIO_READY v1");
             copy(server.resolve("v1"), folder);
@@ -442,6 +431,10 @@ public final class StudioBridgeTest {
             process.destroyForcibly();
         }
         return new Result(0, output.toString());
+    }
+
+    private static String encode(String text) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.UTF_8));
     }
 
     private void useEnginePack() throws Exception {
@@ -480,7 +473,7 @@ public final class StudioBridgeTest {
 
     private ProcessBuilder start(Class<?> main, String... arguments) {
         List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "--add-modules", "jdk.incubator.vector", "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true",
+                "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true",
                 "-Diris.studio.registries=" + System.getProperty("iris.studio.registries"), "-Duser.home=" + folder, "-Djava.io.tmpdir=" + folder, "-cp", System.getProperty("iris.studio.engineClasspath"), main.getName()));
         command.addAll(List.of(arguments));
         return new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true);

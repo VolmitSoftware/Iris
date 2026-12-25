@@ -51,7 +51,7 @@ public final class PregenHydrology implements AutoCloseable {
             int minZ = Math.toIntExact(regions.get(index)[1] * REGION_CHUNKS);
             CompletableFuture<Void> known = index < rivers.size() ? rivers.get(index) : CompletableFuture.completedFuture(null);
             preparing.computeIfAbsent(CacheKey.key(minX, minZ), region -> known.thenCompose(ignored -> current.prepareStructures(
-                    new ChunkArea(minX, minZ, minX + REGION_CHUNKS - 1, minZ + REGION_CHUNKS - 1))));
+                    new ChunkArea(minX, minZ, minX + REGION_CHUNKS - 1, minZ + REGION_CHUNKS - 1), () -> true)));
         }
     }
 

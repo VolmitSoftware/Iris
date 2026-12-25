@@ -104,6 +104,19 @@ public class IrisEngineGenerationCacheWarmTest {
     }
 
     @Test
+    public void aPreviewOpensOnceItsNoiseIsWarm() throws Exception {
+        Fixture fixture = fixture();
+        try (MockedStatic<J> scheduling = mockStatic(J.class);
+             MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
+            fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.PREVIEW, System.nanoTime());
+            assertTrue(fixture.ready().isDone());
+            scheduling.verifyNoInteractions();
+            warmer.verify(() -> GenerationCacheWarmer.warmNoise(fixture.engine()));
+            warmer.verifyNoMoreInteractions();
+        }
+    }
+
+    @Test
     public void failedWarmIsLoggedAndBothGenerationPathsRejectItsCause() throws Exception {
         Fixture fixture = fixture();
         AtomicReference<Callable<Void>> queued = new AtomicReference<>();

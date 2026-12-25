@@ -29,11 +29,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -46,17 +49,39 @@ public final class PackValidationIo {
     /**
      * Runs one validation pass in which every folder listing and every JSON parse is done once and shared by all
      * steps. The shared trees are read-only by contract. Nothing outlives the pass, so the next pass sees edits.
+     * A stopped pass has no result: it ends with a {@link CancellationException}.
      */
-    static <T> T withinValidationRun(Supplier<T> validation) {
+    static <T> T withinValidationRun(BooleanSupplier stopped, Supplier<T> validation) {
         if (ACTIVE_RUN.get() != null) {
             return validation.get();
         }
-        ACTIVE_RUN.set(new ValidationRunReads());
+        ValidationRunReads run = new ValidationRunReads(stopped);
+        ACTIVE_RUN.set(run);
         try {
-            return validation.get();
+            T result = validation.get();
+            run.requireRunning();
+            return result;
         } finally {
             ACTIVE_RUN.remove();
         }
+    }
+
+    /**
+     * Works on every subject at once, with the shared reads of this validation run. Keeps the order of the subjects.
+     * A failure is thrown after the last step has ended, so nobody reads the pack any more.
+     */
+    static <S, T> List<T> inParallel(List<S> subjects, Function<S, T> step) {
+        ValidationRunReads run = ACTIVE_RUN.get();
+        List<StepResult<T>> results = subjects.parallelStream().map(subject -> {
+            ValidationRunReads outer = ACTIVE_RUN.get();
+            ACTIVE_RUN.set(run);
+            try {
+                return StepResult.of(run, step, subject);
+            } finally {
+                ACTIVE_RUN.set(outer);
+            }
+        }).toList();
+        return results.stream().map(StepResult::valueOrThrow).toList();
     }
 
     static JSONObject parseJson(File file) throws IOException {
@@ -178,15 +203,51 @@ public final class PackValidationIo {
         return keys;
     }
 
+    private record StepResult<T>(T value, Throwable failure) {
+        static <S, T> StepResult<T> of(ValidationRunReads run, Function<S, T> step, S subject) {
+            try {
+                if (run != null) {
+                    run.requireRunning();
+                }
+                return new StepResult<>(step.apply(subject), null);
+            } catch (RuntimeException | Error failure) {
+                return new StepResult<>(null, failure);
+            }
+        }
+
+        T valueOrThrow() {
+            if (failure instanceof Error error) {
+                throw error;
+            }
+            if (failure instanceof RuntimeException exception) {
+                throw exception;
+            }
+            return value;
+        }
+    }
+
     private static final class ValidationRunReads {
-        private final Map<File, List<File>> jsonFilesByRoot = new HashMap<>();
-        private final Map<Path, ParsedJson> parsedByPath = new HashMap<>();
+        private final Map<File, List<File>> jsonFilesByRoot = new ConcurrentHashMap<>();
+        private final Map<Path, ParsedJson> parsedByPath = new ConcurrentHashMap<>();
+        private final BooleanSupplier stopped;
+
+        ValidationRunReads(BooleanSupplier stopped) {
+            this.stopped = stopped;
+        }
+
+        void requireRunning() {
+            if (stopped.getAsBoolean()) {
+                throw new CancellationException("Validation stopped");
+            }
+        }
 
         List<File> jsonFiles(File root) {
+            requireRunning();
             return jsonFilesByRoot.computeIfAbsent(root, PackValidationIo::walkJsonFiles);
         }
 
         ParsedJson parsedJson(File file) {
+            requireRunning();
             return parsedByPath.computeIfAbsent(file.toPath().toAbsolutePath().normalize(),
                     ignored -> ParsedJson.parse(file));
         }

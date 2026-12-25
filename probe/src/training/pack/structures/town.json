@@ -1,0 +1,108 @@
+{
+  "maxSizeChunks": 7,
+  "layout": {
+    "apart": 64,
+    "decay": [
+      0,
+      0.5
+    ],
+    "town": {
+      "count": [
+        6,
+        10
+      ],
+      "roads": [
+        2,
+        3
+      ],
+      "square": [
+        13,
+        17
+      ],
+      "squareSurface": {
+        "style": {
+          "style": "STATIC"
+        },
+        "palette": [
+          {
+            "block": "minecraft:gravel"
+          },
+          {
+            "block": "minecraft:cobblestone"
+          }
+        ]
+      },
+      "center": [
+        {
+          "place": [
+            "procedural/ruins/estranged/ruined-pillar"
+          ]
+        }
+      ],
+      "buildings": [
+        {
+          "place": [
+            "procedural/house"
+          ],
+          "max": 12
+        }
+      ],
+      "spacing": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          4
+        ]
+      ],
+      "setback": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "road": {
+        "width": 3,
+        "surface": {
+          "palette": [
+            {
+              "block": "minecraft:gravel"
+            }
+          ]
+        }
+      },
+      "lane": {
+        "width": 1,
+        "surface": {
+          "palette": [
+            {
+              "block": "minecraft:coarse_dirt"
+            }
+          ]
+        }
+      },
+      "retaining": {
+        "palette": [
+          {
+            "block": "minecraft:cobblestone"
+          }
+        ]
+      },
+      "furniture": [
+        {
+          "place": [
+            "procedural/ruins/estranged/pallid-marker"
+          ]
+        }
+      ],
+      "furnitureSpacing": 12,
+      "clearance": 8
+    }
+  }
+}

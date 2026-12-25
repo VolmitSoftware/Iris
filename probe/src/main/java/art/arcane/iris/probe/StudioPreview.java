@@ -21,20 +21,11 @@ package art.arcane.iris.probe;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
-import art.arcane.iris.generation.image.CompiledIrisImageMap;
-import art.arcane.iris.generation.image.IrisImage;
-import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.generation.mantle.CavePreview;
-import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
-import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
-import art.arcane.iris.studio.map.PackGeneratorSampler;
 import art.arcane.iris.studio.map.StudioPicks;
 import art.arcane.iris.studio.map.components.MapLabels;
 import art.arcane.iris.studio.map.components.MapLayer;
@@ -45,8 +36,6 @@ import art.arcane.iris.studio.map.components.PickDisplay;
 import art.arcane.iris.studio.map.components.StudioPoolOverlay;
 import art.arcane.iris.studio.map.components.TileType;
 import art.arcane.iris.studio.map.components.WaterTile;
-import art.arcane.volmlib.util.function.NoiseProvider;
-import art.arcane.volmlib.util.noise.CNG;
 import com.google.gson.Gson;
 
 import javax.imageio.ImageIO;
@@ -54,7 +43,6 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -63,9 +51,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalDouble;
 import java.util.concurrent.CancellationException;
-import java.util.function.Consumer;
 
 /**
  * One view of Iris Studio into a world. Answers are files in the folder of the view.
@@ -117,26 +103,34 @@ public final class StudioPreview {
                     return map(x, z, request, job);
                 }
             }
-            case "noise" -> {
-                byte[] samples = noise(engine.getData(), seed, x, z, request, job::progress);
-                job.publish(out -> out.write(samples));
-            }
             case "cave" -> cave(x, z, request, job);
-            case "assemble" -> assemble(value(request[3]), Long.parseLong(request[4]),
-                    request[5].equals("-") ? OptionalDouble.empty() : OptionalDouble.of(Double.parseDouble(request[5])), job);
             default -> throw new IllegalArgumentException("Unknown preview operation");
         }
         return true;
     }
 
-    private static String value(String token) {
+    /** A resource that a request names, which the dimension may not lead to. */
+    static String asked(String[] request) {
+        return switch (request[0]) {
+            case "cave" -> value(request[4]);
+            case "map" -> request.length > 10 && value(request[10]) instanceof String region ? "regions/" + region : null;
+            default -> null;
+        };
+    }
+
+    /** Whether the last map still waits for its water. */
+    boolean unfinished() {
+        return partial != null;
+    }
+
+    static String value(String token) {
         return token.equals("-") ? null : new String(Base64.getUrlDecoder().decode(token), StandardCharsets.UTF_8);
     }
 
     private void chunk(int x, int z, StudioJob job) throws IOException {
         job.progress("Generating chunk " + x + ", " + z);
         RealPackProbeSupport.GeneratedChunk chunk = RealPackProbeSupport.generateChunk(engine, x, z);
-        pools.record(engine, chunk);
+        pools.record(engine, x, z, chunk.blocks());
         job.progress("Reading " + chunk.height() + " levels");
         ChunkDump.Header header = new ChunkDump.Header(dimension, seed, engine.getMinHeight(), chunk.height());
         ChunkDump.ChunkSnapshot blocks = ChunkDump.capture(x, z, chunk.blocks(), chunk.biomes(), chunk.height());
@@ -146,23 +140,6 @@ public final class StudioPreview {
                 writer.write(blocks);
             }
         }
-    }
-
-    private void assemble(String key, long assemblySeed, OptionalDouble decay, StudioJob job) throws Exception {
-        job.progress("Compiling " + key);
-        try (GenerationSessionLease lease = engine.acquireGenerationLease("studio_replay")) {
-            IrisData data = engine.getData();
-            IrisStructure structure = data.getStructureLoader().load(key, false);
-            if (structure == null) {
-                throw new IllegalArgumentException("Missing structure " + key);
-            }
-            job.progress("Planning " + key);
-            publish(job, JSON.toJson(StudioLayout.sample(data, structure, assemblySeed, decay)));
-        }
-    }
-
-    private void publish(StudioJob job, String text) throws IOException {
-        job.publish(out -> out.write(text.getBytes(StandardCharsets.UTF_8)));
     }
 
     private void cave(int x, int z, String[] args, StudioJob job) throws Exception {
@@ -189,46 +166,6 @@ public final class StudioPreview {
                     "origin", new int[]{volume.x0(), volume.y0(), volume.z0()}, "size", n,
                     "seed", Long.toString(volume.seed()), "density", volume.hasDensity(), "biomes", biomes.keySet())));
         });
-    }
-
-    /** Samples a field of the pack as big-endian floats. */
-    private static byte[] noise(IrisData data, long seed, int x, int z, String[] args, Consumer<String> progress) {
-        String key = value(args[3]);
-        double step = Double.parseDouble(args[4]);
-        int size = Integer.parseInt(args[5]);
-        if (size < 1 || size > MAX_GRID || !Double.isFinite(step) || step <= 0) {
-            throw new IllegalArgumentException("Invalid sampling grid");
-        }
-        NoiseProvider sampler = sampler(data, seed, key, args[6]);
-        progress.accept("Sampling " + key);
-        ByteBuffer samples = ByteBuffer.allocate(4 * size * size);
-        for (int j = 0; j < size; j++) {
-            for (int i = 0; i < size; i++) {
-                samples.putFloat((float) sampler.noise(x + (i - size / 2) * step, z + (j - size / 2) * step));
-            }
-        }
-        return samples.array();
-    }
-
-    private static NoiseProvider sampler(IrisData data, long seed, String key, String type) {
-        PackRuntime runtime = data.standalonePackRuntime();
-        if (type.equals("image")) {
-            IrisImageMap definition = data.getImageMapLoader().load(key);
-            IrisImage image = data.getImageLoader().load(definition.getSource());
-            return CompiledIrisImageMap.compile(definition, image)::sampleNormalized;
-        }
-        if (type.equals("expression")) {
-            if (data.getExpressionLoader().load(key) == null) {
-                throw new IllegalArgumentException("Missing " + key);
-            }
-            CNG style = new IrisGeneratorStyle().setExpression(key).create(seed, runtime);
-            return (a, b) -> style.noise(a, b);
-        }
-        IrisGenerator generator = data.getGeneratorLoader().load(key);
-        if (generator == null) {
-            throw new IllegalArgumentException("Missing " + key);
-        }
-        return PackGeneratorSampler.of(generator, runtime, seed);
     }
 
     // A start is only a candidate: terrain, water and assembly checks happen during generation.

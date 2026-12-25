@@ -135,6 +135,9 @@ public interface MatterGenerator {
 
                     LongIterator passChunks = chunksOf(reaches);
                     while (passChunks.hasNext()) {
+                        if (context != null) {
+                            context.checkStopped();
+                        }
                         long passChunk = passChunks.nextLong();
                         int passX = CacheKey.keyX(passChunk);
                         int passZ = CacheKey.keyZ(passChunk);

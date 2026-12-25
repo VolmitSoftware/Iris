@@ -20,6 +20,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -149,17 +150,17 @@ public class PregenRegionsAheadTest {
         when(complex.getHydrologyRuntime()).thenReturn(runtime);
         when(runtime.openPregeneration()).thenReturn(epoch);
         when(epoch.prepare(anyList())).thenReturn(List.of(rivers));
-        when(engine.prepareStructures(any())).thenReturn(structures);
+        when(engine.prepareStructures(any(), any())).thenReturn(structures);
         PregenHydrology hydrology = new PregenHydrology(() -> engine);
         List<long[]> region = List.of(new long[]{-2L, 3L});
 
         assertTrue(hydrology.isPrepared(-2, 3));
         hydrology.prepare(region);
         hydrology.prepare(region);
-        verify(engine, never()).prepareStructures(any());
+        verify(engine, never()).prepareStructures(any(), any());
         assertFalse(hydrology.isPrepared(-2, 3));
         rivers.complete(null);
-        verify(engine, times(1)).prepareStructures(new ChunkArea(-64, 96, -33, 127));
+        verify(engine, times(1)).prepareStructures(eq(new ChunkArea(-64, 96, -33, 127)), any());
         assertFalse(hydrology.isPrepared(-2, 3));
         structures.complete(null);
         assertTrue(hydrology.isPrepared(-2, 3));

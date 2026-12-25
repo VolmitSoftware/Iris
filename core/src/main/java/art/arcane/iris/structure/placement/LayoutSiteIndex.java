@@ -23,6 +23,7 @@ import art.arcane.iris.generation.mantle.CaveForecast;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.IrisEngine;
+import art.arcane.iris.generation.runtime.WorkAhead;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.structure.layout.EngineLayoutTerrain;
 import art.arcane.iris.structure.layout.GroundColumn;
@@ -187,6 +188,7 @@ final class LayoutSiteIndex {
 
     private LayoutSite plan(IrisStructurePlacement placement, int chunkX, int chunkZ, IrisStructureLocator.Start start, LayoutTerrain terrain) {
         try {
+            WorkAhead.find(engine, pieces.unmeasured(start.structure()));
             return LayoutSite.plan(engine.getData(), start.structure(), pieces, terrain,
                     start.x(), start.y(), start.z(), start.layoutSeed(),
                     placement.isAllowWater() || placement.isUnderwater()).site();

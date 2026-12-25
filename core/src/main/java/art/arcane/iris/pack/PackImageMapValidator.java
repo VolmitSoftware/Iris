@@ -27,15 +27,13 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.util.json.JSONArray;
+import art.arcane.volmlib.util.json.JSONException;
 import art.arcane.volmlib.util.json.JSONObject;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -65,7 +63,7 @@ final class PackImageMapValidator {
             if (!requiresValidation(packFolder)) {
                 return new Validation(List.of(), List.of());
             }
-        } catch (IOException error) {
+        } catch (IOException | UncheckedIOException error) {
             IrisLogging.reportError("Image-map feature detection failed for '" + packFolder.getName() + "'.", error);
             blockingErrors.add("Image-map validation could not inspect pack '" + packFolder.getName()
                     + "': " + failureMessage(error) + ".");
@@ -106,42 +104,37 @@ final class PackImageMapValidator {
                 }
             }
         }
-        try (Stream<Path> paths = Files.walk(packFolder.toPath())) {
-            List<Path> jsonFiles = paths
-                    .filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().endsWith(".json"))
-                    .toList();
-            for (Path jsonFile : jsonFiles) {
-                try {
-                    if (containsImageMapKey(JsonParser.parseString(Files.readString(jsonFile)))) {
-                        return true;
-                    }
-                } catch (JsonParseException error) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return PackValidationIo.inParallel(PackValidationIo.listJsonRecursive(packFolder), PackImageMapValidator::namesImageMap)
+                .contains(true);
     }
 
-    private static boolean containsImageMapKey(JsonElement element) {
-        if (element == null || element.isJsonNull() || element.isJsonPrimitive()) {
-            return false;
+    private static boolean namesImageMap(File file) {
+        try {
+            return containsImageMapKey(PackValidationIo.parseValue(file));
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException(unreadable);
+        } catch (JSONException malformed) {
+            return true;
         }
-        if (element.isJsonArray()) {
-            for (JsonElement child : element.getAsJsonArray()) {
-                if (containsImageMapKey(child)) {
+    }
+
+    private static boolean containsImageMapKey(Object value) {
+        if (value instanceof JSONArray list) {
+            for (int index = 0; index < list.length(); index++) {
+                if (containsImageMapKey(list.opt(index))) {
                     return true;
                 }
             }
             return false;
         }
-        JsonObject object = element.getAsJsonObject();
-        if (object.has("imageMap") || object.has("imageMaps") || object.has("landmarks")) {
+        if (!(value instanceof JSONObject settings)) {
+            return false;
+        }
+        if (settings.has("imageMap") || settings.has("imageMaps") || settings.has("landmarks")) {
             return true;
         }
-        for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
-            if (containsImageMapKey(entry.getValue())) {
+        for (String key : settings.keySet()) {
+            if (containsImageMapKey(settings.opt(key))) {
                 return true;
             }
         }

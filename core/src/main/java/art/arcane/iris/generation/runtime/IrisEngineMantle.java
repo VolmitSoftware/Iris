@@ -131,6 +131,12 @@ public class IrisEngineMantle implements EngineMantle {
     }
 
     @Override
+    public void discard() {
+        MemoryBudget.get().unregister(plates);
+        mantle.discard();
+    }
+
+    @Override
     public int getRadius() {
         if (components.isEmpty()) return 0;
         return getComponents().getFirst().passChunkRadius();

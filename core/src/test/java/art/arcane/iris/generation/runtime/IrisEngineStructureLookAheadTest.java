@@ -50,7 +50,7 @@ public class IrisEngineStructureLookAheadTest {
         IrisEngine engine = engine(() -> {
         });
         try (MockedStatic<J> scheduler = scheduler()) {
-            CompletableFuture<Void> prepared = engine.prepareStructures(REGION);
+            CompletableFuture<Void> prepared = engine.prepareStructures(REGION, () -> true);
             assertFalse(prepared.isDone());
             queued.get().call();
             assertTrue(prepared.isDone() && !prepared.isCompletedExceptionally());
@@ -72,7 +72,7 @@ public class IrisEngineStructureLookAheadTest {
         when(structures.reaching(REGION)).thenReturn(List.of(inside, across));
         doAnswer(call -> planned.add(call.getArgument(0))).when(structures).plan(any(), any());
         try (MockedStatic<J> scheduler = scheduler()) {
-            engine.prepareStructures(REGION);
+            engine.prepareStructures(REGION, () -> true);
             queued.get().call();
         }
         assertEquals(List.of(REGION.grown(3), across.grown(3)), planned);
@@ -89,10 +89,10 @@ public class IrisEngineStructureLookAheadTest {
             }
         });
         try (MockedStatic<J> scheduler = scheduler()) {
-            CompletableFuture<Void> prepared = engine.prepareStructures(REGION);
+            CompletableFuture<Void> prepared = engine.prepareStructures(REGION, () -> true);
             queued.get().call();
             assertTrue(prepared.isDone() && !prepared.isCompletedExceptionally());
-            CompletableFuture<Void> refused = engine.prepareStructures(REGION);
+            CompletableFuture<Void> refused = engine.prepareStructures(REGION, () -> true);
             queued.get().call();
             assertTrue(refused.isDone() && !refused.isCompletedExceptionally());
         }
@@ -101,9 +101,22 @@ public class IrisEngineStructureLookAheadTest {
     }
 
     @Test
+    public void nothingMoreIsAnsweredForChunksNobodyWants() throws Exception {
+        tasks.openBackgroundTaskAdmission();
+        IrisEngine engine = engine(() -> {
+        });
+        try (MockedStatic<J> scheduler = scheduler()) {
+            CompletableFuture<Void> prepared = engine.prepareStructures(REGION, () -> answered.get() == 0);
+            queued.get().call();
+            assertTrue(prepared.isDone() && !prepared.isCompletedExceptionally());
+        }
+        assertEquals(1, answered.get());
+    }
+
+    @Test
     public void aClosingEngineHasNothingToPrepare() throws Exception {
         assertTrue(engine(() -> {
-        }).prepareStructures(REGION).isDone());
+        }).prepareStructures(REGION, () -> true).isDone());
     }
 
     private IrisEngine engine(Runnable whenPlanned) throws Exception {
@@ -131,7 +144,7 @@ public class IrisEngineStructureLookAheadTest {
         set(engine, "threadState", threads);
         set(engine, "generationSessions", sessions);
         set(engine, "nativeStructureVolumeQueriesEnabled", new AtomicBoolean());
-        doCallRealMethod().when(engine).prepareStructures(any());
+        doCallRealMethod().when(engine).prepareStructures(any(), any());
         return engine;
     }
 

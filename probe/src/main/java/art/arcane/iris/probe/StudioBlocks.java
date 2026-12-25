@@ -33,34 +33,45 @@ import java.util.stream.Stream;
 public final class StudioBlocks {
     private static final String REGISTRIES = "iris.studio.registries";
 
+    private static BlockTable game;
+
     private StudioBlocks() {
     }
 
     /** Knows the blocks of the registries file that {@code -Diris.studio.registries} names, and the ones of mods in the pack. */
     public static void load(Path pack) throws IOException {
-        String registries = System.getProperty(REGISTRIES);
-        if (registries == null) {
-            throw new IllegalArgumentException("Set -D" + REGISTRIES);
+        load(modded(pack));
+    }
+
+    static synchronized void load(Set<String> modded) throws IOException {
+        if (game == null) {
+            String registries = System.getProperty(REGISTRIES);
+            if (registries == null) {
+                throw new IllegalArgumentException("Set -D" + REGISTRIES);
+            }
+            game = BlockTable.read(Path.of(registries));
         }
-        StubPlatform.blocks(BlockTable.read(Path.of(registries)).with(modded(pack)));
+        StubPlatform.blocks(game.with(modded));
     }
 
     static Set<String> modded(Path pack) throws IOException {
         // The desktop app hands the pack over as a link.
         try (Stream<Path> files = Files.walk(pack.toRealPath())) {
             List<Path> resources = files.filter(file -> file.toString().endsWith(".json") || file.toString().endsWith(".iob")).toList();
-            return resources.parallelStream().flatMap(StudioBlocks::namesIn).collect(Collectors.toSet());
+            return resources.parallelStream().flatMap(file -> namesIn(read(file)).stream()).collect(Collectors.toSet());
         }
     }
 
-    // Bytes instead of a pattern on text: this runs over the whole pack for every world.
-    private static Stream<String> namesIn(Path file) {
-        byte[] content;
+    private static byte[] read(Path file) {
         try {
-            content = Files.readAllBytes(file);
+            return Files.readAllBytes(file);
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
+    }
+
+    // Bytes instead of a pattern on text: this runs over the whole pack.
+    static Set<String> namesIn(byte[] content) {
         Set<String> names = new HashSet<>();
         int taken = 0;
         for (int colon = 0; colon < content.length; colon++) {
@@ -88,7 +99,7 @@ public final class StudioBlocks {
                 }
             }
         }
-        return names.stream();
+        return names;
     }
 
     private static boolean isPart(byte letter) {

@@ -470,7 +470,7 @@ public final class StudioOpenCoordinator {
                 () -> evacuateWorldFamily(worldName, world),
                 () -> {
                     if (world != null) {
-                        IrisToolbelt.beginWorldMaintenance(world, "studio-close", true);
+                        IrisToolbelt.beginWorldMaintenance(world, "studio-close");
                     }
                 },
                 () -> provider == null ? CompletableFuture.completedFuture(null) : provider.quiesceStudioUpdatesAsync(),
@@ -487,7 +487,7 @@ public final class StudioOpenCoordinator {
                         project.setActiveProvider(null);
                     }
                     if (world != null) {
-                        IrisToolbelt.endWorldMaintenance(world, "studio-close", true);
+                        IrisToolbelt.endWorldMaintenance(world, "studio-close");
                     }
                     return new StudioCloseResult(worldName, true, folderDeleted.get(), false, null);
                 })
@@ -499,10 +499,7 @@ public final class StudioOpenCoordinator {
                 });
     }
 
-    /**
-     * Maintenance that forbids mantle stages refuses every chunk, and Folia treats a refused chunk as a chunk
-     * system failure, so it is entered only once no player is left to request one.
-     */
+    /** Chunks requested before the evacuation still generate: Folia stops the server over a refused chunk. */
     static CompletableFuture<Void> sequenceStudioClose(
             Supplier<CompletableFuture<Void>> evacuate,
             Runnable enterMaintenance,

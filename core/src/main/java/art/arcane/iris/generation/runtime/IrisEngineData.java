@@ -32,10 +32,6 @@ public class IrisEngineData extends IrisSpawnerCooldowns {
     private KMap<Long, IrisSpawnerCooldowns> chunks = new KMap<>();
     private Long seed = null;
 
-    public void removeChunk(int x, int z) {
-        chunks.remove(Cache.key(x, z));
-    }
-
     public IrisSpawnerCooldowns getChunk(int x, int z) {
         return chunks.computeIfAbsent(Cache.key(x, z), k -> new IrisSpawnerCooldowns());
     }

@@ -29,7 +29,6 @@ public final class IrisSession {
     private final IrisServerTransport transport;
     private volatile State state;
     private volatile long capabilities;
-    private volatile int remoteProtocolVersion;
     private long inboundWindowStartMillis;
     private int inboundFramesInWindow;
     private long visionTileWindowStartMillis;
@@ -42,7 +41,6 @@ public final class IrisSession {
         this.transport = Objects.requireNonNull(transport, "session transport");
         this.state = State.AWAITING_HELLO;
         this.capabilities = 0L;
-        this.remoteProtocolVersion = 0;
         this.inboundWindowStartMillis = 0L;
         this.inboundFramesInWindow = 0;
         this.visionTileWindowStartMillis = 0L;
@@ -63,10 +61,6 @@ public final class IrisSession {
         return capabilities;
     }
 
-    public int remoteProtocolVersion() {
-        return remoteProtocolVersion;
-    }
-
     public boolean isReady() {
         return state == State.READY;
     }
@@ -75,8 +69,7 @@ public final class IrisSession {
         return (capabilities & capabilityMask) != 0L;
     }
 
-    public void markReady(int protocolVersion, long negotiatedCapabilities) {
-        this.remoteProtocolVersion = protocolVersion;
+    public void markReady(long negotiatedCapabilities) {
         this.capabilities = negotiatedCapabilities;
         this.state = State.READY;
     }

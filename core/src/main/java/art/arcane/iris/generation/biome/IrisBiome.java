@@ -111,10 +111,8 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     private final transient AtomicCache<Color> cacheColorObjectDensity = new AtomicCache<>();
     private final transient AtomicCache<Color> cacheColorDecoratorLoad = new AtomicCache<>();
     private final transient AtomicCache<Color> cacheColorLayerLoad = new AtomicCache<>();
-    private final transient AtomicCache<Color> cacheColorDepositLoad = new AtomicCache<>();
     private final transient AtomicCache<Integer> maxHeight = new AtomicCache<>();
     private final transient AtomicCache<Integer> maxWithObjectHeight = new AtomicCache<>();
-    private final transient AtomicCache<IrisBiome> realCarveBiome = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisBiome>> realChildren = new AtomicCache<>();
     private final transient AtomicCache<KList<Weighted<IrisBiome>>> weightedChildren = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisOreGenerator>> surfaceOreCache = new AtomicCache<>();
@@ -291,26 +289,6 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
         return IrisBiomeOres.canReplaceSurfaceOre(this, state);
     }
 
-    public NativeBlockState generateOres(int x, int y, int z, RNG rng, PackRuntime runtime, boolean surface) {
-        return IrisBiomeOres.generateOres(this, x, y, z, rng, runtime, surface);
-    }
-
-    public NativeBlockState generateSurfaceOres(int x, int y, int z, RNG rng, PackRuntime runtime) {
-        return IrisBiomeOres.generateSurfaceOres(this, x, y, z, rng, runtime);
-    }
-
-    public NativeBlockState generateUndergroundOres(int x, int y, int z, RNG rng, PackRuntime runtime) {
-        return IrisBiomeOres.generateUndergroundOres(this, x, y, z, rng, runtime);
-    }
-
-    public boolean hasSurfaceOres() {
-        return IrisBiomeOres.hasSurfaceOres(this);
-    }
-
-    public boolean hasUndergroundOres() {
-        return IrisBiomeOres.hasUndergroundOres(this);
-    }
-
     public synchronized IrisBiome setInferredType(InferredType inferredType) {
         this.inferredType = inferredType;
         return this;
@@ -456,19 +434,6 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
         return IrisBiomeGenLinks.getGenLink(this, loadKey);
     }
 
-    public IrisBiome getRealCarvingBiome(IrisData data) {
-        return realCarveBiome.aquire(() ->
-        {
-            IrisBiome biome = data.getBiomeLoader().load(getCarvingBiome());
-
-            if (biome == null) {
-                biome = this;
-            }
-
-            return biome;
-        });
-    }
-
     public KList<IrisObjectPlacement> getSurfaceObjects() {
         return getSurfaceObjectsCache().aquire(() ->
         {
@@ -558,14 +523,6 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
         return IrisBiomeLayerGenerator.getMaxHeight(this, engine);
     }
 
-    public int getMaxWithObjectHeight(IrisData data, Engine engine) {
-        return IrisBiomeLayerGenerator.getMaxWithObjectHeight(this, data, engine);
-    }
-
-    public NativeBlockState getSurfaceBlock(int x, int z, RNG rng, PackRuntime runtime) {
-        return IrisBiomeLayerGenerator.getSurfaceBlock(this, x, z, rng, runtime);
-    }
-
     public boolean isLand() {
         if (inferredType == null) {
             return true;
@@ -625,21 +582,6 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
             return CompatPools.loadWeighted(data == null ? null : data.getBiomeLoader(), children, data,
                     "biome", getLoadKey(), "children", null);
         });
-    }
-
-    public KList<String> getAllChildren(DataProvider g, int limit) {
-        KSet<String> m = new KSet<>();
-        m.addAll(getChildKeys());
-        limit--;
-
-        if (limit > 0) {
-            for (String i : getChildKeys()) {
-                IrisBiome b = g.getData().getBiomeLoader().load(i);
-                m.addAll(b.getAllChildren(g, limit));
-            }
-        }
-
-        return new KList<>(m);
     }
 
     public Biome getGroundBiome(RNG rng, Engine engine, double x, double y, double z) {

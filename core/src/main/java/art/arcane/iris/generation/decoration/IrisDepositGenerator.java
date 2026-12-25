@@ -193,10 +193,6 @@ public class IrisDepositGenerator {
         return variants;
     }
 
-    public int getMaxDimension() {
-        return Math.min(11, (int) Math.ceil(Math.cbrt(maxSize)));
-    }
-
     static int scaledDepositSize(int size, double multiplier) {
         return Math.max(0, Math.min(8192, (int) Math.round(size * multiplier)));
     }

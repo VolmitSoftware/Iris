@@ -15,19 +15,12 @@ import static org.junit.Assert.assertTrue;
 
 public class MantleFloatingObjectComponentInvertedPlacementTest {
 
-    private FloatingObjectFootprint footprint(int lowestSolidKeyY, int highestSolidKeyY, int tallestKx, int tallestKz) throws Exception {
-        return footprint(lowestSolidKeyY, highestSolidKeyY, tallestKx, tallestKz, new long[0]);
+    private FloatingObjectFootprint footprint(int lowestSolidKeyY, int tallestKx, int tallestKz) throws Exception {
+        return footprint(lowestSolidKeyY, tallestKx, tallestKz, new long[0]);
     }
 
-    private FloatingObjectFootprint footprint(int lowestSolidKeyY, int highestSolidKeyY,
-                                              int tallestKx, int tallestKz, long[] cells) throws Exception {
+    private FloatingObjectFootprint footprint(int lowestSolidKeyY, int tallestKx, int tallestKz, long[] cells) throws Exception {
         Constructor<FloatingObjectFootprint> constructor = FloatingObjectFootprint.class.getDeclaredConstructor(
-                int.class,
-                int.class,
-                int.class,
-                int.class,
-                int.class,
-                int.class,
                 int.class,
                 int.class,
                 int.class,
@@ -36,14 +29,8 @@ public class MantleFloatingObjectComponentInvertedPlacementTest {
         constructor.setAccessible(true);
         return constructor.newInstance(
                 lowestSolidKeyY,
-                highestSolidKeyY,
-                0,
-                0,
-                0,
                 tallestKx,
                 tallestKz,
-                99,
-                99,
                 cells
         );
     }
@@ -65,28 +52,28 @@ public class MantleFloatingObjectComponentInvertedPlacementTest {
 
     @Test
     public void invertedBaseY_anchorsOriginalLowestSolidBelowBottomFace() throws Exception {
-        FloatingObjectFootprint footprint = footprint(5, 30, 2, 3);
+        FloatingObjectFootprint footprint = footprint(5, 2, 3);
 
         assertEquals(104, MantleFloatingObjectComponent.invertedBaseY(100, footprint));
     }
 
     @Test
     public void invertedBaseX_usesTopFootprintAnchor() throws Exception {
-        FloatingObjectFootprint footprint = footprint(5, 30, 2, 3);
+        FloatingObjectFootprint footprint = footprint(5, 2, 3);
 
         assertEquals(106, MantleFloatingObjectComponent.invertedBaseX(100, 8, footprint));
     }
 
     @Test
     public void invertedBaseZ_mirrorsTopFootprintAnchor() throws Exception {
-        FloatingObjectFootprint footprint = footprint(5, 30, 2, 3);
+        FloatingObjectFootprint footprint = footprint(5, 2, 3);
 
         assertEquals(111, MantleFloatingObjectComponent.invertedBaseZ(100, 8, footprint));
     }
 
     @Test
     public void invertedBaseX_usesFixedYRotationAnchor() throws Exception {
-        FloatingObjectFootprint footprint = footprint(5, 30, 2, 3);
+        FloatingObjectFootprint footprint = footprint(5, 2, 3);
         IrisObjectRotation rotation = IrisObjectRotation.xFlip180WithY(90);
 
         assertEquals(111, MantleFloatingObjectComponent.invertedBaseX(100, 8, footprint, rotation));
@@ -94,7 +81,7 @@ public class MantleFloatingObjectComponentInvertedPlacementTest {
 
     @Test
     public void invertedBaseZ_usesFixedYRotationAnchor() throws Exception {
-        FloatingObjectFootprint footprint = footprint(5, 30, 2, 3);
+        FloatingObjectFootprint footprint = footprint(5, 2, 3);
         IrisObjectRotation rotation = IrisObjectRotation.xFlip180WithY(90);
 
         assertEquals(110, MantleFloatingObjectComponent.invertedBaseZ(100, 8, footprint, rotation));
@@ -102,7 +89,7 @@ public class MantleFloatingObjectComponentInvertedPlacementTest {
 
     @Test
     public void invertedBaseY_isStableAcrossFixedYRotation() throws Exception {
-        FloatingObjectFootprint footprint = footprint(5, 30, 2, 3);
+        FloatingObjectFootprint footprint = footprint(5, 2, 3);
         IrisObjectRotation rotation = IrisObjectRotation.xFlip180WithY(270);
 
         assertEquals(104, MantleFloatingObjectComponent.invertedBaseY(100, footprint, rotation));
@@ -113,7 +100,7 @@ public class MantleFloatingObjectComponentInvertedPlacementTest {
         IrisFloatingChildBiomes entry = new IrisFloatingChildBiomes();
         FloatingIslandSample sample = sample(entry);
         long[] cells = {0L, 1L << 32};
-        FloatingObjectFootprint footprint = footprint(0, 0, 0, 0, cells);
+        FloatingObjectFootprint footprint = footprint(0, 0, 0, cells);
 
         assertTrue(MantleFloatingObjectComponent.isFootprintFlat(
                 footprint, 15, 0, 109,

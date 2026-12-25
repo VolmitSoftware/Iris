@@ -89,10 +89,6 @@ public final class GenerationEpoch {
         return spec.registryContract();
     }
 
-    public Spec spec() {
-        return spec;
-    }
-
     JsonObject toJson() {
         JsonObject json = new JsonObject();
         json.addProperty("epochId", epochId);

@@ -66,10 +66,6 @@ public class IrisInterpolator {
         return false;
     }
 
-    public double interpolate(double x, double z, NoiseProvider provider) {
-        return interpolate((int) Math.round(x), (int) Math.round(z), provider);
-    }
-
     public double interpolate(int x, int z, NoiseProvider provider) {
         return IrisInterpolation.getNoise(getFunction(), x, z, getHorizontalScale(), provider);
     }

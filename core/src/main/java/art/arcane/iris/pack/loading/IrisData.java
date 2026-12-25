@@ -75,7 +75,6 @@ import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.structure.layout.IrisObjectDoors;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.pack.schema.annotation.Snippet;
-import art.arcane.iris.structure.object.matter.IrisMatterObject;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.mantle.flag.MantleFlagAdapter;
@@ -104,7 +103,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.LinkedList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -149,7 +147,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private ResourceLoader<IrisBlockData> blockLoader;
     private ResourceLoader<IrisExpression> expressionLoader;
     private ResourceLoader<IrisObject> objectLoader;
-    private ResourceLoader<IrisMatterObject> matterLoader;
     private ResourceLoader<IrisImage> imageLoader;
     private ResourceLoader<IrisImageMap> imageMapLoader;
     private ResourceLoader<IrisStructure> structureLoader;
@@ -453,60 +450,8 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         return loadAny(IrisObject.class, key, nearest);
     }
 
-    public static IrisMatterObject loadAnyMatter(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisMatterObject.class, key, nearest);
-    }
-
-    public static IrisBiome loadAnyBiome(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisBiome.class, key, nearest);
-    }
-
-    public static IrisExpression loadAnyExpression(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisExpression.class, key, nearest);
-    }
-
-    public static IrisMod loadAnyMod(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisMod.class, key, nearest);
-    }
-
-    public static IrisEntity loadAnyEntity(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisEntity.class, key, nearest);
-    }
-
-    public static IrisLootTable loadAnyLootTable(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisLootTable.class, key, nearest);
-    }
-
-    public static IrisBlockData loadAnyBlock(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisBlockData.class, key, nearest);
-    }
-
-    public static IrisSpawner loadAnySpaner(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisSpawner.class, key, nearest);
-    }
-
-    public static IrisRegion loadAnyRegion(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisRegion.class, key, nearest);
-    }
-
-    public static IrisMarker loadAnyMarker(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisMarker.class, key, nearest);
-    }
-
-    public static IrisImage loadAnyImage(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisImage.class, key, nearest);
-    }
-
-    public static IrisImageMap loadAnyImageMap(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisImageMap.class, key, nearest);
-    }
-
     public static IrisDimension loadAnyDimension(String key, @Nullable IrisData nearest) {
         return loadAny(IrisDimension.class, key, nearest);
-    }
-
-    public static IrisGenerator loadAnyGenerator(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisGenerator.class, key, nearest);
     }
 
     public static <T extends IrisRegistrant> T loadAny(Class<T> type, String key, @Nullable IrisData nearest) {
@@ -574,20 +519,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     /** Every object {@link #loadObject(String, int, RNG)} may grow in cave rooms of the heights {@code allowed} accepts. */
     public List<IrisObject> roomVariants(String key, IntPredicate allowed) {
         return getObjectLoader() instanceof ObjectResourceLoader objects ? objects.procedural().placeableInRooms(key, allowed) : List.of();
-    }
-
-    public ResourceLoader<?> getTypedLoaderFor(File f) {
-        String[] k = f.getPath().split("\\Q" + File.separator + "\\E");
-
-        for (String i : k) {
-            for (ResourceLoader<?> j : loaders.values()) {
-                if (j.getFolderName().equals(i)) {
-                    return j;
-                }
-            }
-        }
-
-        return null;
     }
 
     public void cleanupEngine() {
@@ -788,9 +719,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             if (registrant.equals(IrisObject.class)) {
                 r = (ResourceLoader<T>) new ObjectResourceLoader(dataFolder, this, rr.getFolderName(),
                         rr.getTypeName(), options);
-            } else if (registrant.equals(IrisMatterObject.class)) {
-                r = (ResourceLoader<T>) new MatterObjectResourceLoader(dataFolder, this, rr.getFolderName(),
-                        rr.getTypeName(), options);
             } else if (registrant.equals(IrisImage.class)) {
                 r = (ResourceLoader<T>) new ImageResourceLoader(dataFolder, this, rr.getFolderName(),
                         rr.getTypeName(), options);
@@ -848,7 +776,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         this.objectLoader = registerLoader(IrisObject.class, replacement);
         this.imageLoader = registerLoader(IrisImage.class, replacement);
         this.imageMapLoader = registerLoader(IrisImageMap.class, replacement);
-        this.matterLoader = registerLoader(IrisMatterObject.class, replacement);
         this.structureLoader = registerLoader(IrisStructure.class, replacement);
         this.doorsLoader = registerLoader(IrisObjectDoors.class, replacement);
         this.caveLoader = registerLoader(IrisCave.class, replacement);
@@ -970,32 +897,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                     + normalized + "; using its normalized path: " + exception.getMessage());
             return normalized;
         }
-    }
-
-    public Set<Class<?>> resolveSnippets() {
-        var result = new HashSet<Class<?>>();
-        var processed = new HashSet<Class<?>>();
-
-        var queue = new LinkedList<Class<?>>(loaders.keySet());
-        while (!queue.isEmpty()) {
-            var type = queue.poll();
-            if (shouldSkipClass(type) || !processed.add(type))
-                continue;
-            if (type.isAnnotationPresent(Snippet.class))
-                result.add(type);
-
-            try {
-                for (var field : type.getDeclaredFields()) {
-                    if (shouldSkipField(new FieldAttributes(field)))
-                        continue;
-
-                    queue.add(field.getType());
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-
-        return result;
     }
 
     public String toLoadKey(File f) {

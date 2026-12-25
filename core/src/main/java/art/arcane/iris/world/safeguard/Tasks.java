@@ -12,7 +12,6 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.v1X.NMSBinding1X;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.platform.bootstrap.getHardware;
 import art.arcane.iris.platform.agent.Agent;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
@@ -36,7 +35,7 @@ public final class Tasks {
     private static final Set<String> INCOMPATIBLE_PLUGINS = Set.of("dynmap", "stratos");
 
     private static final Task MEMORY = Task.advisory("memory", () -> {
-        long mem = getHardware.getProcessMemory();
+        long mem = Runtime.getRuntime().maxMemory() / (1024 * 1024);
         if (mem >= 3072L) {
             return CheckResult.stable();
         }

@@ -1,7 +1,6 @@
 package art.arcane.iris.probe;
 
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
 import com.google.gson.Gson;
@@ -25,18 +24,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.SortedMap;
-import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 public final class DatapackCostProbe {
     private static final String LOG_PREFIX = "[datapack-cost]";
@@ -151,13 +146,13 @@ public final class DatapackCostProbe {
                     .build();
             started = System.nanoTime();
             clock.start(started);
-            result = WorldgenDatapackExporter.create().export(request, clock);
+            result = WorldgenDatapackExporter.create().export(request, clock::stage);
             finished = System.nanoTime();
         }
         if (!result.isSuccess()) {
             throw new IllegalStateException("Export failed: " + result.message() + " " + result.diagnostics());
         }
-        SortedMap<String, byte[]> files = zipEntries(result.output());
+        SortedMap<String, byte[]> files = WorldgenExportSampler.files(result.output());
         ExportStats stats = new ExportStats((finished - started) / NANOS_PER_SECOND, clock.seconds(finished), Files.size(result.output()),
                 files.size(), count(files, "/worldgen/density_function/"), bytes(files, "/worldgen/density_function/"),
                 count(files, "/worldgen/noise/"), count(files, "/worldgen/biome/"), result.diagnostics().size());
@@ -267,20 +262,6 @@ public final class DatapackCostProbe {
             throw error;
         }
         return result.get();
-    }
-
-    private static SortedMap<String, byte[]> zipEntries(Path zip) throws IOException {
-        SortedMap<String, byte[]> files = new TreeMap<>();
-        try (ZipFile archive = new ZipFile(zip.toFile())) {
-            Enumeration<? extends ZipEntry> entries = archive.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if (!entry.isDirectory()) {
-                    files.put(entry.getName(), archive.getInputStream(entry).readAllBytes());
-                }
-            }
-        }
-        return files;
     }
 
     private static void writeFiles(SortedMap<String, byte[]> files, Path directory) throws IOException {
@@ -530,7 +511,7 @@ public final class DatapackCostProbe {
         }
     }
 
-    private static final class StageClock implements WorldgenExportProgress {
+    private static final class StageClock {
         private final Map<String, Long> starts = new LinkedHashMap<>();
         private long origin;
 
@@ -538,13 +519,8 @@ public final class DatapackCostProbe {
             origin = nanos;
         }
 
-        @Override
-        public void stage(String stage) {
+        private void stage(String stage) {
             starts.put(stage, System.nanoTime());
-        }
-
-        @Override
-        public void resources(int done, int total) {
         }
 
         private Map<String, Double> seconds(long finished) {

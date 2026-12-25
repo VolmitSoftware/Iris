@@ -119,8 +119,7 @@ final class IrisObjectCompat {
         if (ProceduralObjectCatalog.isProceduralKey(objectKey) && data.getObjectLoader() instanceof ObjectResourceLoader objects
                 && objects.procedural().variants(objectKey).isPresent()) return missing;
 
-        // Palette header only - no IrisObject is built and no state is resolved. A legacy (V1) object reads as an
-        // empty palette and is therefore never dropped; V1 has no palette block to scan without a full load.
+        // Palette header only - no IrisObject is built and no state is resolved.
         for (String paletteKey : IrisObjectIO.readPaletteKeysCached(data.getObjectLoader().findFile(objectKey))) {
             String base = ContentGate.baseKey(ContentGate.normalizeState(paletteKey));
 

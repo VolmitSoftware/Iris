@@ -136,21 +136,11 @@ public class ContentGateTest {
     }
 
     @Test
-    public void legacyRenameFollowsChainsAndGivesUpOnCycles() {
-        ContentGate chained = gate(CompatFixtures.registries("minecraft:soul_soil", "minecraft:soulsand"), Map.of());
-        assertNull(chained.resolveBlock("minecraft:soul_soil"));
-
-        ContentGate cyclic = gate(CompatFixtures.registries("minecraft:grass", "minecraft:short_grass"), Map.of());
-        assertNull(cyclic.resolveBlock("minecraft:grass"));
-    }
-
-    @Test
-    public void legacyRenameExactEntriesMatchFullState() {
-        ContentGate gate = gate(CompatFixtures.registries("minecraft:barrel"), Map.of());
-        BlockResolution resolution = gate.resolveBlock("minecraft:barrel[facing=east]");
-        assertNotNull(resolution);
-        assertEquals("minecraft:hay_bale[axis=x]", resolution.resolvedKey());
-        assertEquals(Source.RENAME, resolution.source());
+    public void legacyRenameKeepsThePropertiesAndGivesUpWithoutEitherName() {
+        assertEquals("minecraft:chain[axis=x]", gate(CompatFixtures.registries("minecraft:iron_chain"), Map.of()).resolveBlock("minecraft:iron_chain[axis=x]").resolvedKey());
+        assertEquals("minecraft:iron_chain[axis=x]", gate(CompatFixtures.registries("minecraft:chain"), Map.of()).resolveBlock("minecraft:chain[axis=x]").resolvedKey());
+        assertNull(gate(CompatFixtures.registries("minecraft:chain", "minecraft:iron_chain"), Map.of()).resolveBlock("minecraft:chain"));
+        assertNull(gate(CompatFixtures.registries("minecraft:grass", "minecraft:short_grass"), Map.of()).resolveBlock("minecraft:grass"));
     }
 
     @Test

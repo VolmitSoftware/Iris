@@ -28,6 +28,7 @@ public final class RuntimeProgressMessages {
     public static final TextKey STUDIO_STAGE_FINALIZE_OPEN = TextKey.of("iris.runtime.studio.stage.finalize_open", "Finalizing");
     public static final TextKey STUDIO_STAGE_CLEANUP = TextKey.of("iris.runtime.studio.stage.cleanup", "Cleaning up");
     public static final TextKey WORLD_CREATE_TELEPORT_FAILED = TextKey.of("iris.runtime.world_create.teleport_failed", C.YELLOW + "The world was created, but automatic teleport failed. Try /iris teleport world={world}");
+    public static final TextKey PREGEN_METHOD_PENDING = TextKey.of("iris.runtime.pregen.method_pending", "Pending");
     public static final TextKey WORLD_CREATE_LIFECYCLE_ACTION = TextKey.of("iris.runtime.world_create.lifecycle.action", "{bar}" + C.GRAY + " " + C.YELLOW + "{percent}%" + C.GRAY + " | " + C.WHITE + "{stage}{detail}" + C.DARK_GRAY + " {elapsed}");
     public static final TextKey WORLD_CREATE_LIFECYCLE_ACTION_FAILED = TextKey.of("iris.runtime.world_create.lifecycle.action.failed", "{bar}" + C.GRAY + " " + C.RED + "FAILED" + C.GRAY + " | " + C.WHITE + "{stage}{detail}" + C.DARK_GRAY + " {elapsed}");
     public static final TextKey WORLD_CREATE_LIFECYCLE_ACTION_READY = TextKey.of("iris.runtime.world_create.lifecycle.action.ready", "{bar}" + C.GRAY + " " + C.GREEN + "100%" + C.GRAY + " | " + C.GREEN + "World ready" + C.DARK_GRAY + " {elapsed}");
@@ -68,7 +69,6 @@ public final class RuntimeProgressMessages {
     public static final TextKey REGEN_FAILED = TextKey.of("iris.runtime.chunk_job.regen.failed", "Regeneration failed");
     public static final TextKey REGEN_RADIUS = TextKey.of("iris.runtime.chunk_job.regen.radius", "Chunk radius must be 0–64");
     public static final TextKey REGEN_COUNTS = TextKey.of("iris.runtime.chunk_job.regen.counts", "{applied}/{total} regenerated, {skipped} skipped");
-    public static final TextKey CHUNK_TITLE_REGEN = TextKey.of("iris.runtime.chunk_job.title.regen", "Regen");
     public static final TextKey CHUNK_TITLE_DELETE = TextKey.of("iris.runtime.chunk_job.title.delete", "Delete");
     public static final TextKey CHUNK_TITLE_GOLDEN_HASH = TextKey.of("iris.runtime.chunk_job.title.golden_hash", "GoldenHash");
     public static final TextKey CHUNK_STAGE_PREPARING = TextKey.of("iris.runtime.chunk_job.stage.preparing", "Preparing");
@@ -140,7 +140,7 @@ public final class RuntimeProgressMessages {
             STUDIO_STAGE_TELEPORT_PLAYER,
             STUDIO_STAGE_FINALIZE_OPEN,
             STUDIO_STAGE_CLEANUP,
-            WORLD_CREATE_TELEPORT_FAILED,
+            WORLD_CREATE_TELEPORT_FAILED, PREGEN_METHOD_PENDING,
             WORLD_CREATE_LIFECYCLE_ACTION,
             WORLD_CREATE_LIFECYCLE_ACTION_FAILED,
             WORLD_CREATE_LIFECYCLE_ACTION_READY,
@@ -181,7 +181,6 @@ public final class RuntimeProgressMessages {
             REGEN_FAILED,
             REGEN_RADIUS,
             REGEN_COUNTS,
-            CHUNK_TITLE_REGEN,
             CHUNK_TITLE_DELETE,
             CHUNK_TITLE_GOLDEN_HASH,
             CHUNK_STAGE_PREPARING,

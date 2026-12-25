@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.world.storage.Durability;
 import org.junit.Test;
@@ -133,7 +134,7 @@ public final class GenerationHistoryRuntimeRouterLifecycleTest extends Generatio
     }
 
     private static SavedBiomeChunk savedBiomes(int chunkX, long activation) {
-        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(activation, "biome/main", "region/main");
+        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(activation, "biome/main", "region/main", InferredType.LAND);
         SavedBiomeChunk.Column column = new SavedBiomeChunk.Column(cell, cell,
                 List.of(new SavedBiomeChunk.Span(-64, 320, cell)));
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(chunkX, 0, activation, -64, 384));

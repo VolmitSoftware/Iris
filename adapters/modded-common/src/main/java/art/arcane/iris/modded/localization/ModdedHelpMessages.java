@@ -66,10 +66,6 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.group.object",
             "Object wand, save, paste, analyze and undo tools"
     );
-    public static final TextKey GROUP_EDIT_OPEN_PACK_BIOME_REGION_AND_DIMENSION_JSON_FILES_IN_YOUR_DESKTOP_EDITOR = TextKey.of(
-            "iris.modded.help.entry.group.edit",
-            "Open pack biome, region and dimension json files in your desktop editor"
-    );
     public static final TextKey COMMAND_CREATE_CREATE_AND_INJECT_A_PERSISTENT_IRIS_DIMENSION_QUOTE_PACK_DIMENSIONKEY_TO_PICK = TextKey.of(
             "iris.modded.help.entry.command.create",
             "Create and inject a persistent Iris dimension; quote pack:dimensionKey to pick a specific pack dimension"
@@ -118,21 +114,13 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.structure",
             "Find an Iris-placed or native/datapack structure"
     );
+    public static final TextKey COMMAND_UNREGISTERED_PRINT_EVERY_STRUCTURE_EXCLUDED_FROM_GOTO_COMPLETION = TextKey.of(
+            "iris.modded.help.entry.command.unregistered",
+            "Print every structure excluded from goto completion and its exact reason to the server console"
+    );
     public static final TextKey COMMAND_POI_FIND_A_SUPPORTED_POINT_OF_INTEREST = TextKey.of(
             "iris.modded.help.entry.command.poi",
             "Find a supported point of interest"
-    );
-    public static final TextKey COMMAND_BIOME_OPEN_A_BIOME_JSON_IN_YOUR_DESKTOP_EDITOR_NO_KEY_OPENS_THE = TextKey.of(
-            "iris.modded.help.entry.command.biome_2",
-            "Open a biome json in your desktop editor; no key opens the biome at your position"
-    );
-    public static final TextKey COMMAND_REGION_OPEN_A_REGION_JSON_IN_YOUR_DESKTOP_EDITOR_NO_KEY_OPENS_THE = TextKey.of(
-            "iris.modded.help.entry.command.region_2",
-            "Open a region json in your desktop editor; no key opens the region at your position"
-    );
-    public static final TextKey COMMAND_DIMENSION_OPEN_THE_CURRENT_PACK_S_DIMENSION_JSON_IN_YOUR_DESKTOP_EDITOR = TextKey.of(
-            "iris.modded.help.entry.command.dimension",
-            "Open the current pack's dimension json in your desktop editor"
     );
     public static final TextKey COMMAND_START_START_PREGENERATION_RADIUS_IN_BLOCKS_RESUMABLE_CHECKPOINT_CACHE_ON_BY_DEFAULT_CENTER = TextKey.of(
             "iris.modded.help.entry.command.start",
@@ -246,33 +234,9 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.editor",
             "Connect Iris Studio to a pack on this server"
     );
-    public static final TextKey COMMAND_NOISE_OPEN_THE_NOISE_EXPLORER_GUI_ON_THE_SERVER_DISPLAY = TextKey.of(
-            "iris.modded.help.entry.command.noise",
-            "Open the Noise Explorer GUI on the server display"
-    );
-    public static final TextKey COMMAND_MAP_OPEN_THE_VISION_MAP_GUI_ON_THE_SERVER_DISPLAY = TextKey.of(
-            "iris.modded.help.entry.command.map",
-            "Open the Vision map GUI on the server display"
-    );
-    public static final TextKey COMMAND_VSCODE_REGENERATE_THE_CODE_WORKSPACE_FOR_A_PACK_AND_OPEN_IT_IN_YOUR = TextKey.of(
-            "iris.modded.help.entry.command.vscode",
-            "Regenerate the .code-workspace for a pack and open it in your desktop editor"
-    );
-    public static final TextKey COMMAND_UPDATE_REGENERATE_THE_CODE_WORKSPACE_FOR_A_PACK = TextKey.of(
-            "iris.modded.help.entry.command.update",
-            "Regenerate the .code-workspace for a pack"
-    );
     public static final TextKey COMMAND_VALIDATE_VALIDATE_A_PACK_OR_EVERY_PACK = TextKey.of(
             "iris.modded.help.entry.command.validate",
             "Validate a pack or every pack"
-    );
-    public static final TextKey COMMAND_CLEANUP_PREVIEW_OR_QUARANTINE_UNUSED_RESOURCE_CANDIDATES = TextKey.of(
-            "iris.modded.help.entry.command.cleanup",
-            "Preview or quarantine unused-resource candidates"
-    );
-    public static final TextKey COMMAND_RESTORE_PREVIEW_OR_RESTORE_THE_LATEST_QUARANTINE = TextKey.of(
-            "iris.modded.help.entry.command.restore",
-            "Preview or restore the latest quarantine"
     );
     public static final TextKey COMMAND_STATUS_SHOW_CACHED_VALIDATION_STATUS = TextKey.of(
             "iris.modded.help.entry.command.status_validation",
@@ -313,10 +277,6 @@ public final class ModdedHelpMessages {
     public static final TextKey COMMAND_INSTALL_INSTALL_DIMENSION_TYPE_OVERRIDES_FOR_LOADED_IRIS_DIMENSIONS = TextKey.of(
             "iris.modded.help.entry.command.install",
             "Install dimension type overrides for loaded Iris dimensions"
-    );
-    public static final TextKey COMMAND_EXPORT_EXPORT_A_DIMENSION_AS_A_VANILLA_WORLDGEN_DATAPACK = TextKey.of(
-            "iris.modded.help.entry.command.export_datapack",
-            "Export a dimension as a vanilla worldgen datapack"
     );
     public static final TextKey COMMAND_LIST_REGENERATE_STRUCTURE_INDEX_JSON = TextKey.of(
             "iris.modded.help.entry.command.list_structures",
@@ -415,7 +375,6 @@ public final class ModdedHelpMessages {
             GROUP_PREGEN_PREGENERATE_AN_IRIS_DIMENSION,
             COMMAND_WAND_GET_AN_IRIS_OBJECT_WAND,
             GROUP_OBJECT_OBJECT_WAND_SAVE_PASTE_ANALYZE_AND_UNDO_TOOLS,
-            GROUP_EDIT_OPEN_PACK_BIOME_REGION_AND_DIMENSION_JSON_FILES_IN_YOUR_DESKTOP_EDITOR,
             COMMAND_CREATE_CREATE_AND_INJECT_A_PERSISTENT_IRIS_DIMENSION_QUOTE_PACK_DIMENSIONKEY_TO_PICK,
             GROUP_STUDIO_PACK_PROJECT_CREATION_AND_REPORTS,
             GROUP_PACK_PACK_VALIDATION_AND_MAINTENANCE,
@@ -428,10 +387,8 @@ public final class ModdedHelpMessages {
             COMMAND_REGION_FIND_AN_IRIS_REGION,
             COMMAND_OBJECT_FIND_AN_OBJECT_PLACEMENT,
             COMMAND_STRUCTURE_FIND_AN_IRIS_PLACED_OR_NATIVE_DATAPACK_STRUCTURE,
+            COMMAND_UNREGISTERED_PRINT_EVERY_STRUCTURE_EXCLUDED_FROM_GOTO_COMPLETION,
             COMMAND_POI_FIND_A_SUPPORTED_POINT_OF_INTEREST,
-            COMMAND_BIOME_OPEN_A_BIOME_JSON_IN_YOUR_DESKTOP_EDITOR_NO_KEY_OPENS_THE,
-            COMMAND_REGION_OPEN_A_REGION_JSON_IN_YOUR_DESKTOP_EDITOR_NO_KEY_OPENS_THE,
-            COMMAND_DIMENSION_OPEN_THE_CURRENT_PACK_S_DIMENSION_JSON_IN_YOUR_DESKTOP_EDITOR,
             COMMAND_START_START_PREGENERATION_RADIUS_IN_BLOCKS_RESUMABLE_CHECKPOINT_CACHE_ON_BY_DEFAULT_CENTER,
             COMMAND_STOP_STOP_THE_ACTIVE_PREGENERATION_TASK,
             COMMAND_PAUSE_PAUSE_OR_RESUME_PREGENERATION,
@@ -460,13 +417,7 @@ public final class ModdedHelpMessages {
             COMMAND_STATUS_SHOW_THE_OPEN_STUDIO_DIMENSION_AND_ITS_PACK,
             COMMAND_HOTLOAD_REFRESH_THE_OPEN_STUDIO,
             COMMAND_EDITOR_CONNECT_IRIS_STUDIO,
-            COMMAND_NOISE_OPEN_THE_NOISE_EXPLORER_GUI_ON_THE_SERVER_DISPLAY,
-            COMMAND_MAP_OPEN_THE_VISION_MAP_GUI_ON_THE_SERVER_DISPLAY,
-            COMMAND_VSCODE_REGENERATE_THE_CODE_WORKSPACE_FOR_A_PACK_AND_OPEN_IT_IN_YOUR,
-            COMMAND_UPDATE_REGENERATE_THE_CODE_WORKSPACE_FOR_A_PACK,
             COMMAND_VALIDATE_VALIDATE_A_PACK_OR_EVERY_PACK,
-            COMMAND_CLEANUP_PREVIEW_OR_QUARANTINE_UNUSED_RESOURCE_CANDIDATES,
-            COMMAND_RESTORE_PREVIEW_OR_RESTORE_THE_LATEST_QUARANTINE,
             COMMAND_STATUS_SHOW_CACHED_VALIDATION_STATUS,
             COMMAND_COMPAT_SHOW_CONTENT_THAT_CANNOT_GENERATE_ON_THIS_MINECRAFT_VERSION,
             COMMAND_ENABLE_CREATE_AND_INJECT_A_PERSISTENT_IRIS_DIMENSION_AT_RUNTIME_DOWNLOADS_THE_PACK,
@@ -477,7 +428,6 @@ public final class ModdedHelpMessages {
             COMMAND_STATUS_SHOW_LOADED_IRIS_DIMENSIONS_AND_THE_CONFIGURED_PRIMARY_WORLD,
             COMMAND_STATUS_CHECK_LOADED_IRIS_DIMENSION_TYPE_OVERRIDES,
             COMMAND_INSTALL_INSTALL_DIMENSION_TYPE_OVERRIDES_FOR_LOADED_IRIS_DIMENSIONS,
-            COMMAND_EXPORT_EXPORT_A_DIMENSION_AS_A_VANILLA_WORLDGEN_DATAPACK,
             COMMAND_LIST_REGENERATE_STRUCTURE_INDEX_JSON,
             COMMAND_INFO_SHOW_HOW_MANY_PIECES_AN_IRIS_STRUCTURE_HAS_AND_HOW_LARGE_IT_IS,
             COMMAND_PLACE_ASSEMBLE_AND_PLACE_AN_IRIS_STRUCTURE_AT_YOUR_LOCATION,

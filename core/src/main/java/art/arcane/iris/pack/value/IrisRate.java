@@ -21,7 +21,6 @@ package art.arcane.iris.pack.value;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.volmlib.util.format.Form;
-import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -45,10 +44,6 @@ public class IrisRate {
     public long getInterval() {
         long t = per.toMilliseconds() / (amount == 0 ? 1 : amount);
         return Math.abs(t <= 0 ? 1 : t);
-    }
-
-    public ChronoLatch toChronoLatch() {
-        return new ChronoLatch(getInterval());
     }
 
     public boolean isInfinite() {

@@ -48,21 +48,6 @@ public class SinkingRiverPlannerTest {
                 out.fluidProfile()[index] = null;
             }
         }
-
-        @Override
-        public int seaLevel() {
-            return SEA;
-        }
-
-        @Override
-        public int minY() {
-            return 0;
-        }
-
-        @Override
-        public int maxY() {
-            return TOP;
-        }
     }
 
     private static HydrologySettings settings(Consumer<IrisHydrology> tweak) {

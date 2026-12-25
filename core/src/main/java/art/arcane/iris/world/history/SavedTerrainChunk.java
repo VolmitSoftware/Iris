@@ -126,19 +126,6 @@ public final class SavedTerrainChunk {
         return (short) (palette.size() - 1);
     }
 
-    public SavedTerrainChunk boundaryOnly() {
-        if (!hasColumn(1, 1)) {
-            return this;
-        }
-        List<TerrainBoundarySignature> boundary = new ArrayList<>(columns);
-        for (int x = 1; x < 15; x++) {
-            for (int z = 1; z < 15; z++) {
-                boundary.set(x * 16 + z, null);
-            }
-        }
-        return new SavedTerrainChunk(chunkX, chunkZ, nativeStatus, boundary);
-    }
-
     public TerrainBoundarySignature column(int blockX, int blockZ) {
         if (Math.floorDiv(blockX, 16) != chunkX || Math.floorDiv(blockZ, 16) != chunkZ) {
             throw new IllegalArgumentException("Boundary column is outside the captured chunk");
@@ -192,13 +179,6 @@ public final class SavedTerrainChunk {
 
     public static boolean isComplete(String status) {
         return "minecraft:full".equals(status) || "full".equals(status);
-    }
-
-    public static void requireComplete(String status, int chunkX, int chunkZ) throws IOException {
-        if (!isComplete(status)) {
-            throw new IOException("Saved chunk " + chunkX + "," + chunkZ + " has unfinished native generation status "
-                    + status + "; finish its generation before changing the generator.");
-        }
     }
 
     public interface VoxelSource {

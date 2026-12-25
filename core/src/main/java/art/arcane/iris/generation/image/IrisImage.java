@@ -134,11 +134,6 @@ public final class IrisImage extends IrisRegistrant {
         return red << 16 | green << 8 | blue;
     }
 
-    public int getPreviewArgb(int x, int z) {
-        requireCoordinate(x, z);
-        return image.getRGB(x, z);
-    }
-
     private int scaleTo8Bit(int x, int z, int band) {
         int bits = raster.getSampleModel().getSampleSize(band);
         int sample = raster.getSample(x, z, band);

@@ -237,10 +237,6 @@ public class IrisSettings {
         public int getIoParallelism() {
             return Math.max(2, Runtime.getRuntime().availableProcessors() / 2);
         }
-
-        public int getWorldGenThreads() {
-            return Math.max(2, Runtime.getRuntime().availableProcessors());
-        }
     }
 
     @Data

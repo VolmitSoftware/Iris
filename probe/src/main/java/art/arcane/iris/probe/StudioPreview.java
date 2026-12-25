@@ -44,7 +44,7 @@ import art.arcane.iris.studio.map.components.MapTileRenderer;
 import art.arcane.iris.studio.map.components.PickDisplay;
 import art.arcane.iris.studio.map.components.StudioPoolOverlay;
 import art.arcane.iris.studio.map.components.TileType;
-import art.arcane.iris.studio.render.IrisRenderer;
+import art.arcane.iris.studio.map.components.WaterTile;
 import art.arcane.volmlib.util.function.NoiseProvider;
 import art.arcane.volmlib.util.noise.CNG;
 import com.google.gson.Gson;
@@ -474,8 +474,8 @@ public final class StudioPreview {
     }
 
     private static void labelWater(Map<Short, Subject> labels, Map<Integer, Short> waterIds) {
-        for (HydrologyFeatureType feature : IrisRenderer.mapWaterTypes()) {
-            int color = IrisRenderer.hydrologyFeatureColor(feature) & 0xffffff;
+        for (HydrologyFeatureType feature : WaterTile.types()) {
+            int color = WaterTile.color(feature);
             short id = (short) feature.code();
             String key = feature.key();
             labels.put(id, new Subject(id, "WATER", key,

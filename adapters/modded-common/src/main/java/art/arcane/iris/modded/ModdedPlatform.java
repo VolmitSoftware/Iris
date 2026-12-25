@@ -24,7 +24,6 @@ import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeRegistryDefiniti
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntitySpawns;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedLoader;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBiomeRegistry;
-import art.arcane.iris.BuildConstants;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandExecutor;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
@@ -191,12 +190,6 @@ public final class ModdedPlatform implements IrisPlatform {
     }
 
     @Override
-    public int minecraftVersionNumber() {
-        int fromLoader = parseVersion(loader.minecraftVersion());
-        return fromLoader > 0 ? fromLoader : parseVersion(BuildConstants.MINECRAFT_VERSION);
-    }
-
-    @Override
     public void callEvent(Object event) {
     }
 
@@ -328,32 +321,6 @@ public final class ModdedPlatform implements IrisPlatform {
                 ModdedIrisLog.warn("Iris suppressed " + total + " repeats of " + signature);
             }
             return false;
-        }
-    }
-
-    private static int parseVersion(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return -1;
-        }
-        int hyphen = raw.indexOf('-');
-        String head = hyphen >= 0 ? raw.substring(0, hyphen) : raw;
-        StringBuilder digits = new StringBuilder(head.length());
-        for (int i = 0; i < head.length(); i++) {
-            char ch = head.charAt(i);
-            if (ch >= '0' && ch <= '9') {
-                digits.append(ch);
-            } else if (ch != '.') {
-                break;
-            }
-        }
-        if (digits.isEmpty()) {
-            return -1;
-        }
-        try {
-            long value = Long.parseLong(digits.toString());
-            return value > Integer.MAX_VALUE ? -1 : (int) value;
-        } catch (NumberFormatException error) {
-            return -1;
         }
     }
 

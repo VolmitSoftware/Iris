@@ -1,6 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
+import art.arcane.iris.testsupport.WorldHistories;
 import art.arcane.iris.world.WorldSlotKey;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Rule;
@@ -196,7 +197,7 @@ public class BukkitWorldConfigurationTest {
     public void auditSeparatesUsableStorageFromOrphansAndBrokenSnapshots() throws Exception {
         File configuration = temporaryFolder.newFile("audit-bukkit.yml");
         Path levelRoot = temporaryFolder.newFolder("audit-level-root").toPath();
-        Files.createDirectories(levelRoot.resolve("dimensions/iris/healthy/iris/pack"));
+        publishHistory(levelRoot.resolve("dimensions/iris/healthy"));
         Files.createDirectories(levelRoot.resolve("dimensions/iris/broken/region"));
         Files.writeString(levelRoot.resolve("dimensions/iris/broken/region/r.0.0.mca"), "terrain");
         YamlConfiguration yaml = new YamlConfiguration();
@@ -227,7 +228,7 @@ public class BukkitWorldConfigurationTest {
         File configuration = temporaryFolder.newFile("audit-vanilla-slots.yml");
         Path levelRoot = temporaryFolder.newFolder("audit-vanilla-slots", "world").toPath();
         Files.createDirectories(levelRoot.resolve("dimensions/minecraft/overworld/iris/engine-data"));
-        Files.createDirectories(levelRoot.resolve("dimensions/minecraft/the_nether/iris/pack"));
+        publishHistory(levelRoot.resolve("dimensions/minecraft/the_nether"));
         Files.createDirectories(levelRoot.resolve("dimensions/minecraft/the_end/region"));
         Files.writeString(levelRoot.resolve("dimensions/minecraft/the_end/region/r.0.0.mca"), "terrain");
         YamlConfiguration yaml = new YamlConfiguration();
@@ -290,7 +291,7 @@ public class BukkitWorldConfigurationTest {
     }
 
     @Test
-    public void auditFailsClosedForMantleDataWithoutAPackSnapshot() throws Exception {
+    public void auditFailsClosedForMantleDataWithoutAGenerationHistory() throws Exception {
         File configuration = temporaryFolder.newFile("audit-mantle.yml");
         Path levelRoot = temporaryFolder.newFolder("audit-mantle-level-root").toPath();
         Path mantleRoot = levelRoot.resolve("dimensions/iris/mantled")
@@ -308,10 +309,10 @@ public class BukkitWorldConfigurationTest {
     }
 
     /**
-     * An iris/ directory without iris/pack is an Iris world whose pack snapshot broke, not an empty folder.
+     * An iris/ directory without a generation history is an Iris world that lost it, not an empty folder.
      */
     @Test
-    public void auditFailsClosedForAnIrisMarkerWithoutAPackSnapshot() throws Exception {
+    public void auditFailsClosedForAnIrisFolderWithoutAGenerationHistory() throws Exception {
         File configuration = temporaryFolder.newFile("audit-marker.yml");
         Path levelRoot = temporaryFolder.newFolder("audit-marker-level-root").toPath();
         Files.createDirectories(levelRoot.resolve("dimensions/iris/marked/iris/engine-data"));
@@ -336,7 +337,7 @@ public class BukkitWorldConfigurationTest {
         Path levelRoot = temporaryFolder.newFolder("audit-symlink-level-root").toPath();
         Files.createDirectories(levelRoot.resolve("dimensions/iris"));
         Path elsewhere = temporaryFolder.newFolder("audit-symlink-target").toPath();
-        Files.createDirectories(elsewhere.resolve("iris/pack"));
+        publishHistory(elsewhere);
         try {
             Files.createSymbolicLink(levelRoot.resolve("dimensions/iris/linked"), elsewhere);
         } catch (IOException | UnsupportedOperationException unsupported) {
@@ -384,6 +385,12 @@ public class BukkitWorldConfigurationTest {
 
         assertTrue(MissingWorldStorageLog.hasWarned("world_iris_gone"));
         MissingWorldStorageLog.reset();
+    }
+
+    private void publishHistory(Path worldRoot) throws IOException {
+        Path pack = Files.createTempDirectory(temporaryFolder.getRoot().toPath(), "pack");
+        Files.writeString(pack.resolve("pack.txt"), "pack");
+        WorldHistories.publishUnread(worldRoot, pack, "overworld");
     }
 
     private static BukkitWorldConfiguration.IrisWorldStorageState stateOf(
@@ -454,23 +461,6 @@ public class BukkitWorldConfigurationTest {
         assertThrows(IllegalArgumentException.class,
                 () -> BukkitWorldConfiguration.register(store(configuration), "nested.world", "overworld", 1337L));
         assertEquals(0L, configuration.length());
-    }
-
-    @Test
-    public void matchingRemovalIsCommittedOnce() throws Exception {
-        File configuration = temporaryFolder.newFile("bukkit.yml");
-        BukkitWorldConfiguration.register(store(configuration), "iris-one", "overworld", null);
-        BukkitWorldConfiguration.register(store(configuration), "iris-two", "overworld", null);
-        BukkitWorldConfiguration.register(store(configuration), "persistent", "overworld", null);
-
-        assertEquals(2, BukkitWorldConfiguration.removeMatching(
-                store(configuration),
-                worldName -> worldName.startsWith("iris-")));
-
-        YamlConfiguration loaded = YamlConfiguration.loadConfiguration(configuration);
-        assertNull(loaded.get("worlds.iris-one"));
-        assertNull(loaded.get("worlds.iris-two"));
-        assertEquals("Iris:overworld", loaded.getString("worlds.persistent.generator"));
     }
 
     @Test

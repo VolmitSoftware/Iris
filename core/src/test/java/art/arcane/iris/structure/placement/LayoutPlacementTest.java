@@ -40,12 +40,15 @@ import art.arcane.iris.structure.layout.LayoutBounds;
 import art.arcane.iris.structure.layout.LayoutPlan;
 import art.arcane.iris.structure.layout.LayoutSite;
 import art.arcane.iris.structure.layout.SitePattern;
+import art.arcane.iris.structure.layout.WallCorner;
+import art.arcane.iris.structure.nativegen.GenerationWritePolicy;
 import art.arcane.iris.structure.nativegen.ImportedFeaturePolicy;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisStaticObjectLayer;
 import art.arcane.iris.structure.placement.IrisStructureLocator.LocateResult;
 import art.arcane.iris.structure.placement.IrisStructureLocator.ResolvedPlacement;
 import art.arcane.iris.testsupport.MockPackData;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockPositionPredicate;
 import art.arcane.volmlib.nativelib.terrain.feature.NativeImportedFeaturePolicy;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.collection.KList;
@@ -511,6 +514,16 @@ public class LayoutPlacementTest {
     @Test
     public void aNativeStructureDeepUnderASiteLeavesItStanding() {
         LayoutPlan plan = firstOf(engineOnASlope()).site().plan();
+        int x = highest(plan).x();
+        int z = highest(plan).z();
+        int top = plan.ground().at(x, z).y();
+        assertTrue("the site rises " + (top - plan.minY()), top - plan.minY() > 10);
+
+        assertEquals(plan.pieces(), firstOf(engineOnASlope(new NativeStructureVolume("minecraft:mineshaft_mesa", x, plan.minY() - 4, z, x, plan.minY(), z, null))).site().plan().pieces());
+        assertNotEquals(plan.pieces(), firstOf(engineOnASlope(new NativeStructureVolume("minecraft:mineshaft_mesa", x, plan.minY() - 4, z, x, top - 3, z, null))).site().plan().pieces());
+    }
+
+    private static WallCorner highest(LayoutPlan plan) {
         long[] highest = {0, Integer.MIN_VALUE};
         plan.ground().forEach((key, column) -> {
             if (column.y() > highest[1]) {
@@ -518,12 +531,7 @@ public class LayoutPlacementTest {
                 highest[1] = column.y();
             }
         });
-        int x = GroundWorks.x(highest[0]);
-        int z = GroundWorks.z(highest[0]);
-        assertTrue("the site rises " + (highest[1] - plan.minY()), highest[1] - plan.minY() > 10);
-
-        assertEquals(plan.pieces(), firstOf(engineOnASlope(new NativeStructureVolume("minecraft:mineshaft_mesa", x, plan.minY() - 4, z, x, plan.minY(), z, null))).site().plan().pieces());
-        assertNotEquals(plan.pieces(), firstOf(engineOnASlope(new NativeStructureVolume("minecraft:mineshaft_mesa", x, plan.minY() - 4, z, x, (int) highest[1] - 3, z, null))).site().plan().pieces());
+        return new WallCorner(GroundWorks.x(highest[0]), GroundWorks.z(highest[0]));
     }
 
     private static Engine engineOnASlope(NativeStructureVolume... volumes) {
@@ -560,6 +568,37 @@ public class LayoutPlacementTest {
         plan.ground().forEach((key, column) -> assertTrue(placement.protectedPosition().test(GroundWorks.x(key), column.y(), GroundWorks.z(key))));
         assertFalse("under the site", placement.protectedPosition().test(bounds.minX(), plan.minY() - 1, bounds.minZ()));
         assertFalse("beside the site", placement.protectedPosition().test(bounds.maxX() + 1, plan.minY(), bounds.minZ()));
+    }
+
+    /** Minecraft's structures are generated after the sites too, and shape the land for blocks around themselves. */
+    @Test
+    public void nativeStructuresLeaveTheBlocksAndTheAirOfASiteAlone() {
+        Engine engine = withFeatures(engine(spread()));
+        when(engine.getNativeStructureVolumes(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(NativeStructureVolume.NONE);
+        LayoutPlan plan = firstOf(engine, chunks(WIDE_AREA)).site().plan();
+        NativeBlockPositionPredicate taken = GenerationWritePolicy.structurePositions(engine);
+
+        for (int x = plan.bounds().minX(); x <= plan.bounds().maxX(); x++) {
+            for (int z = plan.bounds().minZ(); z <= plan.bounds().maxZ(); z++) {
+                assertTrue(taken.test(x, plan.minY(), z));
+                assertTrue(taken.test(x, plan.maxY(), z));
+                assertFalse("under the site", taken.test(x, plan.minY() - 1, z));
+                assertFalse("over the site", taken.test(x, plan.maxY() + 1, z));
+            }
+        }
+        assertFalse("beside the site", taken.test(plan.bounds().maxX() + 1, plan.minY(), plan.bounds().minZ()));
+    }
+
+    @Test
+    public void aNativeStructureDeepUnderASiteIsNotCutOff() {
+        LayoutPlan plan = firstOf(engineOnASlope()).site().plan();
+        WallCorner highest = highest(plan);
+        NativeStructureVolume mine = new NativeStructureVolume("minecraft:mineshaft_mesa", highest.x(), plan.minY() - 4, highest.z(), highest.x(), plan.minY(), highest.z(), null);
+        NativeBlockPositionPredicate taken = GenerationWritePolicy.structurePositions(withFeatures(engineOnASlope(mine)));
+
+        assertFalse("the mine", taken.test(highest.x(), plan.minY(), highest.z()));
+        assertTrue("the ground over it", taken.test(highest.x(), plan.ground().at(highest.x(), highest.z()).y(), highest.z()));
+        assertTrue("the rock beside it", taken.test(highest.x() - 1, plan.minY(), highest.z()));
     }
 
     private static boolean isBesideOneOf(List<LayoutSite> sites, int chunkX, int chunkZ) {

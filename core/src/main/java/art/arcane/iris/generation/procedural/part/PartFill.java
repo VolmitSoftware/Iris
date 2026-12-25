@@ -24,17 +24,17 @@ import art.arcane.volmlib.util.math.RNG;
  *
  * @param joined whether its blocks are joined to those they meet at an edge or corner
  */
-record PartFill(PartCanvas canvas, PartMode mode, int role, int partId, double density, PartPattern pattern, double scale,
+record PartFill(PartCanvas canvas, PartMode mode, int role, double density, PartPattern pattern, double scale,
                 double falloff, long seed, boolean joined) {
-    static PartFill of(PartCanvas canvas, ProceduralPart part, int partId, int role, boolean joined, double parentT, RNG rng) {
+    static PartFill of(PartCanvas canvas, ProceduralPart part, int role, boolean joined, double parentT, RNG rng) {
         double density = part.density().sample(rng, parentT);
         double scale = part.scale().sample(rng, parentT);
         double falloff = part.falloff().sample(rng, parentT);
-        return new PartFill(canvas, part.mode(), role, partId, density, part.pattern(), scale, falloff, rng.nextLong(), joined);
+        return new PartFill(canvas, part.mode(), role, density, part.pattern(), scale, falloff, rng.nextLong(), joined);
     }
 
     PartFill withRole(int painted) {
-        return painted == role ? this : new PartFill(canvas, mode, painted, partId, density, pattern, scale, falloff, seed, joined);
+        return painted == role ? this : new PartFill(canvas, mode, painted, density, pattern, scale, falloff, seed, joined);
     }
 
     /**
@@ -49,7 +49,7 @@ record PartFill(PartCanvas canvas, PartMode mode, int role, int partId, double d
         if (!PartNoise.passes(pattern, chance, scale, x, y, z, seed)) {
             return false;
         }
-        return canvas.place(x, y, z, mode, new PartCanvas.Cell(role, (float) along, axis, partId, canvas.stands().current()));
+        return canvas.place(x, y, z, mode, new PartCanvas.Cell(role, (float) along, axis, canvas.stands().current()));
     }
 
     /** Places the block like {@link #place(int, int, int, double, double, PartCanvas.Axis)}, drawn from the point {@code middle} on the part's middle line. */

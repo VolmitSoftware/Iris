@@ -60,7 +60,7 @@ final class SchemaRegistryProperties {
         if (k.isAnnotationPresent(RegistryListStructure.class)) {
             putIrisStructureDefinition();
             prop.put("$ref", "#/definitions/" + IRIS_STRUCTURE_DEFINITION);
-            description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid vanilla, datapack, or imported Iris structure (use ctrl+space for auto complete!)");
+            description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid vanilla, datapack, or Iris structure (use ctrl+space for auto complete!)");
             return "Structure";
         }
         if (k.isAnnotationPresent(RegistryListBlockType.class)) {
@@ -132,7 +132,7 @@ final class SchemaRegistryProperties {
         if (k.isAnnotationPresent(RegistryListStructure.class)) {
             putIrisStructureDefinition();
             putItemsReference(prop, IRIS_STRUCTURE_DEFINITION);
-            description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid vanilla, datapack, or imported Iris structure (use ctrl+space for auto complete!)");
+            description.add(SchemaBuilder.SYMBOL_TYPE__N + "  Must be a valid vanilla, datapack, or Iris structure (use ctrl+space for auto complete!)");
             return "List<Structure>";
         }
         if (k.isAnnotationPresent(RegistryListNativeJigsawPool.class)) {

@@ -1,10 +1,8 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
-import art.arcane.iris.generation.noise.IrisNoiseGenerator;
-import art.arcane.iris.generation.noise.IrisStyledRange;
+import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ir.CostClass;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
@@ -12,7 +10,6 @@ import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.pack.datapack.export.ir.NoiseDef;
 import art.arcane.iris.pack.datapack.export.lower.ExportCapabilities;
-import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.noise.NoiseType;
@@ -23,7 +20,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -34,13 +30,12 @@ public final class NoiseStyleCompiler implements StyleCompiler {
     private static final String FIT_NAMESPACE = "iris_fit";
     private static final String NOISE_PREFIX = "style/";
     private static final String SHARED_PREFIX = "style/shared/";
-    private static final double SINE_KNOT_SPACING = 1.0 / 16.0;
-    private static final double SINE_DOMAIN_LIMIT = 16.0;
 
     private final CellularStyleLowering cellular;
     private final StyleCompiler selectors;
     private final List<ExportDiagnostic> diagnostics;
     private final Set<String> reportedSeeds = ConcurrentHashMap.newKeySet();
+    private final Set<String> reportedExpressions = ConcurrentHashMap.newKeySet();
     private final Map<LeafKey, LeafNoiseFit.FittedLeaf> leaves = new ConcurrentHashMap<>();
     private final Map<LevelKey, WarpFit.LevelFit> levels = new ConcurrentHashMap<>();
     private final PackRuntime runtime = PackRuntime.standalone(null);
@@ -64,152 +59,60 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         return new NoiseStyleCompiler(nested -> new DefaultCellularStyleLowering(diagnostics, nested::compile, CellularMode.GRID_3X3), selectors, diagnostics);
     }
 
-    public static CNG generator(IrisGeneratorStyle style) {
-        return build(prepared(Objects.requireNonNull(style, "style"), 1.0), PackRuntime.standalone(null));
+    /**
+     * Reports what the styles lose and gives a flat field for each, because a fitted noise takes long.
+     */
+    public static StyleCompiler limits(List<ExportDiagnostic> diagnostics) {
+        NoiseStyleCompiler reports = create(diagnostics);
+        return (style, seedSalt, registry, capabilities) -> {
+            reports.reportSeed(style);
+            reports.reportExpressions(style);
+            return new Field.Const(0.0);
+        };
     }
 
     @Override
     public Field compile(IrisGeneratorStyle style, long seedSalt, NoiseRegistry registry, ExportCapabilities capabilities) {
         Emit emit = new Emit(registry, capabilities, seedSalt);
-        return style(Objects.requireNonNull(style, "style"), 1, Domain.IDENTITY, emit, "s");
+        reportSeed(style);
+        reportExpressions(style);
+        IrisGeneratorStyle prepared = prepared(Objects.requireNonNull(style, "style"));
+        prepared.setOctaves(Math.clamp(prepared.getOctaves(), IrisGeneratorStyle.MIN_OCTAVES, IrisGeneratorStyle.MAX_OCTAVES));
+        String path = "s/" + styleName(style);
+        CNG root = build(prepared, runtime);
+        if (cellular(prepared, root)) {
+            return cellular.lower(prepared, emit.salt(path), emit.registry(), emit.capabilities());
+        }
+        return node(root, Displacement.NONE, emit, path);
     }
 
     private void reportSeed(IrisGeneratorStyle style) {
         if (diagnostics == null || style == null || !style.isSeeded() || !reportedSeeds.add(String.valueOf(style.getSeed()))) {
             return;
         }
-        diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.NOISE_STYLE, "",
+        diagnostics.add(new ExportDiagnostic(ExportLimit.NOISE_STYLE, "",
                 "Noise style seed " + style.getSeed() + " is not exported; the style uses its exported salt instead"));
+    }
+
+    private void reportExpressions(IrisGeneratorStyle style) {
+        if (diagnostics == null) {
+            return;
+        }
+        for (IrisGeneratorStyle current = style; current != null; current = current.getFracture()) {
+            if (current.getExpression() == null) {
+                continue;
+            }
+            NoiseStyle base = current.getStyle() == null ? NoiseStyle.FLAT : current.getStyle();
+            String message = "Noise expression '" + current.getExpression() + "' is not exported; the base noise style " + base.name() + " is used";
+            if (reportedExpressions.add(message)) {
+                diagnostics.add(new ExportDiagnostic(ExportLimit.NOISE_STYLE, "", message));
+            }
+        }
     }
 
     @Override
     public StyleCompiler selectors() {
         return selectors;
-    }
-
-    public Field compileLayer(IrisNoiseGenerator layer, long seedSalt, NoiseRegistry registry, ExportCapabilities capabilities) {
-        Emit emit = new Emit(registry, capabilities, seedSalt);
-        return layer(Objects.requireNonNull(layer, "layer"), Domain.IDENTITY, emit, "l" + layer.getSeed());
-    }
-
-    public Field compileComposite(IrisGenerator generator, long seedSalt, NoiseRegistry registry, ExportCapabilities capabilities) {
-        Objects.requireNonNull(generator, "generator");
-        Emit emit = new Emit(registry, capabilities, seedSalt);
-        KList<IrisNoiseGenerator> composite = generator.getComposite();
-        if (composite.isEmpty()) {
-            return new Field.Const(0.0);
-        }
-        Domain domain = new Domain(positive(generator.getZoom(), "generator zoom"), generator.getOffsetX(), generator.getOffsetZ(), null, null);
-        Field combined = null;
-        double totalOpacity = 0.0;
-        for (int index = 0; index < composite.size(); index++) {
-            IrisNoiseGenerator layer = composite.get(index);
-            Field value = layer(layer, domain, emit, "g" + index + "_" + layer.getSeed());
-            if (generator.isMultiplicitive()) {
-                combined = combined == null ? value : binary(Field.BinaryOp.MUL, combined, value);
-            } else {
-                totalOpacity += layer.getOpacity();
-                combined = combined == null ? value : binary(Field.BinaryOp.ADD, combined, value);
-            }
-        }
-        if (generator.isMultiplicitive()) {
-            return scaled(combined, generator.getOpacity());
-        }
-        if (totalOpacity == 0.0) {
-            throw new IllegalArgumentException("Generator '" + generator.getLoadKey() + "' composite opacity sums to zero");
-        }
-        return scaled(combined, generator.getOpacity() / totalOpacity);
-    }
-
-    public Field compileRange(IrisStyledRange range, long seedSalt, NoiseRegistry registry, ExportCapabilities capabilities) {
-        Objects.requireNonNull(range, "range");
-        if (range.getMin() == range.getMax()) {
-            return new Field.Const(range.getMin());
-        }
-        if (range.getStyle().isFlat()) {
-            return new Field.Const(range.getMin() + 0.5 * (range.getMax() - range.getMin()));
-        }
-        Field unit = compile(range.getStyle(), seedSalt, registry, capabilities);
-        return binary(Field.BinaryOp.ADD, new Field.Const(range.getMin()), scaled(unit, range.getMax() - range.getMin()));
-    }
-
-    public Optional<Warp> compileRootWarp(IrisGeneratorStyle style, long seedSalt, NoiseRegistry registry, ExportCapabilities capabilities) {
-        Emit emit = new Emit(registry, capabilities, seedSalt);
-        CNG root = generator(style);
-        if (!warped(root)) {
-            return Optional.empty();
-        }
-        String path = "w" + styleName(style);
-        Field warpX = displacement(node(root.getFracture(), Displacement.NONE, emit, path + "/x"), root.getFscale());
-        Field warpZ = displacement(node(root.getFracture(), Displacement.NONE, emit, path + "/z"), root.getFscale());
-        return Optional.of(new Warp(warpX, warpZ));
-    }
-
-    private Field layer(IrisNoiseGenerator layer, Domain domain, Emit emit, String path) {
-        if (!layer.isEnabled()) {
-            return new Field.Const(layer.getOffsetY());
-        }
-        Field warpX = null;
-        Field warpZ = null;
-        List<IrisNoiseGenerator> fractures = layer.getFracture();
-        for (int index = 0; index < fractures.size(); index++) {
-            IrisNoiseGenerator child = fractures.get(index);
-            if (!child.isEnabled()) {
-                continue;
-            }
-            Field center = new Field.Const(-child.getOpacity() / 2.0);
-            String childPath = path + "/f" + index + "_" + child.getSeed();
-            warpX = sum(warpX, binary(Field.BinaryOp.ADD, layer(child, domain, emit, childPath + "x"), center));
-            warpZ = sum(warpZ, binary(Field.BinaryOp.ADD, layer(child, domain, emit, childPath + "z"), center));
-        }
-        Domain sampled = domain.layer(positive(layer.getZoom(), "layer zoom"), layer.getOffsetX(), layer.getOffsetZ(), warpX, warpZ);
-        Field value = style(layer.getStyle(), layer.getOctaves(), sampled, emit, path);
-        return layerPost(layer, value, emit, path);
-    }
-
-    private Field layerPost(IrisNoiseGenerator layer, Field input, Emit emit, String path) {
-        double opacity = layer.getOpacity();
-        Field value = scaled(input, opacity);
-        if (layer.isNegative()) {
-            value = binary(Field.BinaryOp.SUB, new Field.Const(opacity), value);
-        }
-        if (layer.getExponent() != 1.0) {
-            value = signedPower(value, layer.getExponent(), emit, path + "/e");
-        }
-        if (layer.getOffsetY() != 0.0) {
-            value = binary(Field.BinaryOp.ADD, value, new Field.Const(layer.getOffsetY()));
-        }
-        if (layer.isParametric()) {
-            Field shared = emit.shared(path + "/p", value);
-            Field square = new Field.Unary(Field.UnaryOp.SQUARE, shared);
-            Field complement = new Field.Unary(Field.UnaryOp.SQUARE, binary(Field.BinaryOp.SUB, new Field.Const(1.0), shared));
-            value = binary(Field.BinaryOp.DIV, square, binary(Field.BinaryOp.ADD, square, complement));
-        }
-        if (layer.isBezier()) {
-            Field shared = emit.shared(path + "/b", value);
-            Field weight = binary(Field.BinaryOp.SUB, new Field.Const(3.0), scaled(shared, 2.0));
-            value = binary(Field.BinaryOp.MUL, new Field.Unary(Field.UnaryOp.SQUARE, shared), weight);
-        }
-        if (layer.isSinCentered()) {
-            value = sineCentered(value);
-        }
-        return value;
-    }
-
-    private Field style(IrisGeneratorStyle style, int octaveMultiplier, Domain domain, Emit emit, String path) {
-        reportSeed(style);
-        IrisGeneratorStyle prepared = prepared(Objects.requireNonNull(style, "noise style"), domain.zoom());
-        prepared.setOctaves(Math.clamp((long) prepared.getOctaves() * octaveMultiplier, IrisGeneratorStyle.MIN_OCTAVES, IrisGeneratorStyle.MAX_OCTAVES));
-        String stylePath = path + "/" + styleName(style);
-        CNG root = build(prepared, runtime);
-        if (cellular(prepared, root)) {
-            if (domain.warpX() != null || domain.warpZ() != null) {
-                throw new IllegalArgumentException("Cellular noise style " + styleName(style) + " cannot be exported under a layer fracture warp");
-            }
-            return cellular.lower(prepared, emit.salt(stylePath), emit.registry(), emit.capabilities());
-        }
-        Displacement displacement = new Displacement(domain.offsetX(), domain.offsetZ(), domain.warpX(), domain.warpZ());
-        return node(root, displacement, emit, stylePath);
     }
 
     private Field node(CNG cng, Displacement displacement, Emit emit, String path) {
@@ -265,8 +168,8 @@ public final class NoiseStyleCompiler implements StyleCompiler {
 
     private Field noise(LeafNoiseFit.FittedLeaf leaf, double xzScale, Displacement displacement, Emit emit, String path) {
         String id = emit.noise(leaf, path);
-        return new Field.Noise(id, xzScale, 0.0, shift(displacement.offsetX(), displacement.warpX(), xzScale), null,
-                shift(displacement.offsetZ(), displacement.warpZ(), xzScale));
+        return new Field.Noise(id, xzScale, 0.0, shift(displacement.warpX(), xzScale), null,
+                shift(displacement.warpZ(), xzScale));
     }
 
     private Field post(CNG cng, Field input, Emit emit, String path) {
@@ -318,22 +221,6 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         return binary(Field.BinaryOp.MUL, new Field.Unary(Field.UnaryOp.SIGN, shared), magnitude);
     }
 
-    private static Field sineCentered(Field value) {
-        double lower = Math.max(-SINE_DOMAIN_LIMIT, Math.floor(clampFinite(value.range().min(), -1.0) / SINE_KNOT_SPACING) * SINE_KNOT_SPACING);
-        double upper = Math.min(SINE_DOMAIN_LIMIT, Math.ceil(clampFinite(value.range().max(), 2.0) / SINE_KNOT_SPACING) * SINE_KNOT_SPACING);
-        int count = (int) Math.round((upper - lower) / SINE_KNOT_SPACING) + 1;
-        List<Field.Knot> knots = new ArrayList<>(count);
-        for (int index = 0; index < count; index++) {
-            double location = lower + index * SINE_KNOT_SPACING;
-            knots.add(new Field.Knot(location, new Field.Const(Math.sin(location * Math.PI)), Math.PI * Math.cos(location * Math.PI)));
-        }
-        return new Field.Curve(value, knots);
-    }
-
-    private static double clampFinite(double value, double fallback) {
-        return Double.isFinite(value) ? value : fallback;
-    }
-
     private static List<Field.Knot> signed(List<Field.Knot> knots) {
         List<Field.Knot> signed = new ArrayList<>(knots.size());
         for (Field.Knot knot : knots) {
@@ -357,12 +244,8 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         return binary(Field.BinaryOp.ADD, scaled(fracture, scale), new Field.Const(-0.5 * scale));
     }
 
-    private static Field shift(double offset, Field warp, double xzScale) {
-        if (warp == null) {
-            return offset == 0.0 ? null : new Field.Const(offset * xzScale);
-        }
-        Field scaledWarp = scaled(warp, xzScale);
-        return offset == 0.0 ? scaledWarp : binary(Field.BinaryOp.ADD, scaledWarp, new Field.Const(offset * xzScale));
+    private static Field shift(Field warp, double xzScale) {
+        return warp == null ? null : scaled(warp, xzScale);
     }
 
     private static Field scaled(Field field, double factor) {
@@ -416,38 +299,21 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         return style.createNoCache(new RNG(BUILD_SEED), runtime);
     }
 
-    private static IrisGeneratorStyle prepared(IrisGeneratorStyle style, double zoom) {
-        if (style.getExpression() != null) {
-            throw new IllegalArgumentException("Noise style expression '" + style.getExpression() + "' is not exportable");
-        }
+    private static IrisGeneratorStyle prepared(IrisGeneratorStyle style) {
         IrisGeneratorStyle copy = new IrisGeneratorStyle(style.getStyle());
         copy.setCellularFrequency(style.getCellularFrequency());
         copy.setCellularZoom(style.getCellularZoom());
-        copy.setZoom(style.getZoom() * zoom);
+        copy.setZoom(style.getZoom());
         copy.setMultiplier(style.getMultiplier());
         copy.setExponent(style.getExponent());
         copy.setOctaves(style.getOctaves());
         copy.setCacheSize(0);
-        copy.setFracture(style.getFracture() == null ? null : prepared(style.getFracture(), 1.0));
+        copy.setFracture(style.getFracture() == null ? null : prepared(style.getFracture()));
         return copy;
     }
 
     private static String styleName(IrisGeneratorStyle style) {
         return style.getStyle() == null ? "flat" : style.getStyle().name().toLowerCase(Locale.ROOT);
-    }
-
-    private static double positive(double value, String role) {
-        if (!Double.isFinite(value) || value <= 0.0) {
-            throw new IllegalArgumentException(role + " must be finite and positive, got " + value);
-        }
-        return value;
-    }
-
-    public record Warp(Field x, Field z) {
-        public Warp {
-            Objects.requireNonNull(x, "x");
-            Objects.requireNonNull(z, "z");
-        }
     }
 
     private record LeafKey(NoiseType type, int octaves, DataVersion target) {
@@ -494,26 +360,15 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         }
     }
 
-    private record Domain(double zoom, double offsetX, double offsetZ, Field warpX, Field warpZ) {
-        private static final Domain IDENTITY = new Domain(1.0, 0.0, 0.0, null, null);
-
-        private Domain layer(double layerZoom, double layerOffsetX, double layerOffsetZ, Field layerWarpX, Field layerWarpZ) {
-            double combined = zoom * layerZoom;
-            return new Domain(combined, offsetX + combined * layerOffsetX, offsetZ + combined * layerOffsetZ,
-                    sum(warpX, layerWarpX == null ? null : scaled(layerWarpX, zoom)),
-                    sum(warpZ, layerWarpZ == null ? null : scaled(layerWarpZ, zoom)));
-        }
-    }
-
-    private record Displacement(double offsetX, double offsetZ, Field warpX, Field warpZ) {
-        private static final Displacement NONE = new Displacement(0.0, 0.0, null, null);
+    private record Displacement(Field warpX, Field warpZ) {
+        private static final Displacement NONE = new Displacement(null, null);
 
         private Displacement warped(Field addedX, Field addedZ) {
-            return new Displacement(offsetX, offsetZ, sum(warpX, addedX), sum(warpZ, addedZ));
+            return new Displacement(sum(warpX, addedX), sum(warpZ, addedZ));
         }
 
         private Displacement shared(Emit emit, String path) {
-            return new Displacement(offsetX, offsetZ, emit.shared(path + "/dx", warpX), emit.shared(path + "/dz", warpZ));
+            return new Displacement(emit.shared(path + "/dx", warpX), emit.shared(path + "/dz", warpZ));
         }
     }
 

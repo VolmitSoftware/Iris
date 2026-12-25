@@ -19,7 +19,6 @@
 package art.arcane.iris.studio;
 
 import art.arcane.iris.world.history.StudioBiomeRestarts;
-import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.pack.PackFingerprints;
 
 
@@ -53,12 +52,10 @@ import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
-import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
@@ -111,7 +108,6 @@ public class StudioSVC implements IrisService {
     public static final String WORKSPACE_NAME = "packs";
     private static final long DOWNLOAD_SHUTDOWN_POLL_SECONDS = 15L;
     private static final Pattern PROJECT_NAME = Pattern.compile("[a-z0-9_-]+");
-    private static final AtomicCache<Integer> counter = new AtomicCache<>();
     private final StudioTransitionQueue studioTransitions = new StudioTransitionQueue();
     private static final long STALE_TEMP_CLEANUP_TIMEOUT_SECONDS = 120L;
     private static volatile CompletableFuture<Void> staleTempCleanup = CompletableFuture.completedFuture(null);
@@ -204,13 +200,6 @@ public class StudioSVC implements IrisService {
 
         activeProject = null;
 
-        try {
-            art.arcane.iris.world.IrisCreator.unregisterTransientStudioWorlds();
-        } catch (Throwable e) {
-            IrisLogging.reportError("Failed to unregister transient studio worlds from "
-                    + ServerProperties.WORLD_GENERATORS.fileName() + " during shutdown.", e);
-        }
-
         queueStudioWorldDeletionOnStartup(worldNamesToDelete);
     }
 
@@ -275,7 +264,7 @@ public class StudioSVC implements IrisService {
             long previousActivationId = 0L;
             boolean restartRequired = false;
             if (stageUpdate) {
-                history = openOrAdoptGenerationHistory(root, dimensionKey, worldSeed);
+                history = GenerationHistory.open(root, worldSeed);
                 previousActivationId = history.activeActivation().activationId();
                 GenerationActivation activation = history.stageUpdate(
                         source,
@@ -325,48 +314,8 @@ public class StudioSVC implements IrisService {
         }
     }
 
-    private static GenerationHistory openOrAdoptGenerationHistory(
-            Path dimensionRoot,
-            String dimensionKey,
-            long worldSeed
-    ) throws IOException {
-        Optional<GenerationHistory> current = GenerationHistory.openIfPresent(dimensionRoot, worldSeed);
-        if (current.isPresent()) {
-            return current.get();
-        }
-        Path legacyPack = GenerationHistoryPaths.forDimension(dimensionRoot).legacyPackRoot();
-        PackValidationResult validation = validatePublishedPack(legacyPack);
-        if (!validation.isLoadable()) {
-            throw new BrokenPackException(legacyPack.toString(), validation.getBlockingErrors());
-        }
-        GenerationCandidate legacy = captureGenerationCandidate(
-                legacyPack,
-                dimensionKey,
-                GenerationRegistryContractFactory.CustomBiomeAliasPolicy.RETAIN_LEGACY_ALIASES
-        );
-        return GenerationHistory.adoptLegacyPack(
-                dimensionRoot,
-                legacy.packFingerprint(),
-                worldSeed,
-                legacy.dimensionContract(),
-                legacy.registryContract()
-        );
-    }
-
     private static GenerationCandidate captureGenerationCandidate(Path packRoot, String dimensionKey)
             throws IOException {
-        return captureGenerationCandidate(
-                packRoot,
-                dimensionKey,
-                GenerationRegistryContractFactory.CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY
-        );
-    }
-
-    private static GenerationCandidate captureGenerationCandidate(
-            Path packRoot,
-            String dimensionKey,
-            GenerationRegistryContractFactory.CustomBiomeAliasPolicy aliasPolicy
-    ) throws IOException {
         String fingerprint = GenerationPackFingerprint.compute(
                 packRoot,
                 GenerationPackFingerprint.CURRENT_VERSION
@@ -391,8 +340,7 @@ public class StudioSVC implements IrisService {
             GenerationRegistryContract registryContract = GenerationRegistryContractFactory.create(
                     data,
                     dimension,
-                    fingerprint,
-                    aliasPolicy
+                    fingerprint
             );
             return new GenerationCandidate(fingerprint, dimensionContract, registryContract);
         } finally {
@@ -554,14 +502,6 @@ public class StudioSVC implements IrisService {
         }
         if (!replaceExisting && Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
             throw new FileAlreadyExistsException(target.toString());
-        }
-    }
-
-    static PackValidationResult validatePublishedPack(Path packRoot) {
-        try (PackValidationRegistry.RootMutation mutation =
-                     PackValidationRegistry.beginRootMutation(packRoot)) {
-            return validateAndPublishSnapshot(packRoot,
-                    PackFingerprints.computePackTreeFingerprint(packRoot.toFile()), mutation);
         }
     }
 
@@ -932,96 +872,6 @@ public class StudioSVC implements IrisService {
                 });
     }
 
-    public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> openTracked(
-            VolmitSender sender,
-            long seed,
-            String dimension,
-            StudioOpenCoordinator.StudioOpenKind openKind,
-            Runnable beforeOpen,
-            Consumer<World> onDone
-    ) {
-        long requestedAtNanos = System.nanoTime();
-        return waitForProviders(sender, dimension, openKind).thenCompose(ignored -> {
-            if (closing) {
-                return CompletableFuture.failedFuture(new java.util.concurrent.CancellationException());
-            }
-            BrokenPackException failure = reportPackAdmissionFailure(sender, dimension, openKind);
-            if (failure != null) {
-                return CompletableFuture.failedFuture(failure);
-            }
-            return studioTransitions.submit(() -> replaceActiveProjectTracked(
-                    sender,
-                    seed,
-                    dimension,
-                    Objects.requireNonNull(openKind, "Studio open kind"),
-                    Objects.requireNonNull(beforeOpen, "Studio before-open callback"),
-                    Objects.requireNonNull(onDone, "Studio open completion callback"),
-                    requestedAtNanos));
-        });
-    }
-
-    private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> replaceActiveProjectTracked(
-            VolmitSender sender,
-            long seed,
-            String dimension,
-            StudioOpenCoordinator.StudioOpenKind openKind,
-            Runnable beforeOpen,
-            Consumer<World> onDone,
-            long requestedAtNanos
-    ) {
-        return closeActiveProject().thenCompose(closeResult -> {
-            if (closeResult == null) {
-                return CompletableFuture.failedFuture(
-                        new IllegalStateException("Studio close completed without a result."));
-            }
-            if (closeResult.failureCause() != null) {
-                return CompletableFuture.failedFuture(closeResult.failureCause());
-            }
-            beforeOpen.run();
-            return beginStudioOpenTracked(
-                    sender,
-                    seed,
-                    dimension,
-                    openKind,
-                    onDone,
-                    requestedAtNanos);
-        });
-    }
-
-    private CompletableFuture<StudioOpenCoordinator.StudioOpenResult> beginStudioOpenTracked(
-            VolmitSender sender,
-            long seed,
-            String dimension,
-            StudioOpenCoordinator.StudioOpenKind openKind,
-            Consumer<World> onDone,
-            long requestedAtNanos
-    ) {
-        IrisProject project = new IrisProject(new File(getWorkspaceFolder(), dimension));
-        activeProject = project;
-        CompletableFuture<StudioOpenCoordinator.StudioOpenResult> opening;
-        try {
-            opening = project.open(sender, seed, openKind, onDone, requestedAtNanos);
-        } catch (IrisException exception) {
-            if (activeProject == project) {
-                activeProject = null;
-            }
-            return CompletableFuture.failedFuture(exception);
-        }
-
-        activeOpen = opening;
-        return opening.thenApply(result -> Objects.requireNonNull(
-                        result,
-                        "Studio open completed without a result."))
-                .whenComplete((result, throwable) -> {
-                    if (activeOpen == opening) {
-                        activeOpen = null;
-                    }
-                    if (throwable != null && activeProject == project && !project.isOpen()) {
-                        activeProject = null;
-                    }
-                });
-    }
-
     private CompletableFuture<Boolean> replaceActiveProject(
             VolmitSender sender,
             long seed,
@@ -1148,9 +998,8 @@ public class StudioSVC implements IrisService {
         } catch (Throwable e) {
             IrisLogging.reportError("Failed to evacuate studio world \"" + world.getName() + "\" during shutdown cleanup.", e);
         }
-        // Entered after the evacuation: maintenance that forbids mantle stages refuses every chunk, and Folia
-        // treats a refused chunk as a chunk system failure.
-        IrisToolbelt.beginWorldMaintenance(world, "studio-disable", true);
+        // Chunks requested before the evacuation still generate: Folia stops the server over a refused chunk.
+        IrisToolbelt.beginWorldMaintenance(world, "studio-disable");
         try {
             WorldLifecycleService.get().unloadAsync(world, false)
                     .thenCompose(unloaded -> {
@@ -1160,7 +1009,7 @@ public class StudioSVC implements IrisService {
                         return generator.closeAsync().thenApply(ignored -> true);
                     })
                     .whenComplete((unloaded, throwable) -> {
-                        IrisToolbelt.endWorldMaintenance(world, "studio-disable", true);
+                        IrisToolbelt.endWorldMaintenance(world, "studio-disable");
                         if (throwable != null) {
                             IrisLogging.reportError("Failed to unload studio world \"" + world.getName()
                                     + "\" during disable cleanup; startup deletion remains queued.", throwable);
@@ -1170,7 +1019,7 @@ public class StudioSVC implements IrisService {
                         }
                     });
         } catch (Throwable e) {
-            IrisToolbelt.endWorldMaintenance(world, "studio-disable", true);
+            IrisToolbelt.endWorldMaintenance(world, "studio-disable");
             IrisLogging.reportError("Failed to unload studio world \"" + world.getName() + "\" during shutdown cleanup.", e);
         }
     }

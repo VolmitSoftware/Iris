@@ -43,7 +43,6 @@ import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.io.CountingDataInputStream;
 import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.math.M;
-import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.world.history.WorldChunkInventory;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
@@ -187,8 +186,6 @@ public class CommandDeveloper implements DirectorExecutor {
 
     @Director(description = "Dump mantle data for a chunk or plate", descriptionKey = "iris.director.commanddeveloper.director.dump_mantle")
     public void mantle(
-            @Param(name = "plate", description = "Dump the whole tectonic plate instead of a single section", descriptionKey = "iris.director.commanddeveloper.param.dump_whole_tectonic_plate_instead_single_section", defaultValue = "false")
-            boolean plate,
             @Param(name = "name", description = "The dump file id under plugins/Iris/dump (pv.<id>.*)", descriptionKey = "iris.director.commanddeveloper.param.dump_file_id_under_plugins_iris_dump_pv_id", defaultValue = "21474836474")
             String name
     ) throws Throwable {
@@ -197,22 +194,16 @@ public class CommandDeveloper implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_DEVELOPER_TARGET_IRIS_WORLD_BEFORE_READING_MANTLE_DUMP));
             return;
         }
-        File base = Iris.instance.getDataFile("dump", "pv." + name + ".ttp.lz4b.bin");
-        File section = Iris.instance.getDataFile("dump", "pv." + name + ".section.bin");
+        File dump = Iris.instance.getDataFile("dump", "pv." + name + ".ttp.lz4b.bin");
 
-        try (IrisMatterContext.Scope scope = IrisMatterContext.open(activeEngine.getData())) {
-            if (plate) {
-                try (CountingDataInputStream in = CountingDataInputStream.wrap(new BufferedInputStream(new FileInputStream(base)))) {
-                    TectonicPlate.read(1088, in, true, IrisEngineMantle.createRuntimeDataAdapter(activeEngine.getData()), IrisEngineMantle.createRuntimeHooks());
-                } catch (Throwable e) {
-                    Iris.reportError("Failed to inspect the Iris tectonic plate.", e);
-                }
-            } else {
-                Matter.read(section);
-            }
+        try (IrisMatterContext.Scope scope = IrisMatterContext.open(activeEngine.getData());
+             CountingDataInputStream in = CountingDataInputStream.wrap(new BufferedInputStream(new FileInputStream(dump)))) {
+            TectonicPlate.read(1088, in, true, IrisEngineMantle.createRuntimeDataAdapter(activeEngine.getData()), IrisEngineMantle.createRuntimeHooks());
+        } catch (Throwable e) {
+            Iris.reportError("Failed to inspect the Iris tectonic plate.", e);
         }
         if (!TectonicPlate.hasError()) {
-            Iris.info("Read " + (plate ? base : section).length() + " bytes from " + (plate ? base : section).getAbsolutePath());
+            Iris.info("Read " + dump.length() + " bytes from " + dump.getAbsolutePath());
         }
     }
 

@@ -78,8 +78,7 @@ public final class BukkitPlatform implements IrisPlatform {
             java.util.function.Consumer<Object> eventSink,
             Supplier<File> dataFolder,
             java.util.function.Function<String[], File> dataFile,
-            Supplier<File> pluginJar,
-            java.util.function.IntSupplier minecraftVersion) {
+            Supplier<File> pluginJar) {
     }
 
     public static void hostBridge(HostBridge bridge) {
@@ -317,11 +316,6 @@ public final class BukkitPlatform implements IrisPlatform {
     @Override
     public String irisVersion() {
         return BuildConstants.VERSION;
-    }
-
-    @Override
-    public int minecraftVersionNumber() {
-        return bridge().minecraftVersion().getAsInt();
     }
 
     @Override

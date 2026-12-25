@@ -63,10 +63,6 @@ public final class GoldenHashScanner {
         this.hashEngine = new GoldenHashEngine(engine, request, IrisPlatforms.get().dataFolder("golden"), this::snapshot, feedback(), progress());
     }
 
-    public static boolean isScanActive() {
-        return GoldenHashEngine.isActive();
-    }
-
     public void start() {
         reporter.start();
         Thread thread = new Thread(this::run, "Iris GoldenHash");

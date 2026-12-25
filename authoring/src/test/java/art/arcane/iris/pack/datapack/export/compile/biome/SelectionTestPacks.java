@@ -61,6 +61,31 @@ final class SelectionTestPacks {
         return pack;
     }
 
+    /** One root with two children over the same heights, as in the built-in packs, and a band above the deep zones. */
+    static File carvingBands(File pack) throws IOException {
+        dimension(pack, """
+                "regions": ["plain"],
+                "carvingCeilingVariation": 12,
+                "carving": [
+                    {"id": "city", "biome": "city", "worldYRange": {"min": -60, "max": -40}},
+                    {"id": "depths", "biome": "depths", "worldYRange": {"min": -60, "max": -40}},
+                    {"id": "root", "biome": "dark", "worldYRange": {"min": -60, "max": -40}, "childRecursionDepth": 1,
+                     "childStyle": {"style": "CELLULAR"}, "children": ["city", "depths"]},
+                    {"id": "high", "biome": "attic", "worldYRange": {"min": 100, "max": 120}}
+                ]
+                """);
+        CompatTestPlatform.write(pack, "regions/plain.json", """
+                {"landBiomes": ["plains"], "seaBiomes": ["plains"], "shoreBiomes": ["plains"]}
+                """);
+        biomes(pack, Map.of(
+                "plains", "\"derivative\": \"minecraft:plains\"",
+                "city", "\"derivative\": \"minecraft:deep_dark\"",
+                "depths", "\"derivative\": \"minecraft:deep_dark\"",
+                "dark", "\"derivative\": \"minecraft:deep_dark\"",
+                "attic", "\"derivative\": \"minecraft:lush_caves\""));
+        return pack;
+    }
+
     static File childChain(File pack) throws IOException {
         dimension(pack, """
                 "regions": ["chain"],

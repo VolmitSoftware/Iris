@@ -39,10 +39,6 @@ public final class ProceduralBlocks {
     private ProceduralBlocks() {
     }
 
-    public static boolean isLeafTooFarFromWood(NativeBlockState state) {
-        return hasProperty(state, "persistent") && String.valueOf(UNREACHED_LEAF_DISTANCE).equals(propertyValue(state, "distance"));
-    }
-
     public static boolean paletteSet(IrisMaterialPalette palette) {
         return IrisProceduralBlocks.paletteSet(palette);
     }
@@ -53,11 +49,6 @@ public final class ProceduralBlocks {
 
     public static String propertyValue(NativeBlockState state, String property) {
         return IrisProceduralBlocks.propertyValue(state, property);
-    }
-
-    /** The blocks centered on x and z, with their lowest layer one block above the anchor; null when there are none. */
-    public static ProceduralShape assemble(Map<Vector3i, NativeBlockState> blocks) {
-        return blocks == null || blocks.isEmpty() ? null : assemble(blocks, Anchor.of(blocks.keySet()));
     }
 
     /** The blocks as {@code anchor} moves them. */

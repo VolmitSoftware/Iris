@@ -188,22 +188,6 @@ public final class PackCompatReport {
         return lines;
     }
 
-    /** One line per finding, grouped under a key header line. Empty list when there are no findings. */
-    public synchronized List<String> detailLines() {
-        List<String> lines = new ArrayList<>();
-        for (Map.Entry<String, List<CompatFinding>> entry : byKey().entrySet()) {
-            CompatFinding head = entry.getValue().getFirst();
-            lines.add(head.key() + " (" + head.registry().label() + ")");
-            for (CompatFinding finding : entry.getValue()) {
-                lines.add("  " + finding.subjectLine());
-            }
-        }
-        if (incompleteReason != null) {
-            lines.add("(incomplete: " + incompleteReason + ")");
-        }
-        return lines;
-    }
-
     private static String renderKeyLine(List<CompatFinding> group, int perKeyCap) {
         CompatFinding head = group.getFirst();
         StringBuilder sb = new StringBuilder(128);

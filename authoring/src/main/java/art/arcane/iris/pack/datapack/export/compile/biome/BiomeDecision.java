@@ -23,10 +23,16 @@ public final class BiomeDecision {
 
     private final BiomeCodes base;
     private final Parts parts;
+    private final List<CarvingBand> carvingBands;
 
-    BiomeDecision(BiomeCodes base, Parts parts) {
+    BiomeDecision(BiomeCodes base, Parts parts, List<CarvingBand> carvingBands) {
         this.base = Objects.requireNonNull(base);
         this.parts = Objects.requireNonNull(parts);
+        this.carvingBands = List.copyOf(carvingBands);
+    }
+
+    public List<CarvingBand> carvingBands() {
+        return carvingBands;
     }
 
     public BiomeCodes base() {

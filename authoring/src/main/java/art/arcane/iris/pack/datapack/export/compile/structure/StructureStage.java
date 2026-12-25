@@ -15,6 +15,8 @@ public final class StructureStage implements CompileStage {
         StructureDefinitions definitions = new StructureDefinitions(context.vanilla());
         ExportedBiomes biomes = ExportedBiomes.load(context);
         new NativeStructureOverrides(context, definitions).apply(PlacementCompiler.suppressedSources(context));
-        new PlacementCompiler(context, definitions, biomes).compile();
+        LayoutStructures layouts = new LayoutStructures(context);
+        new PlacementCompiler(context, definitions, biomes, layouts::structure).compile();
+        layouts.emitLoot();
     }
 }

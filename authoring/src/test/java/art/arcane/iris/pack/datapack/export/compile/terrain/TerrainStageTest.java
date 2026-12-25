@@ -4,7 +4,6 @@ import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.ExportTestStyles;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.compile.CompileStage;
 import art.arcane.iris.pack.datapack.export.compile.DimensionStage;
@@ -86,18 +85,8 @@ public class TerrainStageTest {
         IrisData data = IrisData.openRuntime(pack);
         try {
             List<String> stages = new ArrayList<>();
-            WorldgenExportProgress progress = new WorldgenExportProgress() {
-                @Override
-                public void stage(String stage) {
-                    stages.add(stage);
-                }
 
-                @Override
-                public void resources(int done, int total) {
-                }
-            };
-
-            ExportIr ir = PackCompiler.create().compile(ExportTestPacks.contextBuilder(data, DataVersion.V26_3).styles(new ExportTestStyles()).build(), progress);
+            ExportIr ir = PackCompiler.create().compile(ExportTestPacks.contextBuilder(data, DataVersion.V26_3).styles(new ExportTestStyles()).build(), stages::add);
 
             assertEquals(stages.toString(), stages.indexOf("biomes") + 1, stages.indexOf("terrain"));
             assertEquals(stages.toString(), stages.indexOf("terrain") + 1, stages.indexOf("rivers"));

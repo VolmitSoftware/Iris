@@ -15,10 +15,6 @@ public final class WorldMaintenance {
     private WorldMaintenance() {
     }
 
-    public static void beginWorldMaintenance(String worldName, String reason) {
-        beginWorldMaintenance(worldName, reason, false);
-    }
-
     public static void beginWorldMaintenance(String worldName, String reason, boolean bypassMantleStages) {
         if (worldName == null) {
             return;

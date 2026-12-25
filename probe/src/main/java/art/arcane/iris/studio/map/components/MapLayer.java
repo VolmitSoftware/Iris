@@ -40,14 +40,6 @@ public record MapLayer(TileType type, String previewRegionKey, PickDisplay displ
         waterOverlay = waterOverlay && type == TileType.BIOME && display == PickDisplay.PICKS;
     }
 
-    public static MapLayer of(TileType type) {
-        return new MapLayer(type, null, PickDisplay.PICKS, true);
-    }
-
-    public static MapLayer biomes(PickDisplay display, boolean waterOverlay) {
-        return new MapLayer(TileType.BIOME, null, display, waterOverlay);
-    }
-
     public static MapLayer regionPreview(String regionKey, PickDisplay display) {
         return new MapLayer(TileType.REGION_PREVIEW, Objects.requireNonNull(regionKey, "regionKey"), display, false);
     }

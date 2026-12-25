@@ -3,7 +3,6 @@ package art.arcane.iris.platform.bukkit.nms;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationRegistry;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -14,12 +13,6 @@ public record BukkitGenerationRegistry(
     public BukkitGenerationRegistry {
         registry = Objects.requireNonNull(registry, "registry");
         runtimeIdentity = requireText(runtimeIdentity, "runtimeIdentity");
-    }
-
-    @Override
-    public List<String> legacyCustomBiomeResourceKeys(String packName, String dimensionKey, String customBiomeId) {
-        return List.of(requireText(dimensionKey, "dimensionKey").toLowerCase(Locale.ROOT)
-                + ":" + requireText(customBiomeId, "customBiomeId").toLowerCase(Locale.ROOT));
     }
 
     @Override

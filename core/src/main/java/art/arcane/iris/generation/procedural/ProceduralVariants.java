@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.procedural;
 
-import art.arcane.iris.generation.procedural.part.PartTrace;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.loading.IrisData;
@@ -80,11 +79,6 @@ public abstract class ProceduralVariants {
     /** Whether the definition has a param of this name for hosts to set. */
     public abstract boolean takes(String param);
 
-    /** Where the pack keeps the definition, under {@code procedural/}, like {@code trees/oak}. */
-    public String path() {
-        return path;
-    }
-
     /** The key placements name the whole pool by, like {@code procedural/trees/oak}. */
     public String key() {
         return ProceduralObjectCatalog.KEY_PREFIX + path;
@@ -102,8 +96,6 @@ public abstract class ProceduralVariants {
 
     public abstract boolean isTree();
 
-    public abstract PartTrace trace(IrisObject object);
-
     /** Every variant, baked on first use. A recipe that can not be baked fails the same way every time, without being tried again. */
     public List<IrisObject> variants() {
         return java.util.Collections.unmodifiableList(cache.get(this::bakePool));
@@ -119,13 +111,6 @@ public abstract class ProceduralVariants {
             failure = wrongRecipe;
             throw wrongRecipe;
         }
-    }
-
-    /** Bakes every variant again the way world generation does, without keeping them, and times each stage. */
-    public BakeProfile profile() {
-        BakeProfile profile = new BakeProfile();
-        bake(newBuilder(), profile);
-        return profile;
     }
 
     /** One of the variants, picked with {@code rng}; empty when none baked. */

@@ -21,7 +21,6 @@ package art.arcane.iris.generation.terrain;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.CaveHost;
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
@@ -43,13 +42,11 @@ import art.arcane.iris.world.loot.IrisLootReference;
 
 import art.arcane.volmlib.util.math.Rarity;
 
-import art.arcane.iris.studio.render.RenderType;
 import art.arcane.iris.pack.validation.CompatFinding;
 import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
@@ -206,43 +203,6 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
     @Description("Collection of ores to be generated")
     @ArrayType(type = IrisOreGenerator.class, min = 1)
     private KList<IrisOreGenerator> ores = new KList<>();
-
-    public NativeBlockState generateOres(int x, int y, int z, RNG rng, PackRuntime runtime, boolean surface) {
-        KList<IrisOreGenerator> localOres = surface ? getSurfaceOres() : getUndergroundOres();
-        return generateOres(localOres, x, y, z, rng, runtime);
-    }
-
-    public NativeBlockState generateSurfaceOres(int x, int y, int z, RNG rng, PackRuntime runtime) {
-        return generateOres(getSurfaceOres(), x, y, z, rng, runtime);
-    }
-
-    public NativeBlockState generateUndergroundOres(int x, int y, int z, RNG rng, PackRuntime runtime) {
-        return generateOres(getUndergroundOres(), x, y, z, rng, runtime);
-    }
-
-    public boolean hasSurfaceOres() {
-        return !getSurfaceOres().isEmpty();
-    }
-
-    public boolean hasUndergroundOres() {
-        return !getUndergroundOres().isEmpty();
-    }
-
-    private NativeBlockState generateOres(KList<IrisOreGenerator> localOres, int x, int y, int z, RNG rng, PackRuntime runtime) {
-        if (localOres.isEmpty()) {
-            return null;
-        }
-
-        int oreCount = localOres.size();
-        for (int oreIndex = 0; oreIndex < oreCount; oreIndex++) {
-            IrisOreGenerator oreGenerator = localOres.get(oreIndex);
-            NativeBlockState ore = oreGenerator.generate(x, y, z, rng, runtime);
-            if (ore != null) {
-                return ore;
-            }
-        }
-        return null;
-    }
 
     public void setOres(KList<IrisOreGenerator> ores) {
         this.ores = ores == null ? new KList<>() : ores;
@@ -479,35 +439,7 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
                 "region", getLoadKey(), field, sink);
     }
 
-    public KList<IrisBiome> getAllAnyBiomes() {
-        KMap<String, IrisBiome> b = new KMap<>();
-        KSet<String> names = new KSet<>();
-        names.addAll(getNaturalBiomeIds());
-
-        while (!names.isEmpty()) {
-            for (String i : new KList<>(names)) {
-                if (b.containsKey(i)) {
-                    names.remove(i);
-                    continue;
-                }
-
-                IrisBiome biome = IrisData.loadAnyBiome(i, getLoader());
-
-                names.remove(i);
-                if (biome == null) {
-                    continue;
-                }
-
-                names.add(biome.getCarvingBiome());
-                b.put(biome.getLoadKey(), biome);
-                names.addAll(biome.getChildKeys());
-            }
-        }
-
-        return b.v();
-    }
-
-    public Color getColor(DataProvider dataProvider, RenderType type) {
+    public Color getColor(DataProvider dataProvider) {
         return this.cacheColor.aquire(() -> {
             if (this.color == null) {
                 Random rand = new Random(getName().hashCode() + getNaturalBiomeIds().hashCode());
@@ -542,10 +474,6 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
                 return Color.WHITE;
             }
         });
-    }
-
-    public void pickRandomColor(DataProvider data) {
-
     }
 
     /**

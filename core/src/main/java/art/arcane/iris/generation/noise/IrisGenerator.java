@@ -159,16 +159,6 @@ public class IrisGenerator extends IrisRegistrant {
         return (int) Math.round(IrisInterpolation.lerp(min, max, noise));
     }
 
-    public double fitDouble(NoiseRuntime runtime, double min, double max, long superSeed, double rx, double rz) {
-        if (min == max) {
-            return min;
-        }
-
-        double noise = getHeight(runtime, rx, rz, superSeed);
-
-        return IrisInterpolation.lerp(min, max, noise);
-    }
-
     public double getHeight(NoiseRuntime runtime, double rx, double rz, long superSeed) {
         return getHeight(runtime, rx, 0, rz, superSeed, true);
     }

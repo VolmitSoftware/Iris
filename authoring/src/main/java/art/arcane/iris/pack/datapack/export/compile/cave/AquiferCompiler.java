@@ -3,6 +3,7 @@ package art.arcane.iris.pack.datapack.export.compile.cave;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.pack.datapack.export.ir.AquiferDef;
 import art.arcane.iris.pack.datapack.export.ir.Axis;
+import art.arcane.iris.pack.datapack.export.ir.DimensionDef;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.Field;
@@ -50,14 +51,15 @@ public final class AquiferCompiler {
         boolean lavaWanted = any(selection, IrisCaveProfile::isAllowLava);
         boolean lavaExported = lavaWanted && inputs.lavaY() <= LAVA_LIMIT_Y;
         if (lavaWanted && !lavaExported) {
-            inputs.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.LAVA_HEIGHT, inputs.resource(),
+            inputs.diagnostics().add(new ExportDiagnostic(ExportLimit.LAVA_HEIGHT, inputs.resource(),
                     "Cave lava height Y " + inputs.lavaY() + " is above Y " + LAVA_LIMIT_Y + "; caves export without lava"));
         }
         boolean wet = any(selection, IrisCaveProfile::isAllowFluid);
         if (!lavaExported && !wet) {
             return new AquiferDef(dry.barrier(), openWater(dry.floodedness()), dry.spread(), dry.lava(), dry.exclusion(), dry.surfaceLevel());
         }
-        Field spread = lavaExported ? lavaSpread(wet, dry.spread()) : dry.spread();
+        Field wetSpread = wetSpread(dry.spread());
+        Field spread = lavaExported ? lavaSpread(wet, wetSpread) : wetSpread;
         Field lava = lavaExported ? lavaBands() : NO_LAVA;
         return new AquiferDef(LOW_BARRIER, openWater(floodedness(selection, lavaExported)), spread, lava, NO_EXCLUSION, inputs.aquiferSurface());
     }
@@ -73,14 +75,18 @@ public final class AquiferCompiler {
     }
 
     private Field floodedness(CaveSelection selection, boolean lavaExported) {
-        Field flood = selection.profiles().isEmpty() ? DRY : selection.select(source -> flood(source, lavaExported), DRY);
-        for (CaveSource band : selection.bands()) {
-            Field banded = flood(band, lavaExported);
-            if (banded.equals(flood)) {
+        Field flood = DRY;
+        for (CaveLayer layer : selection.layers()) {
+            Field selected = layer.select(source -> flood(source, lavaExported), flood);
+            if (selected.equals(flood)) {
                 continue;
             }
-            Field inside = new Field.Partition(blockY, List.of((double) band.minY(), band.maxY() + 1.0), List.of(OUTSIDE_BAND, INSIDE_BAND, OUTSIDE_BAND));
-            flood = new Field.Mux(inside, List.of(flood, banded));
+            if (layer.minY() <= inputs.minY() && layer.maxY() >= inputs.maxY()) {
+                flood = selected;
+                continue;
+            }
+            Field inside = new Field.Partition(blockY, List.of((double) layer.minY(), layer.maxY() + 1.0), List.of(OUTSIDE_BAND, INSIDE_BAND, OUTSIDE_BAND));
+            flood = new Field.Mux(inside, List.of(flood, selected));
         }
         return flood;
     }
@@ -103,9 +109,18 @@ public final class AquiferCompiler {
         return new Field.RangeIf(blockY, inputs.minY(), top + 1.0, PARTIAL, DRY);
     }
 
-    private Field lavaSpread(boolean wet, Field vanillaSpread) {
-        Field levels = new Field.Coord(Axis.Y, Field.Tiling.CLAMP, lowFluidBand, highFluidBand, spreadAt(lowFluidBand), spreadAt(highFluidBand));
-        return wet ? new Field.RangeIf(fluidBand(), lowFluidBand, lavaBand() + 1.0, levels, vanillaSpread) : levels;
+    private Field lavaSpread(boolean wet, Field wetSpread) {
+        Field levels = levels(inputs.lavaY());
+        return wet ? new Field.RangeIf(fluidBand(), lowFluidBand, lavaBand() + 1.0, levels, wetSpread) : levels;
+    }
+
+    /** Minecraft picks the fluid level around the middle of a band, which can lie above the fluid height. */
+    private Field wetSpread(Field vanillaSpread) {
+        return new Field.Binary(Field.BinaryOp.MIN, vanillaSpread, levels(DimensionDef.seaLevel(inputs.fluidHeight())));
+    }
+
+    private Field levels(int level) {
+        return new Field.Coord(Axis.Y, Field.Tiling.CLAMP, lowFluidBand, highFluidBand, spreadAt(lowFluidBand, level), spreadAt(highFluidBand, level));
     }
 
     private Field lavaBands() {
@@ -120,8 +135,8 @@ public final class AquiferCompiler {
         return Math.floorDiv(inputs.lavaY() + LAVA_CENTER_MARGIN, FLUID_BAND_HEIGHT);
     }
 
-    private double spreadAt(int band) {
-        return (inputs.lavaY() - FLUID_BAND_CENTER + LEVEL_ROUNDING_MARGIN) / SPREAD_LEVEL_SCALE - band * (FLUID_BAND_HEIGHT / SPREAD_LEVEL_SCALE);
+    private static double spreadAt(int band, int level) {
+        return (level - FLUID_BAND_CENTER + LEVEL_ROUNDING_MARGIN) / SPREAD_LEVEL_SCALE - band * (FLUID_BAND_HEIGHT / SPREAD_LEVEL_SCALE);
     }
 
     private static boolean any(CaveSelection selection, Predicate<IrisCaveProfile> property) {

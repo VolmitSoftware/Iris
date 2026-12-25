@@ -22,7 +22,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
-public abstract class EngineAssignedActuator<T> extends EngineAssignedComponent implements EngineActuator<T> {
+public abstract class EngineAssignedActuator<T> extends EngineAssignedComponent {
     public EngineAssignedActuator(Engine engine, String name) {
         super(engine, name);
     }
@@ -30,7 +30,6 @@ public abstract class EngineAssignedActuator<T> extends EngineAssignedComponent 
     public abstract void onActuate(int x, int z, Hunk<T> output, boolean multicore, ChunkContext context);
 
     @BlockCoordinates
-    @Override
     public void actuate(int x, int z, Hunk<T> output, boolean multicore, ChunkContext context) {
         try {
             onActuate(x, z, output, multicore, context);

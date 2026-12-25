@@ -46,7 +46,7 @@ public final class LayoutPlacer {
                 Math.min(radius, LayoutSite.radius(structure)), seed, false, structure.requireLayout().style(seed), JoinLog.NONE);
     }
 
-    /** A site as steps that place one object each, the drawn one included. */
+    /** A site as steps that place one object each, the drawn one included. The outcome counts the objects that stand in it. */
     public static AssemblyReplay replay(LayoutAttempt attempt, JoinLog log) {
         List<AssemblyReplay.Step> steps = new ArrayList<>();
         for (PlacedStructurePiece piece : attempt.site() == null ? List.<PlacedStructurePiece>of() : attempt.site().pieces()) {
@@ -54,7 +54,8 @@ public final class LayoutPlacer {
             steps.add(new AssemblyReplay.Step(piece.getObject().getLoadKey(), log.door(bounds), bounds));
         }
         String outcome = attempt.site() == null ? attempt.refusal().name().replace('_', ' ') : "COMPLETE";
-        return new AssemblyReplay(List.copyOf(steps), outcome + " · " + AssemblyReplay.counted(steps.size()), log.refusals());
+        long objects = steps.stream().filter(step -> !SiteDrawing.isDrawnKey(step.key())).count();
+        return new AssemblyReplay(List.copyOf(steps), outcome + " · " + AssemblyReplay.counted(objects == 0 ? steps.size() : (int) objects), log.refusals());
     }
 
     /** Writes a planned site: first the ground, then its objects, then whatever caves need. */

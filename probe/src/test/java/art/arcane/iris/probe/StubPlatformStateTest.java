@@ -46,7 +46,6 @@ public final class StubPlatformStateTest {
     @Test
     public void reportsTheBuildVersion() {
         assertEquals(BuildConstants.VERSION, IrisPlatforms.get().irisVersion());
-        assertTrue(BuildConstants.VERSION, IrisPlatforms.get().irisVersionNumber() > 0);
     }
 
     @Test

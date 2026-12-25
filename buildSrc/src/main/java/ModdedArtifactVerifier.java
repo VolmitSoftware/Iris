@@ -25,7 +25,6 @@ public final class ModdedArtifactVerifier {
             "net/jpountz/lz4/LZ4BlockInputStream",
             "net/jpountz/lz4/LZ4BlockOutputStream"
     );
-    private static final String INTERNAL_OSHI_REFERENCE = "oshi/SystemInfo";
     private static final List<String> BUKKIT_DEPENDENCY_BOOTSTRAP_CLASSES = List.of(
             "art/arcane/iris/platform/bootstrap/SlimJar",
             "art/arcane/iris/platform/bootstrap/NativeRuntimeLibraries"
@@ -114,7 +113,6 @@ public final class ModdedArtifactVerifier {
             Set<String> bukkitSupertypeClasses = new LinkedHashSet<>();
             Set<String> dependencyBootstrapViolations = new LinkedHashSet<>();
             Set<String> executableEntries = new LinkedHashSet<>();
-            boolean oshiReference = false;
             Enumeration<JarEntry> entries = jar.entries();
             while (entries.hasMoreElements()) {
                 JarEntry entry = entries.nextElement();
@@ -147,9 +145,6 @@ public final class ModdedArtifactVerifier {
                 inspectDependencyBootstrap(name, name, bytecode, dependencyBootstrapViolations);
                 if (containsAny(bytecode, PRIVATE_REFERENCE_PREFIXES)) {
                     privateReferenceClasses.add(name);
-                }
-                if (bytecode.contains(INTERNAL_OSHI_REFERENCE)) {
-                    oshiReference = true;
                 }
                 if (name.equals(CODEC_CLASS)) {
                     for (String reference : INTERNAL_LZ4_REFERENCES) {
@@ -184,9 +179,6 @@ public final class ModdedArtifactVerifier {
             if (!codecReferences.containsAll(INTERNAL_LZ4_REFERENCES)) {
                 throw new GradleException(artifact.getName() + " does not link region storage to Minecraft's LZ4 runtime");
             }
-            if (!oshiReference) {
-                throw new GradleException(artifact.getName() + " does not link hardware diagnostics to Minecraft's OSHI runtime");
-            }
             if (!asmEntries.isEmpty()) {
                 throw new GradleException(artifact.getName() + " ships unrelocated ASM: " + preview(asmEntries));
             }
@@ -196,7 +188,7 @@ public final class ModdedArtifactVerifier {
                         + " core/purity-allowlist.txt: " + preview(bukkitSupertypeClasses));
             }
 
-            RemovedContent.verify(artifact, jar);
+            UnshippedContent.verify(artifact, jar);
             verifyNestedJarDeclarations(artifact, jar, shippedNestedJars);
             verifyMixinCompatibilityLevels(artifact, jar);
         } catch (IOException e) {

@@ -25,7 +25,7 @@ import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.mantle.StudioFalls;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.studio.render.IrisRenderer;
+import art.arcane.iris.studio.map.components.WaterTile;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -126,7 +126,7 @@ final class StudioWaterMaterials {
                 if (feature == null) {
                     continue;
                 }
-                int color = IrisRenderer.hydrologyFeatureColor(feature) & 0xffffff;
+                int color = WaterTile.color(feature);
                 int id = 0;
                 for (int j = j0; j < j1; j++) {
                     for (int i = i0; i < i1; i++) {

@@ -20,7 +20,6 @@ package art.arcane.iris.probe;
 
 import art.arcane.iris.spi.PlatformGenerationRegistry;
 
-import java.util.List;
 import java.util.Locale;
 
 final class ProbeGenerationRegistry implements PlatformGenerationRegistry {
@@ -32,11 +31,6 @@ final class ProbeGenerationRegistry implements PlatformGenerationRegistry {
     @Override
     public String runtimeIdentity() {
         return "iris-probe";
-    }
-
-    @Override
-    public List<String> legacyCustomBiomeResourceKeys(String packName, String dimensionKey, String customBiomeId) {
-        return List.of(dimensionKey.toLowerCase(Locale.ROOT) + ":" + customBiomeId.toLowerCase(Locale.ROOT));
     }
 
     @Override

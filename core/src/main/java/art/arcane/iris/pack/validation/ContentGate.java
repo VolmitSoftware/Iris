@@ -83,10 +83,6 @@ public final class ContentGate {
     private volatile boolean readyKnown;
     private volatile Map<String, String> fallbackCache;
 
-    public ContentGate(PlatformRegistries registries, Supplier<Map<String, String>> blockFallbacks, PackCompatReport report) {
-        this(registries, blockFallbacks, report, null);
-    }
-
     public ContentGate(PlatformRegistries registries, Map<String, String> blockFallbacks, PackCompatReport report) {
         this(registries, () -> blockFallbacks == null ? Map.of() : blockFallbacks, report, null);
     }
@@ -288,7 +284,8 @@ public final class ContentGate {
         return shaped;
     }
 
-    private static Map<String, String> propertiesOf(String state) {
+    /** The {@code [props]} section by name; empty when there is none. */
+    public static Map<String, String> propertiesOf(String state) {
         Map<String, String> properties = new LinkedHashMap<>();
         int open = state.indexOf('[');
         int close = state.lastIndexOf(']');
@@ -305,19 +302,9 @@ public final class ContentGate {
     }
 
     private BlockResolution resolveRename(String normalized) {
-        String candidate = normalized;
-        for (int hop = 0; hop < LegacyBlockRenames.MAX_HOPS; hop++) {
-            String supplement = normalizeState(LegacyBlockRenames.supplementFor(candidate));
-            if (supplement == null) {
-                return null;
-            }
-            NativeBlockState state = lookup(supplement);
-            if (state != null) {
-                return new BlockResolution(state, supplement, false, null, BlockResolution.Source.RENAME);
-            }
-            candidate = supplement;
-        }
-        return null;
+        String renamed = LegacyBlockRenames.renamed(normalized);
+        NativeBlockState state = renamed == null ? null : lookup(renamed);
+        return state == null ? null : new BlockResolution(state, renamed, false, null, BlockResolution.Source.RENAME);
     }
 
     /** The {@code blocks/} registrant for a pack block key, or null when there is none or no loader is attached. */
@@ -525,10 +512,6 @@ public final class ContentGate {
         public BlockResolution {
             Objects.requireNonNull(state, "state");
             Objects.requireNonNull(source, "source");
-        }
-
-        public BlockResolution(NativeBlockState state, String resolvedKey, boolean substituted, String substitutedFrom) {
-            this(state, resolvedKey, substituted, substitutedFrom, substituted ? Source.FALLBACK : Source.REGISTRY);
         }
     }
 }

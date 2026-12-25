@@ -3,7 +3,6 @@ package art.arcane.iris.world.lifecycle;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.WorldSlotKey;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
-import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import org.bukkit.NamespacedKey;
 
@@ -18,7 +17,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -258,18 +256,6 @@ public final class BukkitWorldConfiguration {
         try {
             IrisWorldStorage.requireActiveGenerationPackRoot(dimensionRoot);
         } catch (IllegalStateException unusablePack) {
-            GenerationHistoryPaths historyPaths = GenerationHistoryPaths.forDimension(resolvedRoot);
-            boolean generationHistoryExists = Files.exists(
-                    historyPaths.generationRoot(),
-                    LinkOption.NOFOLLOW_LINKS
-            ) || Files.isSymbolicLink(historyPaths.generationRoot());
-            boolean adoptableLegacyPack = !generationHistoryExists
-                    && Files.isDirectory(historyPaths.legacyPackRoot(), LinkOption.NOFOLLOW_LINKS)
-                    && !Files.isSymbolicLink(historyPaths.legacyPackRoot());
-            if (adoptableLegacyPack) {
-                return new IrisWorldStorageEntry(configuredName, slotKey, resolvedRoot,
-                        IrisWorldStorageState.PRESENT, null);
-            }
             // Only a folder that owns something can be corrupted by a vanilla generator writing into it.
             return new IrisWorldStorageEntry(configuredName, slotKey, resolvedRoot,
                     hasWorldData(resolvedRoot)
@@ -566,33 +552,6 @@ public final class BukkitWorldConfiguration {
             document.dropEmptyWorlds();
             document.save(false);
             return true;
-        }
-    }
-
-    public static int removeMatching(WorldGeneratorStore store, Predicate<String> matcher) throws IOException {
-        Objects.requireNonNull(store, "store");
-        Predicate<String> requiredMatcher = Objects.requireNonNull(matcher, "matcher");
-        synchronized (MUTATION_LOCK) {
-            WorldGeneratorStore.Document document = store.load();
-            Map<String, Object> worlds = document.worlds();
-            if (worlds == null) {
-                return 0;
-            }
-
-            int removed = 0;
-            for (String worldName : new ArrayList<>(worlds.keySet())) {
-                if (!requiredMatcher.test(worldName)) {
-                    continue;
-                }
-                worlds.remove(worldName);
-                removed++;
-            }
-            if (removed == 0) {
-                return 0;
-            }
-            document.dropEmptyWorlds();
-            document.save(false);
-            return removed;
         }
     }
 

@@ -463,10 +463,6 @@ public class IrisPregeneratorInitTest {
         }
 
         @Override
-        public void onChunkGenerating(int x, int z) {
-        }
-
-        @Override
         public void onChunkGenerated(int x, int z, boolean cached) {
         }
 
@@ -479,34 +475,6 @@ public class IrisPregeneratorInitTest {
         }
 
         @Override
-        public void onChunkCleaned(int x, int z) {
-        }
-
-        @Override
-        public void onRegionSkipped(int x, int z) {
-        }
-
-        @Override
-        public void onNetworkStarted(int x, int z) {
-        }
-
-        @Override
-        public void onNetworkFailed(int x, int z) {
-        }
-
-        @Override
-        public void onNetworkReclaim(int revert) {
-        }
-
-        @Override
-        public void onNetworkGeneratedChunk(int x, int z) {
-        }
-
-        @Override
-        public void onNetworkDownloaded(int x, int z) {
-        }
-
-        @Override
         public void onClose() {
             if (closeInterrupted != null) {
                 closeInterrupted.set(Thread.currentThread().isInterrupted());
@@ -515,10 +483,6 @@ public class IrisPregeneratorInitTest {
 
         @Override
         public void onSaving() {
-        }
-
-        @Override
-        public void onChunkExistsInRegionGen(int x, int z) {
         }
     }
 }

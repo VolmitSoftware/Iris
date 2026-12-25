@@ -39,7 +39,7 @@ public class GenerationPackFingerprintPrefetchTest {
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     @Test
-    public void mixedFilesAndMetadataMatchTheSerialContentAddressForBothVersions() throws Exception {
+    public void mixedFilesAndMetadataMatchTheSerialContentAddress() throws Exception {
         Path pack = temporaryFolder.newFolder("mixed").toPath();
         Map<String, byte[]> included = new TreeMap<>();
         for (int index = 0; index < 70; index++) {
@@ -50,20 +50,17 @@ public class GenerationPackFingerprintPrefetchTest {
         included.put("objects/large.bin", large);
         included.put("objects/zero.bin", new byte[0]);
         included.put("objects/.nested/resource.bin", new byte[]{17});
-        included.put("objects/.DS_Store", new byte[]{42});
-        included.put("objects/.nested/.DS_Store", new byte[]{43});
         for (Map.Entry<String, byte[]> entry : included.entrySet()) {
             write(pack.resolve(entry.getKey()), entry.getValue());
         }
         write(pack.resolve(".git/config"), new byte[]{1});
         write(pack.resolve(".hidden"), new byte[]{2});
         write(pack.resolve(".DS_Store"), new byte[]{3});
+        write(pack.resolve("objects/.DS_Store"), new byte[]{42});
+        write(pack.resolve("objects/.nested/.DS_Store"), new byte[]{43});
         write(pack.resolve("objects/ignored.code-workspace"), new byte[]{4});
         write(pack.resolve("workspace.code-workspace"), new byte[]{5});
 
-        assertEquals(serialFingerprint(included), GenerationPackFingerprint.compute(pack, 1));
-        included.remove("objects/.DS_Store");
-        included.remove("objects/.nested/.DS_Store");
         assertEquals(serialFingerprint(included), GenerationPackFingerprint.compute(pack, 2));
     }
 

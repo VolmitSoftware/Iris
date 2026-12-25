@@ -84,20 +84,6 @@ public final class VanillaResourceIdentifier {
         return result;
     }
 
-    public static String normalizeConnectorIdentifier(String value) {
-        if (value == null || value.isBlank()) {
-            return "minecraft:empty";
-        }
-        String normalized = value.trim();
-        if (normalized.indexOf(':') < 0) {
-            normalized = "minecraft:" + normalized;
-        }
-        if (!validIdentifier(normalized)) {
-            throw new IllegalArgumentException("Invalid resource identifier '" + value + "'");
-        }
-        return normalized;
-    }
-
     private static IllegalArgumentException invalid(String value, String role) {
         return new IllegalArgumentException("Invalid " + role + " '" + value + "'");
     }

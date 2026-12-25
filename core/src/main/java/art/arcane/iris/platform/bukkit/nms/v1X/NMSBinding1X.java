@@ -29,7 +29,6 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.volmlib.nativelib.terrain.BiomeColor;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
@@ -56,22 +55,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.StreamSupport;
 
 public class NMSBinding1X implements INMSBinding {
-    private static final boolean supportsCustomHeight = testCustomHeight();
-
-    @SuppressWarnings("ConstantConditions")
-    private static boolean testCustomHeight() {
-        try {
-            if (World.class.getDeclaredMethod("getMaxHeight") != null && World.class.getDeclaredMethod("getMinHeight") != null)
-                ;
-            {
-                return true;
-            }
-        } catch (Throwable ignored) {
-
-        }
-
-        return false;
-    }
 
     @Override
     public boolean hasTile(Material material) {
@@ -124,10 +107,6 @@ public class NMSBinding1X implements INMSBinding {
     public void abandonStudioStructureBootstrap(World world) {
     }
 
-    public Vector3d getBoundingbox() {
-        return null;
-    }
-
     @Override
     public Entity spawnEntity(Location location, EntityType type, CreatureSpawnEvent.SpawnReason reason) {
         return location.getWorld().spawnEntity(location, type);
@@ -162,22 +141,7 @@ public class NMSBinding1X implements INMSBinding {
         return null;
     }
 
-    @Override
-    public boolean supportsCustomHeight() {
-        return supportsCustomHeight;
-    }
 
-
-
-    @Override
-    public int getMinHeight(World world) {
-        return supportsCustomHeight ? world.getMinHeight() : 0;
-    }
-
-    @Override
-    public boolean supportsCustomBiomes() {
-        return false;
-    }
 
     @Override
     public boolean supportsIrisWorldGeneration() {
@@ -260,11 +224,6 @@ public class NMSBinding1X implements INMSBinding {
     @Override
     public KList<String> getPossibleBiomeKeys(World world) {
         throw unsupportedRegistryRead("resolve possible biome keys");
-    }
-
-    @Override
-    public DataVersion getDataVersion() {
-        return DataVersion.UNSUPPORTED;
     }
 
     @Override

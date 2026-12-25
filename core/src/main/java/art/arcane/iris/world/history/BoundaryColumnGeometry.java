@@ -215,10 +215,6 @@ public final class BoundaryColumnGeometry implements NativeBlockColumn {
         return phaseDistances(Phase.SOLID);
     }
 
-    public double[] fluidDistances() {
-        return phaseDistances(Phase.FLUID);
-    }
-
     private double[] phaseDistances(Phase phase) {
         int height = height();
         double[] distances = new double[height];

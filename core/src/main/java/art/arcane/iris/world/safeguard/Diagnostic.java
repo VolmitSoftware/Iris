@@ -12,38 +12,14 @@ public class Diagnostic {
     private final String message;
     private final Throwable exception;
 
-    public Diagnostic(String message) {
-        this(Logger.ERROR, message, null);
-    }
-
-    public Diagnostic(Logger logger, String message) {
-        this(logger, message, null);
-    }
-
     public Diagnostic(Logger logger, String message, Throwable exception) {
         this.logger = logger;
         this.message = message;
         this.exception = exception;
     }
 
-    public Logger getLogger() {
-        return logger;
-    }
-
     public String getMessage() {
         return message;
-    }
-
-    public Throwable getException() {
-        return exception;
-    }
-
-    public void log() {
-        log(true, false);
-    }
-
-    public void log(boolean withException) {
-        log(withException, false);
     }
 
     public void log(boolean withException, boolean withStackTrace) {
@@ -52,10 +28,6 @@ public class Diagnostic {
 
     public String render() {
         return render(true, false);
-    }
-
-    public String render(boolean withException) {
-        return render(withException, false);
     }
 
     public String render(boolean withException, boolean withStackTrace) {
@@ -82,8 +54,6 @@ public class Diagnostic {
     }
 
     public enum Logger {
-        DEBUG(IrisLogging::debug),
-        RAW(IrisLogging::msg),
         INFO(IrisLogging::info),
         WARN(IrisLogging::warn),
         ERROR(IrisLogging::error);

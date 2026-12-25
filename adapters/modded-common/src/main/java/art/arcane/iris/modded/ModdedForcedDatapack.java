@@ -34,11 +34,8 @@ import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.history.GenerationRegistryContract;
-import art.arcane.iris.world.history.GenerationRegistryContract.PhysicalResourceKey;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
-import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
+import art.arcane.iris.generation.biome.DatapackDefinitionSource;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionType;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -57,12 +54,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
@@ -342,10 +337,9 @@ public final class ModdedForcedDatapack {
         KList<String> presetIds = new KList<>();
         ModdedDimensionReplacements.StagedTypes stagedDimensionTypes = ModdedDimensionReplacements.StagedTypes.create();
         Path worldRoot = worldRootOrNull();
-        Set<PackSelection> legacySelections = unadoptedSelections(worldRoot);
         List<File> packRoots = compilationPackRoots(worldRoot);
         for (File pack : packRoots) {
-            PackStageContext context = packStageContext(pack.toPath(), legacySelections);
+            PackStageContext context = packStageContext(pack.toPath());
             if (stagePack(context, fixer, stagingDirectory, seenBiomes, presetIds, stagedDimensionTypes, excluded)) {
                 packCount++;
             }
@@ -527,21 +521,14 @@ public final class ModdedForcedDatapack {
                         () -> data,
                         folders,
                         biomesForNamespace(seenBiomes, "iris"),
-                        context
+                        context.definitions()
                 );
                 String typeRef = context.dimensionTypeRef(dimensionKey);
                 if (dimension.hasBorrowedDimensionType()) {
                     typeRef = requireBorrowedType(context, dimension, typeRef);
                 } else {
                     requireScopedType(context, typeRef);
-                    writeDimensionType(
-                            folders,
-                            fixer,
-                            dimension,
-                            typeRef,
-                            context.emitLegacyDimensionTypeAlias(),
-                            context
-                    );
+                    writeDimensionType(folders, fixer, dimension, typeRef, context.definitions());
                 }
                 if (context.retainedDimensionRoot() != null) {
                     dimensionTypes.retained().put(context.retainedDimensionRoot(), typeRef);
@@ -674,8 +661,7 @@ public final class ModdedForcedDatapack {
                 fixer,
                 dimension,
                 ModdedWorldgenIds.dimensionTypeRef(pack, packDimensionKey),
-                true,
-                IrisCustomBiomeAliasResolver.none()
+                DatapackDefinitionSource.currentPack()
         );
     }
 
@@ -684,11 +670,10 @@ public final class ModdedForcedDatapack {
             IDataFixer fixer,
             IrisDimension dimension,
             String typeRef,
-            boolean emitLegacyAlias,
-            IrisCustomBiomeAliasResolver sourceResolver
+            DatapackDefinitionSource definitions
     ) throws IOException {
         IrisDimensionType type = dimension.getDimensionType();
-        String json = Objects.requireNonNull(sourceResolver, "sourceResolver").generatedSource(
+        String json = Objects.requireNonNull(definitions, "definitions").definition(
                 GenerationRegistryContractFactory.DIMENSION_TYPE_REGISTRY,
                 typeRef,
                 type.toJson(fixer),
@@ -701,18 +686,6 @@ public final class ModdedForcedDatapack {
                     .resolve("dimension_type").resolve(typePath + ".json");
             Files.createDirectories(output.getParent());
             Files.writeString(output, json, StandardCharsets.UTF_8);
-            if (!emitLegacyAlias) {
-                continue;
-            }
-            // Load-bearing, not dead: worlds created before the scoped pack path reference
-            // irisworldgen:<dimensionTypeKey> in their level.dat, and ModdedWorldEngines accepts that legacy
-            // key when validating the runtime dimension contract. Removing this emission unloads those worlds.
-            Path legacyOutput = datapackRoot.toPath().resolve("data").resolve("irisworldgen")
-                    .resolve("dimension_type").resolve(dimension.getDimensionTypeKey() + ".json");
-            if (!Files.exists(legacyOutput)) {
-                Files.createDirectories(legacyOutput.getParent());
-                Files.writeString(legacyOutput, json, StandardCharsets.UTF_8);
-            }
         }
     }
 
@@ -818,26 +791,8 @@ public final class ModdedForcedDatapack {
         return MainWorldService.configuredWorldRootIfPresent();
     }
 
-    private static Set<PackSelection> unadoptedSelections(Path worldRoot) throws IOException {
-        if (worldRoot == null) {
-            return Set.of();
-        }
-        Set<PackSelection> selections = new LinkedHashSet<>();
-        for (ModdedDimensionRegistryStore.PersistentDimension dimension
-                : ModdedDimensionRegistryStore.loadWorldRoot(worldRoot)) {
-            Path dimensionRoot = NativeWorldPaths.dimensionStorage(worldRoot, dimension.id())
-                    .orElseThrow(() -> new IOException("Invalid persistent Iris dimension ID '" + dimension.id() + "'."));
-            Path generationRoot = GenerationHistoryPaths.forDimension(dimensionRoot).generationRoot();
-            if (!Files.exists(generationRoot)) {
-                selections.add(new PackSelection(dimension.pack(), dimension.dimension()));
-            }
-        }
-        return Set.copyOf(selections);
-    }
-
     private static PackStageContext packStageContext(
-            Path packRoot,
-            Set<PackSelection> unadoptedSelections
+            Path packRoot
     ) throws IOException {
         Path normalizedRoot = packRoot.toAbsolutePath().normalize();
         RetainedPack retained = retainedPack(normalizedRoot);
@@ -845,7 +800,7 @@ public final class ModdedForcedDatapack {
             GenerationEpoch.DimensionContract contract = retained.epoch().dimensionContract();
             Optional<ModdedWorldgenIds.ScopedDimension> scoped = ModdedWorldgenIds.scopedDimensionType(contract.dimensionTypeKey());
             if (scoped.isEmpty()) {
-                return PackStageContext.retained(normalizedRoot, retainedPackName(retained.epoch(), normalizedRoot), retained);
+                return PackStageContext.retained(normalizedRoot, contract.dimensionKey(), retained);
             }
             ModdedWorldgenIds.ScopedDimension identity = scoped.get();
             if (!identity.dimension().equals(contract.dimensionKey())) {
@@ -855,23 +810,7 @@ public final class ModdedForcedDatapack {
         }
 
         String packName = normalizedRoot.getFileName().toString();
-        Set<String> legacyDimensions = new LinkedHashSet<>();
-        for (PackSelection selection : unadoptedSelections) {
-            if (selection.pack().equals(packName)) {
-                legacyDimensions.add(selection.dimension());
-            }
-        }
-        return PackStageContext.installed(normalizedRoot, packName, legacyDimensions);
-    }
-
-    static String retainedPackName(GenerationEpoch epoch, Path packRoot) throws IOException {
-        String dimensionKey = epoch.dimensionContract().dimensionKey();
-        Set<String> packs = ModdedWorldgenIds.aliasPacks(epoch.registryContract(), dimensionKey);
-        if (packs.size() > 1) {
-            throw new IOException("Retained Iris generation pack at " + packRoot
-                    + " records scoped biome aliases from several packs " + packs + ".");
-        }
-        return packs.isEmpty() ? dimensionKey : packs.iterator().next();
+        return PackStageContext.installed(normalizedRoot, packName);
     }
 
     private static RetainedPack retainedPack(Path packRoot) throws IOException {
@@ -918,9 +857,6 @@ public final class ModdedForcedDatapack {
         return IrisPlatforms.get().packsFolderNoCreate().toPath();
     }
 
-    private record PackSelection(String pack, String dimension) {
-    }
-
     private record RetainedPack(GenerationHistory history, GenerationEpoch epoch) {
     }
 
@@ -930,16 +866,14 @@ public final class ModdedForcedDatapack {
             String dimensionKey,
             String retainedDimensionTypeRef,
             boolean emitPresets,
-            boolean emitLegacyDimensionTypeAlias,
             boolean required,
-            Set<String> legacyDimensions,
+            DatapackDefinitionSource definitions,
             GenerationRegistryContract retainedContract,
             Path retainedDimensionRoot
-    ) implements IrisCustomBiomeAliasResolver {
+    ) {
         private static PackStageContext installed(
                 Path packRoot,
-                String packName,
-                Set<String> legacyDimensions
+                String packName
         ) {
             return new PackStageContext(
                     packRoot,
@@ -947,9 +881,8 @@ public final class ModdedForcedDatapack {
                     null,
                     null,
                     true,
-                    true,
                     false,
-                    Set.copyOf(legacyDimensions),
+                    DatapackDefinitionSource.currentPack(),
                     null,
                     null
             );
@@ -968,8 +901,7 @@ public final class ModdedForcedDatapack {
                     epoch.dimensionContract().dimensionTypeKey(),
                     false,
                     true,
-                    true,
-                    Set.of(),
+                    DatapackDefinitionSource.retained(epoch.registryContract()),
                     epoch.registryContract(),
                     retained.history().paths().dimensionRoot().toAbsolutePath().normalize()
             );
@@ -979,37 +911,6 @@ public final class ModdedForcedDatapack {
             return retainedDimensionTypeRef == null
                     ? ModdedWorldgenIds.dimensionTypeRef(packName, installedDimensionKey)
                     : retainedDimensionTypeRef;
-        }
-
-        @Override
-        public List<String> aliases(
-                IrisDimension dimension,
-                IrisBiome biome,
-                IrisBiomeCustom customBiome,
-                String physicalResourceKey
-        ) {
-            List<String> candidates = ModdedWorldgenIds.legacyBiomeRefs(
-                    packName,
-                    dimension.getLoadKey(),
-                    customBiome.getId()
-            );
-            if (legacyDimensions.contains(dimension.getLoadKey())) {
-                return candidates;
-            }
-            if (retainedContract == null) {
-                return List.of();
-            }
-            List<String> aliases = new ArrayList<>(candidates.size());
-            for (String candidate : candidates) {
-                PhysicalResourceKey key = new PhysicalResourceKey(
-                        GenerationRegistryContractFactory.BIOME_REGISTRY,
-                        candidate
-                );
-                if (retainedContract.definitions().containsKey(key)) {
-                    aliases.add(candidate);
-                }
-            }
-            return List.copyOf(aliases);
         }
     }
 

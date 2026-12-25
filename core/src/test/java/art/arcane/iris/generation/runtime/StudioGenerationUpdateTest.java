@@ -1,12 +1,19 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisDimensionContractException;
+import art.arcane.iris.pack.PackValidationResult;
+import art.arcane.iris.pack.PackValidator;
+import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
+import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
+import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,9 +23,13 @@ import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -187,5 +198,28 @@ public final class StudioGenerationUpdateTest {
         verify(history, times(2)).activeEpoch();
         verify(history).paths();
         verifyNoMoreInteractions(history);
+    }
+
+    @Test
+    public void aDimensionThatCannotHotloadIsNamedBeforeTheRegistryIsCompared() {
+        IrisDimension replacement = new IrisDimension();
+        IrisData data = mock(IrisData.class, RETURNS_DEEP_STUBS);
+        when(data.getDataFolder()).thenReturn(temporary.getRoot());
+        when(data.getDimensionLoader().load("test")).thenReturn(replacement);
+        IrisEngine engine = mock(IrisEngine.class, RETURNS_DEEP_STUBS);
+        when(engine.getDimension().getLoadKey()).thenReturn("test");
+        PackValidationResult loadable = mock(PackValidationResult.class);
+        when(loadable.isLoadable()).thenReturn(true);
+        IrisDimensionContractException reopen = new IrisDimensionContractException("Close the studio world and open it again.");
+        doThrow(reopen).when(engine.getPlatformHooks()).validateDimensionHotload(engine, replacement);
+
+        try (MockedStatic<PackValidator> validator = mockStatic(PackValidator.class);
+             MockedStatic<GenerationRegistryContractFactory> registry = mockStatic(GenerationRegistryContractFactory.class)) {
+            validator.when(() -> PackValidator.validateStudio(temporary.getRoot(), data)).thenReturn(loadable);
+
+            assertSame(reopen, assertThrows(IrisDimensionContractException.class,
+                    () -> StudioGenerationUpdate.check(engine, data, null, temporary.getRoot().toPath())));
+            registry.verifyNoInteractions();
+        }
     }
 }

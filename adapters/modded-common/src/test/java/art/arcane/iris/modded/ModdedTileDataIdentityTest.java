@@ -24,7 +24,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -101,12 +100,6 @@ public class ModdedTileDataIdentityTest {
     }
 
     @Test
-    public void legacyRecordHasNoBlockKey() {
-        ModdedTileData legacy = ModdedTileData.wrap(new NativeTileData(new byte[]{0, 1}, new KMap<>(), null, 0));
-        assertNull(legacy.getMaterialKey());
-    }
-
-    @Test
     public void cloneIsEqualButIndependentOfTheSource() {
         ModdedTileData source = tile("minecraft:chest", "Items", "diamond");
         KMap<String, Object> nested = new KMap<>();
@@ -132,7 +125,7 @@ public class ModdedTileDataIdentityTest {
                 out.writeUTF(blockKey);
                 out.writeUTF(GSON.toJson(properties));
             }
-            return ModdedTileData.wrap(new NativeTileData(bytes.toByteArray(), properties, blockKey, -1));
+            return ModdedTileData.wrap(new NativeTileData(bytes.toByteArray(), properties, blockKey));
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

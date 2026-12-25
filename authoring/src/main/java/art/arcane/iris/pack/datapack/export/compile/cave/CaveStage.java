@@ -23,7 +23,7 @@ public final class CaveStage implements CompileStage {
     @Override
     public void apply(PackCompileContext context) {
         CaveInputs inputs = CaveInputs.of(context);
-        CaveSelection selection = CaveSelection.resolve(inputs, context.dimension(), context.data(), context.biomeCodes());
+        CaveSelection selection = CaveSelection.resolve(inputs, context.dimension(), context.data(), context.biomeCodes(), context.carvingBands());
         CaveFieldCompiler compiler = new CaveFieldCompiler(context.styles(), inputs);
         Optional<Field> caves = compiler.compile(selection);
         if (caves.isPresent()) {
@@ -33,6 +33,7 @@ public final class CaveStage implements CompileStage {
             context.setCaves(deep.map(DeepCaveCompiler.DeepCaves::router).orElse(field));
             deep.ifPresent(found -> context.setDeepCaves(found.opening()));
         }
+        context.diagnostics().addAll(CaveLimits.diagnostics(context.dimension(), context.data(), context.biomeCodes()));
         context.setAquifer(new AquiferCompiler(inputs).compile(selection));
         List<BiomeDef> biomes = context.biomes();
         if (biomes.stream().anyMatch(CaveStage::carves)) {

@@ -43,9 +43,14 @@ dependencies {
     testImplementation('junit:junit:4.13.2')
     testImplementation(libs.mockito.core)
     testImplementation(libs.paper.api)
+    testRuntimeOnly(libs.paralithic)
 }
 
 abstract class FetchVanillaData extends DefaultTask {
+    // A client has one of these files for every block, and two more for item frames, which are entities.
+    private static final String BLOCK_STATES = 'assets/minecraft/blockstates/'
+    private static final List<String> ENTITIES = ['item_frame', 'glow_item_frame']
+
     @Input
     abstract ListProperty<String> getVersions()
 
@@ -71,13 +76,17 @@ abstract class FetchVanillaData extends DefaultTask {
     void fetch() {
         files.delete { delete(output) }
         versions.get().each { String version ->
-            folders.get().each { String folder ->
+            [*folders.get(), BLOCK_STATES].each { String folder ->
                 execs.javaexec {
                     classpath(tool)
                     mainClass = 'art.arcane.volmlib.util.mojang.MojangAssets'
                     args(cache.get().asFile.path, output.dir(version).get().asFile.path, folder, version)
                 }
             }
+            File states = output.dir("${version}/${BLOCK_STATES}").get().asFile
+            List<String> blocks = states.list().collect { String file -> file - '.json' } - ENTITIES
+            output.file("${version}/blocks.txt").get().asFile.text = blocks.sort().join('\n')
+            files.delete { delete(output.dir("${version}/assets")) }
         }
     }
 }
@@ -87,7 +96,7 @@ List<String> exportVersions = ['26.3', '26.4.1']
 
 TaskProvider<FetchVanillaData> fetchVanillaData = tasks.register('fetchVanillaData', FetchVanillaData) {
     group = 'build'
-    description = 'Fetch the vanilla biomes, structures and biome tags the datapack export builds on from Mojang.'
+    description = 'Fetch the vanilla biomes, structures, biome tags and block names the datapack export builds on from Mojang.'
     versions = exportVersions
     folders = ['data/minecraft/worldgen/biome/', 'data/minecraft/worldgen/structure/', 'data/minecraft/tags/worldgen/biome/']
     tool.from(configurations.vanillaDataTool)

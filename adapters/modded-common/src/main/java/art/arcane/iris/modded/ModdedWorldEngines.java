@@ -247,7 +247,7 @@ public final class ModdedWorldEngines {
         if (requiredMode == ModdedGenerationMode.TRANSIENT_STUDIO) {
             return createTransientStudioEngine(level, pack, dimensionKey, seed);
         }
-        ModdedGenerationHistoryStorage.ActivePack active = ModdedGenerationHistoryStorage.openOrAdopt(
+        ModdedGenerationHistoryStorage.ActivePack active = ModdedGenerationHistoryStorage.openOrCreate(
                 level,
                 pack,
                 dimensionKey,

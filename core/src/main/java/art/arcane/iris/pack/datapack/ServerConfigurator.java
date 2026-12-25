@@ -34,9 +34,8 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
-import art.arcane.iris.pack.DefaultPackBootstrapProvisioner;
+import art.arcane.iris.pack.BootstrapDatapackProvisioner;
 import art.arcane.iris.pack.PackDirectoryResolver;
-import art.arcane.iris.pack.PackFingerprints;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
@@ -94,7 +93,6 @@ public class ServerConfigurator {
     private static volatile boolean loadedDatapackRuntimeReady;
     private static volatile String loadedDatapackCompilerInputFingerprint = "";
     private static volatile Map<String, String> loadedDatapackRegistryRequirements = Map.of();
-    private static volatile long loadedDatapackRuntimeGeneration;
     private static volatile boolean loadedDatapackRestartRequired;
 
     public static void configure() {
@@ -130,12 +128,12 @@ public class ServerConfigurator {
             }
         }
 
-        if (DefaultPackBootstrapProvisioner.wasProvisionedThisStartup()) {
+        if (BootstrapDatapackProvisioner.wasProvisionedThisStartup()) {
             loadedDatapackRuntimeReady = !IrisSettings.get().getGeneral().adjustVanillaHeight
                     && pinLoadedDatapackCompilerInputs(
-                            DefaultPackBootstrapProvisioner.compilerInputFingerprintThisStartup())
+                            BootstrapDatapackProvisioner.compilerInputFingerprintThisStartup())
                     && pinLoadedDatapackRegistryRequirements();
-            IrisLogging.info("Paper loaded the Iris datapack during bootstrap; skipping the legacy startup install.");
+            IrisLogging.info("Paper loaded the Iris datapack during bootstrap; skipping the plugin startup install.");
         } else {
             DatapackInstallResult result = installDataPacks(true);
             loadedDatapackRuntimeReady = result.succeeded()
@@ -178,21 +176,13 @@ public class ServerConfigurator {
             loadedDatapackRuntimeReady = false;
             loadedDatapackCompilerInputFingerprint = "";
             loadedDatapackRegistryRequirements = Map.of();
-            loadedDatapackRuntimeGeneration++;
             loadedDatapackRestartRequired = false;
         }
     }
 
-    public static LoadedDatapackRuntimeInvalidation invalidateLoadedDatapackRuntime() {
+    static void invalidateLoadedDatapackRuntime() {
         synchronized (DATAPACK_INSTALL_LOCK) {
-            boolean wasReady = loadedDatapackRuntimeReady;
-            String fingerprint = loadedDatapackCompilerInputFingerprint;
             loadedDatapackRuntimeReady = false;
-            loadedDatapackRuntimeGeneration++;
-            return new LoadedDatapackRuntimeInvalidation(
-                    loadedDatapackRuntimeGeneration,
-                    wasReady,
-                    fingerprint);
         }
     }
 
@@ -224,33 +214,6 @@ public class ServerConfigurator {
         Optional<String> denial = worldCreationDenialReason(forceStudio);
         if (denial.isPresent()) {
             throw new IllegalStateException("Iris world creation is locked: " + denial.get());
-        }
-    }
-
-    public static void restoreLoadedDatapackRuntimeIfUnchanged(
-            LoadedDatapackRuntimeInvalidation invalidation
-    ) {
-        if (invalidation == null
-                || !invalidation.wasReady()
-                || invalidation.fingerprint().isBlank()) {
-            return;
-        }
-        String currentFingerprint;
-        try {
-            currentFingerprint = computeCurrentDatapackCompilerInputFingerprint(resolveDataFixer());
-        } catch (IOException | RuntimeException exception) {
-            IrisLogging.reportError("Unable to restore loaded Iris datapack runtime readiness.", exception);
-            return;
-        }
-        synchronized (DATAPACK_INSTALL_LOCK) {
-            if (loadedDatapackRuntimeGeneration != invalidation.generation()
-                    || loadedDatapackRuntimeReady
-                    || loadedDatapackRestartRequired
-                    || !reusableRuntimeFingerprint(invalidation.fingerprint(), currentFingerprint)) {
-                return;
-            }
-            loadedDatapackCompilerInputFingerprint = currentFingerprint;
-            loadedDatapackRuntimeReady = true;
         }
     }
 
@@ -696,31 +659,6 @@ public class ServerConfigurator {
         }
     }
 
-    static PackFingerprint resolvePackFingerprint(File packsDir, String cachedMetadata, String cachedContent) {
-        String metadata = PackFingerprints.computePackMetadataDigest(packsDir);
-        if (!metadata.isEmpty()
-                && metadata.equals(cachedMetadata)
-                && cachedContent != null
-                && !cachedContent.isEmpty()) {
-            return new PackFingerprint(metadata, cachedContent);
-        }
-        return new PackFingerprint(metadata, PackFingerprints.computePackFingerprint(packsDir));
-    }
-
-    private static FingerprintCache readFingerprintCache(Path cacheFile) {
-        if (!Files.isRegularFile(cacheFile)) {
-            return new FingerprintCache("", "");
-        }
-        try {
-            List<String> lines = Files.readAllLines(cacheFile, StandardCharsets.UTF_8);
-            String content = lines.isEmpty() ? "" : lines.getFirst().trim();
-            String metadata = lines.size() > 1 ? lines.get(1).trim() : "";
-            return new FingerprintCache(content, metadata);
-        } catch (IOException e) {
-            return new FingerprintCache("", "");
-        }
-    }
-
     private static String readCompilerInputFingerprintCache(Path cacheFile) {
         if (!Files.isRegularFile(cacheFile)) {
             return "";
@@ -729,14 +667,6 @@ public class ServerConfigurator {
             return Files.readString(cacheFile, StandardCharsets.UTF_8).trim();
         } catch (IOException exception) {
             return "";
-        }
-    }
-
-    private static void writeFingerprintCache(Path cacheFile, PackFingerprint fingerprint) {
-        try {
-            writeFingerprintAtomic(cacheFile, fingerprint.content() + "\n" + fingerprint.metadata());
-        } catch (IOException e) {
-            IrisLogging.warn("Failed to write datapack fingerprint cache: " + e.getMessage());
         }
     }
 
@@ -770,12 +700,6 @@ public class ServerConfigurator {
         } finally {
             Files.deleteIfExists(staged);
         }
-    }
-
-    record PackFingerprint(String metadata, String content) {
-    }
-
-    private record FingerprintCache(String content, String metadata) {
     }
 
     public static File resolveDatapacksFolder(File worldFolder) {
@@ -826,10 +750,6 @@ public class ServerConfigurator {
 
         }
         return true;
-    }
-
-    public static void restart() {
-        restart("New data pack entries have been installed in Iris.");
     }
 
     public static void restart(String reason) {
@@ -962,16 +882,6 @@ public class ServerConfigurator {
         File dimensionRoot = dimensionPath.toFile();
         NamespacedKey key = IrisWorldStorage.keyFromDimensionRoot(IrisWorldStorage.levelRoot(), dimensionRoot).orElse(null);
         return key == null ? null : key.toString();
-    }
-
-    public record LoadedDatapackRuntimeInvalidation(
-            long generation,
-            boolean wasReady,
-            String fingerprint
-    ) {
-        public LoadedDatapackRuntimeInvalidation {
-            fingerprint = Objects.requireNonNullElse(fingerprint, "");
-        }
     }
 
     static final class ServerTimeoutConfiguration {

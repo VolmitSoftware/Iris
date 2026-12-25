@@ -53,14 +53,6 @@ public final class FloatingIslandSample {
         return LAST_REJECT.get()[0];
     }
 
-    public static double getLastClusterValue() {
-        return LAST_DENSITY.get()[0];
-    }
-
-    public static double getLastClusterThreshold() {
-        return LAST_DENSITY.get()[1];
-    }
-
     public static void clearChunkMemo(PackRuntime runtime) {
         runtime.floatingIslandMemo().clear();
     }
@@ -713,14 +705,6 @@ public final class FloatingIslandSample {
         NeighborSupport(int cardinal, int diagonal) {
             this.cardinal = cardinal;
             this.diagonal = diagonal;
-        }
-
-        int cardinal() {
-            return cardinal;
-        }
-
-        int diagonal() {
-            return diagonal;
         }
 
         int total() {

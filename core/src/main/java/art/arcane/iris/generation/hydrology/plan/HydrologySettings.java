@@ -255,10 +255,6 @@ public final class HydrologySettings {
         return maxY;
     }
 
-    public boolean enabled() {
-        return enabled;
-    }
-
     public float density() {
         return density;
     }

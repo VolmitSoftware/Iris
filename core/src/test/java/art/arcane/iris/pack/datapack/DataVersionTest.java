@@ -39,14 +39,10 @@ public class DataVersionTest {
     }
 
     @Test
-    public void exportMetadataMatchesServerVersionJson() {
-        assertEquals(0, DataVersion.V26_4.getPackFormatMinor());
+    public void worldDataVersionsMatchServerVersionJson() {
         assertEquals(5141, DataVersion.V26_4.getWorldDataVersion());
-        assertEquals(0, DataVersion.V26_3.getPackFormatMinor());
         assertEquals(5023, DataVersion.V26_3.getWorldDataVersion());
-        assertEquals(1, DataVersion.V26_2.getPackFormatMinor());
         assertEquals(4903, DataVersion.V26_2.getWorldDataVersion());
-        assertEquals(1, DataVersion.V26_1_2.getPackFormatMinor());
         assertEquals(4790, DataVersion.V26_1_2.getWorldDataVersion());
         assertEquals(3955, DataVersion.V1_21_1.getWorldDataVersion());
     }

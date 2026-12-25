@@ -3,6 +3,7 @@ package art.arcane.iris.pack.datapack.export.emit;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.pack.datapack.export.lower.VanillaBounds;
+import art.arcane.iris.pack.datapack.export.lower.WideGrids;
 import com.google.gson.JsonObject;
 
 final class DensityFunctionEmitter26_4 extends DensityFunctionEmitter26_3 {
@@ -14,10 +15,19 @@ final class DensityFunctionEmitter26_4 extends DensityFunctionEmitter26_3 {
 
     @Override
     JsonObject grid(Field.Grid grid, FunctionTable table) {
-        JsonObject object = unary("upscale", "input", grid.expr(), table);
-        object.add("x", axis(grid.cellXZ()));
-        object.add("y", axis(grid.cellY()));
-        object.add("z", axis(grid.cellXZ()));
+        Field.Grid allowed = WideGrids.split(grid);
+        JsonObject object = unary("upscale", "input", allowed.expr(), table);
+        object.add("x", axis(allowed.cellXZ()));
+        object.add("y", axis(allowed.cellY()));
+        object.add("z", axis(allowed.cellXZ()));
+        return object;
+    }
+
+    @Override
+    JsonObject warp(Field.Warp warp, FunctionTable table) {
+        JsonObject object = unary("domain_warp", "input", warp.expr(), table);
+        object.add("offset_x", node(warp.offsetX(), table));
+        object.add("offset_z", node(warp.offsetZ(), table));
         return object;
     }
 

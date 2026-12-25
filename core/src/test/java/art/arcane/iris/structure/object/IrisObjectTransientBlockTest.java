@@ -60,26 +60,24 @@ public class IrisObjectTransientBlockTest {
     }
 
     @Test
-    public void bothObjectFormatsOmitTransientCellsAndTheirTiles() throws Throwable {
-        for (boolean legacy : new boolean[]{false, true}) {
-            IrisObject object = loadFixture(legacy);
+    public void loadedObjectsOmitTransientCellsAndTheirTiles() throws Throwable {
+        IrisObject object = loadFixture();
 
-            assertEquals(5, object.getBlocks().size());
-            assertNull(object.getBlocks().get(new IrisBlockVector(0, 0, 0)));
-            assertNull(object.getBlocks().get(new IrisBlockVector(6, 0, 0)));
-            assertEquals("minecraft:oak_log", object.getBlocks().get(new IrisBlockVector(1, 0, 0)).materialKey());
-            assertEquals("minecraft:oak_leaves", object.getBlocks().get(new IrisBlockVector(2, 0, 0)).materialKey());
-            assertEquals("minecraft:piston", object.getBlocks().get(new IrisBlockVector(4, 0, 0)).materialKey());
-            assertEquals("minecraft:sticky_piston", object.getBlocks().get(new IrisBlockVector(5, 0, 0)).materialKey());
-            assertEquals(1, object.getStates().size());
-            assertEquals("chest contents", object.getStates().get(new IrisBlockVector(3, 0, 0))
-                    .getProperties().get("payload"));
-        }
+        assertEquals(5, object.getBlocks().size());
+        assertNull(object.getBlocks().get(new IrisBlockVector(0, 0, 0)));
+        assertNull(object.getBlocks().get(new IrisBlockVector(6, 0, 0)));
+        assertEquals("minecraft:oak_log", object.getBlocks().get(new IrisBlockVector(1, 0, 0)).materialKey());
+        assertEquals("minecraft:oak_leaves", object.getBlocks().get(new IrisBlockVector(2, 0, 0)).materialKey());
+        assertEquals("minecraft:piston", object.getBlocks().get(new IrisBlockVector(4, 0, 0)).materialKey());
+        assertEquals("minecraft:sticky_piston", object.getBlocks().get(new IrisBlockVector(5, 0, 0)).materialKey());
+        assertEquals(1, object.getStates().size());
+        assertEquals("chest contents", object.getStates().get(new IrisBlockVector(3, 0, 0))
+                .getProperties().get("payload"));
     }
 
     @Test
     public void scalingLoadedObjectsKeepsRealBlockEntitiesWithoutRevivingTransientCells() throws Throwable {
-        IrisObject source = loadFixture(false);
+        IrisObject source = loadFixture();
         IrisObjectPlacement placement = new IrisObjectPlacement();
         for (double factor : new double[]{0.5D, 1D, 2D}) {
             IrisObject object = placement.scaleObject(new RNG(1337), source,
@@ -97,38 +95,28 @@ public class IrisObjectTransientBlockTest {
         assertEquals(1, source.getStates().size());
     }
 
-    private static IrisObject loadFixture(boolean legacy) throws Throwable {
+    private static IrisObject loadFixture() throws Throwable {
         IrisObject object = new IrisObject();
-        ByteArrayInputStream input = new ByteArrayInputStream(fixture(legacy));
-        if (legacy) {
-            IrisObjectIO.readLegacy(object, input);
-        } else {
-            IrisObjectIO.read(object, input);
-        }
+        ByteArrayInputStream input = new ByteArrayInputStream(fixture());
+        IrisObjectIO.read(object, input);
         return object;
     }
 
-    private static byte[] fixture(boolean legacy) throws IOException {
+    private static byte[] fixture() throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(bytes)) {
             output.writeInt(16);
             output.writeInt(4);
             output.writeInt(4);
-            if (!legacy) {
-                output.writeUTF("Iris V2 IOB;");
-                output.writeShort(PALETTE.size());
-                for (String key : PALETTE) {
-                    output.writeUTF(key);
-                }
+            output.writeUTF("Iris V2 IOB;");
+            output.writeShort(PALETTE.size());
+            for (String key : PALETTE) {
+                output.writeUTF(key);
             }
             output.writeInt(PALETTE.size());
             for (int index = 0; index < PALETTE.size(); index++) {
                 writePosition(output, index);
-                if (legacy) {
-                    output.writeUTF(PALETTE.get(index));
-                } else {
-                    output.writeShort(index);
-                }
+                output.writeShort(index);
             }
             output.writeInt(4);
             writeTile(output, 0, "minecraft:moving_piston", "transient");

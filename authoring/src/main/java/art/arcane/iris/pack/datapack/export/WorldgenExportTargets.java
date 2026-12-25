@@ -14,7 +14,7 @@ public final class WorldgenExportTargets {
     }
 
     public static DataVersion resolve(String raw) {
-        if (raw == null || raw.isBlank()) {
+        if (raw.isBlank()) {
             return SUPPORTED.getLast();
         }
         DataVersion version = DataVersion.forMinecraftVersion(raw.trim());

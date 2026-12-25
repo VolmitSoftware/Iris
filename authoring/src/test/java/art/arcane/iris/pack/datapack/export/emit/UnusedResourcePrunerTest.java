@@ -271,7 +271,7 @@ public class UnusedResourcePrunerTest {
         assertKept(pruned, HOUSE_ROOMS, HOUSE_ROOM, HOUSE_LOOT, SHARED_LOOT);
         List<String> unreadable = new ArrayList<>();
         for (ExportDiagnostic diagnostic : pruned.diagnostics()) {
-            if (diagnostic.severity() == ExportDiagnostic.Severity.WARNING) {
+            if (!diagnostic.resource().isEmpty()) {
                 assertSame(ExportLimit.TRIMMED_CONTENT, diagnostic.limit());
                 unreadable.add(diagnostic.resource());
             }
@@ -294,7 +294,7 @@ public class UnusedResourcePrunerTest {
         assertEquals(new ContentTrim(files.size(), bytes, files.size() - 1, bytes - orphan.length), pruned.trim());
         List<ExportDiagnostic> summaries = new ArrayList<>();
         for (ExportDiagnostic diagnostic : pruned.diagnostics()) {
-            if (diagnostic.severity() == ExportDiagnostic.Severity.INFO) {
+            if (diagnostic.resource().isEmpty()) {
                 summaries.add(diagnostic);
             }
         }

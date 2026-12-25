@@ -29,6 +29,8 @@ public record IrisDimensionRuntimeContract(
         int height,
         int logicalHeight
 ) {
+    private static final String REOPEN = "Close the studio world and open it again.";
+
     public IrisDimensionRuntimeContract {
         Objects.requireNonNull(typeKey, "typeKey");
         if (typeKey.isBlank()) {
@@ -60,7 +62,7 @@ public record IrisDimensionRuntimeContract(
     ) {
         IrisDimensionRuntimeContract actual = expected(active, namespace);
         IrisDimensionRuntimeContract proposed = expected(replacement, namespace);
-        proposed.requireExact(runtimeName, actual);
+        proposed.requireSameHotloadLayout(runtimeName, actual);
         requireBorrowedTypeUnchanged(runtimeName, active, replacement);
         requireGeneratedTypeCompatible(runtimeName, active, replacement);
     }
@@ -75,6 +77,18 @@ public record IrisDimensionRuntimeContract(
             return;
         }
         throw mismatch(runtimeName, actual.typeKey(), actual.minHeight(), actual.height(), actual.logicalHeight());
+    }
+
+    private void requireSameHotloadLayout(String runtimeName, IrisDimensionRuntimeContract open) {
+        if (equals(open)) {
+            return;
+        }
+        throw new IrisDimensionContractException(runtimeName + " cannot hotload a changed height. It is open with " + open.layout()
+                + " and the pack now has " + layout() + ". " + REOPEN);
+    }
+
+    private String layout() {
+        return "range " + minHeight + ".." + maxHeight() + " and logical height " + logicalHeight;
     }
 
     public void requireHeight(String runtimeName, int actualMinHeight, int actualHeight) {
@@ -131,7 +145,7 @@ public record IrisDimensionRuntimeContract(
         }
         throw new IrisDimensionContractException(runtimeName + " cannot hotload a changed borrowedDimensionType. The active pack borrows '"
                 + activeBorrowed + "' and the replacement borrows '" + replacementBorrowed
-                + "'. Close and reopen Studio after changing borrowedDimensionType.");
+                + "'. " + REOPEN);
     }
 
     private static String borrowedType(IrisDimension dimension) {
@@ -164,8 +178,8 @@ public record IrisDimensionRuntimeContract(
             IrisDimension replacement
     ) {
         return new IrisDimensionContractException(runtimeName
-                + " cannot hotload a changed dimension environment or generated dimension type. The active environment is "
+                + " cannot hotload a changed environment, dimensionOptions or fullbright. The active environment is "
                 + active.getEnvironment() + " and the replacement environment is " + replacement.getEnvironment()
-                + ". Close and reopen Studio after changing environment, dimensionOptions, or fullbright values that alter the generated type.");
+                + ". " + REOPEN);
     }
 }

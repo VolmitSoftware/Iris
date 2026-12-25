@@ -21,10 +21,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.InOrder;
 
-import java.util.ArrayList;
-import java.util.List;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Answers.CALLS_REAL_METHODS;
@@ -170,31 +167,19 @@ public class EngineMantleCleanupTest {
     }
 
     @Test
-    public void laterRealNeighborRetriesCoveredFrontierAndReportsOnlyActualCleanup() {
+    public void aLaterRealNeighborRetriesTheCoveredFrontier() {
         CleanupFixture fixture = cleanupFixture();
         doReturn(1).when(fixture.engineMantle()).getCoverRadius();
         doReturn(false).when(fixture.engineMantle()).isCovered(7, -4);
         when(fixture.mantle().hasFlag(6, -4, MantleFlag.CLEANED)).thenReturn(true);
-        List<String> cleaned = new ArrayList<>();
 
-        fixture.engineMantle().cleanupChunksCoveredBy(
-                6,
-                -4,
-                false,
-                (x, z) -> cleaned.add(x + "," + z)
-        );
-        assertTrue(cleaned.isEmpty());
+        fixture.engineMantle().cleanupChunksCoveredBy(6, -4, false);
+        verify(fixture.chunk(), never()).raiseFlagUnchecked(eq(MantleFlag.CLEANED), any());
         verify(fixture.engineMantle(), never()).isCovered(6, -4);
 
         doReturn(true).when(fixture.engineMantle()).isCovered(7, -4);
-        fixture.engineMantle().cleanupChunksCoveredBy(
-                8,
-                -4,
-                false,
-                (x, z) -> cleaned.add(x + "," + z)
-        );
+        fixture.engineMantle().cleanupChunksCoveredBy(8, -4, false);
 
-        assertEquals(List.of("7,-4"), cleaned);
         verify(fixture.chunk()).deleteSlices(PreObjectMatterCell.class);
     }
 

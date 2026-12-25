@@ -40,7 +40,6 @@ public class ImageMapStageTest {
             List<String> resources = new ArrayList<>();
             for (ExportDiagnostic diagnostic : context.diagnostics()) {
                 assertSame(ExportLimit.IMAGE_MAP, diagnostic.limit());
-                assertSame(ExportDiagnostic.Severity.WARNING, diagnostic.severity());
                 resources.add(diagnostic.resource());
             }
             assertEquals(List.of("dimensions/main", "biomes/mapped"), resources);

@@ -12,7 +12,6 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -26,7 +25,6 @@ public class TransientWorldCleanupSupportTest {
     public void missingOrBlankNamesHaveNoTransientBase() {
         assertNull(TransientWorldCleanupSupport.transientStudioBaseWorldName(null));
         assertNull(TransientWorldCleanupSupport.transientStudioBaseWorldName("   "));
-        assertFalse(TransientWorldCleanupSupport.isTransientStudioWorldName(null));
     }
 
     @Test
@@ -81,11 +79,10 @@ public class TransientWorldCleanupSupportTest {
     public void identifiesTransientStudioBaseNamesAndSidecars() {
         String baseName = "iris-123e4567-e89b-12d3-a456-426614174000";
 
-        assertTrue(TransientWorldCleanupSupport.isTransientStudioWorldName(baseName));
         assertEquals(baseName, TransientWorldCleanupSupport.transientStudioBaseWorldName(baseName));
         assertEquals(baseName, TransientWorldCleanupSupport.transientStudioBaseWorldName(baseName + "_nether"));
         assertEquals(baseName, TransientWorldCleanupSupport.transientStudioBaseWorldName(baseName + "_the_end"));
-        assertFalse(TransientWorldCleanupSupport.isTransientStudioWorldName("iris-smoke-studio-deadbeef"));
+        assertNull(TransientWorldCleanupSupport.transientStudioBaseWorldName("iris-smoke-studio-deadbeef"));
         assertNull(TransientWorldCleanupSupport.transientStudioBaseWorldName("overworld"));
     }
 

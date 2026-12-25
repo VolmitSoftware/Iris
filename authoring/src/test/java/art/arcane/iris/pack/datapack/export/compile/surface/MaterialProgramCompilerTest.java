@@ -2,7 +2,6 @@ package art.arcane.iris.pack.datapack.export.compile.surface;
 
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
-import art.arcane.iris.pack.datapack.export.compile.BlockStateResolver;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
 import art.arcane.iris.pack.datapack.export.compile.StageTestPacks;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
@@ -296,7 +295,7 @@ public class MaterialProgramCompilerTest {
             PackCompileContext context = StageTestPacks.context(data, target, new ArrayList<>(biomes.keySet()));
             setup.accept(context);
             holder[0] = context;
-            return new MaterialProgramCompiler(context, BlockStateResolver.forContext(context)).compile();
+            return new MaterialProgramCompiler(context, context.blocks()).compile();
         } finally {
             data.close();
         }

@@ -95,21 +95,6 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     }
 
     @Override
-    public int seaLevel() {
-        return settings.seaLevel();
-    }
-
-    @Override
-    public int minY() {
-        return settings.minY();
-    }
-
-    @Override
-    public int maxY() {
-        return settings.maxY();
-    }
-
-    @Override
     public int worldBottom() {
         return dimension.getMinHeight();
     }

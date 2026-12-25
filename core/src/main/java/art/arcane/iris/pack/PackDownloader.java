@@ -124,10 +124,6 @@ public final class PackDownloader {
         }
     }
 
-    public static String defaultOverworldPack() {
-        return DEFAULT_OVERWORLD_PACK;
-    }
-
     /**
      * Whether a pack folder for {@code key} already exists with at least one dimension file.
      * Presence is judged on disk, not on loadability: a pack that exists but fails to parse must
@@ -178,16 +174,6 @@ public final class PackDownloader {
                 .resolve(key + ".json");
         return !Files.isSymbolicLink(primaryDimension)
                 && Files.isRegularFile(primaryDimension, LinkOption.NOFOLLOW_LINKS);
-    }
-
-    public static PackInstallResult downloadDefaultOverworld(File packsFolder, boolean forceOverwrite, Consumer<String> feedback) throws IOException {
-        return downloadBuiltIn(packsFolder, DEFAULT_OVERWORLD_PACK, forceOverwrite, feedback);
-    }
-
-    public static PackInstallResult downloadDefaultOverworld(File packsFolder, boolean forceOverwrite,
-                                                             Consumer<String> feedback,
-                                                             DownloadProgressListener progressListener) throws IOException {
-        return downloadBuiltIn(packsFolder, DEFAULT_OVERWORLD_PACK, forceOverwrite, feedback, progressListener);
     }
 
     public static PackInstallResult downloadBuiltIn(File packsFolder, String pack, boolean forceOverwrite,

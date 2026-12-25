@@ -100,7 +100,7 @@ public class PregenTaskBoundsOverflowTest {
     public void thousandBlockRadiusVisitsOnlyTheSixteenOccupiedRegions() {
         PregenTask task = PregenTask.builder().radiusX(1000).radiusZ(1000).build();
 
-        assertArrayEqualsMessage(new int[]{-63, -63, 62, 62}, task.chunkBounds());
+        assertArrayEqualsMessage(new int[]{-63, -63, 62, 62}, visitedChunkBounds(task));
         assertArrayEqualsMessage(new int[]{-2, -2, 1, 1}, task.regionBounds());
         assertEquals(15_876L, task.chunkCount());
         assertRegionTraversal(task);
@@ -146,7 +146,7 @@ public class PregenTaskBoundsOverflowTest {
                     .build();
             int[] expected = {area[4], area[5], area[6], area[7]};
 
-            assertArrayEqualsMessage(expected, task.chunkBounds());
+            assertArrayEqualsMessage(expected, visitedChunkBounds(task));
             assertEquals((long) (area[6] - area[4] + 1) * (area[7] - area[5] + 1), task.chunkCount());
         }
     }
@@ -160,10 +160,11 @@ public class PregenTaskBoundsOverflowTest {
     }
 
     private static void assertRegionTraversal(PregenTask task) {
-        int[] chunks = task.chunkBounds();
+        int centerX = task.getCenter().getX();
+        int centerZ = task.getCenter().getZ();
         LinkedHashSet<Position2> expected = new LinkedHashSet<>();
-        for (int regionX = chunks[0] >> 5; regionX <= chunks[2] >> 5; regionX++) {
-            for (int regionZ = chunks[1] >> 5; regionZ <= chunks[3] >> 5; regionZ++) {
+        for (int regionX = centerX - task.getRadiusX() >> 9; regionX <= centerX + task.getRadiusX() >> 9; regionX++) {
+            for (int regionZ = centerZ - task.getRadiusZ() >> 9; regionZ <= centerZ + task.getRadiusZ() >> 9; regionZ++) {
                 expected.add(new Position2(regionX, regionZ));
             }
         }
@@ -177,8 +178,20 @@ public class PregenTaskBoundsOverflowTest {
         });
 
         assertEquals(expected, actual);
-        assertEquals(new Position2(task.getCenter().getX() >> 9, task.getCenter().getZ() >> 9), actual.getFirst());
+        assertEquals(new Position2(centerX >> 9, centerZ >> 9), actual.getFirst());
         assertEquals(task.chunkCount(), visitedChunks.get());
+    }
+
+    /** The lowest and highest chunk the task visits, as minX, minZ, maxX, maxZ. */
+    private static int[] visitedChunkBounds(PregenTask task) {
+        int[] bounds = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        task.iterateAllChunks((chunkX, chunkZ) -> {
+            bounds[0] = Math.min(bounds[0], chunkX);
+            bounds[1] = Math.min(bounds[1], chunkZ);
+            bounds[2] = Math.max(bounds[2], chunkX);
+            bounds[3] = Math.max(bounds[3], chunkZ);
+        });
+        return bounds;
     }
 
     private static void assertArrayEqualsMessage(int[] expected, int[] actual) {

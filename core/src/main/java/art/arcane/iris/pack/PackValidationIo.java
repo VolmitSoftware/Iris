@@ -86,12 +86,6 @@ public final class PackValidationIo {
         return list ? new JSONArray(tokens) : new JSONObject(tokens);
     }
 
-    /** The same JSON, indented by that many spaces. */
-    static String format(String json, int indent) {
-        Object value = parse(json);
-        return value instanceof JSONArray list ? list.toString(indent) : ((JSONObject) value).toString(indent);
-    }
-
     /** As {@link #parseValue}, but null when the file can not be read. */
     static Object readValue(File file) {
         try {
@@ -123,21 +117,6 @@ public final class PackValidationIo {
             return false;
         }
         String str = path.toString().replace(File.separatorChar, '/');
-        if (str.contains("/" + PackValidator.TRASH_ROOT + "/")) {
-            return false;
-        }
-        if (str.contains("/" + PackValidator.DATAPACK_IMPORTS + "/")) {
-            return false;
-        }
-        if (str.contains("/" + PackValidator.EXTERNAL_DATAPACKS + "/")) {
-            return false;
-        }
-        if (str.contains("/" + PackValidator.INTERNAL_DATAPACKS + "/")) {
-            return false;
-        }
-        if (str.contains("/" + PackValidator.DATAPACKS_FOLDER + "/")) {
-            return false;
-        }
         if (str.contains("/" + PackValidator.CACHE_FOLDER + "/")) {
             return false;
         }
@@ -176,11 +155,6 @@ public final class PackValidationIo {
             return null;
         }
         return str.substring(0, str.length() - ".json".length());
-    }
-
-    static String stripExtension(String name) {
-        int dot = name.lastIndexOf('.');
-        return dot <= 0 ? name : name.substring(0, dot);
     }
 
     public static Set<String> listReferencedKeysFromCorpus(String corpus) {

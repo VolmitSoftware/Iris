@@ -30,26 +30,20 @@
 #   {MAXAUTOSELECTVOLUME}  Maximaal aantal blokken in een automatisch geselecteerd object.
 #   {MAXSAVEVOLUME}  Maximaal aantal blokken in een opgeslagen objectselectie.
 #   {NATIVESTRUCTURELOCATERADIUS}  Maximale zoekstraal voor native structuren, in chunks.
-#   {ROOTPERMISSION}  Hoofdmachtiging die nodig is om het commando te gebruiken.
-#   {WORKSPACENAME}  Naam van de Studio-werkmap waarnaar wordt gezocht.
 #   {WORLDPACKNAME}  Naam van het gegenereerde werelddatapack.
-#   {active}  Aantal actieve werktaken.
 #   {activeLocale}  Taal die actief blijft als de aangevraagde taal niet kan worden gekozen.
 #   {activeMax}  Bovengrens van het hoogtebereik van het geladen dimensietype.
 #   {activeMin}  Ondergrens van het hoogtebereik van het geladen dimensietype.
 #   {actualReverts}  Aantal daadwerkelijk ongedaan gemaakte objectplaatsingen.
 #   {added}  Berichten toegevoegd door een taalupdate.
-#   {afb}  Opgemaakt deel van een motortijdmetingslabel na het gedeelte tussen vierkante haken.
 #   {after}  Waarde na de wijziging, of boomblokken die na reparatie nog onbereikbaar zijn.
 #   {amount}  Hoeveelheid bij de genoemde vermelding in het rapport.
 #   {applied}  Aantal chunks waarvan het verwerkingsresultaat is toegepast.
 #   {argument}  Commandoargument dat niet kon worden geaccepteerd.
 #   {available}  Aantal native structuren dat kan worden gegenereerd.
 #   {bar}  Reeds opgemaakte tekst van de voortgangsbalk.
-#   {befb}  Opgemaakt deel van een motortijdmetingslabel vóór het gedeelte tussen vierkante haken.
 #   {before}  Waarde vóór de wijziging, of onbereikbare boomblokken vóór reparatie.
 #   {biome}  Naam of identificatie van het getoonde bioom.
-#   {biomes}  Biomen waarvan de wijzigingen pas na een serverherstart gelden.
 #   {block}  Type of beschrijving van het onderzochte blok.
 #   {blockX}  X-coördinaat van het blok of de teleportbestemming.
 #   {blockY}  Y-coördinaat van het blok of de teleportbestemming.
@@ -59,7 +53,6 @@
 #   {observed}  Steekproef (Regio, %)
 #   {weight}  Gewicht (Regio)
 #   {blocking}  Aantal validatiefouten dat het laden van het pakket verhindert.
-#   {bpp}  Aantal wereldblokken dat één pixel in Vision weergeeft.
 #   {branches}  Aantal takken dat bij het repareren van boomobjecten is toegevoegd.
 #   {broken}  Aantal pakketten waarvoor de validatie is mislukt.
 #   {brokenTotal}  Totaal aantal pakketten waarvoor de validatie is mislukt.
@@ -76,7 +69,6 @@
 #   {converted}  Aantal bladblokken dat bij boomreparatie in hout is omgezet.
 #   {count}  Aantal vermeldingen, berichten of spelers dat in de omringende tekst wordt genoemd.
 #   {current}  Huidige voortgangsteller of aantal chunks in de huidige vergelijking.
-#   {currentStage}  Naam van de huidige laadfase van Studio.
 #   {d}  Diepte van het object in blokken.
 #   {depth}  Aantal blokken onder het terreinoppervlak.
 #   {derivative}  Afgeleid bioom of variant van het oppervlaktebioom.
@@ -91,7 +83,6 @@
 #   {done}  Aantal tot nu toe voltooide werkeenheden.
 #   {downloadSource}  Bron of geselecteerde referentie voor het downloaden van het pakket.
 #   {downloadable}  Pakket of downloadbaar project dat wordt geïmporteerd.
-#   {dumpPath}  Locatie van opgeslagen opruim- of herstelgegevens.
 #   {duration}  Opgemaakte duur van de bewerking.
 #   {elapsed}  Opgemaakte verstreken tijd sinds het begin van de bewerking.
 #   {engines}  Aantal actieve Iris-generatiemotoren of dimensies.
@@ -104,22 +95,17 @@
 #   {failures}  Aantal mislukte werkeenheden of een optioneel opgemaakt foutoverzicht.
 #   {file}  Naam of pad van het bestand bij de bewerking.
 #   {filter}  Tekst waarmee de lijst met Iris-dimensies wordt gefilterd.
-#   {fps}  Huidige beeldsnelheid van de voorvertoning, in beelden per seconde.
 #   {generated}  Aantal tot nu toe gegenereerde chunks.
-#   {generator}  Naam van de ruisgenerator in de verkenner.
-#   {generatorKey}  Aangevraagde identificatie van de ruisgenerator.
 #   {get}  Aantal succesvol geconverteerde schemabestanden.
 #   {golden}  Aantal chunks in de opgeslagen referentievergelijking.
 #   {goldenDimension}  Dimensie-identificatie die in de referentieopname is opgeslagen.
 #   {goldenSeed}  Wereldseed die in de referentieopname is opgeslagen.
 #   {goldenVersion}  Minecraft-versie waarmee de referentieopname is gemaakt.
-#   {group}  Berichtgroep in de taaleditor of categorie van een geïmporteerd object.
+#   {group}  Berichtgroep in de taaleditor.
 #   {h}  Hoogte van het object in blokken.
 #   {hash}  Gecombineerde controlesom van de vergeleken gegenereerde chunks.
-#   {health}  Huidige gezondheid van de onderzochte entiteit.
 #   {height}  Terreinhoogte, totale hoogte of hoogte van het getoonde gebied, zoals genoemd in het bericht.
 #   {hours}  Urenonderdeel van de opgemaakte duur.
-#   {i}  Weergavenaam van de motor of een vermelding in het commandolijstsjabloon.
 #   {id}  Register-ID van het onderzochte bioom.
 #   {iris}  Aantal geladen dimensies dat Iris-generatie gebruikt.
 #   {irisLevels}  Aantal geladen Iris-dimensies waarvan de hoogten met het pakket worden vergeleken.
@@ -139,24 +125,18 @@
 #   {marker}  Naam van de gezochte markering.
 #   {material}  Minecraft-materiaal van het onderzochte blok.
 #   {maxScale}  Grootste toegestane objectschaal na begrenzing van de aangevraagde schaal.
-#   {maxX}  Bovengrens voor X van het getoonde chunkbereik.
 #   {maxY}  Bovengrens van het hoogtebereik van de wereld.
-#   {maxZ}  Bovengrens voor Z van het getoonde chunkbereik.
 #   {maximum}  Maximale invoerlengte of maximale entiteitsgezondheid, zoals genoemd in het bericht.
 #   {mcmeta}  Pad van het pack.mcmeta-bestand van het gegenereerde datapack.
 #   {message}  Gedetailleerde status- of fouttekst van de bewerking.
 #   {method}  Geselecteerde voorgeneratiemethode.
-#   {minX}  Ondergrens voor X van het getoonde chunkbereik.
 #   {minY}  Ondergrens van het hoogtebereik van de wereld.
-#   {minZ}  Ondergrens voor Z van het getoonde chunkbereik.
 #   {minutes}  Minutenonderdeel van de opgemaakte duur.
 #   {mismatches}  Aantal chunks dat van de opgeslagen referentie afwijkt.
-#   {mode}  Geselecteerde import-, generatie- of voorvertoningsmodus.
+#   {mode}  GoldenHash-modus: AUTO, CAPTURE of VERIFY.
 #   {modeNote}  Optionele uitleg van de geselecteerde voorgeneratiemodus.
 #   {name}  Naam van de wereld, het object, het project of de vermelding in het bericht.
 #   {nameRaw}  Naam precies zoals ingevoerd, vóór normalisatie of validatie.
-#   {normalized}  Genormaliseerde naam van de niet gevonden helpsectie.
-#   {num}  Opgemaakt gedeelte tussen vierkante haken van een motortijdmetingslabel; niet noodzakelijk een getal.
 #   {object}  Naam of identificatie van het bewerkte of onderzochte Iris-object.
 #   {objects}  Objectlijst of aantal objecten in de onderzochte chunk.
 #   {offset}  Verticale afstand tot het terreinoppervlak, in blokken.
@@ -169,7 +149,6 @@
 #   {packLogical}  Logische hoogte die de dimensiedefinitie van het pakket vraagt.
 #   {packMax}  Bovengrens van de hoogte die het pakket vraagt.
 #   {packMin}  Ondergrens van de hoogte die het pakket vraagt.
-#   {packName}  Weergavenaam van het pakket dat wordt gevalideerd.
 #   {parameter}  Ontbrekende of niet te verwerken commandoparameter.
 #   {parent}  Weergavenaam van het bovenliggende menu of commandopad.
 #   {path}  Pad van het bestand dat wordt opgeslagen, geopend of gemeld.
@@ -178,20 +157,16 @@
 #   {personal}  Opgeslagen persoonlijke taalidentificatie van de speler.
 #   {phase}  Naam van de huidige laad- of downloadfase.
 #   {pinned}  Aantal vastgezette bladblokken bij het repareren van een boomobject.
-#   {player}  Naam van de gevolgde of geselecteerde speler.
 #   {plugin}  Weergavenaam van de plugin; Iris in de gedeelde taal- en diagnoseberichten van Iris.
 #   {position}  Nummer van de selectiehoek die wordt ingesteld.
 #   {preset}  Geregistreerde wereldgeneratievoorinstelling voor de hoofdwereld.
 #   {primary}  Identificatie van de ingestelde hoofdwereld.
 #   {processed}  Aantal verwerkte onderdelen, inclusief geslaagde, overgeslagen en mislukte onderdelen.
 #   {properties}  Opgemaakte eigenschappenlijst van het onderzochte blok.
-#   {quarantinePath}  Map met de bij het opruimen in quarantaine geplaatste bestanden.
-#   {queued}  Aantal werktaken of werkeenheden dat op uitvoering wacht.
 #   {radius}  Voorgeneratiestraal die in het voorgestelde startcommando wordt herhaald.
 #   {rarity}  Ingestelde zeldzaamheidswaarde van de genoemde regio of plaatsing.
 #   {rate}  Opgemaakte overdrachts- of voorgeneratiesnelheid; het bericht voegt de aanduiding per seconde toe.
 #   {reach}  Ingesteld zoekbereik voor takken bij het repareren van boomobjecten.
-#   {ready}  Aantal exacte Atlas-pagina’s dat momenteel beschikbaar is.
 #   {reason}  Uitleg waarom de aangevraagde actie niet kon worden voltooid.
 #   {region}  Naam of identificatie van de onderzochte regio.
 #   {remaining}  Aantal extra bloktoestanden dat niet in de getoonde lijst staat; resterende tijd tot de volgende taalcontrole.
@@ -201,7 +176,6 @@
 #   {rx}  X-coördinaat van de chunk waarvan de hash wordt berekend.
 #   {rz}  Z-coördinaat van de chunk waarvan de hash wordt berekend.
 #   {s}  Naam van het nieuwe Studio-project.
-#   {scale}  Aantal wereldblokken dat één voorvertoningspixel weergeeft.
 #   {searchRadius}  Zoekstraal voor structuurcontrole, in chunks.
 #   {seconds}  Secondenonderdeel van een duur of tijd sinds de laatste update.
 #   {section}  Naam van de helpsectie die de gebruiker heeft aangevraagd.
@@ -245,19 +219,16 @@
 #   {updates}  Blokupdates per seconde in de ontwikkelaarsweergave.
 #   {url}  Webadres om te openen of te kopiëren.
 #   {usage}  Commandosyntaxis of geheugengebruikstekst in de geheugenweergave.
-#   {used}  Opgemaakte hoeveelheid gebruikt geheugen in de geheugenweergave.
 #   {value}  Berichtspecifieke waarde, zoals een standaardinstelling, naam, coördinaat, aantal of fout. Lees de omringende tekst.
 #   {value2}  Tweede berichtspecifieke waarde, zoals het totaal aantal chunks, doel-Y, pakketnaam of fout. Lees de omringende tekst.
 #   {value3}  Derde berichtspecifieke waarde, zoals een percentage, doel-Z, Minecraft-versie of verstreken tijd.
 #   {value4}  Vierde berichtspecifieke waarde, zoals blokschrijfacties, Z-coördinaat van een selectie of optionele statustekst.
 #   {value5}  Vijfde berichtspecifieke waarde: geschreven blokken die geen lucht zijn bij objectplaatsing, of chunk-Z in het positiesjabloon.
 #   {variables}  Lijst met beschikbare variabelen voor het bericht dat wordt bewerkt.
-#   {velocity}  Huidige bewegingssnelheid van de onderzochte entiteit.
 #   {version}  Plugin- of Minecraft-versie die in het omringende bericht wordt genoemd.
 #   {volume}  Aantal blokken in de objectselectie.
 #   {w}  Breedte van het object in blokken.
 #   {warnings}  Aantal niet-blokkerende validatiewaarschuwingen.
-#   {width}  Breedte van het getoonde wereldgebied in blokken.
 #   {wood}  Aantal houtblokken dat bij het repareren van een boomobject is toegevoegd.
 #   {world}  Naam van de wereld waarop het commando of de voortgangsweergave betrekking heeft.
 #   {x}  X-coördinaat in de blok-, chunk-, regio- of voorvertoningscontext van het bericht.
@@ -332,8 +303,6 @@ parameters_hover = "Beweeg de muis over de parameters voor meer informatie."
 [iris.command]
 permission_denied = "Je hebt niet de vereiste permissie '{permission}'"
 unknown = "Onbekende Iris-opdracht"
-player_only = "Deze opdracht kan alleen door spelers worden gebruikt."
-iris_world_required = "Deze dimensie is niet door Iris gegenereerd."
 
 [iris.command.reload]
 success = "De instellingen en taal {locale} zijn opnieuw geladen."
@@ -366,7 +335,6 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.group.pregen" = "Een Iris-dimensie pregenereren"
 "entry.command.wand" = "Haal een Iris-objecttoverstok op"
 "entry.group.object" = "Gereedschap voor objecttoverstok, opslaan, plakken, analyseren en ongedaan maken"
-"entry.group.edit" = "Open biome-, regio- en dimensie-JSON-bestanden van het pakket in je desktopeditor"
 "entry.command.create" = "Maak en injecteer een persistente Iris-dimensie; zet pack:dimensionKey tussen aanhalingstekens om een specifieke pakketdimensie te kiezen"
 "entry.group.studio" = "Packprojecten maken en rapporten bekijken"
 "entry.group.pack" = "Validatie en onderhoud van pakketten"
@@ -379,10 +347,8 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.region" = "Zoek een Iris regio"
 "entry.command.object" = "Een objectplaatsing zoeken"
 "entry.command.structure" = "Zoek een door Iris geplaatste of native/datapack-structuur"
+"entry.command.unregistered" = "Alle structuren die goto niet voorstelt, met de precieze reden in de serverconsole tonen"
 "entry.command.poi" = "Vind een ondersteund punt van belang"
-"entry.command.biome_2" = "Open een biome-json in je desktopeditor; zonder sleutel wordt de biome op je positie geopend"
-"entry.command.region_2" = "Open een regio-json in je desktopeditor; zonder sleutel wordt de regio op je positie geopend"
-"entry.command.dimension" = "Open de dimensie-JSON van het huidige pakket in je desktopeditor"
 "entry.command.start" = "Start de pregeneratie; straal in blokken, hervatbare checkpoint-cache standaard aan, centrum via 'at <x> <z>', flags zijn in elke volgorde te combineren"
 "entry.command.stop" = "Stop de actieve pregeneratietaak"
 "entry.command.pause" = "Pregeneratie pauzeren of hervatten"
@@ -409,13 +375,7 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.close" = "Sluit de open studiodimensie en verwijder de wereld ervan"
 "entry.command.tpstudio" = "Teleporteer naar de open studio dimensie"
 "entry.command.status_studio" = "Toon de open studio dimensie en zijn pakket"
-"entry.command.noise" = "Open de Noise Explorer GUI op het serverscherm"
-"entry.command.map" = "Open de Vision-kaart GUI op het serverscherm"
-"entry.command.vscode" = "Het .code-workspace-bestand voor een pakket opnieuw genereren en openen in je desktopeditor"
-"entry.command.update" = "Het .code-workspace-bestand voor een pakket opnieuw genereren"
 "entry.command.validate" = "Valideer een pakket of elk pakket"
-"entry.command.cleanup" = "Kandidaten voor ongebruikte resources bekijken of in quarantaine plaatsen"
-"entry.command.restore" = "De nieuwste quarantaine bekijken of herstellen"
 "entry.command.status_validation" = "Gecachede validatiestatus tonen"
 "entry.command.enable" = "Maak en injecteer tijdens runtime een persistente Iris-dimensie; weigert als het pakket ontbreekt. Zet pack:dimensionKey tussen aanhalingstekens om een specifieke pakketdimensie te kiezen"
 "entry.command.replace_overworld" = "Injecteer een primaire Iris-wereld en stuur spelers daarheen in plaats van naar de vanilla bovenwereld"
@@ -425,7 +385,6 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.status_world" = "Geladen Iris-dimensies en de geconfigureerde primaire wereld tonen"
 "entry.command.status_datapack" = "Geladen Iris-dimensietype-overrides controleren"
 "entry.command.install" = "Dimensietype-overrides installeren voor geladen Iris-dimensies"
-"entry.command.export_datapack" = "Een dimensie exporteren als vanilla wereldgeneratie-datapack"
 "entry.command.list_structures" = "structure-index.json opnieuw genereren"
 "entry.command.info_2" = "Toon uit hoeveel stukken een Iris-structuur bestaat en hoe groot die is"
 "entry.command.place" = "Stel een Iris-structuur samen en plaats die op je locatie"
@@ -488,10 +447,8 @@ radius_must_be_0_greater = "§cStraal moet 0 of groter zijn."
 this_is_not_iris_world = "§cDit is geen Iris-wereld."
 engine_access_this_world_is_null = "§cDe engine-toegang voor deze wereld is null."
 delete_started_chunk_s_around_clearing_blocks_air = "§aVerwijderen gestart: §6{chunks}§a chunk(s) rond §6{centerX},{centerZ}§a. Blokken worden vervangen door lucht."
-radius_must_be_0_greater_2 = "§cStraal moet 0 of groter zijn."
 you_must_be_iris_world_use_regen = "§cJe moet in een Iris-wereld zijn om regen te gebruiken."
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§cDe engine-toegang voor deze wereld is null. Genereer eerst chunks in de buurt."
-regen_started_chunk_s_around_deleting_regenerating_place = "§aRegeneratie gestart: §6{chunks}§a chunk(s) rond §6{centerX},{centerZ}§a. Ter plekke verwijderen en opnieuw genereren."
 radius_must_be_0_greater_3 = "§cStraal moet 0 of groter zijn."
 target_must_be_iris_world = "§cHet doel moet een Iris-wereld zijn."
 engine_access_this_world_is_null_2 = "§cDe engine-toegang voor deze wereld is null."
@@ -581,10 +538,8 @@ no_area_selected_4 = "Geen gebied geselecteerd."
 auto_select_complete_2 = "§aAutomatisch selecteren voltooid!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§cJe moet een pakketnaam opgeven."
 pack_not_found_under_packs = "§cPakket '{pack}' niet gevonden onder packs/."
 message = "§7  - {label}: {value}"
-more = "§7  ... en nog {value}."
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aControleren van structuren in §f{value}§a van {value2},{value3} binnen {searchRadius} chunks..."
@@ -619,20 +574,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§cJe moet in een Studio wer
 studio_debug_scoreboard = "{value}Studio debug scorebord {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cKon het Studio debug scorebord nu niet bijwerken."
 opened_inventory = "§aInventaris geopend!"
-generating_data = "§7Gegevens aanmaken..."
 done = "§aKlaar!"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cDe radius moet tussen 1 en 2048 chunks liggen."
 regions_scan_failed = "§cRegioscan mislukt: {value}"
 opening_studio_pack_seed = "§aStudio openen voor het pakket \"{value}\" (seed: {seed})"
-opening_vscode_pack = "§aVSCode openen voor het pakket \"{value}\""
 pack_has_version = "§aHet pakket \"{value}\" heeft versie: {value2}"
-opening_noise_explorer = "§aOpenen van Noise Explorer!"
 cannot_add_items_virtual_inventory_because = "§cKan items niet toevoegen aan virtuele inventaris vanwege: {value}"
 opening_inventory_now = "§aInventaris wordt nu geopend!"
 only_works_iris_world = "§cWerkt alleen in een Iris-wereld!"
-you_need_be_specify_iris_generated_world = "§cJe moet in een door Iris gegenereerde wereld zijn of er een opgeven!"
-opening_map = "§aIris Studio wordt geopend"
 calculating_performance_metrics_noise_generators = "Prestatiemetrics berekenen voor ruisgeneratoren"
 calculating_interpolator_timings = "Berekenen van de timing van Interpolator..."
 processing_generator_scores = "Generatorscores verwerken: "
@@ -642,19 +592,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cJe moet in een
 no_studio_world_is_open = "§cGeen enkele studiowereld is open!"
 you_are_already_studio_world = "§cJe bent al in een studio wereld!"
 sending_you_studio_world = "§aIk stuur je naar de studiowereld."
-updating_code_workspace = "§6Code-werkruimte bijwerken voor {value}..."
-updated_code_workspace = "§aCode-werkruimte bijgewerkt voor {value}"
-invalid_project_try_deleting_code_workspace_file_try_again = "§cOngeldig project: {value}.  Probeer het code-werkruimte bestand te verwijderen en probeer opnieuw."
 you_must_be_iris_world = "§cJe moet in een Iris-wereld zijn"
 you_must_be_iris_world_2 = "Je moet in een Iris-wereld zijn."
 capturing_igendata_from_nearby_chunks = "IGenData vastleggen uit {value} chunks in de buurt."
 reported = "Gerapporteerd aan: {value}"
-you_must_have_server_launched_guis_enabled_settings = "§cJe moet door de server gestarte GUI's inschakelen in de instellingen!"
-desktop_unavailable = "§cDeze server heeft geen beschikbaar bureaubladscherm. Studio-vensters openen op de server. Start Iris in een grafische bureaubladsessie."
 players_only = "§cAlleen spelers!"
 no_studio_world_is_open_2 = "§cGeen enkele studiowereld is open!"
 you_must_be_studio_world = "§cJe moet in een studio wereld zijn!"
-opening_image_map_studio = "§aDe Image Map Studio wordt geopend."
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -677,26 +621,9 @@ resource = "§5- Hulpbron: §d{value} ({value2})"
 2d_stream = "§5- 2D-stroom: §d{value} ({value2})"
 3d_stream = "§5- 3D-stroom: §d{value} ({value2})"
 other = "§5- Overig: §d{value} ({value2})"
-other_2 = "§5Overig:"
 iris_worlds = "§5- Iris-werelden: §d{value}"
 loaded_chunks = "§5- Geladen Chunks: §d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§cAlleen spelers!"
-no_studio_world_is_open = "§cGeen enkele studiowereld is open!"
-you_must_be_studio_world = "§cJe moet in een studio wereld zijn!"
-cannot_open_files_headless_environments = "§cKan geen bestanden openen in headless omgevingen!"
-desktop_is_not_supported_by_this_environment = "§cDesktop wordt niet ondersteund door deze omgeving!"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6Kan het bestand niet vinden; Misschien is het niet direct vanuit een bestand geladen?"
-opening_vscode = "§a{value} {value2} openen in VSCode! "
-cant_find_file_registrant_does_not_exist = "§cKan het bestand niet vinden. Of de registrant bestaat niet"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6Kan het bestand niet vinden; Misschien is het niet direct vanuit een bestand geladen?"
-opening_vscode_2 = "§a{value} {value2} openen in VSCode! "
-cant_find_file_registrant_does_not_exist_2 = "§cKan het bestand niet vinden. Of de registrant bestaat niet"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6Kan het bestand niet vinden; Misschien is het niet direct vanuit een bestand geladen?"
-opening_vscode_3 = "§a{value} {value2} openen in VSCode! "
-cant_find_file_registrant_does_not_exist_3 = "§cKan het bestand niet vinden. Of de registrant bestaat niet"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cPregen radius moet groter zijn dan nul blokken."
@@ -734,19 +661,6 @@ found_nearby_markers = "{value} markers in de buurt gevonden ({marker})"
 iris_worlds_only_2 = "§aAlleen Iris-werelden."
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "Deze dimensie is niet door Iris gegenereerd."
-console_must_name_biome_iris_edit_biome_key = "Console moet een biome noemen: /iris edit biome <key>"
-biome_lookup_failed = "Opzoeken van biome mislukt: {value}"
-unknown_biome = "Onbekend biome: {key}"
-this_dimension_is_not_generated_by_iris_2 = "Deze dimensie is niet door Iris gegenereerd."
-console_must_name_region_iris_edit_region_key = "Console moet een regio noemen: /iris edit region <key>"
-region_lookup_failed = "Opzoeken van regio mislukt: {value}"
-unknown_region = "Onbekende regio: {key}"
-this_dimension_is_not_generated_by_iris_3 = "Deze dimensie is niet door Iris gegenereerd."
-cannot_open_files_here = "Kan hier geen bestanden openen: {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "Kan het bestand niet vinden; is het misschien niet direct vanuit een bestand geladen?"
-could_not_open = "Kon {value} niet openen: {value2}"
-opening_your_editor = "{value} {value2} wordt geopend in je editor."
 console_must_name_player_iris_tp_dimension_player = "Console moet een speler opgeven: /iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} wordt niet gegenereerd door Iris."
 teleport_failed_dimension_is_not_loaded = "Teleporteren mislukt: dimensie {dimensionId} is niet geladen."
@@ -915,36 +829,16 @@ pack_not_found_under = "Pakket '{pack}' niet gevonden onder {value}"
 validating_pack_s = "{value} pakket(ten) valideren..."
 validation_failed = "Validatie van '{value}' mislukt: {value2}"
 validation_complete_broken_packs = "Validatie voltooid. Kapotte pakketten: {brokenTotal}/{value}"
-pack_not_found_under_2 = "Pakket '{pack}' niet gevonden onder {value}"
-pack_not_found_under_3 = "Pakket '{pack}' niet gevonden onder {value}"
 no_validation_results_recorded_run_iris_pack_validate_first = "Geen validatieresultaten geregistreerd. Voer eerst /iris pack validate uit."
 blocking_warnings = "{tag}  {value} (blokkering={value2}, waarschuwingen={value3})"
 no_validation_result_run_iris_pack_validate = "Geen validatieresultaat voor '{pack}'. Voer /iris pack validate {pack2} uit."
 pack_is_loadable_warnings = "Pakket '{value}' is laadbaar. (waarschuwingen={value2})"
-pack_is_broken = "Pakket '{value}' is KAPOT:"
 message = "  - {reason}"
 message_2 = "  !  {value}"
 more_warning_s = "  ... en nog {value} waarschuwing(en)."
-no_cleanup_candidates_found_pack = "Geen opruimkandidaten gevonden voor pakket '{pack}'."
-cleanup_preview_pack_candidate_s_no_files_were_changed = "Opruimvoorbeeld voor pakket '{pack}': {value} kandidaat/kandidaten. Er zijn geen bestanden gewijzigd."
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "Voer /iris pack cleanup {pack} apply uit om na een nieuwe scan in quarantaine te plaatsen."
-no_cleanup_candidates_found_pack_2 = "Geen opruimkandidaten gevonden voor pakket '{pack}'."
-quarantined_cleanup_candidate_s_under = "{value} opruimkandidaat/kandidaten in quarantaine geplaatst onder {value2}."
-nothing_restore_pack = "Niets te herstellen voor pakket '{pack}'."
-restore_preview_file_s_no_files_were_changed = "Voorbeeld herstellen voor {value}: {value2} bestand(s).  Er werden geen bestanden gewijzigd."
-restore_is_blocked_by_existing_destination_s = "Herstel wordt geblokkeerd door {value} bestaande bestemming(s)."
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "Voer /iris pack restore {pack} apply uit om te herstellen na een nieuwe conflictcontrole."
-restore_refused_because_destination_s_already_exist = "Herstel geweigerd omdat {value} bestemming(en) al bestaan."
-nothing_restore_pack_2 = "Niets te herstellen voor pakket '{pack}'."
-restored_file_s_from = "{value} bestand(en) hersteld uit {value2}."
-message_3 = "  - {label}: {value}"
-more = "  ... en nog {value}."
 compat_header = "Pakket '{pack}': inhoud niet beschikbaar op Minecraft {version}"
 compat_none = "Pakket '{pack}' gebruikt geen inhoud die ontbreekt in Minecraft {version}."
 compat_remedy = "Werk de server bij naar een nieuwere Minecraft om deze inhoud te herstellen, of declareer terugvallen (blockFallbacks van de dimensie, backup van het blok)."
-
-[iris.modded.moddedregen]
-regen_is_already_running = "Er loopt al een regeneratie."
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "Deze dimensie wordt niet gegenereerd door Iris. Voer dit uit vanuit een Iris-dimensie zodat het pakket kan worden bepaald."
@@ -966,16 +860,6 @@ studio_hotload_complete = "Studio is opnieuw geladen."
 studio_hotload_busy = "Studio controleert of herlaadt het pakket al. Probeer het opnieuw zodra dit klaar is."
 studio_hotload_failed = "Opnieuw laden van Studio mislukt{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "Geef een dimensiepakket op: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "Het openen van de Noise Explorer op het serverscherm."
-this_dimension_is_not_generated_by_iris_run_iris_studio = "Deze dimensie wordt niet gegenereerd door Iris; voer /iris studio noise uit vanuit een Iris-dimensie om generatoren te bepalen, of laat de generatornaam weg."
-unknown_generator_pack = "Onbekende generator '{generatorKey}' in pakket {value}."
-opening_noise_explorer_generator_seed = "De Noise Explorer wordt geopend voor generator '{value}' (seed {seed})."
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "Deze dimensie wordt niet gegenereerd door Iris; ga in een Iris- (of studio)dimensie staan en voer /iris studio ui uit."
-opening_vision_map_on_server_display = "De Vision-kaart openen voor {value} op het serverscherm."
-failed_write_workspace = "Schrijven van werkruimte voor {value} mislukt: {value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "Werkruimte opnieuw gegenereerd: {value} met JSON-schema's voor automatisch aanvullen."
-could_not_open = "Kon {value} niet openen: {value2}"
-opening_your_editor = "{value} wordt geopend in je editor."
 this_dimension_is_not_generated_by_iris_specify_pack_name = "Deze dimensie wordt niet gegenereerd door Iris; geef expliciet een pakketnaam op."
 pack_not_found_under = "Pakket '{name}' niet gevonden onder {value}"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "Geef een dimensiepakket op: /iris studio open <pack> [seed]"
@@ -1004,22 +888,18 @@ pack_already_exists_at = "Pakket '{name}' bestaat al op {value}"
 creating_project_from_template = "Project '{name}' aanmaken uit sjabloon '{template}'..."
 required_pack_is_not_installed_install_then_restart = "Het vereiste pakket '{pack}' is niet geïnstalleerd. Installeer het met /iris download en start de server daarna opnieuw."
 created_project_at = "Project '{name}' aangemaakt op {value}"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Bewerk dimensions/{name}.json en de rest van het pakket. Er is een VSCode-werkruimte met JSON-schema-autocomplete gegenereerd; open die of voer /iris studio vscode opnieuw uit."
 project_creation_failed = "Aanmaken van project mislukt: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Deze opdracht kan alleen door spelers worden gebruikt (sampling is gecentreerd op je positie)."
 this_dimension_is_not_generated_by_iris = "Deze dimensie is niet door Iris gegenereerd."
-sampling_region_distribution_x_chunks_around_you = "Regioverdeling samplen in {value}x{value2} chunks om je heen..."
 rarity = "{key}: zeldzaamheid={rarity} / {value}%"
 region_sampling_failed = "Regio-sampling mislukt: {value}"
-image_map_requires_iris_dimension = "Ga in een actieve Iris- of Studio-dimensie staan voordat je de Image Map Studio opent."
-opening_image_map_studio_on_server_display = "De Image Map Studio voor {value} wordt geopend op het serverscherm."
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Het vereiste pakket '{pack}' is niet geïnstalleerd. Installeer het met /iris download en start de server daarna opnieuw."
 failed_inject_iris_world = "Injecteren van Iris-wereld '{dimensionId}' mislukt: {value}{errorMessage}"
 creating_iris_world_in_background = "Iris-wereld {dimensionId} wordt op de achtergrond aangemaakt uit pakket '{pack}', dimensie '{packDimension}' (seed {seed}). Je krijgt een melding zodra hij klaar is."
 created_iris_world_from_pack_dimension_seed = "Iris-wereld {dimensionId} aangemaakt uit pakket '{pack}', dimensie '{packDimension}' (seed {seed})."
-it_is_live_now_re_injected_on_every_startup_teleport = "Het is nu live en wordt bij elke start opnieuw geïnjecteerd. Teleporteer erheen met /iris world status of een portaal; geen herstart nodig."
+it_is_live_now_re_injected_on_every_startup_teleport = "Het is nu live en wordt bij elke start opnieuw geïnjecteerd. Teleporteer erheen met /iris tp of een portaal; geen herstart nodig."
 failed_inject_iris_primary_world = "Injecteren van primaire Iris-wereld mislukt: {value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "Primaire Iris-wereld ingesteld op {dimensionId} (pakket '{pack}', dimensie '{packDimension}', seed {seed})."
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "De vanilla-overworldgenerator kan niet tijdens runtime worden vervangen; hierdoor wordt de bestaande overworld dus NIET opnieuw gegenereerd."
@@ -1056,25 +936,6 @@ replace_runtime_level = "{dimensionId} wordt door een mod gemaakt terwijl de ser
 replace_registry_not_ready = "Iris leest de dimensies van deze server nog in. Probeer het zo opnieuw."
 replace_installed_types = "Geïnstalleerde pakketten: {value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "Een dimensie exporteren als vanilla wereldgeneratie-datapack"
-"param.export_dimension" = "De dimensie om te exporteren"
-"param.export_version" = "Doelversie van Minecraft, 26.3 of nieuwer (leeg gebruikt de nieuwste)"
-"param.export_mode" = "Uitvoermodus: preset, dimension of overworld"
-"param.export_namespace" = "Namespace voor de geëxporteerde resources"
-"param.export_output" = "Uitvoernaam in de exportmap voor datapacks (leeg gebruikt de dimensie en versie)"
-"param.export_format" = "zip of directory"
-"param.export_objects" = "Objecten opnemen als structuursjablonen"
-"param.export_replace" = "Een bestaande export met dezelfde naam vervangen"
-"export.started" = "{dimension} wordt geëxporteerd als datapack voor Minecraft {version}..."
-"export.stage" = "Datapack-export: {stage}"
-"export.resources" = "Datapack-export: {done}/{total} resources"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "Datapack geëxporteerd: {path}"
-"export.rejected" = "Datapack-export geweigerd: {reason}"
-"export.failed" = "Datapack-export mislukt: {reason}"
-"export.invalid" = "Ongeldige argumenten voor datapack-export: {reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Iris-wereldbeheer"
 "director.get_loaded_tectonicplates_count" = "Aantal geladen TectonicPlates opvragen"
@@ -1088,12 +949,10 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.pack_install_into_world" = "Het pakket om in de wereld te installeren"
 "param.make_sure_make_backup_read_warnings_first" = "Zorg dat je eerst een back-up maakt & de waarschuwingen leest!"
 "director.dump_mantle" = "Mantle-gegevens van een chunk of plaat opslaan"
-"param.dump_whole_tectonic_plate_instead_single_section" = "Dump de hele tektonische plaat in plaats van een enkele sectie"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "Het id van het dumpbestand onder plugins/Iris/dump (pv.<id>.*)"
 "director.benchmark_pack" = "Benchmark voor chunk-generatie van een pack"
 "param.pack_bench" = "Het pakket om te benchmarken"
 "param.radius_regions" = "Straal in regio's"
-"param.open_gui_while_benchmarking" = "GUI openen tijdens het benchmarken"
 "director.upgrade_another_minecraft_version" = "Upgrade naar een andere Minecraft versie"
 "param.version_upgrade" = "De versie om naar te upgraden"
 "director.inspect_regions" = "Minecraft-regiobestanden controleren"
@@ -1112,15 +971,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "Gelijktijdige chunkgeneraties; 1 = strikt serieel voor tests van volgordeafhankelijkheid"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "Dump ook de volledige non-air-blockstates per chunk voor offline vergelijken"
 
-[iris.director.commandedit]
-"director.edit_something" = "Iets bewerken"
-"director.edit_biome_you_specified" = "Bewerk de biome die je hebt opgegeven"
-"param.biome_edit" = "Het te bewerken biome"
-"director.edit_region_you_specified" = "Bewerk de regio die je hebt opgegeven"
-"param.region_edit" = "De te bewerken regio"
-"director.edit_dimension_you_specified" = "Bewerk de dimensie die je hebt opgegeven"
-"param.dimension_edit" = "De te bewerken dimensie"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Iris Find-opdrachten"
 "director.find_biome" = "Zoek een biome"
@@ -1132,7 +982,7 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "director.find_point_interest" = "Zoek een punt van belang."
 "param.type_poi_look" = "Het type PoI om te zoeken."
 "param.should_you_be_teleported_3" = "Of je geteleporteerd moet worden"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "Zoek een structuur (een vanilla sleutel zoals minecraft:village_plains of minecraft:stronghold, of een geïmporteerde iris structuursleutel)"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "Zoek een structuur (een vanilla sleutel zoals minecraft:village_plains of minecraft:stronghold, of een Iris-structuursleutel)"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "De te zoeken structuur (bijv. minecraft:village_plains, minecraft:stronghold, minecraft_ancient_city)"
 "director.find_object" = "Zoek een object"
 "param.object_look" = "Het te zoeken object"
@@ -1166,7 +1016,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.dimension_store_object" = "De dimensie om het object in op te slaan"
 "param.file_store_it_can_use_subfolders" = "Het bestand om het in op te slaan, kan / gebruiken voor submappen"
 "param.overwrite_existing_object_files" = "Bestaande objectbestanden overschrijven"
-"param.use_legacy_tilestate_serialization_if_possible" = "Gebruik legacy TileState serialisatie indien mogelijk"
 "director.shift_selection_your_looking_direction" = "Verschuif een selectie in je kijkrichting"
 "param.amount_shift_by" = "De hoeveelheid om mee te verschuiven"
 "director.undo_number_pastes" = "Meerdere plakbewerkingen ongedaan maken"
@@ -1180,12 +1029,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "director.pack_validation_maintenance" = "Validatie en onderhoud van pakketten"
 "director.validate_pack_all_packs_re_publish_results" = "Valideer een pakket (of alle pakketten) en publiceer de resultaten opnieuw"
 "param.pack_folder_name_validate_leave_empty_all" = "De naam van de pakketmap om te valideren (leeg laten voor alles)"
-"director.preview_apply_unused_resource_cleanup" = "Opruiming van ongebruikte resources bekijken of toepassen"
-"param.pack_folder_name_clean" = "De naam van de pakketmap om op te schonen"
-"param.preview_apply" = "preview of apply"
-"director.preview_apply_restoration_latest_quarantine" = "Herstel van de meest recente quarantaine bekijken of toepassen"
-"param.pack_folder_name_restore" = "De naam van de pakketmap om te herstellen"
-"param.preview_apply_2" = "preview of apply"
 "director.show_cached_validation_status_pack" = "Gecachede validatiestatus voor een pakket tonen"
 "param.pack_folder_name" = "De naam van de pakketmap"
 "director.show_content_cannot_generate_this_minecraft_version" = "Toon pakketinhoud die niet kan worden gegenereerd op deze Minecraft-versie"
@@ -1197,7 +1040,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.radius_pregen_blocks" = "De straal van de pregen in blokken"
 "param.world_pregen" = "De wereld om te pregen"
 "param.center_location_pregen_use_me_your_current_location" = "De centrale locatie van de pregen. Gebruik \"me\" voor je huidige locatie"
-"param.open_iris_pregen_gui" = "Open de Iris-pregen-GUI"
 "param.generate_only_one_chunk_at_time" = "Genereer slechts één chunk tegelijk"
 "director.stop_active_pregeneration_task" = "Stop de actieve pregeneratietaak"
 "director.pause_continue_active_pregeneration_task" = "De actieve pregeneratietaak pauzeren / hervatten"
@@ -1223,8 +1065,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "director.open_new_studio_world" = "Open een nieuwe studio wereld"
 "param.dimension_pack_open_studio" = "Het dimensiepakket om een studio te openen voor"
 "param.seed_generate_studio_with" = "De seed waarmee de studio wordt gegenereerd"
-"director.open_vscode_dimension" = "Open VSCode voor een dimensie"
-"param.dimension_open_vscode" = "De dimensie waarvoor VSCode wordt geopend"
 "director.close_open_studio_project" = "Sluit een open studioproject"
 "director.toggle_your_studio_debug_scoreboard" = "Je Studio-debugscorebord aan/uit"
 "director.create_new_studio_project" = "Een nieuw studioproject aanmaken"
@@ -1232,24 +1072,17 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Kopieer de inhoud van een bestaand project in je pakketmap en gebruik het als sjabloon in dit nieuwe project."
 "director.get_version_pack" = "Haal de versie van een pakket op"
 "param.dimension_get_version" = "De dimensie waarvan de versie wordt opgevraagd"
-"director.open_noise_explorer_external_gui" = "Open de Noise Explorer (externe GUI)"
-"param.optional_pack_generator_preview" = "Optionele pakketgenerator om te bekijken"
-"param.seed_preview_generator_with" = "De seed waarmee het voorbeeld van de generator wordt getoond"
 "director.show_loot_if_chest_were_right_here" = "Laat buit zien als hier een kist staat."
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Snelle invoeging van items in virtuele inventaris (kan leiden tot prestatiedaling)"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Of er al dan niet iets aan de momenteel geopende inventaris moet worden toegevoegd (bij false wordt de geopende inventaris geleegd)"
 "director.calculate_chance_each_region_generate" = "Bereken de kans voor elke regio om te genereren"
 "param.radius_chunks" = "De straal in chunks"
-"director.render_world_map_external_gui" = "Een wereldkaart renderen (extern GUI)"
-"param.world_open_generator" = "De wereld om de generator te openen voor"
 "director.profiles_performance_dimension" = "Profileert de prestaties van een dimensie"
 "param.dimension_profile" = "De te profileren dimensie"
 "director.spawn_iris_entity" = "Een Iris-entiteit spawnen"
 "param.entity_spawn" = "De entiteit die moet spawnen"
 "param.location_spawn_entity_at" = "De locatie waar de entiteit moet spawnen"
 "director.teleport_active_studio_world" = "Teleporteer naar de actieve studiowereld"
-"director.update_your_dimension_projects_vscode_workspace" = "De VSCode-werkruimte van je dimensieprojecten bijwerken"
-"param.dimension_update_workspace" = "De dimensie waarvan de werkruimte wordt bijgewerkt"
 "director.capture_igendata_chunk_report_nearby_chunks" = "Leg een IGenData-chunkrapport vast voor nabijgelegen chunks"
 
 [iris.director.commandwhat]
@@ -1269,7 +1102,6 @@ weighted_region = "{key}  Gewicht {weight}  Bereik {band}%  Steekproef {observed
 
 [iris.runtime]
 command_usage = "Probeer {usage}"
-edit_resource = "Geselecteerd: {type} ‘{key}’"
 pack_wait = "Studio wacht maximaal {seconds} s op aangepaste blokken voor pack {pack}."
 pack_timeout = "Wachttijd voor blokken van {pack} verstreken. Controleer of de provider is gestart en valideer het pack opnieuw."
 region_sample = "Steekproef van de generator van pack {pack} in {size} × {size} chunks om je heen, inclusief onverkend terrein. Opgeslagen chunks worden genegeerd."
@@ -1328,7 +1160,6 @@ completed = "{job} voltooid in {duration}"
 scanning_selection = "Selectie scannen"
 searched_chunks = "{chunks} chunks doorzocht"
 saving_object = "Object opslaan"
-downloading = "Downloaden"
 
 [iris.runtime.layout]
 no_objects = "het pack heeft geen van de objecten ervan"
@@ -1393,6 +1224,7 @@ copy_hover = "Blokstatistieken naar klembord kopiëren"
 reveal_failed = "Object onthullen mislukt; zie de console voor details."
 
 [iris.runtime.pregen]
+method_pending = "In afwachting"
 starting = "Iris Pregen wordt gestart..."
 header = "Iris Pregen"
 "bossbar.paused" = "Iris Pregen {generated}/{total} {percent}% GEPAUZEERD"
@@ -1415,34 +1247,10 @@ failed_fragment = "  mislukt {failed}"
 "commandpack.no_packs_validate" = "§eGeen pakketten om te valideren."
 "commandpack.validation_complete_broken_packs" = "§aValidatie voltooid. Kapotte pakketten: {broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§cPakket '{pack}' niet gevonden onder packs/."
-"commandpack.no_cleanup_candidates_found_pack" = "§aGeen opruimkandidaten gevonden voor pakket '{pack}'."
-"commandpack.quarantined_cleanup_candidate_s_under" = "§a{size} opruimkandidaat/kandidaten in quarantaine geplaatst onder {quarantinePath}."
-"commandpack.cleanup_mode_must_be_preview_apply" = "§cDe opruimmodus moet preview of apply zijn."
-"commandpack.no_cleanup_candidates_found_pack_2" = "§aGeen opruimkandidaten gevonden voor pakket '{pack}'."
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§eOpruimvoorbeeld voor pakket '{pack}': {size} kandidaat/kandidaten. Er zijn geen bestanden gewijzigd."
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7Voer /iris pack cleanup {pack} mode=apply uit om deze kandidaten na een nieuwe scan in quarantaine te plaatsen."
-"commandpack.restore_refused_because_destination_s_already_exist" = "§cHerstel geweigerd omdat {size} bestemming(en) al bestaan."
-"commandpack.nothing_restore_pack" = "§eNiets te herstellen voor pakket '{pack}'."
-"commandpack.restored_file_s_from" = "§a{size} bestand(en) hersteld uit {dumpPath}."
-"commandpack.restore_mode_must_be_preview_apply" = "§cDe herstelmodus moet preview of apply zijn."
-"commandpack.nothing_restore_pack_2" = "§eNiets te herstellen voor pakket '{pack}'."
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§eVoorbeeld herstellen voor {dumpPath}: {size} bestand(s).  Er werden geen bestanden gewijzigd."
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§cHerstel wordt geblokkeerd door {size} bestaande bestemming(s)."
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7Voer /iris pack restore {pack} mode=apply uit om te herstellen na een nieuwe conflictcontrole."
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§eGeen validatieresultaten geregistreerd. Voer eerst /iris pack validate uit."
 "commandpack.status.ok" = "§aOK§r {pack}§7 (blokkerend={blocking}, waarschuwingen={warnings})"
 "commandpack.status.broken" = "§cKAPOT§r {pack}§7 (blokkerend={blocking}, waarschuwingen={warnings})"
-"commandpack.cleanup_failed" = "§cOpruimen mislukt: {error}"
-"commandpack.restore_failed" = "§cHerstellen mislukt: {error}"
-"commandpack.path.still_quarantined" = "nog steeds in quarantaine"
-"commandpack.path.quarantined" = "in quarantaine"
-"commandpack.path.candidate" = "kandidaat"
-"commandpack.path.conflict" = "conflict"
-"commandpack.path.restored" = "hersteld"
-"commandpack.path.file" = "bestand"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eGeen validatieresultaat voor '{pack}'. Voer /iris pack validate pack={pack2} uit."
-"commandpack.pack_is_loadable_warnings" = "§aPakket '{packName}' is laadbaar.§7 (waarschuwingen={size})"
-"commandpack.pack_is_broken" = "§cPakket '{packName}' is KAPOT:"
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... en nog {count} waarschuwingen.", one = "§7  ... en nog {count} waarschuwing." }
@@ -1460,7 +1268,6 @@ failed_fragment = "  mislukt {failed}"
 "studiosvc.failed_open_studio_world" = "Openen van studiowereld mislukt: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Kan studio '{dimm}' niet openen - pakket heeft blokkerende fouten:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Repareer het pakket en voer /iris pack validate pack={dimm} uit om opnieuw te valideren."
 "studiosvc.failed_close_existing_studio_project" = "Het bestaande studioproject kon niet worden afgesloten: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Het bestaande studioproject kon niet worden afgesloten: {error}"
 "studiosvc.failed_open_studio_world_2" = "Openen van studiowereld mislukt: {error}"
@@ -1468,12 +1275,9 @@ failed_fragment = "  mislukt {failed}"
 "studiosvc.missing_imported_dimension_file" = "Ontbrekend geïmporteerd dimensiebestand"
 "studiosvc.importing_into_new_project" = "Importeren {downloadable} in nieuw project {s}"
 "irisproject.studio_open_failed" = "§cStudio openen mislukt: {error}"
-"irisproject.studio_open_failed_2" = "§cStudio openen mislukt."
 "irisproject.studio_ready" = "§aStudio klaar §7({value})"
 "irisengine.total" = "Totaal: §l§f{value}"
-"irisengine.engine" = "  Engine §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Bijzonderheden: "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c{name} is niet gedefinieerd in de dimensie!"
 "enginebukkitops.could_not_find_within_search_range" = "§cKon {message} niet vinden binnen het zoekbereik."
 "enginebukkitops.teleporting" = "§aTeleporteren naar {message}..."
@@ -1558,7 +1362,6 @@ progress = "§eVervanging van {world}: {stage} ({elapsed}s verstreken)"
 "regen.failed" = "Regeneratie mislukt"
 "regen.radius" = "Straal moet 0–64 chunks zijn"
 "regen.counts" = "{applied}/{total} opnieuw gegenereerd, {skipped} overgeslagen"
-"title.regen" = "Regeneratie"
 "title.delete" = "Verwijderen"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Voorbereiden"
@@ -1704,136 +1507,6 @@ height = "§bHoogte§7: {height}"
 slope = "§bHelling§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "Beeld:"
-grid = "Raster"
-entities = "Entiteiten"
-follow = "Volgen"
-refreshing = "Verversen"
-fps = "{fps}  FPS"
-zoom_reset = "Reset zoomen"
-grid_enabled = "Raster ingeschakeld"
-grid_disabled = "Raster uitgeschakeld"
-entities_enabled = "Entiteiten ingeschakeld"
-entities_disabled = "Entiteiten uitgeschakeld"
-following = "Volgt {player}"
-no_player = "Geen speler in de wereld"
-follow_disabled = "Volgen uitgeschakeld"
-status_left = "{mode}  |  {bpp} bpp  {width} x {height} blokken"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "Positie: {x}, {y}, {z}"
-entity_health = "Gezondheid: {health} / {maximum}"
-block_position = "Blok {x}, {z}"
-chunk_position = "Chunk. {x}, {z}"
-region_position = "Gebieden {x}, {z}"
-biome_key = "Sleutel: {key}"
-biome_file = "Bestand: {file}"
-velocity = "Snelheid: {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "Midden: {x}, {z}"
-"help.toggle" = "Hulp aan/uit"
-"help.refresh" = "Tegels verversen"
-"help.follow" = "Speler volgen"
-"help.zoom" = "In/uitzoomen"
-"help.reset_zoom" = "Zoom resetten"
-"help.cycle_mode" = "Cyclusweergavemodus"
-"help.fps" = "Schakelen 30/60  FPS"
-"help.grid" = "Raster aan/uit"
-"help.biome" = "Gedetailleerde biome info"
-"help.teleport" = "Teleporteren naar cursor"
-"help.editor" = "Biome openen in editor"
-opened = "Geopend {target}"
-teleporting = "Teleporteren naar {x}, {z}"
-"mode.biome" = "BiomeName"
-"mode.biome_land" = "Biome-grond"
-"mode.biome_sea" = "Biome zee"
-"mode.region" = "Gebieden"
-"mode.cave_land" = "Grotland"
-"mode.river" = "Riviernetwerk"
-"mode.height" = "Hoogte"
-"mode.object_load" = "Objectbelasting"
-"mode.decorator_load" = "Decoratorbelasting"
-"mode.continent" = "Werelddeel"
-"mode.layer_load" = "Laagbelasting"
-
-[iris.desktop.noise]
-title = "Geluidsverkenner"
-title_generator = "Geluidsverkenner: {generator}"
-search = "Zoeken..."
-status = "{name}  |  X: {x}  Z: {z}  Zoom: {zoom}  Waarde: {value}  |  {fps}  FPS"
-"category.custom" = "Aangepast"
-"category.pack_generators" = "Packgenerators"
-"category.simplex" = "SimplexName"
-"category.perlin" = "Perline"
-"category.cellular" = "Cellulair"
-"category.iris" = "Iris"
-"category.clover" = "Klaver"
-"category.hexagon" = "Zeshoek"
-"category.vascular" = "Bloedvataandoeningen"
-"category.globe" = "Wereldbol"
-"category.cubic" = "Kubisch"
-"category.fractal" = "Fractaal"
-"category.static" = "Statisch"
-"category.nowhere" = "Nergens"
-"category.sierpinski" = "Sierpinskiworld.kgm"
-"category.utility" = "Hulpmiddel"
-"category.other" = "Andere"
-
-[iris.desktop.pregen]
-chunk_coordinates = "Chunk X {x} · Z {z}"
-window_hint = "Het genereren gaat door wanneer je dit venster sluit."
-initializing = "Generatie voorbereiden"
-title = "Pregeneratie"
-method_pending = "In afwachting"
-paused = "Gepauzeerd"
-resume_hint = "Druk op P om te hervatten"
-pause_hint = "Druk op P om te pauzeren"
-method = "Generatiemethode: {method}"
-pause = "Pauzeren"
-resume = "Hervatten"
-generating = "Genereren"
-saving = "Opslaan"
-stopping = "Stoppen"
-completed = "Voltooid"
-error = "Generatie mislukt"
-control_failed = "Pauzeren mislukt · zie serverlog"
-error_details = "Details in serverlog"
-progress = "{generated} / {total} chunks"
-percent = "{percent} voltooid"
-current = "Huidig · 10 s"
-overall = "Totaal"
-thirty = "Gemiddelde 30 s"
-sixty = "Gemiddelde 60 s"
-rate = "{rate} chunks/s"
-eta = "Resterend"
-elapsed = "Verstreken"
-memory_label = "Geheugen"
-memory_usage = "{used} · {usage}"
-pressure = "Toewijzing"
-pressure_value = "{rate}/s"
-cached = "{method} · gecachet"
-failed = "{count} mislukt · zie serverlog"
-map = "Generatiekaart"
-bounds = "Chunks X {minX} tot {maxX} · Z {minZ} tot {maxZ}"
-waiting = "Wachtend"
-ready = "Gereed"
-existing = "Bestaand"
-network = "Netwerk"
-terrain_hint = "Voltooide chunks tonen terreinkleuren"
-grid = "Raster"
-grid_hint = "Chunk- en regiogrenzen tonen (G)"
-fit = "Weergave resetten"
-fit_hint = "Het volledige generatiegebied passend weergeven (R)"
-zoom_in = "Inzoomen (+)"
-zoom_out = "Uitzoomen (-)"
-zoom = "Zoom {zoom}"
-shortcuts = "Sneltoetsen"
-shortcuts_hint = "Muis- en toetsenbordsneltoetsen tonen (/)"
-navigation_hint = "Slepen om te verschuiven · Scrollen om te zoomen · Aanwijzen om chunks te inspecteren"
-shortcut_details = "Slepen of pijltjestoetsen: verschuiven\nScrollen of + / -: zoomen\nR of \\: generatiegebied passend maken\nG: chunk- en regioraster\nP: generatie pauzeren of hervatten\n/ of Escape: sneltoetsen sluiten"
-
 [iris.runtime.what]
 material = "Materiaal: {material}"
 full_state = "Volledig: {state}"
@@ -1863,74 +1536,6 @@ spawner_entity = "Spawner-entiteit: {entity}"
 [iris.runtime.world]
 height_range = "Wereldhoogte: {minY} tot {maxY}"
 height_total = "Totale hoogte: {height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "Preset:"
-load = "Laden"
-import_png = "PNG importeren"
-replace_png = "PNG vervangen"
-preview = "Voorbeeld"
-export = "Exporteren naar actief pakket"
-metadata = "Bronmetadata"
-resource = "Resourcekoppeling"
-coordinates = "Coördinaten en sampling"
-binding_key = "Koppelingssleutel"
-map_key = "Kaartsleutel"
-image_key = "Afbeeldingssleutel"
-type = "Type"
-application = "Toepassing"
-blocks_per_pixel = "Blokken per pixel"
-origin_x = "Wereldoorsprong X"
-origin_z = "Wereldoorsprong Z"
-source_origin_x = "Bronoorsprong X"
-source_origin_z = "Bronoorsprong Z"
-rotation = "Rotatie"
-mirror_x = "X spiegelen"
-mirror_z = "Z spiegelen"
-sampling = "Sampling"
-out_of_bounds = "Buiten bereik"
-alpha = "Alfabeleid"
-fallback_value = "Terugvalwaarde"
-fallback_target = "Terugvaldoel"
-minimum_height = "Minimale hoogte"
-maximum_height = "Maximale hoogte"
-vertical_offset = "Verticale verschuiving"
-clamp = "Hoogte begrenzen"
-inverted = "Waarden omkeren"
-curve_exponent = "Curve-exponent"
-smoothing_radius = "Vereffeningsstraal"
-threshold = "Drempelwaarde"
-falloff = "Afnamecurve"
-color_tolerance = "Ruwe sRGB-tolerantie"
-unknown_color = "Onbekende kleur"
-add_color = "Legendakleur toevoegen"
-remove_color = "Selectie verwijderen"
-composed_masks = "Samengestelde maskers"
-add_mask = "Maskerkoppeling toevoegen"
-height = "Hoogte-interpretatie"
-mask = "Masker-interpretatie"
-color_map = "Kleurlegenda"
-overlays = "Wereldoverlays"
-chunks = "Chunks van 16 blokken"
-regions = "Regio's van 512 blokken"
-boundary = "Wereldgrens"
-coverage = "Brondekking"
-diagnostics = "Diagnostiek"
-ready = "Gereed"
-no_source = "Importeer een PNG-bron om te beginnen."
-loading = "Preset laden..."
-load_failed = "Laden van preset mislukt"
-previewing = "Voorbeeld compileren..."
-preview_valid = "Validatie door de runtime-compiler geslaagd."
-preview_failed = "Voorbeeld mislukt"
-exporting = "Valideren en exporteren..."
-exported = "Image map, PNG en dimensiekoppeling atomisch geëxporteerd."
-export_failed = "Exporteren mislukt"
-source = "Bronpixels"
-interpreted = "Runtime-interpretatie"
-no_preview = "Compileer een geldig voorbeeld om de wereldoutput te bekijken."
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} blokken/pixel"
 
 [language.menu]
 your_language = "Jouw taal"

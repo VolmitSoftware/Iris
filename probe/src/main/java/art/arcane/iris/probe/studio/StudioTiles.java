@@ -30,14 +30,12 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.ToNumberPolicy;
 import com.google.gson.reflect.TypeToken;
-import org.bukkit.DyeColor;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -70,14 +68,9 @@ final class StudioTiles {
         for (String block : blocks.names()) {
             TileEntityNbt.blockEntityId(block).ifPresent(id -> entities.computeIfAbsent(id, unused -> new ArrayList<>()).add(block));
         }
-        JsonArray colours = new JsonArray();
-        for (DyeColor colour : DyeColor.values()) {
-            colours.add(colour.name().toLowerCase(Locale.ROOT));
-        }
         JsonObject tiles = new JsonObject();
         tiles.add("blockEntities", GSON.toJsonTree(entities));
         tiles.add("numbers", GSON.toJsonTree(TileEntityNbt.numberTypes()));
-        tiles.add("dyeColors", colours);
         return tiles;
     }
 

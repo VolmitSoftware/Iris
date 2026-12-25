@@ -46,10 +46,6 @@ public final class BukkitCommandMessages {
             "iris.bukkit.commandfind.teleported",
             C.GREEN + "Teleported to " + "{structure}" + " @ " + "{value}" + ", " + "{y}" + ", " + "{value2}"
     );
-    public static final TextKey COMMAND_PACK_YOU_MUST_SPECIFY_PACK_NAME = TextKey.of(
-            "iris.bukkit.commandpack.you_must_specify_pack_name",
-            C.RED + "You must specify a pack name."
-    );
     public static final TextKey COMMAND_PACK_PACK_NOT_FOUND_UNDER_PACKS = TextKey.of(
             "iris.bukkit.commandpack.pack_not_found_under_packs",
             C.RED + "Pack '" + "{pack}" + "' not found under packs/."
@@ -57,10 +53,6 @@ public final class BukkitCommandMessages {
     public static final TextKey COMMAND_PACK_MESSAGE = TextKey.of(
             "iris.bukkit.commandpack.message",
             C.GRAY + "  - " + "{label}" + ": " + "{value}"
-    );
-    public static final TextKey COMMAND_PACK_MORE = TextKey.of(
-            "iris.bukkit.commandpack.more",
-            C.GRAY + "  ... and " + "{value}" + " more."
     );
     public static final TextKey COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS = TextKey.of(
             "iris.bukkit.commandstructure.verifying_structures_from_within_chunks",
@@ -117,10 +109,6 @@ public final class BukkitCommandMessages {
     public static final TextKey COMMAND_STUDIO_OPENED_INVENTORY = TextKey.of(
             "iris.bukkit.commandstudio.opened_inventory",
             C.GREEN + "Opened inventory!"
-    );
-    public static final TextKey COMMAND_STUDIO_GENERATING_DATA = TextKey.of(
-            "iris.bukkit.commandstudio.generating_data",
-            C.GRAY + "Generating data..."
     );
     public static final TextKey COMMAND_STUDIO_DONE = TextKey.of(
             "iris.bukkit.commandstudio.done",
@@ -214,10 +202,6 @@ public final class BukkitCommandMessages {
             "iris.bukkit.irisenginestatus.other",
             C.DARK_PURPLE + "- Other: " + C.LIGHT_PURPLE + "{value}" + " (" + "{value2}" + ")"
     );
-    public static final TextKey IRIS_ENGINE_STATUS_OTHER_2 = TextKey.of(
-            "iris.bukkit.irisenginestatus.other_2",
-            C.DARK_PURPLE + "Other:"
-    );
     public static final TextKey IRIS_ENGINE_STATUS_IRIS_WORLDS = TextKey.of(
             "iris.bukkit.irisenginestatus.iris_worlds",
             C.DARK_PURPLE + "- Iris Worlds: " + C.LIGHT_PURPLE + "{value}"
@@ -242,10 +226,8 @@ public final class BukkitCommandMessages {
             COMMAND_FIND_RUN_THIS_GAME_TELEPORT_STRUCTURE_2,
             COMMAND_FIND_LOCATING_2,
             COMMAND_FIND_TELEPORTED,
-            COMMAND_PACK_YOU_MUST_SPECIFY_PACK_NAME,
             COMMAND_PACK_PACK_NOT_FOUND_UNDER_PACKS,
             COMMAND_PACK_MESSAGE,
-            COMMAND_PACK_MORE,
             COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS,
             COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS,
             COMMAND_STUDIO_CLOSING_STUDIO,
@@ -260,7 +242,6 @@ public final class BukkitCommandMessages {
             COMMAND_STUDIO_STUDIO_DEBUG_SCOREBOARD,
             COMMAND_STUDIO_COULD_NOT_UPDATE_STUDIO_DEBUG_SCOREBOARD_RIGHT_NOW,
             COMMAND_STUDIO_OPENED_INVENTORY,
-            COMMAND_STUDIO_GENERATING_DATA,
             COMMAND_STUDIO_DONE,
             STUDIO_WEIGHTED_REGION,
             COMMAND_STUDIO_MESSAGE,
@@ -284,7 +265,6 @@ public final class BukkitCommandMessages {
             IRIS_ENGINE_STATUS_2D_STREAM,
             IRIS_ENGINE_STATUS_3D_STREAM,
             IRIS_ENGINE_STATUS_OTHER,
-            IRIS_ENGINE_STATUS_OTHER_2,
             IRIS_ENGINE_STATUS_IRIS_WORLDS,
             IRIS_ENGINE_STATUS_LOADED_CHUNKS,
             IRIS_ENGINE_STATUS_MESSAGE_2

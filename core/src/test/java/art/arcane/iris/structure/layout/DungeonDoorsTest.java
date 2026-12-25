@@ -144,6 +144,22 @@ public class DungeonDoorsTest {
         assertTrue(capped + " caps", capped > 10);
     }
 
+    @Test
+    public void aCapStaysAsSavedBehindItsDoorway() {
+        IrisObject wall = DungeonSamples.wall();
+        doReturn(wall).when(DungeonSamples.data).load(IrisObject.class, "wall", false);
+        DungeonSamples.PIECES.with("wall", 5, 3, 5).doors("wall", door(DoorSide.SOUTH, 2, 1, 2, 1, 3));
+        int caps = 0;
+        for (long seed = 0; seed < SEEDS; seed++) {
+            Dug dug = dug(seed, ",\"caps\":[{\"place\":[\"wall\"]}]");
+            for (FittedPiece cap : dug.map().caps()) {
+                DungeonSamples.assertAsSaved(dug.name(), dug.world(), cap, wall);
+                caps++;
+            }
+        }
+        assertTrue(caps + " caps", caps > 10);
+    }
+
     private static boolean meets(FittedPiece cap, FittedPiece room) {
         for (int door = 0; door < room.doors().size(); door++) {
             if (room.isUsed(door) && cap.meets(0, room, door)) {

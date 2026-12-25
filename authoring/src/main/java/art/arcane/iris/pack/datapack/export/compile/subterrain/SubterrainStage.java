@@ -25,6 +25,21 @@ public final class SubterrainStage implements CompileStage {
     private static final String NAME = "subterrain";
     private static final long BAKE_SEED = 0x5ab7e4a1c0de5eedL;
 
+    private final boolean build;
+
+    public SubterrainStage() {
+        this(true);
+    }
+
+    private SubterrainStage(boolean build) {
+        this.build = build;
+    }
+
+    /** Reports what the rooms lose without building them. */
+    public static SubterrainStage limits() {
+        return new SubterrainStage(false);
+    }
+
     @Override
     public String name() {
         return NAME;
@@ -46,21 +61,23 @@ public final class SubterrainStage implements CompileStage {
             return;
         }
         SubterrainRasterizer.validateMaterials(features);
-        new Run(context).compile(features);
+        new Run(context, build).compile(features);
     }
 
     private static final class Run {
         private static final String TAG_FOLDER = "has_structure/";
 
         private final PackCompileContext context;
+        private final boolean build;
         private final String dimensionKey;
         private final SubterrainBaker baker;
         private final RoomStructures structures;
         private final PlacementTags tags;
         private final Set<String> paths = new HashSet<>();
 
-        private Run(PackCompileContext context) {
+        private Run(PackCompileContext context, boolean build) {
             this.context = context;
+            this.build = build;
             dimensionKey = context.dimension().getLoadKey();
             baker = new SubterrainBaker(context, BAKE_SEED);
             structures = new RoomStructures(context.namespace(), context.capabilities().target());
@@ -75,6 +92,10 @@ public final class SubterrainStage implements CompileStage {
                 if (biomes.isEmpty()) {
                     continue;
                 }
+                if (!build) {
+                    report(feature, "a few", resource);
+                    continue;
+                }
                 Optional<BakedFeature> baked = baker.bake(feature, resource);
                 if (baked.isEmpty()) {
                     continue;
@@ -82,7 +103,7 @@ public final class SubterrainStage implements CompileStage {
                 RoomStructures.Compiled compiled = structures.compile(feature, baked.get(), path, biomes.get());
                 context.jsonResources().addAll(compiled.json());
                 context.binaryResources().addAll(compiled.templates());
-                report(feature, baked.get(), resource);
+                report(feature, String.valueOf(baked.get().rooms().size()), resource);
             }
         }
 
@@ -98,12 +119,12 @@ public final class SubterrainStage implements CompileStage {
                 shared.addAll(tags.sharedBiomes(region));
             }
             if (scopes.isEmpty()) {
-                diagnose(ExportDiagnostic.Severity.WARNING, ExportLimit.STRUCTURE_PLACEMENT, resource,
+                diagnose(ExportLimit.STRUCTURE_PLACEMENT, resource,
                         "No exported biome lies in the room's allowed regions, so the room is not exported");
                 return Optional.empty();
             }
             if (!shared.isEmpty()) {
-                diagnose(ExportDiagnostic.Severity.INFO, ExportLimit.STRUCTURE_PLACEMENT, resource,
+                diagnose(ExportLimit.STRUCTURE_PLACEMENT, resource,
                         "Region scoping follows biomes: " + String.join(", ", shared)
                                 + " also belong to other regions, where the room generates too");
             }
@@ -121,14 +142,14 @@ public final class SubterrainStage implements CompileStage {
             return Optional.of("#" + context.namespace() + ":" + TAG_FOLDER + path);
         }
 
-        private void report(IrisSubterrainFeature feature, BakedFeature baked, String resource) {
-            diagnose(ExportDiagnostic.Severity.INFO, ExportLimit.SUBTERRAIN_VARIANT, resource,
-                    "The room exports as " + baked.rooms().size() + " fixed shapes placed with a random quarter turn, not a new shape per placement");
-            diagnose(ExportDiagnostic.Severity.INFO, ExportLimit.SUBTERRAIN_TERRAIN, resource,
+        private void report(IrisSubterrainFeature feature, String rooms, String resource) {
+            diagnose(ExportLimit.SUBTERRAIN_VARIANT, resource,
+                    "The room exports as " + rooms + " fixed shapes placed with a random quarter turn, not a new shape per placement");
+            diagnose(ExportLimit.SUBTERRAIN_TERRAIN, resource,
                     "The room is placed as a structure after terrain and caves: its walls are painted only where rock remains, it does not stop below"
                             + " oceans, rivers or cave pools, rooms do not yield to each other by priority, and later decoration can overlap it");
             if (feature.getBiome() != null && !feature.getBiome().isBlank()) {
-                diagnose(ExportDiagnostic.Severity.INFO, ExportLimit.SUBTERRAIN_BIOME, resource,
+                diagnose(ExportLimit.SUBTERRAIN_BIOME, resource,
                         "The room biome '" + feature.getBiome().trim() + "' is not exported: the room keeps the surrounding biome, its mob spawns,"
                                 + " ambience, decorators and objects, while the room biome's floor, ceiling and wall blocks are baked into the room");
             }
@@ -142,8 +163,8 @@ public final class SubterrainStage implements CompileStage {
             return candidate;
         }
 
-        private void diagnose(ExportDiagnostic.Severity severity, ExportLimit limit, String resource, String message) {
-            context.diagnostics().add(new ExportDiagnostic(severity, limit, resource, message));
+        private void diagnose(ExportLimit limit, String resource, String message) {
+            context.diagnostics().add(new ExportDiagnostic(limit, resource, message));
         }
     }
 }

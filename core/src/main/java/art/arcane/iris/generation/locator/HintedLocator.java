@@ -120,11 +120,6 @@ public final class HintedLocator<T> implements Locator<T> {
     }
 
     @Override
-    public Position2 nearestRecorded(Engine engine, Position2 origin, int maxChunkRadius) {
-        return exact.nearestRecorded(engine, origin, maxChunkRadius);
-    }
-
-    @Override
     public SearchCandidate nearestRecordedCandidate(Engine engine, Position2 origin, int maxChunkRadius) {
         return exact.nearestRecordedCandidate(engine, origin, maxChunkRadius);
     }
@@ -703,36 +698,6 @@ public final class HintedLocator<T> implements Locator<T> {
             }
 
             return false;
-        }
-
-        private KList<IrisBiome> closure(String rootKey) {
-            KList<IrisBiome> biomes = new KList<>();
-            if (rootKey == null) {
-                return biomes;
-            }
-
-            KSet<String> visited = new KSet<>();
-            ArrayDeque<String> queue = new ArrayDeque<>();
-            queue.add(rootKey);
-
-            while (!queue.isEmpty()) {
-                String key = queue.poll();
-                if (!visited.add(key)) {
-                    continue;
-                }
-
-                IrisBiome biome = load(key);
-                if (biome == null) {
-                    continue;
-                }
-                biomes.add(biome);
-                for (String child : biome.getChildKeys()) {
-                    if (child != null && !visited.contains(child)) {
-                        queue.add(child);
-                    }
-                }
-            }
-            return biomes;
         }
 
         private boolean closurePlacesObject(String rootKey, String objectKey) {

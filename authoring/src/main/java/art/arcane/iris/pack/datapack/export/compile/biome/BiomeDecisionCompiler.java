@@ -57,7 +57,7 @@ public final class BiomeDecisionCompiler {
         CarvingZones carving = CarvingZones.plan(dimension, data, Math.max(DEEP_FLOOR_Y, dimensionDef.minY() + DEEP_ABOVE_MIN_Y));
         List<String> surfaceKeys = List.copyOf(pools.surface());
         SortedSet<String> undergroundSet = new TreeSet<>(pools.cave());
-        undergroundSet.addAll(carving.biomes());
+        undergroundSet.addAll(carving.biomes(data));
         List<String> undergroundKeys = List.copyOf(undergroundSet);
         Map<String, Integer> surfaceIndex = indexOf(surfaceKeys);
         Map<String, Integer> undergroundIndex = indexOf(undergroundKeys);
@@ -107,7 +107,7 @@ public final class BiomeDecisionCompiler {
                 requiredDepth,
                 carvingSlots,
                 undergroundCodes);
-        return new BiomeDecision(base, parts);
+        return new BiomeDecision(base, parts, carving.bands(build.selectors, data, dimensionDef.minY(), dimensionDef.minY() + dimensionDef.height() - 1));
     }
 
     private static Field shoreHeight(IndexedField region, List<Field> heights) {
@@ -226,7 +226,7 @@ public final class BiomeDecisionCompiler {
                         IndexedField.constant(landPick == null ? 0 : 1),
                         IndexedField.constant(landPick != null && seaPick == null ? 1 : 0))));
                 if (region.getShoreMinimumWidth() > 0.0) {
-                    diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.SHORE_WIDTH, "regions/" + region.getLoadKey(),
+                    diagnostics.add(new ExportDiagnostic(ExportLimit.SHORE_WIDTH, "regions/" + region.getLoadKey(),
                             "Shore widening by slope is not exported; the shore band follows the shore height only"));
                 }
             }

@@ -62,10 +62,6 @@ public final class IrisDimensionCarvingResolver {
         return resolveBoundRootEntry(dimension, worldY, data, resolvedState);
     }
 
-    public static IrisDimensionCarvingEntry resolveFromRoot(Engine engine, IrisDimensionCarvingEntry rootEntry, int worldX, int worldY, int worldZ) {
-        return resolveFromRoot(engine, rootEntry, worldX, worldY, worldZ, threadState(engine));
-    }
-
     public static IrisDimensionCarvingEntry resolveFromRoot(Engine engine, IrisDimensionCarvingEntry rootEntry, int worldX, int worldY, int worldZ, State state) {
         State resolvedState = state == null ? threadState(engine) : state;
         IrisData data = resolvedState.bind(engine);

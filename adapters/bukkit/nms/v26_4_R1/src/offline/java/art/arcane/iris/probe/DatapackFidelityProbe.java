@@ -5,10 +5,8 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
-import art.arcane.iris.pack.datapack.export.WorldgenExportService;
 import art.arcane.iris.pack.datapack.export.compile.surface.MaterialProgramCompiler;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.probe.fidelity.BiomeShareReport;
@@ -46,8 +44,6 @@ public final class DatapackFidelityProbe {
     private static final String LOG_PREFIX = "[datapack-fidelity]";
     private static final String USAGE = "Usage: datapackFidelityProbe pack dimension seed radiusChunks stride output surveyBlocks surveyStride surveySeeds mode";
     private static final String TARGET_VERSION = "26.4.1";
-    private static final String EXPORT_FORMAT = "directory";
-    private static final String EXPORT_OUTPUT = "export";
     private static final int MAX_STRIDE = 16;
     private static final int CHUNK_WIDTH = 16;
     private static final int ARGUMENTS = 10;
@@ -72,7 +68,7 @@ public final class DatapackFidelityProbe {
         System.exit(status);
     }
 
-    static FidelityReport execute(String[] arguments, WorldgenExportService exporter) throws Exception {
+    static FidelityReport execute(String[] arguments, WorldgenDatapackExporter exporter) throws Exception {
         Objects.requireNonNull(exporter, "exporter");
         Configuration configuration = Configuration.parse(arguments);
         System.out.println(LOG_PREFIX + " pack=" + configuration.pack() + " dimension=" + configuration.dimension()
@@ -86,7 +82,7 @@ public final class DatapackFidelityProbe {
         return outcome.report();
     }
 
-    private static Outcome compare(Configuration configuration, WorldgenExportService exporter) throws Exception {
+    private static Outcome compare(Configuration configuration, WorldgenDatapackExporter exporter) throws Exception {
         Path scratch = Files.createTempDirectory("iris-datapack-fidelity-");
         try {
             return compareIn(scratch, configuration, exporter);
@@ -95,7 +91,7 @@ public final class DatapackFidelityProbe {
         }
     }
 
-    private static Outcome compareIn(Path scratch, Configuration configuration, WorldgenExportService exporter) throws Exception {
+    private static Outcome compareIn(Path scratch, Configuration configuration, WorldgenDatapackExporter exporter) throws Exception {
         HeadlessNativeRuntime runtime = new HeadlessNativeRuntime();
         try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(new RealPackProbeSupport.WorkspaceOptions(
                 configuration.pack().toFile(), configuration.dimension(), LOG_PREFIX, runtime, scratch))) {
@@ -175,19 +171,17 @@ public final class DatapackFidelityProbe {
         }
     }
 
-    private static WorldgenExportResult export(WorldgenExportService exporter, Path pack, String dimension, Path exportRoot) throws IOException {
-        Files.createDirectories(exportRoot);
+    private static WorldgenExportResult export(WorldgenDatapackExporter exporter, Path pack, String dimension, Path exportRoot) throws IOException {
         WorldgenExportRequest request = WorldgenExportRequest.builder()
                 .pack(pack)
                 .dimension(dimension)
                 .version(TARGET_VERSION)
-                .format(EXPORT_FORMAT)
-                .output(EXPORT_OUTPUT)
                 .exportRoot(exportRoot)
                 .build();
-        WorldgenExportResult result = exporter.export(request, WorldgenExportProgress.NONE);
+        WorldgenExportResult result = exporter.export(request, stage -> {
+        });
         if (!result.isSuccess()) {
-            throw new IllegalStateException("Datapack export of dimension '" + dimension + "' was " + result.status() + ": " + result.message());
+            throw new IllegalStateException("Datapack export of dimension '" + dimension + "' failed: " + result.message());
         }
         System.out.println(LOG_PREFIX + " exported target=" + TARGET_VERSION + " biomes=" + result.loadKeyByBiomeId().size()
                 + " diagnostics=" + result.diagnostics().size() + " " + diagnosticCounts(result.diagnostics()));

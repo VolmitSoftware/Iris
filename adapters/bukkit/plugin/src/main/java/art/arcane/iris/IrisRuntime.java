@@ -26,10 +26,8 @@ import art.arcane.iris.diagnostics.LogFilterSVC;
 import art.arcane.iris.diagnostics.splash.IrisSplashComposer;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
-import art.arcane.iris.generation.runtime.BlockEditAccess;
 import art.arcane.iris.generation.runtime.EngineComponentCleanup;
 import art.arcane.iris.generation.runtime.EngineEffectsProvider;
-import art.arcane.iris.generation.runtime.EnginePanic;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
 import art.arcane.iris.generation.runtime.GlobalCacheSVC;
@@ -77,7 +75,6 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.studio.StudioSVC;
-import art.arcane.iris.studio.edit.EditSVC;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.world.pregen.PregenBossBarSVC;
 import art.arcane.iris.world.pregen.PregeneratorJob;
@@ -157,8 +154,6 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class IrisRuntime implements IrisPluginRuntime {
@@ -249,8 +244,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 (event) -> callEvent((Event) event),
                 plugin::getDataFolder,
                 plugin::getDataFile,
-                plugin::getJarFile,
-                IrisRuntime::minecraftVersion));
+                plugin::getJarFile));
         SlimJar.load();
         restoreAttachSignal();
     }
@@ -549,7 +543,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     static void panic() {
-        EnginePanic.panic();
     }
 
     static String tag(String subTag) {
@@ -614,24 +607,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
         return plugin == null ? ComponentLog.discriminator("Iris", "&a") : plugin.getTag();
     }
 
-    static int minecraftVersion() {
-        try {
-            String version = Bukkit.getVersion();
-            Matcher matcher = Pattern.compile("\\(MC: ([\\d.]+)\\)").matcher(version);
-            if (matcher.find()) {
-                version = matcher.group(1).replaceAll("\\.", "");
-                long versionNumber = Long.parseLong(version);
-                if (versionNumber > Integer.MAX_VALUE) {
-                    return -1;
-                }
-                return (int) versionNumber;
-            }
-            return -1;
-        } catch (Exception e) {
-            return -1;
-        }
-    }
-
     private void enable() {
         EnableTimings timings = new EnableTimings();
         alreadyDrained.set(false);
@@ -671,7 +646,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new LogFilterSVC(),
                 new ExternalDataSVC(),
                 new BlockRulesSVC(),
-                new EditSVC(),
                 new ObjectSVC(),
                 new StudioSVC(),
                 new WorldStructureSVC(),
@@ -695,7 +669,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
             services.put(serviceType, i);
             IrisServices.register(serviceType, i);
         }
-        IrisServices.register(BlockEditAccess.class, services.get(EditSVC.class));
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
         IrisCompat compat = IrisCompat.configured(plugin.getDataFile("compat.json"));
         IrisServices.register(IrisCompat.class, compat);

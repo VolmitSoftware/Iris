@@ -34,7 +34,6 @@ import art.arcane.iris.generation.image.IrisImage;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.structure.object.matter.IrisMatterObject;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -55,18 +54,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class PackValidator {
-    static final String TRASH_ROOT = ".iris-trash";
-    static final String DATAPACK_IMPORTS = "datapack-imports";
-    static final String EXTERNAL_DATAPACKS = "externaldatapacks";
-    static final String INTERNAL_DATAPACKS = "internaldatapacks";
-    static final String DATAPACKS_FOLDER = "datapacks";
     static final String CACHE_FOLDER = "cache";
     static final String OBJECTS_FOLDER = "objects";
     static final String LOOT_FOLDER = "loot";
     static final String DIMENSIONS_FOLDER = "dimensions";
     static final String STRUCTURES_FOLDER = "structures";
     static final List<String> STRUCTURE_HOST_FOLDERS = List.of(DIMENSIONS_FOLDER, "regions", "biomes");
-    static final List<String> REMOVED_WORLDGEN_FIELDS = List.of("fluidBodies");
     static final List<String> UNSUPPORTED_STRUCTURE_TRANSFORM_FIELDS = List.of("rotation", "translate", "scale");
     static final Pattern RESOURCE_KEY_PATTERN = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
     private static final int BLOCKING_REASON_LIMIT = 3;
@@ -79,7 +72,7 @@ public final class PackValidator {
      * whole object library for nothing.
      */
     private static final Set<Class<?>> UNGATED_LOADERS =
-            Set.of(IrisObject.class, IrisMatterObject.class, IrisImage.class);
+            Set.of(IrisObject.class, IrisImage.class);
 
     private PackValidator() {
     }
@@ -178,7 +171,6 @@ public final class PackValidator {
                 PackHydrologyValidator.validate(packFolder, dimensionFiles);
         addDistinct(blockingErrors, hydrologyValidation.errors());
         addDistinct(warnings, hydrologyValidation.warnings());
-        blockingErrors.addAll(PackCaveProfileValidator.validateLegacyFields(packFolder));
         blockingErrors.addAll(PackCaveValidator.validate(packFolder));
         addDistinct(warnings, PackReachValidator.validate(packFolder));
         addDistinct(blockingErrors, PackTerrain3DValidator.validate(packFolder));
@@ -186,7 +178,6 @@ public final class PackValidator {
         PackLootValidator.LootGraphIssues lootIssues = PackLootValidator.validateLootGraph(packFolder);
         addDistinct(blockingErrors, lootIssues.errors());
         addDistinct(warnings, lootIssues.warnings());
-        blockingErrors.addAll(PackObjectSurfaceValidator.validateRemovedWorldgenFields(packFolder));
         blockingErrors.addAll(PackObjectSurfaceValidator.validateObjectSurfaceSupport(packFolder));
         blockingErrors.addAll(PackObjectSurfaceValidator.validateUnsupportedStructureTransforms(packFolder));
         blockingErrors.addAll(PackObjectSurfaceValidator.validateStructures(packFolder, validateLiveRegistries));
@@ -392,8 +383,7 @@ public final class PackValidator {
         if (findings == null || findings.isEmpty() || warnings == null) {
             return;
         }
-        // Older validators emitted one warning per key. Never suppress an unrelated
-        // warning merely because it mentions the same key.
+        // A finding replaces the key check's own warning; other warnings that mention the key stay.
         Set<String> reported = new LinkedHashSet<>();
         for (CompatFinding finding : findings) {
             reported.add("Unknown " + finding.registry().name().toLowerCase(java.util.Locale.ROOT)

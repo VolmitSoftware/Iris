@@ -161,7 +161,7 @@ public class IrisVisionRequestServiceTest {
         IrisSession awaiting = new IrisSession("awaiting", new CountingTransport());
         registry.register(awaiting);
         IrisSession noCapability = new IrisSession("nocap", new CountingTransport());
-        noCapability.markReady(IrisProtocol.PROTOCOL_VERSION, 0L);
+        noCapability.markReady(0L);
         registry.register(noCapability);
         EngineResolver resolver = sessionId -> {
             throw new AssertionError("engine must not be resolved for an ineligible session");
@@ -235,7 +235,7 @@ public class IrisVisionRequestServiceTest {
     private static CountingTransport registerReady(IrisSessionRegistry registry, String sessionId, long capabilities) {
         CountingTransport transport = new CountingTransport();
         IrisSession session = new IrisSession(sessionId, transport);
-        session.markReady(IrisProtocol.PROTOCOL_VERSION, capabilities);
+        session.markReady(capabilities);
         registry.register(session);
         return transport;
     }

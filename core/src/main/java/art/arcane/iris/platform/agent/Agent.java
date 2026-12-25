@@ -3,7 +3,6 @@ package art.arcane.iris.platform.agent;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisLogging;
 import net.bytebuddy.agent.ByteBuddyAgent;
-import net.bytebuddy.dynamic.loading.ClassReloadingStrategy;
 
 import java.io.File;
 import java.io.InputStream;
@@ -16,10 +15,6 @@ import java.util.Optional;
 public class Agent {
     private static final String NAME = "art.arcane.iris.platform.agent.Installer";
     public static final File AGENT_JAR = new File(IrisPlatforms.get().dataFolder(), "agent.jar");
-
-    public static ClassReloadingStrategy installed() {
-        return ClassReloadingStrategy.of(getInstrumentation());
-    }
 
     public static boolean isInstalled() {
         return doGetInstrumentation() != null;

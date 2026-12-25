@@ -67,14 +67,6 @@ public final class HeapBytes {
         return array == null ? 0L : array(array.length, Byte.BYTES);
     }
 
-    public static long of(short[] array) {
-        return array == null ? 0L : array(array.length, Short.BYTES);
-    }
-
-    public static long of(char[] array) {
-        return array == null ? 0L : array(array.length, Character.BYTES);
-    }
-
     public static long of(int[] array) {
         return array == null ? 0L : array(array.length, Integer.BYTES);
     }
@@ -85,10 +77,6 @@ public final class HeapBytes {
 
     public static long of(float[] array) {
         return array == null ? 0L : array(array.length, Float.BYTES);
-    }
-
-    public static long of(double[] array) {
-        return array == null ? 0L : array(array.length, Double.BYTES);
     }
 
     /**

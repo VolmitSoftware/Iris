@@ -170,21 +170,6 @@ public final class ProceduralValue {
         };
     }
 
-    /** A short reading of the value for labels: {@code 12}, {@code 4–9} or {@code curve}. */
-    public String summary() {
-        return switch (form) {
-            case Constant constant -> shortNumber(constant.value());
-            case Range range -> shortNumber(range.min()) + "–" + shortNumber(range.max());
-            case Keyframes ignored -> "curve";
-            case Shape ignored -> "curve";
-            case Unbound unbound -> String.join(", ", unbound.params());
-        };
-    }
-
-    private static String shortNumber(double value) {
-        return value == Math.rint(value) ? Long.toString((long) value) : String.format(Locale.ROOT, "%.4g", value).replaceAll("\\.?0+$", "");
-    }
-
     @Override
     public String toString() {
         return written.toString();

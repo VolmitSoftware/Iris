@@ -19,7 +19,6 @@
 package art.arcane.iris.studio.map.components;
 
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
-import art.arcane.iris.studio.render.IrisRenderer;
 
 import java.util.BitSet;
 import java.util.Set;
@@ -37,7 +36,7 @@ public final class StudioPoolOverlay {
         }
         int size = tile.size();
         int[] colors = tile.image(MapStyle.PLAIN).getRGB(0, 0, size, size, null, 0, size);
-        int pool = IrisRenderer.hydrologyFeatureColor(HydrologyFeatureType.CAVE_POOL) & 0xffffff;
+        int pool = WaterTile.color(HydrologyFeatureType.CAVE_POOL);
         for (int i = wet.nextSetBit(0); i >= 0; i = wet.nextSetBit(i + 1)) {
             int current = colors[i] & 0xffffff;
             if (riverColors != null) {

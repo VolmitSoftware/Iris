@@ -88,6 +88,7 @@ public final class VanillaBounds {
             case Field.Grid grid -> interval(grid.expr());
             case Field.Shared shared -> interval(shared.expr());
             case Field.Slice slice -> interval(slice.expr());
+            case Field.Warp warp -> interval(warp.expr());
             case Field.TopSurface topSurface -> VanillaInterval.of(topSurface.lower(), Math.max(topSurface.lower(), (float) topSurface.upper()));
             case Field.Ref ignored -> VanillaInterval.UNKNOWN;
         };

@@ -1,21 +1,23 @@
 package art.arcane.iris.pack.datapack.export.compile;
 
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.compile.biome.BiomeCodes;
 import art.arcane.iris.pack.datapack.export.compile.biome.BiomeStage;
 import art.arcane.iris.pack.datapack.export.compile.cave.CaveStage;
 import art.arcane.iris.pack.datapack.export.compile.decoration.DecorationStage;
 import art.arcane.iris.pack.datapack.export.compile.object.ObjectStage;
+import art.arcane.iris.pack.datapack.export.compile.structure.StructureLimitStage;
 import art.arcane.iris.pack.datapack.export.compile.structure.StructureStage;
 import art.arcane.iris.pack.datapack.export.compile.subterrain.SubterrainStage;
 import art.arcane.iris.pack.datapack.export.compile.surface.SurfaceStage;
 import art.arcane.iris.pack.datapack.export.compile.terrain.RiverStage;
 import art.arcane.iris.pack.datapack.export.compile.terrain.TerrainStage;
 import art.arcane.iris.pack.datapack.export.ir.DimensionDef;
+import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportIr;
 import art.arcane.iris.pack.datapack.export.ir.RouterDef;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class PackCompiler {
     private static final String ROUTER_STAGE = "router";
@@ -41,12 +43,38 @@ public final class PackCompiler {
                 new ObjectStage()));
     }
 
-    public ExportIr compile(PackCompileContext context, WorldgenExportProgress progress) {
+    /**
+     * The stages that tell what an export leaves out. Buildings, rooms and objects are not built for it.
+     */
+    public static PackCompiler limits() {
+        return new PackCompiler(List.of(
+                new DimensionStage(),
+                new ImageMapStage(),
+                new BiomeStage(),
+                new TerrainStage(),
+                new RiverStage(),
+                new CaveStage(),
+                new SurfaceStage(),
+                new DecorationStage(),
+                new StructureLimitStage(),
+                SubterrainStage.limits()));
+    }
+
+    public List<ExportDiagnostic> diagnose(PackCompileContext context) {
         for (CompileStage stage : stages) {
-            progress.stage(stage.name());
             stage.apply(context);
         }
-        progress.stage(ROUTER_STAGE);
+        context.blocks().reportPack();
+        return List.copyOf(context.diagnostics());
+    }
+
+    public ExportIr compile(PackCompileContext context, Consumer<String> stageNames) {
+        for (CompileStage stage : stages) {
+            stageNames.accept(stage.name());
+            stage.apply(context);
+        }
+        context.blocks().reportPack();
+        stageNames.accept(ROUTER_STAGE);
         DimensionDef dimension = context.dimensionDef();
         BiomeCodes codes = context.biomeCodes();
         RouterDef router = RouterCompiler.compile(

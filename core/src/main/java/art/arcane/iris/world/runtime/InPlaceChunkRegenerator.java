@@ -198,20 +198,6 @@ public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<
 
     public static void applyBlockDiffs(
             Chunk chunk,
-            ChunkData generated,
-            int minHeight,
-            int maxHeight
-    ) {
-        applyBlockDiffs(
-                chunk,
-                chunk.getChunkSnapshot(false, false, false),
-                generated,
-                minHeight,
-                maxHeight);
-    }
-
-    public static void applyBlockDiffs(
-            Chunk chunk,
             ChunkSnapshot snapshot,
             ChunkData generated,
             int minHeight,

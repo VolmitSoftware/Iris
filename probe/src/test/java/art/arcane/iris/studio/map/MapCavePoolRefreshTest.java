@@ -11,8 +11,9 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.studio.map.components.MapLayer;
 import art.arcane.iris.studio.map.components.MapStyle;
 import art.arcane.iris.studio.map.components.MapTileRenderer;
+import art.arcane.iris.studio.map.components.PickDisplay;
 import art.arcane.iris.studio.map.components.TileType;
-import art.arcane.iris.studio.render.IrisRenderer;
+import art.arcane.iris.studio.map.components.WaterTile;
 import art.arcane.iris.world.history.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -39,7 +40,7 @@ public class MapCavePoolRefreshTest {
     private static final int TILE_PIXELS = 64;
     private static final int POOL_X = 20;
     private static final int POOL_Z = 24;
-    private static final int POOL = IrisRenderer.hydrologyFeatureColor(HydrologyFeatureType.CAVE_POOL) & 0xFFFFFF;
+    private static final int POOL = WaterTile.color(HydrologyFeatureType.CAVE_POOL);
 
     @Test
     public void aFinishedTilePicksUpRecordedCavePools() throws Exception {
@@ -56,17 +57,14 @@ public class MapCavePoolRefreshTest {
     }
 
     @Test
-    public void coarseTilesKeepNoWaterState() throws Exception {
+    public void finishedCoarseTilesIgnoreNewCavePools() throws Exception {
         Scene scene = new Scene();
         MapTileRenderer.TileRender detailed = settle(scene.tile(4D));
         MapTileRenderer.TileRender coarse = settle(scene.tile(8D));
-        assertTrue(detailed.retainsWater());
-        assertTrue(detailed.bytes() > 0L);
-        assertFalse(coarse.retainsWater());
-        assertEquals(0L, coarse.bytes());
 
         scene.record();
 
+        assertEquals(POOL, pixel(detailed, 4D));
         assertNotEquals(POOL, pixel(coarse, 8D));
     }
 
@@ -150,7 +148,7 @@ public class MapCavePoolRefreshTest {
         }
 
         private MapTileRenderer.TileRender tile(double blocksPerPixel) {
-            return renderer.prepareTile(0D, 0D, blocksPerPixel, TILE_PIXELS, MapLayer.of(TileType.RIVER), false);
+            return renderer.prepareTile(0D, 0D, blocksPerPixel, TILE_PIXELS, new MapLayer(TileType.RIVER, null, PickDisplay.PICKS, false), false);
         }
 
         private void record() {

@@ -1099,9 +1099,8 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
     static Set<String> collectStructureBiomeKeys(IrisDimension dimension, IrisData data) {
         LinkedHashSet<String> keys = new LinkedHashSet<>();
         for (IrisBiome irisBiome : dimension.getReachableBiomes(() -> data)) {
-            String derivative = normalizeKey(irisBiome.getStructureDerivativeKey());
-            if (derivative != null) {
-                keys.add(derivative);
+            for (String derivative : irisBiome.getStructureDerivativeKeys()) {
+                keys.add(normalizeKey(derivative));
             }
         }
         return Set.copyOf(keys);

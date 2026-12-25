@@ -59,10 +59,6 @@ public class ImageResourceLoader extends ResourceLoader<IrisImage> {
         return loadCache.getSize();
     }
 
-    public long getTotalStorage() {
-        return getSize();
-    }
-
     protected IrisImage loadFile(File j, String name) {
         try {
             PrecisionStopwatch p = PrecisionStopwatch.start();

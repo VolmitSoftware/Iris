@@ -18,12 +18,8 @@
 
 package art.arcane.iris.generation.geometry;
 
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
-import art.arcane.volmlib.util.math.AlignedPoint;
 import art.arcane.iris.pack.value.IrisPosition;
-import art.arcane.volmlib.util.data.Cuboid;
 import org.bukkit.World;
-import org.bukkit.util.BlockVector;
 
 public class AxisAlignedBB {
     private final double xa;
@@ -42,24 +38,8 @@ public class AxisAlignedBB {
         this.zb = zb;
     }
 
-    public AxisAlignedBB(AlignedPoint a, AlignedPoint b) {
-        this(a.getX(), b.getX(), a.getY(), b.getY(), a.getZ(), b.getZ());
-    }
-
     public AxisAlignedBB(IrisPosition a, IrisPosition b) {
         this(a.getX(), b.getX(), a.getY(), b.getY(), a.getZ(), b.getZ());
-    }
-
-    public AxisAlignedBB shifted(IrisPosition p) {
-        return shifted(p.getX(), p.getY(), p.getZ());
-    }
-
-    public AxisAlignedBB shifted(double x, double y, double z) {
-        return new AxisAlignedBB(min().add(new IrisPosition((int) x, (int) y, (int) z)), max().add(new IrisPosition((int) x, (int) y, (int) z)));
-    }
-
-    public boolean intersects(AxisAlignedBB s) {
-        return this.xb >= s.xa && this.yb >= s.ya && this.zb >= s.za && s.xb >= this.xa && s.yb >= this.ya && s.zb >= this.za;
     }
 
     public IrisPosition max() {
@@ -67,19 +47,7 @@ public class AxisAlignedBB {
     }
 
 
-    public BlockVector maxbv() {
-        return new BlockVector((int) xb, (int) yb, (int) zb);
-    }
-
     public IrisPosition min() {
         return new IrisPosition((int) xa, (int) ya, (int) za);
-    }
-
-    public BlockVector minbv() {
-        return new BlockVector((int) xa, (int) ya, (int) za);
-    }
-
-    public Cuboid toCuboid(World world) {
-        return new Cuboid(BukkitPlatform.toLocation(min(), world), BukkitPlatform.toLocation(max(), world));
     }
 }

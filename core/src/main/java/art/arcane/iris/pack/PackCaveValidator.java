@@ -43,7 +43,6 @@ final class PackCaveValidator {
                     }
                 }
                 if (!Boolean.TRUE.equals(noise.opt("enabled"))) errors.add(at + "requires noise.enabled set to true");
-                PackCaveProfileValidator.validateFields(at + "noise.", "noise.", noise, errors);
             }
             if (cave.has("noise") ? noise == null || shapes : !shapes) {
                 errors.add(at + "choose a noise profile or a tunnel, cavern or both");

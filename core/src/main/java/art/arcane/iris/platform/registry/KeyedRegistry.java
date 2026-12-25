@@ -25,18 +25,6 @@ public interface KeyedRegistry<T> {
     }
 
     @NonNull
-    default Optional<T> find(@NonNull String @NonNull ... keys) {
-        if (keys.length == 0) throw new IllegalArgumentException("Need at least one key");
-        for (final String key : keys) {
-            final T t = get(NamespacedKey.minecraft(key));
-            if (t != null) {
-                return Optional.of(t);
-            }
-        }
-        return Optional.empty();
-    }
-
-    @NonNull
     default Optional<T> find(@NonNull NamespacedKey @NonNull ... keys) {
         if (keys.length == 0) throw new IllegalArgumentException("Need at least one key");
         for (final NamespacedKey key : keys) {

@@ -89,27 +89,6 @@ public class CachedDoubleStream2D extends BasicStream<Double> implements Procedu
         }
     }
 
-    public void getBatch(long[] coordinates, int count, double[] target, WorldCache2DDouble.BatchResolver resolver) {
-        meter.lookups(count);
-        try {
-            cache.getBatch(coordinates, count, target, (missing, size, values) -> {
-                long start = System.nanoTime();
-                try {
-                    ProvisionalSampling.memoizable(() -> {
-                        resolver.resolve(missing, size, values);
-                        return values;
-                    });
-                } finally {
-                    meter.misses(size, System.nanoTime() - start);
-                }
-            });
-        } catch (ProvisionalSampling.Unmemoizable provisional) {
-            for (int index = 0; index < count; index++) {
-                target[index] = getDouble((int) (coordinates[index] >> 32), (int) coordinates[index]);
-            }
-        }
-    }
-
     @Override
     public long getSize() {
         return cache.getSize();

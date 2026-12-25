@@ -85,7 +85,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "a29faea92ce8e30c18ca792d544097988c4646c7500b56535dc57a6ddde0bdd5";
+    private static final String EXPECTED_SCHEMA_DIGEST = "a62e007d54b092971ef4a84bf5feacb9b8e0b9afaa2adbcedfd302b8068cf04f";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -484,11 +484,6 @@ public class SchemaBuilderIdentityTest {
         @Override
         public String irisVersion() {
             return "0.0.0";
-        }
-
-        @Override
-        public int minecraftVersionNumber() {
-            return 0;
         }
 
         @Override

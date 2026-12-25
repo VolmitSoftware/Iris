@@ -78,10 +78,9 @@ public class ResourceLoaderOnceWarningTest {
     @Test
     public void theSameKeyInAnotherResourceTypeWarnsSeparately() {
         data.getObjectLoader().load("shared");
-        data.getMatterLoader().load("shared");
         data.getImageLoader().load("shared");
 
-        assertEquals(3, log.warnings(MISSING).size());
+        assertEquals(2, log.warnings(MISSING).size());
     }
 
     @Test
@@ -183,17 +182,6 @@ public class ResourceLoaderOnceWarningTest {
         data.getObjectLoader().load("broken");
         data.getObjectLoader().load("broken");
         data.getObjectLoader().load("broken");
-
-        assertEquals(1, log.warnings(UNREADABLE).size());
-        assertEquals(1, log.reportedErrors().size());
-    }
-
-    @Test
-    public void anUnreadableMatterObjectWarnsOnceAndReportsItsStackOnce() throws Exception {
-        writeGarbage(data.getMatterLoader(), "broken.mat");
-
-        data.getMatterLoader().load("broken");
-        data.getMatterLoader().load("broken");
 
         assertEquals(1, log.warnings(UNREADABLE).size());
         assertEquals(1, log.reportedErrors().size());

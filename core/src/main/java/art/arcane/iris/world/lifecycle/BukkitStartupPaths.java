@@ -47,10 +47,6 @@ public final class BukkitStartupPaths {
         return resolve(Path.of(""), currentArguments());
     }
 
-    public static BukkitStartupPaths resolve(Path serverWorkingDirectory) throws IOException {
-        return resolve(serverWorkingDirectory, currentArguments());
-    }
-
     public static BukkitStartupPaths resolve(Path serverWorkingDirectory, String[] processArguments)
             throws IOException {
         return resolve(serverWorkingDirectory, processArguments, WorldGeneratorStore.Format.detect());

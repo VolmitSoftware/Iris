@@ -1,6 +1,5 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
-import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
@@ -18,12 +17,8 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
     private static final double SIMPLEX_CELL_BLOCKS = 100.0D;
     private static final double SIMPLEX_CELL_FRACTURE = 200.0D;
     private static final double HEX_BLOCKS = 32.0D;
-    private static final double IRIS_CELL_FREQUENCY = 0.01D;
-    private static final double CRACK_CELL_SCALE = 0.73D;
-    private static final double CRACK_SIGNATURE_ZOOM = 1.5625D;
     private static final int SECOND_VALUE_TURNS = 5;
     private static final int SECOND_VALUE_INTERVALS = 120;
-    private static final double RANGE_LIMIT = 1.0e6D;
     private static final String NAMESPACE_PREFIX = "cell/";
     private static final String FRACTURE_X = "fracture_x";
     private static final String FRACTURE_Z = "fracture_z";
@@ -75,31 +70,6 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
             case PATTERN -> pattern(request);
         };
         return power(request, value, style.getExponent());
-    }
-
-    public Field cellCracks(IrisGenerator generator, Field value, long seedSalt, NoiseRegistry registry, ExportCapabilities capabilities) {
-        Objects.requireNonNull(generator, "generator");
-        Objects.requireNonNull(value, "value");
-        Objects.requireNonNull(registry, "registry");
-        Objects.requireNonNull(capabilities, "capabilities");
-        double height = generator.getCellFractureHeight();
-        if (height == 0.0D) {
-            return value;
-        }
-        double zoom = generator.getCellFractureZoom();
-        DataVersion target = capabilities.target();
-        String description = "cracks|" + seedSalt + "|" + zoom + "|" + generator.getCellFractureShuffle() + "|" + target.name();
-        String instanceId = "cracks/" + Long.toUnsignedString(CellHashNoise.stableHash(description), 36);
-        String prefix = NAMESPACE_PREFIX + instanceId + "/";
-        CellularWarp.Offsets chain = CellularWarp.signature(prefix, CellularWarp.Signature.IRIS, zoom, registry, target);
-        double shuffle = generator.getCellFractureShuffle() * zoom / CRACK_CELL_SCALE;
-        Field warpX = shuffleWarp(prefix + "shuffle_x", instanceId + "/shuffle_x", chain, zoom, shuffle, registry, target);
-        Field warpZ = shuffleWarp(prefix + "shuffle_z", instanceId + "/shuffle_z", chain, zoom, shuffle, registry, target);
-        double cell = zoom / (IRIS_CELL_FREQUENCY * CRACK_CELL_SCALE);
-        Field distance = halfGap(CellularLibrary.build(instanceId, cell, warpX, warpZ, CellularMode.GRID_3X3, registry));
-        Field crack = new Field.Shared(prefix + "distance", distance);
-        Field raised = new Field.Binary(Field.BinaryOp.MUL, value, new Field.Const(height));
-        return new Field.RangeIf(crack, generator.getCellPercentSize(), RANGE_LIMIT, raised, value);
     }
 
     private Field cellValue(Request request) {
@@ -200,13 +170,8 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
         return new Field.Shared(request.modePrefix() + "style", new Field.Binary(Field.BinaryOp.MUL, new Field.Unary(Field.UnaryOp.SIGN, value), magnitude));
     }
 
-    private Field shuffleWarp(String name, String instanceId, CellularWarp.Offsets chain, double zoom, double shuffle, NoiseRegistry registry, DataVersion target) {
-        Field value = CellularLookalike.smoothStyle(instanceId, NoiseStyle.SIMPLEX, CRACK_SIGNATURE_ZOOM * zoom, chain.x(), chain.z(), registry, target);
-        return new Field.Shared(name, new Field.Binary(Field.BinaryOp.MUL, value, new Field.Const(shuffle)));
-    }
-
     private void report(NoiseStyle style, String message) {
-        ExportDiagnostic diagnostic = new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.NOISE_STYLE, "noise style " + style.name(), message);
+        ExportDiagnostic diagnostic = new ExportDiagnostic(ExportLimit.NOISE_STYLE, "noise style " + style.name(), message);
         if (!diagnostics.contains(diagnostic)) {
             diagnostics.add(diagnostic);
         }

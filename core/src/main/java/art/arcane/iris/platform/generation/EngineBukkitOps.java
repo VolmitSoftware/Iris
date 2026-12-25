@@ -671,22 +671,6 @@ public final class EngineBukkitOps {
         return copy;
     }
 
-    public static IrisBiome getBiome(Engine engine, Location l) {
-        return engine.getBiome(l.getBlockX(), l.getBlockY() - engine.getWorld().minHeight(), l.getBlockZ());
-    }
-
-    public static IrisRegion getRegion(Engine engine, Location l) {
-        return engine.getRegion(
-                l.getBlockX(), l.getBlockY() - engine.getWorld().minHeight(), l.getBlockZ());
-    }
-
-    public static IrisBiome getBiomeOrMantle(Engine engine, Location l) {
-        return engine.getBiomeOrMantle(
-                l.getBlockX(),
-                l.getBlockY() - engine.getWorld().minHeight(),
-                l.getBlockZ());
-    }
-
     public static IrisBiome getSurfaceBiome(Engine engine, Chunk c) {
         return engine.getSurfaceBiome((c.getX() << 4) + 8, (c.getZ() << 4) + 8);
     }

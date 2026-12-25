@@ -42,8 +42,8 @@ public class IrisObjectPaletteScanTest {
     }
 
     @Test
-    public void readPaletteKeysReturnsEmptyForLegacyHeader() throws IOException {
-        File file = writeObject("legacy.iob", false, "minecraft:stone");
+    public void readPaletteKeysReturnsEmptyForAnUnknownHeader() throws IOException {
+        File file = writeObject("unknown-header.iob", false, "minecraft:stone");
         assertTrue(IrisObjectIO.readPaletteKeys(file).isEmpty());
     }
 
@@ -68,7 +68,7 @@ public class IrisObjectPaletteScanTest {
             out.writeInt(3);
             out.writeInt(3);
             out.writeInt(3);
-            out.writeUTF(v2Header ? "Iris V2 IOB;" : "Iris V1 IOB;");
+            out.writeUTF(v2Header ? "Iris V2 IOB;" : "Iris V9 IOB;");
             out.writeShort(palette.length);
             for (String key : palette) {
                 out.writeUTF(key);

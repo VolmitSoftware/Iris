@@ -2,7 +2,6 @@ package art.arcane.iris.spi;
 
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationRegistry;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -13,14 +12,6 @@ public interface PlatformGenerationRegistry extends NativeGenerationRegistry {
 
     default String customBiomeResourceKey(String identitySha256) {
         return contentAddressedCustomBiomeResourceKey(identitySha256);
-    }
-
-    default List<String> legacyCustomBiomeResourceKeys(
-            String packName,
-            String dimensionKey,
-            String customBiomeId
-    ) {
-        return List.of();
     }
 
     String dimensionTypeResourceKey(String packName, String dimensionKey, String dimensionTypeKey);

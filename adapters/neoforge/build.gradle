@@ -291,12 +291,11 @@ FileTree staleLoaderJars = fileTree(layout.buildDirectory.dir('libs')) {
     include('Iris v* [NeoForge] *.jar')
     include('iris-neoforge-*.jar')
 }
-File legacyLoaderJar = layout.buildDirectory.file("libs/Iris-${project.version}+mc${minecraftVersion}-neoforge.jar").get().asFile
 
 tasks.named('shadowJar', ShadowJar).configure {
     doFirst {
         irisFileOperations.fileSystemOperations.delete { DeleteSpec spec ->
-            spec.delete(staleLoaderJars, legacyLoaderJar)
+            spec.delete(staleLoaderJars)
         }
     }
     from(tasks.named('generateVolmLibStamp')) {

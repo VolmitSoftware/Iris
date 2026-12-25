@@ -1,20 +1,16 @@
 package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.runtime.GenerationClosedException;
-import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.world.storage.Durability;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
@@ -260,75 +256,6 @@ public final class GenerationHistory {
         if (history.isPresent()) {
             history.get().requireWorldSeed(expectedWorldSeed);
         }
-        return history;
-    }
-
-    public static GenerationHistory adoptLegacyPack(
-            Path dimensionRoot,
-            String packFingerprint,
-            long worldSeed,
-            GenerationEpoch.DimensionContract dimensionContract,
-            GenerationRegistryContract registryContract
-    ) throws IOException {
-        GenerationHistoryPaths paths = GenerationHistoryPaths.forDimension(dimensionRoot);
-        requireSafeStatePaths(paths);
-        GenerationEpoch expectedEpoch = epoch(
-                packFingerprint,
-                worldSeed,
-                dimensionContract,
-                registryContract,
-                GenerationKernelRegistry.standard().current(),
-                GenerationKernelRegistry.standard()
-        );
-        boolean legacyExists = Files.exists(paths.legacyPackRoot(), LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(paths.legacyPackRoot());
-
-        GenerationHistory history;
-        if (Files.exists(paths.manifest(), LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(paths.manifest())) {
-            history = open(paths.dimensionRoot());
-        } else {
-            if (!legacyExists) {
-                throw new NoSuchFileException(paths.legacyPackRoot().toString());
-            }
-            requireSafeLegacyPack(paths.legacyPackRoot());
-            requireSourceFingerprint(
-                    paths.legacyPackRoot(),
-                    expectedEpoch.packFingerprint(),
-                    expectedEpoch.packFingerprintVersion()
-            );
-            history = create(
-                    paths.dimensionRoot(),
-                    paths.legacyPackRoot(),
-                    expectedEpoch.packFingerprint(),
-                    expectedEpoch.worldSeed(),
-                    expectedEpoch.dimensionContract(),
-                    expectedEpoch.registryContract()
-            );
-            history = open(paths.dimensionRoot());
-        }
-
-        requireInitialAdoptionState(history, expectedEpoch);
-        if (legacyExists) {
-            requireSafeLegacyPack(paths.legacyPackRoot());
-            requireSourceFingerprint(
-                    paths.legacyPackRoot(),
-                    expectedEpoch.packFingerprint(),
-                    expectedEpoch.packFingerprintVersion()
-            );
-            history.packs.requireExactPack(
-                    expectedEpoch.epochId(),
-                    expectedEpoch.packFingerprint(),
-                    expectedEpoch.packFingerprintVersion()
-            );
-            forceEpochPublication(paths, expectedEpoch.epochId());
-        }
-        migrateLegacyMantle(paths, history.activeActivation().activationId());
-        if (!legacyExists) {
-            return history;
-        }
-        AtomicDirectoryPublisher.deleteTree(paths.legacyPackRoot());
-        forceDirectory(paths.irisRoot());
         return history;
     }
 
@@ -1323,19 +1250,6 @@ public final class GenerationHistory {
         ));
     }
 
-    private static void requireInitialAdoptionState(
-            GenerationHistory history,
-            GenerationEpoch expectedEpoch
-    ) throws IOException {
-        GenerationManifest manifest = history.store.manifest();
-        if (manifest.epochs().size() != 1
-                || manifest.activations().size() != 1
-                || manifest.pendingActivation().isPresent()
-                || !manifest.activeEpoch().equals(expectedEpoch)) {
-            throw new IOException("Legacy pack adoption does not match the initialized generation history.");
-        }
-    }
-
     private static void requireSourceFingerprint(
             Path source,
             String expected,
@@ -1351,20 +1265,6 @@ public final class GenerationHistory {
         }
     }
 
-    private static void requireSafeLegacyPack(Path legacyPack) throws IOException {
-        if (!Files.exists(legacyPack, LinkOption.NOFOLLOW_LINKS)) {
-            throw new NoSuchFileException(legacyPack.toString());
-        }
-        BasicFileAttributes attributes = Files.readAttributes(
-                legacyPack,
-                BasicFileAttributes.class,
-                LinkOption.NOFOLLOW_LINKS
-        );
-        if (!attributes.isDirectory() || attributes.isSymbolicLink()) {
-            throw new IOException("Legacy Iris pack is not a safe directory: " + legacyPack);
-        }
-    }
-
     private static void requireSafeStatePaths(GenerationHistoryPaths paths) throws IOException {
         requireSafeDirectoryIfPresent(paths.dimensionRoot());
         requireSafeDirectoryIfPresent(paths.irisRoot());
@@ -1372,69 +1272,6 @@ public final class GenerationHistory {
         requireSafeDirectoryIfPresent(paths.epochsRoot());
         requireSafeDirectoryIfPresent(paths.activationsRoot());
         requireSafeDirectoryIfPresent(paths.ownershipRoot());
-    }
-
-    private static void migrateLegacyMantle(
-            GenerationHistoryPaths paths,
-            long activationId
-    ) throws IOException {
-        Path source = paths.legacyMantleRoot();
-        Path target = paths.activationMantleRoot(activationId);
-        boolean sourceExists = Files.exists(source, LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(source);
-        boolean targetExists = Files.exists(target, LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(target);
-        if (!sourceExists && !targetExists) {
-            return;
-        }
-
-        requireSafeMantleRootIfPresent(source, "Legacy");
-        requireSafeMantleRootIfPresent(target, "Activation");
-        if (sourceExists && targetExists) {
-            String conflict = Files.isSameFile(source, target) ? "alias" : "conflict";
-            throw new IOException("Legacy and activation Iris mantle roots " + conflict + ": "
-                    + source + " and " + target + ".");
-        }
-        if (targetExists) {
-            forceMantleMigration(paths, target.getParent());
-            return;
-        }
-
-        Path activationRoot = target.getParent();
-        Files.createDirectories(activationRoot);
-        requireSafeDirectoryIfPresent(paths.activationsRoot());
-        requireSafeDirectoryIfPresent(activationRoot);
-        try {
-            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException exception) {
-            throw new IOException("Legacy Iris mantle cannot be migrated atomically from "
-                    + source + " to " + target + ".", exception);
-        }
-        forceMantleMigration(paths, activationRoot);
-    }
-
-    private static void requireSafeMantleRootIfPresent(Path root, String label) throws IOException {
-        if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(root)) {
-            return;
-        }
-        BasicFileAttributes attributes = Files.readAttributes(
-                root,
-                BasicFileAttributes.class,
-                LinkOption.NOFOLLOW_LINKS
-        );
-        if (!attributes.isDirectory() || attributes.isSymbolicLink()) {
-            throw new IOException(label + " Iris mantle root is not a safe directory: " + root);
-        }
-    }
-
-    private static void forceMantleMigration(
-            GenerationHistoryPaths paths,
-            Path activationRoot
-    ) throws IOException {
-        forceDirectory(activationRoot);
-        forceDirectory(paths.activationsRoot());
-        forceDirectory(paths.generationRoot());
-        forceDirectory(paths.dimensionRoot());
     }
 
     private static void requireSafeDirectoryIfPresent(Path directory) throws IOException {

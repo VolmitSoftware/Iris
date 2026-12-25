@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,18 +72,15 @@ public class EngineMantleCoverageTest {
     @Test
     public void zeroRadiusCleansOnlyItsRealChunkOnce() {
         CoverageFixture fixture = fixture(0);
-        List<Chunk> actual = new ArrayList<>();
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true,
-                (x, z) -> actual.add(new Chunk(x, z)));
-        assertTrue(actual.isEmpty());
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
+        assertTrue(fixture.cleaned().isEmpty());
         fixture.real().add(new Chunk(0, 0));
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true,
-                (x, z) -> actual.add(new Chunk(x, z)));
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true,
-                (x, z) -> actual.add(new Chunk(x, z)));
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
 
-        assertEquals(List.of(new Chunk(0, 0)), actual);
+        assertEquals(List.of(new Chunk(0, 0)), List.copyOf(fixture.cleaned()));
+        verify(fixture.mantle()).withLoadedChunk(eq(0), eq(0), any());
     }
 
     @Test
@@ -91,12 +89,10 @@ public class EngineMantleCoverageTest {
         doReturn(9).when(fixture.engine()).getRadius();
         doReturn(6).when(fixture.engine()).getRealRadius();
         fill(fixture, 1);
-        List<Chunk> actual = new ArrayList<>();
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, false,
-                (x, z) -> actual.add(new Chunk(x, z)));
+        fixture.engine().cleanupChunksCoveredBy(0, 0, false);
 
-        assertEquals(List.of(new Chunk(0, 0)), actual);
+        assertEquals(List.of(new Chunk(0, 0)), List.copyOf(fixture.cleaned()));
         assertTrue(fixture.engine().isCovered(0, 0));
     }
 
@@ -109,15 +105,14 @@ public class EngineMantleCoverageTest {
         when(structures.awaits(0, 0)).thenAnswer(invocation -> awaits.get());
         doReturn(Map.of(ReservedFlag.JIGSAW, structures)).when(fixture.engine()).getRegisteredComponents();
         fill(fixture, 0);
-        List<Chunk> actual = new ArrayList<>();
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true, (x, z) -> actual.add(new Chunk(x, z)));
-        assertTrue(actual.isEmpty());
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
+        assertTrue(fixture.cleaned().isEmpty());
         assertFalse(fixture.engine().isCovered(0, 0));
 
         awaits.set(false);
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true, (x, z) -> actual.add(new Chunk(x, z)));
-        assertEquals(List.of(new Chunk(0, 0)), actual);
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
+        assertEquals(List.of(new Chunk(0, 0)), List.copyOf(fixture.cleaned()));
         assertTrue(fixture.engine().isCovered(0, 0));
     }
 
@@ -128,11 +123,10 @@ public class EngineMantleCoverageTest {
         when(disabled.awaits(anyInt(), anyInt())).thenReturn(true);
         doReturn(Map.of(ReservedFlag.JIGSAW, disabled)).when(fixture.engine()).getRegisteredComponents();
         fill(fixture, 0);
-        List<Chunk> actual = new ArrayList<>();
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true, (x, z) -> actual.add(new Chunk(x, z)));
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
 
-        assertEquals(List.of(new Chunk(0, 0)), actual);
+        assertEquals(List.of(new Chunk(0, 0)), List.copyOf(fixture.cleaned()));
     }
 
     @Test
@@ -149,10 +143,10 @@ public class EngineMantleCoverageTest {
                 }
                 fixture.cleaned().add(new Chunk(-7, -4));
                 List<Chunk> expected = fullScan(fixture, -7, -4, radius);
-                List<Chunk> actual = new ArrayList<>();
 
-                fixture.engine().cleanupChunksCoveredBy(-7, -4, false,
-                        (x, z) -> actual.add(new Chunk(x, z)));
+                fixture.engine().cleanupChunksCoveredBy(-7, -4, false);
+                List<Chunk> actual = new ArrayList<>(fixture.cleaned());
+                actual.remove(new Chunk(-7, -4));
 
                 assertEquals("radius=" + radius + ", shape=" + shape, expected, actual);
             }
@@ -173,28 +167,27 @@ public class EngineMantleCoverageTest {
             }
             return false;
         });
-        List<Chunk> actual = new ArrayList<>();
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, false,
-                (x, z) -> actual.add(new Chunk(x, z)));
+        fixture.engine().cleanupChunksCoveredBy(0, 0, false);
 
         assertEquals(List.of(new Chunk(-1, 0), new Chunk(-1, 1),
                 new Chunk(0, -1), new Chunk(0, 0), new Chunk(0, 1),
-                new Chunk(1, -1), new Chunk(1, 0), new Chunk(1, 1)), actual);
+                new Chunk(1, -1), new Chunk(1, 0), new Chunk(1, 1)), List.copyOf(fixture.cleaned()));
     }
 
     @Test
-    public void cleanupCallbackCanInvalidateLaterCoverage() {
+    public void coverageLostDuringTheScanKeepsTheLaterChunks() {
         CoverageFixture fixture = fixture(1);
         fill(fixture, 2);
-        List<Chunk> actual = new ArrayList<>();
-
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true, (x, z) -> {
-            actual.add(new Chunk(x, z));
+        doAnswer(invocation -> {
+            fixture.cleaned().add(new Chunk(-1, -1));
             fixture.real().remove(new Chunk(0, 0));
-        });
+            return true;
+        }).when(fixture.mantle()).withLoadedChunk(eq(-1), eq(-1), any());
 
-        assertEquals(List.of(new Chunk(-1, -1)), actual);
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
+
+        assertEquals(List.of(new Chunk(-1, -1)), List.copyOf(fixture.cleaned()));
     }
 
     @Test
@@ -206,13 +199,11 @@ public class EngineMantleCoverageTest {
             }
         }
         List<Chunk> expected = fullScan(fixture, 0, 0, 4);
-        List<Chunk> actual = new ArrayList<>();
         int baselineReads = fullScanReads(fixture, 4);
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, false,
-                (x, z) -> actual.add(new Chunk(x, z)));
+        fixture.engine().cleanupChunksCoveredBy(0, 0, false);
 
-        assertEquals(expected, actual);
+        assertEquals(expected, List.copyOf(fixture.cleaned()));
         assertTrue("baseline=" + baselineReads + ", actual=" + fixture.reads().get(),
                 fixture.reads().get() < baselineReads * 4 / 5);
     }
@@ -230,19 +221,16 @@ public class EngineMantleCoverageTest {
         CoverageFixture fixture = fixture(1);
         fill(fixture, 2);
         when(fixture.mantle().isChunkLoaded(anyInt(), anyInt())).thenReturn(false);
-        List<Chunk> actual = new ArrayList<>();
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true,
-                (x, z) -> actual.add(new Chunk(x, z)));
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
 
-        assertTrue(actual.isEmpty());
+        assertTrue(fixture.cleaned().isEmpty());
         verify(fixture.mantle(), never()).hasLoadedFlag(anyInt(), anyInt(), any());
         verify(fixture.mantle(), never()).useChunk(anyInt(), anyInt());
 
         when(fixture.mantle().isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true,
-                (x, z) -> actual.add(new Chunk(x, z)));
-        assertEquals(9, actual.size());
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
+        assertEquals(9, fixture.cleaned().size());
     }
 
     @Test
@@ -250,12 +238,9 @@ public class EngineMantleCoverageTest {
         CoverageFixture fixture = fixture(0);
         fill(fixture, 0);
         doReturn(false).when(fixture.mantle()).withLoadedChunk(eq(0), eq(0), any());
-        List<Chunk> actual = new ArrayList<>();
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true,
-                (x, z) -> actual.add(new Chunk(x, z)));
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
 
-        assertTrue(actual.isEmpty());
         assertTrue(fixture.cleaned().isEmpty());
         verify(fixture.mantle(), never()).useChunk(anyInt(), anyInt());
         verify(fixture.mantle(), never()).hasFlag(anyInt(), anyInt(), any());
@@ -266,12 +251,10 @@ public class EngineMantleCoverageTest {
         CoverageFixture fixture = fixture(1);
         fill(fixture, 2);
         when(fixture.mantle().hasLoadedFlag(anyInt(), anyInt(), eq(MantleFlag.REAL))).thenReturn(false);
-        List<Chunk> actual = new ArrayList<>();
 
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true,
-                (x, z) -> actual.add(new Chunk(x, z)));
+        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
 
-        assertTrue(actual.isEmpty());
+        assertTrue(fixture.cleaned().isEmpty());
         verify(fixture.mantle(), never()).withLoadedChunk(anyInt(), anyInt(), any());
         verify(fixture.mantle(), never()).useChunk(anyInt(), anyInt());
         verify(fixture.mantle(), never()).hasFlag(anyInt(), anyInt(), any());
@@ -279,37 +262,30 @@ public class EngineMantleCoverageTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    public void busyTargetCanBeCleanedOnRetryAndCallbackRunsOutsideGuard() {
+    public void aBusyTargetIsCleanedOnRetryAndOnlyOnce() {
         CoverageFixture fixture = fixture(0);
         fill(fixture, 0);
-        AtomicBoolean busy = new AtomicBoolean(true);
-        AtomicBoolean guarded = new AtomicBoolean();
+        AtomicInteger attempts = new AtomicInteger();
         MantleChunk<Matter> chunk = mock(MantleChunk.class);
         when(chunk.use()).thenReturn(chunk);
         doAnswer(invocation -> {
-            if (busy.getAndSet(false)) {
+            if (attempts.incrementAndGet() == 1) {
                 return false;
             }
-            guarded.set(true);
-            try {
-                Predicate<MantleChunk<Matter>> action = invocation.getArgument(2);
-                boolean cleaned = action.test(chunk);
-                if (cleaned) {
-                    fixture.cleaned().add(new Chunk(0, 0));
-                }
-                return cleaned;
-            } finally {
-                guarded.set(false);
+            Predicate<MantleChunk<Matter>> action = invocation.getArgument(2);
+            boolean cleaned = action.test(chunk);
+            if (cleaned) {
+                fixture.cleaned().add(new Chunk(0, 0));
             }
+            return cleaned;
         }).when(fixture.mantle()).withLoadedChunk(eq(0), eq(0), any());
-        List<Chunk> actual = new ArrayList<>();
+
         for (int i = 0; i < 3; i++) {
-            fixture.engine().cleanupChunksCoveredBy(0, 0, true, (x, z) -> {
-                assertTrue("Callback must run after releasing region guard", !guarded.get());
-                actual.add(new Chunk(x, z));
-            });
+            fixture.engine().cleanupChunksCoveredBy(0, 0, true);
         }
-        assertEquals(List.of(new Chunk(0, 0)), actual);
+
+        assertEquals(List.of(new Chunk(0, 0)), List.copyOf(fixture.cleaned()));
+        assertEquals(2, attempts.get());
         verify(fixture.mantle(), never()).useChunk(anyInt(), anyInt());
         verify(fixture.mantle(), never()).hasFlag(anyInt(), anyInt(), any());
     }
@@ -364,7 +340,7 @@ public class EngineMantleCoverageTest {
         Mantle<Matter> mantle = mock(Mantle.class);
         MantleChunk<Matter> chunk = mock(MantleChunk.class);
         Set<Chunk> real = new HashSet<>();
-        Set<Chunk> cleaned = new HashSet<>();
+        Set<Chunk> cleaned = new LinkedHashSet<>();
         AtomicInteger reads = new AtomicInteger();
         doReturn(mantle).when(engine).getMantle();
         doReturn(radius).when(engine).getCoverRadius();

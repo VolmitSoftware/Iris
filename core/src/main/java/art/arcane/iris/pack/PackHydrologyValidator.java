@@ -29,7 +29,6 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
-import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
 
 import java.io.File;
@@ -232,13 +231,7 @@ final class PackHydrologyValidator {
                 if (Modifier.isStatic(modifiers) || Modifier.isTransient(modifiers) || field.isSynthetic()) {
                     continue;
                 }
-                SerializedName serialized = field.getAnnotation(SerializedName.class);
-                keys.putIfAbsent(serialized == null ? field.getName() : serialized.value(), field.getGenericType());
-                if (serialized != null) {
-                    for (String alternate : serialized.alternate()) {
-                        keys.putIfAbsent(alternate, field.getGenericType());
-                    }
-                }
+                keys.putIfAbsent(field.getName(), field.getGenericType());
             }
         }
         return keys;

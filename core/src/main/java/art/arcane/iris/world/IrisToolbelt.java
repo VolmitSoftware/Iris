@@ -57,9 +57,8 @@ import org.jetbrains.annotations.ApiStatus;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
@@ -71,7 +70,6 @@ import art.arcane.volmlib.util.localization.MessageArgument;
  */
 public class IrisToolbelt {
     @ApiStatus.Internal
-    public static Map<String, Boolean> toolbeltConfiguration = new HashMap<>();
 
     /**
      * Finds an installed dimension or returns null.
@@ -457,6 +455,17 @@ public class IrisToolbelt {
         return generator != null && generator.isStudio();
     }
 
+    /** Includes players Folia is still teleporting into the world, who are missing from its own list. */
+    public static List<Player> playersIn(World world) {
+        LinkedHashSet<Player> players = new LinkedHashSet<>(world.getPlayers());
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (world.equals(player.getWorld())) {
+                players.add(player);
+            }
+        }
+        return List.copyOf(players);
+    }
+
     static CompletableFuture<Boolean> settleEvacuations(List<CompletableFuture<Boolean>> evacuations) {
         List<CompletableFuture<Boolean>> pending = List.copyOf(evacuations);
         if (pending.isEmpty()) {
@@ -482,7 +491,7 @@ public class IrisToolbelt {
             return CompletableFuture.completedFuture(false);
         }
 
-        ArrayList<Player> players = new ArrayList<>(world.getPlayers());
+        List<Player> players = playersIn(world);
         if (players.isEmpty()) {
             return CompletableFuture.completedFuture(true);
         }

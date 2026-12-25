@@ -27,9 +27,11 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.mock;
@@ -157,8 +159,8 @@ public class StudioAssetsTest {
     public void resolvesTintsRotationsAndGeometry() {
         assertEquals(BiomeTint.GRASS, topTexture(block("grass_block")).biomeTint());
         assertEquals(BiomeTint.WATER, topTexture(block("water")).biomeTint());
-        assertNotEquals(topTexture(block("oak_log[axis=y]")).averageColor(),
-                topTexture(block("oak_log[axis=x]")).averageColor());
+        assertNotEquals(averageColor(topTexture(block("oak_log[axis=y]"))),
+                averageColor(topTexture(block("oak_log[axis=x]"))));
         assertEquals(12, textures.model(block("oak_stairs[half=top,facing=east]")).orElseThrow().faces().size());
         assertEquals(18, textures.model(block("oak_fence[north=true]")).orElseThrow().faces().size());
         assertEquals(4, textures.model(block("poppy")).orElseThrow().faces().size());
@@ -320,7 +322,7 @@ public class StudioAssetsTest {
         for (CubeFace side : CubeFace.values()) {
             double gap = side.pointsPositive() ? 1D - high[side.axis()] : low[side.axis()];
             if (gap <= AGAINST_SIDE) {
-                sides.add(side.modelName());
+                sides.add(name(side));
             }
         }
         return sides;
@@ -329,7 +331,7 @@ public class StudioAssetsTest {
     @Test
     public void shapesPointTheWayTheyFace() {
         for (CubeFace side : CubeFace.values()) {
-            String facing = "[facing=" + side.modelName() + "]";
+            String facing = "[facing=" + name(side) + "]";
             for (String crystal : List.of("amethyst_cluster", "large_amethyst_bud", "medium_amethyst_bud", "small_amethyst_bud", "ice_crystal")) {
                 for (BlockModel.Face face : textures.model(block(crystal + facing)).orElseThrow().faces()) {
                     assertEquals(crystal + facing + " grows from the other side", side.opposite(), CubeFace.nearest(face.edgeV()));
@@ -372,8 +374,8 @@ public class StudioAssetsTest {
 
     @Test
     public void dustIsRedAndBrightensWithItsPower() {
-        Color off = new Color(topTexture(block("redstone_wire[east=none,north=none,power=0,south=none,west=none]")).averageColor());
-        Color on = new Color(topTexture(block("redstone_wire[east=none,north=none,power=15,south=none,west=none]")).averageColor());
+        Color off = new Color(averageColor(topTexture(block("redstone_wire[east=none,north=none,power=0,south=none,west=none]"))));
+        Color on = new Color(averageColor(topTexture(block("redstone_wire[east=none,north=none,power=15,south=none,west=none]"))));
 
         assertEquals(off.toString(), 0, off.getGreen() + off.getBlue());
         assertTrue(off.toString(), off.getRed() > 0);
@@ -386,9 +388,24 @@ public class StudioAssetsTest {
                 .max(Comparator.comparingDouble(face -> face.origin().y())).orElseThrow().texture();
     }
 
+    /** The average colour of the pixels the texture draws. */
+    private static int averageColor(BlockTextures.BlockTexture texture) {
+        int[] visible = IntStream.range(0, texture.pixels().length).filter(index -> texture.opaque()[index])
+                .map(index -> texture.pixels()[index]).toArray();
+        int color = 0;
+        for (int shift : new int[]{16, 8, 0}) {
+            color |= (int) IntStream.of(visible).map(pixel -> pixel >>> shift & 0xFF).average().orElseThrow() << shift;
+        }
+        return color;
+    }
+
+    private static String name(CubeFace side) {
+        return side.name().toLowerCase(Locale.ROOT);
+    }
+
     private static Set<Integer> textureColors(String block) {
         Set<Integer> colors = new TreeSet<>();
-        textures.model(block(block)).orElseThrow().faces().forEach(face -> colors.add(face.texture().averageColor()));
+        textures.model(block(block)).orElseThrow().faces().forEach(face -> colors.add(averageColor(face.texture())));
         return colors;
     }
 

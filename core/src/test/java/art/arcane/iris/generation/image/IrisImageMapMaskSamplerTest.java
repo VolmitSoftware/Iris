@@ -68,14 +68,12 @@ public class IrisImageMapMaskSamplerTest {
     }
 
     @Test
-    public void rejectsInvalidLayerDefinitionsAndMismatchedLists() {
+    public void rejectsInvalidLayerDefinitions() {
         CompiledIrisImageMap compiled = compile(128);
         IrisImageMapMask invalid = new IrisImageMapMask().setMap("mask").setThreshold(Double.NaN);
 
         assertThrows(IrisImageMapValidationException.class,
                 () -> IrisImageMapMaskSampler.layer(compiled, invalid));
-        assertThrows(IllegalArgumentException.class,
-                () -> IrisImageMapMaskSampler.of(List.of(compiled), List.of()));
     }
 
     private static IrisImageMapMaskSampler sampler(IrisImageMapMaskSampler.Layer... layers) {

@@ -41,7 +41,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
+import java.util.Enumeration;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -49,7 +49,8 @@ import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 public final class WorldgenExportSampler implements AutoCloseable {
     private static final String DENSITY_FUNCTIONS = "/worldgen/density_function/";
@@ -112,8 +113,8 @@ public final class WorldgenExportSampler implements AutoCloseable {
         }
     }
 
-    public static WorldgenExportSampler open(Path datapack, WorldgenExportMode mode, String dimensionId, long seed) throws IOException {
-        return open(files(datapack), mode, dimensionId, seed);
+    public static WorldgenExportSampler open(Path zip, WorldgenExportMode mode, String dimensionId, long seed) throws IOException {
+        return open(files(zip), mode, dimensionId, seed);
     }
 
     public float density(String functionId, int x, int y, int z) {
@@ -258,15 +259,13 @@ public final class WorldgenExportSampler implements AutoCloseable {
         return registries.lookupOrThrow(Registries.LEVEL_STEM).getOrThrow(ResourceKey.create(Registries.LEVEL_STEM, id)).value();
     }
 
-    private static SortedMap<String, byte[]> files(Path datapack) throws IOException {
-        if (!Files.isDirectory(datapack)) {
-            throw new IOException("Exported datapack " + datapack + " is not a directory");
-        }
+    static SortedMap<String, byte[]> files(Path zip) throws IOException {
         SortedMap<String, byte[]> files = new TreeMap<>();
-        try (Stream<Path> paths = Files.walk(datapack)) {
-            List<Path> regular = paths.filter(Files::isRegularFile).toList();
-            for (Path file : regular) {
-                files.put(datapack.relativize(file).toString().replace('\\', '/'), Files.readAllBytes(file));
+        try (ZipFile archive = new ZipFile(zip.toFile())) {
+            Enumeration<? extends ZipEntry> entries = archive.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                files.put(entry.getName(), archive.getInputStream(entry).readAllBytes());
             }
         }
         return files;

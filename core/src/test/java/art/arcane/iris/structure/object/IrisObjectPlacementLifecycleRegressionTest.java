@@ -118,7 +118,7 @@ public class IrisObjectPlacementLifecycleRegressionTest {
 
     @Test
     public void collisionCheckUsesTheTransformedBounds() {
-        PlacedObject forbidden = new PlacedObject(null, object("forbidden"), 1, 0, 0);
+        PlacedObject forbidden = new PlacedObject(null, object("forbidden"), 1);
         when(engine.resolveObjectPlacementMarker(anyInt(), anyInt(), org.mockito.ArgumentMatchers.isNull())).thenAnswer(invocation -> {
             int x = invocation.getArgument(0);
             int z = invocation.getArgument(1);
@@ -380,7 +380,7 @@ public class IrisObjectPlacementLifecycleRegressionTest {
 
     @Test
     public void collisionRejectionPrecedesBoreAndAllowedObjectsOverrideForbiddenOnes() {
-        PlacedObject forbidden = new PlacedObject(null, object("forbidden"), 1, 0, 0);
+        PlacedObject forbidden = new PlacedObject(null, object("forbidden"), 1);
         when(engine.resolveObjectPlacementMarker(anyInt(), anyInt(), org.mockito.ArgumentMatchers.isNull())).thenReturn(forbidden);
         RecordingPlacer placer = new RecordingPlacer(engine);
         IrisObjectPlacement config = placement().setBore(true);

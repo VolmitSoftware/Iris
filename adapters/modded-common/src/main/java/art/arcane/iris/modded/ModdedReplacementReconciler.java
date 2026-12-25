@@ -327,16 +327,9 @@ public final class ModdedReplacementReconciler {
             return OptionalLong.empty();
         }
         Optional<ModdedWorldgenIds.ScopedDimension> scoped = ModdedWorldgenIds.scopedDimensionType(contract.dimensionTypeKey());
-        boolean samePack = scoped.isPresent()
-                ? scoped.get().equals(new ModdedWorldgenIds.ScopedDimension(replacement.pack(), replacement.packDimension()))
-                : aliasMatches(epoch, contract, replacement);
+        boolean samePack = scoped.isEmpty()
+                || scoped.get().equals(new ModdedWorldgenIds.ScopedDimension(replacement.pack(), replacement.packDimension()));
         return samePack ? OptionalLong.of(epoch.worldSeed()) : OptionalLong.empty();
-    }
-
-    private static boolean aliasMatches(GenerationEpoch epoch, GenerationEpoch.DimensionContract contract,
-                                        ModdedDimensionReplacement replacement) {
-        Set<String> packs = ModdedWorldgenIds.aliasPacks(epoch.registryContract(), contract.dimensionKey());
-        return packs.isEmpty() || packs.contains(replacement.pack());
     }
 
     private static Optional<LiveLevel> liveLevel(NativeModdedServer server, String levelKey) {

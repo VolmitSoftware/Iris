@@ -89,19 +89,19 @@ public class IrisEngineDataPersistenceTest {
         File folder = new File(worldFolder, "iris/engine-data");
         File output = new File(folder, "dimension.json");
         IrisEngineData first = new IrisEngineData();
-        first.getStatistics().setVersion(10);
+        first.getStatistics().setTotalHotloads(10);
 
         EngineDataStore.writeEngineDataAtomically(output, first);
 
         IrisEngineData firstRead = new Gson().fromJson(Files.readString(output.toPath()), IrisEngineData.class);
-        assertEquals(10, firstRead.getStatistics().getVersion());
+        assertEquals(10, firstRead.getStatistics().getTotalHotloads());
 
         IrisEngineData replacement = new IrisEngineData();
-        replacement.getStatistics().setVersion(20);
+        replacement.getStatistics().setTotalHotloads(20);
         EngineDataStore.writeEngineDataAtomically(output, replacement);
 
         IrisEngineData replacementRead = new Gson().fromJson(Files.readString(output.toPath()), IrisEngineData.class);
-        assertEquals(20, replacementRead.getStatistics().getVersion());
+        assertEquals(20, replacementRead.getStatistics().getTotalHotloads());
         File[] temporaryFiles = folder.listFiles((ignored, name) -> name.endsWith(".tmp"));
         assertFalse(temporaryFiles != null && temporaryFiles.length > 0);
     }

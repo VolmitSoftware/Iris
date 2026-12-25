@@ -75,10 +75,6 @@ public final class PartWall implements BuiltPart {
     @Description("How much of the top has crumbled away.")
     private double broken = 0;
 
-    double broken() {
-        return broken;
-    }
-
     @Override
     public BuildBox build(BuildSite site, RNG rng) {
         BuildBox box = site.standing(Rolled.blocks(length, 9, 1, PackLimits.MAX_BUILDING_SIZE, rng),

@@ -151,20 +151,5 @@ public final class DeltaCoast {
                 out.fluidProfile()[index] = null;
             }
         }
-
-        @Override
-        public int seaLevel() {
-            return SEA_LEVEL;
-        }
-
-        @Override
-        public int minY() {
-            return MIN_Y;
-        }
-
-        @Override
-        public int maxY() {
-            return MAX_Y;
-        }
     }
 }

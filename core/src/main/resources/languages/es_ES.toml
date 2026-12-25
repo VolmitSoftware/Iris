@@ -30,26 +30,20 @@
 #   {MAXAUTOSELECTVOLUME}  Número máximo de bloques de un objeto seleccionado automáticamente.
 #   {MAXSAVEVOLUME}  Número máximo de bloques de una selección de objeto guardada.
 #   {NATIVESTRUCTURELOCATERADIUS}  Radio máximo de búsqueda de estructuras nativas, en chunks.
-#   {ROOTPERMISSION}  Permiso raíz necesario para usar el comando.
-#   {WORKSPACENAME}  Nombre de la carpeta de trabajo de Studio que se busca.
 #   {WORLDPACKNAME}  Nombre del datapack generado para el mundo.
-#   {active}  Número de tareas de trabajo en ejecución.
 #   {activeLocale}  Idioma que permanece activo si no se puede seleccionar el solicitado.
 #   {activeMax}  Límite superior del intervalo de alturas del tipo de dimensión cargado.
 #   {activeMin}  Límite inferior del intervalo de alturas del tipo de dimensión cargado.
 #   {actualReverts}  Número de pegados de objetos que se han deshecho realmente.
 #   {added}  Mensajes añadidos por una actualización de idioma.
-#   {afb}  Parte con formato de una etiqueta de tiempos del motor situada después del fragmento entre corchetes.
 #   {after}  Valor tras el cambio o bloques del árbol que siguen siendo inaccesibles tras la reparación.
 #   {amount}  Cantidad correspondiente a la entrada indicada en el informe.
 #   {applied}  Número de chunks cuyo trabajo ya se ha aplicado.
 #   {argument}  Argumento del comando que no se ha podido aceptar.
 #   {available}  Número de estructuras nativas aptas para generarse.
 #   {bar}  Texto de la barra de progreso ya formateado.
-#   {befb}  Parte con formato de una etiqueta de tiempos del motor situada antes del fragmento entre corchetes.
 #   {before}  Valor anterior al cambio o bloques del árbol inaccesibles antes de repararlo.
 #   {biome}  Nombre o identificador del bioma mostrado.
-#   {biomes}  Biomas cuyos cambios solo se aplican tras reiniciar el servidor.
 #   {block}  Tipo o descripción del bloque inspeccionado.
 #   {blockX}  Coordenada X del bloque o del destino de teletransporte.
 #   {blockY}  Coordenada Y del bloque o del destino de teletransporte.
@@ -59,7 +53,6 @@
 #   {observed}  Muestra (Región, %)
 #   {weight}  Peso (Región)
 #   {blocking}  Número de errores de validación que impiden cargar el pack.
-#   {bpp}  Bloques del mundo representados por un píxel en Vision.
 #   {branches}  Número de ramas añadidas al reparar objetos de árbol.
 #   {broken}  Número de packs que no han superado la validación.
 #   {brokenTotal}  Número total de packs que no han superado la validación.
@@ -76,7 +69,6 @@
 #   {converted}  Número de bloques de hojas convertidos en madera al reparar árboles.
 #   {count}  Número de entradas, mensajes o jugadores indicados por el texto que lo rodea.
 #   {current}  Progreso actual o número de chunks de la comparación actual.
-#   {currentStage}  Nombre de la fase actual de carga de Studio.
 #   {d}  Profundidad del objeto en bloques.
 #   {depth}  Número de bloques por debajo de la superficie del terreno.
 #   {derivative}  Derivación o variante asociada al bioma de superficie.
@@ -91,7 +83,6 @@
 #   {done}  Número de elementos de trabajo completados hasta ahora.
 #   {downloadSource}  Fuente o referencia seleccionada para descargar el pack.
 #   {downloadable}  Pack o proyecto descargable que se está importando.
-#   {dumpPath}  Ubicación de los datos guardados de limpieza o restauración.
 #   {duration}  Duración de la operación con formato.
 #   {elapsed}  Tiempo transcurrido desde el inicio de la operación, con formato.
 #   {engines}  Número de motores de generación o dimensiones de Iris activos.
@@ -104,22 +95,17 @@
 #   {failures}  Número de trabajos fallidos o resumen opcional de fallos con formato.
 #   {file}  Nombre o ruta del archivo implicado en la operación.
 #   {filter}  Texto usado para filtrar la lista de dimensiones de Iris.
-#   {fps}  Velocidad actual de renderizado de la vista previa, en fotogramas por segundo.
 #   {generated}  Número de chunks generados hasta ahora.
-#   {generator}  Nombre del generador de ruido mostrado en el explorador.
-#   {generatorKey}  Identificador solicitado del generador de ruido.
 #   {get}  Número de archivos de esquemas convertidos correctamente.
 #   {golden}  Número de chunks de la comparación de referencia guardada.
 #   {goldenDimension}  Identificador de dimensión guardado en la captura de referencia.
 #   {goldenSeed}  Semilla del mundo guardada en la captura de referencia.
 #   {goldenVersion}  Versión de Minecraft usada para crear la captura de referencia.
-#   {group}  Grupo de mensajes del editor de idiomas o categoría de un objeto importado.
+#   {group}  Grupo de mensajes del editor de idiomas.
 #   {h}  Altura del objeto en bloques.
 #   {hash}  Suma de comprobación combinada de los chunks generados que se comparan.
-#   {health}  Salud actual de la entidad inspeccionada.
 #   {height}  Altura del terreno, altura total o altura del área mostrada, según el mensaje.
 #   {hours}  Componente de horas de la duración formateada.
-#   {i}  Nombre visible del motor o entrada de la plantilla de lista de comandos.
 #   {id}  ID de registro del bioma inspeccionado.
 #   {iris}  Número de dimensiones cargadas que usan la generación de Iris.
 #   {irisLevels}  Número de dimensiones de Iris cargadas cuyas alturas se han contrastado con el pack.
@@ -139,24 +125,18 @@
 #   {marker}  Nombre del marcador que se busca.
 #   {material}  Material de Minecraft del bloque inspeccionado.
 #   {maxScale}  Escala máxima permitida del objeto tras limitar la escala solicitada.
-#   {maxX}  Límite superior X del intervalo de chunks mostrado.
 #   {maxY}  Límite superior del intervalo de alturas del mundo.
-#   {maxZ}  Límite superior Z del intervalo de chunks mostrado.
 #   {maximum}  Longitud máxima de entrada o salud máxima de la entidad, según el mensaje.
 #   {mcmeta}  Ruta del archivo pack.mcmeta del datapack generado.
 #   {message}  Texto detallado de estado o error proporcionado por la operación.
 #   {method}  Método de pregeneración seleccionado.
-#   {minX}  Límite inferior X del intervalo de chunks mostrado.
 #   {minY}  Límite inferior del intervalo de alturas del mundo.
-#   {minZ}  Límite inferior Z del intervalo de chunks mostrado.
 #   {minutes}  Componente de minutos de la duración formateada.
 #   {mismatches}  Número de chunks que difieren de la referencia guardada.
-#   {mode}  Modo seleccionado de importación, generación o vista previa.
+#   {mode}  Modo de GoldenHash: AUTO, CAPTURE o VERIFY.
 #   {modeNote}  Explicación opcional del modo de pregeneración seleccionado.
 #   {name}  Nombre del mundo, objeto, proyecto o entrada indicado en el mensaje.
 #   {nameRaw}  Nombre tal como se introdujo, antes de normalizarlo o validarlo.
-#   {normalized}  Nombre normalizado de la sección de ayuda que no se ha encontrado.
-#   {num}  Fragmento entre corchetes con formato de una etiqueta de tiempos del motor; no tiene por qué ser un número.
 #   {object}  Nombre o identificador del objeto de Iris que se edita o inspecciona.
 #   {objects}  Lista o número de objetos del chunk inspeccionado.
 #   {offset}  Distancia vertical respecto a la superficie del terreno, en bloques.
@@ -169,7 +149,6 @@
 #   {packLogical}  Altura lógica solicitada por la definición de dimensión del pack.
 #   {packMax}  Límite superior de altura solicitado por el pack.
 #   {packMin}  Límite inferior de altura solicitado por el pack.
-#   {packName}  Nombre visible del pack que se está validando.
 #   {parameter}  Parámetro del comando que falta o no se puede interpretar.
 #   {parent}  Nombre visible del menú o ruta de comandos superior.
 #   {path}  Ruta del archivo que se guarda, abre o indica.
@@ -178,20 +157,16 @@
 #   {personal}  Identificador de idioma personal guardado para el jugador.
 #   {phase}  Nombre de la fase actual de carga o descarga.
 #   {pinned}  Número de bloques de hojas fijados al reparar un objeto de árbol.
-#   {player}  Nombre del jugador seguido o seleccionado como objetivo.
 #   {plugin}  Nombre visible del plugin; es Iris en sus mensajes compartidos de idioma y diagnóstico.
 #   {position}  Número de la esquina de selección que se establece.
 #   {preset}  Preajuste registrado de generación usado para el mundo principal.
 #   {primary}  Identificador del mundo principal configurado.
 #   {processed}  Número de elementos procesados, incluidos los completados, omitidos y fallidos.
 #   {properties}  Lista formateada de propiedades del bloque inspeccionado.
-#   {quarantinePath}  Carpeta que contiene los archivos de limpieza puestos en cuarentena.
-#   {queued}  Número de tareas o elementos de trabajo que esperan ejecutarse.
 #   {radius}  Radio de pregeneración repetido en el comando de inicio sugerido.
 #   {rarity}  Valor de rareza configurado de la región o colocación indicada.
 #   {rate}  Tasa formateada de transferencia o pregeneración; el mensaje añade el sufijo por segundo.
 #   {reach}  Alcance configurado de búsqueda de ramas al reparar objetos de árbol.
-#   {ready}  Número de páginas exactas del Atlas disponibles actualmente.
 #   {reason}  Explicación de por qué no se ha podido completar la acción solicitada.
 #   {region}  Nombre o identificador de la región inspeccionada.
 #   {remaining}  Número de estados de bloque adicionales omitidos de la lista mostrada; tiempo restante hasta la próxima comprobación de idiomas.
@@ -201,7 +176,6 @@
 #   {rx}  Coordenada X del chunk del que se calcula el hash.
 #   {rz}  Coordenada Z del chunk del que se calcula el hash.
 #   {s}  Nombre del nuevo proyecto de Studio.
-#   {scale}  Bloques del mundo representados por un píxel de vista previa.
 #   {searchRadius}  Radio de búsqueda para verificar estructuras, en chunks.
 #   {seconds}  Componente de segundos de una duración o tiempo desde la última actualización.
 #   {section}  Nombre de la sección de ayuda solicitada por el usuario.
@@ -245,19 +219,16 @@
 #   {updates}  Actualizaciones de bloques por segundo en la vista de desarrollo.
 #   {url}  Dirección web para abrir o copiar.
 #   {usage}  Sintaxis del comando o texto de uso de memoria en la vista de memoria.
-#   {used}  Cantidad formateada de memoria usada en la vista de memoria.
 #   {value}  Valor específico del mensaje, como un ajuste predeterminado, nombre, coordenada, cantidad o error. Consulta el texto que lo rodea.
 #   {value2}  Segundo valor específico del mensaje, como el total de chunks, la Y de destino, un nombre de pack o un error. Consulta el texto que lo rodea.
 #   {value3}  Tercer valor específico del mensaje, como un porcentaje, la Z de destino, la versión de Minecraft o el tiempo transcurrido.
 #   {value4}  Cuarto valor específico del mensaje, como escrituras de bloques, coordenada Z de una selección o un sufijo de estado opcional.
 #   {value5}  Quinto valor específico del mensaje: escrituras de bloques que no son aire al colocar objetos, o Z del chunk en la plantilla de posición.
 #   {variables}  Lista de marcadores disponibles para el mensaje que se edita.
-#   {velocity}  Velocidad de movimiento actual de la entidad inspeccionada.
 #   {version}  Versión del plugin o de Minecraft indicada por el mensaje.
 #   {volume}  Número de bloques contenidos en la selección del objeto.
 #   {w}  Anchura del objeto en bloques.
 #   {warnings}  Número de advertencias de validación que no bloquean la carga.
-#   {width}  Anchura del área del mundo mostrada, en bloques.
 #   {wood}  Número de bloques de madera añadidos al reparar un objeto de árbol.
 #   {world}  Nombre del mundo al que se refiere el comando o la indicación de progreso.
 #   {x}  Coordenada X en el contexto de bloques, chunks, regiones o vista previa indicado por el mensaje.
@@ -332,8 +303,6 @@ parameters_hover = "Pasa el cursor sobre los parámetros para saber más."
 [iris.command]
 permission_denied = "No tienes el permiso '{permission}'"
 unknown = "Comando de Iris desconocido"
-player_only = "Este comando solo puede ser utilizado por jugadores."
-iris_world_required = "Esta dimensión no fue generada por Iris."
 
 [iris.command.reload]
 success = "Se recargaron la configuración y el idioma {locale}."
@@ -366,7 +335,6 @@ operator_instruction = "Ejecuta {command} desde la consola (o activa los trucos 
 "entry.group.pregen" = "Pregenerar una dimensión de Iris"
 "entry.command.wand" = "Obtener una varita de objetos de Iris"
 "entry.group.object" = "Herramientas de varita, guardado, pegado, análisis y deshacer objetos"
-"entry.group.edit" = "Abrir archivos json de biomas, regiones y dimensiones del pack en el editor de escritorio"
 "entry.command.create" = "Crear e inyectar una dimensión de Iris persistente; escribe pack:dimensionKey entre comillas para elegir una dimensión concreta del pack"
 "entry.group.studio" = "Creación de proyectos de packs e informes"
 "entry.group.pack" = "Validación y mantenimiento de packs"
@@ -379,10 +347,8 @@ operator_instruction = "Ejecuta {command} desde la consola (o activa los trucos 
 "entry.command.region" = "Buscar una región de Iris"
 "entry.command.object" = "Buscar la colocación de un objeto"
 "entry.command.structure" = "Buscar una estructura colocada por Iris o una estructura nativa/de datapack"
+"entry.command.unregistered" = "Mostrar en la consola del servidor todas las estructuras que goto no sugiere y el motivo exacto"
 "entry.command.poi" = "Buscar un punto de interés compatible"
-"entry.command.biome_2" = "Abrir el json de un bioma en el editor de escritorio; sin clave, abre el bioma de tu posición"
-"entry.command.region_2" = "Abrir el json de una región en el editor de escritorio; sin clave, abre la región de tu posición"
-"entry.command.dimension" = "Abrir el json de la dimensión del pack actual en el editor de escritorio"
 "entry.command.start" = "Iniciar la pregeneración; radio en bloques, caché de punto de control reanudable activada de forma predeterminada, centro mediante 'at <x> <z>' y opciones combinables en cualquier orden"
 "entry.command.stop" = "Detener la tarea de pregeneración activa"
 "entry.command.pause" = "Pausar o reanudar la pregeneración"
@@ -409,13 +375,7 @@ operator_instruction = "Ejecuta {command} desde la consola (o activa los trucos 
 "entry.command.close" = "Cerrar la dimensión de Studio abierta y descartar su mundo"
 "entry.command.tpstudio" = "Teletransportarse a la dimensión de Studio abierta"
 "entry.command.status_studio" = "Mostrar la dimensión de Studio abierta y su pack"
-"entry.command.noise" = "Abrir la GUI de Noise Explorer en la pantalla del servidor"
-"entry.command.map" = "Abrir la GUI del mapa Vision en la pantalla del servidor"
-"entry.command.vscode" = "Regenerar el archivo .code-workspace de un pack y abrirlo en el editor de escritorio"
-"entry.command.update" = "Regenerar el archivo .code-workspace de un pack"
 "entry.command.validate" = "Validar un pack o todos los packs"
-"entry.command.cleanup" = "Previsualizar o poner en cuarentena candidatos a recursos sin usar"
-"entry.command.restore" = "Previsualizar o restaurar la cuarentena más reciente"
 "entry.command.status_validation" = "Mostrar el estado de validación almacenado en caché"
 "entry.command.enable" = "Crear e inyectar una dimensión Iris persistente en tiempo de ejecución; requiere un pack instalado y pack:dimensionKey entre comillas selecciona una dimensión concreta."
 "entry.command.replace_overworld" = "Inyectar un mundo principal de Iris y dirigir allí a los jugadores en lugar de al overworld vanilla"
@@ -425,7 +385,6 @@ operator_instruction = "Ejecuta {command} desde la consola (o activa los trucos 
 "entry.command.status_world" = "Mostrar las dimensiones de Iris cargadas y el mundo principal configurado"
 "entry.command.status_datapack" = "Comprobar las sobrescrituras de tipo de dimensión de Iris cargadas"
 "entry.command.install" = "Instalar sobrescrituras de tipo de dimensión para las dimensiones de Iris cargadas"
-"entry.command.export_datapack" = "Exportar una dimensión como datapack de generación vanilla"
 "entry.command.list_structures" = "Regenerar structure-index.json"
 "entry.command.info_2" = "Mostrar cuántas piezas tiene una estructura de Iris y qué tamaño tiene"
 "entry.command.place" = "Ensamblar y colocar una estructura de Iris en tu posición"
@@ -488,10 +447,8 @@ radius_must_be_0_greater = "§cEl radio debe ser 0 o mayor."
 this_is_not_iris_world = "§cEste no es un mundo de Iris."
 engine_access_this_world_is_null = "§cEl acceso al motor de este mundo es nulo."
 delete_started_chunk_s_around_clearing_blocks_air = "§aEliminación iniciada: §6{chunks}§a chunk(s) alrededor de §6{centerX},{centerZ}§a. Sustituyendo los bloques por aire."
-radius_must_be_0_greater_2 = "§cEl radio debe ser 0 o mayor."
 you_must_be_iris_world_use_regen = "§cDebes estar en un mundo de Iris para usar regen."
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§cEl acceso al motor de este mundo es nulo. Genera primero algunos chunks cercanos."
-regen_started_chunk_s_around_deleting_regenerating_place = "§aRegeneración iniciada: §6{chunks}§a chunk(s) alrededor de §6{centerX},{centerZ}§a. Eliminándolos y regenerándolos en el mismo lugar."
 radius_must_be_0_greater_3 = "§cEl radio debe ser 0 o mayor."
 target_must_be_iris_world = "§cEl objetivo debe ser un mundo de Iris."
 engine_access_this_world_is_null_2 = "§cEl acceso al motor de este mundo es nulo."
@@ -581,10 +538,8 @@ no_area_selected_4 = "No hay ningún área seleccionada."
 auto_select_complete_2 = "§a¡Selección automática completada!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§cDebes especificar un nombre de pack."
 pack_not_found_under_packs = "§cEl pack '{pack}' no se encontró en packs/."
 message = "§7  - {label}: {value}"
-more = "§7  ... y {value} más."
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aVerificando estructuras en §f{value}§a desde {value2},{value3} dentro de {searchRadius} chunks..."
@@ -619,20 +574,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§cDebes estar en un mundo d
 studio_debug_scoreboard = "{value}Marcador de depuración de Studio {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cNo se pudo actualizar el marcador de depuración de Studio en este momento."
 opened_inventory = "§a¡Inventario abierto!"
-generating_data = "§7Generando datos..."
 done = "§a¡Listo!"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cEl radio debe estar entre 1 y 2048 chunks."
 regions_scan_failed = "§cError al escanear regiones: {value}"
 opening_studio_pack_seed = "§aAbriendo Studio para el pack \"{value}\" (semilla: {seed})"
-opening_vscode_pack = "§aAbriendo VSCode para el pack \"{value}\""
 pack_has_version = "§aEl pack \"{value}\" tiene la versión: {value2}"
-opening_noise_explorer = "§a¡Abriendo Noise Explorer!"
 cannot_add_items_virtual_inventory_because = "§cNo se pueden añadir elementos al inventario virtual debido a: {value}"
 opening_inventory_now = "§a¡Abriendo el inventario!"
 only_works_iris_world = "§c¡Solo funciona en un mundo de Iris!"
-you_need_be_specify_iris_generated_world = "§cDebes estar en un mundo generado por Iris o especificar uno."
-opening_map = "§aAbriendo Iris Studio"
 calculating_performance_metrics_noise_generators = "Calculando métricas de rendimiento para los generadores de ruido"
 calculating_interpolator_timings = "Calculando tiempos de los interpoladores..."
 processing_generator_scores = "Procesando puntuaciones de generadores: "
@@ -642,19 +592,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cDebes estar en
 no_studio_world_is_open = "§c¡No hay ningún mundo de Studio abierto!"
 you_are_already_studio_world = "§c¡Ya estás en un mundo de Studio!"
 sending_you_studio_world = "§a¡Enviándote al mundo de Studio!"
-updating_code_workspace = "§6Actualizando el espacio de trabajo de código de {value}..."
-updated_code_workspace = "§aSe actualizó el espacio de trabajo de código de {value}"
-invalid_project_try_deleting_code_workspace_file_try_again = "§cProyecto no válido: {value}. Prueba a eliminar el archivo code-workspace e inténtalo de nuevo."
 you_must_be_iris_world = "§cDebes estar en un mundo de Iris"
 you_must_be_iris_world_2 = "Debes estar en un mundo de Iris."
 capturing_igendata_from_nearby_chunks = "Capturando IGenData de {value} chunks cercanos."
 reported = "Informe escrito en: {value}"
-you_must_have_server_launched_guis_enabled_settings = "§c¡Debes habilitar en los ajustes las GUI iniciadas por el servidor!"
-desktop_unavailable = "§cEste servidor no dispone de una pantalla de escritorio. Las ventanas de Studio se abren en el servidor. Ejecuta Iris en una sesión de escritorio gráfica."
 players_only = "§c¡Solo jugadores!"
 no_studio_world_is_open_2 = "§c¡No hay ningún mundo de Studio abierto!"
 you_must_be_studio_world = "§c¡Debes estar en un mundo de Studio!"
-opening_image_map_studio = "§aAbriendo Image Map Studio."
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -677,26 +621,9 @@ resource = "§5- Recursos: §d{value} ({value2})"
 2d_stream = "§5- Flujo 2D: §d{value} ({value2})"
 3d_stream = "§5- Flujo 3D: §d{value} ({value2})"
 other = "§5- Otros: §d{value} ({value2})"
-other_2 = "§5Otros:"
 iris_worlds = "§5- Mundos de Iris: §d{value}"
 loaded_chunks = "§5- Chunks cargados: §d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§c¡Solo jugadores!"
-no_studio_world_is_open = "§c¡No hay ningún mundo de Studio abierto!"
-you_must_be_studio_world = "§c¡Debes estar en un mundo de Studio!"
-cannot_open_files_headless_environments = "§c¡No se pueden abrir archivos en entornos sin interfaz gráfica!"
-desktop_is_not_supported_by_this_environment = "§c¡Este entorno no admite el escritorio!"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6No se encuentra el archivo; quizá no se cargó directamente desde un archivo."
-opening_vscode = "§aAbriendo {value} {value2} en VSCode. "
-cant_find_file_registrant_does_not_exist = "§cNo se encuentra el archivo o el registrante no existe"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6No se encuentra el archivo; quizá no se cargó directamente desde un archivo."
-opening_vscode_2 = "§aAbriendo {value} {value2} en VSCode. "
-cant_find_file_registrant_does_not_exist_2 = "§cNo se encuentra el archivo o el registrante no existe"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6No se encuentra el archivo; quizá no se cargó directamente desde un archivo."
-opening_vscode_3 = "§aAbriendo {value} {value2} en VSCode. "
-cant_find_file_registrant_does_not_exist_3 = "§cNo se encuentra el archivo o el registrante no existe"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cEl radio de pregen debe ser mayor que cero bloques."
@@ -734,19 +661,6 @@ found_nearby_markers = "Se encontraron {value} marcadores cercanos ({marker})"
 iris_worlds_only_2 = "§aSolo en mundos de Iris."
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "Esta dimensión no fue generada por Iris."
-console_must_name_biome_iris_edit_biome_key = "La consola debe indicar un bioma: /iris edit biome <key>"
-biome_lookup_failed = "La búsqueda de bioma falló: {value}"
-unknown_biome = "Bioma desconocido: {key}"
-this_dimension_is_not_generated_by_iris_2 = "Esta dimensión no fue generada por Iris."
-console_must_name_region_iris_edit_region_key = "La consola debe indicar una región: /iris edit region <key>"
-region_lookup_failed = "La búsqueda de región falló: {value}"
-unknown_region = "Región desconocida: {key}"
-this_dimension_is_not_generated_by_iris_3 = "Esta dimensión no fue generada por Iris."
-cannot_open_files_here = "No se pueden abrir archivos aquí: {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "No se pudo encontrar el archivo; quizá no se cargó directamente desde un archivo."
-could_not_open = "No se pudo abrir {value}: {value2}"
-opening_your_editor = "Abriendo {value} {value2} en tu editor."
 console_must_name_player_iris_tp_dimension_player = "La consola debe indicar un jugador: /iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} no se genera con Iris."
 teleport_failed_dimension_is_not_loaded = "El teletransporte falló: la dimensión {dimensionId} no está cargada."
@@ -915,36 +829,16 @@ pack_not_found_under = "El pack '{pack}' no se encontró en {value}"
 validating_pack_s = "Validando {value} pack(s)..."
 validation_failed = "La validación de '{value}' falló: {value2}"
 validation_complete_broken_packs = "Validación completada. Packs rotos: {brokenTotal}/{value}"
-pack_not_found_under_2 = "El pack '{pack}' no se encontró en {value}"
-pack_not_found_under_3 = "El pack '{pack}' no se encontró en {value}"
 no_validation_results_recorded_run_iris_pack_validate_first = "No hay resultados de validación registrados. Ejecuta primero /iris pack validate."
 blocking_warnings = "{tag} {value} (bloqueos={value2}, advertencias={value3})"
 no_validation_result_run_iris_pack_validate = "No hay ningún resultado de validación para '{pack}'. Ejecuta /iris pack validate {pack2}."
 pack_is_loadable_warnings = "El pack '{value}' se puede cargar. (advertencias={value2})"
-pack_is_broken = "El pack '{value}' está ROTO:"
 message = "  - {reason}"
 message_2 = "  ! {value}"
 more_warning_s = "  ... y {value} advertencia(s) más."
-no_cleanup_candidates_found_pack = "No se encontraron candidatos de limpieza para el pack '{pack}'."
-cleanup_preview_pack_candidate_s_no_files_were_changed = "Vista previa de limpieza del pack '{pack}': {value} candidato(s). No se modificó ningún archivo."
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "Ejecuta /iris pack cleanup {pack} apply para poner los candidatos en cuarentena después de un nuevo análisis."
-no_cleanup_candidates_found_pack_2 = "No se encontraron candidatos de limpieza para el pack '{pack}'."
-quarantined_cleanup_candidate_s_under = "Se pusieron en cuarentena {value} candidato(s) de limpieza en {value2}."
-nothing_restore_pack = "No hay nada que restaurar para el pack '{pack}'."
-restore_preview_file_s_no_files_were_changed = "Vista previa de restauración de {value}: {value2} archivo(s). No se modificó ningún archivo."
-restore_is_blocked_by_existing_destination_s = "La restauración está bloqueada por {value} destino(s) existentes."
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "Ejecuta /iris pack restore {pack} apply para restaurar después de una nueva comprobación de conflictos."
-restore_refused_because_destination_s_already_exist = "Restauración rechazada porque ya existen {value} destino(s)."
-nothing_restore_pack_2 = "No hay nada que restaurar para el pack '{pack}'."
-restored_file_s_from = "Se restauraron {value} archivo(s) desde {value2}."
-message_3 = "  - {label}: {value}"
-more = "  ... y {value} más."
 compat_header = "Pack '{pack}': contenido no disponible en Minecraft {version}"
 compat_none = "El pack '{pack}' no usa contenido que falte en Minecraft {version}."
 compat_remedy = "Actualiza el servidor a un Minecraft más reciente para recuperar este contenido, o declara alternativas (blockFallbacks de la dimensión, backup del bloque)."
-
-[iris.modded.moddedregen]
-regen_is_already_running = "Ya hay una regeneración en curso."
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "Esta dimensión no está generada por Iris. Ejecuta esto desde una dimensión de Iris para que se pueda resolver el pack."
@@ -966,16 +860,6 @@ studio_hotload_complete = "Studio recargado en caliente."
 studio_hotload_busy = "Studio ya está comprobando o recargando su pack. Inténtalo de nuevo cuando termine."
 studio_hotload_failed = "Error al recargar Studio en caliente{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "Indica un pack de dimensión: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "Abriendo Noise Explorer en la pantalla del servidor."
-this_dimension_is_not_generated_by_iris_run_iris_studio = "Esta dimensión no está generada por Iris; ejecuta /iris studio noise desde una dimensión de Iris para resolver generadores u omite el nombre del generador."
-unknown_generator_pack = "Generador desconocido '{generatorKey}' en el pack {value}."
-opening_noise_explorer_generator_seed = "Abriendo Noise Explorer para el generador '{value}' (semilla {seed})."
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "Esta dimensión no está generada por Iris; sitúate en una dimensión de Iris (o Studio) y ejecuta /iris studio ui."
-opening_vision_map_on_server_display = "Abriendo el mapa Vision de {value} en la pantalla del servidor."
-failed_write_workspace = "No se pudo escribir el espacio de trabajo de {value}: {value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "Espacio de trabajo regenerado: {value}, con esquemas JSON para autocompletado."
-could_not_open = "No se pudo abrir {value}: {value2}"
-opening_your_editor = "Abriendo {value} en tu editor."
 this_dimension_is_not_generated_by_iris_specify_pack_name = "Esta dimensión no está generada por Iris; indica explícitamente el nombre de un pack."
 pack_not_found_under = "El pack '{name}' no se encontró en {value}"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "Indica un pack de dimensión: /iris studio open <pack> [seed]"
@@ -1004,22 +888,18 @@ pack_already_exists_at = "El pack '{name}' ya existe en {value}"
 creating_project_from_template = "Creando el proyecto '{name}' desde la plantilla '{template}'..."
 required_pack_is_not_installed_install_then_restart = "El pack requerido '{pack}' no está instalado. Instálalo con /iris download y después reinicia el servidor."
 created_project_at = "Proyecto '{name}' creado en {value}"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Edita dimensions/{name}.json y el resto del pack. Se generó un espacio de trabajo de VSCode con autocompletado mediante esquemas JSON; ábrelo o vuelve a ejecutar /iris studio vscode."
 project_creation_failed = "La creación del proyecto falló: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Este comando solo puede usarlo un jugador (el muestreo se centra en tu posición)."
 this_dimension_is_not_generated_by_iris = "Esta dimensión no fue generada por Iris."
-sampling_region_distribution_x_chunks_around_you = "Muestreando la distribución de regiones en {value}x{value2} chunks a tu alrededor..."
 rarity = "{key}: rareza={rarity} / {value}%"
 region_sampling_failed = "El muestreo de regiones falló: {value}"
-image_map_requires_iris_dimension = "Sitúate en una dimensión activa de Iris o de Studio antes de abrir Image Map Studio."
-opening_image_map_studio_on_server_display = "Abriendo Image Map Studio para {value} en la pantalla del servidor."
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "El pack requerido '{pack}' no está instalado. Instálalo con /iris download y después reinicia el servidor."
 failed_inject_iris_world = "No se pudo inyectar el mundo de Iris '{dimensionId}': {value}{errorMessage}"
 creating_iris_world_in_background = "Creando el mundo de Iris {dimensionId} desde el pack '{pack}', dimensión '{packDimension}' (semilla {seed}) en segundo plano. Se te avisará cuando esté listo."
 created_iris_world_from_pack_dimension_seed = "Se creó el mundo de Iris {dimensionId} desde el pack '{pack}', dimensión '{packDimension}' (semilla {seed})."
-it_is_live_now_re_injected_on_every_startup_teleport = "Ya está activo y se vuelve a inyectar en cada inicio. Teletranspórtate con /iris world status o mediante un portal; no es necesario reiniciar."
+it_is_live_now_re_injected_on_every_startup_teleport = "Ya está activo y se vuelve a inyectar en cada inicio. Teletranspórtate con /iris tp o mediante un portal; no es necesario reiniciar."
 failed_inject_iris_primary_world = "No se pudo inyectar el mundo principal de Iris: {value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "El mundo principal de Iris se estableció en {dimensionId} (pack '{pack}', dimensión '{packDimension}', semilla {seed})."
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "El generador del overworld vanilla no puede sustituirse en caliente, por lo que esto NO regenera el overworld existente."
@@ -1056,25 +936,6 @@ replace_runtime_level = "{dimensionId} la crea un mod mientras el servidor está
 replace_registry_not_ready = "Iris todavía está leyendo las dimensiones de este servidor. Inténtalo de nuevo en un momento."
 replace_installed_types = "Packs instalados: {value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "Exportar una dimensión como datapack de generación vanilla"
-"param.export_dimension" = "La dimensión que se exportará"
-"param.export_version" = "Versión de Minecraft de destino, 26.3 o posterior (vacío usa la más reciente)"
-"param.export_mode" = "Modo de salida: preset, dimension u overworld"
-"param.export_namespace" = "Namespace de los recursos exportados"
-"param.export_output" = "Nombre de salida en la carpeta de exportación de datapacks (vacío usa la dimensión y la versión)"
-"param.export_format" = "zip o directory"
-"param.export_objects" = "Incluir objetos como plantillas de estructura"
-"param.export_replace" = "Reemplazar una exportación existente con el mismo nombre"
-"export.started" = "Exportando {dimension} como datapack para Minecraft {version}..."
-"export.stage" = "Exportación de datapack: {stage}"
-"export.resources" = "Exportación de datapack: {done}/{total} recursos"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "Datapack exportado: {path}"
-"export.rejected" = "Exportación de datapack rechazada: {reason}"
-"export.failed" = "La exportación de datapack falló: {reason}"
-"export.invalid" = "Argumentos de exportación de datapack no válidos: {reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Gestor de mundos de Iris"
 "director.get_loaded_tectonicplates_count" = "Obtener el número de TectonicPlates cargadas"
@@ -1088,12 +949,10 @@ replace_installed_types = "Packs instalados: {value}"
 "param.pack_install_into_world" = "El pack que se instalará en el mundo"
 "param.make_sure_make_backup_read_warnings_first" = "¡Asegúrate de crear una copia de seguridad y leer primero las advertencias!"
 "director.dump_mantle" = "Volcar datos de Mantle de un chunk o placa"
-"param.dump_whole_tectonic_plate_instead_single_section" = "Volcar toda la placa tectónica en lugar de una sola sección"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "El id del archivo de volcado en plugins/Iris/dump (pv.<id>.*)"
 "director.benchmark_pack" = "Benchmark de generación de chunks de un pack"
 "param.pack_bench" = "El pack para el benchmark"
 "param.radius_regions" = "Radio en regiones"
-"param.open_gui_while_benchmarking" = "Abrir la GUI durante el benchmark"
 "director.upgrade_another_minecraft_version" = "Actualizar a otra versión de Minecraft"
 "param.version_upgrade" = "La versión a la que se actualizará"
 "director.inspect_regions" = "Inspeccionar archivos de región de Minecraft"
@@ -1112,15 +971,6 @@ replace_installed_types = "Packs instalados: {value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "Generaciones de chunks simultáneas; 1 = ejecución estrictamente secuencial para probar la dependencia del orden"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "Volcar también todos los estados de bloque que no sean aire de cada chunk para compararlos sin conexión"
 
-[iris.director.commandedit]
-"director.edit_something" = "Editar algo"
-"director.edit_biome_you_specified" = "Editar el bioma indicado"
-"param.biome_edit" = "El bioma que se editará"
-"director.edit_region_you_specified" = "Editar la región indicada"
-"param.region_edit" = "La región que se editará"
-"director.edit_dimension_you_specified" = "Editar la dimensión indicada"
-"param.dimension_edit" = "La dimensión que se editará"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Comandos de búsqueda de Iris"
 "director.find_biome" = "Buscar un bioma"
@@ -1132,7 +982,7 @@ replace_installed_types = "Packs instalados: {value}"
 "director.find_point_interest" = "Buscar un punto de interés."
 "param.type_poi_look" = "El tipo de PoI que se buscará."
 "param.should_you_be_teleported_3" = "Indica si debes teletransportarte"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "Buscar una estructura (una clave vanilla como minecraft:village_plains o minecraft:stronghold, o una clave de estructura importada de Iris)"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "Buscar una estructura (una clave vanilla como minecraft:village_plains o minecraft:stronghold, o una clave de estructura de Iris)"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "La estructura que se buscará (p. ej., minecraft:village_plains, minecraft:stronghold, minecraft_ancient_city)"
 "director.find_object" = "Buscar un objeto"
 "param.object_look" = "El objeto que se buscará"
@@ -1166,7 +1016,6 @@ replace_installed_types = "Packs instalados: {value}"
 "param.dimension_store_object" = "La dimensión en la que se almacenará el objeto"
 "param.file_store_it_can_use_subfolders" = "El archivo en el que se almacenará; puedes usar / para indicar subcarpetas"
 "param.overwrite_existing_object_files" = "Sobrescribir los archivos de objetos existentes"
-"param.use_legacy_tilestate_serialization_if_possible" = "Usar la serialización antigua de TileState si es posible"
 "director.shift_selection_your_looking_direction" = "Desplazar una selección en la dirección en la que miras"
 "param.amount_shift_by" = "La cantidad que se desplazará"
 "director.undo_number_pastes" = "Deshacer varios pegados"
@@ -1180,12 +1029,6 @@ replace_installed_types = "Packs instalados: {value}"
 "director.pack_validation_maintenance" = "Validación y mantenimiento de packs"
 "director.validate_pack_all_packs_re_publish_results" = "Validar un pack (o todos los packs) y volver a publicar los resultados"
 "param.pack_folder_name_validate_leave_empty_all" = "El nombre de la carpeta del pack que se validará (déjalo vacío para validar todos)"
-"director.preview_apply_unused_resource_cleanup" = "Previsualizar o aplicar la limpieza de recursos sin usar"
-"param.pack_folder_name_clean" = "El nombre de la carpeta del pack que se limpiará"
-"param.preview_apply" = "previsualizar o aplicar"
-"director.preview_apply_restoration_latest_quarantine" = "Previsualizar o aplicar la restauración de la cuarentena más reciente"
-"param.pack_folder_name_restore" = "El nombre de la carpeta del pack que se restaurará"
-"param.preview_apply_2" = "previsualizar o aplicar"
 "director.show_cached_validation_status_pack" = "Mostrar el estado de validación almacenado en caché de un pack"
 "param.pack_folder_name" = "El nombre de la carpeta del pack"
 "director.show_content_cannot_generate_this_minecraft_version" = "Mostrar el contenido del pack que no puede generarse en esta versión de Minecraft"
@@ -1197,7 +1040,6 @@ replace_installed_types = "Packs instalados: {value}"
 "param.radius_pregen_blocks" = "El radio de la pregeneración en bloques"
 "param.world_pregen" = "El mundo que se pregenerará"
 "param.center_location_pregen_use_me_your_current_location" = "La ubicación central de la pregeneración. Usa \"me\" para indicar tu ubicación actual"
-"param.open_iris_pregen_gui" = "Abrir la GUI de pregeneración de Iris"
 "param.generate_only_one_chunk_at_time" = "Generar un solo chunk a la vez"
 "director.stop_active_pregeneration_task" = "Detener la tarea de pregeneración activa"
 "director.pause_continue_active_pregeneration_task" = "Pausar o reanudar la tarea de pregeneración activa"
@@ -1223,8 +1065,6 @@ replace_installed_types = "Packs instalados: {value}"
 "director.open_new_studio_world" = "Abrir un mundo de Studio nuevo"
 "param.dimension_pack_open_studio" = "El pack de dimensión para el que se abrirá Studio"
 "param.seed_generate_studio_with" = "La semilla con la que se generará Studio"
-"director.open_vscode_dimension" = "Abrir VSCode para una dimensión"
-"param.dimension_open_vscode" = "La dimensión para la que se abrirá VSCode"
 "director.close_open_studio_project" = "Cerrar un proyecto de Studio abierto"
 "director.toggle_your_studio_debug_scoreboard" = "Mostrar u ocultar tu marcador de depuración de Studio"
 "director.create_new_studio_project" = "Crear un proyecto de Studio nuevo"
@@ -1232,24 +1072,17 @@ replace_installed_types = "Packs instalados: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Copiar el contenido de un proyecto existente de la carpeta de packs y usarlo como plantilla para este proyecto nuevo."
 "director.get_version_pack" = "Obtener la versión de un pack"
 "param.dimension_get_version" = "La dimensión cuya versión se obtendrá"
-"director.open_noise_explorer_external_gui" = "Abrir Noise Explorer (GUI externa)"
-"param.optional_pack_generator_preview" = "Generador de pack opcional que se previsualizará"
-"param.seed_preview_generator_with" = "La semilla con la que se previsualizará el generador"
 "director.show_loot_if_chest_were_right_here" = "Mostrar el botín que tendría un cofre colocado aquí"
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Inserción rápida de objetos en el inventario virtual (puede reducir el rendimiento)"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Indica si se añadirán los objetos al inventario abierto (si es false, se vacía primero)"
 "director.calculate_chance_each_region_generate" = "Calcular la probabilidad de generación de cada región"
 "param.radius_chunks" = "El radio en chunks"
-"director.render_world_map_external_gui" = "Renderizar un mapa del mundo (GUI externa)"
-"param.world_open_generator" = "El mundo cuyo generador se abrirá"
 "director.profiles_performance_dimension" = "Perfilar el rendimiento de una dimensión"
 "param.dimension_profile" = "La dimensión cuyo rendimiento se perfilará"
 "director.spawn_iris_entity" = "Generar una entidad de Iris"
 "param.entity_spawn" = "La entidad que se generará"
 "param.location_spawn_entity_at" = "La ubicación en la que se generará la entidad"
 "director.teleport_active_studio_world" = "Teletransportarse al mundo de Studio activo"
-"director.update_your_dimension_projects_vscode_workspace" = "Actualizar el espacio de trabajo de VSCode de tus proyectos de dimensión"
-"param.dimension_update_workspace" = "La dimensión cuyo espacio de trabajo se actualizará"
 "director.capture_igendata_chunk_report_nearby_chunks" = "Capturar un informe de chunks de IGenData para los chunks cercanos"
 
 [iris.director.commandwhat]
@@ -1269,7 +1102,6 @@ weighted_region = "{key}  Peso {weight}  Intervalo {band}%  Muestra {observed}%"
 
 [iris.runtime]
 command_usage = "Prueba {usage}"
-edit_resource = "Selección: {type} «{key}»"
 pack_wait = "Studio espera hasta {seconds} s los bloques personalizados del pack {pack}."
 pack_timeout = "Se agotó el tiempo de espera de los bloques de {pack}. Revisa el inicio del proveedor y valida el pack de nuevo."
 region_sample = "Muestra del generador del pack {pack} en {size} × {size} chunks a tu alrededor, incluido el terreno sin explorar. Se omiten los chunks guardados."
@@ -1328,7 +1160,6 @@ completed = "{job} completado en {duration}"
 scanning_selection = "Escaneando selección"
 searched_chunks = "Se buscaron {chunks} chunks"
 saving_object = "Guardando objeto"
-downloading = "Descargando"
 
 [iris.runtime.layout]
 no_objects = "el pack no tiene ninguno de sus objetos"
@@ -1393,6 +1224,7 @@ copy_hover = "Copiar las estadísticas del bloque al portapapeles"
 reveal_failed = "No se pudo revelar el objeto; consulta la consola para obtener más detalles."
 
 [iris.runtime.pregen]
+method_pending = "Pendiente"
 starting = "Iniciando pregen de Iris..."
 header = "Pregen de Iris"
 "bossbar.paused" = "Pregen de Iris {generated}/{total} {percent}% PAUSADO"
@@ -1415,34 +1247,10 @@ failed_fragment = "  fallidos {failed}"
 "commandpack.no_packs_validate" = "§eNo hay packs que validar."
 "commandpack.validation_complete_broken_packs" = "§aValidación completada. Packs rotos: {broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§cEl pack '{pack}' no se encontró en packs/."
-"commandpack.no_cleanup_candidates_found_pack" = "§aNo se encontraron candidatos de limpieza para el pack '{pack}'."
-"commandpack.quarantined_cleanup_candidate_s_under" = "§aSe pusieron en cuarentena {size} candidato(s) de limpieza en {quarantinePath}."
-"commandpack.cleanup_mode_must_be_preview_apply" = "§cEl modo de limpieza debe ser preview o apply."
-"commandpack.no_cleanup_candidates_found_pack_2" = "§aNo se encontraron candidatos de limpieza para el pack '{pack}'."
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§eVista previa de limpieza del pack '{pack}': {size} candidato(s). No se modificó ningún archivo."
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7Ejecuta /iris pack cleanup {pack} mode=apply para poner estos candidatos en cuarentena después de un nuevo análisis."
-"commandpack.restore_refused_because_destination_s_already_exist" = "§cRestauración rechazada porque ya existen {size} destino(s)."
-"commandpack.nothing_restore_pack" = "§eNo hay nada que restaurar para el pack '{pack}'."
-"commandpack.restored_file_s_from" = "§aSe restauraron {size} archivo(s) desde {dumpPath}."
-"commandpack.restore_mode_must_be_preview_apply" = "§cEl modo de restauración debe ser preview o apply."
-"commandpack.nothing_restore_pack_2" = "§eNo hay nada que restaurar para el pack '{pack}'."
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§eVista previa de restauración de {dumpPath}: {size} archivo(s). No se modificó ningún archivo."
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§cLa restauración está bloqueada por {size} destino(s) existentes."
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7Ejecuta /iris pack restore {pack} mode=apply para restaurar después de una nueva comprobación de conflictos."
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§eNo hay resultados de validación registrados. Ejecuta primero /iris pack validate."
 "commandpack.status.ok" = "§aOK§r {pack}§7 (bloqueos={blocking}, advertencias={warnings})"
 "commandpack.status.broken" = "§cROTO§r {pack}§7 (bloqueos={blocking}, advertencias={warnings})"
-"commandpack.cleanup_failed" = "§cLa limpieza falló: {error}"
-"commandpack.restore_failed" = "§cLa restauración falló: {error}"
-"commandpack.path.still_quarantined" = "todavía en cuarentena"
-"commandpack.path.quarantined" = "en cuarentena"
-"commandpack.path.candidate" = "candidato"
-"commandpack.path.conflict" = "conflicto"
-"commandpack.path.restored" = "restaurado"
-"commandpack.path.file" = "archivo"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eNo hay ningún resultado de validación para '{pack}'. Ejecuta /iris pack validate pack={pack2}."
-"commandpack.pack_is_loadable_warnings" = "§aEl pack '{packName}' se puede cargar.§7 (advertencias={size})"
-"commandpack.pack_is_broken" = "§cEl pack '{packName}' está ROTO:"
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { one = "§7  ... y {count} advertencia más.", other = "§7  ... y {count} advertencias más." }
@@ -1460,7 +1268,6 @@ failed_fragment = "  fallidos {failed}"
 "studiosvc.failed_open_studio_world" = "No se pudo abrir el mundo de Studio: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "No se puede abrir Studio '{dimm}': el pack contiene errores bloqueantes:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Corrige el pack y ejecuta /iris pack validate pack={dimm} para volver a validarlo."
 "studiosvc.failed_close_existing_studio_project" = "No se pudo cerrar el proyecto de Studio existente: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "No se pudo cerrar el proyecto de Studio existente: {error}"
 "studiosvc.failed_open_studio_world_2" = "No se pudo abrir el mundo de Studio: {error}"
@@ -1468,12 +1275,9 @@ failed_fragment = "  fallidos {failed}"
 "studiosvc.missing_imported_dimension_file" = "Falta el archivo de la dimensión importada"
 "studiosvc.importing_into_new_project" = "Importando {downloadable} en el proyecto nuevo {s}"
 "irisproject.studio_open_failed" = "§cNo se pudo abrir Studio: {error}"
-"irisproject.studio_open_failed_2" = "§cNo se pudo abrir Studio."
 "irisproject.studio_ready" = "§aStudio listo §7({value})"
 "irisengine.total" = "Total: §l§f{value}"
-"irisengine.engine" = "  Motor §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Detalles: "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c¡{name} no está definido en la dimensión!"
 "enginebukkitops.could_not_find_within_search_range" = "§cNo se encontró {message} dentro del radio de búsqueda."
 "enginebukkitops.teleporting" = "§aTeletransportándose a {message}..."
@@ -1558,7 +1362,6 @@ progress = "§eReemplazo de {world}: {stage} ({elapsed}s transcurridos)"
 "regen.failed" = "Error de regeneración"
 "regen.radius" = "Radio de chunks entre 0 y 64"
 "regen.counts" = "{applied}/{total} regenerados, {skipped} omitidos"
-"title.regen" = "Regenerar"
 "title.delete" = "Eliminar"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Preparando"
@@ -1704,136 +1507,6 @@ height = "§bAltura§7: {height}"
 slope = "§bPendiente§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "Vista:"
-grid = "Cuadrícula"
-entities = "Entidades"
-follow = "Seguir"
-refreshing = "Actualizando"
-fps = "{fps}  FPS"
-zoom_reset = "Zoom restablecido"
-grid_enabled = "Cuadrícula activada"
-grid_disabled = "Cuadrícula desactivada"
-entities_enabled = "Entidades activadas"
-entities_disabled = "Entidades desactivadas"
-following = "Siguiendo a {player}"
-no_player = "No hay jugadores en el mundo"
-follow_disabled = "Seguimiento desactivado"
-status_left = "{mode}  |  {bpp} bpp  |  {width} x {height} bloques"
-status_right = "X: {x}  Z: {z}  |  {fps} FPS"
-entity_position = "Posición: {x}, {y}, {z}"
-entity_health = "Salud: {health} / {maximum}"
-block_position = "Bloque {x}, {z}"
-chunk_position = "Chunk {x}, {z}"
-region_position = "Región {x}, {z}"
-biome_key = "Clave: {key}"
-biome_file = "Archivo: {file}"
-velocity = "Velocidad: {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "Centro: {x}, {z}"
-"help.toggle" = "Mostrar u ocultar ayuda"
-"help.refresh" = "Actualizar teselas"
-"help.follow" = "Seguir al jugador"
-"help.zoom" = "Acercar/alejar"
-"help.reset_zoom" = "Restablecer zoom"
-"help.cycle_mode" = "Cambiar modo de renderizado"
-"help.fps" = "Alternar 30/60 FPS"
-"help.grid" = "Alternar cuadrícula"
-"help.biome" = "Información detallada del bioma"
-"help.teleport" = "Teletransportarse al cursor"
-"help.editor" = "Abrir el bioma en el editor"
-opened = "Se abrió {target}"
-teleporting = "Teletransportando a {x}, {z}"
-"mode.biome" = "Bioma"
-"mode.biome_land" = "Tierra del bioma"
-"mode.biome_sea" = "Mar del bioma"
-"mode.region" = "Región"
-"mode.cave_land" = "Tierra de cuevas"
-"mode.river" = "Red fluvial"
-"mode.height" = "Altura"
-"mode.object_load" = "Carga de objetos"
-"mode.decorator_load" = "Carga de decoradores"
-"mode.continent" = "Continente"
-"mode.layer_load" = "Carga de capas"
-
-[iris.desktop.noise]
-title = "Noise Explorer"
-title_generator = "Noise Explorer: {generator}"
-search = "Buscar..."
-status = "{name}  |  X: {x}  Z: {z}  |  Zoom: {zoom}  |  Valor: {value}  |  {fps} FPS"
-"category.custom" = "Personalizado"
-"category.pack_generators" = "Generadores del pack"
-"category.simplex" = "Simplex"
-"category.perlin" = "Perlin"
-"category.cellular" = "Cellular"
-"category.iris" = "Iris"
-"category.clover" = "Clover"
-"category.hexagon" = "Hexagon"
-"category.vascular" = "Vascular"
-"category.globe" = "Globe"
-"category.cubic" = "Cubic"
-"category.fractal" = "Fractal"
-"category.static" = "Static"
-"category.nowhere" = "Nowhere"
-"category.sierpinski" = "Sierpinski"
-"category.utility" = "Utilidad"
-"category.other" = "Otros"
-
-[iris.desktop.pregen]
-chunk_coordinates = "Chunk X {x} · Z {z}"
-window_hint = "Cerrar esta ventana no detiene la generación."
-initializing = "Preparando la generación"
-title = "Pregeneración"
-method_pending = "Pendiente"
-paused = "En pausa"
-resume_hint = "Pulsa P para reanudar"
-pause_hint = "Pulsa P para pausar"
-method = "Método de generación: {method}"
-pause = "Pausar"
-resume = "Reanudar"
-generating = "Generando"
-saving = "Guardando"
-stopping = "Deteniendo"
-completed = "Completado"
-error = "Error de generación"
-control_failed = "Error al pausar · consulta el registro del servidor"
-error_details = "Detalles en el registro del servidor"
-progress = "{generated} / {total} chunks"
-percent = "{percent} completado"
-current = "Actual · 10 s"
-overall = "Global"
-thirty = "Media de 30 s"
-sixty = "Media de 60 s"
-rate = "{rate} chunks/s"
-eta = "Restante"
-elapsed = "Transcurrido"
-memory_label = "Memoria"
-memory_usage = "{used} · {usage}"
-pressure = "Asignación"
-pressure_value = "{rate}/s"
-cached = "{method} · en caché"
-failed = "{count} fallidos · consulta el registro del servidor"
-map = "Mapa de generación"
-bounds = "Chunks X de {minX} a {maxX} · Z de {minZ} a {maxZ}"
-waiting = "En espera"
-ready = "Listo"
-existing = "Existente"
-network = "Red"
-terrain_hint = "Los chunks terminados muestran los colores del terreno"
-grid = "Cuadrícula"
-grid_hint = "Mostrar los bordes de chunks y regiones (G)"
-fit = "Restablecer vista"
-fit_hint = "Ajustar a toda el área de generación (R)"
-zoom_in = "Acercar (+)"
-zoom_out = "Alejar (-)"
-zoom = "Zoom {zoom}"
-shortcuts = "Atajos"
-shortcuts_hint = "Mostrar los atajos de ratón y teclado (/)"
-navigation_hint = "Arrastra para mover · Rueda para hacer zoom · Pasa el cursor para inspeccionar chunks"
-shortcut_details = "Arrastrar o flechas: mover\nRueda o + / -: zoom\nR o \\: ajustar al área de generación\nG: cuadrícula de chunks y regiones\nP: pausar o reanudar la generación\n/ o Escape: cerrar los atajos"
-
 [iris.runtime.what]
 material = "Material: {material}"
 full_state = "Completo: {state}"
@@ -1863,74 +1536,6 @@ spawner_entity = "Entidad del generador: {entity}"
 [iris.runtime.world]
 height_range = "Altura del mundo: de {minY} a {maxY}"
 height_total = "Altura total: {height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "Preajuste:"
-load = "Cargar"
-import_png = "Importar PNG"
-replace_png = "Reemplazar PNG"
-preview = "Vista previa"
-export = "Exportar al pack activo"
-metadata = "Metadatos de la fuente"
-resource = "Vinculación de recurso"
-coordinates = "Coordenadas y muestreo"
-binding_key = "Clave de vinculación"
-map_key = "Clave del mapa"
-image_key = "Clave de imagen"
-type = "Tipo"
-application = "Aplicación"
-blocks_per_pixel = "Bloques por píxel"
-origin_x = "Origen X del mundo"
-origin_z = "Origen Z del mundo"
-source_origin_x = "Origen X de la fuente"
-source_origin_z = "Origen Z de la fuente"
-rotation = "Rotación"
-mirror_x = "Reflejar X"
-mirror_z = "Reflejar Z"
-sampling = "Muestreo"
-out_of_bounds = "Fuera de los límites"
-alpha = "Política de alfa"
-fallback_value = "Valor alternativo"
-fallback_target = "Destino alternativo"
-minimum_height = "Altura mínima"
-maximum_height = "Altura máxima"
-vertical_offset = "Desplazamiento vertical"
-clamp = "Limitar altura"
-inverted = "Invertir valores"
-curve_exponent = "Exponente de la curva"
-smoothing_radius = "Radio de suavizado"
-threshold = "Umbral"
-falloff = "Atenuación"
-color_tolerance = "Tolerancia sRGB sin procesar"
-unknown_color = "Color desconocido"
-add_color = "Añadir color de leyenda"
-remove_color = "Eliminar seleccionado"
-composed_masks = "Máscaras compuestas"
-add_mask = "Añadir vinculación de máscara"
-height = "Interpretación de altura"
-mask = "Interpretación de máscara"
-color_map = "Leyenda de colores"
-overlays = "Superposiciones del mundo"
-chunks = "Chunks de 16 bloques"
-regions = "Regiones de 512 bloques"
-boundary = "Límite del mundo"
-coverage = "Cobertura de la fuente"
-diagnostics = "Diagnóstico"
-ready = "Listo"
-no_source = "Importa un PNG como fuente para empezar."
-loading = "Cargando preajuste..."
-load_failed = "Error al cargar el preajuste"
-previewing = "Compilando vista previa..."
-preview_valid = "Validación del compilador en tiempo de ejecución superada."
-preview_failed = "Error en la vista previa"
-exporting = "Validando y exportando..."
-exported = "Se exportaron de forma atómica el mapa de imagen, el PNG y la vinculación de la dimensión."
-export_failed = "Error al exportar"
-source = "Píxeles de la fuente"
-interpreted = "Interpretación en tiempo de ejecución"
-no_preview = "Compila una vista previa válida para inspeccionar el resultado en el mundo."
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} bloques/píxel"
 
 [language.menu]
 your_language = "Tu idioma"

@@ -122,10 +122,6 @@ public final class MinecraftVersion {
         return patch;
     }
 
-    public boolean isAtLeast(int major, int minor) {
-        return this.major > major || (this.major == major && this.minor >= minor);
-    }
-
     public boolean isAtLeast(int major, int minor, int patch) {
         if (this.major != major) {
             return this.major > major;
@@ -138,9 +134,5 @@ public final class MinecraftVersion {
 
     public boolean isSameRelease(int major, int minor, int patch) {
         return this.major == major && this.minor == minor && this.patch == patch;
-    }
-
-    public boolean isNewerThan(int major, int minor) {
-        return this.major > major || (this.major == major && this.minor > minor);
     }
 }

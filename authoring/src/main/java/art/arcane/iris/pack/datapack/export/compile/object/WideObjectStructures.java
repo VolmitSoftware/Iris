@@ -34,6 +34,7 @@ public final class WideObjectStructures {
         this.namespace = VanillaResourceIdentifier.requireNamespace(namespace, "wide object namespace");
     }
 
+    /** Iris rolls every chunk on its own, so no separation: it would keep whole rows of chunks free. */
     public static Spacing spacing(double perChunk) {
         if (!(perChunk > 0)) {
             throw new IllegalArgumentException("Wide object rate must be positive, got " + perChunk);
@@ -43,7 +44,7 @@ public final class WideObjectStructures {
         }
         int spacing = Math.min(MAX_SPACING, Math.max(1, (int) Math.floor(Math.sqrt(1 / perChunk))));
         double frequency = Math.min(1, perChunk * spacing * spacing);
-        return new Spacing(spacing, spacing / 2, frequency);
+        return new Spacing(spacing, 0, frequency);
     }
 
     public static JsonObject jigsaw(SinglePiece piece) {

@@ -20,7 +20,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import art.arcane.volmlib.util.math.RollingSequence;
 import org.junit.After;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -58,16 +57,6 @@ public class EngineComponentTest {
         @Override
         public Engine getEngine() {
             return null;
-        }
-
-        @Override
-        public RollingSequence getMetrics() {
-            return null;
-        }
-
-        @Override
-        public String getName() {
-            return "test";
         }
     }
 }

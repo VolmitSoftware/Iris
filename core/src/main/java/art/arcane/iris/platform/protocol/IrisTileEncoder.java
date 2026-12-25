@@ -20,7 +20,6 @@ package art.arcane.iris.platform.protocol;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.render.IrisRenderer;
-import art.arcane.iris.studio.render.RenderType;
 import art.arcane.iris.spi.protocol.IrisMessage;
 import art.arcane.iris.spi.protocol.IrisProtocol;
 
@@ -53,7 +52,7 @@ public final class IrisTileEncoder {
         double size = (double) TILE_PIXELS * blocksPerPixel;
         double sx = (double) tileX * size;
         double sz = (double) tileZ * size;
-        BufferedImage image = new IrisRenderer(engine).render(sx, sz, size, TILE_PIXELS, RenderType.BIOME);
+        BufferedImage image = new IrisRenderer(engine).render(sx, sz, size, TILE_PIXELS);
         int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         byte[] blob = encodePixels(pixels, TILE_PIXELS, TILE_PIXELS);
         return splitIntoChunks(blob, tileX, tileZ, zoom, sequence);

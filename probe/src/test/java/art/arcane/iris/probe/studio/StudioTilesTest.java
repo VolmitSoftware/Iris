@@ -59,17 +59,12 @@ public final class StudioTilesTest {
     }
 
     @Test
-    public void theNumberTypesAndColoursAreExported() {
+    public void theNumberTypesAreExported() {
         JsonObject numbers = tiles.getAsJsonObject("numbers");
         assertEquals("byte", numbers.get("Slot").getAsString());
         assertEquals("short", numbers.get("Delay").getAsString());
         assertEquals("long", numbers.get("LootTableSeed").getAsString());
         assertEquals("float", numbers.get("Health").getAsString());
-        JsonArray colours = tiles.getAsJsonArray("dyeColors");
-        assertEquals(16, colours.size());
-        assertEquals("white", colours.get(0).getAsString());
-        assertEquals("light_blue", colours.get(3).getAsString());
-        assertEquals("black", colours.get(15).getAsString());
     }
 
     @Test

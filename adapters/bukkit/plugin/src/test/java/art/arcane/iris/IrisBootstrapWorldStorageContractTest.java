@@ -1,5 +1,6 @@
 package art.arcane.iris;
 
+import art.arcane.iris.testsupport.WorldHistories;
 import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
 import art.arcane.iris.world.lifecycle.MissingWorldStorageLog;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -166,7 +167,9 @@ public class IrisBootstrapWorldStorageContractTest {
     @Test
     public void startupContinuesForHealthyWorlds() throws Exception {
         Path serverRoot = temporaryFolder.newFolder("healthy-server").toPath();
-        Files.createDirectories(serverRoot.resolve("world/dimensions/iris/moon/iris/pack"));
+        Path pack = temporaryFolder.newFolder("healthy-pack").toPath();
+        Files.writeString(pack.resolve("pack.txt"), "pack");
+        WorldHistories.publishUnread(serverRoot.resolve("world/dimensions/iris/moon"), pack, "overworld");
         writeServerProperties(serverRoot);
         writeBukkitWorlds(serverRoot, "world_iris_moon");
 
@@ -223,7 +226,7 @@ public class IrisBootstrapWorldStorageContractTest {
     @Test
     public void startupIsRefusedWhenAnIrisWorldInAVanillaSlotLostItsBinding() throws Exception {
         Path serverRoot = temporaryFolder.newFolder("unbound-overworld-server").toPath();
-        Files.createDirectories(serverRoot.resolve("world/dimensions/minecraft/overworld/iris/pack"));
+        Files.createDirectories(serverRoot.resolve("world/dimensions/minecraft/overworld/iris/generation"));
         writeServerProperties(serverRoot);
         writeBukkitWorlds(serverRoot);
 

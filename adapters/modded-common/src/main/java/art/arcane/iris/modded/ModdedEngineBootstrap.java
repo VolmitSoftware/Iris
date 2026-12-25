@@ -38,7 +38,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedLoader;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockDropHooks;
 
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeTileReader;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeTileData;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolServer;
 import art.arcane.volmlib.nativelib.modded.EntityBehaviorTags;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityBehavior;
@@ -477,8 +477,7 @@ public final class ModdedEngineBootstrap {
                 BlockDataMergeSupport.StateMerger previousMerger = BlockDataMergeSupport.bindPlatformMerger(new NativeStateMerger(ModdedBlockResolution.BLOCKS)::merge);
                 rollback.add(() -> BlockDataMergeSupport.restorePlatformMerger(previousMerger));
 
-                NativeTileReader nativeTileReader = NativeModdedServer.tileReader(boundLoader::currentServer);
-                TileData.TileReader previousTileReader = TileData.bindPlatformReader(in -> ModdedTileData.wrap(nativeTileReader.read(in)));
+                TileData.TileReader previousTileReader = TileData.bindPlatformReader(in -> ModdedTileData.wrap(NativeTileData.read(in)));
                 rollback.add(() -> TileData.restorePlatformReader(previousTileReader));
 
                 TileData.TileFactory previousTileFactory = TileData.bindPlatformFactory(ModdedTileData::fromProperties);

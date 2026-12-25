@@ -1,10 +1,8 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
-import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
-import art.arcane.iris.pack.datapack.export.ir.Axis;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.Field;
@@ -104,7 +102,6 @@ public class DefaultCellularStyleLoweringTest {
         assertEquals(1, diagnostics.size());
         ExportDiagnostic diagnostic = diagnostics.getFirst();
         assertEquals(ExportLimit.NOISE_STYLE, diagnostic.limit());
-        assertEquals(ExportDiagnostic.Severity.WARNING, diagnostic.severity());
         assertEquals("noise style GYROID", diagnostic.resource());
         FieldWalk.assertTwoDimensional(first);
         assertEquals(1, noisesNamed(first, LeafNoise.NOISE_ID).size());
@@ -257,24 +254,6 @@ public class DefaultCellularStyleLoweringTest {
         Field modern = lowering.lower(new IrisGeneratorStyle(NoiseStyle.HEXAGON), 1L, new NoiseRegistry(NAMESPACE), MODERN);
         assertEquals(4, FieldWalk.nodesOf(modern, Field.Round.class).size());
         assertTrue(diagnostics.isEmpty());
-    }
-
-    @Test
-    public void cellCracksSelectRaisedCells() {
-        DefaultCellularStyleLowering lowering = lowering(new ArrayList<>());
-        Field value = new Field.Const(0.25D);
-        IrisGenerator flat = new IrisGenerator();
-        assertSame(value, lowering.cellCracks(flat, value, 1L, new NoiseRegistry(NAMESPACE), MODERN));
-        IrisGenerator cracked = new IrisGenerator().setCellFractureHeight(3.0D).setCellPercentSize(0.6D);
-        ExportCapabilities capabilities = MODERN;
-        NoiseRegistry registry = new NoiseRegistry(NAMESPACE);
-        Field.RangeIf crack = (Field.RangeIf) lowering.cellCracks(cracked, value, 1L, registry, capabilities);
-        assertEquals(0.6D, crack.min(), 0.0D);
-        assertSame(value, crack.outOfRange());
-        assertEquals(new Field.Binary(Field.BinaryOp.MUL, value, new Field.Const(3.0D)), crack.inRange());
-        assertFalse(crack.axes().contains(Axis.Y));
-        FieldWalk.assertConstantsWithinLimit(crack);
-        FieldWalk.assertNoisesRegistered(crack, registry);
     }
 
     private static DefaultCellularStyleLowering lowering(List<ExportDiagnostic> diagnostics) {

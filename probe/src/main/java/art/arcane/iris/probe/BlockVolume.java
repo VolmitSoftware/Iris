@@ -89,11 +89,6 @@ final class BlockVolume {
         return kind(x, y, z) == WATER;
     }
 
-    boolean water(int x, int y, int z) {
-        int kind = kind(x, y, z);
-        return kind == WATER || kind == FALLING;
-    }
-
     boolean open(int x, int y, int z) {
         return kind(x, y, z) == OPEN;
     }

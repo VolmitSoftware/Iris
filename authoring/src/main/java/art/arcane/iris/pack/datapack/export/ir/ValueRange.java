@@ -23,10 +23,6 @@ public record ValueRange(double min, double max) {
         return new ValueRange(Math.min(first, second), Math.max(first, second));
     }
 
-    public boolean isBounded() {
-        return Double.isFinite(min) && Double.isFinite(max);
-    }
-
     public boolean contains(double value) {
         return value >= min && value <= max;
     }

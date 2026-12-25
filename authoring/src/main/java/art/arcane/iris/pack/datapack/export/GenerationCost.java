@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.Optional;
 
 public record GenerationCost(Map<GenerationCost.Root, GenerationCost.RootCost> roots, long densityFunctionBytes) {
-    public static final GenerationCost NONE = new GenerationCost(Map.of(), 0L);
     private static final String DATA_PREFIX = "data/";
     private static final String DENSITY_FUNCTION_FOLDER = "/worldgen/density_function/";
     private static final String JSON_SUFFIX = ".json";

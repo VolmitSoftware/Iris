@@ -207,8 +207,8 @@ public class IrisEngine implements Engine {
      * generate equals/hashCode over every field above - counters, latches, rolling averages - so an engine's hash
      * would change on every generated chunk and its equality would depend on transient timing state.
      * <p>
-     * Three live maps key on an engine: the modded GUI host registry and the two WeakHashMap tree-feller indexes. A
-     * mutating hash silently loses their entries, and a value-based equals lets two distinct engines collide.
+     * Live maps key on an engine, such as the WeakHashMap tree-feller indexes and the native structure volume
+     * indexes. A mutating hash silently loses their entries, and a value-based equals lets two distinct engines collide.
      */
     @Override
     public boolean equals(Object o) {
@@ -224,36 +224,9 @@ public class IrisEngine implements Engine {
         this(
                 target,
                 initializationMode,
-                IrisEngineMantle.legacyStorageDirectory(target),
+                IrisEngineMantle.worldStorageDirectory(target),
                 GenerationKernelRegistry.standard().current(),
                 null);
-    }
-
-    public IrisEngine(
-            EngineTarget target,
-            InitializationMode initializationMode,
-            Path mantleStorageDirectory
-    ) {
-        this(
-                target,
-                initializationMode,
-                mantleStorageDirectory,
-                GenerationKernelRegistry.standard().current(),
-                null);
-    }
-
-    public IrisEngine(
-            EngineTarget target,
-            InitializationMode initializationMode,
-            Path mantleStorageDirectory,
-            TransitionGenerationPlan transitionPlan
-    ) {
-        this(
-                target,
-                initializationMode,
-                mantleStorageDirectory,
-                GenerationKernelRegistry.standard().current(),
-                transitionPlan);
     }
 
     public IrisEngine(
@@ -937,17 +910,6 @@ public class IrisEngine implements Engine {
                 : router.history().semantics(chunkX, chunkZ).filter(ChunkGenerationSemantics::sealed);
     }
 
-    private void warmupChunk(int x, int z) {
-        for (int i = 0; i < 16; i++) {
-            for (int j = 0; j < 16; j++) {
-                int xx = x + (i << 4);
-                int zz = z + (z << 4);
-                getComplex().getTrueBiomeStream().get(xx, zz);
-                getComplex().getHeightStream().get(xx, zz);
-            }
-        }
-    }
-
     @Override
     public void hotload() {
         hotloader.hotload();
@@ -1260,12 +1222,6 @@ public class IrisEngine implements Engine {
             }
         }
         return null;
-    }
-
-    public GenerationRuntimeBinding buildDetachedGenerationRuntime(EngineTarget runtimeTarget) {
-        return buildDetachedGenerationRuntime(
-                runtimeTarget,
-                IrisEngineMantle.legacyStorageDirectory(runtimeTarget));
     }
 
     public GenerationRuntimeBinding buildDetachedGenerationRuntime(
@@ -1807,8 +1763,7 @@ public class IrisEngine implements Engine {
         return focus == null || focus.isCompatExcluded() ? null : focus;
     }
 
-    @Override
-    public void fail(String error, Throwable e) {
+    void fail(String error, Throwable e) {
         failing = true;
         IrisLogging.error(error);
         IrisLogging.reportError(e);
@@ -1857,14 +1812,6 @@ public class IrisEngine implements Engine {
             return assembly.runtimeKernel;
         }
         return requireSelectedGenerationRuntime("resolve the executable generation kernel").runtimeKernel();
-    }
-
-    public TransitionGenerationPlan getTransitionGenerationPlan() {
-        RuntimeAssembly assembly = threadState.assembly();
-        if (assembly != null) {
-            return assembly.transitionPlan;
-        }
-        return requireSelectedGenerationRuntime("resolve the generation transition plan").transitionPlan();
     }
 
     private boolean isGenerationRuntimeBindingLive(GenerationRuntimeBinding binding) {
@@ -1929,10 +1876,6 @@ public class IrisEngine implements Engine {
         GenerationRuntimeBinding(IrisEngine engine, GenerationRuntime runtime) {
             this.engine = Objects.requireNonNull(engine, "Iris engine");
             this.runtime = Objects.requireNonNull(runtime, "generation runtime");
-        }
-
-        GenerationRuntime generationRuntime() {
-            return runtime;
         }
 
         public TransitionGenerationPlan transitionPlan() {

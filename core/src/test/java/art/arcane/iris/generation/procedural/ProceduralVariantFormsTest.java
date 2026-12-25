@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.procedural;
 
-import art.arcane.iris.generation.procedural.part.PartOutline;
 import art.arcane.iris.generation.procedural.part.ProceduralTheme;
 import art.arcane.iris.generation.procedural.part.ResolvedProceduralObject;
 import art.arcane.iris.structure.object.IrisObject;
@@ -38,7 +37,6 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /** Params, themes, choices and conditions make variants of one recipe differ in kind. */
@@ -193,25 +191,6 @@ public class ProceduralVariantFormsTest {
         Map<String, String> blocks = BakedBlocks.of(variant);
         assertTrue(blocks.toString(), blocks.containsKey("2,3,0") && blocks.containsKey("2,4,0"));
         assertTrue("a group with no spot of its own passes its parent on", blocks.containsKey("0,5,1"));
-    }
-
-    @Test
-    public void theOutlineListsAlternativesAndTipsAndTracesNameThem() {
-        ResolvedProceduralObject object = fixture.written("""
-                {"variants":8,"params":[{"name":"tall","value":[3,6]}],"materials":[{"role":"rock","block":"minecraft:stone"}],
-                 "parts":[{"choose":[{"weight":3,"part":{"stem":{"length":{"param":"tall"}}}},{"part":{"colony":{"part":{"blob":{"radius":1}}}}}]}]}""");
-        PartOutline.Node root = object.outline().roots().getFirst();
-        assertEquals("One of 2", root.shape());
-        assertEquals(List.of("Stem", "Colony"), root.children().stream().map(PartOutline.Node::shape).toList());
-        assertEquals("75% · rock", root.children().getFirst().detail());
-        assertEquals("Blob", root.children().getLast().children().getFirst().shape());
-        assertEquals("parts[0].choose[1].part.colony.part", object.outline().pathOf(3));
-        Set<String> sources = new HashSet<>();
-        for (IrisObject variant : object.variants()) {
-            assertFalse(object.parts(variant).isEmpty());
-            object.parts(variant).values().forEach(part -> sources.add(object.outline().pathOf(part)));
-        }
-        assertEquals(Set.of("parts[0].choose[0].part", "parts[0].choose[1].part", "parts[0].choose[1].part.colony.part"), sources);
     }
 
     private static int column(IrisObject variant, int x) {

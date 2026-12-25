@@ -41,20 +41,6 @@ public final class IrisImageMapCompiler {
         }
 
         try {
-            SourceDigest sourceDigest = hashSource(image);
-            IrisImageMapSourceMetadata metadata = new IrisImageMapSourceMetadata(
-                    image.getFormat(),
-                    image.getColorMode(),
-                    image.getWidth(),
-                    image.getHeight(),
-                    image.getColorComponentCount(),
-                    image.getChannelCount(),
-                    image.getBitDepth(),
-                    image.hasAlpha(),
-                    sourceDigest.minimumAlpha(),
-                    sourceDigest.maximumAlpha(),
-                    sourceDigest.hash()
-            );
             IrisImageMap snapshot = snapshot(definition);
             CompiledIrisImageMap.FloatTiles scalarValues = null;
             CompiledIrisImageMap.IntTiles targetIndices = null;
@@ -71,14 +57,15 @@ public final class IrisImageMapCompiler {
                 }
             }
 
-            String contentHash = hashContent(snapshot, metadata);
+            String contentHash = hashContent(snapshot, hashSource(image));
             String fallbackTarget = definition.getFallbackTarget() == null || definition.getFallbackTarget().isBlank()
                     ? null
                     : definition.getFallbackTarget();
             CompiledIrisImageMap.SourceTransform sourceTransform = compileSourceTransform(definition);
             CompiledIrisImageMap.State state = new CompiledIrisImageMap.State(
                     snapshot,
-                    metadata,
+                    image.getWidth(),
+                    image.getHeight(),
                     definition.getType(),
                     scalarValues,
                     targetIndices,
@@ -504,7 +491,7 @@ public final class IrisImageMapCompiler {
         }
     }
 
-    private static SourceDigest hashSource(IrisImage image) {
+    private static String hashSource(IrisImage image) {
         HashAccumulator hash = new HashAccumulator();
         hash.addString(image.getFormat());
         hash.addString(image.getColorMode().name());
@@ -514,24 +501,19 @@ public final class IrisImageMapCompiler {
         hash.addInt(image.getChannelCount());
         hash.addInt(image.getBitDepth());
         hash.addBoolean(image.hasAlpha());
-        double minimumAlpha = 1D;
-        double maximumAlpha = image.hasAlpha() ? 0D : 1D;
         for (int sourceZ = 0; sourceZ < image.getHeight(); sourceZ++) {
             for (int sourceX = 0; sourceX < image.getWidth(); sourceX++) {
-                double alpha = image.getAlphaNormalized(sourceX, sourceZ);
-                minimumAlpha = Math.min(minimumAlpha, alpha);
-                maximumAlpha = Math.max(maximumAlpha, alpha);
                 for (int band = 0; band < image.getChannelCount(); band++) {
                     hash.addInt(image.getBandSample(sourceX, sourceZ, band));
                 }
             }
         }
-        return new SourceDigest(hash.finish(), minimumAlpha, maximumAlpha);
+        return hash.finish();
     }
 
-    private static String hashContent(IrisImageMap definition, IrisImageMapSourceMetadata metadata) {
+    private static String hashContent(IrisImageMap definition, String sourceHash) {
         HashAccumulator hash = new HashAccumulator();
-        hash.addString(metadata.decodedContentHash());
+        hash.addString(sourceHash);
         hash.addString(definition.getSource());
         hash.addString(definition.getType().name());
         hash.addDouble(definition.getBlocksPerPixel());
@@ -718,9 +700,6 @@ public final class IrisImageMapCompiler {
             CompiledIrisImageMap.IntTiles indices,
             String[] targets
     ) {
-    }
-
-    private record SourceDigest(String hash, double minimumAlpha, double maximumAlpha) {
     }
 
     private static final class HashAccumulator {

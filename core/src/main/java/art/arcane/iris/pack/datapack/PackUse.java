@@ -12,9 +12,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Which worlds use a pack the startup datapack is compiled from. A pack copied into a world's folder
- * ({@code <world>/iris/pack} or {@code <world>/iris/generation/epochs/<epoch>/pack}) belongs to that world, configured
- * or not. A pack installed in Iris's own folder is used by every bound world that selects one of its dimensions and
+ * Which worlds use a pack the startup datapack is compiled from. A pack a world retains
+ * ({@code <world>/iris/generation/epochs/<epoch>/pack}) belongs to that world, configured or not. A pack installed in Iris's own folder is used by every bound world that selects one of its dimensions and
  * has no copy of its own.
  */
 final class PackUse {
@@ -68,11 +67,7 @@ final class PackUse {
         if (!WORLD_PACK_FOLDER.equals(nameOf(pack))) {
             return Optional.empty();
         }
-        Path parent = pack.getParent();
-        if (WORLD_IRIS_FOLDER.equals(nameOf(parent))) {
-            return Optional.ofNullable(parent.getParent());
-        }
-        Path epochs = parentOf(parent);
+        Path epochs = parentOf(pack.getParent());
         Path generation = parentOf(epochs);
         Path iris = parentOf(generation);
         if (EPOCHS_FOLDER.equals(nameOf(epochs))

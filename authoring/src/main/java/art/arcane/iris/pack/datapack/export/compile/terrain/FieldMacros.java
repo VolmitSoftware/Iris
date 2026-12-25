@@ -198,6 +198,7 @@ public final class FieldMacros {
             case Field.Grid grid -> List.of(grid.expr());
             case Field.Shared shared -> List.of(shared.expr());
             case Field.Slice slice -> List.of(slice.expr());
+            case Field.Warp warp -> List.of(warp.expr(), warp.offsetX(), warp.offsetZ());
             case Field.TopSurface topSurface -> List.of(topSurface.density());
         };
     }
@@ -313,6 +314,7 @@ public final class FieldMacros {
                 case Field.Grid grid -> grid(grid);
                 case Field.Shared shared -> shared(shared);
                 case Field.Slice slice -> slice(slice);
+                case Field.Warp ignored -> throw new IllegalArgumentException("A warped field cannot be cloned for " + tag);
                 case Field.TopSurface topSurface -> topSurface(topSurface);
                 case Field.Ref ref -> throw new IllegalArgumentException("Density function reference '" + ref.id() + "' cannot be cloned for " + tag);
             };

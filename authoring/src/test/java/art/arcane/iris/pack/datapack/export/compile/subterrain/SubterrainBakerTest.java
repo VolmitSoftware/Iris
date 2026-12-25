@@ -161,7 +161,7 @@ public class SubterrainBakerTest {
                 assertTrue(room.core().blocks().stream().anyMatch(block -> block.state().equals(LAVA)));
             }
             assertTrue(baked.reach() <= SubterrainBaker.MAX_REACH);
-            List<ExportDiagnostic> bounds = SubterrainTestPacks.diagnostics(context.diagnostics(), ExportLimit.OBJECT_BOUNDS);
+            List<ExportDiagnostic> bounds = SubterrainTestPacks.diagnostics(context.diagnostics(), ExportLimit.SUBTERRAIN_BOUNDS);
             assertEquals(1, bounds.size());
             assertEquals("tubes", bounds.getFirst().resource());
         } finally {

@@ -27,10 +27,6 @@ package art.arcane.iris.studio.map.components;
 public record MapStyle(boolean shading, boolean regionBorders, Highlight highlight, HeightRange heightRange) {
     public static final MapStyle PLAIN = new MapStyle(false, false, null, null);
 
-    public MapStyle withShading(boolean nextShading) {
-        return new MapStyle(nextShading, regionBorders, highlight, heightRange);
-    }
-
     public MapStyle withHighlight(Highlight nextHighlight) {
         return new MapStyle(shading, regionBorders, nextHighlight, heightRange);
     }

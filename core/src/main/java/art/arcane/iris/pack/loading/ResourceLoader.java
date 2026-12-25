@@ -38,8 +38,6 @@ import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.io.CustomOutputStream;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONObject;
-import art.arcane.iris.generation.concurrent.BurstExecutor;
-import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
@@ -59,7 +57,6 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -69,7 +66,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -94,7 +90,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
     protected String resourceTypeName;
     protected KCache<String, T> loadCache;
     protected Class<? extends T> objectClass;
-    protected String cname;
     protected String[] possibleKeys = null;
     protected IrisData manager;
     protected AtomicInteger loads;
@@ -118,7 +113,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         sec = new ChronoLatch(5000);
         loads = new AtomicInteger();
         this.objectClass = objectClass;
-        cname = objectClass.getCanonicalName();
         this.resourceTypeName = resourceTypeName;
         this.root = root;
         this.folderName = folderName;
@@ -200,13 +194,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         return null;
     }
 
-    protected static String describeName(String name) {
-        if (name == null) return "<java null>";
-        if (name.isEmpty()) return "<empty string>";
-        if (name.equals("null")) return "\"null\" (literal string)";
-        return "\"" + name + "\"";
-    }
-
     protected static String callerHint() {
         StackWalker walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
         return walker.walk(frames -> frames
@@ -264,10 +251,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         }
 
         IrisLogging.debug("Loader<" + C.GREEN + resourceTypeName + C.LIGHT_PURPLE + "> iload " + C.YELLOW + t.getLoadKey() + C.LIGHT_PURPLE + " in " + C.GRAY + t.getLoadFile().getPath() + C.LIGHT_PURPLE + " TLT: " + C.RED + Form.duration(tlt.get(), 2));
-    }
-
-    public void failLoad(File path, Throwable e) {
-        failLoad(path, null, e);
     }
 
     public void failLoad(File path, String rawText, Throwable e) {
@@ -382,14 +365,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         return j;
     }
 
-    public Stream<T> streamAll() {
-        return streamAll(Arrays.stream(getPossibleKeys()));
-    }
-
-    public Stream<T> streamAll(Stream<String> s) {
-        return s.map(this::load);
-    }
-
     public KList<T> loadAll(KList<String> s) {
         KList<T> m = new KList<>();
 
@@ -401,26 +376,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             }
         }
 
-        return m;
-    }
-
-    public KList<T> loadAllParallel(KList<String> s) {
-        KList<T> m = new KList<>();
-        BurstExecutor burst = MultiBurst.ioBurst.burst(s.size());
-
-        for (String i : s) {
-            burst.queue(() -> {
-                T t = load(i);
-                if (t == null)
-                    return;
-
-                synchronized (m) {
-                    m.add(t);
-                }
-            });
-        }
-
-        burst.complete();
         return m;
     }
 
@@ -673,14 +628,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         }
     }
 
-    public File fileFor(T b) {
-        return resolveFile(b.getLoadKey(), fileExtension(), getFolders());
-    }
-
-    public boolean isLoaded(String next) {
-        return loadCache.contains(next);
-    }
-
     public void clearList() {
         folderCache.reset();
         possibleKeys = null;
@@ -723,10 +670,6 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
     @Override
     public boolean isClosed() {
         return getManager().isClosed();
-    }
-
-    public long getTotalStorage() {
-        return getSize();
     }
 
     public record Options(int cacheSize, boolean registerPreservation, boolean synchronousReporting) {

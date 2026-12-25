@@ -513,8 +513,8 @@ public class AsyncPregenMethod implements PregeneratorMethod {
                 listener.onChunkGenerated(x, z);
                 // Paper-like chunk futures complete on the server thread; the covered-neighbour scan
                 // (and any plate it has to load back) belongs on the cleanup thread, not in the tick.
-                if (!mantleCleanup.submit(() -> cleanupMantleChunksCoveredBy(x, z, listener))) {
-                    cleanupMantleChunksCoveredBy(x, z, listener);
+                if (!mantleCleanup.submit(() -> cleanupMantleChunksCoveredBy(x, z))) {
+                    cleanupMantleChunksCoveredBy(x, z);
                 }
                 onChunkCompleted(x, z, chunk);
                 success = true;
@@ -665,11 +665,11 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         }
     }
 
-    private void cleanupMantleChunksCoveredBy(int x, int z, PregenListener listener) {
+    private void cleanupMantleChunksCoveredBy(int x, int z) {
         Engine engine = resolveMetricsEngine();
         if (engine != null) {
             try {
-                engine.getMantle().cleanupChunksCoveredBy(x, z, true, listener::onChunkCleaned);
+                engine.getMantle().cleanupChunksCoveredBy(x, z, true);
             } catch (Throwable e) {
                 IrisLogging.reportError("Async pregen mantle cleanup failed at chunk " + x + "," + z
                         + " in world " + world.getName() + "; tectonic plates for that chunk stay resident.", e);
@@ -839,7 +839,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     @Override
     public void generateChunk(int x, int z, PregenListener listener) {
         throwIfGenerationFailed();
-        listener.onChunkGenerating(x, z);
         if (isCancelled()) {
             return;
         }

@@ -2,10 +2,10 @@ package art.arcane.iris.pack.datapack.export.compile.cave;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.ExportTestStyles;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.compile.CompileStage;
 import art.arcane.iris.pack.datapack.export.compile.DimensionStage;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
@@ -13,10 +13,13 @@ import art.arcane.iris.pack.datapack.export.compile.PackCompiler;
 import art.arcane.iris.pack.datapack.export.compile.biome.BiomeStage;
 import art.arcane.iris.pack.datapack.export.ir.AquiferDef;
 import art.arcane.iris.pack.datapack.export.ir.BiomeDef;
+import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportIr;
+import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.pack.datapack.export.ir.JsonResource;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.testsupport.CompatTestPlatform;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -65,7 +68,8 @@ public class CaveStageTest {
             });
             PackCompileContext context = ExportTestPacks.contextBuilder(data, DataVersion.V26_3).styles(FakeCaveStyles.volumetric()).build();
 
-            ExportIr ir = new PackCompiler(List.of(new DimensionStage(), vanillaBiomes, new CaveStage())).compile(context, WorldgenExportProgress.NONE);
+            ExportIr ir = new PackCompiler(List.of(new DimensionStage(), vanillaBiomes, new CaveStage())).compile(context, stage -> {
+            });
 
             for (BiomeDef biome : ir.biomes()) {
                 assertEquals(new JsonArray(), biome.json().get("carvers"));
@@ -84,18 +88,8 @@ public class CaveStageTest {
         IrisData data = IrisData.openRuntime(pack);
         try {
             List<String> stages = new ArrayList<>();
-            WorldgenExportProgress progress = new WorldgenExportProgress() {
-                @Override
-                public void stage(String stage) {
-                    stages.add(stage);
-                }
 
-                @Override
-                public void resources(int done, int total) {
-                }
-            };
-
-            PackCompiler.create().compile(ExportTestPacks.contextBuilder(data, DataVersion.V26_3).styles(new ExportTestStyles()).build(), progress);
+            PackCompiler.create().compile(ExportTestPacks.contextBuilder(data, DataVersion.V26_3).styles(new ExportTestStyles()).build(), stages::add);
 
             assertTrue(stages.toString(), stages.indexOf("terrain") >= 0);
             assertTrue(stages.toString(), stages.indexOf("terrain") < stages.indexOf("caves"));
@@ -123,19 +117,92 @@ public class CaveStageTest {
     }
 
     @Test
-    public void cavesThatVanillaCannotReproduceAreNamed() throws Exception {
-        for (String mode : List.of("ADD", "DISABLE")) {
-            assertEquals("Vanilla export cannot paint caves/upper.json with its biome. Remove biome from the export copy.",
-                    refusal("{\"noise\":{\"enabled\":true},\"biome\":\"moss\"}", mode));
+    public void shapesAreReportedAndSkipped() throws Exception {
+        String message = "Tunnels and caverns are not exported: the cave shapes listed here are missing, noise caves stay";
+        for (String mode : List.of("ADD", "REPLACE")) {
+            assertEquals(List.of(new ExportDiagnostic(ExportLimit.CAVE_SHAPES, "biomes/moss", message)),
+                    limits("{\"cavern\":{}}", mode));
         }
-        assertEquals("", refusal("{\"noise\":{\"enabled\":true}}", "ADD"));
-        assertTrue(refusal("{\"cavern\":{}}", "ADD").startsWith("Vanilla export cannot reproduce caves/upper.json."));
-        assertEquals("", refusal("{\"cavern\":{}}", "DISABLE"));
+        assertEquals(List.of(), limits("{\"cavern\":{}}", "DISABLE"));
     }
 
-    private String refusal(String cave, String mode) throws Exception {
+    @Test
+    public void theBiomeOfNoiseCavesIsReported() throws Exception {
+        String message = "Cave biome 'moss' is not exported: noise caves keep the biome of the place they cut through";
+        for (String mode : List.of("ADD", "DISABLE")) {
+            assertEquals(List.of(new ExportDiagnostic(ExportLimit.CAVE_BIOME, "biomes/moss", message)),
+                    limits("{\"noise\":{\"enabled\":true},\"biome\":\"moss\"}", mode));
+        }
+        assertEquals(List.of(), limits("{\"noise\":{\"enabled\":true}}", "ADD"));
+        assertEquals(List.of(), limits("{\"noise\":{\"enabled\":false},\"biome\":\"moss\"}", "ADD"));
+    }
+
+    @Test
+    public void aBiomeThatOnlyCavesPaintIsReported() throws Exception {
+        List<ExportDiagnostic> limits = limits("{\"cavern\":{\"pillars\":{\"biome\":\"crystal\"}},\"biome\":\"moss\"}", "ADD");
+
+        assertEquals(List.of("CAVE_SHAPES biomes/moss", "CAVE_BIOME biomes/crystal"), names(limits));
+        assertEquals("The biome is not exported: only cave files paint it, so its blocks, decorators and objects are missing",
+                limits.getLast().message());
+        assertEquals(List.of(), limits("{\"cavern\":{},\"biome\":\"crystal\"}", "DISABLE"));
+    }
+
+    @Test
+    public void noiseCavesOfASurfaceBiomeAreReported() throws Exception {
+        String surface = "biomes/" + CaveTestPacks.SURFACE_BIOME;
+        String file = "{\"name\":\"Surface\",\"caveProfile\":" + CaveTestPacks.json(CaveTestPacks.constantProfile(0.1)) + "}";
+
+        List<ExportDiagnostic> limits = noiseLimits(CaveTestPacks.dimension(8), List.of("moss"), null, file);
+
+        assertEquals(List.of(new ExportDiagnostic(ExportLimit.CAVE_NOISE, surface,
+                "Its noise caves are not exported for the land it covers: only the dimension and cave biomes keep theirs")), limits);
+        assertEquals("a cave biome that also is on the surface", List.of("CAVE_NOISE " + surface),
+                names(noiseLimits(CaveTestPacks.dimension(8), List.of(CaveTestPacks.SURFACE_BIOME), null, file)));
+        JsonObject shared = CaveTestPacks.dimension(8);
+        shared.add("caveProfile", CaveTestPacks.json(CaveTestPacks.constantProfile(0.1)));
+        assertEquals("the noise caves of the dimension", List.of(), noiseLimits(shared, List.of("moss"), null, file));
+        assertEquals("switched off", List.of(), noiseLimits(CaveTestPacks.dimension(8), List.of("moss"), null, "{\"name\":\"Surface\"}"));
+    }
+
+    @Test
+    public void noiseCavesOfARegionWithoutCaveBiomesAreReported() throws Exception {
+        String file = "{\"name\":\"Surface\"}";
+
+        assertEquals(List.of("CAVE_NOISE regions/region"),
+                names(noiseLimits(CaveTestPacks.dimension(8), List.of(), CaveTestPacks.constantProfile(0.1), file)));
+        assertEquals(List.of(), noiseLimits(CaveTestPacks.dimension(8), List.of("moss"), CaveTestPacks.constantProfile(0.1), file));
+    }
+
+    private List<ExportDiagnostic> noiseLimits(JsonObject dimension, List<String> caveBiomes, IrisCaveProfile region, String surface) throws Exception {
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder(), dimension, CaveTestPacks.region(caveBiomes, region),
+                Map.of("moss", CaveTestPacks.constantProfile(0.2)));
+        CompatTestPlatform.write(pack, "biomes/" + CaveTestPacks.SURFACE_BIOME + ".json", surface);
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = CaveTestPacks.context(data, FakeCaveStyles.planar());
+            context.setHeight(SURFACE);
+            new BiomeStage().apply(context);
+
+            new CaveStage().apply(context);
+
+            return caveLimits(context);
+        } finally {
+            data.close();
+        }
+    }
+
+    private static List<ExportDiagnostic> caveLimits(PackCompileContext context) {
+        Set<ExportLimit> limits = Set.of(ExportLimit.CAVE_SHAPES, ExportLimit.CAVE_BIOME, ExportLimit.CAVE_NOISE);
+        return context.diagnostics().stream().filter(diagnostic -> limits.contains(diagnostic.limit())).toList();
+    }
+
+    private static List<String> names(List<ExportDiagnostic> limits) {
+        return limits.stream().map(limit -> limit.limit() + " " + limit.resource()).toList();
+    }
+
+    private List<ExportDiagnostic> limits(String cave, String mode) throws Exception {
         File pack = CaveTestPacks.pack(temporaryFolder.newFolder(), CaveTestPacks.dimension(8), CaveTestPacks.region(List.of("moss"), null),
-                Map.of("moss", CaveTestPacks.constantProfile(0.1)));
+                Map.of("moss", CaveTestPacks.constantProfile(0.1), "crystal", CaveTestPacks.constantProfile(0.1)));
         Files.createDirectories(pack.toPath().resolve("caves"));
         Files.writeString(pack.toPath().resolve("caves/upper.json"), cave);
         Files.writeString(pack.toPath().resolve("biomes/moss.json"),
@@ -146,9 +213,7 @@ public class CaveStageTest {
             context.setHeight(SURFACE);
             new BiomeStage().apply(context);
             new CaveStage().apply(context);
-            return "";
-        } catch (IllegalArgumentException refused) {
-            return refused.getMessage();
+            return caveLimits(context);
         } finally {
             data.close();
         }
@@ -170,46 +235,62 @@ public class CaveStageTest {
             context.setHeight(SURFACE);
             new BiomeStage().apply(context);
 
-            CaveSelection selection = CaveSelection.resolve(CaveInputs.of(context), context.dimension(), data, context.biomeCodes());
+            CaveSelection selection = CaveSelection.resolve(CaveInputs.of(context), context.dimension(), data, context.biomeCodes(), context.carvingBands());
 
             assertEquals(Set.of("biomes/moss", "biomes/lantern"),
-                    selection.profiles().stream().map(CaveSource::resource).collect(Collectors.toSet()));
+                    selection.sources().stream().map(CaveSource::resource).collect(Collectors.toSet()));
         } finally {
             data.close();
         }
     }
 
     @Test
-    public void namedNoiseCompilesAndUnsupportedShapesIdentifyTheirFile() throws Exception {
+    public void shapesLeaveTheNoiseCavesAsTheyAre() throws Exception {
+        List<Field> caves = new ArrayList<>();
         for (boolean shaped : List.of(false, true)) {
             JsonObject dimension = CaveTestPacks.dimension(8);
-            JsonArray keys = new JsonArray();
-            keys.add("base");
-            if (shaped) keys.add("halls");
-            dimension.add("caves", keys);
-            File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack" + shaped), dimension,
-                    CaveTestPacks.region(List.of(), null), Map.of());
-            var folder = Files.createDirectories(pack.toPath().resolve("caves"));
+            dimension.add("caves", caveKeys(shaped, "base"));
+            JsonObject region = CaveTestPacks.region(List.of(), null);
+            region.add("caves", caveKeys(shaped));
+            File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack" + shaped), dimension, region, Map.of());
+            JsonObject surface = new JsonObject();
+            surface.add("caves", caveKeys(shaped));
+            Files.writeString(pack.toPath().resolve("biomes/" + CaveTestPacks.SURFACE_BIOME + ".json"), surface.toString());
+            Path folder = Files.createDirectories(pack.toPath().resolve("caves"));
             JsonObject base = new JsonObject();
             base.add("noise", CaveTestPacks.json(CaveTestPacks.constantProfile(0.1)));
             Files.writeString(folder.resolve("base.json"), base.toString());
             Files.writeString(folder.resolve("halls.json"), "{\"cavern\":{}}");
+            Files.writeString(folder.resolve("worms.json"), "{\"tunnel\":{}}");
             IrisData data = IrisData.openRuntime(pack);
             try {
-                var context = CaveTestPacks.context(data, FakeCaveStyles.planar());
+                PackCompileContext context = CaveTestPacks.context(data, FakeCaveStyles.planar());
                 context.setHeight(SURFACE);
                 new BiomeStage().apply(context);
-                if (shaped) {
-                    var error = org.junit.Assert.assertThrows(IllegalArgumentException.class, () -> new CaveStage().apply(context));
-                    assertTrue(error.getMessage(), error.getMessage().contains("caves/halls.json"));
-                } else {
-                    new CaveStage().apply(context);
-                    assertNotEquals(new Field.Const(1.0e6), context.caves());
-                }
+
+                new CaveStage().apply(context);
+
+                caves.add(context.caves());
+                assertEquals(shaped ? List.of("CAVE_SHAPES dimensions/main", "CAVE_SHAPES regions/region", "CAVE_SHAPES biomes/surface") : List.of(),
+                        names(caveLimits(context)));
             } finally {
                 data.close();
             }
         }
+        assertNotEquals(new Field.Const(1.0e6), caves.getFirst());
+        assertEquals(caves.getFirst(), caves.getLast());
+    }
+
+    private static JsonArray caveKeys(boolean shaped, String... noise) {
+        JsonArray keys = new JsonArray();
+        for (String key : noise) {
+            keys.add(key);
+        }
+        if (shaped) {
+            keys.add("halls");
+            keys.add("worms");
+        }
+        return keys;
     }
 
     @Test

@@ -7,8 +7,11 @@ import art.arcane.iris.generation.hydrology.underground.TestWaterCaves;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisStaticObjectLayer;
+import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPositionPredicate;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
@@ -88,10 +91,17 @@ public class GenerationWritePolicyTest {
         IrisHydrology hydrology = new IrisHydrology();
         hydrology.setEnabled(rivers);
         when(dimension.getHydrology()).thenReturn(hydrology);
+        when(dimension.getStructures()).thenReturn(new KList<>());
+        when(dimension.getAllRegions(any())).thenReturn(new KList<>());
+        when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
+        IrisData data = MockPackData.stubOnly();
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(dimension);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getMinHeight()).thenReturn(BOTTOM);
+        when(engine.getData()).thenReturn(data);
+        when(engine.getAllBiomes()).thenReturn(new KList<>());
+        when(engine.getSeedManager()).thenReturn(new SeedManager(77L));
         return engine;
     }
 }

@@ -1,7 +1,6 @@
 package art.arcane.iris.localization;
 
 import art.arcane.iris.configuration.IrisSettings;
-import art.arcane.iris.spi.CapabilityProbe;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.director.DirectorTextResolver;
@@ -273,23 +272,6 @@ public final class IrisLanguage {
         File target = file.getAbsoluteFile();
         String locale = target.getName().substring(0, target.getName().length() - 5);
         return folder.getAbsoluteFile().equals(target.getParentFile()) && LOCALE_NAME.matcher(locale).matches();
-    }
-
-    public static boolean isActiveOverrideFile(File file) {
-        if (file == null) {
-            return false;
-        }
-        File root = dataFolder;
-        if (root == null && IrisPlatforms.isBound()) {
-            root = IrisPlatforms.get().dataFolder();
-        }
-        if (root == null) {
-            return false;
-        }
-        File overrideRoot = root;
-        return CapabilityProbe.attempt("language file path",
-                () -> overrideFile(overrideRoot, configuredLocale()).equals(file.getAbsoluteFile()),
-                Boolean.FALSE);
     }
 
     private static boolean applyReload(File root, String requestedLocale, SnapshotCapture capture) {

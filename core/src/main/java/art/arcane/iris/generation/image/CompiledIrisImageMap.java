@@ -18,22 +18,6 @@ public final class CompiledIrisImageMap {
         return state.definition();
     }
 
-    public IrisImageMapSourceMetadata getSourceMetadata() {
-        return state.sourceMetadata();
-    }
-
-    public IrisImageMapType getType() {
-        return state.type();
-    }
-
-    public int getSourceWidth() {
-        return state.sourceMetadata().width();
-    }
-
-    public int getSourceHeight() {
-        return state.sourceMetadata().height();
-    }
-
     public String getContentHash() {
         return state.contentHash();
     }
@@ -46,15 +30,6 @@ public final class CompiledIrisImageMap {
         return state.scalarValues() == null && state.targetIndices() == null
                 ? this
                 : new CompiledIrisImageMap(state.withoutDecodedValues());
-    }
-
-    /** Raw coordinates before interpolation and the configured out-of-bounds policy. */
-    public double sourceX(double worldX, double worldZ) {
-        return state.sourceTransform().sourceX(worldX, worldZ);
-    }
-
-    public double sourceZ(double worldX, double worldZ) {
-        return state.sourceTransform().sourceZ(worldX, worldZ);
     }
 
     public boolean containsWorldForSampling(double worldX, double worldZ) {
@@ -116,12 +91,12 @@ public final class CompiledIrisImageMap {
         requireSourceCoordinate(transformedX, transformedZ);
         long sourceX = floorToLong(transformedX);
         long sourceZ = floorToLong(transformedZ);
-        int resolvedX = resolveIndex(sourceX, state.sourceMetadata().width());
-        int resolvedZ = resolveIndex(sourceZ, state.sourceMetadata().height());
+        int resolvedX = resolveIndex(sourceX, state.sourceWidth());
+        int resolvedZ = resolveIndex(sourceZ, state.sourceHeight());
         if (resolvedX < 0 || resolvedZ < 0) {
             return state.fallbackTarget();
         }
-        int targetIndex = state.targetIndices().get((resolvedZ * state.sourceMetadata().width()) + resolvedX);
+        int targetIndex = state.targetIndices().get((resolvedZ * state.sourceWidth()) + resolvedX);
         return targetIndex < 0 ? null : state.targets()[targetIndex];
     }
 
@@ -145,8 +120,8 @@ public final class CompiledIrisImageMap {
         long maximumZ = sourceZ == baseZ ? baseZ : baseZ + 1L;
         return baseX >= 0L
                 && baseZ >= 0L
-                && maximumX < state.sourceMetadata().width()
-                && maximumZ < state.sourceMetadata().height();
+                && maximumX < state.sourceWidth()
+                && maximumZ < state.sourceHeight();
     }
 
     private boolean bicubicKernelInBounds(double sourceX, double sourceZ, long baseX, long baseZ) {
@@ -155,15 +130,15 @@ public final class CompiledIrisImageMap {
         }
         return baseX >= 1L
                 && baseZ >= 1L
-                && baseX + 2L < state.sourceMetadata().width()
-                && baseZ + 2L < state.sourceMetadata().height();
+                && baseX + 2L < state.sourceWidth()
+                && baseZ + 2L < state.sourceHeight();
     }
 
     private boolean sourceIndexInBounds(long sourceX, long sourceZ) {
         return sourceX >= 0L
                 && sourceZ >= 0L
-                && sourceX < state.sourceMetadata().width()
-                && sourceZ < state.sourceMetadata().height();
+                && sourceX < state.sourceWidth()
+                && sourceZ < state.sourceHeight();
     }
 
     private double bilinear(double sourceX, double sourceZ) {
@@ -211,12 +186,12 @@ public final class CompiledIrisImageMap {
     }
 
     private double scalarAt(long sourceX, long sourceZ) {
-        int resolvedX = resolveIndex(sourceX, state.sourceMetadata().width());
-        int resolvedZ = resolveIndex(sourceZ, state.sourceMetadata().height());
+        int resolvedX = resolveIndex(sourceX, state.sourceWidth());
+        int resolvedZ = resolveIndex(sourceZ, state.sourceHeight());
         if (resolvedX < 0 || resolvedZ < 0) {
             return state.fallbackValue();
         }
-        return state.scalarValues().get((resolvedZ * state.sourceMetadata().width()) + resolvedX);
+        return state.scalarValues().get((resolvedZ * state.sourceWidth()) + resolvedX);
     }
 
     private int resolveIndex(long coordinate, int length) {
@@ -298,7 +273,8 @@ public final class CompiledIrisImageMap {
 
     static record State(
             IrisImageMap definition,
-            IrisImageMapSourceMetadata sourceMetadata,
+            int sourceWidth,
+            int sourceHeight,
             IrisImageMapType type,
             FloatTiles scalarValues,
             IntTiles targetIndices,
@@ -317,7 +293,8 @@ public final class CompiledIrisImageMap {
         State withoutDecodedValues() {
             return new State(
                     definition,
-                    sourceMetadata,
+                    sourceWidth,
+                    sourceHeight,
                     type,
                     null,
                     null,

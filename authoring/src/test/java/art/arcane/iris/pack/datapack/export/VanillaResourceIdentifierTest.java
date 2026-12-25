@@ -41,30 +41,6 @@ public class VanillaResourceIdentifierTest {
     }
 
     @Test
-    public void anAbsentConnectorTargetBecomesTheVanillaEmptyPool() {
-        assertEquals("minecraft:empty", VanillaResourceIdentifier.normalizeConnectorIdentifier(null));
-        assertEquals("minecraft:empty", VanillaResourceIdentifier.normalizeConnectorIdentifier(""));
-        assertEquals("minecraft:empty", VanillaResourceIdentifier.normalizeConnectorIdentifier("   "));
-    }
-
-    @Test
-    public void abareConnectorNameIsQualifiedIntoTheMinecraftNamespace() {
-        assertEquals("minecraft:bottom", VanillaResourceIdentifier.normalizeConnectorIdentifier("bottom"));
-        assertEquals("minecraft:bottom", VanillaResourceIdentifier.normalizeConnectorIdentifier("  bottom  "));
-        assertEquals("iris:side", VanillaResourceIdentifier.normalizeConnectorIdentifier("iris:side"));
-    }
-
-    @Test
-    public void aMalformedConnectorTargetIsRejectedWithItsOriginalText() {
-        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
-                () -> VanillaResourceIdentifier.normalizeConnectorIdentifier("Iris:Side"));
-
-        assertTrue(failure.getMessage(), failure.getMessage().contains("Iris:Side"));
-        assertThrows(IllegalArgumentException.class,
-                () -> VanillaResourceIdentifier.normalizeConnectorIdentifier("iris:../escape"));
-    }
-
-    @Test
     public void requireChecksReturnTheValueAndNameTheRoleOnFailure() {
         assertEquals("iris_export", VanillaResourceIdentifier.requireNamespace("iris_export", "export namespace"));
         assertEquals("caves/deep", VanillaResourceIdentifier.requirePath("caves/deep", "biome id"));

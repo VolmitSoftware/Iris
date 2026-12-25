@@ -99,10 +99,6 @@ public class IrisNoiseGenerator {
         return style.createForLayer(new RNG(generatorSeed), runtime, octaves);
     }
 
-    public double getMax() {
-        return getOffsetY() + opacity;
-    }
-
     public double getNoise(long superSeed, double xv, double zv, NoiseRuntime runtime) {
         if (!enabled) {
             return offsetY;

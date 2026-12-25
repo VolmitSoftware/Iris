@@ -39,7 +39,6 @@ import art.arcane.iris.structure.layout.ShapedGround;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import lombok.Getter;
@@ -53,7 +52,6 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
     private static final Set<String> HARMFUL = Set.of("minecraft:fire", "minecraft:soul_fire", "minecraft:cactus",
             "minecraft:cactus_flower", "minecraft:sweet_berry_bush", "minecraft:wither_rose", "minecraft:magma_block",
             "minecraft:campfire", "minecraft:soul_campfire");
-    private final RNG rng;
     @Getter
     private final IrisSurfaceDecorator surfaceDecorator;
     @Getter
@@ -73,7 +71,6 @@ public class IrisDecorantActuator extends EngineAssignedActuator<NativeBlockStat
     public IrisDecorantActuator(Engine engine) {
         super(engine, "Decorant");
         shouldRay = shouldRayDecorate();
-        this.rng = new RNG(engine.getSeedManager().getDecorator());
         surfaceDecorator = new IrisSurfaceDecorator(getEngine());
         ceilingDecorator = new IrisCeilingDecorator(getEngine());
         wallDecorator = new IrisWallDecorator(getEngine());

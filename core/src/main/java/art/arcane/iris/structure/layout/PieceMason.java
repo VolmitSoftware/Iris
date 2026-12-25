@@ -32,7 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Opens hand-built objects up underground: digs out what is behind their doors in use, and fills the other doors. */
+/** Opens hand-built objects up underground: digs out what is behind their doors in use, and fills the other doors. Caps stay shut. */
 final class PieceMason {
     /** Ground no cell lies above, for an object that is buried all over. */
     static final int NO_SKY = Integer.MAX_VALUE;
@@ -63,19 +63,35 @@ final class PieceMason {
      * @param whole  whether everything the object leaves free of its box is dug out
      */
     void hollow(FittedPiece piece, PlacedStructurePiece stands, int ground, boolean whole) {
-        Map<Long, NativeBlockState> full = keep(piece, stands);
+        Deque<int[]> ways = doors(piece, stands, false);
+        if (whole) {
+            forEachFree(piece.box(), ground, (x, y, z) -> rock.open(x, y, z, false));
+        } else {
+            clear(piece, ground, ways);
+        }
+    }
+
+    /** Opens the doorway of a cap and leaves the rest as saved: its blocks stay, and the rock behind them does too. */
+    void close(FittedPiece cap, PlacedStructurePiece stands, int ground) {
+        clear(cap, ground, doors(cap, stands, true));
+    }
+
+    /** Opens the doors in use and fills the others; returns where one comes in. */
+    private Deque<int[]> doors(FittedPiece piece, PlacedStructurePiece stands, boolean isCap) {
+        Map<Long, NativeBlockState> full = keep(stands);
         Deque<int[]> ways = new ArrayDeque<>();
         for (int door = 0; door < piece.doors().size(); door++) {
             if (piece.isUsed(door)) {
-                dig(piece, piece.doors().get(door), full, ways);
+                dig(piece, piece.doors().get(door), isCap, full, ways);
             } else {
                 fill(piece.doors().get(door), full);
             }
         }
-        if (whole) {
-            forEachFree(piece.box(), ground, (x, y, z) -> rock.open(x, y, z, false));
-            return;
-        }
+        return ways;
+    }
+
+    /** Digs out what the ways lead into and what the object encloses. */
+    private void clear(FittedPiece piece, int ground, Deque<int[]> ways) {
         flood(piece, ground, ways);
         Enclosed enclosed = new Enclosed(piece.box());
         forEachFree(piece.box(), ground, (x, y, z) -> {
@@ -130,7 +146,7 @@ final class PieceMason {
     }
 
     /** Leaves the blocks of the object alone, and tells which of them are full ones. */
-    private Map<Long, NativeBlockState> keep(FittedPiece piece, PlacedStructurePiece stands) {
+    private Map<Long, NativeBlockState> keep(PlacedStructurePiece stands) {
         Map<Long, NativeBlockState> full = new LinkedHashMap<>();
         if (stands == null) {
             return full;
@@ -152,14 +168,17 @@ final class PieceMason {
         return full;
     }
 
-    /** From the outermost row of the object in through the opening, and on through a thick wall to the first space behind it. */
-    private void dig(FittedPiece piece, PieceDoor door, Map<Long, NativeBlockState> full, Deque<int[]> ways) {
+    /**
+     * From the outermost row of the object in through the opening, and on through a thick wall to the first space behind it.
+     * A cap is that wall, so nothing is broken behind its opening.
+     */
+    private void dig(FittedPiece piece, PieceDoor door, boolean isCap, Map<Long, NativeBlockState> full, Deque<int[]> ways) {
         BlockFace side = door.side();
         int recess = door.recess(piece.box().columns());
         int deepest = side.stepX() == 0 ? piece.box().columns().depth() : piece.box().columns().width();
         for (int row = -recess; row < deepest - recess; row++) {
             LayoutBounds columns = door.outward(-row);
-            boolean isBehind = row > 0 && isPassable(columns, door);
+            boolean isBehind = row > 0 && (isCap || isPassable(columns, door));
             for (int x = columns.minX(); x <= columns.maxX(); x++) {
                 for (int z = columns.minZ(); z <= columns.maxZ(); z++) {
                     for (int y = door.y(); y < door.y() + door.height(); y++) {

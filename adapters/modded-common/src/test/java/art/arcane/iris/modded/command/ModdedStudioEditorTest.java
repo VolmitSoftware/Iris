@@ -5,8 +5,8 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.studio.editor.StudioPairing;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSources;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandText;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -23,7 +23,6 @@ import org.junit.rules.TemporaryFolder;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
@@ -66,8 +65,6 @@ public class ModdedStudioEditorTest {
             dispatcher.register(LiteralArgumentBuilder.<NativeCommandSource>literal(root)
                     .then(LiteralArgumentBuilder.<NativeCommandSource>literal("studio").then(ModdedStudioEditor.tree(pairing))));
         }
-        dispatcher.register(LiteralArgumentBuilder.<NativeCommandSource>literal("execute")
-                .then(LiteralArgumentBuilder.<NativeCommandSource>literal("run").redirect(dispatcher.getRoot())));
     }
 
     @After
@@ -78,11 +75,8 @@ public class ModdedStudioEditorTest {
 
     private NativeCommandSource source(boolean player) {
         NativeCommandSource source = mock(NativeCommandSource.class);
-        if (player) {
-            NativeProtocolPlayer sender = mock(NativeProtocolPlayer.class);
-            when(source.player()).thenReturn(sender);
-            when(source.playerId()).thenReturn(UUID.randomUUID());
-        }
+        when(source.isConsole()).thenReturn(!player);
+        when(source.isPlayer()).thenReturn(player);
         doAnswer(call -> {
             Supplier<NativeCommandText> text = call.getArgument(0);
             heard.add(text.get().getString());
@@ -111,10 +105,25 @@ public class ModdedStudioEditorTest {
     }
 
     @Test
-    public void anotherEntityDoesNotMakeAPlayerTheConsole() throws CommandSyntaxException {
-        assertEquals(CONSOLE_ONLY, run(false, "execute run iris studio editor apply=true"));
-        assertEquals("Only the local console can launch Studio on the server computer.",
-                run(false, "execute run iris studio editor launch=web"));
+    public void onlyTheConsoleAndPlayersOpenALink() throws CommandSyntaxException {
+        NativeCommandSources sources = new NativeCommandSources();
+        for (NativeCommandSource refused : List.of(sources.commandBlock(), sources.commandBlockAsPlayer(), sources.function(),
+                sources.functionAsPlayer(), sources.remoteConsole(), sources.playerAsEntity())) {
+            assertEquals(List.of(), consoleRightsOf(refused));
+        }
+        assertEquals(List.of(true), consoleRightsOf(sources.console()));
+        assertEquals(List.of(true), consoleRightsOf(sources.consoleAsPlayer()));
+        assertEquals(List.of(false), consoleRightsOf(sources.player()));
+    }
+
+    private static List<Boolean> consoleRightsOf(NativeCommandSource source) throws CommandSyntaxException {
+        List<Boolean> admitted = new ArrayList<>();
+        StudioPairing pairing = mock(StudioPairing.class);
+        doAnswer(call -> admitted.add(call.<StudioPairing.Operator>getArgument(0).console())).when(pairing).run(any(), any());
+        CommandDispatcher<NativeCommandSource> commands = new CommandDispatcher<>();
+        commands.register(LiteralArgumentBuilder.<NativeCommandSource>literal("iris").then(ModdedStudioEditor.tree(pairing)));
+        commands.execute("iris editor stop=true", source);
+        return admitted;
     }
 
     @Test

@@ -17,6 +17,8 @@ import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.testsupport.CompatTestPlatform;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -34,14 +36,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class WorldgenDatapackExporterTest {
@@ -54,82 +58,30 @@ public class WorldgenDatapackExporterTest {
     @Rule
     public ExportTestPacks.BoundPlatform platform = new ExportTestPacks.BoundPlatform();
 
+    private static final Consumer<String> NO_STAGES = stage -> {
+    };
+
     private final List<DataVersion> writerTargets = new ArrayList<>();
-
-    @Test
-    public void existingOutputWithoutReplaceFails() throws Exception {
-        File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
-        Path root = temporaryFolder.newFolder("exports").toPath();
-        Path existing = root.resolve("taken.zip");
-        Files.writeString(existing, "keep", StandardCharsets.UTF_8);
-
-        WorldgenExportResult result = exporter().export(request(pack, root).output("taken").build(), WorldgenExportProgress.NONE);
-
-        assertSame(WorldgenExportResult.Status.REJECTED, result.status());
-        assertEquals(existing, result.output());
-        assertTrue(result.message(), result.message().contains("already exists"));
-        assertEquals("keep", Files.readString(existing, StandardCharsets.UTF_8));
-        assertTrue(writerTargets.isEmpty());
-        assertEquals(List.of("taken.zip"), entries(root));
-
-        WorldgenExportResult replaced = exporter().export(request(pack, root).output("taken").replace(true).build(), WorldgenExportProgress.NONE);
-
-        assertTrue(replaced.message(), replaced.isSuccess());
-        assertNotNull(summary(existing));
-        assertEquals(List.of("taken.zip"), entries(root));
-    }
 
     @Test
     public void exportReportsTheLoadKeyOfEveryBiomeId() throws Exception {
         File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
         Path root = temporaryFolder.newFolder("exports").toPath();
 
-        WorldgenExportResult result = exporter().export(request(pack, root).build(), WorldgenExportProgress.NONE);
+        WorldgenExportResult result = exporter().export(request(pack, root).build(), NO_STAGES);
 
         assertTrue(result.message(), result.isSuccess());
         assertEquals(Map.of("iris_export:forest_land", "Forest Land"), result.loadKeyByBiomeId());
     }
 
     @Test
-    public void claimedDestinationIsRejected() throws Exception {
-        File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
-        Path root = temporaryFolder.newFolder("exports").toPath();
-        Path destination = DatapackExportDestinations.resolve(root, "busy", DatapackExportFormat.ZIP);
-        assertTrue(DatapackExportDestinations.claim(destination));
-        try {
-            WorldgenExportResult result = exporter().export(request(pack, root).output("busy").build(), WorldgenExportProgress.NONE);
-
-            assertSame(WorldgenExportResult.Status.REJECTED, result.status());
-            assertTrue(result.message(), result.message().contains("already running"));
-            assertFalse(Files.exists(destination));
-        } finally {
-            DatapackExportDestinations.release(destination);
-        }
-    }
-
-    @Test
-    public void invalidPackIsRejected() throws Exception {
-        File pack = ExportTestPacks.withDimension(temporaryFolder.newFolder("pack"), """
-                {"regions": ["region"], "hydrology": {"enabled": true, "ponds": {"freeboard": [3, 1]}}}
-                """);
-        Path root = temporaryFolder.newFolder("exports").toPath();
-
-        WorldgenExportResult result = exporter().export(request(pack, root).build(), WorldgenExportProgress.NONE);
-
-        assertSame(WorldgenExportResult.Status.REJECTED, result.status());
-        assertTrue(result.message(), result.message().contains("freeboard"));
-        assertTrue(writerTargets.isEmpty());
-        assertTrue(entries(root).isEmpty());
-    }
-
-    @Test
     public void exportIsByteIdenticalAcrossRuns() throws Exception {
         File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
         Path root = temporaryFolder.newFolder("exports").toPath();
-        RecordingProgress progress = new RecordingProgress();
+        List<String> stages = new ArrayList<>();
 
-        WorldgenExportResult first = exporter().export(request(pack, root).build(), progress);
-        WorldgenExportResult second = exporter().export(request(pack, root).output("second").build(), WorldgenExportProgress.NONE);
+        WorldgenExportResult first = exporter().export(request(pack, root).build(), stages::add);
+        WorldgenExportResult second = exporter().export(request(pack, temporaryFolder.newFolder("second").toPath()).build(), NO_STAGES);
 
         assertTrue(first.message(), first.isSuccess());
         assertTrue(second.message(), second.isSuccess());
@@ -137,14 +89,8 @@ public class WorldgenDatapackExporterTest {
         assertArrayEquals(Files.readAllBytes(first.output()), Files.readAllBytes(second.output()));
         assertEquals(List.of(DataVersion.V26_4, DataVersion.V26_4), writerTargets);
         assertTrue(summary(first.output()), summary(first.output()).contains("target=26.4.1"));
-        assertEquals("validate", progress.stages.getFirst());
-        assertTrue(progress.stages.toString(), progress.stages.contains("dimension"));
-        assertEquals(List.of("write", "prune", "publish"), progress.stages.subList(progress.stages.size() - 3, progress.stages.size()));
-        assertEquals(List.of(2), progress.resourceTotals);
-        assertEquals(List.of(first.trim()), progress.trims);
-        assertEquals(2, first.trim().filesBefore());
-        assertEquals(0, first.trim().filesRemoved());
-        assertEquals(List.of("main-26.4.1.zip", "second.zip"), entries(root));
+        assertEquals(List.of("load", "dimension", "image-maps", "router", "write", "prune", "publish"), stages);
+        assertEquals(List.of("main-26.4.1.zip"), entries(root));
     }
 
     @Test
@@ -152,10 +98,10 @@ public class WorldgenDatapackExporterTest {
         File pack = ExportTestPacks.withImageMaps(temporaryFolder.newFolder("pack"));
         Path root = temporaryFolder.newFolder("exports").toPath();
 
-        WorldgenExportResult result = exporter().export(request(pack, root).version("26.3").format("directory").build(), WorldgenExportProgress.NONE);
+        WorldgenExportResult result = exporter().export(request(pack, root).version("26.3").build(), NO_STAGES);
 
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
-        assertTrue(Files.isRegularFile(result.output().resolve("summary.txt")));
+        assertTrue(files(result.output()).contains("summary.txt"));
         assertEquals(List.of(DataVersion.V26_3), writerTargets);
         List<String> imageMapResources = new ArrayList<>();
         for (ExportDiagnostic diagnostic : result.diagnostics()) {
@@ -171,9 +117,9 @@ public class WorldgenDatapackExporterTest {
         File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
         Path root = temporaryFolder.newFolder("exports").toPath();
 
-        WorldgenExportResult result = exporter().export(request(pack, root).dimension("absent").build(), WorldgenExportProgress.NONE);
+        WorldgenExportResult result = exporter().export(request(pack, root).dimension("absent").build(), NO_STAGES);
 
-        assertSame(WorldgenExportResult.Status.REJECTED, result.status());
+        assertFalse(result.isSuccess());
         assertTrue(result.message(), result.message().contains("'absent'"));
         assertTrue(entries(root).isEmpty());
     }
@@ -183,19 +129,17 @@ public class WorldgenDatapackExporterTest {
         File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
         Path root = temporaryFolder.newFolder("exports").toPath();
 
-        WorldgenExportResult version = exporter().export(request(pack, root).version("1.21.1").build(), WorldgenExportProgress.NONE);
-        WorldgenExportResult older = exporter().export(request(pack, root).version("26.2").build(), WorldgenExportProgress.NONE);
-        WorldgenExportResult mode = exporter().export(request(pack, root).mode("flat").build(), WorldgenExportProgress.NONE);
-        WorldgenExportResult format = exporter().export(request(pack, root).format("tar").build(), WorldgenExportProgress.NONE);
-        WorldgenExportResult namespace = exporter().export(request(pack, root).namespace("Iris Export").build(), WorldgenExportProgress.NONE);
+        WorldgenExportResult version = exporter().export(request(pack, root).version("1.21.1").build(), NO_STAGES);
+        WorldgenExportResult older = exporter().export(request(pack, root).version("26.2").build(), NO_STAGES);
+        WorldgenExportResult mode = exporter().export(request(pack, root).mode("flat").build(), NO_STAGES);
+        WorldgenExportResult namespace = exporter().export(request(pack, root).namespace("Iris Export").build(), NO_STAGES);
 
         assertEquals("Unsupported datapack export version '1.21.1'. Supported: 26.3, 26.4.1", version.message());
         assertEquals("Unsupported datapack export version '26.2'. Supported: 26.3, 26.4.1", older.message());
         assertEquals("Unknown export mode 'flat'. Expected: preset, dimension, overworld", mode.message());
-        assertEquals("Export format must be directory or zip.", format.message());
         assertEquals("Invalid export namespace 'Iris Export'", namespace.message());
-        for (WorldgenExportResult result : List.of(version, older, mode, format, namespace)) {
-            assertSame(WorldgenExportResult.Status.REJECTED, result.status());
+        for (WorldgenExportResult result : List.of(version, older, mode, namespace)) {
+            assertFalse(result.isSuccess());
         }
         assertTrue(entries(root).isEmpty());
     }
@@ -220,8 +164,8 @@ public class WorldgenDatapackExporterTest {
                 target -> new SummaryWriter(target, writerTargets),
                 new PackCompiler(List.of(new DimensionStage(), recorder)));
 
-        WorldgenExportResult without = exporter.export(request(pack, root).objects(false).build(), WorldgenExportProgress.NONE);
-        WorldgenExportResult with = exporter.export(request(pack, root).output("with").build(), WorldgenExportProgress.NONE);
+        WorldgenExportResult without = exporter.export(request(pack, root).objects(false).build(), NO_STAGES);
+        WorldgenExportResult with = exporter.export(request(pack, root).build(), NO_STAGES);
 
         assertTrue(without.message(), without.isSuccess());
         assertTrue(with.message(), with.isSuccess());
@@ -229,7 +173,7 @@ public class WorldgenDatapackExporterTest {
     }
 
     @Test
-    public void exportReportsGenerationCostAndFlagsClimateRootsOverBudget() throws Exception {
+    public void climateRootsOverTheBudgetAreReported() throws Exception {
         File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
         Path root = temporaryFolder.newFolder("exports").toPath();
         CompileStage climate = new CompileStage() {
@@ -251,33 +195,13 @@ public class WorldgenDatapackExporterTest {
         WorldgenDatapackExporter exporter = new WorldgenDatapackExporter(WorldgenJsonWriter::forTarget,
                 new PackCompiler(List.of(new DimensionStage(), climate)));
 
-        WorldgenExportResult result = exporter.export(request(pack, root).format("directory").build(), WorldgenExportProgress.NONE);
+        WorldgenExportResult result = exporter.export(request(pack, root).build(), NO_STAGES);
 
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
-        GenerationCost.RootCost temperature = result.cost().root(GenerationCost.Root.TEMPERATURE).orElseThrow();
-        assertEquals(3_145_726.0, temperature.expandedNodes(), 0.0);
-        assertEquals(3_145_726.0, temperature.worstCaseNodes(), 0.0);
-        assertEquals(42L, temperature.distinctNodes());
-        assertTrue(result.cost().root(GenerationCost.Root.FINAL_DENSITY).isPresent());
-        assertEquals(0.0, result.cost().root(GenerationCost.Root.RIDGES).orElseThrow().expandedNodes(), 0.0);
         List<ExportDiagnostic> cost = result.diagnostics().stream().filter(diagnostic -> diagnostic.limit() == ExportLimit.GENERATION_COST).toList();
         assertEquals(cost.toString(), 1, cost.size());
         assertEquals("noise_settings/" + ExportTestPacks.DIMENSION + "/temperature", cost.getFirst().resource());
-        assertEquals(densityFunctionBytes(result.output()), result.cost().densityFunctionBytes());
-        assertTrue(result.cost().densityFunctionBytes() > 0L);
-    }
-
-    private static long densityFunctionBytes(Path output) throws IOException {
-        long bytes = 0L;
-        try (Stream<Path> paths = Files.walk(output)) {
-            for (Path path : paths.filter(Files::isRegularFile).toList()) {
-                String relative = output.relativize(path).toString().replace(File.separatorChar, '/');
-                if (relative.contains("/worldgen/density_function/") && relative.endsWith(".json")) {
-                    bytes += Files.size(path);
-                }
-            }
-        }
-        return bytes;
+        assertTrue(cost.getFirst().message(), cost.getFirst().message().contains("up to 3.15e+06 density function nodes"));
     }
 
     @Test
@@ -286,7 +210,7 @@ public class WorldgenDatapackExporterTest {
         Path root = temporaryFolder.newFolder("exports").toPath();
         WorldgenDatapackExporter exporter = WorldgenDatapackExporter.create();
 
-        WorldgenExportResult current = exporter.export(request(pack, root).format("directory").build(), WorldgenExportProgress.NONE);
+        WorldgenExportResult current = exporter.export(request(pack, root).build(), NO_STAGES);
 
         assertTrue(current.message() + " " + current.diagnostics(), current.isSuccess());
         List<String> shared = List.of(
@@ -309,14 +233,99 @@ public class WorldgenDatapackExporterTest {
         List<String> currentFiles = files(current.output());
         assertTrue(currentFiles.toString(), currentFiles.containsAll(shared));
         assertTrue(currentFiles.toString(), currentFiles.containsAll(currentOnly));
-        assertTrue(current.diagnostics().toString(), current.diagnostics().stream().noneMatch(diagnostic -> diagnostic.severity() == ExportDiagnostic.Severity.ERROR));
+    }
+
+    @Test
+    public void shapesAndPaintedCaveBiomesOnlyAddReports() throws Exception {
+        WorldgenDatapackExporter exporter = WorldgenDatapackExporter.create();
+        File plain = cavePack(temporaryFolder.newFolder("plain"), "\"base\"", "");
+        File shaped = cavePack(temporaryFolder.newFolder("shaped"), "\"base\",\"halls\"", ",\"biome\":\"moss\"");
+
+        WorldgenExportResult without = exporter.export(request(plain, temporaryFolder.newFolder("first").toPath()).build(), NO_STAGES);
+        WorldgenExportResult with = exporter.export(request(shaped, temporaryFolder.newFolder("second").toPath()).build(), NO_STAGES);
+
+        assertTrue(without.message() + " " + without.diagnostics(), without.isSuccess());
+        assertTrue(with.message() + " " + with.diagnostics(), with.isSuccess());
+        List<ExportDiagnostic> added = new ArrayList<>(with.diagnostics());
+        added.removeAll(without.diagnostics());
+        assertEquals(List.of("CAVE_SHAPES dimensions/main", "CAVE_BIOME dimensions/main", "CAVE_BIOME biomes/crystal"),
+                added.stream().map(diagnostic -> diagnostic.limit() + " " + diagnostic.resource()).toList());
+        List<String> files = files(with.output());
+        assertTrue(files.toString(), files.contains("data/iris_export/worldgen/biome/moss.json"));
+        assertTrue(files.toString(), files.stream().noneMatch(file -> file.contains("crystal") || file.contains("boulder")));
+        assertArrayEquals(Files.readAllBytes(without.output()), Files.readAllBytes(with.output()));
+    }
+
+    @Test
+    public void theLimitsOfAnExportShowBeforeItIsMade() throws Exception {
+        File pack = cavePack(temporaryFolder.newFolder("pack"), "\"base\",\"halls\"", ",\"biome\":\"moss\"");
+        Path root = temporaryFolder.newFolder("exports").toPath();
+        WorldgenExportRequest request = request(pack, root).build();
+
+        List<ExportDiagnostic> before = WorldgenDatapackExporter.limits(request);
+
+        assertEquals(List.of(), entries(root));
+        List<ExportDiagnostic> after = WorldgenDatapackExporter.create().export(request, NO_STAGES).diagnostics();
+        assertTrue(before + " is not in " + after, after.containsAll(before));
+        for (ExportLimit limit : List.of(ExportLimit.CAVE_SHAPES, ExportLimit.CAVE_BIOME)) {
+            List<ExportDiagnostic> expected = after.stream().filter(diagnostic -> diagnostic.limit() == limit).toList();
+            assertFalse(limit.name(), expected.isEmpty());
+            assertEquals(expected, before.stream().filter(diagnostic -> diagnostic.limit() == limit).toList());
+        }
+    }
+
+    @Test
+    public void theLimitsOfAMissingDimensionAreAnError() throws Exception {
+        File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
+        WorldgenExportRequest request = request(pack, temporaryFolder.newFolder("exports").toPath()).dimension("absent").build();
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> WorldgenDatapackExporter.limits(request));
+
+        assertEquals("Dimension 'absent' was not found.", error.getMessage());
+    }
+
+    @Test
+    public void noiseExpressionsExportTheirBaseNoise() throws Exception {
+        String style = "{\"style\":\"SIMPLEX\",\"expression\":\"strata\"}";
+        File pack = ExportTestPacks.withDimension(temporaryFolder.newFolder("pack"),
+                "{\"regions\":[\"region\"],\"continentalStyle\":" + style + ",\"landBiomeStyle\":{\"expression\":\"strata\"},\"caveProfile\":{\"enabled\":true,\"baseDensityStyle\":" + style + "}}");
+        CompatTestPlatform.write(pack, "biomes/Forest Land.json",
+                "{\"name\":\"Forest Land\",\"generators\":[{\"generator\":\"hills\",\"min\":2,\"max\":30}]}");
+        CompatTestPlatform.write(pack, "generators/hills.json", "{\"composite\":[{\"style\":" + style + "}]}");
+        CompatTestPlatform.write(pack, "expressions/strata.json", "{\"expression\":\"0.5 + 0.5 * sin(x / 40) * cos(z / 40)\"}");
+
+        WorldgenExportRequest request = request(pack, temporaryFolder.newFolder("exports").toPath()).build();
+        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, NO_STAGES);
+
+        assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
+        for (List<ExportDiagnostic> diagnostics : List.of(result.diagnostics(), WorldgenDatapackExporter.limits(request))) {
+            List<String> messages = diagnostics.stream().filter(diagnostic -> diagnostic.limit() == ExportLimit.NOISE_STYLE)
+                    .map(ExportDiagnostic::message).filter(message -> message.contains("'strata'")).distinct().sorted().toList();
+            assertEquals(List.of("Noise expression 'strata' is not exported; the base noise style FLAT is used",
+                    "Noise expression 'strata' is not exported; the base noise style SIMPLEX is used"), messages);
+        }
+    }
+
+    @Test
+    public void everyEnvironmentExports() throws Exception {
+        for (String environment : List.of("NORMAL", "NETHER", "THE_END")) {
+            File pack = ExportTestPacks.withDimension(temporaryFolder.newFolder(environment),
+                    "{\"regions\":[\"region\"],\"environment\":\"" + environment + "\"}");
+
+            WorldgenExportResult result = WorldgenDatapackExporter.create()
+                    .export(request(pack, temporaryFolder.newFolder().toPath()).build(), NO_STAGES);
+
+            assertTrue(environment + ": " + result.message(), result.isSuccess());
+            JsonObject type = json(result.output(), "data/iris_export/dimension_type/main.json");
+            assertFalse(type.toString(), type.has("fixed_time"));
+            assertEquals(environment, !environment.equals("NORMAL"), type.has("has_fixed_time") && type.get("has_fixed_time").getAsBoolean());
+        }
     }
 
     @Test
     public void onlyThePlacedObjectTemplateShips() throws Exception {
         File pack = objectPack(temporaryFolder.newFolder("pack"));
         Path root = temporaryFolder.newFolder("exports").toPath();
-        RecordingProgress progress = new RecordingProgress();
         List<String> written = new ArrayList<>();
         WorldgenDatapackExporter exporter = new WorldgenDatapackExporter(target -> ir -> {
             SortedMap<String, byte[]> output = WorldgenJsonWriter.forTarget(target).write(ir);
@@ -324,12 +333,11 @@ public class WorldgenDatapackExporterTest {
             return output;
         }, new PackCompiler(List.of(new DimensionStage(), new UnreachablePlainsStage(), new ObjectStage())));
 
-        WorldgenExportResult result = exporter.export(request(pack, root).format("directory").build(), progress);
+        WorldgenExportResult result = exporter.export(request(pack, root).build(), NO_STAGES);
 
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
         assertTrue(written.toString(), written.stream().anyMatch(file -> file.endsWith(".nbt") && file.contains("/rocks/pillar")));
         assertTrue(written.toString(), written.contains("data/iris_export/worldgen/biome/plains.json"));
-        assertEquals(written.size(), result.trim().filesBefore());
         List<String> files = files(result.output());
         List<String> templates = files.stream().filter(file -> file.endsWith(".nbt")).toList();
         assertFalse(files.toString(), templates.isEmpty());
@@ -337,13 +345,9 @@ public class WorldgenDatapackExporterTest {
         assertTrue(files.toString(), files.stream().noneMatch(file -> file.contains("/rocks/pillar")));
         assertTrue(files.toString(), files.contains("data/iris_export/worldgen/biome/forest.json"));
         assertFalse(files.toString(), files.contains("data/iris_export/worldgen/biome/plains.json"));
-        assertTrue(result.trim().toString(), result.trim().filesRemoved() > 0);
-        assertEquals(files.size(), result.trim().filesAfter());
-        assertEquals(List.of(result.trim()), progress.trims);
         List<ExportDiagnostic> trimmed = result.diagnostics().stream().filter(diagnostic -> diagnostic.limit() == ExportLimit.TRIMMED_CONTENT).toList();
         assertEquals(1, trimmed.size());
-        assertSame(ExportDiagnostic.Severity.INFO, trimmed.getFirst().severity());
-        assertTrue(trimmed.getFirst().message(), trimmed.getFirst().message().contains(result.trim().filesRemoved() + " of " + result.trim().filesBefore() + " files"));
+        assertTrue(trimmed.getFirst().message(), trimmed.getFirst().message().contains((written.size() - files.size()) + " of " + written.size() + " files"));
     }
 
     private WorldgenDatapackExporter exporter() {
@@ -369,6 +373,21 @@ public class WorldgenDatapackExporterTest {
                 """);
         writeObject(pack, "rocks/boulder", "minecraft:stone", "minecraft:grass_block");
         writeObject(pack, "rocks/pillar", "minecraft:stone", "minecraft:stone", "minecraft:stone");
+        return pack;
+    }
+
+    private static File cavePack(File pack, String caves, String noiseBiome) throws IOException {
+        CompatTestPlatform.write(pack, "dimensions/" + ExportTestPacks.DIMENSION + ".json",
+                "{\"regions\":[\"region\"],\"caves\":[" + caves + "]}");
+        CompatTestPlatform.write(pack, "regions/region.json", "{\"landBiomes\":[\"forest\"],\"caveBiomes\":[\"moss\"]}");
+        CompatTestPlatform.write(pack, "biomes/forest.json", "{\"name\":\"Forest\"}");
+        CompatTestPlatform.write(pack, "biomes/moss.json", "{\"name\":\"Moss\"}");
+        CompatTestPlatform.write(pack, "biomes/crystal.json", """
+                {"name":"Crystal","objects":[{"place":["rocks/boulder"],"chance":1,"density":1,"carvingSupport":"CARVING_ONLY"}]}
+                """);
+        CompatTestPlatform.write(pack, "caves/base.json", "{\"noise\":{\"enabled\":true}" + noiseBiome + "}");
+        CompatTestPlatform.write(pack, "caves/halls.json", "{\"cavern\":{},\"biome\":\"crystal\"}");
+        writeObject(pack, "rocks/boulder", "minecraft:stone", "minecraft:grass_block");
         return pack;
     }
 
@@ -403,9 +422,15 @@ public class WorldgenDatapackExporterTest {
         }
     }
 
-    private static List<String> files(Path directory) throws IOException {
-        try (Stream<Path> files = Files.walk(directory)) {
-            return files.filter(Files::isRegularFile).map(file -> directory.relativize(file).toString().replace('\\', '/')).sorted().toList();
+    private static List<String> files(Path zip) throws IOException {
+        try (ZipFile file = new ZipFile(zip.toFile())) {
+            return file.stream().map(ZipEntry::getName).sorted().toList();
+        }
+    }
+
+    private static JsonObject json(Path zip, String path) throws IOException {
+        try (ZipFile file = new ZipFile(zip.toFile())) {
+            return JsonParser.parseString(new String(file.getInputStream(file.getEntry(path)).readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         }
     }
 
@@ -453,27 +478,6 @@ public class WorldgenDatapackExporterTest {
             context.setBiomes(List.of(new BiomeDef("forest", ExportIrFixtures.biome()), new BiomeDef("plains", ExportIrFixtures.biome())));
             ClimateLayout layout = new ClimateLayout(List.of(new ClimateLayout.ClimateEntry(FOREST, ClimateLayout.ClimateAxis.TEMPERATURE, -1.0, 1.0)));
             context.setBiomeCodes(new BiomeCodes(ZERO, ZERO, ZERO, layout, Map.of(FOREST, "forest", PLAINS, "plains")));
-        }
-    }
-
-    private static final class RecordingProgress implements WorldgenExportProgress {
-        private final List<String> stages = new ArrayList<>();
-        private final List<Integer> resourceTotals = new ArrayList<>();
-        private final List<ContentTrim> trims = new ArrayList<>();
-
-        @Override
-        public void stage(String stage) {
-            stages.add(stage);
-        }
-
-        @Override
-        public void resources(int done, int total) {
-            resourceTotals.add(total);
-        }
-
-        @Override
-        public void trimmed(ContentTrim trim) {
-            trims.add(trim);
         }
     }
 }

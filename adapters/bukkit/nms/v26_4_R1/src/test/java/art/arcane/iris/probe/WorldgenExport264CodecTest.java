@@ -1,13 +1,10 @@
 package art.arcane.iris.probe;
 
 import art.arcane.iris.pack.datapack.DataVersion;
-import art.arcane.iris.pack.datapack.export.AtomicDatapackPublisher;
-import art.arcane.iris.pack.datapack.export.DatapackExportFormat;
 import art.arcane.iris.pack.datapack.export.ExportIrFixtures;
 import art.arcane.iris.pack.datapack.export.GenerationCost;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
 import art.arcane.iris.pack.datapack.export.compile.PackCompiler;
@@ -23,6 +20,8 @@ import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.pack.datapack.export.ir.FieldEvaluator;
 import art.arcane.iris.pack.datapack.export.ir.NoiseDef;
 import art.arcane.iris.pack.datapack.export.lower.GenerationBudget;
+import art.arcane.iris.pack.datapack.export.lower.GenerationCostCounter;
+import art.arcane.iris.pack.datapack.export.lower.VanillaBounds;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -65,7 +64,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.Enumeration;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -79,8 +77,6 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.GZIPInputStream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -259,7 +255,7 @@ public final class WorldgenExport264CodecTest {
     @Test
     public void overworldPackLoads() throws Exception {
         SortedMap<String, byte[]> files = overworldFiles();
-        assertGenerationBudget(exportedOverworldResult);
+        assertGenerationBudget(exportedOverworldResult, exportedOverworldIr, files);
         assertWallPalettesFallBack(exportedOverworldResult);
         for (Map.Entry<String, byte[]> file : files.entrySet()) {
             if (file.getKey().endsWith(".json")) {
@@ -502,21 +498,21 @@ public final class WorldgenExport264CodecTest {
                 SortedMap<String, byte[]> written = WorldgenJsonWriter.forTarget(target).write(ir);
                 untrimmed.putAll(written);
                 return written;
-            }, PackCompiler.create()).export(request, WorldgenExportProgress.NONE);
+            }, PackCompiler.create()).export(request, stage -> {
+            });
         }
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
-        SortedMap<String, byte[]> files = zipEntries(result.output());
-        Path untrimmedZip = root.resolve("untrimmed.zip");
-        new AtomicDatapackPublisher().publish(untrimmed, untrimmedZip, DatapackExportFormat.ZIP, false, ".untrimmed-");
-        report(result, untrimmed, Files.size(untrimmedZip), files);
+        SortedMap<String, byte[]> files = WorldgenExportSampler.files(result.output());
+        report(result, untrimmed, files);
         exportedOverworld = files;
         exportedOverworldResult = result;
         exportedOverworldIr = compiled.get();
         return files;
     }
 
-    private static void assertGenerationBudget(WorldgenExportResult result) {
-        GenerationCost cost = result.cost();
+    private static void assertGenerationBudget(WorldgenExportResult result, ExportIr ir, SortedMap<String, byte[]> files) {
+        GenerationCost cost = GenerationCostCounter.count(ir.router(), VanillaBounds.of(ir.namespace(), ir.noises()), ir.target())
+                .withDensityFunctionBytes(GenerationCost.densityFunctionBytes(files));
         Set<String> flagged = new TreeSet<>();
         for (ExportDiagnostic diagnostic : result.diagnostics()) {
             if (diagnostic.limit() == ExportLimit.GENERATION_COST) {
@@ -551,7 +547,7 @@ public final class WorldgenExport264CodecTest {
     private static void assertWallPalettesFallBack(WorldgenExportResult result) {
         int fallbacks = 0;
         for (ExportDiagnostic diagnostic : result.diagnostics()) {
-            if (diagnostic.limit() == ExportLimit.WALL_PALETTE && diagnostic.severity() == ExportDiagnostic.Severity.WARNING) {
+            if (diagnostic.limit() == ExportLimit.WALL_PALETTE && diagnostic.message().contains("wall palettes per dimension")) {
                 assertTrue(diagnostic.resource() + " " + diagnostic.message(), diagnostic.message().contains(WALL_FALLBACK));
                 fallbacks++;
             }
@@ -609,14 +605,12 @@ public final class WorldgenExport264CodecTest {
         }
     }
 
-    private static void report(WorldgenExportResult result, SortedMap<String, byte[]> untrimmed, long untrimmedZipBytes,
-                               SortedMap<String, byte[]> files) throws IOException {
+    private static void report(WorldgenExportResult result, SortedMap<String, byte[]> untrimmed, SortedMap<String, byte[]> files) throws IOException {
         SortedMap<ExportLimit, Integer> limits = new TreeMap<>();
         for (ExportDiagnostic diagnostic : result.diagnostics()) {
             limits.merge(diagnostic.limit(), 1, Integer::sum);
         }
-        System.out.println(LOG_PREFIX + " untrimmed zip bytes " + untrimmedZipBytes + ", files " + untrimmed.size()
-                + ", trimmed zip bytes " + Files.size(result.output()) + ", files " + files.size() + ", trim " + result.trim());
+        System.out.println(LOG_PREFIX + " zip bytes " + Files.size(result.output()) + ", files " + files.size() + " of " + untrimmed.size());
         System.out.println(LOG_PREFIX + " diagnostics " + result.diagnostics().size() + " " + limits);
         reportCounts("untrimmed", untrimmed);
         reportCounts("trimmed", files);
@@ -641,20 +635,6 @@ public final class WorldgenExport264CodecTest {
             }
         }
         return count;
-    }
-
-    private static SortedMap<String, byte[]> zipEntries(Path zip) throws IOException {
-        SortedMap<String, byte[]> files = new TreeMap<>();
-        try (ZipFile archive = new ZipFile(zip.toFile())) {
-            Enumeration<? extends ZipEntry> entries = archive.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if (!entry.isDirectory()) {
-                    files.put(entry.getName(), archive.getInputStream(entry).readAllBytes());
-                }
-            }
-        }
-        return files;
     }
 
     private static Set<String> exportedBiomes(SortedMap<String, byte[]> files, String prefix, String namespace) {

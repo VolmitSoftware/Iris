@@ -3,7 +3,6 @@ package art.arcane.iris.probe;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
 import net.minecraft.core.BlockPos;
@@ -32,13 +31,11 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.SortedMap;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -84,13 +81,14 @@ public final class WorldgenExportSubterrain264Test {
                 .pack(pack.toPath())
                 .dimension(ExportTestPacks.DIMENSION)
                 .exportRoot(temporaryFolder.newFolder("exports").toPath())
-                .format("directory")
                 .build();
 
-        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, WorldgenExportProgress.NONE);
+        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, stage -> {
+        });
 
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
-        try (WorldgenExportSampler sampler = WorldgenExportSampler.open(result.output(), WorldgenExportMode.OVERWORLD, DIMENSION_ID, SEED)) {
+        SortedMap<String, byte[]> files = WorldgenExportSampler.files(result.output());
+        try (WorldgenExportSampler sampler = WorldgenExportSampler.open(files, WorldgenExportMode.OVERWORLD, DIMENSION_ID, SEED)) {
             assertRegistered(sampler, POOLS, 4, 2);
             assertRegistered(sampler, TUBES, 20, 10);
             int cornerX = CHUNK_X << 4;
@@ -109,7 +107,7 @@ public final class WorldgenExportSubterrain264Test {
             assertTrue(tubes.toString(), tubes.minZ() >= cornerZ - MAX_REACH && tubes.maxZ() <= cornerZ + MAX_REACH);
             assertTrue(tubes.toString(), tubes.minY() >= -60 && tubes.maxY() <= 40);
         }
-        assertTemplatesResolve(result.output());
+        assertTemplatesResolve(files);
     }
 
     private static void assertRegistered(WorldgenExportSampler sampler, String id, int spacing, int separation) {
@@ -135,29 +133,23 @@ public final class WorldgenExportSubterrain264Test {
         return start.getBoundingBox();
     }
 
-    private static void assertTemplatesResolve(Path datapack) throws IOException {
-        List<Path> templates;
-        try (Stream<Path> paths = Files.walk(datapack.resolve(TEMPLATES))) {
-            templates = paths.filter(path -> path.toString().endsWith(".nbt")).sorted().toList();
-        }
+    private static void assertTemplatesResolve(SortedMap<String, byte[]> files) throws IOException {
+        List<String> templates = files.keySet().stream().filter(path -> path.startsWith(TEMPLATES) && path.endsWith(".nbt")).toList();
         assertEquals(12, templates.size());
         boolean lava = false;
-        for (Path path : templates) {
-            CompoundTag tag;
-            try (InputStream input = Files.newInputStream(path)) {
-                tag = NbtIo.readCompressed(input, NbtAccounter.unlimitedHeap());
-            }
+        for (String path : templates) {
+            CompoundTag tag = NbtIo.readCompressed(new ByteArrayInputStream(files.get(path)), NbtAccounter.unlimitedHeap());
             StructureTemplate template = StructureTemplate.load(BuiltInRegistries.BLOCK, tag);
             StructurePlaceSettings settings = new StructurePlaceSettings();
-            assertTrue(path.toString(), template.filterBlocks(BlockPos.ZERO, settings, Blocks.AIR).isEmpty());
-            if (path.getFileName().toString().endsWith("_core.nbt")) {
-                assertFalse(path.toString(), template.filterBlocks(BlockPos.ZERO, settings, Blocks.CAVE_AIR).isEmpty());
+            assertTrue(path, template.filterBlocks(BlockPos.ZERO, settings, Blocks.AIR).isEmpty());
+            if (path.endsWith("_core.nbt")) {
+                assertFalse(path, template.filterBlocks(BlockPos.ZERO, settings, Blocks.CAVE_AIR).isEmpty());
                 List<StructureTemplate.JigsawBlockInfo> jigsaws = template.getJigsaws(BlockPos.ZERO, Rotation.NONE);
-                assertEquals(path.toString(), 1, jigsaws.size());
+                assertEquals(path, 1, jigsaws.size());
                 assertEquals(ANCHOR, jigsaws.getFirst().name().toString());
                 lava |= !template.filterBlocks(BlockPos.ZERO, settings, Blocks.LAVA).isEmpty();
             } else {
-                assertFalse(path.toString(), template.filterBlocks(BlockPos.ZERO, settings, Blocks.STONE).isEmpty());
+                assertFalse(path, template.filterBlocks(BlockPos.ZERO, settings, Blocks.STONE).isEmpty());
             }
         }
         assertTrue("no lava tube template holds lava", lava);

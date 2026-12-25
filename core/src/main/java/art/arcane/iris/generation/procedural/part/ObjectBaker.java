@@ -203,25 +203,6 @@ final class ObjectBaker {
         return new IrisBlockVector(block.x(), block.y(), block.z());
     }
 
-    /** Bakes the variant {@code rng} draws, the same as {@link #bake}, and tells which part placed each of its blocks. */
-    static PartTrace trace(VariantRecipe recipe, EmbeddedObjects.Drawn objects, RNG rng, ObjectBuilder blocks) {
-        BakedBlocks baked = bakeBlocks(recipe, objects, rng, blocks, BakeProfile.NONE);
-        if (baked == null) {
-            return PartTrace.EMPTY;
-        }
-        ProceduralBlocks.Anchor anchor = baked.anchor();
-        Map<Long, Integer> partsByBlock = new HashMap<>();
-        PartCanvas canvas = baked.canvas();
-        for (long key : baked.painted().keySet()) {
-            if (canvas.decoration(key) >= 0) {
-                continue;
-            }
-            ProceduralBlock position = anchor.place(baked.sunkPosition(key));
-            partsByBlock.put(PartCanvas.key(position.x(), position.y(), position.z()), canvas.get(key).part());
-        }
-        return new PartTrace(partsByBlock);
-    }
-
     private static BakedBlocks bakeBlocks(VariantRecipe recipe, EmbeddedObjects.Drawn objects, RNG rng, ObjectBuilder blocks,
                                           BakeProfile profile) {
         ProceduralObject definition = recipe.definition();

@@ -216,11 +216,12 @@ public final class StudioOptionsTest {
     public void exportChoicesAndResourceTypesComeFromIris() {
         assertEquals(BuildConstants.MINECRAFT_VERSION, strings("exportTargets").getLast());
         assertEquals(List.of("preset", "dimension", "overworld"), strings("exportModes"));
+        assertEquals("overworld", options.get("exportMode").getAsString());
+        assertEquals("iris_export", options.get("exportNamespace").getAsString());
         String types = options.get("resourceTypes").toString();
         assertTrue(types, types.contains("{\"folder\":\"biomes\",\"extension\":\"json\",\"class\":\"IrisBiome\"}"));
         assertTrue(types, types.contains("{\"folder\":\"objects\",\"extension\":\"iob\",\"class\":\"IrisObject\"}"));
         assertTrue(types, types.contains("{\"folder\":\"images\",\"extension\":\"png\",\"class\":\"IrisImage\"}"));
-        assertTrue(types, types.contains("{\"folder\":\"matter\",\"extension\":\"mat\",\"class\":\"IrisMatterObject\"}"));
     }
 
     private static List<String> names(Enum<?>[] values) {

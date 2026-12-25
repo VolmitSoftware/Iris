@@ -19,11 +19,17 @@
 package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
+import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.pack.PackValidator;
+import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
+import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.probe.StudioServer;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.object.IrisObject;
-import art.arcane.iris.studio.render.IrisRenderer;
+import art.arcane.iris.studio.map.components.WaterTile;
+import art.arcane.volmlib.util.io.IO;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.Before;
@@ -45,6 +51,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -125,6 +132,30 @@ public final class StudioBridgeTest {
     }
 
     @Test
+    public void theLimitsOfADatapackAreListedByTopicWithoutBuildingIt() throws Exception {
+        useEnginePack();
+        Result result = run(StudioExport.class, "release", "limits", "26.3", "overworld", "bridge", "true");
+        assertEquals(result.output(), 0, result.code());
+        JsonObject report = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
+        assertTrue(report.toString(), report.getAsJsonArray("errors").isEmpty());
+        assertFalse(report.toString(), report.getAsJsonArray("limits").isEmpty());
+        int topic = 0;
+        for (JsonElement element : report.getAsJsonArray("limits")) {
+            JsonObject limit = element.getAsJsonObject();
+            ExportLimit id = ExportLimit.valueOf(limit.get("id").getAsString());
+            assertEquals(id.topic().name(), limit.get("topic").getAsString());
+            assertEquals(id.text(), limit.get("text").getAsString());
+            assertTrue(report.toString(), id.topic().ordinal() >= topic);
+            topic = id.topic().ordinal();
+            JsonObject place = limit.getAsJsonArray("places").get(0).getAsJsonObject();
+            assertFalse(place.toString(), place.get("message").getAsString().isBlank());
+            assertTrue(place.toString(), place.has("resource"));
+        }
+        assertFalse(Files.exists(folder.resolve("product")));
+        assertFalse(Files.exists(folder.resolve("datapacks")));
+    }
+
+    @Test
     public void aDatapackTurnsOffDisabledStructuresAndMovesAdjustedOnes() throws Exception {
         useEnginePack();
         Path dimension = input.resolve("dimensions/release.json");
@@ -149,6 +180,140 @@ public final class StudioBridgeTest {
                 assertNull(datapack.getEntry("data/minecraft/worldgen/structure/village_desert.json"));
             }
             Files.delete(product);
+        }
+    }
+
+    @Test
+    public void aDatapackBuildsWithBlocksOfTheGame() throws Exception {
+        useEnginePack();
+        Path dimension = input.resolve("dimensions/release.json");
+        JsonObject settings = JsonParser.parseString(Files.readString(dimension)).getAsJsonObject();
+        settings.add("structures", JsonParser.parseString("""
+                [{"structures": ["ring"], "spacing": 8, "separation": 4}]"""));
+        Files.writeString(dimension, settings.toString());
+        Files.createDirectories(input.resolve("procedural"));
+        Files.createDirectories(input.resolve("structures"));
+        Files.writeString(input.resolve("procedural/hut.json"), """
+                {"variants":1,"wear":{"decay":1},"materials":[{"role":"wall","block":"minecraft:andesite"}],
+                "parts":[{"box":{"width":5,"height":3,"depth":5},"children":[{"roof":{}}]}]}""");
+        Files.writeString(input.resolve("structures/ring.json"), """
+                {"layout":{"site":{"count":4,"objects":[{"place":["procedural/hut"]}]}}}""");
+        Result result = run(StudioExport.class, "release", "datapack", "26.4.1", "overworld", "bridge", "true");
+        assertEquals(result.output(), 0, result.code());
+        String report = Files.readString(folder.resolve("preview.bin"));
+        assertTrue(report, report.contains(ExportLimit.LAYOUT_STRUCTURE.name()));
+        assertFalse("no cracked or mossy andesite: " + report, report.contains(ExportLimit.BLOCK_STATE.name()));
+    }
+
+    @Test
+    public void anIrisFileHoldsTheWholePackAndLoadsAgain() throws Exception {
+        useEnginePack();
+        writePlacedObjects();
+        for (boolean minify : new boolean[]{false, true}) {
+            long started = System.currentTimeMillis();
+            Result result = run(StudioExport.class, "release", "package", Boolean.toString(minify));
+            assertEquals(result.output(), 0, result.code());
+            JsonObject report = JsonParser.parseString(Files.readString(folder.resolve("preview.bin"))).getAsJsonObject();
+            assertTrue(report.toString(), report.getAsJsonArray("errors").isEmpty());
+
+            Path unpacked = Files.createDirectories(folder.resolve("unpacked-" + minify).resolve("release"));
+            unpack(folder.resolve("product"), unpacked);
+            assertEquals(List.of("biomes/terrain.json", "dimensions/release.json", "generators/terrain.json", "loot/hut.json",
+                    "objects/trees/post.iob", "package.json", "procedural/hut.json", "regions/terrain.json"), files(unpacked));
+            assertEquals("only minified JSON is one line", minify, Files.readAllLines(unpacked.resolve("dimensions/release.json")).size() == 1);
+            assertPackageMetadata(unpacked, minify, started);
+            assertPackLoads(unpacked);
+
+            deleteTree(folder.resolve("stage"));
+            deleteTree(folder.resolve("verify"));
+            Files.delete(folder.resolve("product"));
+        }
+    }
+
+    private void writePlacedObjects() throws IOException {
+        Path biome = input.resolve("biomes/terrain.json");
+        JsonObject settings = JsonParser.parseString(Files.readString(biome)).getAsJsonObject();
+        settings.add("objects", JsonParser.parseString("[{\"place\":[\"trees/post\",\"procedural/hut\"],\"chance\":0.5}]"));
+        Files.writeString(biome, settings.toString());
+        for (String directory : List.of("objects/trees", "procedural", "loot", ".iris")) {
+            Files.createDirectories(input.resolve(directory));
+        }
+        Files.writeString(input.resolve("procedural/hut.json"), """
+                {"variants":1,"materials":[{"role":"wall","block":"minecraft:stone"}],"parts":[{"box":{"width":5,"height":3,"depth":5}}],
+                 "decorations":[{"at":"GROUND","block":"minecraft:chest","loot":["hut"]}]}""");
+        Files.writeString(input.resolve("loot/hut.json"), "{\"name\":\"Hut\",\"loot\":[{\"type\":\"DIAMOND\"}]}");
+        Files.writeString(input.resolve(".iris/editor.json"), "{}");
+        Files.writeString(input.resolve("notes.txt"), "Files beside the folders stay out of the package.");
+        StudioPlatform.bind(folder.resolve("writer"));
+        try {
+            IrisObject object = new IrisObject(1, 2, 1);
+            object.setUnsigned(0, 0, 0, IrisPlatforms.get().registries().blockOrNull("minecraft:oak_log[axis=y]"));
+            object.setUnsigned(0, 1, 0, IrisPlatforms.get().registries().blockOrNull("minecraft:oak_log[axis=y]"));
+            object.write(input.resolve("objects/trees/post.iob").toFile());
+        } finally {
+            StudioPlatform.unbind();
+        }
+    }
+
+    private static void assertPackageMetadata(Path unpacked, boolean minify, long started) throws IOException {
+        JsonObject metadata = JsonParser.parseString(Files.readString(unpacked.resolve("package.json"))).getAsJsonObject();
+        assertEquals("the version of the dimension", 1, metadata.get("version").getAsInt());
+        StringBuilder hashes = new StringBuilder();
+        for (String name : files(unpacked)) {
+            Path file = unpacked.resolve(name);
+            if (!name.equals("package.json")) {
+                hashes.append(minify && name.endsWith(".json") ? IO.hash(Files.readString(file)) : IO.hash(file.toFile()));
+            }
+        }
+        assertEquals(IO.hash(hashes.toString()), metadata.get("hash").getAsString());
+        long time = metadata.get("time").getAsLong();
+        assertTrue("packaged at " + time, time >= started && time <= System.currentTimeMillis());
+    }
+
+    private void assertPackLoads(Path unpacked) throws IOException {
+        StudioPlatform.bind(folder.resolve("reader"));
+        try {
+            assertEquals(List.of(), PackValidator.validateForPackaging(unpacked.toFile()).getBlockingErrors());
+            IrisData data = IrisData.openRuntime(unpacked.toFile());
+            try {
+                IrisDimension dimension = data.getDimensionLoader().load("release");
+                assertEquals("Engine release fixture", dimension.getName());
+                assertEquals(1, dimension.getAllRegions(() -> data).size());
+                assertEquals(1, dimension.getReachableBiomes(() -> data).size());
+                assertEquals(2, data.getObjectLoader().load("trees/post").getBlocks().size());
+                assertEquals("Hut", data.getLootLoader().load("hut").getName());
+                assertNotNull(data.getObjectLoader().load("procedural/hut#0"));
+            } finally {
+                data.close();
+            }
+        } finally {
+            StudioPlatform.unbind();
+        }
+    }
+
+    private static void unpack(Path archive, Path target) throws IOException {
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            for (ZipEntry entry : zip.stream().filter(entry -> !entry.isDirectory()).toList()) {
+                Path file = target.resolve(entry.getName());
+                Files.createDirectories(file.getParent());
+                try (InputStream content = zip.getInputStream(entry)) {
+                    Files.copy(content, file);
+                }
+            }
+        }
+    }
+
+    private static List<String> files(Path root) throws IOException {
+        try (Stream<Path> files = Files.walk(root)) {
+            return files.filter(Files::isRegularFile).sorted().map(file -> root.relativize(file).toString()).toList();
+        }
+    }
+
+    private static void deleteTree(Path root) throws IOException {
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(file);
+            }
         }
     }
 
@@ -253,7 +418,7 @@ public final class StudioBridgeTest {
     public void theWaterMapNamesEveryWaterType() throws Exception {
         preview("map 0 0 RIVER 1 32 false false false PICKS");
         String subjects = Files.readString(folder.resolve("labels.json"));
-        for (HydrologyFeatureType type : IrisRenderer.mapWaterTypes()) {
+        for (HydrologyFeatureType type : WaterTile.types()) {
             assertTrue(subjects, subjects.contains("\"key\":\"" + type.key() + "\""));
         }
     }

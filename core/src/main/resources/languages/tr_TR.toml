@@ -35,26 +35,20 @@
 #   {MAXAUTOSELECTVOLUME}  Otomatik seçilen bir nesnede izin verilen en fazla blok sayısı.
 #   {MAXSAVEVOLUME}  Kaydedilen nesne seçiminde izin verilen en fazla blok sayısı.
 #   {NATIVESTRUCTURELOCATERADIUS}  Yerel yapı aramasının chunk cinsinden en büyük yarıçapı.
-#   {ROOTPERMISSION}  Komutu kullanmak için gereken kök izin.
-#   {WORKSPACENAME}  Aranan Studio çalışma alanı klasörünün adı.
 #   {WORLDPACKNAME}  Oluşturulan dünya datapack dosya grubunun adı.
-#   {active}  Şu anda çalışan işçilerin sayısı.
 #   {activeLocale}  İstenen dil seçilemediğinde etkin kalacak dil.
 #   {activeMax}  Yüklenen boyut türünün yükseklik aralığının üst sınırı.
 #   {activeMin}  Yüklenen boyut türünün yükseklik aralığının alt sınırı.
 #   {actualReverts}  Gerçekte geri alınan nesne yapıştırmalarının sayısı.
 #   {added}  Dil güncellemesiyle eklenen iletiler.
-#   {afb}  Motor zamanlama etiketinin köşeli parantezli bölümünden sonraki biçimlendirilmiş kısmı.
 #   {after}  Değişiklikten sonraki değer veya onarım sonrası erişilemeyen ağaç blokları.
 #   {amount}  Raporda adı verilen girdiye ait miktar.
 #   {applied}  Çalışma sonuçları uygulanmış chunk sayısı.
 #   {argument}  Kabul edilemeyen komut argümanı.
 #   {available}  Üretime uygun yerel yapıların sayısı.
 #   {bar}  Önceden biçimlendirilmiş ilerleme çubuğu metni.
-#   {befb}  Motor zamanlama etiketinin köşeli parantezli bölümünden önceki biçimlendirilmiş kısmı.
 #   {before}  Değişiklikten önceki değer veya onarım öncesi erişilemeyen ağaç blokları.
 #   {biome}  Gösterilen biyomun adı veya kimliği.
-#   {biomes}  Değişiklikleri yalnızca sunucu yeniden başlatıldıktan sonra geçerli olan biyomlar.
 #   {block}  İncelenen bloğun türü veya açıklaması.
 #   {blockX}  Bloğun veya ışınlanma hedefinin X koordinatı.
 #   {blockY}  Bloğun veya ışınlanma hedefinin Y koordinatı.
@@ -64,7 +58,6 @@
 #   {observed}  Örneklem (Bölge, %)
 #   {weight}  Ağırlık (Bölge)
 #   {blocking}  Pack yüklenmesini engelleyen doğrulama hatalarının sayısı.
-#   {bpp}  Vision içinde bir pikselin temsil ettiği dünya bloklarının sayısı.
 #   {branches}  Ağaç nesneleri onarılırken eklenen dalların sayısı.
 #   {broken}  Doğrulamadan geçemeyen pack sayısı.
 #   {brokenTotal}  Doğrulamadan geçemeyen toplam pack sayısı.
@@ -81,7 +74,6 @@
 #   {converted}  Ağaç onarımında oduna dönüştürülen yaprak bloklarının sayısı.
 #   {count}  Çevreleyen metinde belirtilen girdi, mesaj veya oyuncu sayısı.
 #   {current}  Geçerli ilerleme sayısı veya mevcut karşılaştırmadaki chunk sayısı.
-#   {currentStage}  Studio yüklemesinin geçerli aşamasının adı.
 #   {d}  Nesnenin blok cinsinden derinliği.
 #   {depth}  Arazi yüzeyinin altındaki blok sayısı.
 #   {derivative}  Yüzey biyomuyla ilişkili türetilmiş biyom veya varyant.
@@ -96,7 +88,6 @@
 #   {done}  Şimdiye kadar tamamlanan iş öğelerinin sayısı.
 #   {downloadSource}  Pack indirmesinde kullanılan kaynak veya seçilen kaynak referansı.
 #   {downloadable}  İçe aktarılan pack veya indirilebilir proje.
-#   {dumpPath}  Kaydedilen temizleme veya geri yükleme verilerinin konumu.
 #   {duration}  İşlemin biçimlendirilmiş süresi.
 #   {elapsed}  İşlem başlangıcından beri geçen biçimlendirilmiş süre.
 #   {engines}  Etkin Iris üretim motorlarının veya boyutlarının sayısı.
@@ -109,22 +100,17 @@
 #   {failures}  Başarısız iş sayısı veya isteğe bağlı biçimlendirilmiş hata özeti.
 #   {file}  İşlemle ilgili dosyanın adı veya yolu.
 #   {filter}  Iris boyutları listesini süzmek için kullanılan metin.
-#   {fps}  Önizlemenin saniyedeki geçerli kare sayısı.
 #   {generated}  Şimdiye kadar üretilmiş chunk sayısı.
-#   {generator}  Gezginde gösterilen gürültü üretecinin adı.
-#   {generatorKey}  İstenen gürültü üretecinin kimliği.
 #   {get}  Başarıyla dönüştürülen schematic dosyalarının sayısı.
 #   {golden}  Kaydedilmiş referans karşılaştırmasındaki chunk sayısı.
 #   {goldenDimension}  Referans kaydında saklanan boyut kimliği.
 #   {goldenSeed}  Referans kaydında saklanan dünya tohumu.
 #   {goldenVersion}  Referans kaydını oluşturmak için kullanılan Minecraft sürümü.
-#   {group}  Dil düzenleyicisindeki mesaj grubu veya içe aktarılan nesnenin kategorisi.
+#   {group}  Dil düzenleyicisindeki mesaj grubu.
 #   {h}  Nesnenin blok cinsinden yüksekliği.
 #   {hash}  Karşılaştırılan üretilmiş chunk verilerinin birleşik sağlama toplamı.
-#   {health}  İncelenen varlığın geçerli sağlığı.
 #   {height}  Mesajda belirtilen arazi yüksekliği, toplam yükseklik veya görüntülenen alanın yüksekliği.
 #   {hours}  Biçimlendirilmiş sürenin saat bileşeni.
-#   {i}  Motorun görünen adı veya komut listesi şablonundaki bir girdi.
 #   {id}  İncelenen biyomun kayıt kimliği.
 #   {iris}  Iris üretimini kullanan yüklü boyutların sayısı.
 #   {irisLevels}  Pack yükseklikleriyle karşılaştırılan yüklü Iris boyutlarının sayısı.
@@ -144,24 +130,18 @@
 #   {marker}  Aranan işaretçinin adı.
 #   {material}  İncelenen bloğun Minecraft malzemesi.
 #   {maxScale}  İstenen ölçek sınırlandıktan sonra izin verilen en büyük nesne ölçeği.
-#   {maxX}  Gösterilen chunk aralığının üst X sınırı.
 #   {maxY}  Dünyanın yükseklik aralığının üst sınırı.
-#   {maxZ}  Gösterilen chunk aralığının üst Z sınırı.
 #   {maximum}  Mesajda belirtilen en fazla giriş uzunluğu veya varlığın en yüksek sağlığı.
 #   {mcmeta}  Oluşturulan datapack içindeki pack.mcmeta dosyasının yolu.
 #   {message}  İşlemin sağladığı ayrıntılı durum veya hata metni.
 #   {method}  Seçilen ön üretim yöntemi.
-#   {minX}  Gösterilen chunk aralığının alt X sınırı.
 #   {minY}  Dünyanın yükseklik aralığının alt sınırı.
-#   {minZ}  Gösterilen chunk aralığının alt Z sınırı.
 #   {minutes}  Biçimlendirilmiş sürenin dakika bileşeni.
 #   {mismatches}  Kaydedilmiş referanstan farklı olan chunk sayısı.
-#   {mode}  Seçilen içe aktarma, üretim veya önizleme modu.
+#   {mode}  GoldenHash modu: AUTO, CAPTURE veya VERIFY.
 #   {modeNote}  Seçilen ön üretim modu hakkında isteğe bağlı açıklama.
 #   {name}  Mesajda belirtilen dünya, nesne, proje veya girdinin adı.
 #   {nameRaw}  Normalleştirme veya doğrulama öncesinde tam olarak girilen ad.
-#   {normalized}  Bulunamayan normalleştirilmiş yardım bölümü adı.
-#   {num}  Motor zamanlama etiketinin biçimlendirilmiş parantezli kısmı; sayı olması gerekmez.
 #   {object}  Düzenlenen veya incelenen Iris nesnesinin adı ya da kimliği.
 #   {objects}  İncelenen chunktaki nesnelerin listesi veya sayısı.
 #   {offset}  Arazi yüzeyinden blok cinsinden dikey uzaklık.
@@ -174,7 +154,6 @@
 #   {packLogical}  Pack boyut tanımının istediği mantıksal yükseklik.
 #   {packMax}  Pack tarafından istenen üst yükseklik sınırı.
 #   {packMin}  Pack tarafından istenen alt yükseklik sınırı.
-#   {packName}  Doğrulanan pack görünen adı.
 #   {parameter}  Eksik veya ayrıştırılamayan komut parametresi.
 #   {parent}  Üst menünün veya komut yolunun görünen adı.
 #   {path}  Kaydedilen, açılan veya raporlanan dosyanın yolu.
@@ -183,20 +162,16 @@
 #   {personal}  Oyuncunun kaydedilmiş kişisel dil kimliği.
 #   {phase}  Geçerli yükleme veya indirme aşamasının adı.
 #   {pinned}  Ağaç nesnesi onarılırken sabitlenen yaprakların sayısı.
-#   {player}  İzlenen veya hedeflenen oyuncunun adı.
 #   {plugin}  Eklentinin görünen adı; Iris ortak dil ve hata ayıklama mesajlarında Iris.
 #   {position}  Ayarlanan seçim köşesinin numarası.
 #   {preset}  Ana dünya için kullanılan kayıtlı dünya üretim ön ayarı.
 #   {primary}  Yapılandırılmış birincil dünyanın kimliği.
 #   {processed}  Başarılı, atlanan ve başarısız olanlar dahil işlenen öğelerin sayısı.
 #   {properties}  İncelenen blok özelliklerinin biçimlendirilmiş listesi.
-#   {quarantinePath}  Karantinaya alınan temizleme dosyalarının klasörü.
-#   {queued}  Çalışmayı bekleyen işçi veya iş öğelerinin sayısı.
 #   {radius}  Önerilen başlatma komutunda tekrarlanan ön üretim yarıçapı.
 #   {rarity}  Adı verilen bölgenin veya yerleştirmenin yapılandırılmış nadirlik değeri.
 #   {rate}  Biçimlendirilmiş aktarım veya ön üretim hızı; saniye başına birimini mesaj ekler.
 #   {reach}  Ağaç nesneleri onarılırken kullanılan yapılandırılmış dal arama menzili.
-#   {ready}  Şu anda kullanılabilir kesin Atlas sayfalarının sayısı.
 #   {reason}  İstenen işlemin neden tamamlanamadığının açıklaması.
 #   {region}  İncelenen bölgenin adı veya kimliği.
 #   {remaining}  Gösterilen listede yer almayan ek blok durumlarının sayısı; bir sonraki dil denetimine kalan süre.
@@ -206,7 +181,6 @@
 #   {rx}  Hash değeri hesaplanan chunk X koordinatı.
 #   {rz}  Hash değeri hesaplanan chunk Z koordinatı.
 #   {s}  Yeni Studio projesinin adı.
-#   {scale}  Bir önizleme pikselinin temsil ettiği dünya bloklarının sayısı.
 #   {searchRadius}  Yapı doğrulama aramasının chunk cinsinden yarıçapı.
 #   {seconds}  Sürenin saniye bileşeni veya son güncellemeden beri geçen süre.
 #   {section}  Kullanıcının istediği yardım bölümünün adı.
@@ -250,19 +224,16 @@
 #   {updates}  Geliştirici görünümündeki saniye başına blok güncellemeleri.
 #   {url}  Açılacak veya kopyalanacak web adresi.
 #   {usage}  Komut sözdizimi veya bellek görünümündeki kullanım metni.
-#   {used}  Bellek görünümündeki kullanılan belleğin biçimlendirilmiş miktarı.
 #   {value}  Mesaja özgü değer: varsayılan ayar, ad, koordinat, sayı veya hata gibi; çevreleyen metne bakın.
 #   {value2}  Mesaja özgü ikinci değer: toplam chunk, hedef Y, pack adı veya hata gibi.
 #   {value3}  Mesaja özgü üçüncü değer: yüzde, hedef Z, Minecraft sürümü veya geçen süre gibi.
 #   {value4}  Dördüncü değer: blok yazımları, seçimin Z koordinatı veya isteğe bağlı durum eki gibi.
 #   {value5}  Beşinci değer: nesne yerleştirmede hava dışı blok yazımları veya konum şablonundaki chunk Z.
 #   {variables}  Düzenlenen mesaj için kullanılabilen yer tutucuların listesi.
-#   {velocity}  İncelenen varlığın geçerli hareket hızı.
 #   {version}  Çevreleyen mesajda belirtilen eklenti veya Minecraft sürümü.
 #   {volume}  Nesne seçimindeki blokların sayısı.
 #   {w}  Nesnenin blok cinsinden genişliği.
 #   {warnings}  İşlemi engellemeyen doğrulama uyarılarının sayısı.
-#   {width}  Gösterilen dünya alanının blok cinsinden genişliği.
 #   {wood}  Ağaç nesnesi onarılırken eklenen odun bloklarının sayısı.
 #   {world}  Komutun veya ilerleme görünümünün hedeflediği dünyanın adı.
 #   {x}  Mesajda belirtilen blok, chunk, bölge veya önizleme bağlamındaki X koordinatı.
@@ -337,8 +308,6 @@ parameters_hover = "Daha fazla bilgi için imleci parametrelerin üzerine getiri
 [iris.command]
 permission_denied = "'{permission}' iznine sahip değilsiniz"
 unknown = "Bilinmeyen Iris komutu"
-player_only = "Bu komutu yalnızca oyuncular kullanabilir."
-iris_world_required = "Bu boyut Iris tarafından oluşturulmadı."
 
 [iris.command.reload]
 success = "Ayarlar ve {locale} dili yeniden yüklendi."
@@ -371,7 +340,6 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.group.pregen" = "Bir Iris boyutunu önceden oluştur"
 "entry.command.wand" = "Bir Iris nesne asası al"
 "entry.group.object" = "Nesne asası, kaydetme, yapıştırma, analiz ve geri alma araçları"
-"entry.group.edit" = "Masaüstü düzenleyicinizde paket biyom, bölge ve boyut JSON dosyalarını açın"
 "entry.command.create" = "Kalıcı bir Iris boyutu oluşturup ekleyin; belirli bir paket boyutunu seçmek için pack:dimensionKey değerini tırnak içine alın"
 "entry.group.studio" = "Paket projesi oluşturma ve raporlar"
 "entry.group.pack" = "Paket doğrulama ve bakım"
@@ -384,10 +352,8 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.region" = "Bir Iris bölgesi bul"
 "entry.command.object" = "Bir nesne yerleşimi bulun"
 "entry.command.structure" = "Iris tarafından yerleştirilmiş veya yerel/datapack yapısı bul"
+"entry.command.unregistered" = "goto tamamlamasında yer almayan tüm yapıları kesin nedenleriyle sunucu konsoluna yazdır"
 "entry.command.poi" = "Desteklenen bir ilgi noktası bul"
-"entry.command.biome_2" = "Masaüstü düzenleyicinizde bir biyom JSON dosyası açın; anahtar verilmezse bulunduğunuz konumdaki biyom açılır"
-"entry.command.region_2" = "Masaüstü düzenleyicinizde bir bölge JSON dosyası açın; anahtar verilmezse bulunduğunuz konumdaki bölge açılır"
-"entry.command.dimension" = "Geçerli paketin boyut JSON dosyasını masaüstü düzenleyicinizde açın"
 "entry.command.start" = "Ön oluşturmayı başlat; yarıçap blok cinsinden, devam ettirilebilir kontrol noktası önbelleği varsayılan olarak açık, merkez 'at <x> <z>' ile, bayraklar herhangi bir sırayla birleştirilebilir"
 "entry.command.stop" = "Etkin ön oluşturma görevini durdur"
 "entry.command.pause" = "Ön oluşturmayı duraklat veya sürdür"
@@ -414,13 +380,7 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.close" = "Açık Studio boyutunu kapatın ve dünyasını silin"
 "entry.command.tpstudio" = "Açık Studio boyutuna ışınlan"
 "entry.command.status_studio" = "Açık stüdyo boyutunu ve paketini göster"
-"entry.command.noise" = "Sunucu ekranında Noise Explorer GUI'sini aç"
-"entry.command.map" = "Sunucu ekranında Vision harita GUI'sini aç"
-"entry.command.vscode" = "Bir paket için .code-workspace dosyasını yeniden oluşturup masaüstü düzenleyicinizde açın"
-"entry.command.update" = "Bir paket için .code-workspace dosyasını yeniden oluştur"
 "entry.command.validate" = "Bir paketi veya tüm paketleri doğrula"
-"entry.command.cleanup" = "Kullanılmayan kaynak adaylarını önizleyin veya karantinaya alın"
-"entry.command.restore" = "En son karantinayı önizleyin veya geri yükleyin"
 "entry.command.status_validation" = "Önbelleğe alınmış doğrulama durumunu göster"
 "entry.command.enable" = "Çalışma zamanında kalıcı bir Iris boyutu oluşturup ekler; paket kurulu olmalıdır ve tırnak içindeki pack:dimensionKey belirli bir boyutu seçer."
 "entry.command.replace_overworld" = "Bir Iris ana dünyası ekleyin ve oyuncuları vanilla overworld yerine oraya yönlendirin"
@@ -430,7 +390,6 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.status_world" = "Yüklü Iris boyutlarını ve yapılandırılmış ana dünyayı göster"
 "entry.command.status_datapack" = "Yüklü Iris boyut türü geçersiz kılmalarını kontrol et"
 "entry.command.install" = "Yüklü Iris boyutları için boyut türü geçersiz kılmalarını kur"
-"entry.command.export_datapack" = "Bir boyutu vanilla dünya üretimi datapack'i olarak dışa aktar"
 "entry.command.list_structures" = "structure-index.json dosyasını yeniden oluştur"
 "entry.command.info_2" = "Bir Iris yapısının kaç parçası olduğunu ve ne kadar büyük olduğunu göster"
 "entry.command.place" = "Konumunuzda bir Iris yapısı birleştirip yerleştirin"
@@ -493,10 +452,8 @@ radius_must_be_0_greater = "§cYarıçap 0 veya daha büyük olmalıdır."
 this_is_not_iris_world = "§cBu bir Iris dünyası değil."
 engine_access_this_world_is_null = "§cBu dünya için motor erişimi null."
 delete_started_chunk_s_around_clearing_blocks_air = "§aSilme başladı: §6{chunks}§a chunk, §6{centerX},{centerZ}§a çevresinde. Bloklar hava ile temizleniyor."
-radius_must_be_0_greater_2 = "§cYarıçap 0 veya daha büyük olmalıdır."
 you_must_be_iris_world_use_regen = "§cRegen kullanmak için bir Iris dünyasında olmalısınız."
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§cBu dünya için motor erişimi null. Önce yakındaki chunk'ları oluşturun."
-regen_started_chunk_s_around_deleting_regenerating_place = "§aRegen başladı: §6{chunks}§a chunk, §6{centerX},{centerZ}§a çevresinde. Yerinde silinip yeniden oluşturuluyor."
 radius_must_be_0_greater_3 = "§cYarıçap 0 veya daha büyük olmalıdır."
 target_must_be_iris_world = "§cHedef bir Iris dünyası olmalıdır."
 engine_access_this_world_is_null_2 = "§cBu dünya için motor erişimi null."
@@ -586,10 +543,8 @@ no_area_selected_4 = "Hiçbir alan seçilmedi."
 auto_select_complete_2 = "§aOtomatik seçim tamamlandı!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§cBir paket adı belirtmelisiniz."
 pack_not_found_under_packs = "§cPaket '{pack}' packs/ altında bulunamadı."
 message = "§7  - {label}: {value}"
-more = "§7  ... ve {value} tane daha."
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§a§f{value}§a içindeki yapılar {value2},{value3} noktasından {searchRadius} chunk içinde doğrulanıyor..."
@@ -624,20 +579,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§cHata ayıklama puan tablo
 studio_debug_scoreboard = "{value}Studio hata ayıklama puan tablosu {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cStudio hata ayıklama puan tablosu şu anda güncellenemedi."
 opened_inventory = "§aEnvanter açıldı!"
-generating_data = "§7Veriler oluşturuluyor..."
 done = "§aTamamlandı!"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cYarıçap 1 ile 2048 chunk arasında olmalıdır."
 regions_scan_failed = "§cBölge taraması başarısız oldu: {value}"
 opening_studio_pack_seed = "§a\"{value}\" paketi için Studio açılıyor (tohum: {seed})"
-opening_vscode_pack = "§a\"{value}\" paketi için VSCode açılıyor"
 pack_has_version = "§a\"{value}\" paketinin sürümü: {value2}"
-opening_noise_explorer = "§aNoise Explorer açılıyor!"
 cannot_add_items_virtual_inventory_because = "§cÖğeler sanal envantere eklenemiyor, nedeni: {value}"
 opening_inventory_now = "§aEnvanter şimdi açılıyor!"
 only_works_iris_world = "§cYalnızca bir Iris dünyasında çalışır!"
-you_need_be_specify_iris_generated_world = "§cIris tarafından oluşturulmuş bir dünyada olmalı veya böyle bir dünya belirtmelisiniz!"
-opening_map = "§aIris Studio açılıyor"
 calculating_performance_metrics_noise_generators = "Gürültü oluşturucuları için performans metrikleri hesaplanıyor"
 calculating_interpolator_timings = "Interpolator zamanlamaları hesaplanıyor..."
 processing_generator_scores = "Oluşturucu puanları işleniyor: "
@@ -647,19 +597,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cVarlıkları d
 no_studio_world_is_open = "§cAçık bir Studio dünyası yok!"
 you_are_already_studio_world = "§cZaten bir Studio dünyasındasınız!"
 sending_you_studio_world = "§aStudio dünyasına gönderiliyorsunuz!"
-updating_code_workspace = "§6{value} için Code Workspace güncelleniyor..."
-updated_code_workspace = "§a{value} için Code Workspace güncellendi"
-invalid_project_try_deleting_code_workspace_file_try_again = "§cGeçersiz proje: {value}. code-workspace dosyasını silip tekrar deneyin."
 you_must_be_iris_world = "§cBir Iris dünyasında olmalısınız"
 you_must_be_iris_world_2 = "Bir iris dünyasında olmalısınız."
 capturing_igendata_from_nearby_chunks = "Yakındaki {value} chunk'tan IGenData yakalanıyor."
 reported = "Raporlandı: {value}"
-you_must_have_server_launched_guis_enabled_settings = "§cAyarlarda sunucu tarafından başlatılan GUI'lerin etkin olması gerekir!"
-desktop_unavailable = "§cBu sunucuda kullanılabilir bir masaüstü ekranı yok. Studio pencereleri sunucuda açılır. Iris’i grafik masaüstü oturumunda çalıştırın."
 players_only = "§cYalnızca oyuncular!"
 no_studio_world_is_open_2 = "§cAçık bir Studio dünyası yok!"
 you_must_be_studio_world = "§cBir Studio dünyasında olmalısınız!"
-opening_image_map_studio = "§aImage Map Studio açılıyor."
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -682,26 +626,9 @@ resource = "§5- Kaynak: §d{value} ({value2})"
 2d_stream = "§5- 2D Akış: §d{value} ({value2})"
 3d_stream = "§5- 3D Akış: §d{value} ({value2})"
 other = "§5- Diğer: §d{value} ({value2})"
-other_2 = "§5Diğer:"
 iris_worlds = "§5- Iris Dünyaları: §d{value}"
 loaded_chunks = "§5- Yüklü Chunk'lar: §d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§cYalnızca oyuncular!"
-no_studio_world_is_open = "§cAçık bir Studio dünyası yok!"
-you_must_be_studio_world = "§cBir Studio dünyasında olmalısınız!"
-cannot_open_files_headless_environments = "§cGrafik arayüzü olmayan ortamlarda dosyalar açılamaz!"
-desktop_is_not_supported_by_this_environment = "§cMasaüstü bu ortamda desteklenmiyor!"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6Dosya bulunamadı; belki doğrudan bir dosyadan yüklenmemiştir?"
-opening_vscode = "§a{value} {value2}, VSCode içinde açılıyor! "
-cant_find_file_registrant_does_not_exist = "§cDosya bulunamadı. Ya da kayıt sahibi mevcut değil"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6Dosya bulunamadı; belki doğrudan bir dosyadan yüklenmemiştir?"
-opening_vscode_2 = "§a{value} {value2}, VSCode içinde açılıyor! "
-cant_find_file_registrant_does_not_exist_2 = "§cDosya bulunamadı. Ya da kayıt sahibi mevcut değil"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6Dosya bulunamadı; belki doğrudan bir dosyadan yüklenmemiştir?"
-opening_vscode_3 = "§a{value} {value2}, VSCode içinde açılıyor! "
-cant_find_file_registrant_does_not_exist_3 = "§cDosya bulunamadı. Ya da kayıt sahibi mevcut değil"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cPregen yarıçapı sıfır bloktan büyük olmalıdır."
@@ -739,19 +666,6 @@ found_nearby_markers = "Yakında {value} işaretçi bulundu ({marker})"
 iris_worlds_only_2 = "§aYalnızca Iris dünyaları."
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "Bu boyut Iris tarafından oluşturulmadı."
-console_must_name_biome_iris_edit_biome_key = "Konsol bir biyom belirtmelidir: /iris edit biome <key>"
-biome_lookup_failed = "Biyom araması başarısız oldu: {value}"
-unknown_biome = "Bilinmeyen biyom: {key}"
-this_dimension_is_not_generated_by_iris_2 = "Bu boyut Iris tarafından oluşturulmadı."
-console_must_name_region_iris_edit_region_key = "Konsol bir bölge belirtmelidir: /iris edit region <key>"
-region_lookup_failed = "Bölge araması başarısız oldu: {value}"
-unknown_region = "Bilinmeyen bölge: {key}"
-this_dimension_is_not_generated_by_iris_3 = "Bu boyut Iris tarafından oluşturulmadı."
-cannot_open_files_here = "Dosyalar burada açılamıyor: {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "Dosya bulunamadı; belki doğrudan bir dosyadan yüklenmemiştir?"
-could_not_open = "{value} açılamadı: {value2}"
-opening_your_editor = "{value} {value2} düzenleyicinizde açılıyor."
 console_must_name_player_iris_tp_dimension_player = "Konsol bir oyuncu belirtmelidir: /iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value}, Iris tarafından oluşturulmuyor."
 teleport_failed_dimension_is_not_loaded = "Işınlanma başarısız oldu: {dimensionId} boyutu yüklü değil."
@@ -920,36 +834,16 @@ pack_not_found_under = "Paket '{pack}' {value} altında bulunamadı"
 validating_pack_s = "{value} paket doğrulanıyor..."
 validation_failed = "'{value}' doğrulaması başarısız oldu: {value2}"
 validation_complete_broken_packs = "Doğrulama tamamlandı. Bozuk paketler: {brokenTotal}/{value}"
-pack_not_found_under_2 = "Paket '{pack}' {value} altında bulunamadı"
-pack_not_found_under_3 = "Paket '{pack}' {value} altında bulunamadı"
 no_validation_results_recorded_run_iris_pack_validate_first = "Kaydedilmiş doğrulama sonucu yok. Önce /iris pack validate komutunu çalıştırın."
 blocking_warnings = "{tag} {value} (blocking={value2}, warnings={value3})"
 no_validation_result_run_iris_pack_validate = "'{pack}' için doğrulama sonucu yok. /iris pack validate {pack2} komutunu çalıştırın."
 pack_is_loadable_warnings = "Paket '{value}' yüklenebilir. (warnings={value2})"
-pack_is_broken = "Paket '{value}' BOZUK:"
 message = "  - {reason}"
 message_2 = "  !  {value}"
 more_warning_s = "  ... ve {value} uyarı daha."
-no_cleanup_candidates_found_pack = "'{pack}' paketi için temizleme adayı bulunamadı."
-cleanup_preview_pack_candidate_s_no_files_were_changed = "'{pack}' paketi için temizleme önizlemesi: {value} aday. Hiçbir dosya değiştirilmedi."
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "Yeni bir taramadan sonra karantinaya almak için /iris pack cleanup {pack} apply komutunu çalıştırın."
-no_cleanup_candidates_found_pack_2 = "'{pack}' paketi için temizleme adayı bulunamadı."
-quarantined_cleanup_candidate_s_under = "{value} temizleme adayı {value2} altında karantinaya alındı."
-nothing_restore_pack = "'{pack}' paketi için geri yüklenecek bir şey yok."
-restore_preview_file_s_no_files_were_changed = "{value} için geri yükleme önizlemesi: {value2} dosya. Hiçbir dosya değiştirilmedi."
-restore_is_blocked_by_existing_destination_s = "Geri yükleme, mevcut {value} hedef tarafından engelleniyor."
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "Yeni bir çakışma denetiminden sonra geri yüklemek için /iris pack restore {pack} apply komutunu çalıştırın."
-restore_refused_because_destination_s_already_exist = "Geri yükleme reddedildi çünkü {value} hedef zaten mevcut."
-nothing_restore_pack_2 = "'{pack}' paketi için geri yüklenecek bir şey yok."
-restored_file_s_from = "{value2} konumundan {value} dosya geri yüklendi."
-message_3 = "  - {label}: {value}"
-more = "  ... ve {value} tane daha."
 compat_header = "Paket '{pack}': içerik Minecraft {version} sürümünde yok"
 compat_none = "Paket '{pack}' Minecraft {version} sürümünde eksik olan içerik kullanmıyor."
 compat_remedy = "Bu içeriği geri kazanmak için sunucuyu daha yeni bir Minecraft sürümüne güncelleyin veya yedekler tanımlayın (boyutun blockFallbacks, bloğun backup)."
-
-[iris.modded.moddedregen]
-regen_is_already_running = "Bir regen zaten çalışıyor."
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "Bu boyut Iris tarafından oluşturulmuyor. Paketin çözümlenebilmesi için bunu bir Iris boyutundan çalıştırın."
@@ -971,16 +865,6 @@ studio_hotload_complete = "Studio yeniden yüklendi."
 studio_hotload_busy = "Studio paketini zaten denetliyor veya yeniden yüklüyor. İşlem tamamlandıktan sonra tekrar deneyin."
 studio_hotload_failed = "Studio yeniden yüklenemedi{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "Bir boyut paketi sağlayın: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "Noise Explorer sunucu ekranında açılıyor."
-this_dimension_is_not_generated_by_iris_run_iris_studio = "Bu boyut Iris tarafından oluşturulmuyor; oluşturucuları çözümlemek için /iris studio noise komutunu bir Iris boyutundan çalıştırın veya oluşturucu adını belirtmeyin."
-unknown_generator_pack = "'{value}' paketinde bilinmeyen oluşturucu '{generatorKey}'."
-opening_noise_explorer_generator_seed = "'{value}' oluşturucusu için Noise Explorer açılıyor (tohum {seed})."
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "Bu boyut Iris tarafından oluşturulmuyor; bir Iris (veya Studio) boyutunda durup /iris studio ui komutunu çalıştırın."
-opening_vision_map_on_server_display = "{value} için Vision haritası sunucu ekranında açılıyor."
-failed_write_workspace = "{value} için çalışma alanı yazılamadı: {value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "Çalışma alanı yeniden oluşturuldu: {value}, otomatik tamamlama için JSON şemalarıyla."
-could_not_open = "{value} açılamadı: {value2}"
-opening_your_editor = "{value} düzenleyicinizde açılıyor."
 this_dimension_is_not_generated_by_iris_specify_pack_name = "Bu boyut Iris tarafından oluşturulmuyor; bir paket adını açıkça belirtin."
 pack_not_found_under = "Paket '{name}' {value} altında bulunamadı"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "Bir boyut paketi sağlayın: /iris studio open <pack> [seed]"
@@ -1009,22 +893,18 @@ pack_already_exists_at = "Paket '{name}' zaten {value} konumunda mevcut"
 creating_project_from_template = "'{name}' projesi '{template}' şablonundan oluşturuluyor..."
 required_pack_is_not_installed_install_then_restart = "Gerekli '{pack}' paketi kurulu değil. /iris download ile kurun, ardından sunucuyu yeniden başlatın."
 created_project_at = "'{name}' projesi {value} konumunda oluşturuldu"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "dimensions/{name}.json dosyasını ve paketin geri kalanını düzenleyin. JSON şema otomatik tamamlamasına sahip bir VSCode çalışma alanı oluşturuldu; onu açın veya /iris studio vscode komutunu yeniden çalıştırın."
 project_creation_failed = "Proje oluşturma başarısız oldu: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Bu komutu yalnızca oyuncular kullanabilir (örnekleme bulunduğunuz konumu merkez alır)."
 this_dimension_is_not_generated_by_iris = "Bu boyut Iris tarafından oluşturulmadı."
-sampling_region_distribution_x_chunks_around_you = "Etrafınızdaki {value}x{value2} chunk içinde bölge dağılımı örnekleniyor..."
 rarity = "{key}: rarity={rarity} / {value}%"
 region_sampling_failed = "Bölge örneklemesi başarısız oldu: {value}"
-image_map_requires_iris_dimension = "Image Map Studio'yu açmadan önce etkin bir Iris veya Studio boyutunda durun."
-opening_image_map_studio_on_server_display = "Image Map Studio, {value} için sunucu ekranında açılıyor."
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Gerekli '{pack}' paketi kurulu değil. /iris download ile kurun, ardından sunucuyu yeniden başlatın."
 failed_inject_iris_world = "Iris dünyası '{dimensionId}' eklenemedi: {value}{errorMessage}"
 creating_iris_world_in_background = "Iris dünyası {dimensionId}, '{pack}' paketinin '{packDimension}' boyutundan (tohum {seed}) arka planda oluşturuluyor. Hazır olduğunda bilgilendirileceksiniz."
 created_iris_world_from_pack_dimension_seed = "Iris dünyası {dimensionId}, '{pack}' paketinin '{packDimension}' boyutundan oluşturuldu (tohum {seed})."
-it_is_live_now_re_injected_on_every_startup_teleport = "Dünya artık etkin ve her başlangıçta yeniden ekleniyor. /iris world status veya bir portal ile içeri ışınlanın; yeniden başlatma gerekmez."
+it_is_live_now_re_injected_on_every_startup_teleport = "Dünya artık etkin ve her başlangıçta yeniden ekleniyor. /iris tp veya bir portal ile içeri ışınlanın; yeniden başlatma gerekmez."
 failed_inject_iris_primary_world = "Iris ana dünyası eklenemedi: {value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "Iris ana dünyası {dimensionId} olarak ayarlandı (paket '{pack}' boyut '{packDimension}' tohum {seed})."
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "Vanilla Overworld oluşturucusu çalışma sırasında değiştirilemez; bu nedenle bu işlem mevcut Overworld’ü yeniden oluşturmaz."
@@ -1061,25 +941,6 @@ replace_runtime_level = "{dimensionId} sunucu çalışırken bir mod tarafından
 replace_registry_not_ready = "Iris bu sunucunun boyutlarını hâlâ okuyor. Birazdan tekrar deneyin."
 replace_installed_types = "Yüklü paketler: {value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "Bir boyutu vanilla dünya üretimi datapack'i olarak dışa aktar"
-"param.export_dimension" = "Dışa aktarılacak boyut"
-"param.export_version" = "Hedef Minecraft sürümü, 26.3 veya üstü (boş bırakılırsa en yenisi)"
-"param.export_mode" = "Çıktı modu: preset, dimension veya overworld"
-"param.export_namespace" = "Dışa aktarılan kaynaklar için ad alanı"
-"param.export_output" = "Datapack dışa aktarma klasöründeki çıktı adı (boş bırakılırsa boyut ve sürüm kullanılır)"
-"param.export_format" = "zip veya directory"
-"param.export_objects" = "Nesneleri yapı şablonları olarak dahil et"
-"param.export_replace" = "Aynı adlı mevcut bir dışa aktarmayı değiştir"
-"export.started" = "{dimension}, Minecraft {version} için datapack olarak dışa aktarılıyor..."
-"export.stage" = "Datapack dışa aktarma: {stage}"
-"export.resources" = "Datapack dışa aktarma: {done}/{total} kaynak"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "Datapack dışa aktarıldı: {path}"
-"export.rejected" = "Datapack dışa aktarma reddedildi: {reason}"
-"export.failed" = "Datapack dışa aktarma başarısız oldu: {reason}"
-"export.invalid" = "Geçersiz datapack dışa aktarma argümanları: {reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Iris Dünya Yöneticisi"
 "director.get_loaded_tectonicplates_count" = "Yüklü TectonicPlates sayısını al"
@@ -1093,12 +954,10 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.pack_install_into_world" = "Dünyaya kurulacak paket"
 "param.make_sure_make_backup_read_warnings_first" = "Önce yedek aldığınızdan ve uyarıları okuduğunuzdan emin olun!"
 "director.dump_mantle" = "Bir chunk veya plakanın Mantle verilerini kaydet"
-"param.dump_whole_tectonic_plate_instead_single_section" = "Tek bir bölüm yerine tüm tektonik plakayı dök"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "plugins/Iris/dump altındaki döküm dosyası id'si (pv.<id>.*)"
 "director.benchmark_pack" = "Pack için chunk üretimi hız testi (benchmark)"
 "param.pack_bench" = "Kıyaslanacak paket"
 "param.radius_regions" = "Bölge cinsinden yarıçap"
-"param.open_gui_while_benchmarking" = "Kıyaslama sırasında GUI'yi aç"
 "director.upgrade_another_minecraft_version" = "Başka bir Minecraft sürümüne yükselt"
 "param.version_upgrade" = "Yükseltilecek sürüm"
 "director.inspect_regions" = "Minecraft bölge dosyalarını incele"
@@ -1117,15 +976,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "Eşzamanlı chunk oluşturma sayısı; 1 = sıra bağımlılığı testi için tamamen seri"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "Çevrimdışı karşılaştırma için chunk başına hava olmayan blok durumlarının tamamını da dök"
 
-[iris.director.commandedit]
-"director.edit_something" = "Bir şeyi düzenleyin"
-"director.edit_biome_you_specified" = "Belirttiğiniz biyomu düzenleyin"
-"param.biome_edit" = "Düzenlenecek biyom"
-"director.edit_region_you_specified" = "Belirttiğiniz bölgeyi düzenleyin"
-"param.region_edit" = "Düzenlenecek bölge"
-"director.edit_dimension_you_specified" = "Belirttiğiniz boyutu düzenleyin"
-"param.dimension_edit" = "Düzenlenecek boyut"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Iris bulma komutları"
 "director.find_biome" = "Bir biyom bul"
@@ -1137,7 +987,7 @@ replace_installed_types = "Yüklü paketler: {value}"
 "director.find_point_interest" = "Bir ilgi noktası bul."
 "param.type_poi_look" = "Aranacak PoI türü."
 "param.should_you_be_teleported_3" = "Işınlanmak istiyor musunuz"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "Bir yapı bul (minecraft:village_plains veya minecraft:stronghold gibi bir vanilla anahtarı ya da içe aktarılmış bir iris yapı anahtarı)"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "Bir yapı bul (minecraft:village_plains veya minecraft:stronghold gibi bir vanilla anahtarı ya da bir Iris yapı anahtarı)"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "Aranacak yapı (örn. minecraft:village_plains, minecraft:stronghold, minecraft_ancient_city)"
 "director.find_object" = "Bir nesne bulun"
 "param.object_look" = "Aranacak nesne"
@@ -1171,7 +1021,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.dimension_store_object" = "Nesnenin saklanacağı boyut"
 "param.file_store_it_can_use_subfolders" = "Kaydedilecek dosya; alt klasörler için / kullanılabilir"
 "param.overwrite_existing_object_files" = "Mevcut nesne dosyalarının üzerine yaz"
-"param.use_legacy_tilestate_serialization_if_possible" = "Mümkünse eski TileState serileştirmesini kullan"
 "director.shift_selection_your_looking_direction" = "Seçimi bakış yönünüzde kaydır"
 "param.amount_shift_by" = "Kaydırma miktarı"
 "director.undo_number_pastes" = "Birden çok yapıştırmayı geri al"
@@ -1185,12 +1034,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "director.pack_validation_maintenance" = "Paket doğrulama ve bakım"
 "director.validate_pack_all_packs_re_publish_results" = "Bir paketi (veya tüm paketleri) doğrula ve sonuçları yeniden yayımla"
 "param.pack_folder_name_validate_leave_empty_all" = "Doğrulanacak paket klasörü adı (tümü için boş bırakın)"
-"director.preview_apply_unused_resource_cleanup" = "Kullanılmayan kaynak temizliğini önizle veya uygula"
-"param.pack_folder_name_clean" = "Temizlenecek paket klasörü adı"
-"param.preview_apply" = "preview veya apply"
-"director.preview_apply_restoration_latest_quarantine" = "En son karantinanın geri yüklenmesini önizle veya uygula"
-"param.pack_folder_name_restore" = "Geri yüklenecek paket klasörü adı"
-"param.preview_apply_2" = "preview veya apply"
 "director.show_cached_validation_status_pack" = "Bir paketin önbelleğe alınmış doğrulama durumunu göster"
 "param.pack_folder_name" = "Paket klasörü adı"
 "director.show_content_cannot_generate_this_minecraft_version" = "Bu Minecraft sürümünde üretilemeyen paket içeriğini göster"
@@ -1202,7 +1045,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.radius_pregen_blocks" = "Blok cinsinden pregen yarıçapı"
 "param.world_pregen" = "Önceden oluşturulacak dünya"
 "param.center_location_pregen_use_me_your_current_location" = "Pregen'in merkezi yeri.  Mevcut konumunuz için \"me\" kullanın"
-"param.open_iris_pregen_gui" = "Iris pregen GUI'sini aç"
 "param.generate_only_one_chunk_at_time" = "Bir seferde yalnızca bir chunk oluştur"
 "director.stop_active_pregeneration_task" = "Etkin ön oluşturma görevini durdur"
 "director.pause_continue_active_pregeneration_task" = "Etkin ön oluşturma görevini duraklat / sürdür"
@@ -1228,8 +1070,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "director.open_new_studio_world" = "Yeni bir stüdyo dünyası açın"
 "param.dimension_pack_open_studio" = "Studio açılacak boyut paketi"
 "param.seed_generate_studio_with" = "Studio'nun oluşturulacağı tohum"
-"director.open_vscode_dimension" = "Bir boyut için VSCode'u aç"
-"param.dimension_open_vscode" = "VSCode'un açılacağı boyut"
 "director.close_open_studio_project" = "Açık bir stüdyo projesi kapat"
 "director.toggle_your_studio_debug_scoreboard" = "Studio hata ayıklama puan tablonuzu aç/kapat"
 "director.create_new_studio_project" = "Yeni bir stüdyo projesi oluşturun"
@@ -1237,24 +1077,17 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "packs klasörünüzdeki mevcut bir projenin içeriğini kopyalayın ve bu yeni projede şablon olarak kullanın."
 "director.get_version_pack" = "Bir paketin sürümünü al"
 "param.dimension_get_version" = "Sürümü alınacak boyut"
-"director.open_noise_explorer_external_gui" = "Noise Explorer'ı aç (Harici GUI)"
-"param.optional_pack_generator_preview" = "Önizlenecek isteğe bağlı paket oluşturucusu"
-"param.seed_preview_generator_with" = "Oluşturucunun önizleneceği tohum"
 "director.show_loot_if_chest_were_right_here" = "Burada bir sandık olsaydı içindeki ganimeti göster"
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Öğelerin sanal envantere hızlı eklenmesi (performans düşüşüne neden olabilir)"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Şu anda açık olan envantere eklenip eklenmeyeceği (false ise açılan envanteri temizler)"
 "director.calculate_chance_each_region_generate" = "Her bölgenin oluşma olasılığını hesapla"
 "param.radius_chunks" = "Chunk cinsinden yarıçap"
-"director.render_world_map_external_gui" = "Bir dünya haritası oluştur (Harici GUI)"
-"param.world_open_generator" = "Oluşturucunun açılacağı dünya"
 "director.profiles_performance_dimension" = "Bir boyutun performansını profiller"
 "param.dimension_profile" = "Profillenecek boyut"
 "director.spawn_iris_entity" = "Bir Iris varlığı spawnla"
 "param.entity_spawn" = "Spawnlanacak varlık"
 "param.location_spawn_entity_at" = "Varlığın spawnlanacağı konum"
 "director.teleport_active_studio_world" = "Etkin Studio dünyasına ışınlan"
-"director.update_your_dimension_projects_vscode_workspace" = "Boyut projelerinizin VSCode çalışma alanını güncelleyin"
-"param.dimension_update_workspace" = "Çalışma alanını güncellemek için boyut"
 "director.capture_igendata_chunk_report_nearby_chunks" = "Yakındaki chunk'lar için bir IGenData chunk raporu yakala"
 
 [iris.director.commandwhat]
@@ -1274,7 +1107,6 @@ weighted_region = "{key}  Ağırlık {weight}  Aralık {band}%  Örneklem {obser
 
 [iris.runtime]
 command_usage = "{usage} komutunu deneyin"
-edit_resource = "Seçilen {type}: {key}"
 pack_wait = "Studio, pack {pack} paketinin özel bloklarını en fazla {seconds} saniye bekler."
 pack_timeout = "pack {pack} blokları için bekleme süresi doldu. Sağlayıcının başlatılmasını kontrol edip paketi yeniden doğrulayın."
 region_sample = "pack {pack} üretecinden çevrenizdeki {size} × {size} chunks alanında alınan örneklem keşfedilmemiş araziyi içerir. Kayıtlı parçalar yok sayılır."
@@ -1333,7 +1165,6 @@ completed = "{job}, {duration} sürede tamamlandı"
 scanning_selection = "Seçim taranıyor"
 searched_chunks = "{chunks} chunk arandı"
 saving_object = "Nesne kaydediliyor"
-downloading = "İndiriliyor"
 
 [iris.runtime.layout]
 no_objects = "pakette bu yapının hiçbir nesnesi yok"
@@ -1398,6 +1229,7 @@ copy_hover = "Blok istatistiklerini panoya kopyala"
 reveal_failed = "Nesne gösterme başarısız oldu; ayrıntılar için konsola bakın."
 
 [iris.runtime.pregen]
+method_pending = "Beklemede"
 starting = "Iris Pregen başlatılıyor..."
 header = "Iris Pregen"
 "bossbar.paused" = "Iris Pregen {generated}/{total} {percent}% DURAKLATILDI"
@@ -1420,34 +1252,10 @@ failed_fragment = "  başarısız {failed}"
 "commandpack.no_packs_validate" = "§eDoğrulanacak paket yok."
 "commandpack.validation_complete_broken_packs" = "§aDoğrulama tamamlandı. Bozuk paketler: {broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§cPaket '{pack}' packs/ altında bulunamadı."
-"commandpack.no_cleanup_candidates_found_pack" = "§a'{pack}' paketi için temizleme adayı bulunamadı."
-"commandpack.quarantined_cleanup_candidate_s_under" = "§a{size} temizleme adayı {quarantinePath} altında karantinaya alındı."
-"commandpack.cleanup_mode_must_be_preview_apply" = "§cTemizleme modu preview veya apply olmalıdır."
-"commandpack.no_cleanup_candidates_found_pack_2" = "§a'{pack}' paketi için temizleme adayı bulunamadı."
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§e'{pack}' paketi için temizleme önizlemesi: {size} aday. Hiçbir dosya değiştirilmedi."
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7Yeni bir taramadan sonra bu adayları karantinaya almak için /iris pack cleanup {pack} mode=apply komutunu çalıştırın."
-"commandpack.restore_refused_because_destination_s_already_exist" = "§cGeri yükleme reddedildi çünkü {size} hedef zaten mevcut."
-"commandpack.nothing_restore_pack" = "§e'{pack}' paketi için geri yüklenecek bir şey yok."
-"commandpack.restored_file_s_from" = "§a{dumpPath} konumundan {size} dosya geri yüklendi."
-"commandpack.restore_mode_must_be_preview_apply" = "§cGeri yükleme modu preview veya apply olmalıdır."
-"commandpack.nothing_restore_pack_2" = "§e'{pack}' paketi için geri yüklenecek bir şey yok."
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§e{dumpPath} için geri yükleme önizlemesi: {size} dosya. Hiçbir dosya değiştirilmedi."
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§cGeri yükleme, mevcut {size} hedef tarafından engelleniyor."
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7Yeni bir çakışma denetiminden sonra geri yüklemek için /iris pack restore {pack} mode=apply komutunu çalıştırın."
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§eKaydedilmiş doğrulama sonucu yok. Önce /iris pack validate komutunu çalıştırın."
 "commandpack.status.ok" = "§aTAMAM§r {pack}§7 (blocking={blocking}, warnings={warnings})"
 "commandpack.status.broken" = "§cBOZUK§r {pack}§7 (blocking={blocking}, warnings={warnings})"
-"commandpack.cleanup_failed" = "§cTemizleme başarısız oldu: {error}"
-"commandpack.restore_failed" = "§cGeri yükleme başarısız oldu: {error}"
-"commandpack.path.still_quarantined" = "Hala karantinaya alındı"
-"commandpack.path.quarantined" = "karantinaya alındı"
-"commandpack.path.candidate" = "aday"
-"commandpack.path.conflict" = "çatışma"
-"commandpack.path.restored" = "geri yüklendi"
-"commandpack.path.file" = "dosya"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}' için doğrulama sonucu yok. /iris pack validate pack={pack2} komutunu çalıştırın."
-"commandpack.pack_is_loadable_warnings" = "§aPaket '{packName}' yüklenebilir.§7 (warnings={size})"
-"commandpack.pack_is_broken" = "§cPaket '{packName}' BOZUK:"
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { one = "§7  ... ve {count} uyarı daha.", other = "§7  ... ve {count} uyarı daha." }
@@ -1465,7 +1273,6 @@ failed_fragment = "  başarısız {failed}"
 "studiosvc.failed_open_studio_world" = "Studio dünyası açılamadı: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Studio '{dimm}' açılamıyor - pakette engelleyici hatalar var:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Paketi düzeltin ve yeniden doğrulamak için /iris pack validate pack={dimm} komutunu çalıştırın."
 "studiosvc.failed_close_existing_studio_project" = "Mevcut Studio projesi kapatılamadı: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Mevcut Studio projesi kapatılamadı: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studio dünyası açılamadı: {error}"
@@ -1473,12 +1280,9 @@ failed_fragment = "  başarısız {failed}"
 "studiosvc.missing_imported_dimension_file" = "İçe aktarılan boyut dosyası eksik"
 "studiosvc.importing_into_new_project" = "{downloadable}, yeni {s} projesine aktarılıyor"
 "irisproject.studio_open_failed" = "§cStudio açılamadı: {error}"
-"irisproject.studio_open_failed_2" = "§cStudio açılamadı."
 "irisproject.studio_ready" = "§aStudio hazır §7({value})"
 "irisengine.total" = "Toplam: §l§f{value}"
-"irisengine.engine" = "  Motor §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Detaylar: "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c{name} boyutta tanımlı değil!"
 "enginebukkitops.could_not_find_within_search_range" = "§c{message} arama aralığında bulunamadı."
 "enginebukkitops.teleporting" = "§a{message} konumuna ışınlanılıyor..."
@@ -1563,7 +1367,6 @@ progress = "§e{world} değişimi: {stage} ({elapsed} saniye geçti)"
 "regen.failed" = "Yenileme başarısız"
 "regen.radius" = "Yarıçap 0–64 chunk olmalıdır"
 "regen.counts" = "{applied}/{total} yenilendi, {skipped} atlandı"
-"title.regen" = "Regen"
 "title.delete" = "Silme"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Hazırlanıyor"
@@ -1709,136 +1512,6 @@ height = "§bYükseklik§7: {height}"
 slope = "§bEğim§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "Görüntüleme:"
-grid = "Izgara"
-entities = "Varlıklar"
-follow = "Takip"
-refreshing = "Yenileme"
-fps = "{fps}  FPS"
-zoom_reset = "yakınlaştırma reset sıfırlama"
-grid_enabled = "Grid etkinleştirdi"
-grid_disabled = "Izgara"
-entities_enabled = "Varlıklar etkin"
-entities_disabled = "Varlıklar devre dışı"
-following = "{player} takip ediliyor"
-no_player = "Hiçbir oyuncu dünyada"
-follow_disabled = "Engellileri Takip Et"
-status_left = "{mode}  |  {bpp} bpp |  {width} x {height} bloklar blok blokları"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "Pozisyon: {x}, {y}, {z}"
-entity_health = "Sağlık: {health} / {maximum}"
-block_position = "Blok Block {x}, {z}"
-chunk_position = "Chunk. {x}, {z}"
-region_position = "Bölge Bölgesi {x}, {z}"
-biome_key = "Anahtar: {key}"
-biome_file = "Dosya: {file}"
-velocity = "Velocity : {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "Merkez: {x}, {z}"
-"help.toggle" = "değiştir yardım"
-"help.refresh" = "Yeni kaplamalar"
-"help.follow" = "Takip oyuncu"
-"help.zoom" = "Yakınlaştır/uzaklaştır"
-"help.reset_zoom" = "yakınlaştırma"
-"help.cycle_mode" = "Çevrim formu"
-"help.fps" = "değiştir 30/60  FPS"
-"help.grid" = "değiştir network"
-"help.biome" = "Detaylı bilgi"
-"help.teleport" = "İmlece ışınlan"
-"help.editor" = "Açık biyome içeri editörü"
-opened = "Açıklandı {target}"
-teleporting = "{x}, {z}"
-"mode.biome" = "Biyome"
-"mode.biome_land" = "Biome toprağı"
-"mode.biome_sea" = "Biome deniz"
-"mode.region" = "Bölge Bölgesi"
-"mode.cave_land" = "Cave land Cave"
-"mode.river" = "Nehir ağı"
-"mode.height" = "Yükseklik"
-"mode.object_load" = "Object yükü"
-"mode.decorator_load" = "Decorator yükü"
-"mode.continent" = "Continan"
-"mode.layer_load" = "Katman yükü"
-
-[iris.desktop.noise]
-title = "Gürültü Explorer"
-title_generator = "Gürültü Explorer: {generator}"
-search = "Arama..."
-status = "{name}  |  X: {x}  Z: {z}  yakınlaştırma: {zoom}  Değer: {value}  |  {fps}  FPS"
-"category.custom" = "Özel özelleştirme"
-"category.pack_generators" = "Pack Jeneratörs"
-"category.simplex" = "Basitx"
-"category.perlin" = "Kovin"
-"category.cellular" = "Hücreler"
-"category.iris" = "Iris"
-"category.clover" = "Klover"
-"category.hexagon" = "Hexagon Escort"
-"category.vascular" = "Vasüler"
-"category.globe" = "Küre"
-"category.cubic" = "Cubik"
-"category.fractal" = "Fractalal"
-"category.static" = "Statik"
-"category.nowhere" = "Hiçbir yerde yok"
-"category.sierpinski" = "Seerpinski"
-"category.utility" = "Amaç"
-"category.other" = "Diğer"
-
-[iris.desktop.pregen]
-chunk_coordinates = "Chunk X {x} · Z {z}"
-window_hint = "Bu pencere kapatılsa da oluşturma devam eder."
-initializing = "Oluşturma hazırlanıyor"
-title = "Ön oluşturma"
-method_pending = "Beklemede"
-paused = "Duraklatıldı"
-resume_hint = "Devam etmek için P'ye basın"
-pause_hint = "Duraklatmak için P'ye basın"
-method = "Yöntem: {method}"
-pause = "Duraklat"
-resume = "Devam et"
-generating = "Oluşturuluyor"
-saving = "Kaydediliyor"
-stopping = "Durduruluyor"
-completed = "Tamamlandı"
-error = "Oluşturma başarısız"
-control_failed = "Duraklatma başarısız · sunucu günlüğüne bakın"
-error_details = "Ayrıntılar için sunucu günlüğüne bakın"
-progress = "{generated} / {total} chunk"
-percent = "{percent} tamamlandı"
-current = "Güncel · 10 sn"
-overall = "Genel"
-thirty = "30 sn ortalama"
-sixty = "60 sn ortalama"
-rate = "{rate} chunk/sn"
-eta = "Kalan"
-elapsed = "Geçen"
-memory_label = "Bellek"
-memory_usage = "{used} · {usage}"
-pressure = "Bellek ayırma"
-pressure_value = "{rate}/s"
-cached = "{method} · önbellekten"
-failed = "{count} başarısız · sunucu günlüğüne bakın"
-map = "Oluşturma haritası"
-bounds = "Chunk X {minX} – {maxX} · Z {minZ} – {maxZ}"
-waiting = "Bekliyor"
-ready = "Hazır"
-existing = "Mevcut"
-network = "Ağ"
-terrain_hint = "Tamamlanan chunklar arazi renklerini gösterir"
-grid = "Izgara"
-grid_hint = "Chunk ve bölge sınırlarını göster (G)"
-fit = "Görünümü sıfırla"
-fit_hint = "Tüm oluşturma alanını sığdır (R)"
-zoom_in = "Yakınlaştır (+)"
-zoom_out = "Uzaklaştır (-)"
-zoom = "Yakınlaştırma {zoom}"
-shortcuts = "Kısayollar"
-shortcuts_hint = "Fare ve tuş kısayollarını göster (/)"
-navigation_hint = "Kaydırmak için sürükleyin · Yakınlaştırmak için kaydırın · Chunk'ları incelemek için üzerine gelin"
-shortcut_details = "Sürükleme veya ok tuşları: kaydır\nKaydırma veya + / -: yakınlaştır\nR veya \\: oluşturma alanını sığdır\nG: chunk ve bölge ızgarası\nP: oluşturmayı duraklat veya sürdür\n/ veya Escape: kısayolları kapat"
-
 [iris.runtime.what]
 material = "Malzeme: {material}"
 full_state = "Tam: {state}"
@@ -1868,74 +1541,6 @@ spawner_entity = "Spawner varlığı: {entity}"
 [iris.runtime.world]
 height_range = "Dünya yüksekliği: {minY} - {maxY}"
 height_total = "Toplam yükseklik: {height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "Ön ayar:"
-load = "Yükle"
-import_png = "PNG içe aktar"
-replace_png = "PNG'yi değiştir"
-preview = "Önizleme"
-export = "Etkin pakete dışa aktar"
-metadata = "Kaynak meta verileri"
-resource = "Kaynak bağlaması"
-coordinates = "Koordinatlar ve örnekleme"
-binding_key = "Bağlama anahtarı"
-map_key = "Harita anahtarı"
-image_key = "Görüntü anahtarı"
-type = "Tür"
-application = "Uygulama"
-blocks_per_pixel = "Piksel başına blok"
-origin_x = "Dünya başlangıç noktası X"
-origin_z = "Dünya başlangıç noktası Z"
-source_origin_x = "Kaynak başlangıç noktası X"
-source_origin_z = "Kaynak başlangıç noktası Z"
-rotation = "Döndürme"
-mirror_x = "X ekseninde yansıt"
-mirror_z = "Z ekseninde yansıt"
-sampling = "Örnekleme"
-out_of_bounds = "Sınırların dışında"
-alpha = "Alfa ilkesi"
-fallback_value = "Yedek değer"
-fallback_target = "Yedek hedef"
-minimum_height = "Asgari yükseklik"
-maximum_height = "Azami yükseklik"
-vertical_offset = "Dikey kaydırma"
-clamp = "Yüksekliği sınırla"
-inverted = "Değerleri ters çevir"
-curve_exponent = "Eğri üssü"
-smoothing_radius = "Yumuşatma yarıçapı"
-threshold = "Eşik"
-falloff = "Azalma"
-color_tolerance = "Ham sRGB toleransı"
-unknown_color = "Bilinmeyen renk"
-add_color = "Gösterge rengi ekle"
-remove_color = "Seçileni kaldır"
-composed_masks = "Birleşik maskeler"
-add_mask = "Maske bağlaması ekle"
-height = "Yükseklik yorumlama"
-mask = "Maske yorumlama"
-color_map = "Renk göstergesi"
-overlays = "Dünya katmanları"
-chunks = "16 bloklu chunk'lar"
-regions = "512 bloklu bölgeler"
-boundary = "Dünya sınırı"
-coverage = "Kaynak kapsamı"
-diagnostics = "Tanılama"
-ready = "Hazır"
-no_source = "Başlamak için bir PNG kaynağı içe aktarın."
-loading = "Ön ayar yükleniyor..."
-load_failed = "Ön ayar yüklenemedi"
-previewing = "Önizleme derleniyor..."
-preview_valid = "Çalışma zamanı derleyici doğrulaması başarılı."
-preview_failed = "Önizleme başarısız oldu"
-exporting = "Doğrulanıyor ve dışa aktarılıyor..."
-exported = "Görüntü haritası, PNG ve boyut bağlaması atomik olarak dışa aktarıldı."
-export_failed = "Dışa aktarma başarısız oldu"
-source = "Kaynak pikselleri"
-interpreted = "Çalışma zamanı yorumu"
-no_preview = "Dünya çıktısını incelemek için geçerli bir önizleme derleyin."
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} blok/piksel"
 
 [language.menu]
 your_language = "Diliniz"

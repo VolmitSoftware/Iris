@@ -9,9 +9,7 @@ import lombok.NonNull;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
@@ -57,21 +55,6 @@ public final class IrisDimensionType {
         this.height = height;
         this.minY = minY;
         this.key = createKey();
-    }
-
-    public static IrisDimensionType fromKey(String key) {
-        var stream = new ByteArrayInputStream(IO.decode(key.replace(".", "=").toUpperCase()));
-        try (var din = new DataInputStream(stream)) {
-            return new IrisDimensionType(
-                    IDataFixer.Dimension.values()[din.readUnsignedByte()],
-                    new IrisDimensionTypeOptions().read(din),
-                    Varint.readUnsignedVarInt(din),
-                    Varint.readUnsignedVarInt(din),
-                    Varint.readSignedVarInt(din)
-            );
-        } catch (IOException e) {
-            throw new RuntimeException("This is impossible", e);
-        }
     }
 
     public String toJson(IDataFixer fixer) {

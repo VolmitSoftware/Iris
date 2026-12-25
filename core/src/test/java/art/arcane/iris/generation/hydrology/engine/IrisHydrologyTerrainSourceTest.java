@@ -665,21 +665,6 @@ public class IrisHydrologyTerrainSourceTest {
                 out.fluidProfile()[index] = floor.fluidProfile()[0];
             }
         }
-
-        @Override
-        public int seaLevel() {
-            return settings.seaLevel();
-        }
-
-        @Override
-        public int minY() {
-            return settings.minY();
-        }
-
-        @Override
-        public int maxY() {
-            return settings.maxY();
-        }
     }
 
     private static double[] chunk(Map<Long, double[]> chunks, ChunkFillableDoubleStream2D stream, int x, int z) {

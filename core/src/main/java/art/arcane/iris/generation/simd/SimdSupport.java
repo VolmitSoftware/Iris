@@ -28,10 +28,6 @@ public final class SimdSupport {
         return !(KERNELS instanceof ScalarSimdKernels);
     }
 
-    public static Throwable kernelInitializationFailure() {
-        return KERNEL_FAILURE.get();
-    }
-
     public static String kernelStatus() {
         return kernelStatus(isVectorized(), KERNELS.describe(), MODULE_PRESENT, KERNEL_FAILURE.get(), simdEnabledInSettings());
     }

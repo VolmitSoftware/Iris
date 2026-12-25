@@ -122,14 +122,6 @@ public final class WorldLifecycleService {
         });
     }
 
-    public World createBlocking(WorldLifecycleRequest request) {
-        try {
-            return create(request).join();
-        } catch (CompletionException e) {
-            throw new IllegalStateException(WorldLifecycleSupport.unwrap(e));
-        }
-    }
-
     public CompletableFuture<Boolean> unloadAsync(World world, boolean save) {
         World requiredWorld = Objects.requireNonNull(world, "world");
         return guardUnloadCompletion(requiredWorld.getName(), unloadSettledAsync(requiredWorld, save));

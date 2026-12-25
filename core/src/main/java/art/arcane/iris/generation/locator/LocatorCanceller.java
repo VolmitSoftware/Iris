@@ -23,8 +23,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class LocatorCanceller {
-    protected static Runnable cancel = null;
-
     private LocatorCanceller() {
     }
 

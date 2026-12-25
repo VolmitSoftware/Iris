@@ -19,9 +19,8 @@ import java.io.InputStream;
  *       back through the filter. Delegating these to the parent would have them resolve org.bukkit
  *       happily and the gate would pass even on code that cannot load on a mod loader.</li>
  * </ol>
- * VolmLib is self-defined for the same reason Iris is: pack types hold VolmLib values ({@code
- * IrisMatterObject} holds a {@code Matter}), VolmLib's matter slicers reference a dozen Bukkit types,
- * and VolmLib decides at runtime whether to install them by probing for {@code org.bukkit.Bukkit}.
+ * VolmLib is self-defined for the same reason Iris is: pack types hold VolmLib values,
+ * VolmLib's matter slicers reference a dozen Bukkit types, and VolmLib decides at runtime whether to install them by probing for {@code org.bukkit.Bukkit}.
  * Delegated to the parent, that probe sees paper-api and answers "yes" - the exact opposite of what
  * happens on a mod loader, so the gate would exercise the Bukkit branch it is supposed to forbid.
  * <p>

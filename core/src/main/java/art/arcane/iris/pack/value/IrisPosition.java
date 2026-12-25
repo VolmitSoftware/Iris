@@ -41,14 +41,6 @@ public class IrisPosition {
     @Description("The z position")
     private int z = 0;
 
-    public IrisPosition(double x, double y, double z) {
-        this((int) x, (int) y, (int) z);
-    }
-
-
-    public IrisPosition add(IrisPosition relativePosition) {
-        return new IrisPosition(relativePosition.x + x, relativePosition.y + y, relativePosition.z + z);
-    }
 
     public IrisPosition sub(IrisPosition relativePosition) {
         return new IrisPosition(x - relativePosition.x, y - relativePosition.y, z - relativePosition.z);
@@ -61,9 +53,5 @@ public class IrisPosition {
     @Override
     public String toString() {
         return "[" + getX() + "," + getY() + "," + getZ() + "]";
-    }
-
-    public boolean isLongerThan(IrisPosition s, int maxLength) {
-        return Math.abs(Math.pow(s.x - x, 2) + Math.pow(s.y - y, 2) + Math.pow(s.z - z, 2)) > maxLength * maxLength;
     }
 }

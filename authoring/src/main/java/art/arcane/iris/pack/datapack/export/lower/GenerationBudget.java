@@ -74,7 +74,7 @@ public final class GenerationBudget {
     }
 
     private static ExportDiagnostic warning(String resource, String message) {
-        return new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.GENERATION_COST, resource, message);
+        return new ExportDiagnostic(ExportLimit.GENERATION_COST, resource, message);
     }
 
     private static Map<GenerationCost.Root, Double> worstCaseLimits() {

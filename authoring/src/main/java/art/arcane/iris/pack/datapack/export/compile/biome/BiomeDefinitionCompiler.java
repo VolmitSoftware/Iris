@@ -89,7 +89,7 @@ public final class BiomeDefinitionCompiler {
     private static IrisBiomeCustom custom(PackCompileContext context, IrisBiome biome) {
         boolean customs = biome.getCustomDerivitives() != null && biome.getCustomDerivitives().size() > 1;
         if (customs || biome.getBiomeScatter().size() > 1) {
-            context.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.BIOME_VARIANT, "biomes/" + biome.getLoadKey(),
+            context.diagnostics().add(new ExportDiagnostic(ExportLimit.BIOME_VARIANT, "biomes/" + biome.getLoadKey(),
                     "Biomes with several custom derivatives or scatter biomes export as one biome using the first entry"));
         }
         return biome.isCustom() ? biome.getCustomDerivitives().getFirst() : null;
@@ -251,7 +251,7 @@ public final class BiomeDefinitionCompiler {
     }
 
     private static void diagnose(PackCompileContext context, String resource, String message) {
-        context.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.VANILLA_BIOME_DATA, resource, message));
+        context.diagnostics().add(new ExportDiagnostic(ExportLimit.VANILLA_BIOME_DATA, resource, message));
     }
 
     public record Definitions(List<BiomeDef> biomes, List<JsonResource> tags) {

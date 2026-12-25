@@ -9,15 +9,11 @@ public record WorldgenExportRequest(
         String version,
         String mode,
         String namespace,
-        String output,
-        String format,
         boolean objects,
-        boolean replace,
         Path exportRoot
 ) {
     public static final String DEFAULT_MODE = "overworld";
     public static final String DEFAULT_NAMESPACE = "iris_export";
-    public static final String DEFAULT_FORMAT = "zip";
 
     public WorldgenExportRequest {
         if (pack == null) {
@@ -32,8 +28,6 @@ public record WorldgenExportRequest(
         Objects.requireNonNull(version);
         Objects.requireNonNull(mode);
         Objects.requireNonNull(namespace);
-        Objects.requireNonNull(output);
-        Objects.requireNonNull(format);
     }
 
     public static Builder builder() {
@@ -46,10 +40,7 @@ public record WorldgenExportRequest(
         private String version = "";
         private String mode = DEFAULT_MODE;
         private String namespace = DEFAULT_NAMESPACE;
-        private String output = "";
-        private String format = DEFAULT_FORMAT;
         private boolean objects = true;
-        private boolean replace;
         private Path exportRoot;
 
         private Builder() {
@@ -80,23 +71,8 @@ public record WorldgenExportRequest(
             return this;
         }
 
-        public Builder output(String value) {
-            output = Objects.requireNonNull(value).trim();
-            return this;
-        }
-
-        public Builder format(String value) {
-            format = Objects.requireNonNull(value).trim();
-            return this;
-        }
-
         public Builder objects(boolean value) {
             objects = value;
-            return this;
-        }
-
-        public Builder replace(boolean value) {
-            replace = value;
             return this;
         }
 
@@ -106,7 +82,7 @@ public record WorldgenExportRequest(
         }
 
         public WorldgenExportRequest build() {
-            return new WorldgenExportRequest(pack, dimension, version, mode, namespace, output, format, objects, replace, exportRoot);
+            return new WorldgenExportRequest(pack, dimension, version, mode, namespace, objects, exportRoot);
         }
     }
 }

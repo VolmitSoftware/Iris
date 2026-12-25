@@ -25,10 +25,7 @@ public class WorldgenExportRequestTest {
         assertEquals("", request.version());
         assertEquals("overworld", request.mode());
         assertEquals("iris_export", request.namespace());
-        assertEquals("", request.output());
-        assertEquals("zip", request.format());
         assertTrue(request.objects());
-        assertFalse(request.replace());
         assertEquals(EXPORT_ROOT, request.exportRoot());
     }
 
@@ -40,20 +37,14 @@ public class WorldgenExportRequestTest {
                 .version("26.3")
                 .mode("dimension")
                 .namespace("my_pack")
-                .output("custom")
-                .format("directory")
                 .objects(false)
-                .replace(true)
                 .exportRoot(EXPORT_ROOT)
                 .build();
         assertEquals("overworld", request.dimension());
         assertEquals("26.3", request.version());
         assertEquals("dimension", request.mode());
         assertEquals("my_pack", request.namespace());
-        assertEquals("custom", request.output());
-        assertEquals("directory", request.format());
         assertFalse(request.objects());
-        assertTrue(request.replace());
     }
 
     @Test

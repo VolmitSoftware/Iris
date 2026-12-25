@@ -29,7 +29,6 @@ import art.arcane.iris.generation.decoration.IrisSeaSurfaceDecorator;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineAssignedModifier;
 import art.arcane.iris.generation.runtime.EngineDecorator;
-import art.arcane.iris.generation.biome.FloatingBottomPaletteMode;
 import art.arcane.iris.generation.biome.FloatingIslandBoundarySampler;
 import art.arcane.iris.generation.biome.FloatingIslandSample;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -57,11 +56,6 @@ public class IrisFloatingChildBiomeModifier extends EngineAssignedModifier<Nativ
     private final RNG rng;
     private final FloatingIslandColumnPainter columnPainter;
     private final EngineDecorator seaSurfaceDecorator;
-
-    private static boolean usesBottomPalette(IrisFloatingChildBiomes entry) {
-        FloatingBottomPaletteMode mode = entry == null || entry.getBottomPaletteMode() == null ? FloatingBottomPaletteMode.DEPTH : entry.getBottomPaletteMode();
-        return mode != FloatingBottomPaletteMode.DEPTH;
-    }
 
     public IrisFloatingChildBiomeModifier(Engine engine) {
         super(engine, "FloatingChildBiomes");

@@ -112,7 +112,7 @@ public class BukkitPersistedBlockStateTest {
     }
 
     @Test
-    public void decodingRetainsCustomProviderIdentityAndRegisteredStates() {
+    public void decodingRetainsCustomProviderIdentity() {
         BukkitRegistries registries = new BukkitRegistries();
         String key = "test:persisted_leaves[distance=2,persistent=false]";
         BlockData carrier = parsed("minecraft:oak_leaves[distance=2,persistent=false,waterlogged=false]");
@@ -130,8 +130,6 @@ public class BukkitPersistedBlockStateTest {
             assertEquals(key, decoded.deferredPlacementKey());
             assertSame(custom, decoded.nativeHandle());
         }
-        BukkitBlockResolution.registerCustomBlockData("test", "registered_persisted_leaves", carrier);
-        assertSame(carrier, registries.decodeBlockState("test:registered_persisted_leaves").nativeHandle());
     }
 
     @Test

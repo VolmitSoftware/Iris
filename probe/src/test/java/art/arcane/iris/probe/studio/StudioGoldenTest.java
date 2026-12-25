@@ -224,6 +224,16 @@ public final class StudioGoldenTest {
     }
 
     @Test
+    public void doorCasesHoldEveryVerdictOnEverySide() {
+        Set<String> verdicts = new HashSet<>();
+        for (JsonElement element : StudioDataFixture.json("golden/doors.json").getAsJsonArray()) {
+            JsonObject verdict = element.getAsJsonObject();
+            verdicts.add(verdict.getAsJsonObject("door").get("side").getAsString() + " " + verdict.get("inside") + " " + verdict.get("overlaps"));
+        }
+        assertEquals(verdicts.toString(), 16, verdicts.size());
+    }
+
+    @Test
     public void validationCasesHoldBothVerdictsForEveryCheck() {
         JsonArray cases = StudioDataFixture.json("golden/validation.json").getAsJsonArray();
         Set<String> names = new HashSet<>();

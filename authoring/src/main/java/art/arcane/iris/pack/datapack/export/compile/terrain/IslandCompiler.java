@@ -192,7 +192,7 @@ final class IslandCompiler {
         if (features.isEmpty()) {
             return;
         }
-        diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.FLOATING_ISLAND,
+        diagnostics.add(new ExportDiagnostic(ExportLimit.FLOATING_ISLAND,
                 RESOURCE_PREFIX + parent.getLoadKey(), "Floating island " + String.join(", ", features) + " is not exported"));
     }
 

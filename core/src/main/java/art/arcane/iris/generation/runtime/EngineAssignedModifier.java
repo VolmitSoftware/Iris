@@ -22,7 +22,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
-public abstract class EngineAssignedModifier<T> extends EngineAssignedComponent implements EngineModifier<T> {
+public abstract class EngineAssignedModifier<T> extends EngineAssignedComponent {
     public EngineAssignedModifier(Engine engine, String name) {
         super(engine, name);
     }
@@ -31,7 +31,6 @@ public abstract class EngineAssignedModifier<T> extends EngineAssignedComponent 
     public abstract void onModify(int x, int z, Hunk<T> output, boolean multicore, ChunkContext context);
 
     @BlockCoordinates
-    @Override
     public void modify(int x, int z, Hunk<T> output, boolean multicore, ChunkContext context) {
         try {
             onModify(x, z, output, multicore, context);

@@ -97,15 +97,6 @@ public final class GenerationRegistryContractFactory {
             IrisDimension dimension,
             String packFingerprint
     ) throws IOException {
-        return create(data, dimension, packFingerprint, CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY);
-    }
-
-    public static GenerationRegistryContract create(
-            IrisData data,
-            IrisDimension dimension,
-            String packFingerprint,
-            CustomBiomeAliasPolicy aliasPolicy
-    ) throws IOException {
         PlatformRegistries registries = IrisPlatforms.get().registries();
         return create(
                 data,
@@ -113,8 +104,7 @@ public final class GenerationRegistryContractFactory {
                 packFingerprint,
                 DataVersion.getRuntime().get(),
                 registries,
-                registries.generationRegistry(),
-                aliasPolicy
+                registries.generationRegistry()
         );
     }
 
@@ -126,27 +116,7 @@ public final class GenerationRegistryContractFactory {
             PlatformRegistries registries,
             PlatformGenerationRegistry generationRegistry
     ) throws IOException {
-        return create(
-                data,
-                dimension,
-                packFingerprint,
-                fixer,
-                registries,
-                generationRegistry,
-                CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY
-        );
-    }
-
-    public static GenerationRegistryContract create(
-            IrisData data,
-            IrisDimension dimension,
-            String packFingerprint,
-            IDataFixer fixer,
-            PlatformRegistries registries,
-            PlatformGenerationRegistry generationRegistry,
-            CustomBiomeAliasPolicy aliasPolicy
-    ) throws IOException {
-        return capture(data, dimension, packFingerprint, fixer, registries, generationRegistry, aliasPolicy,
+        return capture(data, dimension, packFingerprint, fixer, registries, generationRegistry,
                 CustomBiomeSelection.CURRENT);
     }
 
@@ -176,7 +146,7 @@ public final class GenerationRegistryContractFactory {
     ) throws IOException {
         LoadedCustomBiomeRetention retention = new LoadedCustomBiomeRetention(loadedContract, fixer, generationRegistry, previewUnregistered);
         GenerationRegistryContract contract = capture(data, dimension, packFingerprint, fixer, registries,
-                generationRegistry, CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY, retention);
+                generationRegistry, retention);
         return retention.finish(contract);
     }
 
@@ -187,7 +157,6 @@ public final class GenerationRegistryContractFactory {
             IDataFixer fixer,
             PlatformRegistries registries,
             PlatformGenerationRegistry generationRegistry,
-            CustomBiomeAliasPolicy aliasPolicy,
             CustomBiomeSelection biomeSelection
     ) throws IOException {
         IrisData requiredData = Objects.requireNonNull(data, "data");
@@ -199,7 +168,6 @@ public final class GenerationRegistryContractFactory {
                 generationRegistry,
                 "generationRegistry"
         );
-        CustomBiomeAliasPolicy requiredAliasPolicy = Objects.requireNonNull(aliasPolicy, "aliasPolicy");
         requireRuntimeIdentity(requiredGenerationRegistry);
         Path packRoot = requiredData.getDataFolder().toPath().toAbsolutePath().normalize();
 
@@ -240,12 +208,10 @@ public final class GenerationRegistryContractFactory {
                     registryBiomes,
                     referencedBiomes,
                     registryDimension,
-                    packName,
                     dimensionKey,
                     requiredData,
                     requiredFixer,
                     requiredGenerationRegistry,
-                    requiredAliasPolicy,
                     biomeSelection,
                     biomeTags,
                     studioBiomeBindings
@@ -278,21 +244,6 @@ public final class GenerationRegistryContractFactory {
             return data.generationPackFingerprint();
         }
         return GenerationPackFingerprint.compute(packRoot, GenerationPackFingerprint.CURRENT_VERSION);
-    }
-
-    public static CustomBiomeDefinition customBiomeDefinition(
-            IrisData data,
-            IrisDimension dimension,
-            IrisBiomeCustom customBiome
-    ) {
-        PlatformGenerationRegistry registry = IrisPlatforms.get().registries().generationRegistry();
-        return customBiomeDefinition(
-                data,
-                dimension,
-                customBiome,
-                DataVersion.getRuntime().get(),
-                registry
-        );
     }
 
     public static CustomBiomeDefinition customBiomeDefinition(
@@ -410,56 +361,6 @@ public final class GenerationRegistryContractFactory {
         return HexFormat.of().formatHex(digest.digest());
     }
 
-    public static String requireCustomBiomeResourceKey(
-            GenerationRegistryContract contract,
-            String dimensionKey,
-            String customBiomeId
-    ) throws IOException {
-        return requireCustomBiomeResourceKey(
-                contract,
-                dimensionKey,
-                customBiomeId,
-                IrisPlatforms.get().registries().generationRegistry()
-        );
-    }
-
-    public static String requireCustomBiomeResourceKey(
-            GenerationRegistryContract contract,
-            String dimensionKey,
-            String customBiomeId,
-            PlatformGenerationRegistry generationRegistry
-    ) throws IOException {
-        GenerationRegistryContract requiredContract = Objects.requireNonNull(contract, "contract");
-        PlatformGenerationRegistry registry = Objects.requireNonNull(
-                generationRegistry,
-                "generationRegistry"
-        );
-        List<GenerationRegistryContract.PhysicalResourceKey> recordedKeys = recordedCustomBiomeKeys(
-                requiredContract,
-                dimensionKey,
-                customBiomeId,
-                registry::customBiomeResourceKey
-        );
-        for (GenerationRegistryContract.PhysicalResourceKey recordedKey : recordedKeys) {
-            requireGeneratedSemanticFingerprint(
-                    recordedKey,
-                    requiredContract.generatedSources().get(recordedKey),
-                    requiredContract.definitions().get(recordedKey)
-            );
-        }
-        if (!recordedKeys.isEmpty()) {
-            String selectedKey = recordedKeys.getFirst().resourceKey();
-            registerCustomBiomeName(dimensionKey, customBiomeId, selectedKey);
-            return selectedKey;
-        }
-        String fallback = requiredContract.studioBiomeBindings().get(
-                dimensionKey.toLowerCase(Locale.ROOT) + ":" + customBiomeId.toLowerCase(Locale.ROOT));
-        if (fallback != null && fallback.startsWith("minecraft:")) return fallback;
-        throw new IOException("Historical generation registry contract has no custom biome mapping for "
-                + requireText(dimensionKey, "Dimension load key") + ":"
-                + requireText(customBiomeId, "Custom biome ID") + ".");
-    }
-
     /**
      * Every custom biome definition the contract records for one dimension's biome id, in key order. Several
      * exist when a pack gives two custom biomes the same id.
@@ -489,10 +390,6 @@ public final class GenerationRegistryContractFactory {
 
     public static String fingerprintCustomBiomeAuthoredDefinition(IrisBiomeCustom customBiome) {
         return fingerprintCustomBiomeEffectiveDefinition(customBiome, null);
-    }
-
-    public static String customBiomeAuthoredDefinitionJson(IrisBiomeCustom customBiome) {
-        return customBiomeEffectiveSemanticJson(customBiome, null);
     }
 
     public static String fingerprintCustomBiomeEffectiveDefinition(
@@ -816,19 +713,16 @@ public final class GenerationRegistryContractFactory {
             List<IrisBiome> biomes,
             List<IrisBiome> referencedBiomes,
             IrisDimension dimension,
-            String packName,
             String dimensionKey,
             IrisData data,
             IDataFixer fixer,
             PlatformGenerationRegistry registry,
-            CustomBiomeAliasPolicy aliasPolicy,
             CustomBiomeSelection biomeSelection,
             Map<String, Set<String>> biomeTags,
             Map<String, String> studioBiomeBindings
     ) throws IOException {
         TreeSet<String> platformBiomeKeys = new TreeSet<>();
         Map<String, String> customResourceKeys = new LinkedHashMap<>();
-        Map<String, CustomBiomeDefinition> legacyDefinitions = new TreeMap<>();
         for (IrisBiome biome : biomes) {
             if (biome == null) {
                 continue;
@@ -882,35 +776,7 @@ public final class GenerationRegistryContractFactory {
                         generated.physicalKey().resourceKey(),
                         (first, second) -> first.compareTo(second) <= 0 ? first : second
                 );
-                if (aliasPolicy == CustomBiomeAliasPolicy.RETAIN_LEGACY_ALIASES) {
-                    for (String alias : registry.legacyCustomBiomeResourceKeys(
-                            packName,
-                            dimensionKey,
-                            customBiomeId
-                    )) {
-                        legacyDefinitions.merge(
-                                alias,
-                                generated,
-                                (first, second) -> first.physicalKey().resourceKey()
-                                        .compareTo(second.physicalKey().resourceKey()) <= 0 ? first : second
-                        );
-                    }
-                }
             }
-        }
-        for (Map.Entry<String, CustomBiomeDefinition> entry : legacyDefinitions.entrySet()) {
-            CustomBiomeDefinition generated = entry.getValue();
-            biomeTags.put(entry.getKey(), new TreeSet<>(biomeTags.get(generated.physicalKey().resourceKey())));
-            putGeneratedDefinition(
-                    definitions,
-                    generatedSources,
-                    key(BIOME_REGISTRY, entry.getKey()),
-                    CUSTOM_BIOME_EFFECTIVE_SOURCE_SCHEMA,
-                    generated.semanticFingerprint(),
-                    generated.semanticJson(),
-                    rendererIdentity(fixer),
-                    generated.definition()
-            );
         }
         for (IrisBiome biome : referencedBiomes) {
             if (biome == null) {
@@ -1668,11 +1534,6 @@ public final class GenerationRegistryContractFactory {
 
     private static void updateInt(MessageDigest digest, int value) {
         digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(value).array());
-    }
-
-    public enum CustomBiomeAliasPolicy {
-        CONTENT_ADDRESSED_ONLY,
-        RETAIN_LEGACY_ALIASES
     }
 
     public static final class CustomBiomeResourceResolver {

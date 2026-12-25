@@ -20,7 +20,6 @@ package art.arcane.iris.world;
 
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
-import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.world.history.GenerationHistory;
 import com.google.common.util.concurrent.AtomicDouble;
@@ -139,11 +138,6 @@ public class IrisCreator {
         );
     }
 
-    public static int unregisterTransientStudioWorlds() throws IOException {
-        return BukkitWorldConfiguration.removeMatching(
-                WORLD_GENERATORS,
-                TransientWorldCleanupSupport::isTransientStudioWorldName);
-    }
     public static boolean worldLoaded(){
         return true;
     }
@@ -803,9 +797,8 @@ public class IrisCreator {
                 boolean evacuated = Boolean.TRUE.equals(IrisToolbelt.evacuateAsync(activeWorld)
                         .get(ROLLBACK_PHASE_TIMEOUT_SECONDS, TimeUnit.SECONDS));
                 if (evacuated) {
-                    // Maintenance that forbids mantle stages refuses every chunk, and Folia treats a refused chunk
-                    // as a chunk system failure, so it starts only once no player is left to request one.
-                    IrisToolbelt.beginWorldMaintenance(activeWorld, "world-create-rollback", true);
+                    // Chunks requested before the evacuation still generate: Folia stops the server over a refused chunk.
+                    IrisToolbelt.beginWorldMaintenance(activeWorld, "world-create-rollback");
                     maintenanceEntered = true;
                 } else {
                     safeToDelete = false;
@@ -836,7 +829,7 @@ public class IrisCreator {
                 }
             } finally {
                 if (maintenanceEntered) {
-                    IrisToolbelt.endWorldMaintenance(activeWorld, "world-create-rollback", true);
+                    IrisToolbelt.endWorldMaintenance(activeWorld, "world-create-rollback");
                 }
             }
         }

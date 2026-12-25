@@ -27,20 +27,18 @@ import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.iris.world.task.J;
 import lombok.Data;
-import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.TreeMap;
 
 @Data
 public class IrisCompat {
     private KList<IrisCompatabilityBlockFilter> blockFilters;
-    private KList<IrisCompatabilityItemFilter> itemFilters;
 
     public IrisCompat() {
         blockFilters = getDefaultBlockCompatabilityFilters();
-        itemFilters = getDefaultItemCompatabilityFilters();
     }
 
     public static IrisCompat configured(File f) {
@@ -67,10 +65,6 @@ public class IrisCompat {
                 for (IrisCompatabilityBlockFilter i : rea.getBlockFilters()) {
                     def.getBlockFilters().add(i);
                 }
-
-                for (IrisCompatabilityItemFilter i : rea.getItemFilters()) {
-                    def.getItemFilters().add(i);
-                }
             } catch (Throwable e) {
                 IrisLogging.reportError(e);
             }
@@ -79,51 +73,10 @@ public class IrisCompat {
         return def;
     }
 
-    private static KList<IrisCompatabilityItemFilter> getDefaultItemCompatabilityFilters() {
-        KList<IrisCompatabilityItemFilter> filters = new KList<>();
-
-        // Below 1.16
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_HELMET", "DIAMOND_HELMET"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_CHESTPLATE", "DIAMOND_CHESTPLATE"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_BOOTS", "DIAMOND_BOOTS"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_LEGGINGS", "DIAMOND_LEGGINGS"));
-        filters.add(new IrisCompatabilityItemFilter("MUSIC_DISC_PIGSTEP", "MUSIC_DISC_FAR"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_SWORD", "DIAMOND_SWORD"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_AXE", "DIAMOND_AXE"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_PICKAXE", "DIAMOND_PICKAXE"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_HOE", "DIAMOND_HOE"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_SHOVEL", "DIAMOND_SHOVEL"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_INGOT", "DIAMOND"));
-        filters.add(new IrisCompatabilityItemFilter("PIGLIN_BANNER_PATTERN", "PORKCHOP"));
-        filters.add(new IrisCompatabilityItemFilter("NETHERITE_SCRAP", "GOLD_INGOT"));
-        filters.add(new IrisCompatabilityItemFilter("WARPED_FUNGUS_ON_A_STICK", "CARROT_ON_A_STICK"));
-
-        // Below 1.15
-        filters.add(new IrisCompatabilityItemFilter("HONEY_BOTTLE", "GLASS_BOTTLE"));
-        filters.add(new IrisCompatabilityItemFilter("HONEYCOMB", "GLASS"));
-
-        // Below 1.14
-        filters.add(new IrisCompatabilityItemFilter("SWEET_BERRIES", "APPLE"));
-        filters.add(new IrisCompatabilityItemFilter("SUSPICIOUS_STEW", "MUSHROOM_STEW"));
-        filters.add(new IrisCompatabilityItemFilter("BLACK_DYE", "INK_SAC"));
-        filters.add(new IrisCompatabilityItemFilter("WHITE_DYE", "BONE_MEAL"));
-        filters.add(new IrisCompatabilityItemFilter("BROWN_DYE", "COCOA_BEANS"));
-        filters.add(new IrisCompatabilityItemFilter("BLUE_DYE", "LAPIS_LAZULI"));
-        filters.add(new IrisCompatabilityItemFilter("CROSSBOW", "BOW"));
-        filters.add(new IrisCompatabilityItemFilter("FLOWER_BANNER_PATTERN", "CORNFLOWER"));
-        filters.add(new IrisCompatabilityItemFilter("SKULL_BANNER_PATTERN", "BONE"));
-        filters.add(new IrisCompatabilityItemFilter("GLOBE_BANNER_PATTERN", "WHEAT_SEEDS"));
-        filters.add(new IrisCompatabilityItemFilter("MOJANG_BANNER_PATTERN", "DIRT"));
-        filters.add(new IrisCompatabilityItemFilter("CREEPER_BANNER_PATTERN", "CREEPER_HEAD"));
-
-        return filters;
-    }
-
     private static KList<IrisCompatabilityBlockFilter> getDefaultBlockCompatabilityFilters() {
         KList<IrisCompatabilityBlockFilter> filters = new KList<>();
-        for (LegacyBlockRenames.Rename rename : LegacyBlockRenames.defaults()) {
-            filters.add(new IrisCompatabilityBlockFilter(rename.when(), rename.supplement(), rename.exact()));
-        }
+        new TreeMap<>(LegacyBlockRenames.names()).forEach((name, other) ->
+                filters.add(new IrisCompatabilityBlockFilter(name.substring(name.indexOf(':') + 1), other, false)));
         return filters;
     }
 
@@ -166,81 +119,6 @@ public class IrisCompat {
 
             IrisLogging.warnOnce("compat-block:" + n, "Can't find block data for " + n + "; using STONE.");
             return BukkitBlockResolution.getNoCompat("STONE");
-        }
-    }
-
-    public Material getItem(String n) {
-        String buf = n;
-        int err = 16;
-        Material txf = BukkitBlockResolution.getMaterialOrNull(buf);
-
-        if (txf != null) {
-            return txf;
-        }
-
-        int nomore = 64;
-
-        searching:
-        while (true) {
-            if (nomore < 0) {
-                return BukkitBlockResolution.getMaterial("STONE");
-            }
-
-            nomore--;
-            if (err-- <= 0) {
-                break;
-            }
-
-            for (IrisCompatabilityItemFilter i : itemFilters) {
-                if (i.getWhen().equalsIgnoreCase(buf)) {
-                    Material b = i.getReplace();
-
-                    if (b != null) {
-                        return b;
-                    }
-
-                    buf = i.getSupplement();
-                    continue searching;
-                }
-            }
-
-            break;
-        }
-
-        buf = n;
-        BlockData tx = BukkitBlockResolution.getOrNull(buf, false);
-
-        if (tx != null) {
-            return tx.getMaterial();
-        }
-        nomore = 64;
-
-        searching:
-        while (true) {
-            if (nomore < 0) {
-                return BukkitBlockResolution.getMaterial("STONE");
-            }
-
-            nomore--;
-
-            if (err-- <= 0) {
-                return BukkitBlockResolution.getMaterial("STONE");
-            }
-
-            for (IrisCompatabilityBlockFilter i : blockFilters) {
-                if (i.getWhen().equalsIgnoreCase(buf)) {
-                    BlockData b = i.getReplace();
-
-                    if (b != null) {
-                        return b.getMaterial();
-                    }
-
-                    buf = i.getSupplement();
-                    continue searching;
-                }
-            }
-
-            return BukkitBlockResolution.getMaterial("STONE");
         }
     }
 }

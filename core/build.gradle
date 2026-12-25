@@ -156,7 +156,6 @@ dependencies {
     slim(libs.bstats)
     slim(libs.commons.io)
     slim(libs.commons.lang3)
-    slim(libs.oshi)
     slim(libs.lz4)
     slim('com.fulcrumgenomics:jlibdeflate:0.2.0')
     slim(libs.fastutil)
@@ -381,7 +380,6 @@ List<String> unusedVolmLibPackages = [
     'art/arcane/volmlib/util/api/**',
     'art/arcane/volmlib/util/entity/**',
     'art/arcane/volmlib/util/reflect/**',
-    'art/arcane/iris/diagnostics/Report*.class',
     'art/arcane/volmlib/integration/VaultEconomy*.class'
 ]
 
@@ -470,16 +468,6 @@ List<String> unusedVolmLibClasses = [
     'art/arcane/volmlib/util/bukkit/Events',
     'art/arcane/volmlib/util/json/SingleCollectionTypeFactory',
     'art/arcane/volmlib/util/collection/StateList',
-    'art/arcane/iris/world/task/jobs/DownloadJob',
-    'art/arcane/iris/world/task/jobs/JobCollection',
-    'art/arcane/iris/world/task/jobs/ParallelQueueJob',
-    'art/arcane/iris/world/task/jobs/QueueJob',
-    'art/arcane/iris/structure/object/WorldObjectPlacer',
-    'art/arcane/iris/structure/object/IPostBlockAccess',
-    'art/arcane/iris/world/entity/IrisPotionEffect',
-    'art/arcane/iris/platform/generation/DummyChunkGenerator',
-    'art/arcane/iris/generation/concurrent/GridLock',
-    'art/arcane/iris/platform/reflect/W',
     'art/arcane/iris/util/slimjar/BuildConstants',
     'art/arcane/iris/util/slimjar/relocation/meta/AttributeMetaMediator',
     'art/arcane/iris/util/slimjar/relocation/meta/AttributeMetaMediatorFactory'

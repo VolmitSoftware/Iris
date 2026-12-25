@@ -17,10 +17,8 @@
  */
 package art.arcane.iris.pack;
 
-import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.structure.layout.IrisObjectDoor;
 import art.arcane.iris.structure.layout.IrisObjectDoors;
-import art.arcane.iris.structure.layout.LayoutBounds;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import art.arcane.iris.structure.layout.PieceDoor;
 import art.arcane.volmlib.util.json.JSONArray;
@@ -68,7 +66,6 @@ final class PackDoorValidator {
     }
 
     private static void places(String path, JSONArray doors, PieceSize size, List<String> errors) {
-        LayoutBounds walls = size.footprint(0, 0, BlockFace.SOUTH);
         List<PieceDoor> placed = new ArrayList<>();
         for (int index = 0; index < doors.length(); index++) {
             String doorPath = path + ".doors[" + index + "]";
@@ -79,7 +76,7 @@ final class PackDoorValidator {
                 errors.add(doorPath + ".position must hold the whole numbers x, y and z.");
                 return;
             }
-            if (!walls.contains(door.columns()) || door.y() < 0 || door.y() + door.height() > size.height()) {
+            if (!door.isInside(size)) {
                 errors.add(doorPath + " lies outside the object, which is " + size.width() + " wide, " + size.height() + " high and " + size.depth() + " deep.");
             }
             for (int other = 0; other < placed.size(); other++) {

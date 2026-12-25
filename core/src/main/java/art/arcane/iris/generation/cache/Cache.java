@@ -33,14 +33,6 @@ public interface Cache<V> {
         return CacheKey.keyZ(key);
     }
 
-    static int to1D(int x, int y, int z, int w, int h) {
-        return CacheKey.to1D(x, y, z, w, h);
-    }
-
-    static int[] to3D(int idx, int w, int h) {
-        return CacheKey.to3D(idx, w, h);
-    }
-
     int getId();
 
     V get(int x, int z);

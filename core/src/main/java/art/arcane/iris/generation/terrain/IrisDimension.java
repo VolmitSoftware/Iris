@@ -21,11 +21,10 @@ package art.arcane.iris.generation.terrain;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.CaveHost;
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
+import art.arcane.iris.generation.biome.DatapackDefinitionSource;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.biome.IrisSurfaceLayerFallback;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
@@ -69,7 +68,6 @@ import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.IDataFixer;
@@ -96,7 +94,6 @@ import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
-import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 import lombok.Data;
 import lombok.AccessLevel;
@@ -141,9 +138,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private static final Pattern RESOURCE_KEY_PATTERN = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
 
     private final transient AtomicCache<IrisStaticObjectLayer> staticObjectLayer = new AtomicCache<>();
-    private final transient AtomicCache<Double> sinr = new AtomicCache<>();
-    private final transient AtomicCache<Double> cosr = new AtomicCache<>();
-    private final transient AtomicCache<Double> rad = new AtomicCache<>();
     private final transient AtomicCache<Boolean> undergroundSpawnTables = new AtomicCache<>();
     private final transient AtomicCache<Boolean> wallDecorators = new AtomicCache<>();
     private final transient AtomicCache<Set<String>> structureBiomeKeys = new AtomicCache<>();
@@ -349,10 +343,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @IntegerOptions({1, 2, 4, 8})
     @Description("Vertical cave density sampling interval in blocks: 1, 2, 4, or 8. Larger intervals interpolate density while retaining cave module bounds, surface protection, and fluid rules. Changes cave geometry. Set before creating a world.")
     private int caveDensitySamplingStep = 1;
-    @MinNumber(0)
-    @MaxNumber(360)
-    @Description("You can rotate the input coordinates by an angle. This can make terrain appear more natural (less sharp corners and lines). This literally rotates the entire dimension by an angle. Hint: Try 12 degrees or something not on a 90 or 45 degree angle.")
-    private double dimensionAngleDeg = 0;
     @Required
     @Description("Define the mode of this dimension (required!)")
     private IrisDimensionMode mode = new IrisDimensionMode();
@@ -495,43 +485,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         carvingEntryIndex.reset();
     }
 
-    public NativeBlockState generateOres(int x, int y, int z, RNG rng, PackRuntime runtime, boolean surface) {
-        KList<IrisOreGenerator> localOres = surface ? getSurfaceOres() : getUndergroundOres();
-        return generateOres(localOres, x, y, z, rng, runtime);
-    }
-
-    public NativeBlockState generateSurfaceOres(int x, int y, int z, RNG rng, PackRuntime runtime) {
-        return generateOres(getSurfaceOres(), x, y, z, rng, runtime);
-    }
-
-    public NativeBlockState generateUndergroundOres(int x, int y, int z, RNG rng, PackRuntime runtime) {
-        return generateOres(getUndergroundOres(), x, y, z, rng, runtime);
-    }
-
-    public boolean hasSurfaceOres() {
-        return !getSurfaceOres().isEmpty();
-    }
-
-    public boolean hasUndergroundOres() {
-        return !getUndergroundOres().isEmpty();
-    }
-
-    private NativeBlockState generateOres(KList<IrisOreGenerator> localOres, int x, int y, int z, RNG rng, PackRuntime runtime) {
-        if (localOres.isEmpty()) {
-            return null;
-        }
-
-        int oreCount = localOres.size();
-        for (int oreIndex = 0; oreIndex < oreCount; oreIndex++) {
-            IrisOreGenerator oreGenerator = localOres.get(oreIndex);
-            NativeBlockState ore = oreGenerator.generate(x, y, z, rng, runtime);
-            if (ore != null) {
-                return ore;
-            }
-        }
-        return null;
-    }
-
     public void setOres(KList<IrisOreGenerator> ores) {
         this.ores = ores == null ? new KList<>() : ores;
         surfaceOreCache.reset();
@@ -585,10 +538,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         return fluidHeight - (int) dimensionHeight.getMin();
     }
 
-    public double getDimensionAngle() {
-        return rad.aquire(() -> Math.toRadians(dimensionAngleDeg));
-    }
-
     public boolean hasFocusRegion() {
         return !focusRegion.equals("");
     }
@@ -615,14 +564,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         region.setLoader(data);
         region.setLoadFile(new File(data.getDataFolder(), data.getRegionLoader().getFolderName() + "/" + region.getLoadKey() + ".json"));
         return region;
-    }
-
-    public double sinRotate() {
-        return sinr.aquire(() -> Math.sin(getDimensionAngle()));
-    }
-
-    public double cosRotate() {
-        return cosr.aquire(() -> Math.cos(getDimensionAngle()));
     }
 
     public KList<IrisRegion> getAllRegions(DataProvider g) {
@@ -673,16 +614,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             }
         }
         return regions.v();
-    }
-
-    public KList<IrisRegion> getAllAnyRegions() {
-        KList<IrisRegion> r = new KList<>();
-
-        for (String i : getRegionKeys()) {
-            r.add(IrisData.loadAnyRegion(i, getLoader()));
-        }
-
-        return r;
     }
 
     public KList<IrisBiome> getAllBiomes(DataProvider g) {
@@ -831,16 +762,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         return all;
     }
 
-    public KList<IrisStaticObject> allStaticObjectReferences() {
-        KList<IrisStaticObject> all = new KList<>(staticObjects);
-        for (IrisLandmark group : landmarks) {
-            for (IrisLandmark.Variant variant : group.getVariants()) {
-                all.addAll(variant.getObjects());
-            }
-        }
-        return all;
-    }
-
     public Set<String> getImageMapBiomeKeys(DataProvider g) {
         Set<String> keys = new LinkedHashSet<>();
         IrisData data = g == null ? null : g.getData();
@@ -896,20 +817,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         }
     }
 
-    public KList<IrisBiome> getAllAnyBiomes() {
-        KList<IrisBiome> r = new KList<>();
-
-        for (IrisRegion i : getAllAnyRegions()) {
-            if (i == null) {
-                continue;
-            }
-
-            r.addAll(i.getAllAnyBiomes());
-        }
-
-        return r;
-    }
-
     public IrisGeneratorStyle getBiomeStyle(InferredType type) {
         switch (type) {
             case CAVE:
@@ -928,7 +835,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     }
 
     public void installBiomes(IDataFixer fixer, DataProvider data, KList<File> datapackRoots, KSet<String> biomes) throws IOException {
-        installBiomes(fixer, data, datapackRoots, biomes, IrisCustomBiomeAliasResolver.none());
+        installBiomes(fixer, data, datapackRoots, biomes, DatapackDefinitionSource.currentPack());
     }
 
     public void installBiomes(
@@ -936,7 +843,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             DataProvider data,
             KList<File> datapackRoots,
             KSet<String> biomes,
-            IrisCustomBiomeAliasResolver aliasResolver
+            DatapackDefinitionSource definitions
     ) throws IOException {
         // Tag membership is accumulated in memory and flushed once per tag at the end of the walk. Writing a
         // tag file per (biome, tag) pair made staging quadratic: every write re-read, re-parsed and re-emitted
@@ -964,49 +871,21 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
                         customBiome,
                         contentGate
                 );
-                String physicalKey = aliasResolver.physicalResourceKey(
-                        this,
-                        irisBiome,
-                        customBiome,
-                        currentPhysicalKey
-                );
-                String logicalKey = getLoadKey().toLowerCase(Locale.ROOT)
-                        + ":" + customBiome.getId().toLowerCase(Locale.ROOT);
+                String physicalKey = definitions.biomeKey(this, customBiome, currentPhysicalKey);
 
                 synchronized (biomes) {
                     biomes.add(physicalKey);
                 }
 
-                LinkedHashSet<String> resourceKeys = new LinkedHashSet<>();
-                resourceKeys.add(physicalKey);
-                Collection<String> aliases = aliasResolver.aliases(this, irisBiome, customBiome, physicalKey);
-                if (aliases == null) {
-                    throw new IOException("Custom biome alias resolver returned null for '" + logicalKey + "'.");
+                String resourceKey = normalizeResourceKey(physicalKey);
+                if (resourceKey == null) {
+                    throw new IOException("Invalid custom biome resource key '" + physicalKey + "'.");
                 }
-                if (!aliases.isEmpty()
-                        && physicalKey.equals(packData.customBiomeResourceKey(this, customBiome.getId()))) {
-                    resourceKeys.addAll(aliases);
+                String emittedJson = definitions.biomeSource(this, customBiome, resourceKey, json, fixer);
+                for (File datapackRoot : datapackRoots) {
+                    writeCustomBiomeDefinition(datapackRoot.toPath(), resourceKey, emittedJson);
                 }
-                for (String resourceKey : resourceKeys) {
-                    String normalizedKey = normalizeResourceKey(resourceKey);
-                    if (normalizedKey == null) {
-                        throw new IOException("Invalid custom biome resource key '" + resourceKey + "'.");
-                    }
-                    String emittedJson = aliasResolver.generatedBiomeSource(
-                            this, customBiome, currentPhysicalKey,
-                            normalizedKey,
-                            json,
-                            fixer
-                    );
-                    for (File datapackRoot : datapackRoots) {
-                        writeCustomBiomeDefinition(datapackRoot.toPath(), normalizedKey, emittedJson);
-                    }
-                    collectBiomeTags(
-                            tagMembership,
-                            normalizedKey,
-                            customBiome.getEffectiveTags(derivativeKey)
-                    );
-                }
+                collectBiomeTags(tagMembership, resourceKey, customBiome.getEffectiveTags(derivativeKey));
             }
         }
 
@@ -1191,10 +1070,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         return customBiomeKey(getLoadKey(), customBiomeId);
     }
 
-    public String getCustomBiomeKeyPrefix() {
-        return customBiomeKeyPrefix(getLoadKey());
-    }
-
     public static String customBiomeKey(String dimensionLoadKey, String customBiomeId) {
         return customBiomeKeyPrefix(dimensionLoadKey) + sanitizeRegistryPath(customBiomeId, "biome");
     }
@@ -1354,19 +1229,15 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         return dimensionStack != null;
     }
 
-    public void installDimensionType(IDataFixer fixer, KList<File> datapackRoots) throws IOException {
-        installDimensionType(fixer, datapackRoots, IrisCustomBiomeAliasResolver.none());
-    }
-
     public void installDimensionType(
             IDataFixer fixer,
             KList<File> datapackRoots,
-            IrisCustomBiomeAliasResolver sourceResolver
+            DatapackDefinitionSource definitions
     ) throws IOException {
         IrisDimensionType type = getDimensionType();
         String dimensionTypeKey = getDimensionTypeKey();
         String resourceKey = "iris:" + dimensionTypeKey;
-        String json = Objects.requireNonNull(sourceResolver, "sourceResolver").generatedSource(
+        String json = Objects.requireNonNull(definitions, "definitions").definition(
                 GenerationRegistryContractFactory.DIMENSION_TYPE_REGISTRY,
                 resourceKey,
                 type.toJson(fixer),

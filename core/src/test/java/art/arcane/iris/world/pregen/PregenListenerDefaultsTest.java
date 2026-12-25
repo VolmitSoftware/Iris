@@ -45,10 +45,6 @@ public class PregenListenerDefaultsTest {
         }
 
         @Override
-        public void onChunkGenerating(int x, int z) {
-        }
-
-        @Override
         public void onChunkGenerated(int x, int z, boolean cached) {
             generated.add(x + "/" + z + "/" + cached);
         }
@@ -62,43 +58,11 @@ public class PregenListenerDefaultsTest {
         }
 
         @Override
-        public void onChunkCleaned(int x, int z) {
-        }
-
-        @Override
-        public void onRegionSkipped(int x, int z) {
-        }
-
-        @Override
-        public void onNetworkStarted(int x, int z) {
-        }
-
-        @Override
-        public void onNetworkFailed(int x, int z) {
-        }
-
-        @Override
-        public void onNetworkReclaim(int revert) {
-        }
-
-        @Override
-        public void onNetworkGeneratedChunk(int x, int z) {
-        }
-
-        @Override
-        public void onNetworkDownloaded(int x, int z) {
-        }
-
-        @Override
         public void onClose() {
         }
 
         @Override
         public void onSaving() {
-        }
-
-        @Override
-        public void onChunkExistsInRegionGen(int x, int z) {
         }
     }
 }

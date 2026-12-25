@@ -3,6 +3,7 @@ package art.arcane.iris.pack.datapack.export.compile;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.ir.DimensionDef;
+import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -13,6 +14,7 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -95,6 +97,29 @@ public class DimensionStageTest {
 
             assertEquals("minecraft:deepslate", context.dimensionDef().defaultBlock());
             assertEquals("minecraft:lava", context.dimensionDef().defaultFluid());
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
+    public void aMissingRockIsReplacedWithTheNextOfThePaletteOrTheStandardOne() throws Exception {
+        File pack = ExportTestPacks.withDimension(temporaryFolder.newFolder("pack"), """
+                {"regions": ["region"],
+                 "rockPalette": {"palette": [{"block": "nexo:marble"}, {"block": "tuff"}]},
+                 "fluidPalette": {"palette": [{"block": "nexo:slime"}]}}
+                """);
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = ExportTestPacks.context(data, DataVersion.V26_3);
+            new DimensionStage().apply(context);
+
+            assertEquals("minecraft:tuff", context.dimensionDef().defaultBlock());
+            assertEquals("minecraft:water", context.dimensionDef().defaultFluid());
+            assertEquals(List.of(
+                    "Block 'nexo:marble' does not exist in Minecraft 26.3 and exports as 'minecraft:tuff'",
+                    "Block 'nexo:slime' does not exist in Minecraft 26.3 and exports as 'minecraft:water'"),
+                    context.diagnostics().stream().map(ExportDiagnostic::message).toList());
         } finally {
             data.close();
         }

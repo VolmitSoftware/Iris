@@ -98,7 +98,6 @@ public class PackTypeBukkitPurityGateTest {
             "art.arcane.iris.structure.object.IrisObject",
             "art.arcane.iris.generation.image.IrisImage",
             "art.arcane.iris.generation.image.IrisImageMap",
-            "art.arcane.iris.structure.object.matter.IrisMatterObject",
             "art.arcane.iris.structure.placement.IrisStructure",
             "art.arcane.iris.structure.layout.IrisObjectDoors",
             "art.arcane.iris.generation.cave.IrisCave",
@@ -110,7 +109,6 @@ public class PackTypeBukkitPurityGateTest {
      */
     private static final List<String> ADDITIONAL_PACK_TYPES = List.of(
             "art.arcane.iris.generation.block.TileData",
-            "art.arcane.iris.generation.block.LegacyTileData",
             "art.arcane.iris.world.loot.IrisVanillaLootTable");
 
     /**

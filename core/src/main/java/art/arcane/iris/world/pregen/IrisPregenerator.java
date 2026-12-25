@@ -74,8 +74,6 @@ public class IrisPregenerator {
     private final AtomicReference<String> currentGeneratorMethod;
     private final KSet<Position2> generatedRegions;
     private final PregenSavedChunkStatus savedChunks;
-    private final KSet<Position2> retry;
-    private final KSet<Position2> net;
     private final ChronoLatch cl;
     private final ChronoLatch saveLatch;
     private final AtomicLong failed;
@@ -96,8 +94,6 @@ public class IrisPregenerator {
         this.task = task;
         this.generator = generator;
         this.savedChunks = savedChunks;
-        retry = new KSet<>();
-        net = new KSet<>();
         currentGeneratorMethod = new AtomicReference<>("Void");
         chunksPerSecondHistory = new KList<>();
         generated = new AtomicLong(0);
@@ -429,7 +425,6 @@ public class IrisPregenerator {
         }
 
         if (shutdown.get()) {
-            listener.onRegionSkipped(x, z);
             return;
         }
 
@@ -536,11 +531,6 @@ public class IrisPregenerator {
             }
 
             @Override
-            public void onChunkGenerating(int x, int z) {
-                listener.onChunkGenerating(x, z);
-            }
-
-            @Override
             public void onChunkGenerated(int x, int z, boolean c) {
                 listener.onChunkGenerated(x, z, c);
                 generated.addAndGet(1);
@@ -567,41 +557,6 @@ public class IrisPregenerator {
             }
 
             @Override
-            public void onChunkCleaned(int x, int z) {
-                listener.onChunkCleaned(x, z);
-            }
-
-            @Override
-            public void onRegionSkipped(int x, int z) {
-                listener.onRegionSkipped(x, z);
-            }
-
-            @Override
-            public void onNetworkStarted(int x, int z) {
-                net.add(new Position2(x, z));
-            }
-
-            @Override
-            public void onNetworkFailed(int x, int z) {
-                retry.add(new Position2(x, z));
-            }
-
-            @Override
-            public void onNetworkReclaim(int revert) {
-                generated.addAndGet(-revert);
-            }
-
-            @Override
-            public void onNetworkGeneratedChunk(int x, int z) {
-                generated.addAndGet(1);
-            }
-
-            @Override
-            public void onNetworkDownloaded(int x, int z) {
-                net.remove(new Position2(x, z));
-            }
-
-            @Override
             public void onClose() {
                 listener.onClose();
             }
@@ -609,11 +564,6 @@ public class IrisPregenerator {
             @Override
             public void onSaving() {
                 listener.onSaving();
-            }
-
-            @Override
-            public void onChunkExistsInRegionGen(int x, int z) {
-                listener.onChunkExistsInRegionGen(x, z);
             }
         };
     }

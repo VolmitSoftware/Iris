@@ -15,13 +15,11 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /** {@code /iris studio editor}, with the arguments it has on Bukkit. */
 public final class ModdedStudioEditor {
     private static final String ARGUMENTS = "arguments";
-    private static final Set<String> ROOTS = Set.of("iris", "ir", "irs");
     private static final String PACK = "pack=";
     private static final List<String> OPTIONS = List.of(PACK, "apply=true", "pregen=true", "launch=web",
             "launch=desktop", "stop=true");
@@ -50,6 +48,11 @@ public final class ModdedStudioEditor {
 
     private static int run(StudioPairing link, CommandContext<NativeCommandSource> context, String raw) {
         NativeCommandSource source = context.getSource();
+        boolean console = source.isConsole();
+        if (!console && !source.isPlayer()) {
+            IrisModdedCommands.fail(source, "Use the local console or a player.");
+            return 0;
+        }
         StudioPairing.Request request;
         try {
             request = ModdedEditorArguments.parse(raw);
@@ -59,15 +62,8 @@ public final class ModdedStudioEditor {
                     MessageArgument.untrusted("reason", invalid.getMessage())));
             return 0;
         }
-        link.run(new Operator(source, source.player() == null && direct(context.getInput())), request);
+        link.run(new Operator(source, console), request);
         return 1;
-    }
-
-    // A player can hide behind another entity with "execute as", so only a command that starts with Iris counts.
-    private static boolean direct(String input) {
-        String command = input.startsWith("/") ? input.substring(1) : input;
-        int end = command.indexOf(' ');
-        return ROOTS.contains(end < 0 ? command : command.substring(0, end));
     }
 
     private static CompletableFuture<Suggestions> suggest(CommandContext<NativeCommandSource> context,

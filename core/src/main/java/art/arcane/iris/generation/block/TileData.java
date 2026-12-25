@@ -22,6 +22,7 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.reflect.KeyedType;
 import art.arcane.volmlib.util.collection.KMap;
@@ -97,11 +98,6 @@ public class TileData implements Cloneable {
     /**
      * The block key this tile belongs to, stored as text so the field type never drags
      * org.bukkit.Material onto a Gson field walk or into generated equals/hashCode/toString.
-     * <p>
-     * Gson data-compat: Material serialized as its enum name, so the same JSON member name with a
-     * String type parses every existing pack byte-for-byte. Persisted values are either a legacy
-     * uppercase enum name ("CHEST") or a namespaced key ("minecraft:chest"); both are accepted at
-     * the Bukkit resolution edge in {@link #resolveMaterial()}.
      */
     @Getter(AccessLevel.NONE)
     @NonNull
@@ -123,15 +119,9 @@ public class TileData implements Cloneable {
         return false;
     }
 
-    public static TileData getTileState(Block block, boolean useLegacy) {
+    public static TileData getTileState(Block block) {
         if (!BukkitPlatform.hasTile(block.getType()))
             return null;
-        if (useLegacy) {
-            LegacyTileData legacy = LegacyTileData.fromBukkit(block.getState());
-            if (legacy != null)
-                return legacy;
-        }
-
         return new TileData().fromBukkit(block);
     }
 
@@ -152,22 +142,18 @@ public class TileData implements Cloneable {
         if (reader != null) {
             return reader.read(in);
         }
-        if (!in.markSupported())
-            throw new IOException("Mark not supported");
-        in.mark(Integer.MAX_VALUE);
+        String key = in.readUTF();
+        KMap<String, Object> properties;
         try {
-            // Resolving the material is the modern/legacy stream discriminator: an unresolvable
-            // first UTF means these bytes are a LegacyTileData record, not a modern one.
-            Material resolved = Material.matchMaterial(in.readUTF());
-            if (resolved == null)
-                throw new IOException("Not a modern tile record");
-            return new TileData(materialKey(resolved), gson.fromJson(in.readUTF(), KMap.class));
-        } catch (Throwable e) {
-            in.reset();
-            return new LegacyTileData(in);
-        } finally {
-            in.mark(0);
+            properties = gson.fromJson(in.readUTF(), KMap.class);
+        } catch (JsonParseException e) {
+            throw new IOException("Invalid tile properties for " + key, e);
         }
+        if (properties == null) {
+            throw new IOException("Invalid tile record for " + key);
+        }
+        Material resolved = Material.matchMaterial(key);
+        return new TileData(resolved == null ? key : materialKey(resolved), properties);
     }
 
     /**
@@ -183,8 +169,7 @@ public class TileData implements Cloneable {
     }
 
     /**
-     * Bukkit resolution edge. Accepts both persisted forms: the legacy uppercase enum name
-     * ("CHEST") and the namespaced key ("minecraft:chest") - matchMaterial handles both.
+     * Bukkit resolution edge. Null when this server has no such block.
      */
     public Material resolveMaterial() {
         if (material == null || material.isEmpty()) {

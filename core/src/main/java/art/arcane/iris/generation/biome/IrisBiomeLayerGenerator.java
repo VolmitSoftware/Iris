@@ -21,15 +21,11 @@ package art.arcane.iris.generation.biome;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisSlopeClip;
-import art.arcane.iris.structure.object.IrisObject;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
 
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -336,16 +332,6 @@ final class IrisBiomeLayerGenerator {
         }
     }
 
-    static NativeBlockState getSurfaceBlock(IrisBiome biome, int x, int z, RNG rng, PackRuntime runtime) {
-        KList<IrisBiomePaletteLayer> layers = biome.getLayers();
-
-        if (layers.isEmpty()) {
-            return B.getState("AIR");
-        }
-
-        return layers.get(0).get(rng, x, 0, z, runtime);
-    }
-
     static int getMaxHeight(IrisBiome biome, Engine engine) {
         return biome.getMaxHeight().aquire(() ->
         {
@@ -356,27 +342,6 @@ final class IrisBiomeLayerGenerator {
             }
 
             return maxHeight;
-        });
-    }
-
-    static int getMaxWithObjectHeight(IrisBiome biome, IrisData data, Engine engine) {
-        return biome.getMaxWithObjectHeight().aquire(() ->
-        {
-            int maxHeight = 0;
-
-            for (IrisBiomeGeneratorLink i : biome.getGenerators()) {
-                maxHeight += i.getMax();
-            }
-
-            int gg = 0;
-
-            for (IrisObjectPlacement i : biome.getObjects()) {
-                for (IrisObject j : data.getObjectLoader().loadAll(i.getPlace())) {
-                    gg = Math.max(gg, j.getH());
-                }
-            }
-
-            return maxHeight + gg + 3;
         });
     }
 }

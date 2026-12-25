@@ -76,7 +76,6 @@ public final class IrisProtocol {
     public static final int TYPE_VISION_MARKERS = 10;
     public static final int TYPE_PREGEN_REGION_DELTA = 11;
     public static final int TYPE_STUDIO_HOTLOAD = 12;
-    public static final int TYPE_TOAST = 13;
 
     private IrisProtocol() {
     }

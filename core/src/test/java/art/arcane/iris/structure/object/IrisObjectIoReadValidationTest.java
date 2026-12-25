@@ -27,6 +27,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -60,78 +61,51 @@ public class IrisObjectIoReadValidationTest {
 
     @Test
     public void negativeCountsFailWithoutReplacingPriorObjectContents() throws IOException {
-        for (boolean legacy : new boolean[]{false, true}) {
-            assertRejected(legacy, emptyFixture(legacy, new Counts(0, -1, 0)));
-            assertRejected(legacy, emptyFixture(legacy, new Counts(0, 0, -1)));
-        }
-        assertRejected(false, emptyFixture(false, new Counts(-1, 0, 0)));
+        assertRejected(emptyFixture(new Counts(0, -1, 0)));
+        assertRejected(emptyFixture(new Counts(0, 0, -1)));
+        assertRejected(emptyFixture(new Counts(-1, 0, 0)));
     }
 
     @Test
     public void invalidDimensionsFailWithoutReplacingPriorObjectContents() throws IOException {
-        for (boolean legacy : new boolean[]{false, true}) {
-            for (int offset : new int[]{0, 4, 8}) {
-                for (int dimension : new int[]{0, -1}) {
-                    byte[] fixture = emptyFixture(legacy, new Counts(0, 0, 0));
-                    ByteBuffer.wrap(fixture).putInt(offset, dimension);
-                    assertRejected(legacy, fixture);
-                }
+        for (int offset : new int[]{0, 4, 8}) {
+            for (int dimension : new int[]{0, -1}) {
+                byte[] fixture = emptyFixture(new Counts(0, 0, 0));
+                ByteBuffer.wrap(fixture).putInt(offset, dimension);
+                assertRejected(fixture);
             }
         }
     }
 
     @Test
-    public void everyTruncatedModernReadRetainsPriorContents() throws IOException {
-        byte[] complete = fixture(false, true);
+    public void everyTruncatedReadRetainsPriorContents() throws IOException {
+        byte[] complete = fixture();
         for (int length = 0; length < complete.length; length++) {
-            assertRejected(false, Arrays.copyOf(complete, length));
+            assertRejected(Arrays.copyOf(complete, length));
         }
     }
 
     @Test
-    public void truncatedLegacyTileDataFailsInsteadOfReturningPartialObject() throws IOException {
-        byte[] complete = fixture(true, true);
-        byte[] withoutTiles = fixture(true, false);
-        for (int length = withoutTiles.length + 1; length < complete.length; length++) {
-            assertRejected(true, Arrays.copyOf(complete, length));
+    public void fileWithoutTheObjectHeaderIsRefused() throws IOException {
+        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        try (DataOutputStream output = new DataOutputStream(encoded)) {
+            writeDimensions(output);
+            output.writeInt(1);
+            writePosition(output, 0);
+            output.writeUTF("minecraft:stone");
         }
+        File file = temporary.newFile("headerless.iob");
+        Files.write(file.toPath(), encoded.toByteArray());
+        IrisObject object = retainedObject();
+
+        IOException refused = assertThrows(IOException.class, () -> IrisObjectIO.read(object, file));
+
+        assertTrue(refused.getMessage(), refused.getMessage().contains("Invalid object header"));
+        assertRetained(object);
     }
 
     @Test
-    public void legacyOptionalTilesUseEofRatherThanAvailableAndDoNotCloseCallerStream() throws IOException {
-        for (boolean tiles : new boolean[]{false, true}) {
-            CallerStream input = new CallerStream(fixture(true, tiles));
-            IrisObject object = retainedObject();
-
-            IrisObjectIO.readLegacy(object, input);
-
-            assertEquals(2, object.getBlocks().size());
-            assertEquals(tiles ? 1 : 0, object.getStates().size());
-            assertFalse(input.closed);
-            if (tiles) {
-                assertEquals("kept", object.getStates().get(new IrisBlockVector(-1, 0, 0))
-                        .getProperties().get("payload"));
-            }
-        }
-    }
-
-    @Test
-    public void fileReadsSupportHeaderlessLegacyObjectsWithAndWithoutTiles() throws IOException {
-        for (boolean tiles : new boolean[]{false, true}) {
-            File file = temporary.newFile("legacy-" + tiles + ".iob");
-            Files.write(file.toPath(), fixture(true, tiles));
-            IrisObject object = retainedObject();
-
-            IrisObjectIO.read(object, file);
-
-            assertEquals(3, object.getW());
-            assertEquals(2, object.getBlocks().size());
-            assertEquals(tiles ? 1 : 0, object.getStates().size());
-        }
-    }
-
-    @Test
-    public void malformedModernFileReportsPaletteFailureWithoutLegacyRetry() throws IOException {
+    public void malformedFileReportsPaletteFailure() throws IOException {
         ByteArrayOutputStream encoded = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(encoded)) {
             writeDimensions(output);
@@ -142,7 +116,7 @@ public class IrisObjectIoReadValidationTest {
             output.writeShort(0);
             output.writeInt(0);
         }
-        File file = temporary.newFile("invalid-modern.iob");
+        File file = temporary.newFile("invalid-palette.iob");
         Files.write(file.toPath(), encoded.toByteArray());
         IrisObject object = retainedObject();
 
@@ -160,7 +134,7 @@ public class IrisObjectIoReadValidationTest {
     public void successfulReadReplacesPriorContentsAndInvalidatesDerivedBounds() throws IOException {
         IrisObject object = retainedObject();
         AxisAlignedBB previousBounds = object.getAABB();
-        CallerStream input = new CallerStream(fixture(false, true));
+        CallerStream input = new CallerStream(fixture());
 
         IrisObjectIO.read(object, input);
 
@@ -175,15 +149,11 @@ public class IrisObjectIoReadValidationTest {
         assertFalse(input.closed);
     }
 
-    private static void assertRejected(boolean legacy, byte[] fixture) throws IOException {
+    private static void assertRejected(byte[] fixture) throws IOException {
         IrisObject object = retainedObject();
         AxisAlignedBB bounds = object.getAABB();
         try {
-            if (legacy) {
-                IrisObjectIO.readLegacy(object, new ByteArrayInputStream(fixture));
-            } else {
-                IrisObjectIO.read(object, new ByteArrayInputStream(fixture));
-            }
+            IrisObjectIO.read(object, new ByteArrayInputStream(fixture));
             fail("expected malformed object to fail");
         } catch (IOException expected) {
         }
@@ -212,47 +182,35 @@ public class IrisObjectIoReadValidationTest {
         assertTrue(object.isSmartBored());
     }
 
-    private static byte[] emptyFixture(boolean legacy, Counts counts) throws IOException {
+    private static byte[] emptyFixture(Counts counts) throws IOException {
         ByteArrayOutputStream encoded = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(encoded)) {
             writeDimensions(output);
-            if (!legacy) {
-                output.writeUTF("Iris V2 IOB;");
-                output.writeShort(counts.palette());
-            }
+            output.writeUTF("Iris V2 IOB;");
+            output.writeShort(counts.palette());
             output.writeInt(counts.blocks());
             output.writeInt(counts.tiles());
         }
         return encoded.toByteArray();
     }
 
-    private static byte[] fixture(boolean legacy, boolean tiles) throws IOException {
+    private static byte[] fixture() throws IOException {
         ByteArrayOutputStream encoded = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(encoded)) {
             writeDimensions(output);
-            if (!legacy) {
-                output.writeUTF("Iris V2 IOB;");
-                output.writeShort(2);
-                output.writeUTF("minecraft:chest");
-                output.writeUTF("minecraft:stone");
-            }
+            output.writeUTF("Iris V2 IOB;");
+            output.writeShort(2);
+            output.writeUTF("minecraft:chest");
+            output.writeUTF("minecraft:stone");
             output.writeInt(2);
             for (int index = 0; index < 2; index++) {
                 writePosition(output, index - 1);
-                if (legacy) {
-                    output.writeUTF(index == 0 ? "minecraft:chest" : "minecraft:stone");
-                } else {
-                    output.writeShort(index);
-                }
+                output.writeShort(index);
             }
-            if (!legacy || tiles) {
-                output.writeInt(tiles ? 1 : 0);
-            }
-            if (tiles) {
-                writePosition(output, -1);
-                output.writeUTF("minecraft:chest");
-                output.writeUTF("{\"payload\":\"kept\"}");
-            }
+            output.writeInt(1);
+            writePosition(output, -1);
+            output.writeUTF("minecraft:chest");
+            output.writeUTF("{\"payload\":\"kept\"}");
         }
         return encoded.toByteArray();
     }

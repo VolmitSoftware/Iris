@@ -66,20 +66,4 @@ public class BakeProfile {
         nanosByStage[stage.ordinal()] += now - lapStartNanos;
         lapStartNanos = now;
     }
-
-    public long nanos(Stage stage) {
-        return nanosByStage[stage.ordinal()];
-    }
-
-    public long totalNanos() {
-        long total = 0L;
-        for (long nanos : nanosByStage) {
-            total += nanos;
-        }
-        return total;
-    }
-
-    public int variantCount() {
-        return variantCount;
-    }
 }

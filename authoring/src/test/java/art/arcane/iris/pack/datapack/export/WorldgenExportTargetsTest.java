@@ -19,7 +19,6 @@ public class WorldgenExportTargetsTest {
     public void blankResolvesToLatestSupported() {
         assertSame(DataVersion.V26_4, WorldgenExportTargets.resolve(""));
         assertSame(DataVersion.V26_4, WorldgenExportTargets.resolve("  "));
-        assertSame(DataVersion.V26_4, WorldgenExportTargets.resolve(null));
     }
 
     @Test
@@ -43,12 +42,6 @@ public class WorldgenExportTargetsTest {
     public void unknownVersionListsSupported() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> WorldgenExportTargets.resolve("27.0"));
         assertEquals("Unsupported datapack export version '27.0'. Supported: 26.3, 26.4.1", error.getMessage());
-    }
-
-    @Test
-    public void blankModeIsOverworld() {
-        assertSame(WorldgenExportMode.OVERWORLD, WorldgenExportMode.parse(""));
-        assertSame(WorldgenExportMode.OVERWORLD, WorldgenExportMode.parse(null));
     }
 
     @Test

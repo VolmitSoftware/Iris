@@ -38,59 +38,49 @@ final class IrisBiomeColorRenderer {
     }
 
     static Color getColor(IrisBiome biome, Engine engine, RenderType type) {
-        switch (type) {
-            case BIOME, HEIGHT, CAVE_LAND, REGION, BIOME_SEA, BIOME_LAND -> {
-                return biome.getCacheColor().aquire(() -> {
-                    if (biome.getColor() == null) {
-                        RandomColor randomColor = new RandomColor(biome.getName().hashCode());
-                        String vanillaKey = biome.getVanillaDerivativeKey();
-                        RandomColor.Color col = vanillaKey == null ? null : VanillaBiomeColors.getColorType(vanillaKey);
-                        if (col == null) {
-                            IrisLogging.warn("No vanilla biome found for " + biome.getName());
-                            return new Color(randomColor.randomColor());
-                        }
-                        RandomColor.Luminosity lum = VanillaBiomeColors.getColorLuminosity(vanillaKey);
-                        RandomColor.SaturationType sat = VanillaBiomeColors.getColorSaturation(vanillaKey);
-                        int newColorI = randomColor.randomColor(col, col == RandomColor.Color.MONOCHROME ? RandomColor.SaturationType.MONOCHROME : sat, lum);
-
-                        return new Color(newColorI);
+        return switch (type) {
+            case BIOME -> biome.getCacheColor().aquire(() -> {
+                if (biome.getColor() == null) {
+                    RandomColor randomColor = new RandomColor(biome.getName().hashCode());
+                    String vanillaKey = biome.getVanillaDerivativeKey();
+                    RandomColor.Color col = vanillaKey == null ? null : VanillaBiomeColors.getColorType(vanillaKey);
+                    if (col == null) {
+                        IrisLogging.warn("No vanilla biome found for " + biome.getName());
+                        return new Color(randomColor.randomColor());
                     }
+                    RandomColor.Luminosity lum = VanillaBiomeColors.getColorLuminosity(vanillaKey);
+                    RandomColor.SaturationType sat = VanillaBiomeColors.getColorSaturation(vanillaKey);
+                    int newColorI = randomColor.randomColor(col, col == RandomColor.Color.MONOCHROME ? RandomColor.SaturationType.MONOCHROME : sat, lum);
 
-                    try {
-                        return Color.decode(biome.getColor());
-                    } catch (NumberFormatException e) {
-                        IrisLogging.warn("Could not parse color \"" + biome.getColor() + "\" for biome " + biome.getName());
-                        return new Color(new RandomColor(biome.getName().hashCode()).randomColor());
-                    }
-                });
-            }
-            case OBJECT_LOAD -> {
-                return biome.getCacheColorObjectDensity().aquire(() -> {
-                    double density = 0;
+                    return new Color(newColorI);
+                }
 
-                    for (IrisObjectPlacement i : biome.getObjects()) {
-                        density += i.getDensity() * i.getChance();
-                    }
+                try {
+                    return Color.decode(biome.getColor());
+                } catch (NumberFormatException e) {
+                    IrisLogging.warn("Could not parse color \"" + biome.getColor() + "\" for biome " + biome.getName());
+                    return new Color(new RandomColor(biome.getName().hashCode()).randomColor());
+                }
+            });
+            case OBJECT_LOAD -> biome.getCacheColorObjectDensity().aquire(() -> {
+                double density = 0;
 
-                    return Color.getHSBColor(0.225f, (float) (density / engine.getMaxBiomeObjectDensity()), 1f);
-                });
-            }
-            case DECORATOR_LOAD -> {
-                return biome.getCacheColorDecoratorLoad().aquire(() -> {
-                    double density = 0;
+                for (IrisObjectPlacement i : biome.getObjects()) {
+                    density += i.getDensity() * i.getChance();
+                }
 
-                    for (IrisDecorator i : biome.getDecorators()) {
-                        density += i.getChance() * Math.min(1, i.getStackMax()) * 256;
-                    }
+                return Color.getHSBColor(0.225f, (float) (density / engine.getMaxBiomeObjectDensity()), 1f);
+            });
+            case DECORATOR_LOAD -> biome.getCacheColorDecoratorLoad().aquire(() -> {
+                double density = 0;
 
-                    return Color.getHSBColor(0.41f, (float) (density / engine.getMaxBiomeDecoratorDensity()), 1f);
-                });
-            }
-            case LAYER_LOAD -> {
-                return biome.getCacheColorLayerLoad().aquire(() -> Color.getHSBColor(0.625f, (float) (biome.getLayers().size() / engine.getMaxBiomeLayerDensity()), 1f));
-            }
-        }
+                for (IrisDecorator i : biome.getDecorators()) {
+                    density += i.getChance() * Math.min(1, i.getStackMax()) * 256;
+                }
 
-        return Color.black;
+                return Color.getHSBColor(0.41f, (float) (density / engine.getMaxBiomeDecoratorDensity()), 1f);
+            });
+            case LAYER_LOAD -> biome.getCacheColorLayerLoad().aquire(() -> Color.getHSBColor(0.625f, (float) (biome.getLayers().size() / engine.getMaxBiomeLayerDensity()), 1f));
+        };
     }
 }

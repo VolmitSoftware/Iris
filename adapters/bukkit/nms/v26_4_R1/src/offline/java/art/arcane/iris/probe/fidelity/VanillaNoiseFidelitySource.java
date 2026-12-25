@@ -153,7 +153,7 @@ public final class VanillaNoiseFidelitySource implements FidelitySource {
             if (masses == null) {
                 masses = sampler.densityChunk(massDensity, Math.floorDiv(blockX, CHUNK_WIDTH), Math.floorDiv(blockZ, CHUNK_WIDTH));
             }
-            return masses[(localZ * CHUNK_WIDTH + localX) * (maxY - minY) + y - minY] > 0.0F;
+            return masses[(localX * CHUNK_WIDTH + localZ) * (maxY - minY) + y - minY] > 0.0F;
         }
 
         @Override

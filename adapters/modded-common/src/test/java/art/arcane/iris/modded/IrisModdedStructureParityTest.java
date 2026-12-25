@@ -3,6 +3,7 @@ package art.arcane.iris.modded;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.runtime.Engine;
@@ -28,6 +29,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -200,6 +202,23 @@ public class IrisModdedStructureParityTest {
                         Set.of("minecraft:plains"), Set.of("minecraft:desert")));
 
         assertTrue(error.getMessage().contains("Restart the server"));
+    }
+
+    @Test
+    public void aFreshlyLoadedPackHasTheStructureBiomesOfTheOneInUse() {
+        IrisDimension active = dimensionOf(new IrisBiome().setVanillaDerivative("minecraft:plains").setInferredType(InferredType.SEA));
+        IrisDimension reloaded = dimensionOf(new IrisBiome().setVanillaDerivative("minecraft:plains"));
+
+        Set<String> keys = ModdedBiomePolicy.collectStructureBiomeKeys(active, mock(IrisData.class));
+
+        assertEquals(Set.of("minecraft:plains", "minecraft:the_void", "minecraft:beach"), keys);
+        assertEquals(keys, ModdedBiomePolicy.collectStructureBiomeKeys(reloaded, mock(IrisData.class)));
+    }
+
+    private static IrisDimension dimensionOf(IrisBiome biome) {
+        IrisDimension dimension = mock(IrisDimension.class);
+        when(dimension.getReachableBiomes(any())).thenReturn(new KList<>(biome));
+        return dimension;
     }
 
     @Test

@@ -22,10 +22,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeGenerationScope;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.volmlib.util.collection.KMap;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -86,24 +83,6 @@ public final class IrisContext {
 
     public IrisComplex getComplex() {
         return engine.getComplex();
-    }
-
-    public KMap<String, Object> asContext() {
-        Long hash32 = engine.getHash32().getNow(null);
-        IrisDimension dimension = engine.getDimension();
-        EngineMantle mantle = engine.getMantle();
-        return new KMap<String, Object>()
-                .qput("studio", engine.isStudio())
-                .qput("closed", engine.isClosed())
-                .qput("generationSessionId", generationSessionId)
-                .qput("pack", new KMap<>()
-                        .qput("key", dimension == null ? "" : dimension.getLoadKey())
-                        .qput("version", dimension == null ? "" : dimension.getVersion())
-                        .qput("hash", hash32 == null ? "" : Long.toHexString(hash32)))
-                .qput("mantle", new KMap<>()
-                        .qput("idle", mantle.getAdjustedIdleDuration())
-                        .qput("loaded", mantle.getLoadedRegionCount())
-                        .qput("queued", mantle.getUnloadRegionCount()));
     }
 
     private static Binding binding(Thread thread) {

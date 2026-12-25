@@ -84,7 +84,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-public interface Engine extends DataProvider, Fallible, BlockUpdater, Hotloadable {
+public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
     IrisComplex getComplex();
 
     /** The runtime objects this engine derived from its pack, or null while no runtime is active. */
@@ -207,6 +207,8 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Hotloadabl
     double getMaxBiomeLayerDensity();
 
     boolean isClosed();
+
+    boolean hasFailed();
 
     default GenerationSessionManager getGenerationSessions() {
         return null;
@@ -843,7 +845,7 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Hotloadabl
         String object = marker.objectKey();
         int id = marker.placementId();
         if (marker.loot() != null) {
-            return new PlacedObject(IrisObjectPlacement.filledFrom(marker.loot()), null, id, x, z);
+            return new PlacedObject(IrisObjectPlacement.filledFrom(marker.loot()), null, id);
         }
 
         // Neither a recipe nor a layout's own drawing is baked to answer this.
@@ -855,7 +857,7 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Hotloadabl
             IrisObjectPlacement placement = placedObject == null && !unsaved || structure == null
                     ? null
                     : structure.createLootPlacement(object);
-            return new PlacedObject(placement, placedObject, id, x, z);
+            return new PlacedObject(placement, placedObject, id);
         }
 
         String recipe = procedural ? ProceduralObjectCatalog.KEY_PREFIX + ProceduralObjectCatalog.definitionPath(object) : object;
@@ -865,7 +867,7 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Hotloadabl
             IrisBiome biome = getComplex().getTrueBiomeStream().get(x, z);
             placement = findPlacement(biome.getObjects(), biome.getProceduralObjects(), object, recipe);
         }
-        return new PlacedObject(placement, placedObject, id, x, z);
+        return new PlacedObject(placement, placedObject, id);
     }
 
     /** The first placement that names the object, or the recipe it is one variant of. */
@@ -951,12 +953,7 @@ public interface Engine extends DataProvider, Fallible, BlockUpdater, Hotloadabl
             return;
         }
         if (IrisSettings.get().getPerformance().isTrimMantleInStudio() || !isStudio()) {
-            getMantle().cleanupChunksCoveredBy(
-                    x,
-                    z,
-                    false,
-                    EngineMantle.ChunkCleanupCallback.NONE
-            );
+            getMantle().cleanupChunksCoveredBy(x, z, false);
         }
     }
 }

@@ -55,10 +55,9 @@ final class PartCanvas {
     }
 
     /**
-     * @param part  the {@link PartOutline} id of the part that placed the block
      * @param stand the copy on the ground the block belongs to, 0 for the object itself
      */
-    record Cell(int role, float along, Axis axis, int part, int stand) {
+    record Cell(int role, float along, Axis axis, int stand) {
     }
 
     /** The end of a stem, where tip decorations go. */

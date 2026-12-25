@@ -30,12 +30,6 @@ public class IrisRegionEntry implements WeightedReference {
     private int weight = 1;
     private transient boolean writtenAsObject = true;
 
-    public IrisRegionEntry setWeight(int weight) {
-        this.weight = weight;
-        this.writtenAsObject = true;
-        return this;
-    }
-
     public IrisRegionEntry(String region, int weight, boolean writtenAsObject) {
         this.region = region;
         this.weight = weight;

@@ -32,7 +32,7 @@ public class IrisDataCustomBiomeKeyTest {
 
     @Test
     public void repeatedConcurrentLookupsMatchTheContentAddressedKeyPerDimension() throws Exception {
-        Path pack = temporaryFolder.newFolder("custom-keys").toPath().resolve("iris/pack");
+        Path pack = temporaryFolder.newFolder("custom-keys").toPath();
         writePack(pack);
         IrisData data = IrisData.openDatapackCompiler(pack.toFile());
         ExecutorService pool = Executors.newFixedThreadPool(8);

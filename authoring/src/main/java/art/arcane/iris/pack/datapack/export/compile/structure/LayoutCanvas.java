@@ -11,6 +11,7 @@ import art.arcane.iris.pack.datapack.export.TileEntityNbt;
 import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.compile.object.WideObjectStructures;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.MissingBlockState;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
@@ -21,7 +22,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 
@@ -36,6 +36,7 @@ final class LayoutCanvas implements IObjectPlacer {
 
     private final int ground;
     private final boolean underground;
+    private final Function<String, Optional<VanillaBlockState>> states;
     private final NativeBlockState grass = B.getState("minecraft:grass_block");
     private final NativeBlockState dirt = B.getState("minecraft:dirt");
     private final NativeBlockState stone = B.getState("minecraft:stone");
@@ -43,9 +44,11 @@ final class LayoutCanvas implements IObjectPlacer {
     private final Map<TemplateCell, CompoundTag> tiles = new HashMap<>();
     private final List<TemplateEntity> entities = new ArrayList<>();
 
-    LayoutCanvas(int ground, boolean underground) {
+    /** @param states gives what the target version has for a block */
+    LayoutCanvas(int ground, boolean underground, Function<String, Optional<VanillaBlockState>> states) {
         this.ground = ground;
         this.underground = underground;
+        this.states = states;
     }
 
     boolean isEmpty() {
@@ -78,9 +81,8 @@ final class LayoutCanvas implements IObjectPlacer {
      * The site as a template that starts from a jigsaw block.
      *
      * @param anchorName the name of that block
-     * @param foreign    collects the blocks Minecraft does not have, which are left out
      */
-    Site site(String anchorName, Set<String> foreign) {
+    Site site(String anchorName) {
         Map<TemplateCell, NativeBlockState> ordered = new TreeMap<>(ORDER);
         ordered.putAll(blocks);
         int lowX = Integer.MAX_VALUE;
@@ -112,10 +114,11 @@ final class LayoutCanvas implements IObjectPlacer {
             TemplateCell cell = new TemplateCell(entry.getKey().x() - lowX, entry.getKey().y() - lowY, entry.getKey().z() - lowZ);
             Optional<VanillaBlockState> state = vanilla(entry.getValue());
             if (state.isEmpty()) {
-                foreign.add(entry.getValue().key());
-            } else if (entry.getKey().equals(anchor)) {
+                continue;
+            }
+            if (entry.getKey().equals(anchor)) {
                 placed.add(WideObjectStructures.anchor(cell.x(), cell.y(), cell.z(), anchorName, state.get()));
-            } else if (B.isAir(entry.getValue())) {
+            } else if (state.get().equals(AIR)) {
                 cleared.add(cell);
             } else {
                 placed.add(new TemplateBlock(cell.x(), cell.y(), cell.z(), state.get(), tiles.get(entry.getKey())));
@@ -134,15 +137,9 @@ final class LayoutCanvas implements IObjectPlacer {
         return (long) cell.x() * cell.x() + (long) cell.z() * cell.z();
     }
 
-    private static Optional<VanillaBlockState> vanilla(NativeBlockState state) {
-        if (B.isAir(state)) {
-            return Optional.of(AIR);
-        }
-        try {
-            return Optional.of(VanillaBlockState.parse(state.key()));
-        } catch (IllegalArgumentException exception) {
-            return Optional.empty();
-        }
+    /** A block that is missing here counts as air, but still has to be reported. */
+    Optional<VanillaBlockState> vanilla(NativeBlockState state) {
+        return B.isAir(state) && !MissingBlockState.isPlaceholder(state) ? Optional.of(AIR) : states.apply(state.key());
     }
 
     @Override

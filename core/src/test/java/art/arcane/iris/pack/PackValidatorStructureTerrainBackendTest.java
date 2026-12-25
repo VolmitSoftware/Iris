@@ -171,7 +171,7 @@ public class PackValidatorStructureTerrainBackendTest {
 
             PackDimensionValidator.validateImportedStructurePolicy(
                     "overworld", new JSONObject().put("importedStructures", policy),
-                    errors, new ArrayList<>());
+                    errors);
 
             assertTrue(mode + ": " + errors, errors.isEmpty());
         }

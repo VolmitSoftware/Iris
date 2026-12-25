@@ -31,7 +31,6 @@ import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.URLConnection;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -66,43 +65,8 @@ public final class WebCache {
         return IrisPlatforms.get().dataFolder("cache", "temp");
     }
 
-    public static File getCached(String name, String url) {
-        String h = IO.hash(name + "@" + url);
-        File f = IrisPlatforms.get().dataFile("cache", h.substring(0, 2), h.substring(3, 5), h);
-
-        if (!f.exists()) {
-            download(name, url, f);
-        }
-
-        return f.exists() ? f : null;
-    }
-
-    public static String getNonCached(String name, String url) {
-        String h = IO.hash(name + "*" + url);
-        File f = IrisPlatforms.get().dataFile("cache", h.substring(0, 2), h.substring(3, 5), h);
-
-        if (!download(name, url, f)) {
-            return "";
-        }
-        try {
-            return Files.readString(f.toPath(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            IrisLogging.reportError(e);
-            return "";
-        }
-    }
-
-    public static File getNonCachedFile(String name, String url) throws IOException {
-        return getNonCachedFile(name, url, Long.MAX_VALUE);
-    }
-
     public static File getNonCachedFile(String name, String url, long maxBytes) throws IOException {
         return getNonCachedFile(name, url, maxBytes, NO_TRANSFER_PROGRESS);
-    }
-
-    public static File getNonCachedFile(String name, String url,
-                                        TransferProgressListener progressListener) throws IOException {
-        return getNonCachedFile(name, url, Long.MAX_VALUE, progressListener);
     }
 
     public static File getNonCachedFile(String name, String url, long maxBytes,
@@ -117,32 +81,6 @@ public final class WebCache {
         IrisLogging.debug("Download " + name);
         download(name, url, f, maxBytes, policy, progressListener);
         return f;
-    }
-
-    private static boolean download(String name, String url, File target) {
-        return download(name, url, target, Long.MAX_VALUE, NO_TRANSFER_PROGRESS);
-    }
-
-    private static boolean download(String name, String url, File target, long maxBytes) {
-        return download(name, url, target, maxBytes, NO_TRANSFER_PROGRESS);
-    }
-
-    private static boolean download(String name, String url, File target, long maxBytes,
-                                    TransferProgressListener progressListener) {
-        try {
-            download(name, url, target, maxBytes, DOWNLOAD_POLICY, progressListener);
-            return true;
-        } catch (InterruptedIOException exception) {
-            if (Thread.currentThread().isInterrupted()) {
-                IrisLogging.debug("Download interrupted for " + name);
-            } else {
-                IrisLogging.reportError(exception);
-            }
-            return false;
-        } catch (IOException exception) {
-            IrisLogging.reportError(exception);
-            return false;
-        }
     }
 
     private static void download(String name, String url, File target, long maxBytes, DownloadPolicy policy,

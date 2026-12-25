@@ -22,11 +22,9 @@ import art.arcane.iris.platform.bukkit.BukkitBiome;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.IrisCustomData;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.generator.ChunkGenerator.ChunkData;
 
 public class LinkedTerrainChunk implements TerrainChunk {
@@ -93,24 +91,6 @@ public class LinkedTerrainChunk implements TerrainChunk {
     @Override
     public int getMaxHeight() {
         return maxHeight;
-    }
-
-    @Override
-    public synchronized void setBlock(int x, int y, int z, NativeBlockState state) {
-        BlockData blockData = (BlockData) state.nativeHandle();
-        if (blockData instanceof IrisCustomData data) {
-            blockData = data.getBase();
-        }
-        rawChunkData.setBlock(x, y, z, blockData);
-    }
-
-    @Override
-    public synchronized void setRegion(int xMin, int yMin, int zMin, int xMax, int yMax, int zMax, NativeBlockState state) {
-        BlockData blockData = (BlockData) state.nativeHandle();
-        if (blockData instanceof IrisCustomData data) {
-            blockData = data.getBase();
-        }
-        rawChunkData.setRegion(xMin, yMin, zMin, xMax, yMax, zMax, blockData);
     }
 
     @Override

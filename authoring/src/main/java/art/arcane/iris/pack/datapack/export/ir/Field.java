@@ -199,6 +199,14 @@ public sealed interface Field {
         }
     }
 
+    record Warp(Field expr, Field offsetX, Field offsetZ) implements Field {
+        public Warp {
+            Objects.requireNonNull(expr);
+            Objects.requireNonNull(offsetX);
+            Objects.requireNonNull(offsetZ);
+        }
+    }
+
     record TopSurface(Field density, int upper, int lower, int step) implements Field {
         public TopSurface {
             Objects.requireNonNull(density);

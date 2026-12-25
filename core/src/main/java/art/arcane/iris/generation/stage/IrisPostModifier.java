@@ -318,11 +318,6 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
         return material.equals("minecraft:air") || material.equals("minecraft:cave_air");
     }
 
-    public boolean hasGravity(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
-        String material = IrisProceduralBlocks.materialKey(getPostBlock(x, y, z, originX, originZ, currentData));
-        return material.equals("minecraft:sand") || material.equals("minecraft:red_sand") || material.endsWith("_concrete_powder");
-    }
-
     public boolean isSolid(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
         NativeBlockState d = getPostBlock(x, y, z, originX, originZ, currentData);
         return B.isSolid(d) && !B.isVineBlock(d);
@@ -338,25 +333,13 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
         return material.equals("minecraft:water") || material.equals("minecraft:air") || material.equals("minecraft:cave_air");
     }
 
-    public boolean isSlab(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
-        return IrisProceduralBlocks.materialKey(getPostBlock(x, y, z, originX, originZ, currentData)).endsWith("_slab");
-    }
-
     public boolean isSnowLayer(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
         return IrisProceduralBlocks.materialKey(getPostBlock(x, y, z, originX, originZ, currentData)).equals("minecraft:snow");
-    }
-
-    public boolean isWater(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
-        return IrisProceduralBlocks.materialKey(getPostBlock(x, y, z, originX, originZ, currentData)).equals("minecraft:water");
     }
 
     public boolean isWaterOrWaterlogged(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
         NativeBlockState d = getPostBlock(x, y, z, originX, originZ, currentData);
         return IrisProceduralBlocks.materialKey(d).equals("minecraft:water") || "true".equals(IrisProceduralBlocks.propertyValue(d, "waterlogged"));
-    }
-
-    public boolean isLiquid(int x, int y, int z, int originX, int originZ, Hunk<NativeBlockState> currentData) {
-        return IrisProceduralBlocks.hasProperty(getPostBlock(x, y, z, originX, originZ, currentData), "level");
     }
 
     private boolean protectedHydrology(int x, int y, int z) {

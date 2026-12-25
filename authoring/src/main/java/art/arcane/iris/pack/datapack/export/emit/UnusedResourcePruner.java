@@ -428,10 +428,10 @@ public final class UnusedResourcePruner {
         private List<ExportDiagnostic> diagnostics(ContentTrim trim) {
             List<ExportDiagnostic> diagnostics = new ArrayList<>(unreadable.size() + 1);
             for (Map.Entry<String, String> file : unreadable.entrySet()) {
-                diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.TRIMMED_CONTENT, file.getKey(),
+                diagnostics.add(new ExportDiagnostic(ExportLimit.TRIMMED_CONTENT, file.getKey(),
                         "Could not be read as " + file.getValue() + "; every identifier in its raw bytes is kept"));
             }
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.TRIMMED_CONTENT, "", String.format(Locale.ROOT,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.TRIMMED_CONTENT, "", String.format(Locale.ROOT,
                     "Removed %d of %d files (%d of %d bytes) that the exported world never references",
                     trim.filesRemoved(), trim.filesBefore(), trim.bytesRemoved(), trim.bytesBefore())));
             return diagnostics;

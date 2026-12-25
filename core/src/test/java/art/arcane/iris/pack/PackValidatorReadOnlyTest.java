@@ -46,7 +46,6 @@ public class PackValidatorReadOnlyTest {
         for (Map.Entry<String, byte[]> entry : before.entrySet()) {
             assertArrayEquals(entry.getValue(), after.get(entry.getKey()));
         }
-        assertFalse(new File(pack, ".iris-trash").exists());
     }
 
     @Test

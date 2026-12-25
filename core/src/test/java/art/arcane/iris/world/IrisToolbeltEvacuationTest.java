@@ -14,6 +14,7 @@ import org.mockito.MockedStatic;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -62,6 +63,35 @@ public class IrisToolbeltEvacuationTest {
     @Test
     public void retiredEntitySchedulingSettlesWithoutWaitingForTeleport() {
         assertSchedulerFailureSettles(true);
+    }
+
+    @Test
+    public void aPlayerStillTeleportingIntoTheWorldIsEvacuatedToo() {
+        World source = mock(World.class);
+        World target = mock(World.class);
+        Player arriving = mock(Player.class);
+        Player elsewhere = mock(Player.class);
+        doReturn(List.of()).when(source).getPlayers();
+        doReturn(source).when(arriving).getWorld();
+        doReturn(target).when(elsewhere).getWorld();
+        doReturn(new Location(target, 0.5D, 80D, 0.5D)).when(target).getSpawnLocation();
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
+             MockedStatic<WorldIdentity> identity = mockStatic(WorldIdentity.class);
+             MockedStatic<INMS> nms = mockStatic(INMS.class);
+             MockedStatic<J> scheduler = mockStatic(J.class)) {
+            bukkit.when(Bukkit::getWorlds).thenReturn(List.of(source, target));
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(arriving, elsewhere));
+            identity.when(() -> WorldIdentity.key(source)).thenReturn(new NamespacedKey("iris", "evacuate_source"));
+            identity.when(() -> WorldIdentity.key(target)).thenReturn(NamespacedKey.minecraft("overworld"));
+            scheduler.when(() -> J.runEntity(any(Player.class), any(Runnable.class), eq(0), any(Runnable.class)))
+                    .thenReturn(true);
+
+            CompletableFuture<Boolean> result = IrisToolbelt.evacuateAsync(source);
+
+            assertFalse(result.isDone());
+            assertEquals(List.of(arriving), IrisToolbelt.playersIn(source));
+            scheduler.verify(() -> J.runEntity(eq(arriving), any(Runnable.class), eq(0), any(Runnable.class)));
+        }
     }
 
     private static void assertSchedulerFailureSettles(boolean retired) {

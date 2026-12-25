@@ -156,10 +156,6 @@ public class IrisGeneratorStyle {
         return createNoCache(rng, runtime, Math.clamp(octaveMultiplier, MIN_OCTAVES, MAX_OCTAVES), 0, false);
     }
 
-    public CNG createForPrebake(RNG rng, NoiseRuntime runtime, int fallbackCacheSize) {
-        return createNoCache(rng, runtime, 1, Math.max(0, fallbackCacheSize), true);
-    }
-
 
     private int imageMapHash() {
         if (imageMap == null) {
@@ -262,10 +258,6 @@ public class IrisGeneratorStyle {
         return cng;
     }
 
-    public double warp(RNG rng, NoiseRuntime runtime, double value, double... coords) {
-        return create(rng, runtime).noise(coords) + value;
-    }
-
     /** The generator this runtime shares for this style and seed. */
     public CNG create(RNG rng, NoiseRuntime runtime) {
         return create(rng.getSeed(), runtime);
@@ -278,10 +270,6 @@ public class IrisGeneratorStyle {
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isFlat() {
         return expression == null && imageMap == null && (style == null || style.equals(NoiseStyle.FLAT));
-    }
-
-    public double getMaxFractureDistance() {
-        return multiplier;
     }
 
     private static void requirePositiveFinite(String field, double value) {

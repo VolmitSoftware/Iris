@@ -8,6 +8,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.studio.map.components.MapLayer;
 import art.arcane.iris.studio.map.components.MapTile;
 import art.arcane.iris.studio.map.components.MapTileRenderer;
+import art.arcane.iris.studio.map.components.PickDisplay;
 import art.arcane.iris.studio.map.components.TileType;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import org.junit.After;
@@ -55,10 +56,10 @@ public class HeightTileTest {
         try (HydrologyFixture fixture = new HydrologyFixture(pack)) {
             fixture.hydrology.hold();
             MapTileRenderer renderer = new MapTileRenderer(fixture.engine);
-            MapLayer layer = MapLayer.of(TileType.HEIGHT);
+            MapLayer layer = new MapLayer(TileType.HEIGHT, null, PickDisplay.PICKS, false);
             long before = ProvisionalSampling.revision();
 
-            MapTile preview = renderer.renderTile(0D, 0D, 1D, 16, layer, true, () -> false);
+            MapTile preview = renderer.prepareTile(0D, 0D, 1D, 16, layer, true).render(() -> false);
 
             assertEquals(HydrologyFixture.NATURAL, preview.heightAt(8, 8), 0D);
             assertNotEquals(before, ProvisionalSampling.revision());
@@ -69,7 +70,7 @@ public class HeightTileTest {
                 assertTrue("Height tile never settled", System.nanoTime() < deadline);
                 Thread.sleep(10L);
                 before = ProvisionalSampling.revision();
-                settled = renderer.renderTile(0D, 0D, 1D, 16, layer, true, () -> false);
+                settled = renderer.prepareTile(0D, 0D, 1D, 16, layer, true).render(() -> false);
             } while (before != ProvisionalSampling.revision());
 
             double terrain = fixture.complex.getHeightStream().getDouble(8D, 8D);

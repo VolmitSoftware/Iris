@@ -132,11 +132,6 @@ public final class IrisMessageCodec {
                 writer.writeBoolean(studioHotload.failed());
                 writer.writeString(studioHotload.message());
             }
-            case IrisMessage.Toast toast -> {
-                writer.writeInt(toast.kind());
-                writer.writeString(toast.title());
-                writer.writeString(toast.body());
-            }
         }
         return writer.toByteArray();
     }
@@ -171,7 +166,6 @@ public final class IrisMessageCodec {
             case IrisProtocol.TYPE_VISION_MARKERS -> decodeVisionMarkers(reader);
             case IrisProtocol.TYPE_PREGEN_REGION_DELTA -> new IrisMessage.PregenRegionDelta(reader.readLong(), reader.readInt(), reader.readInt(), reader.readInt());
             case IrisProtocol.TYPE_STUDIO_HOTLOAD -> new IrisMessage.StudioHotload(reader.readString(), reader.readInt(), reader.readBoolean(), reader.readString());
-            case IrisProtocol.TYPE_TOAST -> new IrisMessage.Toast(reader.readInt(), reader.readString(), reader.readString());
             default -> null;
         };
     }

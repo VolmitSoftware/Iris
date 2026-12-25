@@ -43,7 +43,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class BiomeDecisionCompilerTest {
-    private static final long WORLD_SEED = 7_331L;
+    static final long WORLD_SEED = 7_331L;
     private static final int GRID = 96;
     private static final int STRIDE = 24;
 

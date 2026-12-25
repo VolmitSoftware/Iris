@@ -13,8 +13,6 @@ public class ServerProperties {
     public static final File SERVER_PROPERTIES;
     public static final WorldGeneratorStore WORLD_GENERATORS;
 
-    public static final String LEVEL_NAME;
-
     static {
         BukkitStartupPaths startupPaths;
         try {
@@ -29,6 +27,5 @@ public class ServerProperties {
         } catch (IOException exception) {
             throw new RuntimeException(exception);
         }
-        LEVEL_NAME = startupPaths.levelName();
     }
 }

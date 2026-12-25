@@ -41,6 +41,8 @@ import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -116,6 +118,38 @@ final class DungeonSamples {
             }
         }
         return object;
+    }
+
+    /** A cap of plain wall, five wide and two thick: its doorway is saved walled up, and behind the wall is only a foot. */
+    static IrisObject wall() {
+        IrisObject wall = new IrisObject(5, 5, 3);
+        for (int x = 0; x < 5; x++) {
+            for (int y = 0; y < 5; y++) {
+                for (int z = y == 0 ? 0 : 1; z < 3; z++) {
+                    wall.getBlocks().put(new IrisBlockVector(x - 2, y - 2, z - 1), B.getState("minecraft:cobblestone"));
+                }
+            }
+        }
+        return wall;
+    }
+
+    /** The cap stands as saved but for its doorway, and what it leaves free was not dug out. */
+    static void assertAsSaved(String name, DugWorld world, FittedPiece cap, IrisObject saved) {
+        PieceDoor doorway = cap.doors().getFirst();
+        for (int x = 0; x < saved.getW(); x++) {
+            for (int y = 0; y < saved.getH(); y++) {
+                for (int z = 0; z < saved.getD(); z++) {
+                    PieceDoor cell = PieceDoor.of(PieceDoorTest.door(DoorSide.SOUTH, x, y, z, 1, 1), cap.option().size()).turned(cap.front()).movedBy(cap.x(), cap.y(), cap.z());
+                    String at = name + " " + cap.option().key() + " at " + x + "," + y + "," + z;
+                    if (saved.getBlocks().get(new IrisBlockVector(x - saved.getW() / 2, y - saved.getH() / 2, z - saved.getD() / 2)) == null) {
+                        assertFalse(at, world.isDug(cell.middleX(), cell.y(), cell.middleZ()));
+                        continue;
+                    }
+                    boolean open = doorway.columns().contains(cell.middleX(), cell.middleZ()) && cell.y() >= doorway.y() && cell.y() < doorway.y() + doorway.height();
+                    assertEquals(at, open, world.block(cell.middleX(), cell.y(), cell.middleZ()).isEmpty());
+                }
+            }
+        }
     }
 
     static IrisDungeonLayout layout(String json) {

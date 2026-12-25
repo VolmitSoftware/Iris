@@ -3,7 +3,6 @@ package art.arcane.iris.probe;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
 import com.google.gson.JsonObject;
@@ -21,9 +20,8 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Set;
+import java.util.SortedMap;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -65,6 +63,7 @@ public final class WorldgenExportDeepCaves264Test {
               }
             }
             """;
+    private static final String LAVA_SEA_DIMENSION = DIMENSION.replaceFirst("\\{", "{\"fluidPalette\": {\"palette\": [{\"block\": \"minecraft:lava\"}]},");
 
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
@@ -74,15 +73,25 @@ public final class WorldgenExportDeepCaves264Test {
 
     @Test
     public void deepCavesOpenAsAirAboveTheIrisLavaBand() throws IOException {
-        WorldgenExportResult result = export();
+        assertCavesOpenAsAir(DIMENSION);
+    }
+
+    @Test
+    public void cavesBelowTheLevelOfALavaSeaOpenAsAir() throws IOException {
+        assertCavesOpenAsAir(LAVA_SEA_DIMENSION);
+    }
+
+    private void assertCavesOpenAsAir(String dimension) throws IOException {
+        WorldgenExportResult result = export(dimension);
 
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
-        JsonObject head = JsonParser.parseString(Files.readString(result.output().resolve("data/" + NAMESPACE + "/worldgen/material_rule/"
+        SortedMap<String, byte[]> files = WorldgenExportSampler.files(result.output());
+        JsonObject head = JsonParser.parseString(new String(files.get("data/" + NAMESPACE + "/worldgen/material_rule/"
                 + ExportTestPacks.DIMENSION + ".json"), StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("sequence").get(0).getAsJsonObject();
         assertEquals("minecraft:ore_vein", head.get("type").getAsString());
         String opening = head.get("density").getAsString();
-        assertTrue(opening, Files.isRegularFile(densityFunction(result.output(), opening)));
-        try (WorldgenExportSampler sampler = WorldgenExportSampler.open(result.output(), WorldgenExportMode.OVERWORLD, DIMENSION_ID, SEED)) {
+        assertTrue(opening, files.containsKey(densityFunction(opening)));
+        try (WorldgenExportSampler sampler = WorldgenExportSampler.open(files, WorldgenExportMode.OVERWORLD, DIMENSION_ID, SEED)) {
             ProtoChunk chunk = sampler.terrainChunk(0, 0);
             for (int x = 0; x < CHUNK_WIDTH; x++) {
                 for (int z = 0; z < CHUNK_WIDTH; z++) {
@@ -103,7 +112,7 @@ public final class WorldgenExportDeepCaves264Test {
 
     @Test
     public void deepCaveRuleSharesTheCaveFieldCacheWithTheFinalDensity() throws IOException {
-        WorldgenExportResult result = export();
+        WorldgenExportResult result = export(DIMENSION);
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
 
         try (WorldgenExportSampler sampler = WorldgenExportSampler.open(result.output(), WorldgenExportMode.OVERWORLD, DIMENSION_ID, SEED)) {
@@ -118,19 +127,19 @@ public final class WorldgenExportDeepCaves264Test {
         }
     }
 
-    private WorldgenExportResult export() throws IOException {
-        File pack = ExportTestPacks.withDimension(temporaryFolder.newFolder("pack"), DIMENSION);
+    private WorldgenExportResult export(String dimension) throws IOException {
+        File pack = ExportTestPacks.withDimension(temporaryFolder.newFolder("pack"), dimension);
         WorldgenExportRequest request = WorldgenExportRequest.builder()
                 .pack(pack.toPath())
                 .dimension(ExportTestPacks.DIMENSION)
                 .exportRoot(temporaryFolder.newFolder("exports").toPath())
-                .format("directory")
                 .build();
-        return WorldgenDatapackExporter.create().export(request, WorldgenExportProgress.NONE);
+        return WorldgenDatapackExporter.create().export(request, stage -> {
+        });
     }
 
-    private static Path densityFunction(Path datapack, String id) {
+    private static String densityFunction(String id) {
         int separator = id.indexOf(':');
-        return datapack.resolve("data/" + id.substring(0, separator) + "/worldgen/density_function/" + id.substring(separator + 1) + ".json");
+        return "data/" + id.substring(0, separator) + "/worldgen/density_function/" + id.substring(separator + 1) + ".json";
     }
 }

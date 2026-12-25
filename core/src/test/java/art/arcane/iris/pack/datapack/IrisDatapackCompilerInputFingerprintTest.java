@@ -9,6 +9,7 @@ import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.testsupport.DurabilityMode;
+import art.arcane.iris.testsupport.WorldHistories;
 import org.junit.Assume;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -186,32 +187,20 @@ public class IrisDatapackCompilerInputFingerprintTest {
     public void worldInputRootDiscoveryUsesOnlyCanonicalWorldSnapshots() throws Exception {
         Path dataDirectory = tmp.newFolder("canonical-root-data").toPath();
         Path serverRoot = tmp.newFolder("canonical-root-server").toPath();
-        Path canonicalPack = serverRoot.resolve("dimensions/iris/alpha/iris/pack");
-        Path nestedKeyPack = serverRoot.resolve("dimensions/iris/runtime/studio/iris/pack");
-        Path incompleteAncestorPack = serverRoot.resolve("dimensions/iris/runtime/iris/pack");
-        Path nestedKeyDecoy = nestedKeyPack.resolve("region/archive/iris/pack");
-        Path nestedRegionPack = serverRoot.resolve(
-                "dimensions/iris/alpha/region/archive/iris/pack");
-        Path nestedSavedPack = canonicalPack.resolve("objects/saved/iris/pack");
-        Path customNamespacePack = serverRoot.resolve("dimensions/custom/beta/iris/pack");
-        Path hiddenNamespacePack = serverRoot.resolve("dimensions/.hidden/beta/iris/pack");
-        Path hiddenWorldPack = serverRoot.resolve("dimensions/custom/.hidden/iris/pack");
-        write(canonicalPack.resolve("dimensions/alpha.json"), "{}");
-        write(nestedKeyPack.resolve("dimensions/studio.json"), "{}");
-        Files.createDirectories(incompleteAncestorPack);
-        write(nestedKeyDecoy.resolve("dimensions/decoy.json"), "{}");
-        write(nestedRegionPack.resolve("dimensions/decoy.json"), "{}");
-        write(nestedSavedPack.resolve("dimensions/decoy.json"), "{}");
-        write(customNamespacePack.resolve("dimensions/beta.json"), "{}");
-        write(hiddenNamespacePack.resolve("dimensions/decoy.json"), "{}");
-        write(hiddenWorldPack.resolve("dimensions/decoy.json"), "{}");
+        Path pack = activePack("canonical-root-pack");
+        Path alpha = serverRoot.resolve("dimensions/iris/alpha");
+        Path canonicalPack = storedPack(alpha, pack);
+        Path nestedKeyPack = storedPack(serverRoot.resolve("dimensions/iris/runtime/studio"), pack);
+        Path customNamespacePack = storedPack(serverRoot.resolve("dimensions/custom/beta"), pack);
+        storedPack(serverRoot.resolve("dimensions/iris/runtime/studio/region/archive"), pack);
+        storedPack(alpha.resolve("region/archive"), pack);
+        storedPack(serverRoot.resolve("dimensions/.hidden/beta"), pack);
+        storedPack(serverRoot.resolve("dimensions/custom/.hidden"), pack);
+        write(serverRoot.resolve("dimensions/custom/gamma/iris/pack/dimensions/overworld.json"), "{}");
 
         List<File> compilerRoots = IrisDatapackCompiler.collectCompilerInputRoots(dataDirectory, serverRoot);
 
-        assertEquals(List.of(
-                customNamespacePack.toAbsolutePath().normalize().toFile(),
-                canonicalPack.toAbsolutePath().normalize().toFile(),
-                nestedKeyPack.toAbsolutePath().normalize().toFile()), compilerRoots);
+        assertEquals(List.of(customNamespacePack.toFile(), canonicalPack.toFile(), nestedKeyPack.toFile()), compilerRoots);
     }
 
     @Test
@@ -238,8 +227,6 @@ public class IrisDatapackCompilerInputFingerprintTest {
                 GenerationRegistryContract.empty(),
                 256
         );
-        Path legacyDecoy = world.resolve("iris/pack");
-        write(legacyDecoy.resolve("dimensions/legacy.json"), "legacy");
 
         List<File> compilerRoots = IrisDatapackCompiler.collectCompilerInputRoots(dataDirectory, serverRoot);
 
@@ -282,6 +269,10 @@ public class IrisDatapackCompilerInputFingerprintTest {
         List<File> compilerRoots = IrisDatapackCompiler.collectCompilerInputRoots(dataDirectory, serverRoot);
 
         assertEquals(List.of(history.activePackRoot().toFile()), compilerRoots);
+    }
+
+    private static Path storedPack(Path world, Path pack) throws IOException {
+        return WorldHistories.publishUnread(world, pack, "overworld").activePackRoot().toAbsolutePath().normalize();
     }
 
     private Path activePack(String name) throws IOException {

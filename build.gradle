@@ -306,7 +306,6 @@ List<String> commonModdedArtifactEntries = [
     'art/arcane/iris/pack/datapack/IDataFixer.class',
     'art/arcane/iris/spi/IrisPlatform.class',
     'art/arcane/volmlib/util/mantle/io/Lz4IOWorkerCodecSupport.class',
-    'art/arcane/iris/platform/bootstrap/getHardware.class',
     // Both shared mixin configs plus the lang file and mod icon every loader's metadata points at.
     // A shadowJar exclude or a renamed resource that drops any of these is silent at build time and
     // shows up as a non-applied mixin or a missing-translation report from a user.
@@ -339,6 +338,8 @@ Map<String, List<String>> moddedLoaderEntries = [
     neoforge: ['META-INF/neoforge.mods.toml', 'META-INF/accesstransformer.cfg',
                'art/arcane/iris/neoforge/IrisNeoForgeBootstrap.class']
 ]
+List<File> sharedSourceRoots = ['core/src/main/java', 'core/src/main/templates', 'spi/src/main/java']
+    .collect { String path -> file(path) }
 String moddedWrapperScript = System.getProperty('os.name').toLowerCase().contains('windows') ? 'gradlew.bat' : 'gradlew'
 
 TaskProvider<Task> verifyModdedMatrix = tasks.register('verifyModdedMatrix') {
@@ -399,6 +400,10 @@ irisModTargets.each { String targetMinecraft, Map<String, Object> target ->
             logFile.set(rootProject.layout.buildDirectory.file("reports/modded/${loader}-${targetMinecraft}.log"))
             requiredEntries.set(commonModdedArtifactEntries + moddedLoaderEntries[loader])
             forbiddenCoreClasses.set(bukkitCoupledCoreClasses)
+            sourceRoots.from(sharedSourceRoots, [loader, 'modded-common', 'client-common'].collectMany { String adapter ->
+                ['main'].plus(((List<String>) target.overlays).collect { String overlay -> "versions/${overlay}".toString() })
+                    .collect { String folder -> file("adapters/${adapter}/src/${folder}/java") }
+            })
             javaRuntime.set((int) target.java)
             List<String> command = [rootProject.file(moddedWrapperScript).absolutePath, 'assemble', 'compileTestJava',
                     'verifyLoggingPolicy', 'verifyNativeClassBoundary', '--console=plain',
@@ -543,7 +548,6 @@ List<String> requiredBukkitArtifactEntries = [
     'art/arcane/iris/world/lifecycle/WorldLifecycleStaging.class',
     'art/arcane/iris/generation/simd/VectorSimdKernels.class',
     'art/arcane/iris/platform/agent/Agent.class',
-    'art/arcane/iris/platform/bootstrap/getHardware.class',
     'art/arcane/volmlib/util/io/JarScanner.class',
     'art/arcane/volmlib/util/director/runtime/DirectorRuntimeEngine.class',
     'art/arcane/volmlib/util/mantle/io/Lz4IOWorkerCodecSupport.class',
@@ -558,6 +562,8 @@ tasks.register('verifyBukkitArtifact') {
     inputs.files(nativeRuntime)
     inputs.files(commandHandlerSources)
     inputs.files(mantleComponentSources)
+    List<File> sourceRoots = sharedSourceRoots + file('adapters/bukkit/plugin/src/main/java')
+    inputs.files(sourceRoots)
     inputs.property('languageSourceManifest', languageSourceManifest)
     doLast {
         File archive = artifact.get().asFile
@@ -569,6 +575,7 @@ tasks.register('verifyBukkitArtifact') {
                 languageSourceManifest)
         NativeRuntimeArtifacts.verify(archive, nativeRuntimeModules, embeddedNatives())
         NoiseNativeArtifacts.verify(archive)
+        OwnClassSources.verify(archive, sourceRoots)
         logger.lifecycle("Verified ${archive.name} packaging and class reference graph")
     }
 }

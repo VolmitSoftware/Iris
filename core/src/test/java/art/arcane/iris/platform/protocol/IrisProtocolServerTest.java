@@ -58,8 +58,7 @@ public class IrisProtocolServerTest {
                 new IrisMessage.DimensionStatus("other", "other-pack", 2L, 0, 256, true),
                 new IrisMessage.StudioHotload("other-pack", 10, false, "replace pack"),
                 new IrisMessage.PregenProgress(1L, 2L, 3L, 1D, 1000L, IrisMessage.PregenProgress.STATE_RUNNING),
-                new IrisMessage.PregenEnd(1L, true),
-                new IrisMessage.Toast(IrisMessage.Toast.KIND_SUCCESS, "title", "body"));
+                new IrisMessage.PregenEnd(1L, true));
 
         for (IrisMessage message : messages) {
             server.onClientFrame("s1", IrisMessageCodec.encode(message));
@@ -70,7 +69,6 @@ public class IrisProtocolServerTest {
         assertEquals(1, transport.sent.size());
         assertEquals(0L, server.studioHotloadsBroadcastCount());
         assertEquals(0L, server.pregenRegionDeltasBroadcastCount());
-        assertEquals(0L, server.toastsBroadcastCount());
     }
 
     @Test
@@ -460,33 +458,6 @@ public class IrisProtocolServerTest {
     }
 
     @Test
-    public void readySessionReceivesDimensionStatusBroadcast() {
-        RecordingTransport transport = new RecordingTransport();
-        IrisSessionRegistry registry = new IrisSessionRegistry();
-        IrisProtocolServer server = new IrisProtocolServer(registry, SERVER_CAPABILITIES, BRAND, true);
-        IrisSession session = new IrisSession("s1", transport);
-        registry.register(session);
-        server.onClientFrame("s1", IrisMessageCodec.encode(new IrisMessage.ClientHello(IrisProtocol.PROTOCOL_VERSION, IrisProtocol.CAPABILITY_VISION)));
-
-        server.broadcastDimensionStatus("minecraft:overworld", "overworld", 1337L, -64, 320, true);
-
-        assertEquals(new IrisMessage.DimensionStatus("minecraft:overworld", "overworld", 1337L, -64, 320, true), transport.sent.get(1));
-    }
-
-    @Test
-    public void awaitingSessionDoesNotReceiveDimensionStatusBroadcast() {
-        RecordingTransport transport = new RecordingTransport();
-        IrisSessionRegistry registry = new IrisSessionRegistry();
-        IrisProtocolServer server = new IrisProtocolServer(registry, SERVER_CAPABILITIES, BRAND, true);
-        IrisSession session = new IrisSession("s1", transport);
-        registry.register(session);
-
-        server.broadcastDimensionStatus("minecraft:overworld", "overworld", 1337L, -64, 320, true);
-
-        assertEquals(0, transport.sent.size());
-    }
-
-    @Test
     public void sendDimensionStatusTargetsSingleReadySession() {
         RecordingTransport transport = new RecordingTransport();
         IrisSessionRegistry registry = new IrisSessionRegistry();
@@ -555,57 +526,10 @@ public class IrisProtocolServerTest {
         server.onClientFrame("s1", IrisMessageCodec.encode(new IrisMessage.ClientHello(IrisProtocol.PROTOCOL_VERSION, IrisProtocol.CAPABILITY_PREGEN)));
 
         server.broadcastStudioHotload("overworld", 5, true, "boom");
-        server.broadcastToast(IrisMessage.Toast.KIND_ERROR, "Studio Hotload", "overworld failed");
 
         assertFalse(session.hasCapability(IrisProtocol.CAPABILITY_STUDIO));
         assertEquals(1, transport.sent.size());
         assertEquals(0L, server.studioHotloadsBroadcastCount());
-        assertEquals(0L, server.toastsBroadcastCount());
-    }
-
-    @Test
-    public void broadcastToastReachesStudioCapableSession() {
-        RecordingTransport transport = new RecordingTransport();
-        IrisSessionRegistry registry = new IrisSessionRegistry();
-        IrisProtocolServer server = new IrisProtocolServer(registry, SERVER_CAPABILITIES, BRAND, true);
-        IrisSession session = new IrisSession("s1", transport);
-        registry.register(session);
-        server.onClientFrame("s1", IrisMessageCodec.encode(new IrisMessage.ClientHello(IrisProtocol.PROTOCOL_VERSION, IrisProtocol.CAPABILITY_STUDIO)));
-
-        server.broadcastToast(IrisMessage.Toast.KIND_SUCCESS, "Studio Hotload", "overworld");
-
-        assertEquals(new IrisMessage.Toast(IrisMessage.Toast.KIND_SUCCESS, "Studio Hotload", "overworld"), transport.sent.get(1));
-        assertEquals(1L, server.toastsBroadcastCount());
-    }
-
-    @Test
-    public void sendToastTargetsStudioCapableSession() {
-        RecordingTransport transport = new RecordingTransport();
-        IrisSessionRegistry registry = new IrisSessionRegistry();
-        IrisProtocolServer server = new IrisProtocolServer(registry, SERVER_CAPABILITIES, BRAND, true);
-        IrisSession session = new IrisSession("s1", transport);
-        registry.register(session);
-        server.onClientFrame("s1", IrisMessageCodec.encode(new IrisMessage.ClientHello(IrisProtocol.PROTOCOL_VERSION, IrisProtocol.CAPABILITY_STUDIO)));
-
-        server.sendToast("s1", IrisMessage.Toast.KIND_INFO, "Hello", "World");
-
-        assertEquals(new IrisMessage.Toast(IrisMessage.Toast.KIND_INFO, "Hello", "World"), transport.sent.get(1));
-        assertEquals(1L, server.toastsSentCount());
-    }
-
-    @Test
-    public void sendToastWithoutStudioCapabilityDropsWithoutCounting() {
-        RecordingTransport transport = new RecordingTransport();
-        IrisSessionRegistry registry = new IrisSessionRegistry();
-        IrisProtocolServer server = new IrisProtocolServer(registry, SERVER_CAPABILITIES, BRAND, true);
-        IrisSession session = new IrisSession("s1", transport);
-        registry.register(session);
-        server.onClientFrame("s1", IrisMessageCodec.encode(new IrisMessage.ClientHello(IrisProtocol.PROTOCOL_VERSION, IrisProtocol.CAPABILITY_PREGEN)));
-
-        server.sendToast("s1", IrisMessage.Toast.KIND_INFO, "Hello", "World");
-
-        assertEquals(1, transport.sent.size());
-        assertEquals(0L, server.toastsSentCount());
     }
 
     @Test

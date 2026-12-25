@@ -96,10 +96,6 @@ public class IrisEngineMantle implements EngineMantle {
     @Getter(AccessLevel.NONE)
     private final TectonicPlateParticipant plates;
 
-    public IrisEngineMantle(Engine engine) {
-        this(engine, legacyStorageDirectory(engine.getTarget()));
-    }
-
     public IrisEngineMantle(Engine engine, Path storageDirectory) {
         this.engine = Objects.requireNonNull(engine, "Iris engine");
         this.storageDirectory = normalizeStorageDirectory(storageDirectory);
@@ -160,8 +156,7 @@ public class IrisEngineMantle implements EngineMantle {
     }
 
     @Override
-    public void cleanupChunksCoveredBy(int newRealX, int newRealZ, boolean force, ChunkCleanupCallback callback) {
-        Objects.requireNonNull(callback, "callback");
+    public void cleanupChunksCoveredBy(int newRealX, int newRealZ, boolean force) {
         int radius = getCoverRadius();
         MissingRealChunk missingChunk = radius > 0 ? new MissingRealChunk() : null;
         for (int offsetX = -radius; offsetX <= radius; offsetX++) {
@@ -174,10 +169,7 @@ public class IrisEngineMantle implements EngineMantle {
                         || isAwaited(candidateX, candidateZ)) {
                     continue;
                 }
-                if (getMantle().withLoadedChunk(candidateX, candidateZ,
-                        chunk -> cleanupCoveredChunk(chunk, force))) {
-                    callback.onChunkCleaned(candidateX, candidateZ);
-                }
+                getMantle().withLoadedChunk(candidateX, candidateZ, chunk -> cleanupCoveredChunk(chunk, force));
             }
         }
     }
@@ -284,7 +276,7 @@ public class IrisEngineMantle implements EngineMantle {
         return object;
     }
 
-    static Path legacyStorageDirectory(EngineTarget target) {
+    static Path worldStorageDirectory(EngineTarget target) {
         EngineTarget requiredTarget = Objects.requireNonNull(target, "Iris engine target");
         return normalizeStorageDirectory(requiredTarget.getWorld().worldFolder().toPath().resolve(STORAGE_FOLDER_NAME));
     }
@@ -539,7 +531,7 @@ public class IrisEngineMantle implements EngineMantle {
                 PrecisionStopwatch stopwatch = PrecisionStopwatch.start();
                 try {
                     return worker.read(name, (regionName, in) ->
-                            TectonicPlate.read(worldHeight, in, regionName.startsWith("pv."), adapter, hooks));
+                            TectonicPlate.read(worldHeight, in, true, adapter, hooks));
                 } finally {
                     // hasError() is a consuming ThreadLocal read: evaluate exactly once. The
                     // dump must never throw out of this finally — that would replace the

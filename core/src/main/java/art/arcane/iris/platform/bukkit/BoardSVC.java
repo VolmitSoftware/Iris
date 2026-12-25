@@ -61,11 +61,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Pattern;
 
 public class BoardSVC implements IrisService, BoardProvider {
-    private static final String SEPARATOR = "&7&m-------------------";
-    private static final Pattern LEGACY_COLOR = Pattern.compile("(?i)\\u00a7[0-9A-FK-ORX]");
 
     private final Map<Player, PlayerBoard> boards = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> yieldedWorlds = new ConcurrentHashMap<>();
@@ -225,14 +222,6 @@ public class BoardSVC implements IrisService, BoardProvider {
                 && generator.isStudio()
                 && !generator.isClosing()
                 && generator.getEngine() != null;
-    }
-
-    public static String untrustedBoardValue(String value) {
-        String normalized = value == null ? "" : value.replace('\n', ' ').replace('\r', ' ');
-        return LEGACY_COLOR.matcher(normalized).replaceAll("")
-                .replace("&", "＆")
-                .replace("<", "‹")
-                .replace(">", "›");
     }
 
     boolean isPlayerBoardEnabled(UUID playerId) {

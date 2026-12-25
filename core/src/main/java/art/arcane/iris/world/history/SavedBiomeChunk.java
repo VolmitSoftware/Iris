@@ -1,5 +1,7 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -139,29 +141,29 @@ public final class SavedBiomeChunk {
         UNRESOLVED
     }
 
-    public record Cell(long activationId, String biomeKey, String regionKey, Resolution resolution) {
+    public record Cell(long activationId, String biomeKey, String regionKey, InferredType type, Resolution resolution) {
         public Cell {
             if (activationId <= 0L) {
                 throw new IllegalArgumentException("Saved biome activation must be positive");
             }
             Objects.requireNonNull(resolution, "resolution");
             if (resolution == Resolution.RESOLVED) {
-                if (biomeKey == null || regionKey == null) {
-                    throw new IllegalArgumentException("Resolved saved biomes require both resource keys");
+                if (biomeKey == null || regionKey == null || type == null) {
+                    throw new IllegalArgumentException("Resolved saved biomes require both resource keys and a type");
                 }
                 biomeKey = ChunkGenerationSemantics.requireResourceKey(biomeKey);
                 regionKey = ChunkGenerationSemantics.requireResourceKey(regionKey);
-            } else if (biomeKey != null || regionKey != null) {
-                throw new IllegalArgumentException("Unresolved saved biomes must not contain resource keys");
+            } else if (biomeKey != null || regionKey != null || type != null) {
+                throw new IllegalArgumentException("Unresolved saved biomes must not contain resource keys or a type");
             }
         }
 
-        public Cell(long activationId, String biomeKey, String regionKey) {
-            this(activationId, biomeKey, regionKey, Resolution.RESOLVED);
+        public Cell(long activationId, String biomeKey, String regionKey, InferredType type) {
+            this(activationId, biomeKey, regionKey, type, Resolution.RESOLVED);
         }
 
         public static Cell unresolved(long activationId) {
-            return new Cell(activationId, null, null, Resolution.UNRESOLVED);
+            return new Cell(activationId, null, null, null, Resolution.UNRESOLVED);
         }
 
         public boolean isResolved() {

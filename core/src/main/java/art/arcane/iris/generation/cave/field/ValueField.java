@@ -90,10 +90,6 @@ final class ValueField {
         return Math.min(min, max);
     }
 
-    double highest() {
-        return Math.max(min, max);
-    }
-
     double at(double x, double y, double z) {
         if (noise == null) {
             return min;

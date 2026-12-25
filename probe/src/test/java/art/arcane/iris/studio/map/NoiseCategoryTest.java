@@ -31,6 +31,5 @@ public final class NoiseCategoryTest {
         assertEquals(NoiseCategory.HEXAGONS, NoiseCategory.of(NoiseStyle.HEX_JAMES));
         assertEquals(NoiseCategory.PATTERNS, NoiseCategory.of(NoiseStyle.GYROID));
         assertEquals(NoiseCategory.LAND, NoiseCategory.of(NoiseStyle.VEINS));
-        assertEquals("Pack Generators", NoiseCategory.PACK_GENERATORS.label());
     }
 }

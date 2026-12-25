@@ -35,26 +35,20 @@
 #   {MAXAUTOSELECTVOLUME}  מספר הבלוקים המרבי באובייקט שנבחר אוטומטית.
 #   {MAXSAVEVOLUME}  מספר הבלוקים המרבי בבחירת אובייקט לשמירה.
 #   {NATIVESTRUCTURELOCATERADIUS}  רדיוס החיפוש המרבי למבנים מובנים, בצ'אנקים.
-#   {ROOTPERMISSION}  הרשאת הבסיס הנדרשת להפעלת הפקודה.
-#   {WORKSPACENAME}  שם תיקיית סביבת העבודה של Studio שבה מחפשים.
 #   {WORLDPACKNAME}  שם ה-datapack של העולם שנוצר.
-#   {active}  מספר העובדים הפעילים כעת.
 #   {activeLocale}  השפה שנשארת פעילה אם אי אפשר לבחור בשפה המבוקשת.
 #   {activeMax}  הגבול העליון של טווח הגובה בסוג הממד הטעון.
 #   {activeMin}  הגבול התחתון של טווח הגובה בסוג הממד הטעון.
 #   {actualReverts}  מספר הדבקות האובייקטים שבוטלו בפועל.
 #   {added}  הודעות שנוספו בעדכון שפה.
-#   {afb}  החלק המעוצב בתווית זמני המנוע שאחרי הסוגריים המרובעים.
 #   {after}  הערך לאחר השינוי, או בלוקי העץ הבלתי נגישים שנותרו אחרי תיקון.
 #   {amount}  הכמות המשויכת לפריט הנקוב בדוח.
 #   {applied}  מספר הצ'אנקים שהעבודה עליהם הוחלה.
 #   {argument}  ארגומנט הפקודה שלא התקבל.
 #   {available}  מספר המבנים המובנים הזמינים ליצירה.
 #   {bar}  טקסט פס ההתקדמות, שכבר עוצב.
-#   {befb}  החלק המעוצב בתווית זמני המנוע שלפני הסוגריים המרובעים.
 #   {before}  הערך לפני השינוי, או בלוקי העץ הבלתי נגישים לפני תיקון.
 #   {biome}  שם הביומה או המזהה שלה.
-#   {biomes}  ביומים שהשינויים בהם יחולו רק לאחר הפעלה מחדש של השרת.
 #   {block}  סוג הבלוק הנבדק או תיאורו.
 #   {blockX}  קואורדינטת X של הבלוק או יעד השיגור.
 #   {blockY}  קואורדינטת Y של הבלוק או יעד השיגור.
@@ -64,7 +58,6 @@
 #   {observed}  דגימה (אזור, %)
 #   {weight}  משקל (אזור)
 #   {blocking}  מספר שגיאות האימות שמונעות טעינת pack.
-#   {bpp}  מספר בלוקי העולם שמייצג פיקסל אחד ב-Vision.
 #   {branches}  מספר הענפים שנוספו בתיקון אובייקטי עצים.
 #   {broken}  מספר ה-packs שנכשלו באימות.
 #   {brokenTotal}  המספר הכולל של packs שנכשלו באימות.
@@ -81,7 +74,6 @@
 #   {converted}  מספר בלוקי העלים שהומרו לעץ בתיקון עצים.
 #   {count}  מספר הפריטים, ההודעות או השחקנים שצוינו בטקסט הסמוך.
 #   {current}  מונה ההתקדמות הנוכחי, או מספר הצ'אנקים בהשוואה הנוכחית.
-#   {currentStage}  שם שלב הטעינה הנוכחי של Studio.
 #   {d}  עומק האובייקט בבלוקים.
 #   {depth}  מספר הבלוקים מתחת לפני השטח.
 #   {derivative}  ביומה נגזרת או גרסה הקשורה לביומת פני השטח.
@@ -96,7 +88,6 @@
 #   {done}  מספר יחידות העבודה שהושלמו עד כה.
 #   {downloadSource}  מקור ההורדה או ההפניה שנבחרה להורדת ה-pack.
 #   {downloadable}  ה-pack או הפרויקט להורדה שמיובא.
-#   {dumpPath}  מיקום נתוני הניקוי או השחזור שנשמרו.
 #   {duration}  משך הפעולה בתבנית תצוגה.
 #   {elapsed}  הזמן שחלף מתחילת הפעולה, בתבנית תצוגה.
 #   {engines}  מספר מנועי יצירת Iris או הממדים הפעילים.
@@ -109,22 +100,17 @@
 #   {failures}  מספר משימות שנכשלו או סיכום כשלים מעוצב ואופציונלי.
 #   {file}  שם הקובץ או הנתיב המעורב בפעולה.
 #   {filter}  הטקסט לסינון רשימת ממדי Iris.
-#   {fps}  קצב הצגת התצוגה המקדימה בפריימים לשנייה.
 #   {generated}  מספר הצ'אנקים שנוצרו עד כה.
-#   {generator}  שם מחולל הרעש המוצג בסייר.
-#   {generatorKey}  מזהה מחולל הרעש המבוקש.
 #   {get}  מספר קובצי schematic שהומרו בהצלחה.
 #   {golden}  מספר הצ'אנקים בהשוואת הייחוס השמורה.
 #   {goldenDimension}  מזהה הממד שנשמר בלכידת הייחוס.
 #   {goldenSeed}  זרע העולם שנשמר בלכידת הייחוס.
 #   {goldenVersion}  גרסת Minecraft ששימשה ליצירת לכידת הייחוס.
-#   {group}  קבוצת הודעות בעורך השפה, או קטגוריית אובייקט מיובא.
+#   {group}  קבוצת הודעות בעורך השפה.
 #   {h}  גובה האובייקט בבלוקים.
 #   {hash}  סכום הביקורת המשולב של הצ'אנקים שנוצרו להשוואה.
-#   {health}  הבריאות הנוכחית של הישות הנבדקת.
 #   {height}  גובה פני השטח, הגובה הכולל או גובה האזור המוצג, לפי ההודעה.
 #   {hours}  רכיב השעות במשך הזמן המוצג.
-#   {i}  שם התצוגה של המנוע, או פריט בתבנית רשימת הפקודות.
 #   {id}  מזהה הרישום של הביומה הנבדקת.
 #   {iris}  מספר הממדים הטעונים המשתמשים ביצירת Iris.
 #   {irisLevels}  מספר ממדי Iris הטעונים שנבדקו מול גובה ה-pack.
@@ -144,24 +130,18 @@
 #   {marker}  שם הסמן שמחפשים.
 #   {material}  חומר Minecraft של הבלוק הנבדק.
 #   {maxScale}  קנה המידה המרבי של אובייקט לאחר הגבלת הערך המבוקש.
-#   {maxX}  גבול X העליון של טווח הצ'אנקים המוצג.
 #   {maxY}  הגבול העליון של טווח גובה העולם.
-#   {maxZ}  גבול Z העליון של טווח הצ'אנקים המוצג.
 #   {maximum}  אורך הקלט המרבי או בריאות הישות המרבית, לפי ההודעה.
 #   {mcmeta}  נתיב קובץ pack.mcmeta של ה-datapack שנוצר.
 #   {message}  טקסט מצב או שגיאה מפורט שמספקת הפעולה.
 #   {method}  שיטת היצירה מראש שנבחרה.
-#   {minX}  גבול X התחתון של טווח הצ'אנקים המוצג.
 #   {minY}  הגבול התחתון של טווח גובה העולם.
-#   {minZ}  גבול Z התחתון של טווח הצ'אנקים המוצג.
 #   {minutes}  רכיב הדקות במשך הזמן המוצג.
 #   {mismatches}  מספר הצ'אנקים השונים מהייחוס השמור.
-#   {mode}  מצב הייבוא, היצירה או התצוגה המקדימה שנבחר.
+#   {mode}  מצב GoldenHash: AUTO, CAPTURE או VERIFY.
 #   {modeNote}  הסבר אופציונלי על מצב היצירה מראש שנבחר.
 #   {name}  שם העולם, האובייקט, הפרויקט או הפריט המצוין בהודעה.
 #   {nameRaw}  השם כפי שהוזן, לפני נרמול או אימות.
-#   {normalized}  שם מדור העזרה המנורמל שלא נמצא.
-#   {num}  הקטע המעוצב בסוגריים בתווית זמני המנוע; לא בהכרח מספר.
 #   {object}  שם אובייקט Iris שנערך או נבדק, או המזהה שלו.
 #   {objects}  רשימת האובייקטים או מספרם בצ'אנק הנבדק.
 #   {offset}  מרחק אנכי מפני השטח בבלוקים.
@@ -174,7 +154,6 @@
 #   {packLogical}  הגובה הלוגי שביקשה הגדרת הממד של ה-pack.
 #   {packMax}  גבול הגובה העליון שביקש ה-pack.
 #   {packMin}  גבול הגובה התחתון שביקש ה-pack.
-#   {packName}  שם התצוגה של ה-pack הנבדק.
 #   {parameter}  פרמטר פקודה שחסר או שלא ניתן לפענח.
 #   {parent}  שם התצוגה של תפריט האב או נתיב הפקודה שמעל.
 #   {path}  נתיב הקובץ שנשמר, נפתח או מדווח.
@@ -183,20 +162,16 @@
 #   {personal}  מזהה השפה האישית השמורה של השחקן.
 #   {phase}  שם שלב הטעינה או ההורדה הנוכחי.
 #   {pinned}  מספר העלים שקובעו בתיקון אובייקט עץ.
-#   {player}  שם השחקן שעוקבים אחריו או שאליו מכוונים.
 #   {plugin}  שם התוסף לתצוגה; Iris בהודעות השפה והאבחון המשותפות של Iris.
 #   {position}  מספר פינת הבחירה שמגדירים.
 #   {preset}  הגדרת יצירת העולם הרשומה המשמשת לעולם הראשי.
 #   {primary}  מזהה העולם הראשי שהוגדר.
 #   {processed}  מספר הפריטים שעובדו, כולל הצלחות, דילוגים וכשלים.
 #   {properties}  רשימה מעוצבת של תכונות הבלוק הנבדק.
-#   {quarantinePath}  תיקייה של קובצי ניקוי שהועברו להסגר.
-#   {queued}  מספר העובדים או המשימות שממתינים להפעלה.
 #   {radius}  רדיוס היצירה מראש החוזר בפקודת ההתחלה המוצעת.
 #   {rarity}  ערך הנדירות שהוגדר לאזור או להצבה הנקובים.
 #   {rate}  קצב העברה או יצירה מראש, בתבנית תצוגה; ההודעה מוסיפה את היחידה לשנייה.
 #   {reach}  טווח חיפוש הענפים שהוגדר לתיקון אובייקטי עצים.
-#   {ready}  מספר עמודי Atlas המדויקים הזמינים כעת.
 #   {reason}  הסבר מדוע הפעולה המבוקשת לא הושלמה.
 #   {region}  שם האזור הנבדק או המזהה שלו.
 #   {remaining}  מספר מצבי הבלוק הנוספים שהושמטו מהרשימה המוצגת; הזמן שנותר עד בדיקת השפות הבאה.
@@ -206,7 +181,6 @@
 #   {rx}  קואורדינטת X של הצ'אנק שעבורו מחושב גיבוב.
 #   {rz}  קואורדינטת Z של הצ'אנק שעבורו מחושב גיבוב.
 #   {s}  שם פרויקט Studio החדש.
-#   {scale}  מספר בלוקי העולם שמייצג פיקסל בתצוגה המקדימה.
 #   {searchRadius}  רדיוס חיפוש אימות המבנים בצ'אנקים.
 #   {seconds}  רכיב השניות במשך הזמן, או הזמן מאז העדכון האחרון.
 #   {section}  שם מדור העזרה שביקש המשתמש.
@@ -250,19 +224,16 @@
 #   {updates}  עדכוני בלוקים לשנייה בתצוגת המפתחים.
 #   {url}  כתובת אינטרנט לפתיחה או להעתקה.
 #   {usage}  תחביר הפקודה, או טקסט שימוש בזיכרון בתצוגת הזיכרון.
-#   {used}  כמות הזיכרון שבשימוש, בתבנית תצוגה.
 #   {value}  ערך התלוי בהודעה: הגדרת ברירת מחדל, שם, קואורדינטה, כמות או שגיאה; לפי הטקסט הסמוך.
 #   {value2}  הערך השני בהודעה: למשל סך הצ'אנקים, Y של היעד, שם pack או שגיאה.
 #   {value3}  הערך השלישי בהודעה: למשל אחוז, Z של היעד, גרסת Minecraft או הזמן שחלף.
 #   {value4}  הערך הרביעי בהודעה: למשל כתיבות בלוקים, Z של הבחירה או סיומת מצב אופציונלית.
 #   {value5}  הערך החמישי: כתיבות בלוקים שאינם אוויר בהצבה, או Z של הצ'אנק בתבנית המיקום.
 #   {variables}  רשימת המשתנים הזמינים להודעה שנערכת.
-#   {velocity}  מהירות התנועה הנוכחית של הישות הנבדקת.
 #   {version}  גרסת התוסף או Minecraft שצוינה בהודעה הסמוכה.
 #   {volume}  מספר הבלוקים בבחירת האובייקט.
 #   {w}  רוחב האובייקט בבלוקים.
 #   {warnings}  מספר אזהרות האימות שאינן חוסמות טעינה.
-#   {width}  רוחב אזור העולם המוצג בבלוקים.
 #   {wood}  מספר בלוקי העץ שנוספו בתיקון אובייקט עץ.
 #   {world}  שם העולם שאליו מכוונת הפקודה או תצוגת ההתקדמות.
 #   {x}  קואורדינטת X בהקשר הבלוק, הצ'אנק, האזור או התצוגה המקדימה שצוינו בהודעה.
@@ -337,8 +308,6 @@ parameters_hover = "רחפו מעל הפרמטרים כדי ללמוד עוד."
 [iris.command]
 permission_denied = "אין לך את ההרשאה '{permission}'"
 unknown = "פקודת Iris לא מוכרת"
-player_only = "רק שחקנים יכולים להשתמש בפקודה זו."
-iris_world_required = "ממד זה לא נוצר על ידי Iris."
 
 [iris.command.reload]
 success = "ההגדרות והשפה {locale} נטענו מחדש."
@@ -371,7 +340,6 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.group.pregen" = "קדם-יצירה של ממד Iris"
 "entry.command.wand" = "קבלת שרביט אובייקטים של Iris"
 "entry.group.object" = "כלי שרביט אובייקטים, שמירה, הדבקה, ניתוח וביטול"
-"entry.group.edit" = "פתיחת קובצי json של ביום, אזור וממד מהחבילה בעורך שולחן העבודה"
 "entry.command.create" = "יצירה והזרקה של ממד Iris קבוע; יש להקיף את pack:dimensionKey במירכאות כדי לבחור ממד מסוים של חבילה"
 "entry.group.studio" = "יצירת פרויקטי חבילות ודוחות"
 "entry.group.pack" = "אימות חבילה ותחזוקה"
@@ -384,10 +352,8 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.region" = "מצא אזור Iris"
 "entry.command.object" = "מצא מיקום אובייקט"
 "entry.command.structure" = "מצא מבנה שהוצב על ידי Iris או מבנה מקורי/של חבילת נתונים"
+"entry.command.unregistered" = "הדפסת כל המבנים ש-goto אינו מציע, עם הסיבה המדויקת, לקונסולת השרת"
 "entry.command.poi" = "מצא נקודת עניין נתמכת"
-"entry.command.biome_2" = "פתיחת קובץ json של ביום בעורך שולחן העבודה; ללא מפתח נפתח הביום שבמיקום שלך"
-"entry.command.region_2" = "פתיחת קובץ json של אזור בעורך שולחן העבודה; ללא מפתח נפתח האזור שבמיקום שלך"
-"entry.command.dimension" = "פתח את קובץ ה-JSON של הממד בחבילה הנוכחית בעורך שולחן העבודה"
 "entry.command.start" = "התחלת קדם-יצירה; רדיוס בבלוקים, מטמון נקודות ביקורת הניתן לחידוש פעיל כברירת מחדל, מרכז באמצעות 'at <x> <z>', ואפשר לשלב דגלים בכל סדר"
 "entry.command.stop" = "עצירת משימת הקדם-יצירה הפעילה"
 "entry.command.pause" = "השהיה או המשך של הקדם-יצירה"
@@ -414,13 +380,7 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.close" = "סגירת ממד ה-Studio הפתוח ומחיקת העולם שלו"
 "entry.command.tpstudio" = "שיגור לממד ה-Studio הפתוח"
 "entry.command.status_studio" = "הצגת ממד ה-Studio הפתוח והחבילה שלו"
-"entry.command.noise" = "פתיחת ה-GUI של Noise Explorer בתצוגת השרת"
-"entry.command.map" = "פתיחת ה-GUI של מפת Vision בתצוגת השרת"
-"entry.command.vscode" = "יצירה מחדש של קובץ ה-.code-workspace עבור חבילה ופתיחתו בעורך שולחן העבודה"
-"entry.command.update" = "יצירה מחדש של קובץ ה-.code-workspace עבור חבילה"
 "entry.command.validate" = "אימות חבילה או כל החבילות"
-"entry.command.cleanup" = "תצוגה מקדימה או העברה להסגר של מועמדים שהם משאבים שאינם בשימוש"
-"entry.command.restore" = "תצוגה מקדימה או שחזור של ההסגר האחרון"
 "entry.command.status_validation" = "הצגת מצב האימות השמור במטמון"
 "entry.command.enable" = "יצירה והזרקה של ממד Iris קבוע בזמן ריצה; החבילה חייבת להיות מותקנת, ו-pack:dimensionKey במירכאות בוחר ממד מסוים."
 "entry.command.replace_overworld" = "הזרקת עולם ראשי של Iris והפניית השחקנים אליו במקום ל-overworld של vanilla"
@@ -430,7 +390,6 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.status_world" = "הצגת ממדי Iris הטעונים והעולם הראשי המוגדר"
 "entry.command.status_datapack" = "בדיקת דריסות סוג הממד של ממדי Iris הטעונים"
 "entry.command.install" = "התקנת דריסות של סוג הממד עבור ממדי Iris טעונים"
-"entry.command.export_datapack" = "ייצוא ממד כ-datapack של יצירת עולם vanilla"
 "entry.command.list_structures" = "יצירה מחדש של structure-index.json"
 "entry.command.info_2" = "הצגת מספר החלקים של מבנה Iris וגודלו"
 "entry.command.place" = "הרכבה והצבה של מבנה Iris במיקום שלך"
@@ -493,10 +452,8 @@ radius_must_be_0_greater = "§cהרדיוס חייב להיות 0 או יותר.
 this_is_not_iris_world = "§cזה אינו עולם Iris."
 engine_access_this_world_is_null = "§cגישת המנוע לעולם זה היא null."
 delete_started_chunk_s_around_clearing_blocks_air = "§aהמחיקה החלה: §6{chunks}§a צ'אנקים סביב §6{centerX},{centerZ}§a. הבלוקים מוחלפים באוויר."
-radius_must_be_0_greater_2 = "§cהרדיוס חייב להיות 0 או יותר."
 you_must_be_iris_world_use_regen = "§cיש להיות בעולם Iris כדי להשתמש ב-regen."
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§cגישת המנוע לעולם זה היא null. יש ליצור קודם צ'אנקים סמוכים."
-regen_started_chunk_s_around_deleting_regenerating_place = "§aהיצירה מחדש החלה: §6{chunks}§a צ'אנקים סביב §6{centerX},{centerZ}§a. מוחק ויוצר מחדש במקום."
 radius_must_be_0_greater_3 = "§cהרדיוס חייב להיות 0 או יותר."
 target_must_be_iris_world = "§cהיעד חייב להיות עולם Iris."
 engine_access_this_world_is_null_2 = "§cגישת המנוע לעולם זה היא null."
@@ -586,10 +543,8 @@ no_area_selected_4 = "שום אזור לא נבחר."
 auto_select_complete_2 = "§aהבחירה האוטומטית הושלמה!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§cעליך לציין שם חבילה."
 pack_not_found_under_packs = "§cהחבילה '{pack}' לא נמצאה תחת packs/."
 message = "§7  - {label}: {value}"
-more = "§7  ... ועוד {value}."
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aמאמת מבנים ב-§f{value}§a מ-{value2},{value3} בטווח {searchRadius} צ'אנקים..."
@@ -624,20 +579,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§cיש להיות בעול�
 studio_debug_scoreboard = "{value}לוח ניקוד לניפוי באגים של Studio {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cלא ניתן לעדכן כעת את לוח הניקוד לניפוי באגים של Studio."
 opened_inventory = "§aהמלאי נפתח!"
-generating_data = "§7יצירת נתונים..."
 done = "§aבוצע!"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cהרדיוס חייב להיות בין 1 ל-2048 צ'אנקים."
 regions_scan_failed = "§cסריקת האזורים נכשלה: {value}"
 opening_studio_pack_seed = "§aפותח את Studio עבור החבילה \"{value}\" (זרע: {seed})"
-opening_vscode_pack = "§aפותח את VSCode עבור החבילה \"{value}\""
 pack_has_version = "§aלחבילה \"{value}\" יש גרסה: {value2}"
-opening_noise_explorer = "§aפותח את Noise Explorer!"
 cannot_add_items_virtual_inventory_because = "§cלא ניתן להוסיף פריטים למלאי הווירטואלי עקב: {value}"
 opening_inventory_now = "§aפותח את המלאי כעת!"
 only_works_iris_world = "§cעובד רק בעולם Iris!"
-you_need_be_specify_iris_generated_world = "§cיש להיות בעולם שנוצר על ידי Iris או לציין עולם כזה!"
-opening_map = "§aפותח את Iris Studio"
 calculating_performance_metrics_noise_generators = "מחשב מדדי ביצועים עבור גנרטורי רעש"
 calculating_interpolator_timings = "מחשב תזמוני אינטרפולטור..."
 processing_generator_scores = "מעבד ציוני גנרטורים: "
@@ -647,19 +597,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cעליך לה�
 no_studio_world_is_open = "§cאין עולם Studio פתוח!"
 you_are_already_studio_world = "§cאתה כבר בעולם Studio!"
 sending_you_studio_world = "§aשולח אתכם לעולם Studio!"
-updating_code_workspace = "§6מעדכן את סביבת העבודה של הקוד עבור {value}..."
-updated_code_workspace = "§aסביבת העבודה של הקוד עודכנה עבור {value}"
-invalid_project_try_deleting_code_workspace_file_try_again = "§cפרויקט בלתי חוקי: {value}.  נסו למחוק את קובץ ה- Code-workspace ולנסות שוב."
 you_must_be_iris_world = "§cיש להיות בעולם Iris"
 you_must_be_iris_world_2 = "יש להיות בעולם Iris."
 capturing_igendata_from_nearby_chunks = "לוכד IGenData מ-{value} צ'אנקים סמוכים."
 reported = "דווח על: {value}"
-you_must_have_server_launched_guis_enabled_settings = "§cיש להפעיל בהגדרות את האפשרות לממשקים גרפיים שנפתחים בשרת!"
-desktop_unavailable = "§cאין לשרת הזה תצוגת שולחן עבודה זמינה. חלונות Studio נפתחים בשרת. יש להפעיל את Iris בסביבת שולחן עבודה גרפית."
 players_only = "§cשחקנים בלבד!"
 no_studio_world_is_open_2 = "§cאין עולם Studio פתוח!"
 you_must_be_studio_world = "§cיש להיות בעולם Studio!"
-opening_image_map_studio = "§aפותח את Image Map Studio."
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -682,26 +626,9 @@ resource = "§5- משאב: §d{value} ({value2})"
 2d_stream = "§5- זרם דו-ממדי: §d{value} ({value2})"
 3d_stream = "§5- זרם תלת-ממדי: §d{value} ({value2})"
 other = "§5אחר: §d{value} ({value2})"
-other_2 = "§5אחר:"
 iris_worlds = "§5- עולמות Iris: §d{value}"
 loaded_chunks = "§5- צ'אנקים טעונים: §d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§cשחקנים בלבד!"
-no_studio_world_is_open = "§cאין עולם Studio פתוח!"
-you_must_be_studio_world = "§cיש להיות בעולם Studio!"
-cannot_open_files_headless_environments = "§cלא ניתן לפתוח קבצים בסביבות ללא ממשק גרפי!"
-desktop_is_not_supported_by_this_environment = "§cשולחן העבודה אינו נתמך על ידי הסביבה הזו!"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6לא ניתן למצוא את הקובץ; ייתכן שהוא לא נטען ישירות מקובץ?"
-opening_vscode = "§aפותח את {value} {value2} ב-VSCode! "
-cant_find_file_registrant_does_not_exist = "§cלא ניתן למצוא את הקובץ, או שהרשומה אינה קיימת"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6לא ניתן למצוא את הקובץ; ייתכן שהוא לא נטען ישירות מקובץ?"
-opening_vscode_2 = "§aפותח את {value} {value2} ב-VSCode! "
-cant_find_file_registrant_does_not_exist_2 = "§cלא ניתן למצוא את הקובץ, או שהרשומה אינה קיימת"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6לא ניתן למצוא את הקובץ; ייתכן שהוא לא נטען ישירות מקובץ?"
-opening_vscode_3 = "§aפותח את {value} {value2} ב-VSCode! "
-cant_find_file_registrant_does_not_exist_3 = "§cלא ניתן למצוא את הקובץ, או שהרשומה אינה קיימת"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cרדיוס הקדם-יצירה חייב להיות גדול מאפס בלוקים."
@@ -739,19 +666,6 @@ found_nearby_markers = "נמצאו {value} סמנים בקרבת מקום ({mark
 iris_worlds_only_2 = "§aעולמות Iris בלבד."
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "ממד זה לא נוצר על ידי Iris."
-console_must_name_biome_iris_edit_biome_key = "הקונסולה חייבת לציין ביום: /iris edit biome <key>"
-biome_lookup_failed = "בדיקת הביום נכשלה: {value}"
-unknown_biome = "ביום לא ידוע: {key}"
-this_dimension_is_not_generated_by_iris_2 = "ממד זה לא נוצר על ידי Iris."
-console_must_name_region_iris_edit_region_key = "הקונסולה חייבת לציין אזור: /iris edit region <key>"
-region_lookup_failed = "חיפוש האזור נכשל: {value}"
-unknown_region = "אזור לא ידוע: {key}"
-this_dimension_is_not_generated_by_iris_3 = "ממד זה לא נוצר על ידי Iris."
-cannot_open_files_here = "לא ניתן לפתוח קבצים כאן: {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "לא ניתן למצוא את הקובץ; ייתכן שהוא לא נטען ישירות מקובץ?"
-could_not_open = "לא ניתן לפתוח את {value}: {value2}"
-opening_your_editor = "פותח את {value} {value2} בעורך שלך."
 console_must_name_player_iris_tp_dimension_player = "הקונסולה חייבת לציין שחקן: /iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} לא נוצר על ידי Iris."
 teleport_failed_dimension_is_not_loaded = "השיגור נכשל: הממד {dimensionId} אינו טעון."
@@ -920,36 +834,16 @@ pack_not_found_under = "החבילה '{pack}' לא נמצאה תחת {value}"
 validating_pack_s = "מאמת {value} חבילות..."
 validation_failed = "האימות של '{value}' נכשל: {value2}"
 validation_complete_broken_packs = "האימות הושלם. חבילות פגומות: {brokenTotal}/{value}"
-pack_not_found_under_2 = "החבילה '{pack}' לא נמצאה תחת {value}"
-pack_not_found_under_3 = "החבילה '{pack}' לא נמצאה תחת {value}"
 no_validation_results_recorded_run_iris_pack_validate_first = "לא נרשמו תוצאות אימות. יש להריץ קודם /iris pack validate."
 blocking_warnings = "{tag} {value} (חוסמות={value2}, אזהרות={value3})"
 no_validation_result_run_iris_pack_validate = "אין תוצאת אימות עבור '{pack}'. יש להריץ /iris pack validate {pack2}."
 pack_is_loadable_warnings = "החבילה '{value}' ניתנת לטעינה. (אזהרות={value2})"
-pack_is_broken = "החבילה '{value}' פגומה:"
 message = "  - {reason}"
 message_2 = "  !  {value}"
 more_warning_s = "  ... ועוד {value} אזהרות."
-no_cleanup_candidates_found_pack = "לא נמצאו מועמדים לניקוי בחבילה '{pack}'."
-cleanup_preview_pack_candidate_s_no_files_were_changed = "תצוגה מקדימה של הניקוי עבור החבילה '{pack}': {value} מועמדים. לא שונו קבצים."
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "יש להריץ /iris pack cleanup {pack} apply כדי להעביר להסגר לאחר סריקה חדשה."
-no_cleanup_candidates_found_pack_2 = "לא נמצאו מועמדים לניקוי בחבילה '{pack}'."
-quarantined_cleanup_candidate_s_under = "הועברו להסגר {value} מועמדים לניקוי תחת {value2}."
-nothing_restore_pack = "אין מה לשחזר בחבילה '{pack}'."
-restore_preview_file_s_no_files_were_changed = "תצוגה מקדימה של השחזור עבור {value}: {value2} קבצים. לא שונו קבצים."
-restore_is_blocked_by_existing_destination_s = "השחזור נחסם על ידי {value} יעדים קיימים."
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "יש להריץ /iris pack restore {pack} apply כדי לשחזר לאחר בדיקת התנגשויות חדשה."
-restore_refused_because_destination_s_already_exist = "השחזור נדחה כי {value} יעדים כבר קיימים."
-nothing_restore_pack_2 = "אין מה לשחזר בחבילה '{pack}'."
-restored_file_s_from = "שוחזרו {value} קבצים מ-{value2}."
-message_3 = "  - {label}: {value}"
-more = "  ... ועוד {value}."
 compat_header = "חבילה '{pack}': תוכן לא זמין ב-Minecraft {version}"
 compat_none = "החבילה '{pack}' אינה משתמשת בתוכן שחסר ב-Minecraft {version}."
 compat_remedy = "עדכן את השרת ל-Minecraft חדש יותר כדי לשחזר את התוכן הזה, או הגדר חלופות (blockFallbacks של הממד, backup של הבלוק)."
-
-[iris.modded.moddedregen]
-regen_is_already_running = "יצירה מחדש כבר פועלת."
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "ממד זה לא נוצר על ידי Iris. יש להריץ זאת מתוך ממד Iris כדי שניתן יהיה לזהות את החבילה."
@@ -971,16 +865,6 @@ studio_hotload_complete = "Studio נטען מחדש."
 studio_hotload_busy = "Studio כבר בודק או טוען מחדש את החבילה שלו. יש לנסות שוב לאחר סיום הפעולה."
 studio_hotload_failed = "הטעינה מחדש של Studio נכשלה{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "יש לציין חבילת ממד: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "פותח את Noise Explorer בתצוגת השרת."
-this_dimension_is_not_generated_by_iris_run_iris_studio = "ממד זה לא נוצר על ידי Iris; יש להריץ /iris studio noise מתוך ממד Iris כדי לזהות את הגנרטורים, או להשמיט את שם הגנרטור."
-unknown_generator_pack = "גנרטור לא ידוע '{generatorKey}' בחבילה {value}."
-opening_noise_explorer_generator_seed = "פותח את Noise Explorer עבור הגנרטור '{value}' (זרע {seed})."
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "ממד זה לא נוצר על ידי Iris; יש לעמוד בממד Iris (או Studio) ולהריץ /iris studio ui."
-opening_vision_map_on_server_display = "פותח את מפת Vision עבור {value} בתצוגת השרת."
-failed_write_workspace = "כתיבת סביבת העבודה עבור {value} נכשלה: {value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "סביבת העבודה נוצרה מחדש: {value} עם JSON schemas להשלמה אוטומטית."
-could_not_open = "לא ניתן לפתוח את {value}: {value2}"
-opening_your_editor = "פותח את {value} בעורך שלך."
 this_dimension_is_not_generated_by_iris_specify_pack_name = "ממד זה לא נוצר על ידי Iris; יש לציין שם חבילה במפורש."
 pack_not_found_under = "החבילה '{name}' לא נמצאה תחת {value}"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "יש לציין חבילת ממד: /iris studio open <pack> [seed]"
@@ -1009,22 +893,18 @@ pack_already_exists_at = "החבילה '{name}' כבר קיימת ב-{value}"
 creating_project_from_template = "יוצר את הפרויקט '{name}' מהתבנית '{template}'..."
 required_pack_is_not_installed_install_then_restart = "החבילה הנדרשת '{pack}' אינה מותקנת. התקן אותה באמצעות /iris download ולאחר מכן הפעל מחדש את השרת."
 created_project_at = "הפרויקט '{name}' נוצר ב-{value}"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "יש לערוך את dimensions/{name}.json ואת שאר החבילה. נוצרה סביבת עבודה של VSCode עם השלמה אוטומטית לפי JSON schema; יש לפתוח אותה או להריץ מחדש /iris studio vscode."
 project_creation_failed = "יצירת הפרויקט נכשלה: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "רק שחקנים יכולים להשתמש בפקודה זו (הדגימה ממורכזת במיקום שלך)."
 this_dimension_is_not_generated_by_iris = "ממד זה לא נוצר על ידי Iris."
-sampling_region_distribution_x_chunks_around_you = "דוגם את התפלגות האזורים ב-{value}x{value2} צ'אנקים סביבך..."
 rarity = "{key}: rarity={rarity} / {value}%"
 region_sampling_failed = "דגימת האזורים נכשלה: {value}"
-image_map_requires_iris_dimension = "יש לעמוד בממד Iris או Studio פעיל לפני פתיחת Image Map Studio."
-opening_image_map_studio_on_server_display = "פותח את Image Map Studio עבור {value} בתצוגת השרת."
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "החבילה הנדרשת '{pack}' אינה מותקנת. התקן אותה באמצעות /iris download ולאחר מכן הפעל מחדש את השרת."
 failed_inject_iris_world = "הזרקת עולם ה-Iris '{dimensionId}' נכשלה: {value}{errorMessage}"
 creating_iris_world_in_background = "יוצר את עולם Iris {dimensionId} מהחבילה '{pack}', ממד '{packDimension}' (זרע {seed}) ברקע. תקבל הודעה כשהוא יהיה זמין."
 created_iris_world_from_pack_dimension_seed = "נוצר עולם Iris {dimensionId} מהחבילה '{pack}', ממד '{packDimension}' (זרע {seed})."
-it_is_live_now_re_injected_on_every_startup_teleport = "העולם פעיל כעת ומוזרק מחדש בכל הפעלה. ניתן להשתגר אליו עם /iris world status או דרך פורטל; אין צורך בהפעלה מחדש."
+it_is_live_now_re_injected_on_every_startup_teleport = "העולם פעיל כעת ומוזרק מחדש בכל הפעלה. ניתן להשתגר אליו עם /iris tp או דרך פורטל; אין צורך בהפעלה מחדש."
 failed_inject_iris_primary_world = "הזרקת העולם הראשי של Iris נכשלה: {value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "העולם הראשי של Iris הוגדר ל-{dimensionId} (חבילה '{pack}', ממד '{packDimension}', זרע {seed})."
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "לא ניתן להחליף בזמן ריצה את גנרטור ה-overworld של vanilla, ולכן פעולה זו אינה יוצרת מחדש את ה-overworld הקיים."
@@ -1061,25 +941,6 @@ replace_runtime_level = "{dimensionId} נוצר על ידי מוד בזמן שה
 replace_registry_not_ready = "Iris עדיין קורא את הממדים של השרת הזה. נסה שוב בעוד רגע."
 replace_installed_types = "חבילות מותקנות: {value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "ייצוא ממד כ-datapack של יצירת עולם vanilla"
-"param.export_dimension" = "הממד לייצוא"
-"param.export_version" = "גרסת Minecraft יעד, 26.3 ומעלה (ריק משתמש בגרסה העדכנית)"
-"param.export_mode" = "מצב פלט: preset, dimension או overworld"
-"param.export_namespace" = "מרחב שמות למשאבים המיוצאים"
-"param.export_output" = "שם הפלט בתיקיית ייצוא ה-datapack (ריק משתמש בממד ובגרסה)"
-"param.export_format" = "zip או directory"
-"param.export_objects" = "לכלול אובייקטים כתבניות מבנה"
-"param.export_replace" = "להחליף ייצוא קיים באותו שם"
-"export.started" = "מייצא את {dimension} כ-datapack עבור Minecraft {version}..."
-"export.stage" = "ייצוא datapack: {stage}"
-"export.resources" = "ייצוא datapack: {done}/{total} משאבים"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "ה-datapack יוצא: {path}"
-"export.rejected" = "ייצוא ה-datapack נדחה: {reason}"
-"export.failed" = "ייצוא ה-datapack נכשל: {reason}"
-"export.invalid" = "ארגומנטים לא תקינים לייצוא datapack: {reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "מנהל העולמות של Iris"
 "director.get_loaded_tectonicplates_count" = "קבלת מספר ה-TectonicPlates הטעונים"
@@ -1093,12 +954,10 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.pack_install_into_world" = "החבילה להתקנה לעולם"
 "param.make_sure_make_backup_read_warnings_first" = "הקפד לעשות גיבוי & קראו קודם כל את האזהרות!"
 "director.dump_mantle" = "ייצוא נתוני Mantle עבור chunk או לוח"
-"param.dump_whole_tectonic_plate_instead_single_section" = "dump של הלוח הטקטוני כולו במקום מקטע יחיד"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "מזהה קובץ ה-dump תחת plugins/Iris/dump (pv.<id>.*)"
 "director.benchmark_pack" = "בדיקת benchmark ליצירת chunks של pack"
 "param.pack_bench" = "החבילה למדידת ביצועים"
 "param.radius_regions" = "רדיוס באזורים"
-"param.open_gui_while_benchmarking" = "פתיחת GUI במהלך מדידת הביצועים"
 "director.upgrade_another_minecraft_version" = "שדרוג לגרסת Minecraft אחרת"
 "param.version_upgrade" = "הגרסה שאליה לשדרג"
 "director.inspect_regions" = "בדיקת קובצי אזורים של Minecraft"
@@ -1117,15 +976,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "מספר יצירות צ'אנקים במקביל; 1 = טורי לחלוטין לבדיקת תלות בסדר"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "בנוסף, לשמור dump מלא של מצבי בלוקים שאינם אוויר לכל צ'אנק להשוואה לא מקוונת"
 
-[iris.director.commandedit]
-"director.edit_something" = "עריכת משהו"
-"director.edit_biome_you_specified" = "עריכת הביום שציינת"
-"param.biome_edit" = "הביום לערוך"
-"director.edit_region_you_specified" = "לערוך את האזור שציינת"
-"param.region_edit" = "האזור לערוך"
-"director.edit_dimension_you_specified" = "לערוך את הממד שציינת"
-"param.dimension_edit" = "הממד לעריכה"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "פקודות החיפוש של Iris"
 "director.find_biome" = "מצא ביום"
@@ -1137,7 +987,7 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "director.find_point_interest" = "מצא נקודת עניין."
 "param.type_poi_look" = "סוג PoI לחפש."
 "param.should_you_be_teleported_3" = "האם להשתגר"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "מציאת מבנה (מפתח vanilla כמו minecraft:village_plains או minecraft:stronghold, או מפתח של מבנה iris מיובא)"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "מציאת מבנה (מפתח vanilla כמו minecraft:village_plains או minecraft:stronghold, או מפתח של מבנה Iris)"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "המבנה לחיפוש (למשל minecraft:village_plains, minecraft:stronghold, minecraft_ancient_city)"
 "director.find_object" = "מצא אובייקט"
 "param.object_look" = "האובייקט לחיפוש"
@@ -1171,7 +1021,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.dimension_store_object" = "הממד לאחסון האובייקט"
 "param.file_store_it_can_use_subfolders" = "הקובץ לאחסון, אפשר להשתמש ב-/ לתיקיות משנה"
 "param.overwrite_existing_object_files" = "דריסת קובצי אובייקט קיימים"
-"param.use_legacy_tilestate_serialization_if_possible" = "שימוש בסריאליזציה מדור קודם של TileState אם אפשר"
 "director.shift_selection_your_looking_direction" = "הזזת הבחירה בכיוון המבט שלך"
 "param.amount_shift_by" = "הכמות להזזה"
 "director.undo_number_pastes" = "בטל מספר הדבקות"
@@ -1185,12 +1034,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "director.pack_validation_maintenance" = "אימות חבילה ותחזוקה"
 "director.validate_pack_all_packs_re_publish_results" = "אימות חבילה (או כל החבילות) ופרסום מחדש של התוצאות"
 "param.pack_folder_name_validate_leave_empty_all" = "שם תיקיית החבילה לאימות (להשאיר ריק עבור כולן)"
-"director.preview_apply_unused_resource_cleanup" = "תצוגה מקדימה או החלה של ניקוי משאבים שאינם בשימוש"
-"param.pack_folder_name_clean" = "שם תיקיית החבילה לניקוי"
-"param.preview_apply" = "preview או apply"
-"director.preview_apply_restoration_latest_quarantine" = "תצוגה מקדימה או החלה של שחזור ההסגר האחרון"
-"param.pack_folder_name_restore" = "שם תיקיית החבילה לשחזור"
-"param.preview_apply_2" = "preview או apply"
 "director.show_cached_validation_status_pack" = "הצגת מצב האימות השמור במטמון עבור חבילה"
 "param.pack_folder_name" = "שם תיקיית החבילה"
 "director.show_content_cannot_generate_this_minecraft_version" = "הצג תוכן חבילה שלא ניתן ליצור בגרסת Minecraft הזו"
@@ -1202,7 +1045,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.radius_pregen_blocks" = "רדיוס הקדם-יצירה בבלוקים"
 "param.world_pregen" = "העולם לקדם-יצירה"
 "param.center_location_pregen_use_me_your_current_location" = "מיקום המרכז של הקדם-יצירה. יש להשתמש ב-\"me\" למיקום הנוכחי שלך"
-"param.open_iris_pregen_gui" = "פתיחת ממשק הקדם-יצירה של Iris"
 "param.generate_only_one_chunk_at_time" = "יצירת צ'אנק אחד בלבד בכל פעם"
 "director.stop_active_pregeneration_task" = "עצירת משימת הקדם-יצירה הפעילה"
 "director.pause_continue_active_pregeneration_task" = "השהיה / המשך של משימת הקדם-יצירה הפעילה"
@@ -1228,8 +1070,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "director.open_new_studio_world" = "פתיחת עולם Studio חדש"
 "param.dimension_pack_open_studio" = "חבילת הממד שעבורה ייפתח Studio"
 "param.seed_generate_studio_with" = "הזרע שבאמצעותו ייווצר ה-Studio"
-"director.open_vscode_dimension" = "פתיחת VSCode עבור ממד"
-"param.dimension_open_vscode" = "הממד שעבורו ייפתח VSCode"
 "director.close_open_studio_project" = "סגירת פרויקט Studio פתוח"
 "director.toggle_your_studio_debug_scoreboard" = "החלפת מצב לוח הניקוד לאיתור באגים של Studio"
 "director.create_new_studio_project" = "יצירת פרויקט Studio חדש"
@@ -1237,24 +1077,17 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "העתק את התוכן של פרויקט קיים בתיקיית החבילה שלך ולהשתמש בו כתבנית בפרויקט חדש זה."
 "director.get_version_pack" = "קבלו את הגרסה של חבילה"
 "param.dimension_get_version" = "הממד שאת גרסתו יש לקבל"
-"director.open_noise_explorer_external_gui" = "פתיחת Noise Explorer (GUI חיצוני)"
-"param.optional_pack_generator_preview" = "גנרטור חבילה אופציונלי לתצוגה מקדימה"
-"param.seed_preview_generator_with" = "הזרע לתצוגה מקדימה של הגנרטור עם"
 "director.show_loot_if_chest_were_right_here" = "הצגת השלל שהיה בתיבה אילו הייתה ממש כאן"
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "הוספה מהירה של פריטים למלאי הווירטואלי (עלולה לגרום לירידה בביצועים)"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "האם להוסיף למלאי הפתוח כעת (אם false, המלאי הפתוח מתרוקן)"
 "director.calculate_chance_each_region_generate" = "חישוב הסיכוי של כל אזור להיווצר"
 "param.radius_chunks" = "הרדיוס בצ'אנקים"
-"director.render_world_map_external_gui" = "רינדור מפת עולם (GUI חיצוני)"
-"param.world_open_generator" = "העולם שעבורו ייפתח הגנרטור"
 "director.profiles_performance_dimension" = "בדיקת פרופיל הביצועים של ממד"
 "param.dimension_profile" = "הממד לפרופיל"
 "director.spawn_iris_entity" = "צור ישות Iris"
 "param.entity_spawn" = "הישות ליצירה"
 "param.location_spawn_entity_at" = "המיקום שבו תיווצר הישות"
 "director.teleport_active_studio_world" = "שיגור לעולם ה-Studio הפעיל"
-"director.update_your_dimension_projects_vscode_workspace" = "עדכון סביבת העבודה של VSCode עבור פרויקטי הממד שלך"
-"param.dimension_update_workspace" = "הממד שאת סביבת העבודה שלו יש לעדכן"
 "director.capture_igendata_chunk_report_nearby_chunks" = "לכידת דוח IGenData על צ'אנקים סמוכים"
 
 [iris.director.commandwhat]
@@ -1274,7 +1107,6 @@ weighted_region = "{key}  משקל {weight}  טווח {band}%  דגימה {obser
 
 [iris.runtime]
 command_usage = "אפשר לנסות {usage}"
-edit_resource = "נבחר {type} ״{key}״"
 pack_wait = "Studio ממתין עד {seconds} שניות לבלוקים מותאמים של pack {pack}."
 pack_timeout = "תם זמן ההמתנה לבלוקים של pack {pack}. יש לבדוק את הפעלת הספק ולאמת שוב את החבילה."
 region_sample = "דגימת המחולל של pack {pack} בשטח של {size} × {size} chunks סביבך, כולל שטח שלא נחקר. צ׳אנקים שמורים אינם נכללים."
@@ -1333,7 +1165,6 @@ completed = "{job} הושלם תוך {duration}"
 scanning_selection = "סורק את הבחירה"
 searched_chunks = "נסרקו {chunks} צ'אנקים"
 saving_object = "שומר אובייקט"
-downloading = "הורדה"
 
 [iris.runtime.layout]
 no_objects = "אין בחבילה אף אחד מהאובייקטים שלו"
@@ -1398,6 +1229,7 @@ copy_hover = "העתקת נתוני הבלוק ללוח"
 reveal_failed = "חשיפת האובייקט נכשלה; ראו את הקונסולה לפרטים."
 
 [iris.runtime.pregen]
+method_pending = "ממתין"
 starting = "הקדם-יצירה של Iris מתחילה..."
 header = "קדם-יצירה של Iris"
 "bossbar.paused" = "קדם-יצירה של Iris {generated}/{total} {percent}% מושהה"
@@ -1420,34 +1252,10 @@ failed_fragment = "  נכשל {failed}"
 "commandpack.no_packs_validate" = "§eאין חבילות לאמת."
 "commandpack.validation_complete_broken_packs" = "§aהאימות הושלם. חבילות פגומות: {broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§cהחבילה '{pack}' לא נמצאה תחת packs/."
-"commandpack.no_cleanup_candidates_found_pack" = "§aלא נמצאו מועמדים לניקוי בחבילה '{pack}'."
-"commandpack.quarantined_cleanup_candidate_s_under" = "§aהועברו להסגר {size} מועמדים לניקוי תחת {quarantinePath}."
-"commandpack.cleanup_mode_must_be_preview_apply" = "§cמצב הניקוי חייב להיות preview או apply."
-"commandpack.no_cleanup_candidates_found_pack_2" = "§aלא נמצאו מועמדים לניקוי בחבילה '{pack}'."
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§eתצוגה מקדימה של הניקוי עבור החבילה '{pack}': {size} מועמדים. לא שונו קבצים."
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7יש להריץ /iris pack cleanup {pack} mode=apply כדי להעביר את המועמדים האלה להסגר לאחר סריקה חדשה."
-"commandpack.restore_refused_because_destination_s_already_exist" = "§cהשחזור נדחה כי {size} יעדים כבר קיימים."
-"commandpack.nothing_restore_pack" = "§eאין מה לשחזר בחבילה '{pack}'."
-"commandpack.restored_file_s_from" = "§aשוחזרו {size} קבצים מ-{dumpPath}."
-"commandpack.restore_mode_must_be_preview_apply" = "§cמצב השחזור חייב להיות preview או apply."
-"commandpack.nothing_restore_pack_2" = "§eאין מה לשחזר בחבילה '{pack}'."
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§eתצוגה מקדימה של השחזור עבור {dumpPath}: {size} קבצים. לא שונו קבצים."
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§cהשחזור נחסם על ידי {size} יעדים קיימים."
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7יש להריץ /iris pack restore {pack} mode=apply כדי לשחזר לאחר בדיקת התנגשויות חדשה."
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§eלא נרשמו תוצאות אימות. יש להריץ קודם /iris pack validate."
 "commandpack.status.ok" = "§aתקינה§r {pack}§7 (חוסמות={blocking}, אזהרות={warnings})"
 "commandpack.status.broken" = "§cפגומה§r {pack}§7 (חוסמות={blocking}, אזהרות={warnings})"
-"commandpack.cleanup_failed" = "§cניקוי נכשל: {error}"
-"commandpack.restore_failed" = "§cשחזור נכשל: {error}"
-"commandpack.path.still_quarantined" = "עדיין בהסגר"
-"commandpack.path.quarantined" = "בהסגר"
-"commandpack.path.candidate" = "מועמד"
-"commandpack.path.conflict" = "התנגשות"
-"commandpack.path.restored" = "שוחזר"
-"commandpack.path.file" = "קובץ"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eאין תוצאת אימות עבור '{pack}'. יש להריץ /iris pack validate pack={pack2}."
-"commandpack.pack_is_loadable_warnings" = "§aהחבילה '{packName}' ניתנת לטעינה.§7 (אזהרות={size})"
-"commandpack.pack_is_broken" = "§cהחבילה '{packName}' פגומה:"
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ועוד {count} אזהרות.", one = "§7  ... ועוד {count} אזהרה." }
@@ -1465,7 +1273,6 @@ failed_fragment = "  נכשל {failed}"
 "studiosvc.failed_open_studio_world" = "פתיחת עולם ה-Studio נכשלה: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "לא ניתן לפתוח את Studio '{dimm}' - בחבילה יש שגיאות חוסמות:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "יש לתקן את החבילה ולהריץ /iris pack validate pack={dimm} כדי לאמת מחדש."
 "studiosvc.failed_close_existing_studio_project" = "סגירת פרויקט ה-Studio הקיים נכשלה: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "סגירת פרויקט ה-Studio הקיים נכשלה: {error}"
 "studiosvc.failed_open_studio_world_2" = "פתיחת עולם ה-Studio נכשלה: {error}"
@@ -1473,12 +1280,9 @@ failed_fragment = "  נכשל {failed}"
 "studiosvc.missing_imported_dimension_file" = "קובץ הממד המיובא חסר"
 "studiosvc.importing_into_new_project" = "מייבא את {downloadable} לפרויקט חדש {s}"
 "irisproject.studio_open_failed" = "§cפתיחת Studio נכשלה: {error}"
-"irisproject.studio_open_failed_2" = "§cפתיחת Studio נכשלה."
 "irisproject.studio_ready" = "§aStudio מוכן §7({value})"
 "irisengine.total" = "סך הכול: §l§f{value}"
-"irisengine.engine" = "  מנוע §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "פרטים: "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c{name} אינו מוגדר בממד!"
 "enginebukkitops.could_not_find_within_search_range" = "§cלא ניתן למצוא את {message} בטווח החיפוש."
 "enginebukkitops.teleporting" = "§aמשתגר אל {message}..."
@@ -1563,7 +1367,6 @@ progress = "§eהחלפה עבור {world}: {stage} ({elapsed} שניות חלפ
 "regen.failed" = "החידוש נכשל"
 "regen.radius" = "רדיוס הצ׳אנקים חייב להיות בין 0 ל־64"
 "regen.counts" = "חודשו {applied}/{total}, דולגו {skipped}"
-"title.regen" = "יצירה מחדש"
 "title.delete" = "מחיקה"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "מתכונן"
@@ -1709,136 +1512,6 @@ height = "§bגובה§7: {height}"
 slope = "§bשיפוע§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "תגית:"
-grid = "גרי"
-entities = "ישויות"
-follow = "עקבו אחרי עקוב"
-refreshing = "מרעננים"
-fps = "{fps}  FPS"
-zoom_reset = "ZOOE"
-grid_enabled = "רשת אפשר"
-grid_disabled = "סגור"
-entities_enabled = "ישויות מופעלות"
-entities_disabled = "ישויות מושבתות"
-following = "עוקב אחר {player}"
-no_player = "אין שחקן בעולם"
-follow_disabled = "עקבו אחרי מוגבלויות"
-status_left = "{mode}  |  {bpp} bpp  {width} x {height} בלוקים"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "מיקום: {x}, {y}, {z}"
-entity_health = "בריאות: {health} / {maximum}"
-block_position = "בלוק {x}, {z}"
-chunk_position = "צ'אנק {x}, {z}"
-region_position = "אזור {x}, {z}"
-biome_key = "מפתח: {key}"
-biome_file = "תגית: {file}"
-velocity = "מחסור: {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "מרכז: {x}, {z}"
-"help.toggle" = "עזרה"
-"help.refresh" = "אריחים מרעננים"
-"help.follow" = "עקבו אחרי שחקן"
-"help.zoom" = "זום ב/החוצה"
-"help.reset_zoom" = "איפוס תקריב"
-"help.cycle_mode" = "המונחים: space"
-"help.fps" = "להגות החלף 30/60  FPS"
-"help.grid" = "רשת"
-"help.biome" = "מידע ביוגרפי מפורט"
-"help.teleport" = "טלפורט ל-סמן"
-"help.editor" = "פתח ביום בעורך"
-opened = "פתוח {target}"
-teleporting = "הצעות ל {x}, {z}"
-"mode.biome" = "ביומי"
-"mode.biome_land" = "אדמה ביולוגית"
-"mode.biome_sea" = "הים Biome"
-"mode.region" = "אזור"
-"mode.cave_land" = "ארץ המערה"
-"mode.river" = "רשת נהרות"
-"mode.height" = "גובה"
-"mode.object_load" = "עומס אובייקטים"
-"mode.decorator_load" = "עומס דקורטיבי"
-"mode.continent" = "יבשת"
-"mode.layer_load" = "שכבת העומס"
-
-[iris.desktop.noise]
-title = "המונחים: noise"
-title_generator = "המונחים: {generator}"
-search = "חיפוש..."
-status = "{name}  |  X: {x}  Z: {z}  זום: {zoom}  ערך: {value}  |  {fps}  FPS"
-"category.custom" = "מותאם אישית"
-"category.pack_generators" = "חבילות גנרטורים"
-"category.simplex" = "פשוט"
-"category.perlin" = "פרסלין"
-"category.cellular" = "נייד"
-"category.iris" = "Iris"
-"category.clover" = "המונחים תלתן"
-"category.hexagon" = "הפטיטיס"
-"category.vascular" = "ווסקולרי"
-"category.globe" = "גלובוס כדור"
-"category.cubic" = "קולי"
-"category.fractal" = "רשמי"
-"category.static" = "סטטי"
-"category.nowhere" = "אין בשום מקום"
-"category.sierpinski" = "סיירינסקי"
-"category.utility" = "שירות"
-"category.other" = "אחרים"
-
-[iris.desktop.pregen]
-chunk_coordinates = "צ'אנק X {x} · Z {z}"
-window_hint = "היצירה נמשכת גם לאחר סגירת החלון."
-initializing = "מכין את היצירה"
-title = "קדם-יצירה"
-method_pending = "ממתין"
-paused = "מושהה"
-resume_hint = "לחץ על P לחדש"
-pause_hint = "יש להקיש P להשהיה"
-method = "שיטה: {method}"
-pause = "השהיה"
-resume = "המשך"
-generating = "יצירה"
-saving = "שמירה"
-stopping = "עצירה"
-completed = "הושלם"
-error = "היצירה נכשלה"
-control_failed = "ההשהיה נכשלה · פרטים ביומן השרת"
-error_details = "פרטים ביומן השרת"
-progress = "{generated} / {total} צ׳אנקים"
-percent = "{percent} הושלמו"
-current = "נוכחי · 10 שנ׳"
-overall = "כולל"
-thirty = "ממוצע 30 שנ׳"
-sixty = "ממוצע 60 שנ׳"
-rate = "{rate} צ׳אנקים/שנ׳"
-eta = "נותר"
-elapsed = "חלף"
-memory_label = "זיכרון"
-memory_usage = "{used} · {usage}"
-pressure = "הקצאה"
-pressure_value = "{rate}/s"
-cached = "{method} · מהמטמון"
-failed = "{count} נכשלו · פרטים ביומן השרת"
-map = "מפת יצירה"
-bounds = "צ׳אנקים X מ־{minX} עד {maxX} · Z מ־{minZ} עד {maxZ}"
-waiting = "בהמתנה"
-ready = "מוכן"
-existing = "קיים"
-network = "רשת"
-terrain_hint = "צ׳אנקים שהושלמו מציגים את צבעי השטח"
-grid = "רשת"
-grid_hint = "הצגת גבולות צ'אנקים ואזורים (G)"
-fit = "איפוס התצוגה"
-fit_hint = "התאמת כל אזור היצירה לתצוגה (R)"
-zoom_in = "התקרבות (+)"
-zoom_out = "התרחקות (-)"
-zoom = "זום {zoom}"
-shortcuts = "קיצורי דרך"
-shortcuts_hint = "הצגת קיצורי עכבר ומקלדת (/)"
-navigation_hint = "גרירה להזזה · גלילה לזום · ריחוף לבדיקת צ'אנקים"
-shortcut_details = "גרירה או מקשי החצים: הזזה\nגלילה או + / -: זום\nR או \\: התאמת אזור היצירה\nG: רשת צ'אנקים ואזורים\nP: השהיה או המשך של היצירה\n/ או Escape: סגירת קיצורי הדרך"
-
 [iris.runtime.what]
 material = "חומר: {material}"
 full_state = "מצב מלא: {state}"
@@ -1868,74 +1541,6 @@ spawner_entity = "ישות ב-spawner: {entity}"
 [iris.runtime.world]
 height_range = "גובה העולם: {minY} עד {maxY}"
 height_total = "גובה כולל: {height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "הגדרה קבועה:"
-load = "טעינה"
-import_png = "ייבוא PNG"
-replace_png = "החלפת PNG"
-preview = "תצוגה מקדימה"
-export = "ייצוא לחבילה הפעילה"
-metadata = "מטא-נתונים של המקור"
-resource = "קישור משאב"
-coordinates = "קואורדינטות ודגימה"
-binding_key = "מפתח קישור"
-map_key = "מפתח מפה"
-image_key = "מפתח תמונה"
-type = "סוג"
-application = "החלה"
-blocks_per_pixel = "בלוקים לפיקסל"
-origin_x = "ראשית העולם X"
-origin_z = "ראשית העולם Z"
-source_origin_x = "ראשית המקור X"
-source_origin_z = "ראשית המקור Z"
-rotation = "סיבוב"
-mirror_x = "שיקוף X"
-mirror_z = "שיקוף Z"
-sampling = "דגימה"
-out_of_bounds = "מחוץ לגבולות"
-alpha = "מדיניות אלפא"
-fallback_value = "ערך חלופי"
-fallback_target = "יעד חלופי"
-minimum_height = "גובה מזערי"
-maximum_height = "גובה מרבי"
-vertical_offset = "היסט אנכי"
-clamp = "הגבלת גובה"
-inverted = "היפוך ערכים"
-curve_exponent = "מעריך העקומה"
-smoothing_radius = "רדיוס החלקה"
-threshold = "סף"
-falloff = "דעיכה"
-color_tolerance = "סבילות sRGB גולמית"
-unknown_color = "צבע לא ידוע"
-add_color = "הוספת צבע למקרא"
-remove_color = "הסרת הנבחר"
-composed_masks = "מסכות מורכבות"
-add_mask = "הוספת קישור מסכה"
-height = "פירוש הגובה"
-mask = "פירוש המסכה"
-color_map = "מקרא צבעים"
-overlays = "שכבות על העולם"
-chunks = "צ'אנקים של 16 בלוקים"
-regions = "אזורים של 512 בלוקים"
-boundary = "גבול העולם"
-coverage = "כיסוי המקור"
-diagnostics = "אבחון"
-ready = "מוכן"
-no_source = "יש לייבא מקור PNG כדי להתחיל."
-loading = "טוען הגדרה קבועה..."
-load_failed = "טעינת ההגדרה הקבועה נכשלה"
-previewing = "מהדר תצוגה מקדימה..."
-preview_valid = "אימות המהדר של זמן הריצה עבר בהצלחה."
-preview_failed = "התצוגה המקדימה נכשלה"
-exporting = "מאמת ומייצא..."
-exported = "מפת התמונה, קובץ ה-PNG וקישור הממד יוצאו באופן אטומי."
-export_failed = "הייצוא נכשל"
-source = "פיקסלי המקור"
-interpreted = "פירוש בזמן ריצה"
-no_preview = "יש להדר תצוגה מקדימה תקינה כדי לבחון את פלט העולם."
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} בלוקים/פיקסל"
 
 [language.menu]
 your_language = "השפה שלך"

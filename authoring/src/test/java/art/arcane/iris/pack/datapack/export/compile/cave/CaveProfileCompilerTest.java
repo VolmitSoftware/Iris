@@ -1,24 +1,32 @@
 package art.arcane.iris.pack.datapack.export.compile.cave;
 
 import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisStyledRange;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
+import art.arcane.iris.pack.datapack.export.compile.noise.NoiseStyleCompiler;
 import art.arcane.iris.pack.datapack.export.ir.Axis;
 import art.arcane.iris.pack.datapack.export.ir.Field;
+import art.arcane.iris.pack.datapack.export.ir.FieldEvaluator;
+import art.arcane.iris.pack.datapack.export.ir.NoiseDef;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.math.RNG;
+import art.arcane.volmlib.util.noise.CNG;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.SplittableRandom;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
@@ -29,6 +37,9 @@ public class CaveProfileCompilerTest {
     private static final double TOLERANCE = 1.0e-4;
     private static final int FLOOR = CaveTestPacks.MIN_Y + 8;
     private static final int CEILING = CaveTestPacks.MIN_Y + 240;
+    private static final int OPEN_SAMPLES = 6000;
+    private static final int OPEN_SPAN = 1 << 20;
+    private static final double OPEN_TOLERANCE = 0.025;
     private static final Field SLOPED_SURFACE = new Field.Coord(Axis.X, Field.Tiling.CLAMP, -200, 200, 60, 140);
 
     @ClassRule
@@ -89,6 +100,51 @@ public class CaveProfileCompilerTest {
             }
             assertTrue(String.valueOf(caves), caves > 0);
             assertThrows(IllegalArgumentException.class, () -> compiler.compile(source, 0.0));
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
+    public void noiseOpensAsMuchGroundAsInIris() throws Exception {
+        for (NoiseStyle style : List.of(NoiseStyle.SIMPLEX, NoiseStyle.FRACTAL_BILLOW_SIMPLEX)) {
+            for (double threshold : new double[]{-0.6, -0.3, 0.3}) {
+                assertOpenShare(style, 1.0, threshold);
+            }
+        }
+    }
+
+    @Test
+    public void smoothStandInOpensAsMuchGroundAsTheCellularStyle() throws Exception {
+        assertOpenShare(NoiseStyle.CELLULAR, 0.05, -0.4);
+        assertOpenShare(NoiseStyle.CELLULAR, 0.05, 0.4);
+    }
+
+    private void assertOpenShare(NoiseStyle noise, double weight, double threshold) throws Exception {
+        String label = noise + " at " + threshold;
+        IrisGeneratorStyle style = CaveTestPacks.style(noise, 0.6);
+        IrisCaveProfile profile = CaveTestPacks.constantProfile(threshold).setBaseDensityStyle(style).setBaseWeight(weight);
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder(), CaveTestPacks.dimension(8), CaveTestPacks.region(List.of("cave"), null), Map.of("cave", profile));
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = CaveTestPacks.context(data, NoiseStyleCompiler.create(new ArrayList<>()));
+            context.setHeight(SLOPED_SURFACE);
+            CaveInputs inputs = CaveInputs.of(context);
+            CaveSource source = new CaveSource("biomes/cave", profile, inputs.minY(), inputs.maxY());
+            Field density = new CaveProfileCompiler(context.styles(), inputs).interior(source).orElseThrow().field();
+            Map<String, NoiseDef> noises = context.noises().byReference();
+            CNG iris = style.createNoCache(new RNG(CaveTestPacks.SEED), data.standalonePackRuntime());
+            SplittableRandom random = new SplittableRandom(CaveTestPacks.SEED);
+            int expected = 0;
+            int actual = 0;
+            for (int index = 0; index < OPEN_SAMPLES; index++) {
+                int x = random.nextInt(-OPEN_SPAN, OPEN_SPAN);
+                int y = random.nextInt(CaveTestPacks.MIN_Y, CaveTestPacks.MAX_Y);
+                int z = random.nextInt(-OPEN_SPAN, OPEN_SPAN);
+                expected += iris.noiseFastSigned3D(x, y, z) <= threshold ? 1 : 0;
+                actual += FieldEvaluator.sample(density, noises, CaveTestPacks.SEED, inputs.capabilities().target(), x, y, z) <= 0.0 ? 1 : 0;
+            }
+            assertEquals(label, (double) expected / OPEN_SAMPLES, (double) actual / OPEN_SAMPLES, OPEN_TOLERANCE);
         } finally {
             data.close();
         }

@@ -44,7 +44,7 @@ public class SavedBiomeCaptureTest {
 
         SavedBiomeChunk chunk = SavedBiomeCapture.capture(engine, stage(), historical, null);
 
-        SavedBiomeChunk.Cell expected = new SavedBiomeChunk.Cell(1L, "flat", "flat-region");
+        SavedBiomeChunk.Cell expected = new SavedBiomeChunk.Cell(1L, "flat", "flat-region", InferredType.LAND);
         assertEquals(new SavedBiomeChunk.Header(-1, 2, 1L, -64, 16), chunk.header());
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {

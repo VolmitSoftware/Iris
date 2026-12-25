@@ -124,21 +124,6 @@ public class GenerationPackRepositoryTest {
     }
 
     @Test
-    public void versionOnePublicationsKeepTheirOriginalMetadataContract() throws Exception {
-        Path dimensionRoot = temporaryFolder.newFolder("version-one-world").toPath();
-        Path source = createPack("version-one-source", "{}");
-        Files.writeString(source.resolve("dimensions/.DS_Store"), "original metadata");
-        String fingerprint = GenerationPackFingerprint.compute(source, 1);
-        GenerationPackRepository repository = new GenerationPackRepository(dimensionRoot);
-        String epochId = digest('a');
-
-        Path published = repository.publish(epochId, fingerprint, 1, source);
-        assertEquals(published, repository.requireExactPack(epochId, fingerprint, 1));
-        Files.writeString(published.resolve("dimensions/.DS_Store"), "changed metadata");
-        assertThrows(IOException.class, () -> repository.requireExactPack(epochId, fingerprint, 1));
-    }
-
-    @Test
     public void rejectsNestedSymbolicLinks() throws Exception {
         Path dimensionRoot = temporaryFolder.newFolder("linked-world").toPath();
         Path source = createPack("linked", "{}");

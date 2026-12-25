@@ -37,8 +37,7 @@ record StudioGenerationUpdate(
         IrisData.invalidateLoadedAuthoringResources(source.toFile());
         String fingerprint = GenerationPackFingerprint.compute(source, GenerationPackFingerprint.CURRENT_VERSION);
         GenerationEpoch active = history.activeEpoch();
-        if (active.packFingerprintVersion() == GenerationPackFingerprint.CURRENT_VERSION
-                && fingerprint.equals(active.packFingerprint()) && history.pendingActivation().isEmpty()) {
+        if (fingerprint.equals(active.packFingerprint()) && history.pendingActivation().isEmpty()) {
             return null;
         }
         Path stagingRoot = Files.createTempDirectory(history.paths().generationRoot(), ".studio-");
@@ -82,6 +81,7 @@ record StudioGenerationUpdate(
         String key = active == null ? engine.getDimension().getLoadKey() : active.dimensionContract().dimensionKey();
         IrisDimension replacement = data.getDimensionLoader().load(key);
         if (replacement == null) throw new IOException("Studio pack update is missing dimension '" + key + "'.");
+        engine.getPlatformHooks().validateDimensionHotload(engine, replacement);
         String fingerprint = data.generationPackFingerprint();
         GenerationRegistryContract previous = active == null
                 ? engine.getData().studioRegistryContract() : active.registryContract();
@@ -90,7 +90,6 @@ record StudioGenerationUpdate(
         GenerationRegistryContract registry = capture.contract();
         registry.requireDefinitionsAvailableIn(GenerationRegistryContractFactory.captureRequiredDefinitions(List.of(registry)));
         data.bindGenerationRegistryContract(registry);
-        engine.getPlatformHooks().validateDimensionHotload(engine, replacement);
         GenerationEpoch.DimensionContract contract = null;
         if (active != null) {
             contract = GenerationEpochContractFactory.create(

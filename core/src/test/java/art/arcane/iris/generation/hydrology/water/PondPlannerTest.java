@@ -944,21 +944,6 @@ public class PondPlannerTest {
             delegate.sample(xs, zs, out, baseOnly);
         }
 
-        @Override
-        public int seaLevel() {
-            return delegate.seaLevel();
-        }
-
-        @Override
-        public int minY() {
-            return delegate.minY();
-        }
-
-        @Override
-        public int maxY() {
-            return delegate.maxY();
-        }
-
         private Set<Long> points() {
             return points;
         }
@@ -1017,21 +1002,6 @@ public class PondPlannerTest {
                 out.permission()[index] = permission;
                 out.fluidProfile()[index] = fluid;
             }
-        }
-
-        @Override
-        public int seaLevel() {
-            return SEA_LEVEL;
-        }
-
-        @Override
-        public int minY() {
-            return minY;
-        }
-
-        @Override
-        public int maxY() {
-            return maxY;
         }
     }
 }

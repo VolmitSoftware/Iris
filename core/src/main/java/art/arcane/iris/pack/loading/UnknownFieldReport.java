@@ -73,7 +73,7 @@ public final class UnknownFieldReport {
 
     private static String resolvePackLabel(Path dataFolder) {
         Path epochs = ancestor(dataFolder, 2);
-        boolean epochSnapshot = GenerationHistoryPaths.LEGACY_PACK_DIRECTORY_NAME.equals(name(dataFolder))
+        boolean epochSnapshot = GenerationHistoryPaths.PACK_DIRECTORY_NAME.equals(name(dataFolder))
                 && GenerationHistoryPaths.EPOCHS_DIRECTORY_NAME.equals(name(epochs));
         if (!epochSnapshot) {
             return name(dataFolder);

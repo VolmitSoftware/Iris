@@ -19,8 +19,10 @@
 package art.arcane.iris.modded;
 
 import art.arcane.iris.world.history.GenerationEpoch;
+import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
+import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.lifecycle.WorldReplacementEntryGuard;
 import org.junit.Test;
 
@@ -252,7 +254,7 @@ public class ModdedReplacementReconcilerTest {
         Path worldRoot = temporary.resolve("world");
         try {
             Path skylands = worldRoot.resolve("dimensions/iristest/skylands");
-            createHistory(temporary, skylands, ModdedWorldgenIds.dimensionTypeRef("skypack", "sky"), "sky", List.of());
+            createHistory(temporary, skylands, ModdedWorldgenIds.dimensionTypeRef("skypack", "sky"), "sky");
             touch(skylands.resolve("region/r.0.0.mca"));
 
             ModdedReplacementReconciler.Result result = reconcile(worldRoot,
@@ -274,7 +276,7 @@ public class ModdedReplacementReconcilerTest {
         Path worldRoot = temporary.resolve("world");
         try {
             Path skylands = worldRoot.resolve("dimensions/iristest/skylands");
-            createHistory(temporary, skylands, ModdedWorldgenIds.dimensionTypeRef("skypack", "sky"), "sky", List.of());
+            createHistory(temporary, skylands, ModdedWorldgenIds.dimensionTypeRef("skypack", "sky"), "sky");
             touch(skylands.resolve("region/r.0.0.mca"));
             ModdedDimensionReplacement applied = seeded("iristest:skylands", "skypack:sky", 5L);
             writeApplied(worldRoot, applied);
@@ -304,7 +306,7 @@ public class ModdedReplacementReconcilerTest {
         Path worldRoot = temporary.resolve("world");
         try {
             Path skylands = worldRoot.resolve("dimensions/iristest/skylands");
-            createHistory(temporary, skylands, ModdedWorldgenIds.dimensionTypeRef("skypack", "sky"), "sky", List.of());
+            createHistory(temporary, skylands, ModdedWorldgenIds.dimensionTypeRef("skypack", "sky"), "sky");
             touch(skylands.resolve("region/r.0.0.mca"));
 
             ModdedReplacementReconciler.Result result = reconcile(worldRoot,
@@ -325,7 +327,7 @@ public class ModdedReplacementReconcilerTest {
         Path worldRoot = temporary.resolve("world");
         try {
             Path skylands = worldRoot.resolve("dimensions/iristest/skylands");
-            createHistory(temporary, skylands, ModdedWorldgenIds.dimensionTypeRef("otherpack", "sky"), "sky", List.of());
+            createHistory(temporary, skylands, ModdedWorldgenIds.dimensionTypeRef("otherpack", "sky"), "sky");
             touch(skylands.resolve("region/r.0.0.mca"));
 
             ModdedReplacementReconciler.Result result = reconcile(worldRoot,
@@ -342,24 +344,22 @@ public class ModdedReplacementReconcilerTest {
     }
 
     @Test
-    public void borrowedHistoryMatchesOnItsRecordedAliasPack() throws IOException {
+    public void historyOfABorrowedDimensionTypeMatchesOnItsDimension() throws IOException {
         Path temporary = Files.createTempDirectory("iris-replace-history-borrowed");
         Path worldRoot = temporary.resolve("world");
         try {
             Path aether = worldRoot.resolve("dimensions/aether/the_aether");
-            createHistory(temporary, aether, "aether:the_aether", "sky",
-                    List.of(ModdedWorldgenIds.biomeRef("skypack", "sky", "meadow")));
+            createHistory(temporary, aether, "aether:the_aether", "sky");
             touch(aether.resolve("region/r.0.0.mca"));
 
             ModdedReplacementReconciler.Result other = reconcile(worldRoot,
-                    Map.of("aether:the_aether", replacement("aether:the_aether", "otherpack:sky")), List.of(),
+                    Map.of("aether:the_aether", replacement("aether:the_aether", "skypack:ground")), List.of(),
                     temporary.resolve("config"));
 
             assertEquals(Set.of(), other.adoptedLevels());
             assertFalse(Files.exists(aether.resolve("region")));
 
-            createHistory(temporary, aether, "aether:the_aether", "sky",
-                    List.of(ModdedWorldgenIds.biomeRef("skypack", "sky", "meadow")));
+            createHistory(temporary, aether, "aether:the_aether", "sky");
             ModdedReplacementReconciler.Result matching = reconcile(worldRoot,
                     Map.of("aether:the_aether", replacement("aether:the_aether", "skypack:sky")), List.of(),
                     temporary.resolve("config"));
@@ -495,8 +495,7 @@ public class ModdedReplacementReconcilerTest {
         try {
             Path spatial = worldRoot.resolve("dimensions/ae2/spatial_storage");
             touch(spatial.resolve("region/r.0.0.mca"));
-            createHistory(temporary, spatial, ModdedWorldgenIds.dimensionTypeRef("overworld", "overworld"), "overworld",
-                    List.of());
+            createHistory(temporary, spatial, ModdedWorldgenIds.dimensionTypeRef("overworld", "overworld"), "overworld");
             ModdedDimensionReplacement staged = seeded("ae2:spatial_storage", "overworld", 5L);
             ModdedReplacementReconciler.stagePending(worldRoot, staged);
 
@@ -617,15 +616,17 @@ public class ModdedReplacementReconcilerTest {
         return worldRoot.resolve("iris").resolve("iris-dimensions.json");
     }
 
-    private static void createHistory(Path temporary, Path dimensionRoot, String dimensionTypeKey, String dimensionKey,
-                                      List<String> biomeKeys) throws IOException {
+    private static void createHistory(Path temporary, Path dimensionRoot, String dimensionTypeKey, String dimensionKey)
+            throws IOException {
         Path source = Files.createTempDirectory(temporary, "pack");
         touch(source.resolve("dimensions/" + dimensionKey + ".json"));
-        GenerationEpoch epoch = ModdedRetainedPackNameTest.epoch(dimensionTypeKey, dimensionKey, biomeKeys);
+        GenerationEpoch.DimensionContract dimension = new GenerationEpoch.DimensionContract(dimensionKey, dimensionTypeKey,
+                "NORMAL", "OVERWORLD", 127, 0, 256, 256, 1D, false, "none", 0, "0".repeat(64),
+                GenerationEpochContractFactory.CURRENT_DIMENSION_TYPE_FINGERPRINT_SCHEMA, "11".repeat(32));
         Files.createDirectories(dimensionRoot);
         GenerationHistory.create(dimensionRoot, source,
                 GenerationPackFingerprint.compute(source, GenerationPackFingerprint.CURRENT_VERSION), 5L,
-                epoch.dimensionContract(), epoch.registryContract());
+                dimension, GenerationRegistryContract.empty());
     }
 
     private static void touch(Path file) throws IOException {

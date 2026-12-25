@@ -40,10 +40,6 @@ public final class CompatPools {
     private CompatPools() {
     }
 
-    static boolean excluded(IrisRegistrant registrant) {
-        return registrant != null && registrant.isCompatExcluded();
-    }
-
     /**
      * Loads a registrant reference pool, skipping entries that fail to load and entries the gate excluded. Each
      * excluded reference produces one DROPPED finding in {@code sink} (when given) and in the pack report.

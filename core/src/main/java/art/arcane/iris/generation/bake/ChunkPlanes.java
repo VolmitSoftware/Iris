@@ -29,14 +29,6 @@ public final class ChunkPlanes {
         this.chunkZ = chunkZ;
     }
 
-    public int chunkX() {
-        return chunkX;
-    }
-
-    public int chunkZ() {
-        return chunkZ;
-    }
-
     /**
      * Retained bytes of this entry and its planes. Object planes hold shared biome and block instances, so only
      * their slot arrays count.

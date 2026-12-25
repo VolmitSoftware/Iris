@@ -370,14 +370,6 @@ public final class DimensionStackContext {
         return (int) sum;
     }
 
-    public int getOutputHeight() {
-        return outputHeight;
-    }
-
-    public int getSpacer() {
-        return spacer;
-    }
-
     public boolean usesTemporaryNaturalFallback(int x, int z) {
         return engine.answersFromNaturalTerrain(x, z);
     }

@@ -6,6 +6,7 @@ import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisStyledRange;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.export.compile.noise.StyleCompiler;
+import art.arcane.iris.pack.datapack.export.compile.noise.VolumeMarginalFit;
 import art.arcane.iris.pack.datapack.export.ir.Axis;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
@@ -35,11 +36,13 @@ public final class CaveProfileCompiler {
 
     private final StyleCompiler styles;
     private final CaveInputs inputs;
+    private final VolumeMarginalFit marginals;
     private final Field blockY;
 
     public CaveProfileCompiler(StyleCompiler styles, CaveInputs inputs) {
         this.styles = Objects.requireNonNull(styles);
         this.inputs = Objects.requireNonNull(inputs);
+        this.marginals = new VolumeMarginalFit(inputs.data(), inputs.noises(), inputs.capabilities(), inputs.minY(), inputs.maxY() + 1);
         this.blockY = inputs.blockY();
     }
 
@@ -78,9 +81,6 @@ public final class CaveProfileCompiler {
     }
 
     static boolean cellular(IrisGeneratorStyle style) {
-        if (style.getExpression() != null || style.getImageMap() != null) {
-            return false;
-        }
         if (style.getCellularFrequency() > 0.0 || CELLULAR_STYLES.contains(style.getStyle())) {
             return true;
         }
@@ -116,25 +116,20 @@ public final class CaveProfileCompiler {
     private Field term(CaveSource source, Term term, double normalization) {
         double sign = term.invert() ? -1.0 : 1.0;
         double scale = sign * term.weight() / normalization;
-        Field unit = volume(source, term.style(), term.salt(), Math.abs(term.weight()) < LOW_WEIGHT);
-        return affine(unit, 2.0 * scale, -scale * (1.0 + term.threshold()));
+        return volume(source, term.style(), term.salt(), Math.abs(term.weight()) < LOW_WEIGHT, scale, -scale * term.threshold());
     }
 
-    private Field volume(CaveSource source, IrisGeneratorStyle style, long salt, boolean lowWeight) {
-        boolean cellularStyle = cellular(style);
-        if (cellularStyle && lowWeight) {
-            return VolumeLift.lift(styles.compile(substitute(style), salt, inputs.noises(), inputs.capabilities()));
+    private Field volume(CaveSource source, IrisGeneratorStyle style, long salt, boolean lowWeight, double scale, double offset) {
+        boolean standIn = cellular(style) && lowWeight;
+        Field compiled = styles.compile(standIn ? substitute(style) : style, salt, inputs.noises(), inputs.capabilities());
+        if (!standIn && cellular(style) && !compiled.axes().contains(Axis.Y)) {
+            inputs.diagnostics().add(new ExportDiagnostic(ExportLimit.NOISE_STYLE, source.resource(),
+                    "Cellular cave style " + style.getStyle() + " exports as smooth noise"));
+            standIn = true;
+            compiled = styles.compile(substitute(style), salt, inputs.noises(), inputs.capabilities());
         }
-        Field compiled = styles.compile(style, salt, inputs.noises(), inputs.capabilities());
-        if (compiled.axes().contains(Axis.Y)) {
-            return compiled;
-        }
-        if (!cellularStyle) {
-            return VolumeLift.lift(compiled);
-        }
-        inputs.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.NOISE_STYLE, source.resource(),
-                "Cellular cave style " + style.getStyle() + " exports as smooth noise"));
-        return VolumeLift.lift(styles.compile(substitute(style), salt, inputs.noises(), inputs.capabilities()));
+        Field volume = compiled.axes().contains(Axis.Y) ? compiled : VolumeLift.lift(compiled);
+        return marginals.signed(new VolumeMarginalFit.Volume(style, 1.0, 1.0, standIn), volume, scale, offset);
     }
 
     private Field planar(IrisGeneratorStyle style, long salt) {

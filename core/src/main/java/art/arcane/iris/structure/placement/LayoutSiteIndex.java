@@ -199,16 +199,6 @@ final class LayoutSiteIndex {
         }
     }
 
-    /** Whether a site that stands takes ground of a structure with these corners. */
-    boolean covers(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
-        LayoutBounds bounds = new LayoutBounds(minX, minZ, maxX, maxZ);
-        return anyStartNear(bounds, 0, (other, chunkX, chunkZ) -> {
-            IrisStructureLocator.Start start = startThatReaches(other, chunkX, chunkZ, bounds);
-            LayoutSite site = start == null ? null : site(other.placement(), chunkX, chunkZ, start);
-            return site != null && site.plan().bounds().intersects(bounds, 0) && site.plan().minY() <= maxY && site.plan().maxY() >= minY;
-        });
-    }
-
     /** The blocks of the sites that stand in the chunk or one right beside it; null when none does. Only sites that can reach that far are planned for it. */
     NativeBlockPositionPredicate blocksNear(int chunkX, int chunkZ) {
         LayoutBounds near = new LayoutBounds(chunkX * CHUNK, chunkZ * CHUNK, chunkX * CHUNK + CHUNK - 1, chunkZ * CHUNK + CHUNK - 1).grown(CHUNK);

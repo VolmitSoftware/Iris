@@ -5,6 +5,7 @@ import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
 import art.arcane.iris.pack.datapack.export.ir.Axis;
 import art.arcane.iris.pack.datapack.export.ir.BiomeDef;
 import art.arcane.iris.pack.datapack.export.ir.Field;
+import art.arcane.iris.pack.datapack.export.ir.FieldEvaluator;
 import art.arcane.iris.pack.datapack.export.ir.JsonResource;
 import art.arcane.iris.pack.datapack.export.ir.NoiseDef;
 import art.arcane.iris.pack.loading.IrisData;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
@@ -58,6 +60,39 @@ public class BiomeStageTest {
             }
             assertTrue(tagPaths.toString(), tagPaths.contains("data/minecraft/tags/worldgen/biome/is_overworld.json"));
             assertEquals(new Field.Const(0.0), codes.class3d());
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
+    public void carvingBandsPickTheBiomeThatTheColumnShows() throws Exception {
+        IrisData data = IrisData.openRuntime(SelectionTestPacks.carvingBands(temporaryFolder.newFolder("pack")));
+        try {
+            PackCompileContext context = BiomeDecisionCompilerTest.context(data);
+            new BiomeStage().apply(context);
+            context.setHeight(new Field.Const(60.0));
+            Map<String, NoiseDef> noises = BiomeDecisionCompilerTest.noises(context);
+
+            assertEquals(2, context.carvingBands().size());
+            CarvingBand deep = context.carvingBands().getFirst();
+            assertEquals(List.of(-60, -40), List.of(deep.minY(), deep.maxY()));
+            Map<String, Integer> columns = new TreeMap<>();
+            for (int x = -4000; x < 4000; x += 320) {
+                for (int z = -4000; z < 4000; z += 320) {
+                    int index = (int) Math.rint(FieldEvaluator.sample(deep.index(), noises, BiomeDecisionCompilerTest.WORLD_SEED, context.capabilities().target(), x, 0, z));
+                    String biome = deep.biomes().get(index);
+                    assertEquals(biome, BiomeDecisionCompilerTest.biomeAt(context.biomeCodes(), noises, x, -50, z));
+                    columns.merge(biome, 1, Integer::sum);
+                }
+            }
+            assertEquals(Set.of("city", "depths", "dark"), columns.keySet());
+            assertTrue(columns.toString(), columns.values().stream().allMatch(count -> count > 60));
+            CarvingBand high = context.carvingBands().getLast();
+            assertEquals(List.of(100, 120), List.of(high.minY(), high.maxY()));
+            assertEquals(List.of("attic"), high.biomes());
+            assertEquals("only the highest band rolls", List.of(0, 12), List.of(deep.roll(), high.roll()));
+            assertFalse(context.biomeCodes().loadKeyByBiomeId().containsValue("attic"));
         } finally {
             data.close();
         }

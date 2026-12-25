@@ -108,7 +108,7 @@ public final class RepaintFeatureCompiler {
         if (!gated) {
             return List.of();
         }
-        ExportDiagnostic slope = new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.SLOPE, resource, SLOPE_MESSAGE);
+        ExportDiagnostic slope = new ExportDiagnostic(ExportLimit.SLOPE, resource, SLOPE_MESSAGE);
         if (!context.diagnostics().contains(slope)) {
             context.diagnostics().add(slope);
         }

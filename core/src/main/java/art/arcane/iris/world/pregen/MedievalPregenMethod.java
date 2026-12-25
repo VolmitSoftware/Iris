@@ -260,7 +260,6 @@ public class MedievalPregenMethod implements PregeneratorMethod {
             waitForChunks(stall()::await);
         }
 
-        listener.onChunkGenerating(x, z);
         inFlight.incrementAndGet();
         // Single choke point for failure accounting: without onChunkFailed a lossy run can
         // never satisfy allVisitsComplete, so a finished pregen reports as aborted forever.
@@ -270,13 +269,6 @@ public class MedievalPregenMethod implements PregeneratorMethod {
                         lastUse.put(c, M.ms());
                     }
                     listener.onChunkGenerated(x, z);
-                    try {
-                        listener.onChunkCleaned(x, z);
-                    } catch (Throwable e) {
-                        // Already counted as generated; a throw here must not also count the
-                        // chunk failed through the whenComplete choke point below.
-                        IrisLogging.reportError(e);
-                    }
                 })
                 : scheduleChunkLoad(x, z, listener);
         futures.add(chunkFuture.whenComplete((r, err) -> {
@@ -383,13 +375,6 @@ public class MedievalPregenMethod implements PregeneratorMethod {
         Chunk chunk = world.getChunkAt(x, z);
         lastUse.put(chunk, M.ms());
         listener.onChunkGenerated(x, z);
-        try {
-            listener.onChunkCleaned(x, z);
-        } catch (Throwable e) {
-            // The chunk already counted as generated; a throw here must not also count it
-            // as failed through the whenComplete choke point.
-            IrisLogging.reportError(e);
-        }
     }
 
     @Override

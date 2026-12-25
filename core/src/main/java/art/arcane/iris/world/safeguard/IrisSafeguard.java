@@ -86,10 +86,6 @@ public final class IrisSafeguard {
         return context;
     }
 
-    public static Map<String, List<String>> asAttachment() {
-        return attachment;
-    }
-
     public static String debugReport() {
         StringBuilder builder = new StringBuilder();
         builder.append("Startup safeguard: ").append(mode.getId())

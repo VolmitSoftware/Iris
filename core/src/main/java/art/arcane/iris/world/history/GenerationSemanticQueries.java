@@ -14,9 +14,7 @@ import art.arcane.iris.generation.hydrology.query.HydrologySearchTimeoutExceptio
 import java.math.BigInteger;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -303,39 +301,6 @@ public final class GenerationSemanticQueries {
                 ? "No " + label + " found in generated chunks within " + maximumDistance + " blocks. Cave pools form in carved caves, so "
                 + "only chunks that have already generated can hold one."
                 : "No " + label + " found within " + maximumDistance + " blocks.";
-    }
-
-    public static List<ChunkGenerationSemantics.BlockPosition> recordedCavePools(
-            Engine engine,
-            int minimumChunkX,
-            int minimumChunkZ,
-            int maximumChunkX,
-            int maximumChunkZ
-    ) {
-        GenerationHistory history = history(Objects.requireNonNull(engine, "engine")).orElse(null);
-        List<ChunkGenerationSemantics.BlockPosition> pools = new ArrayList<>();
-        if (history == null) {
-            return pools;
-        }
-        for (int chunkZ = minimumChunkZ; chunkZ <= maximumChunkZ; chunkZ++) {
-            for (int chunkX = minimumChunkX; chunkX <= maximumChunkX; chunkX++) {
-                ChunkGenerationSemantics semantics = history.semantics(chunkX, chunkZ).orElse(null);
-                if (semantics == null) {
-                    continue;
-                }
-                for (ChunkGenerationSemantics.RiverFeatureOccurrence occurrence : semantics.riverFeatures()) {
-                    if (occurrence.type() == HydrologyFeatureType.CAVE_POOL) {
-                        pools.add(occurrence.position());
-                    }
-                }
-            }
-        }
-        return pools;
-    }
-
-    public static long recordedRiverRevision(Engine engine) {
-        GenerationHistory history = history(Objects.requireNonNull(engine, "engine")).orElse(null);
-        return history == null ? 0L : history.riverRevision();
     }
 
     public static boolean allowsActivePrediction(Engine engine, int chunkX, int chunkZ) {

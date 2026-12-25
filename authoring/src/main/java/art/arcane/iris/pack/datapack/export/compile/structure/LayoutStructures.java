@@ -43,7 +43,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 
 /**
  * Exports structures with a layout, which Minecraft cannot plan: a few sites are built beforehand and saved whole, and
@@ -130,7 +129,6 @@ final class LayoutStructures {
     private Optional<Baked> bake(IrisStructure structure, boolean underground) {
         String path = FOLDER + VanillaResourceIdentifier.sanitizePath(structure.getLoadKey()) + (underground ? "_underground" : "");
         Set<ExportDiagnostic> lost = new LinkedHashSet<>();
-        Set<String> foreign = new TreeSet<>();
         IrisDungeonLayout dungeon = structure.getLayout().getDungeon();
         IrisAssemblyLayout assembly = structure.getLayout().getAssembly();
         boolean sealed = dungeon != null && dungeon.getEntrance().getWay() == DungeonWay.NONE || assembly != null && assembly.liesBuried();
@@ -141,7 +139,7 @@ final class LayoutStructures {
         int above = 0;
         for (long seed = 1; seed <= ATTEMPTS && templates.size() < SITES; seed++) {
             LayoutSite planned = LayoutPlacer.sample(context.data(), structure, terrain, RADIUS, seed).site();
-            LayoutCanvas.Site site = planned == null ? null : build(structure, planned, terrain, underground, seed, lost, foreign);
+            LayoutCanvas.Site site = planned == null ? null : build(structure, planned, terrain, underground, seed, lost);
             if (site == null || site.reach() > MAX_REACH) {
                 continue;
             }
@@ -169,10 +167,6 @@ final class LayoutStructures {
         context.jsonResources().add(new JsonResource("data/" + context.namespace() + "/worldgen/template_pool/" + path + ".json",
                 WideObjectStructures.pool(elements)));
         context.diagnostics().addAll(lost);
-        if (!foreign.isEmpty()) {
-            context.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.CUSTOM_BLOCK, resource(structure),
-                    "Blocks outside Minecraft are left out of the template: " + String.join(", ", foreign)));
-        }
         report(structure, "Its layout exports as " + templates.size() + " fixed sites that repeat across the world"
                 + (underground ? "" : ". They are built for level ground, so Minecraft levels the land under them instead of fitting them to it,"
                 + " and ground they raise or lower is grass, dirt and stone in every biome. Trees can grow into them, and rivers can run through them"));
@@ -185,8 +179,9 @@ final class LayoutStructures {
     }
 
     private LayoutCanvas.Site build(IrisStructure structure, LayoutSite site, FlatLayoutTerrain terrain, boolean underground, long seed,
-                                    Set<ExportDiagnostic> lost, Set<String> foreign) {
-        LayoutCanvas canvas = new LayoutCanvas(FlatLayoutTerrain.SAMPLE.y(), underground);
+                                    Set<ExportDiagnostic> lost) {
+        LayoutCanvas canvas = new LayoutCanvas(FlatLayoutTerrain.SAMPLE.y(), underground,
+                (String state) -> context.blocks().resolveObject(state, resource(structure)));
         LayoutPlacer.write(context.data(), structure, site, terrain, canvas, seed);
         List<ExportDiagnostic> found = new ArrayList<>();
         for (PlacedStructurePiece piece : site.pieces()) {
@@ -199,11 +194,11 @@ final class LayoutStructures {
                 ? tables.computeIfAbsent(state.name(), block -> loot.binding(placement, block, scope, found)).flatMap(table -> filled(state, table))
                 : Optional.empty());
         if (tables.values().stream().anyMatch(Optional::isPresent)) {
-            found.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.LAYOUT_STRUCTURE, resource(structure),
+            found.add(new ExportDiagnostic(ExportLimit.LAYOUT_STRUCTURE, resource(structure),
                     "Containers without loot of their own use the tables of the structure and the dimension, not those of the region or biome"));
         }
         lost.addAll(found);
-        return canvas.site(context.namespace() + ":" + ANCHOR, foreign);
+        return canvas.site(context.namespace() + ":" + ANCHOR);
     }
 
     private static Optional<CompoundTag> filled(VanillaBlockState state, String table) {
@@ -228,7 +223,8 @@ final class LayoutStructures {
                 return;
             }
             if (fixture.single()) {
-                fixtures.tile(VanillaBlockState.parse(written.key()), fixture, resource, found).ifPresent(tile -> canvas.hold(cell, tile));
+                canvas.vanilla(written).flatMap((VanillaBlockState state) -> fixtures.tile(state, fixture, resource, found))
+                        .ifPresent(tile -> canvas.hold(cell, tile));
             }
             if (fixture.marker() != null) {
                 canvas.settle(cell, fixtures.inhabitants(fixture.marker(), cell, resource, found));
@@ -251,7 +247,7 @@ final class LayoutStructures {
     }
 
     private void report(IrisStructure structure, String message) {
-        context.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.LAYOUT_STRUCTURE, resource(structure), message));
+        context.diagnostics().add(new ExportDiagnostic(ExportLimit.LAYOUT_STRUCTURE, resource(structure), message));
     }
 
     private static String resource(IrisStructure structure) {

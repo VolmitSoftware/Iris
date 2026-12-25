@@ -7,9 +7,11 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.IOException;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
 public class StubTileDataTest {
     @Test
@@ -51,37 +53,18 @@ public class StubTileDataTest {
     }
 
     @Test
-    public void legacyLootablePayloadPreservesItsCompleteFrame() throws Exception {
-        byte[] payload = encode(output -> {
+    public void recordsWithoutABlockKeyOrPropertiesAreRefused() throws Exception {
+        byte[] numbered = encode(output -> {
             output.writeShort(3);
             output.writeUTF("minecraft:chest");
-            output.writeUTF("minecraft:chests/ancient_city");
-            output.writeLong(998877L);
+        });
+        byte[] withoutProperties = encode(output -> {
+            output.writeUTF("minecraft:chest");
+            output.writeUTF("null");
         });
 
-        StubTileData decoded = decode(payload);
-
-        assertEquals("minecraft:chest", decoded.blockKey());
-        assertEquals("minecraft:chests/ancient_city", decoded.getProperties().get("LootTable"));
-        assertArrayEquals(payload, encode(decoded::toBinary));
-    }
-
-    @Test
-    public void legacySpawnerAndBannerFramesRemainUnambiguous() throws Exception {
-        byte[] ordinalSpawner = encode(output -> {
-            output.writeShort(1);
-            output.writeShort(42);
-        });
-        byte[] keyedBanner = encode(output -> {
-            output.writeShort(2);
-            output.writeByte(11);
-            output.writeByte(1);
-            output.writeByte(3);
-            output.writeUTF("minecraft:base");
-        });
-
-        assertArrayEquals(ordinalSpawner, encode(decode(ordinalSpawner)::toBinary));
-        assertArrayEquals(keyedBanner, encode(decode(keyedBanner)::toBinary));
+        assertThrows(IOException.class, () -> decode(numbered));
+        assertThrows(IOException.class, () -> decode(withoutProperties));
     }
 
     private static StubTileData decode(byte[] payload) throws Exception {

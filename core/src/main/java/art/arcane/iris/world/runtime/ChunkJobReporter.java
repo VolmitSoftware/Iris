@@ -101,14 +101,6 @@ public final class ChunkJobReporter {
         complete.set(true);
     }
 
-    public int applied() {
-        return applied.get();
-    }
-
-    public int failures() {
-        return failures.get();
-    }
-
     private void startReporter() {
         boolean showBossBar = sender.isPlayer() && sender.player() != null
                 && IrisSettings.get().getGeneral().isProgressBossBar();

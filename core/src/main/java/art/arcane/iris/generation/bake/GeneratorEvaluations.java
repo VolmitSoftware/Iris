@@ -39,13 +39,6 @@ public final class GeneratorEvaluations {
         return new Snapshot(BAKED_CHUNKS.sum(), BAKED.sum(), BATCHED.sum(), SCALAR.sum());
     }
 
-    public static void reset() {
-        BAKED_CHUNKS.reset();
-        BAKED.reset();
-        BATCHED.reset();
-        SCALAR.reset();
-    }
-
     public record Snapshot(long bakedChunks, long bakedEvaluations, long batchedEvaluations, long scalarEvaluations) {
         public double bakedEvaluationsPerChunk() {
             return bakedChunks == 0L ? 0D : (double) bakedEvaluations / bakedChunks;

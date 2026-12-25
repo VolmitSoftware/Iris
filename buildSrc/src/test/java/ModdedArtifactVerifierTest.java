@@ -27,11 +27,10 @@ import static org.junit.Assert.assertTrue;
 public class ModdedArtifactVerifierTest {
     private static final String METADATA = "fabric.mod.json";
     private static final String CODEC_CLASS = "art/arcane/volmlib/util/mantle/io/Lz4IOWorkerCodecSupport.class";
-    private static final String HARDWARE_CLASS = "art/arcane/iris/platform/bootstrap/getHardware.class";
     private static final String MIXIN_CONFIG = "volmlib.entity.mixins.json";
     private static final String CLIENT_MIXIN_CONFIG = "volmlib.client.mixins.json";
     private static final String NEOFORGE_METADATA = "META-INF/neoforge.mods.toml";
-    private static final List<String> REQUIRED_ENTRIES = List.of(METADATA, CODEC_CLASS, HARDWARE_CLASS);
+    private static final List<String> REQUIRED_ENTRIES = List.of(METADATA, CODEC_CLASS);
     private static final byte[] INTERNAL_CODEC = (
             "net/jpountz/lz4/LZ4BlockInputStream net/jpountz/lz4/LZ4BlockOutputStream"
     ).getBytes(StandardCharsets.ISO_8859_1);
@@ -66,16 +65,18 @@ public class ModdedArtifactVerifierTest {
     }
 
     @Test
-    public void rejectsRemovedDesktopLibraries() throws Exception {
-        Map<String, byte[]> entries = validEntries();
-        String library = "art/arcane/iris/shadow/dom4j/Document";
-        entries.put(library + ".class", classExtending(library, "java/lang/Object"));
-        File artifact = createArtifact(entries);
+    public void rejectsDesktopLibrariesAndVanillaData() throws Exception {
+        for (String entry : List.of("art/arcane/iris/shadow/dom4j/Document.class", "iris/vanilla/26.3.zip")) {
+            Map<String, byte[]> entries = validEntries();
+            entries.put(entry, entry.endsWith(".class")
+                    ? classExtending(entry.substring(0, entry.length() - ".class".length()), "java/lang/Object") : new byte[]{1});
+            File artifact = createArtifact(entries);
 
-        GradleException failure = assertThrows(GradleException.class,
-                () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
+            GradleException failure = assertThrows(GradleException.class,
+                    () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
 
-        assertTrue(failure.getMessage().contains(library));
+            assertTrue(failure.getMessage(), failure.getMessage().contains(entry));
+        }
     }
 
     @Test
@@ -247,7 +248,6 @@ public class ModdedArtifactVerifierTest {
     public void rejectsArtifactWithoutPlatformMetadata() throws Exception {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put(CODEC_CLASS, INTERNAL_CODEC);
-        entries.put(HARDWARE_CLASS, "oshi/SystemInfo".getBytes(StandardCharsets.ISO_8859_1));
         File artifact = createArtifact(entries);
 
         GradleException failure = assertThrows(GradleException.class,
@@ -322,12 +322,11 @@ public class ModdedArtifactVerifierTest {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("META-INF/mods.toml", "modId = \"irisworldgen\"".getBytes(StandardCharsets.UTF_8));
         entries.put(CODEC_CLASS, INTERNAL_CODEC);
-        entries.put(HARDWARE_CLASS, "oshi/SystemInfo".getBytes(StandardCharsets.ISO_8859_1));
         entries.put(CLIENT_MIXIN_CONFIG, mixinConfig("JAVA_25"));
         File artifact = createArtifact(entries, manifestWithMixinConfigs(CLIENT_MIXIN_CONFIG));
 
         GradleException failure = assertThrows(GradleException.class,
-                () -> ModdedArtifactVerifier.verify(artifact, List.of(CODEC_CLASS, HARDWARE_CLASS)));
+                () -> ModdedArtifactVerifier.verify(artifact, List.of(CODEC_CLASS)));
         assertTrue(failure.getMessage().contains("compatibilityLevel JAVA_25"));
     }
 
@@ -337,12 +336,11 @@ public class ModdedArtifactVerifierTest {
         entries.put(NEOFORGE_METADATA, ("[[mixins]]\nconfig = \"" + CLIENT_MIXIN_CONFIG + "\"\n")
                 .getBytes(StandardCharsets.UTF_8));
         entries.put(CODEC_CLASS, INTERNAL_CODEC);
-        entries.put(HARDWARE_CLASS, "oshi/SystemInfo".getBytes(StandardCharsets.ISO_8859_1));
         entries.put(CLIENT_MIXIN_CONFIG, mixinConfig("JAVA_25"));
         File artifact = createArtifact(entries);
 
         GradleException failure = assertThrows(GradleException.class,
-                () -> ModdedArtifactVerifier.verify(artifact, List.of(CODEC_CLASS, HARDWARE_CLASS)));
+                () -> ModdedArtifactVerifier.verify(artifact, List.of(CODEC_CLASS)));
         assertTrue(failure.getMessage().contains("compatibilityLevel JAVA_25"));
     }
 
@@ -366,29 +364,6 @@ public class ModdedArtifactVerifierTest {
         GradleException failure = assertThrows(GradleException.class,
                 () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
         assertTrue(failure.getMessage().contains("registers no mixin configs"));
-    }
-
-    @Test
-    public void rejectsStudioAuthoringCode() throws Exception {
-        for (String entry : List.of("art/arcane/iris/pack/datapack/export/WorldgenDatapackExporter.class",
-                "art/arcane/iris/pack/schema/SchemaBuilder.class", "iris/vanilla/26.3.zip")) {
-            Map<String, byte[]> entries = validEntries();
-            entries.put(entry, entry.endsWith(".class")
-                    ? classExtending(entry.substring(0, entry.length() - ".class".length()), "java/lang/Object") : new byte[]{1});
-            File artifact = createArtifact(entries);
-
-            GradleException failure = assertThrows(GradleException.class, () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
-            assertTrue(failure.getMessage(), failure.getMessage().contains(entry));
-        }
-    }
-
-    @Test
-    public void acceptsTheSchemaPartsTheServerReads() throws Exception {
-        Map<String, byte[]> entries = validEntries();
-        String catalog = "art/arcane/iris/pack/schema/RegistryCatalog";
-        entries.put(catalog + ".class", classExtending(catalog, "java/lang/Object"));
-
-        ModdedArtifactVerifier.verify(createArtifact(entries), REQUIRED_ENTRIES);
     }
 
     @Test
@@ -479,7 +454,6 @@ public class ModdedArtifactVerifierTest {
         entries.put(METADATA, fabricMetadata("[ ]", "[ \"" + MIXIN_CONFIG + "\" ]"));
         entries.put(MIXIN_CONFIG, mixinConfig("JAVA_21"));
         entries.put(CODEC_CLASS, INTERNAL_CODEC);
-        entries.put(HARDWARE_CLASS, "oshi/SystemInfo".getBytes(StandardCharsets.ISO_8859_1));
         return entries;
     }
 

@@ -142,12 +142,6 @@ public class IrisBiomePaletteLayer {
         return style.createNoCache(new RNG(generatorSeed), runtime);
     }
 
-    public KList<IrisBlockData> add(String b) {
-        palette.add(new IrisBlockData(b));
-
-        return palette;
-    }
-
     public KList<NativeBlockState> getBlockData(IrisData data) {
         KList<NativeBlockState> cached = blockData.getIfPresent();
 

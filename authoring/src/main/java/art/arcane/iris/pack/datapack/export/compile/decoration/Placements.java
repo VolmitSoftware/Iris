@@ -189,12 +189,6 @@ public final class Placements {
         return json;
     }
 
-    public static JsonObject wouldSurvive(JsonObject state) {
-        JsonObject json = typed("minecraft:would_survive");
-        json.add("state", state);
-        return json;
-    }
-
     public static JsonObject insideWorldBounds(int x, int y, int z) {
         return offset(typed("minecraft:inside_world_bounds"), x, y, z);
     }

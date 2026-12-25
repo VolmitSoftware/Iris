@@ -66,6 +66,14 @@ public class IrisSettingsDefaultsTest {
     }
 
     @Test
+    public void aStudioWorldKeepsItsDayAndNoStudioOpensAtStartup() {
+        IrisSettings.IrisSettingsStudio studio = new IrisSettings.IrisSettingsStudio();
+
+        assertTrue(studio.isDisableTimeAndWeather());
+        assertFalse(studio.isAutoStartDefaultStudio());
+    }
+
+    @Test
     public void studioBlendingDefaultsOnAndAcceptsDisabledHotload() {
         IrisSettings defaults = new IrisSettings();
         assertTrue(defaults.getStudio().isBlendChanges());

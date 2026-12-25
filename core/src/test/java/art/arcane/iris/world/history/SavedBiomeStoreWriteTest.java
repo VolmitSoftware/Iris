@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.world.storage.Durability;
 import org.junit.Rule;
 import org.junit.Test;
@@ -372,7 +373,7 @@ public class SavedBiomeStoreWriteTest {
     }
 
     private static SavedBiomeChunk chunk(int x, long activation) {
-        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(activation, "biome/main", "region/main");
+        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(activation, "biome/main", "region/main", InferredType.LAND);
         SavedBiomeChunk.Column column = new SavedBiomeChunk.Column(cell, cell,
                 List.of(new SavedBiomeChunk.Span(-64, 320, cell)));
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(x, 0, activation, -64, 384));
@@ -403,13 +404,14 @@ public class SavedBiomeStoreWriteTest {
         data.writeByte(0);
         data.writeUTF("biome/main");
         data.writeUTF("region/main");
+        data.writeByte(InferredType.LAND.ordinal());
         data.writeInt(1);
         data.write(new byte[]{0, 0, 1, (byte) 0x80, 3, 0});
         data.write(new byte[256]);
         ByteArrayOutputStream region = new ByteArrayOutputStream();
         DataOutputStream output = new DataOutputStream(region);
         output.writeInt(0x4942494F);
-        output.writeInt(1);
+        output.writeInt(2);
         output.writeInt(0);
         output.writeInt(0);
         output.writeInt(checksum(region.toByteArray()));

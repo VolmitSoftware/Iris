@@ -18,7 +18,6 @@
 
 package art.arcane.iris.world;
 
-import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.Iris;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
@@ -109,8 +108,6 @@ public final class PendingWorldDeleteQueue implements WorldDeletionQueue {
 
     public synchronized void processPendingStartupWorldDeletes() {
         try {
-            unregisterTransientStudioWorlds();
-
             File levelRoot = IrisWorldStorage.levelRoot();
             File queueFile = plugin.getDataFile(PENDING_WORLD_DELETE_FILE);
             LinkedHashMap<String, String> queue = loadPendingWorldDeleteMap(queueFile, levelRoot.getName());
@@ -324,19 +321,6 @@ public final class PendingWorldDeleteQueue implements WorldDeletionQueue {
         }
         try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) {
             channel.force(true);
-        }
-    }
-
-    private static void unregisterTransientStudioWorlds() {
-        try {
-            int unregistered = IrisCreator.unregisterTransientStudioWorlds();
-            if (unregistered > 0) {
-                Iris.info("Unregistered " + unregistered + " transient studio world(s) from "
-                        + ServerProperties.WORLD_GENERATORS.fileName() + " on startup.");
-            }
-        } catch (Throwable failure) {
-            Iris.reportError("Failed to unregister transient studio worlds from "
-                    + ServerProperties.WORLD_GENERATORS.fileName() + " on startup.", failure);
         }
     }
 

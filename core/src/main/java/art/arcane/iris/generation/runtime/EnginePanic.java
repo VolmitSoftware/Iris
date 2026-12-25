@@ -26,29 +26,11 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class EnginePanic {
-    private static final Diagnostics GLOBAL = scoped("global");
-
     private EnginePanic() {
     }
 
     public static Diagnostics scoped(String scope) {
         return new Diagnostics(scope);
-    }
-
-    public static void add(String key, String value) {
-        GLOBAL.add(key, value);
-    }
-
-    public static void saveLast() {
-        GLOBAL.saveLast();
-    }
-
-    public static void lastPanic() {
-        GLOBAL.lastPanic();
-    }
-
-    public static void panic() {
-        GLOBAL.panic();
     }
 
     public static final class Diagnostics {

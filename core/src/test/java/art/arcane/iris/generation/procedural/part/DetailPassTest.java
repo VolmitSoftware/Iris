@@ -41,7 +41,7 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
 
 public class DetailPassTest {
-    private static final PartCanvas.Cell CELL = new PartCanvas.Cell(0, 0, PartCanvas.Axis.NONE, 1, 0);
+    private static final PartCanvas.Cell CELL = new PartCanvas.Cell(0, 0, PartCanvas.Axis.NONE, 0);
 
     private final PartCanvas canvas = new PartCanvas();
     private final Map<Long, NativeBlockState> painted = new HashMap<>();

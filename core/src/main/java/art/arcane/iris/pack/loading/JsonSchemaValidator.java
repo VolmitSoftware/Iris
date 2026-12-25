@@ -3,7 +3,6 @@ package art.arcane.iris.pack.loading;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.localization.C;
 import art.arcane.volmlib.util.json.JSONObject;
-import com.google.gson.annotations.SerializedName;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -74,13 +73,7 @@ final class JsonSchemaValidator {
                 if (field.isSynthetic()) {
                     continue;
                 }
-                SerializedName serialized = field.getAnnotation(SerializedName.class);
-                if (serialized != null) {
-                    names.add(serialized.value());
-                    Collections.addAll(names, serialized.alternate());
-                } else {
-                    names.add(field.getName());
-                }
+                names.add(field.getName());
             }
             c = c.getSuperclass();
         }

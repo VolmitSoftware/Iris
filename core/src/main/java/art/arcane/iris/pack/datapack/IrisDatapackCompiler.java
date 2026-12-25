@@ -18,7 +18,7 @@ import art.arcane.iris.world.history.GenerationRegistryContract.PhysicalResource
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
+import art.arcane.iris.generation.biome.DatapackDefinitionSource;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
@@ -205,11 +205,11 @@ public final class IrisDatapackCompiler {
             if (!hasDimensions(packRoot.toPath())) {
                 continue;
             }
-            BiomeAliasContext aliasContext = biomeAliasContext(packRoot.toPath(), histories);
+            DatapackDefinitionSource definitions = definitionSource(packRoot.toPath(), histories);
             IrisData data = IrisData.openDatapackCompiler(packRoot);
             try {
-                if (aliasContext.retainedContract() != null) {
-                    data.bindGenerationRegistryContract(aliasContext.retainedContract());
+                if (definitions.retainedContract() != null) {
+                    data.bindGenerationRegistryContract(definitions.retainedContract());
                 }
                 for (IrisDimension dimension : loadPack(data).dimensions()) {
                     collectRegistryRequirements(
@@ -217,7 +217,7 @@ public final class IrisDatapackCompiler {
                             biomeTags,
                             dimension,
                             fixer,
-                            aliasContext);
+                            definitions);
                 }
             } finally {
                 data.close();
@@ -247,19 +247,19 @@ public final class IrisDatapackCompiler {
         );
         LinkedHashMap<String, String> requirements = new LinkedHashMap<>();
         Map<String, Set<String>> biomeTags = new TreeMap<>();
-        BiomeAliasContext aliasContext = BiomeAliasContext.contentAddressedOnly();
+        DatapackDefinitionSource definitions = DatapackDefinitionSource.currentPack();
         collectRegistryRequirements(
                 requirements,
                 biomeTags,
                 requiredDimension,
                 requiredFixer,
-                aliasContext);
+                definitions);
         collectDimensionStackRegistryRequirements(
                 requirements,
                 biomeTags,
                 requiredDimension,
                 requiredFixer,
-                aliasContext);
+                definitions);
         addBiomeTagRequirements(requirements, biomeTags);
         return Map.copyOf(requirements);
     }
@@ -269,7 +269,7 @@ public final class IrisDatapackCompiler {
             Map<String, Set<String>> biomeTags,
             IrisDimension hostDimension,
             IDataFixer fixer,
-            BiomeAliasContext aliasContext
+            DatapackDefinitionSource definitions
     ) throws IOException {
         if (!hostDimension.hasDimensionStack()) {
             return;
@@ -295,7 +295,7 @@ public final class IrisDatapackCompiler {
                     biomeTags,
                     sourceDimension,
                     fixer,
-                    aliasContext);
+                    definitions);
         }
     }
 
@@ -304,10 +304,10 @@ public final class IrisDatapackCompiler {
             Map<String, Set<String>> biomeTags,
             IrisDimension dimension,
             IDataFixer fixer,
-            BiomeAliasContext aliasContext
+            DatapackDefinitionSource definitions
     ) throws IOException {
         String dimensionTypeResourceKey = "iris:" + dimension.getDimensionTypeKey();
-        String dimensionTypeSource = aliasContext.generatedSource(
+        String dimensionTypeSource = definitions.definition(
                 GenerationRegistryContractFactory.DIMENSION_TYPE_REGISTRY,
                 dimensionTypeResourceKey,
                 dimension.getDimensionType().toJson(fixer),
@@ -334,19 +334,7 @@ public final class IrisDatapackCompiler {
                         customBiome,
                         contentGate
                 );
-                String physicalKey = aliasContext.physicalResourceKey(
-                        dimension,
-                        biome,
-                        customBiome,
-                        currentPhysicalKey
-                );
-                LinkedHashSet<String> resourceKeys = new LinkedHashSet<>();
-                resourceKeys.add(physicalKey);
-                Collection<String> aliases = aliasContext.aliases(dimension, biome, customBiome, physicalKey);
-                if (!aliases.isEmpty() && physicalKey.equals(dimension.getLoader()
-                        .customBiomeResourceKey(dimension, customBiome.getId()))) {
-                    resourceKeys.addAll(aliases);
-                }
+                String resourceKey = definitions.biomeKey(dimension, customBiome, currentPhysicalKey);
                 TreeSet<String> tags = new TreeSet<>();
                 for (String tag : customBiome.getEffectiveTags(derivativeKey)) {
                     String normalizedTag = normalizeRegistryKey(tag);
@@ -354,20 +342,13 @@ public final class IrisDatapackCompiler {
                         tags.add(normalizedTag);
                     }
                 }
-                for (String resourceKey : resourceKeys) {
-                    String emittedJson = aliasContext.generatedBiomeSource(
-                            dimension, customBiome, currentPhysicalKey,
-                            resourceKey,
-                            json,
-                            fixer
-                    );
-                    putRegistryRequirement(
-                            requirements,
-                            "worldgen/biome/" + resourceKey,
-                            fingerprintContent(emittedJson)
-                    );
-                    biomeTags.computeIfAbsent(resourceKey, ignored -> new TreeSet<>()).addAll(tags);
-                }
+                String emittedJson = definitions.biomeSource(dimension, customBiome, resourceKey, json, fixer);
+                putRegistryRequirement(
+                        requirements,
+                        "worldgen/biome/" + resourceKey,
+                        fingerprintContent(emittedJson)
+                );
+                biomeTags.computeIfAbsent(resourceKey, ignored -> new TreeSet<>()).addAll(tags);
             }
         }
     }
@@ -455,11 +436,11 @@ public final class IrisDatapackCompiler {
             if (!hasDimensions(packRoot.toPath())) {
                 continue;
             }
-            BiomeAliasContext aliasContext = biomeAliasContext(packRoot.toPath(), histories);
+            DatapackDefinitionSource definitions = definitionSource(packRoot.toPath(), histories);
             IrisData data = IrisData.openDatapackCompiler(packRoot);
             try {
-                if (aliasContext.retainedContract() != null) {
-                    data.bindGenerationRegistryContract(aliasContext.retainedContract());
+                if (definitions.retainedContract() != null) {
+                    data.bindGenerationRegistryContract(definitions.retainedContract());
                 }
                 int installedDimensions = 0;
                 for (IrisDimension dimension : dimensionsOfUsedPack(packRoot, loadPack(data), packUse)) {
@@ -469,7 +450,7 @@ public final class IrisDatapackCompiler {
                             .add(new DimensionCandidate(
                                     dimension,
                                     packRoot.toPath().toAbsolutePath().normalize(),
-                                    aliasContext.generatedSource(
+                                    definitions.definition(
                                             GenerationRegistryContractFactory.DIMENSION_TYPE_REGISTRY,
                                             "iris:" + dimension.getDimensionTypeKey(),
                                             dimension.getDimensionType().toJson(fixer),
@@ -482,9 +463,9 @@ public final class IrisDatapackCompiler {
                             dimension::getLoader,
                             datapackRoots,
                             seenBiomes,
-                            aliasContext
+                            definitions
                     );
-                    dimension.installDimensionType(fixer, datapackRoots, aliasContext);
+                    dimension.installDimensionType(fixer, datapackRoots, definitions);
                     installedDimensions++;
                     dimensionCount++;
                 }
@@ -827,14 +808,6 @@ public final class IrisDatapackCompiler {
             history.pendingPackRoot().ifPresent(candidates::add);
             return true;
         }
-        Path legacyPack = irisRoot.resolve("pack");
-        if (!Files.isSymbolicLink(irisRoot)
-                && !Files.isSymbolicLink(legacyPack)
-                && Files.isDirectory(legacyPack, LinkOption.NOFOLLOW_LINKS)
-                && hasDimensions(legacyPack)) {
-            candidates.add(legacyPack);
-            return true;
-        }
         return false;
     }
 
@@ -871,17 +844,13 @@ public final class IrisDatapackCompiler {
         roots.putIfAbsent(identity, normalized.toFile());
     }
 
-    private static BiomeAliasContext biomeAliasContext(
+    private static DatapackDefinitionSource definitionSource(
             Path packRoot, Map<Path, GenerationHistory.PackInspection> histories) throws IOException {
         Path normalizedRoot = packRoot.toAbsolutePath().normalize();
         Path rootParent = normalizedRoot.getParent();
         if (rootParent == null || !"pack".equals(normalizedRoot.getFileName().toString())) {
-            return BiomeAliasContext.contentAddressedOnly();
+            return DatapackDefinitionSource.currentPack();
         }
-        if ("iris".equals(rootParent.getFileName().toString())) {
-            return BiomeAliasContext.legacyPack();
-        }
-
         Path epochsRoot = rootParent.getParent();
         Path generationRoot = epochsRoot == null ? null : epochsRoot.getParent();
         Path irisRoot = generationRoot == null ? null : generationRoot.getParent();
@@ -893,7 +862,7 @@ public final class IrisDatapackCompiler {
                 || !"epochs".equals(epochsRoot.getFileName().toString())
                 || !"generation".equals(generationRoot.getFileName().toString())
                 || !"iris".equals(irisRoot.getFileName().toString())) {
-            return BiomeAliasContext.contentAddressedOnly();
+            return DatapackDefinitionSource.currentPack();
         }
 
         String epochId = rootParent.getFileName().toString();
@@ -906,7 +875,7 @@ public final class IrisDatapackCompiler {
         if (!expectedRoot.equals(normalizedRoot)) {
             throw new IOException("Retained Iris pack does not match its generation history: " + normalizedRoot);
         }
-        return BiomeAliasContext.retained(epoch.registryContract());
+        return DatapackDefinitionSource.retained(epoch.registryContract());
     }
 
     private static GenerationHistory.PackInspection inspectHistory(
@@ -1060,48 +1029,6 @@ public final class IrisDatapackCompiler {
             Path packRoot,
             String dimensionTypeJson
     ) {
-    }
-
-    private record BiomeAliasContext(
-            boolean retainAllLegacyAliases,
-            GenerationRegistryContract retainedContract
-    ) implements IrisCustomBiomeAliasResolver {
-        private static BiomeAliasContext contentAddressedOnly() {
-            return new BiomeAliasContext(false, null);
-        }
-
-        private static BiomeAliasContext legacyPack() {
-            return new BiomeAliasContext(true, null);
-        }
-
-        private static BiomeAliasContext retained(GenerationRegistryContract registryContract) {
-            return new BiomeAliasContext(
-                    false,
-                    Objects.requireNonNull(registryContract, "registryContract")
-            );
-        }
-
-        @Override
-        public Collection<String> aliases(
-                IrisDimension dimension,
-                IrisBiome biome,
-                IrisBiomeCustom customBiome,
-                String physicalResourceKey
-        ) {
-            String alias = dimension.getLoadKey().toLowerCase(Locale.ROOT)
-                    + ":" + customBiome.getId().toLowerCase(Locale.ROOT);
-            if (retainAllLegacyAliases) {
-                return List.of(alias);
-            }
-            if (retainedContract == null) {
-                return List.of();
-            }
-            PhysicalResourceKey key = new PhysicalResourceKey(
-                    GenerationRegistryContractFactory.BIOME_REGISTRY,
-                    alias
-            );
-            return retainedContract.definitions().containsKey(key) ? List.of(alias) : List.of();
-        }
     }
 
     public static final class DimensionHeight {

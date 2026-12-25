@@ -2,7 +2,6 @@ package art.arcane.iris.platform.bukkit.nms;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
 import art.arcane.iris.spi.IrisLogging;
@@ -38,7 +37,6 @@ public final class BukkitBinding implements INMSBinding {
     private final NativeWorldGeneration generation;
     private final NativeTerrainSnapshots snapshots;
     private final NativeGenerationRegistry registry;
-    private volatile DataVersion dataVersion;
 
     public BukkitBinding() {
         this(new Capabilities(NativeAdapters.require(NativeTerrainAccess.class),
@@ -73,15 +71,6 @@ public final class BukkitBinding implements INMSBinding {
 
     @Override
     public Entity deserializeEntity(CompoundTag tag, Location position) { return null; }
-
-    @Override
-    public boolean supportsCustomHeight() { return true; }
-
-    @Override
-    public int getMinHeight(World world) { return world.getMinHeight(); }
-
-    @Override
-    public boolean supportsCustomBiomes() { return true; }
 
     @Override
     public boolean supportsIrisWorldGeneration() { return true; }
@@ -136,17 +125,6 @@ public final class BukkitBinding implements INMSBinding {
     @Override
     public boolean missingDimensionTypes(String... keys) {
         return generation.missingDimensionTypes(Arrays.stream(keys).map(key -> new NamespacedKey("iris", key)).toList());
-    }
-
-    @Override
-    public DataVersion getDataVersion() {
-        DataVersion cached = dataVersion;
-        if (cached == null) {
-            MinecraftVersion version = MinecraftVersion.detect(Bukkit.getServer());
-            cached = DataVersion.forMinecraftVersion(version == null ? null : version.value());
-            dataVersion = cached;
-        }
-        return cached;
     }
 
     @Override

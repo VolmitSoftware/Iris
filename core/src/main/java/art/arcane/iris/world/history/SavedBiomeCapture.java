@@ -3,6 +3,7 @@ package art.arcane.iris.world.history;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.SubterrainChunkCells;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 
@@ -133,12 +134,13 @@ public final class SavedBiomeCapture {
 
     private static SavedBiomeChunk.Cell overlay(SavedBiomeChunk.Cell current, FloatingBiomeOverlay.Identity floating) {
         return floating == null ? current
-                : new SavedBiomeChunk.Cell(current.activationId(), floating.biomeKey(), floating.regionKey());
+                : new SavedBiomeChunk.Cell(current.activationId(), floating.biomeKey(), floating.regionKey(), InferredType.LAND);
     }
 
     private static SavedBiomeChunk.Cell cell(long activationId, IrisBiome biome, IrisRegion region) {
-        return new SavedBiomeChunk.Cell(activationId, Objects.requireNonNull(biome, "biome").getLoadKey(),
-                Objects.requireNonNull(region, "region").getLoadKey());
+        InferredType type = Objects.requireNonNull(biome, "biome").getInferredType();
+        return new SavedBiomeChunk.Cell(activationId, biome.getLoadKey(), Objects.requireNonNull(region, "region").getLoadKey(),
+                type == null ? InferredType.LAND : type);
     }
 
     private record Column(Engine engine, int minimumY, int height, int step, SubterrainChunkCells subterrain, IrisBiome[] biomes,

@@ -67,9 +67,9 @@ public class StructureTemplateEncoderTest {
     public void dataVersionFollowsTarget() throws IOException {
         IrisObject object = singleBlock("minecraft:stone");
 
-        assertEquals(5141, encode(object, List.of(), DataVersion.V26_4).getInt("DataVersion"));
-        assertEquals(5023, encode(object, List.of(), DataVersion.V26_3).getInt("DataVersion"));
-        assertEquals(4903, encode(object, List.of(), DataVersion.V26_2).getInt("DataVersion"));
+        assertEquals(5141, encode(object, DataVersion.V26_4).getInt("DataVersion"));
+        assertEquals(5023, encode(object, DataVersion.V26_3).getInt("DataVersion"));
+        assertEquals(4903, encode(object, DataVersion.V26_2).getInt("DataVersion"));
     }
 
     @Test
@@ -77,7 +77,7 @@ public class StructureTemplateEncoderTest {
         IrisObject object = singleBlock(STAIRS);
 
         for (DataVersion target : List.of(DataVersion.V26_3, DataVersion.V26_2)) {
-            byte[] bytes = new StructureTemplateEncoder().encode(object, List.of(), target);
+            byte[] bytes = new StructureTemplateEncoder().encode(volume(object, new ArrayList<>()), target);
             byte[] inflated;
             try (InputStream input = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
                 inflated = input.readAllBytes();
@@ -94,36 +94,11 @@ public class StructureTemplateEncoderTest {
         VanillaBlockState stairs = VanillaBlockState.parse(STAIRS);
 
         assertEquals(stairs.toNbt(MCABlockStateCodecSupport.Format.LOWERCASE),
-                encode(object, List.of(), DataVersion.V26_4).getListTag("palette").get(0));
+                encode(object, DataVersion.V26_4).getListTag("palette").get(0));
         assertEquals(stairs.toNbt(MCABlockStateCodecSupport.Format.LOWERCASE),
-                encode(object, List.of(), DataVersion.V26_3).getListTag("palette").get(0));
+                encode(object, DataVersion.V26_3).getListTag("palette").get(0));
         assertEquals(stairs.toNbt(MCABlockStateCodecSupport.Format.CAPITALIZED),
-                encode(object, List.of(), DataVersion.V26_2).getListTag("palette").get(0));
-    }
-
-    @Test
-    public void extraBlockOverridesObjectBlockAtSamePosition() throws IOException {
-        IrisObject object = new IrisObject(2, 1, 1);
-        object.setUnsigned(0, 0, 0, blockState("minecraft:stone"));
-        object.setUnsigned(1, 0, 0, blockState("minecraft:stone"));
-        CompoundTag nbt = new CompoundTag();
-        nbt.putString("id", "minecraft:jigsaw");
-        TemplateBlock jigsaw = new TemplateBlock(1, 0, 0,
-                VanillaBlockState.parse("minecraft:jigsaw[orientation=north_up]"), nbt);
-
-        CompoundTag template = encode(object, List.of(jigsaw), DataVersion.V26_3);
-
-        ListTag<?> blocks = template.getListTag("blocks");
-        assertEquals(2, blocks.size());
-        CompoundTag first = (CompoundTag) blocks.get(0);
-        CompoundTag second = (CompoundTag) blocks.get(1);
-        assertEquals(List.of(0, 0, 0), position(first));
-        assertNull(first.get("nbt"));
-        assertEquals(List.of(1, 0, 0), position(second));
-        assertEquals(nbt, second.getCompoundTag("nbt"));
-        CompoundTag paletteEntry = (CompoundTag) template.getListTag("palette").get(second.getInt("state"));
-        assertEquals("minecraft:jigsaw", paletteEntry.getString("id"));
-        assertFalse(first.getInt("state") == second.getInt("state"));
+                encode(object, DataVersion.V26_2).getListTag("palette").get(0));
     }
 
     @Test
@@ -145,7 +120,7 @@ public class StructureTemplateEncoderTest {
         object.setUnsignedTile(1, 0, 0, new TileData("minecraft:oak_sign", sign));
         List<ExportDiagnostic> diagnostics = new ArrayList<>();
 
-        TemplateVolume volume = StructureTemplateEncoder.volume(object, "objects/test", diagnostics);
+        TemplateVolume volume = volume(object, diagnostics);
         CompoundTag template = decode(new StructureTemplateEncoder().encode(volume, DataVersion.V26_3));
 
         assertTrue(diagnostics.isEmpty());
@@ -172,12 +147,12 @@ public class StructureTemplateEncoderTest {
         object.setUnsignedTile(0, 0, 0, new TileData("minecraft:stone", new KMap<>()));
         List<ExportDiagnostic> diagnostics = new ArrayList<>();
 
-        TemplateVolume volume = StructureTemplateEncoder.volume(object, "objects/rock", diagnostics);
+        TemplateVolume volume = volume(object, diagnostics);
 
         assertNull(volume.blocks().getFirst().nbt());
         assertEquals(1, diagnostics.size());
         assertSame(ExportLimit.TILE_ENTITY, diagnostics.getFirst().limit());
-        assertEquals("objects/rock", diagnostics.getFirst().resource());
+        assertEquals("objects/test", diagnostics.getFirst().resource());
     }
 
     @Test
@@ -187,27 +162,11 @@ public class StructureTemplateEncoderTest {
         object.setUnsigned(1, 0, 0, blockState("mymod:crystal"));
         List<ExportDiagnostic> diagnostics = new ArrayList<>();
 
-        TemplateVolume volume = StructureTemplateEncoder.volume(object, "objects/crystal", diagnostics);
+        TemplateVolume volume = volume(object, diagnostics);
 
         assertEquals(1, volume.blocks().size());
         assertEquals(1, diagnostics.size());
         assertSame(ExportLimit.CUSTOM_BLOCK, diagnostics.getFirst().limit());
-    }
-
-    @Test
-    public void blocksOutsideTheObjectSizeAreLeftOutWithExportLimit() {
-        IrisObject object = new IrisObject(2, 2, 1);
-        object.setUnsigned(0, 0, 0, blockState("minecraft:stone"));
-        object.setUnsigned(1, -1, 0, blockState("minecraft:dirt"));
-        object.setUnsigned(-1, 1, 0, blockState("minecraft:dirt"));
-        List<ExportDiagnostic> diagnostics = new ArrayList<>();
-
-        TemplateVolume volume = StructureTemplateEncoder.volume(object, "objects/overhang", diagnostics);
-
-        assertEquals(1, volume.blocks().size());
-        assertEquals(1, diagnostics.size());
-        assertSame(ExportLimit.OBJECT_BOUNDS, diagnostics.getFirst().limit());
-        assertEquals("objects/overhang", diagnostics.getFirst().resource());
     }
 
     @Test
@@ -229,21 +188,19 @@ public class StructureTemplateEncoderTest {
         return (CompoundTag) NBTUtil.read(new ByteArrayInputStream(bytes), true).getTag();
     }
 
-    private static CompoundTag encode(IrisObject object, List<TemplateBlock> extraBlocks, DataVersion target)
-            throws IOException {
-        byte[] bytes = new StructureTemplateEncoder().encode(object, extraBlocks, target);
-        return (CompoundTag) NBTUtil.read(new ByteArrayInputStream(bytes), true).getTag();
+    private static CompoundTag encode(IrisObject object, DataVersion target) throws IOException {
+        return decode(new StructureTemplateEncoder().encode(volume(object, new ArrayList<>()), target));
+    }
+
+    private static TemplateVolume volume(IrisObject object, List<ExportDiagnostic> diagnostics) {
+        List<TemplateBlock> blocks = StructureTemplateEncoder.blocks(object, "objects/test", ExportTestPacks.blocks(diagnostics), diagnostics);
+        return new TemplateVolume(object.getW(), object.getH(), object.getD(), blocks, List.of(), List.of());
     }
 
     private static IrisObject singleBlock(String key) {
         IrisObject object = new IrisObject(1, 1, 1);
         object.setUnsigned(0, 0, 0, blockState(key));
         return object;
-    }
-
-    private static List<Integer> position(CompoundTag block) {
-        ListTag<?> pos = block.getListTag("pos");
-        return List.of(((IntTag) pos.get(0)).asInt(), ((IntTag) pos.get(1)).asInt(), ((IntTag) pos.get(2)).asInt());
     }
 
     private static NativeBlockState blockState(String key) {

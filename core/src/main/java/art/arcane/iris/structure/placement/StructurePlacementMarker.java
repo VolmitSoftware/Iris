@@ -50,7 +50,7 @@ public final class StructurePlacementMarker {
             return null;
         }
         String placement = withoutLoot(marker);
-        Decoded decoded = placement.startsWith(FAMILY_PREFIX) ? decodeStructure(placement) : decodeLegacy(placement);
+        Decoded decoded = placement.startsWith(FAMILY_PREFIX) ? decodeStructure(placement) : decodeObject(placement);
         if (decoded == null || placement.length() == marker.length()) {
             return decoded;
         }
@@ -83,7 +83,7 @@ public final class StructurePlacementMarker {
         }
     }
 
-    private static Decoded decodeLegacy(String marker) {
+    private static Decoded decodeObject(String marker) {
         int separator = marker.indexOf('@');
         if (separator <= 0 || separator != marker.lastIndexOf('@') || separator == marker.length() - 1) {
             return null;

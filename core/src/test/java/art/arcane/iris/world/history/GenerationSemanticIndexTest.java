@@ -533,75 +533,19 @@ public final class GenerationSemanticIndexTest {
 
     @Test
     public void unknownSchemaFailsClosedEvenWithAValidChecksum() throws Exception {
-        Path dimensionRoot = persistedRoot("unknown-schema");
-        Path shard = onlyShard(dimensionRoot.resolve("iris/generation/semantics"));
-        byte[] encoded = Files.readAllBytes(shard);
-        encoded[4] = 0;
-        encoded[5] = 8;
-        rewriteChecksum(encoded);
-        replaceReferencedShard(dimensionRoot, shard, encoded);
+        for (byte version : new byte[]{6, 8}) {
+            Path dimensionRoot = persistedRoot("unknown-schema-" + version);
+            Path shard = onlyShard(dimensionRoot.resolve("iris/generation/semantics"));
+            byte[] encoded = Files.readAllBytes(shard);
+            encoded[4] = 0;
+            encoded[5] = version;
+            rewriteChecksum(encoded);
+            replaceReferencedShard(dimensionRoot, shard, encoded);
 
-        IOException error = assertThrows(IOException.class, () -> GenerationSemanticIndex.load(dimensionRoot));
+            IOException error = assertThrows(IOException.class, () -> GenerationSemanticIndex.load(dimensionRoot));
 
-        assertTrue(error.getMessage().contains("unsupported format version 8"));
-    }
-
-    @Test
-    public void legacyShardDiscardsHydrologyFeaturesInsteadOfReadingTheirOldTypeOrdinals() throws Exception {
-        Path dimensionRoot = temporaryFolder.newFolder("legacy-hydrology").toPath();
-        GenerationSemanticIndex index = GenerationSemanticIndex.load(dimensionRoot);
-        index.recordAndPersist(ChunkGenerationSemantics.builder(0, 0, 1L)
-                .addRegion("temperate")
-                .addRiverFeature("water", HydrologyFeatureType.MAJOR_RIVER, 9L, 3, 70, 4)
-                .seal()
-                .build());
-        Path shard = onlyShard(index.storageDirectory());
-        byte[] encoded = Files.readAllBytes(shard);
-        encoded[4] = 0;
-        encoded[5] = 6;
-        rewriteChecksum(encoded);
-        replaceReferencedShard(dimensionRoot, shard, encoded);
-
-        GenerationSemanticIndex loaded = GenerationSemanticIndex.load(dimensionRoot);
-        ChunkGenerationSemantics semantics = loaded.get(0, 0).orElseThrow();
-
-        assertTrue(semantics.riverFeatures().isEmpty());
-        assertEquals(Set.of("temperate"), semantics.regionKeys());
-        assertEquals(Set.of("water"), semantics.riverProfileKeys());
-        assertTrue(semantics.sealed());
-        assertTrue(loaded.findNearestRiver(
-                GenerationSemanticIndex.RiverQuery.acrossActivations(
-                        Set.of(HydrologyFeatureType.MAJOR_RIVER, HydrologyFeatureType.CASCADE),
-                        new ChunkGenerationSemantics.BlockPosition(0, 0, 0),
-                        4
-                ),
-                ChunkGenerationSemantics::sealed
-        ).isEmpty());
-    }
-
-    @Test
-    public void legacyShardIgnoresOldTypeOrdinalsBeyondTheCurrentFeatureTypes() throws Exception {
-        Path dimensionRoot = temporaryFolder.newFolder("legacy-hydrology-ordinals").toPath();
-        GenerationSemanticIndex index = GenerationSemanticIndex.load(dimensionRoot);
-        index.recordAndPersist(ChunkGenerationSemantics.builder(0, 0, 1L)
-                .addRegion("temperate")
-                .addRiverFeature("water", HydrologyFeatureType.STREAM, 9L, 3, 70, 4)
-                .seal()
-                .build());
-        Path shard = onlyShard(index.storageDirectory());
-        byte[] encoded = Files.readAllBytes(shard);
-        int legacyStandingPool = 13;
-        encoded[4] = 0;
-        encoded[5] = 6;
-        encoded[summaryRiverTypeOffset(encoded)] = (byte) legacyStandingPool;
-        encoded[firstRiverTypeOffset(encoded)] = (byte) legacyStandingPool;
-        rewriteChecksum(encoded);
-        replaceReferencedShard(dimensionRoot, shard, encoded);
-
-        ChunkGenerationSemantics semantics = GenerationSemanticIndex.load(dimensionRoot).get(0, 0).orElseThrow();
-
-        assertTrue(semantics.riverFeatures().isEmpty());
-        assertEquals(Set.of("temperate"), semantics.regionKeys());
+            assertTrue(error.getMessage(), error.getMessage().contains("unsupported format version " + version));
+        }
     }
 
     @Test

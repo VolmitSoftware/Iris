@@ -1,6 +1,7 @@
 package art.arcane.iris.world;
 
 import art.arcane.iris.Iris;
+import art.arcane.iris.testsupport.WorldHistories;
 import art.arcane.iris.world.lifecycle.WorldLifecycleStaging;
 import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
@@ -562,7 +563,9 @@ public class IrisWorldGeneratorResolverTest {
         File worldContainer = temporaryFolder.newFolder("duplicate-key");
         File levelRoot = new File(worldContainer, "world");
         assertTrue(levelRoot.mkdirs());
-        writeValidPack(new File(levelRoot, "dimensions/iris/irisworld/iris/pack").toPath());
+        Path pack = temporaryFolder.newFolder("duplicate-key-pack").toPath();
+        writeValidPack(pack);
+        WorldHistories.publishUnread(levelRoot.toPath().resolve("dimensions/iris/irisworld"), pack, "main");
 
         World loaded = mock(World.class);
         when(loaded.getKey()).thenReturn(new NamespacedKey("iris", "irisworld"));

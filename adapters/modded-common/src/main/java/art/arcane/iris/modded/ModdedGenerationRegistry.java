@@ -3,7 +3,6 @@ package art.arcane.iris.modded;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationRegistry;
 
-import java.util.List;
 import java.util.Objects;
 
 final class ModdedGenerationRegistry implements PlatformGenerationRegistry {
@@ -23,19 +22,6 @@ final class ModdedGenerationRegistry implements PlatformGenerationRegistry {
     @Override
     public String customBiomeResourceKey(String identitySha256) {
         return PlatformGenerationRegistry.contentAddressedCustomBiomeResourceKey(identitySha256);
-    }
-
-    @Override
-    public List<String> legacyCustomBiomeResourceKeys(
-            String packName,
-            String dimensionKey,
-            String customBiomeId
-    ) {
-        return ModdedWorldgenIds.legacyBiomeRefs(
-                requireText(packName, "packName"),
-                requireText(dimensionKey, "dimensionKey"),
-                requireText(customBiomeId, "customBiomeId")
-        );
     }
 
     @Override

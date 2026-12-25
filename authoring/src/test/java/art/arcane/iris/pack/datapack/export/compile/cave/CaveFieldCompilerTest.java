@@ -6,6 +6,7 @@ import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
+import art.arcane.iris.pack.datapack.export.compile.biome.CarvingBand;
 import art.arcane.iris.pack.datapack.export.ir.AquiferDef;
 import art.arcane.iris.pack.datapack.export.ir.Axis;
 import art.arcane.iris.pack.datapack.export.ir.CostClass;
@@ -18,7 +19,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.collection.KList;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -28,8 +28,11 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -74,7 +77,6 @@ public class CaveFieldCompilerTest {
 
             Field caves = context.caves();
             assertTrue(CaveTestPacks.caveField(caves) instanceof Field.Grid);
-            assertTrue(((Field.Grid) CaveTestPacks.caveField(caves)).expr() instanceof Field.Mux);
             assertTrue(CaveTestPacks.sample(caves, context.noises(), -500, 0, 0) <= 0.0);
             assertTrue(CaveTestPacks.sample(caves, context.noises(), 500, 0, 0) > 0.0);
         } finally {
@@ -348,16 +350,13 @@ public class CaveFieldCompilerTest {
 
     @Test
     public void deepDarkBandIsMinUnioned() throws Exception {
-        JsonObject dimension = CaveTestPacks.dimension(8);
-        JsonArray carving = new JsonArray();
-        carving.add(CaveTestPacks.band("deep-band", "cave-band", -40, -20));
-        dimension.add("carving", carving);
-        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), dimension,
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(8),
                 CaveTestPacks.region(List.of("cave-closed"), null),
                 Map.of("cave-closed", CaveTestPacks.constantProfile(-5.0), "cave-band", CaveTestPacks.constantProfile(5.0)));
         IrisData data = IrisData.openRuntime(pack);
         try {
             PackCompileContext context = deepContext(data, FakeCaveStyles.volumetric(), List.of(new CaveTestPacks.CodeRange("cave-closed", -1.0, 1.0)));
+            context.setCarvingBands(List.of(new CarvingBand(-40, -20, 0, new Field.Const(0.0), List.of("cave-band"))));
 
             new CaveStage().apply(context);
 
@@ -373,13 +372,131 @@ public class CaveFieldCompilerTest {
     }
 
     @Test
+    public void onlyThePickedBiomeOfABandCarvesAColumn() throws Exception {
+        List<String> biomes = List.of("cave-one", "cave-two", "cave-three", "cave-four");
+        Map<String, IrisCaveProfile> profiles = new HashMap<>();
+        profiles.put("cave-closed", CaveTestPacks.constantProfile(-5.0));
+        for (int position = 0; position < biomes.size(); position++) {
+            profiles.put(biomes.get(position), CaveTestPacks.constantProfile(-0.3).setBaseDensityStyle(CaveTestPacks.style(NoiseStyle.SIMPLEX, 0.6 + 0.01 * position)));
+        }
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(8), CaveTestPacks.region(List.of("cave-closed"), null), profiles);
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            double alone = bandOpenShare(data, new Field.Const(0.0), List.of("cave-one"));
+            double picked = bandOpenShare(data, quarters(), biomes);
+
+            assertTrue("one profile opens " + alone, alone > 0.1 && alone < 0.4);
+            assertEquals(alone, picked, 0.06);
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
+    public void noiseRollsTheTopOfTheHighestBand() throws Exception {
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(8), CaveTestPacks.region(List.of("cave-closed"), null),
+                Map.of("cave-closed", CaveTestPacks.constantProfile(-5.0), "cave-band", CaveTestPacks.constantProfile(5.0)));
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = deepContext(data, FakeCaveStyles.volumetric(), List.of(new CaveTestPacks.CodeRange("cave-closed", -1.0, 1.0)));
+            context.setCarvingBands(List.of(new CarvingBand(-40, 0, 24, new Field.Const(0.0), List.of("cave-band"))));
+            new CaveStage().apply(context);
+
+            Set<Integer> tops = new TreeSet<>();
+            for (int x = -900; x < 900; x += 90) {
+                int top = 40;
+                while (top > -40 && CaveTestPacks.sample(context.caveField().orElseThrow(), context.noises(), x, top, 40) > 0.0) {
+                    top--;
+                }
+                tops.add(top);
+            }
+            assertTrue(tops.toString(), tops.size() > 6);
+            assertTrue(tops.toString(), tops.stream().allMatch(top -> top >= -24 && top <= 24));
+            assertTrue(tops.toString(), tops.stream().anyMatch(top -> top < 4) && tops.stream().anyMatch(top -> top > 16));
+        } finally {
+            data.close();
+        }
+    }
+
+    private static double bandOpenShare(IrisData data, Field index, List<String> biomes) {
+        PackCompileContext context = deepContext(data, FakeCaveStyles.volumetric(), List.of(new CaveTestPacks.CodeRange("cave-closed", -1.0, 1.0)));
+        context.setCarvingBands(List.of(new CarvingBand(-40, 40, 0, index, biomes)));
+        new CaveStage().apply(context);
+        int open = 0;
+        int samples = 0;
+        for (int x = -900; x < 900; x += 23) {
+            for (int z = -200; z < 200; z += 37) {
+                for (int y = -40; y <= 40; y += 8) {
+                    open += CaveTestPacks.sample(context.caveField().orElseThrow(), context.noises(), x, y, z) <= 0.0 ? 1 : 0;
+                    samples++;
+                }
+            }
+        }
+        return open / (double) samples;
+    }
+
+    private static Field quarters() {
+        return new Field.Partition(new Field.Coord(Axis.X, Field.Tiling.CLAMP, -1000, 1000, -1000, 1000), List.of(-450.0, 0.0, 450.0),
+                List.of(new Field.Const(0.0), new Field.Const(1.0), new Field.Const(2.0), new Field.Const(3.0)));
+    }
+
+    @Test
+    public void cavesNarrowAtTheBorderToASolidCaveBiome() throws Exception {
+        assertEndsScattered(-0.2, 100, 0.3);
+    }
+
+    @Test
+    public void wideCavesEndAtAnUnevenBorder() throws Exception {
+        assertEndsScattered(0.8, 600, 0.35);
+    }
+
+    private void assertEndsScattered(double threshold, int openCells, double limit) throws Exception {
+        IrisCaveProfile caves = CaveTestPacks.constantProfile(threshold).setBaseDensityStyle(CaveTestPacks.style(NoiseStyle.SIMPLEX, 0.6));
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(8),
+                CaveTestPacks.region(List.of("cave-noise", "cave-closed"), null),
+                Map.of("cave-noise", caves, "cave-closed", CaveTestPacks.constantProfile(-5.0)));
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = deepContext(data, FakeCaveStyles.volumetric(), List.of(
+                    new CaveTestPacks.CodeRange("cave-noise", -1.0, 0.0), new CaveTestPacks.CodeRange("cave-closed", 0.0, 1.0)));
+            new CaveStage().apply(context);
+            Field field = context.caveField().orElseThrow();
+
+            int inside = openCells(context, field, -40);
+            assertTrue("too few caves beside the border: " + inside, inside > openCells);
+            assertEquals(0, openCells(context, field, 40));
+            for (int x = -24; x < 24; x++) {
+                int open = 0;
+                int ending = 0;
+                for (int z = -600; z < 600; z += 13) {
+                    for (int y = -30; y < 100; y += 11) {
+                        if (CaveTestPacks.sample(field, context.noises(), x, y, z) <= 0.0) {
+                            open++;
+                            ending += CaveTestPacks.sample(field, context.noises(), x + 1, y, z) > 0.0 ? 1 : 0;
+                        }
+                    }
+                }
+                assertTrue(ending + " of " + open + " open blocks end in one plane at x = " + x, ending < limit * inside);
+            }
+        } finally {
+            data.close();
+        }
+    }
+
+    private static int openCells(PackCompileContext context, Field field, int x) {
+        int open = 0;
+        for (int z = -600; z < 600; z += 13) {
+            for (int y = -30; y < 100; y += 11) {
+                open += CaveTestPacks.sample(field, context.noises(), x, y, z) <= 0.0 ? 1 : 0;
+            }
+        }
+        return open;
+    }
+
+    @Test
     public void expensiveSubtreesOnlySelectedThroughMuxOrGate() throws Exception {
         IrisCaveProfile lava = demandingProfile().setAllowFluid(true);
-        JsonObject dimension = CaveTestPacks.dimension(20);
-        JsonArray carving = new JsonArray();
-        carving.add(CaveTestPacks.band("deep-band", "cave-band", -50, -20));
-        dimension.add("carving", carving);
-        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), dimension,
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(20),
                 CaveTestPacks.region(List.of("cave-lava", "cave-plain"), null),
                 Map.of("cave-lava", lava, "cave-plain", CaveTestPacks.profile(), "cave-band", demandingProfile()));
         IrisData data = IrisData.openRuntime(pack);
@@ -389,6 +506,7 @@ public class CaveFieldCompilerTest {
             context.setBiomeCodes(CaveTestPacks.codes(CaveTestPacks.xGradient(), List.of(
                     new CaveTestPacks.CodeRange("cave-lava", -1.0, 0.0),
                     new CaveTestPacks.CodeRange("cave-plain", 0.0, 1.0))));
+            context.setCarvingBands(List.of(new CarvingBand(-50, -20, 0, new Field.Const(0.0), List.of("cave-band"))));
 
             new CaveStage().apply(context);
 

@@ -22,7 +22,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import art.arcane.iris.Iris;
@@ -32,13 +31,11 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.studio.edit.DustRevealer;
 import art.arcane.iris.structure.object.IrisObject;
-import art.arcane.iris.world.storage.matter.WorldMatter;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.data.Cuboid;
 import art.arcane.iris.localization.C;
 import art.arcane.volmlib.util.math.M;
-import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
@@ -57,9 +54,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BlockVector;
-import org.bukkit.util.Vector;
 
-import java.awt.Color;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -68,8 +63,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static art.arcane.iris.platform.registry.Particles.CRIT_MAGIC;
-import static art.arcane.iris.platform.registry.Particles.REDSTONE;
 
 public class WandSVC implements IrisService {
     private static final int MS_PER_TICK = Integer.parseInt(System.getProperty("iris.ms_per_tick", "30"));
@@ -84,17 +77,13 @@ public class WandSVC implements IrisService {
     private int taskId = -1;
     private int ticksUntilPlayerRescan = 0;
 
-    public static void pasteSchematic(IrisObject s, Location at) {
-        s.place(at);
-    }
-
     /**
      * Creates an Iris Object from the 2 coordinates selected with a wand
      *
      * @param p The wand player
      * @return The new object
      */
-    public static IrisObject createSchematic(Player p, boolean legacy) {
+    public static IrisObject createSchematic(Player p) {
         if (!isHoldingWand(p)) {
             return null;
         }
@@ -141,7 +130,7 @@ public class WandSVC implements IrisService {
                                         continue;
 
                                     BlockVector bv = b.getLocation().subtract(c.getLowerNE().toVector()).toVector().toBlockVector();
-                                    s.setUnsigned(bv.getBlockX(), bv.getBlockY(), bv.getBlockZ(), b, legacy);
+                                    s.captureUnsigned(bv.getBlockX(), bv.getBlockY(), bv.getBlockZ(), b);
                                 } finally {
                                     i++;
                                 }
@@ -152,9 +141,6 @@ public class WandSVC implements IrisService {
                         latch.await();
                     } catch (InterruptedException ignored) {}
                 }
-
-                @Override
-                public void completeWork() {}
 
                 @Override
                 public int getTotalWork() {
@@ -171,27 +157,6 @@ public class WandSVC implements IrisService {
             } catch (InterruptedException ignored) {}
 
             return s;
-        } catch (Throwable e) {
-            Iris.reportError(e);
-        }
-
-        return null;
-    }
-
-    /**
-     * Creates an Iris Object from the 2 coordinates selected with a wand
-     *
-     * @return The new object
-     */
-    public static Matter createMatterSchem(Player p) {
-        if (!isHoldingWand(p)) {
-            return null;
-        }
-
-        try {
-            Location[] f = getCuboid(p);
-
-            return WorldMatter.createMatter(p.getName(), f[0], f[1]);
         } catch (Throwable e) {
             Iris.reportError(e);
         }
@@ -452,91 +417,6 @@ public class WandSVC implements IrisService {
 
     private static boolean hasCompleteSelection(Location[] selection) {
         return selection != null && selection.length >= 2 && selection[0] != null && selection[1] != null;
-    }
-
-    /**
-     * Draw the outline of a selected region
-     *
-     * @param d The cuboid
-     * @param p The player to show it to
-     */
-    public void draw(Cuboid d, Player p) {
-        draw(new Location[]{d.getLowerNE(), d.getUpperSW()}, p);
-    }
-
-    /**
-     * Draw the outline of a selected region
-     *
-     * @param d A pair of locations
-     * @param p The player to show them to
-     */
-    public void draw(Location[] d, Player p) {
-        Vector gx = Vector.getRandom().subtract(Vector.getRandom()).normalize().clone().multiply(0.65);
-        d[0].getWorld().spawnParticle(CRIT_MAGIC, d[0], 1, 0.5 + gx.getX(), 0.5 + gx.getY(), 0.5 + gx.getZ(), 0, null, false);
-        Vector gxx = Vector.getRandom().subtract(Vector.getRandom()).normalize().clone().multiply(0.65);
-        d[1].getWorld().spawnParticle(CRIT_MAGIC, d[1], 1, 0.5 + gxx.getX(), 0.5 + gxx.getY(), 0.5 + gxx.getZ(), 0, null, false);
-
-        if (!d[0].getWorld().equals(d[1].getWorld())) {
-            return;
-        }
-
-        if (d[0].distanceSquared(d[1]) > 64 * 64) {
-            return;
-        }
-
-        int minx = Math.min(d[0].getBlockX(), d[1].getBlockX());
-        int miny = Math.min(d[0].getBlockY(), d[1].getBlockY());
-        int minz = Math.min(d[0].getBlockZ(), d[1].getBlockZ());
-        int maxx = Math.max(d[0].getBlockX(), d[1].getBlockX());
-        int maxy = Math.max(d[0].getBlockY(), d[1].getBlockY());
-        int maxz = Math.max(d[0].getBlockZ(), d[1].getBlockZ());
-
-        for (double j = minx - 1; j < maxx + 1; j += 0.25) {
-            for (double k = miny - 1; k < maxy + 1; k += 0.25) {
-                for (double l = minz - 1; l < maxz + 1; l += 0.25) {
-                    if (M.r(0.2)) {
-                        boolean jj = j == minx || j == maxx;
-                        boolean kk = k == miny || k == maxy;
-                        boolean ll = l == minz || l == maxz;
-
-                        if ((jj && kk) || (jj && ll) || (ll && kk)) {
-                            Vector push = new Vector(0, 0, 0);
-
-                            if (j == minx) {
-                                push.add(new Vector(-0.55, 0, 0));
-                            }
-
-                            if (k == miny) {
-                                push.add(new Vector(0, -0.55, 0));
-                            }
-
-                            if (l == minz) {
-                                push.add(new Vector(0, 0, -0.55));
-                            }
-
-                            if (j == maxx) {
-                                push.add(new Vector(0.55, 0, 0));
-                            }
-
-                            if (k == maxy) {
-                                push.add(new Vector(0, 0.55, 0));
-                            }
-
-                            if (l == maxz) {
-                                push.add(new Vector(0, 0, 0.55));
-                            }
-
-                            Location lv = new Location(d[0].getWorld(), j, k, l).clone().add(0.5, 0.5, 0.5).clone().add(push);
-                            Color color = Color.getHSBColor((float) (0.5f + (Math.sin((j + k + l + (p.getTicksLived() / 2f)) / 20f) / 2)), 1, 1);
-                            int r = color.getRed();
-                            int g = color.getGreen();
-                            int b = color.getBlue();
-                            p.spawnParticle(REDSTONE, lv.getX(), lv.getY(), lv.getZ(), 1, 0, 0, 0, 0, new Particle.DustOptions(org.bukkit.Color.fromRGB(r, g, b), 0.75f));
-                        }
-                    }
-                }
-            }
-        }
     }
 
     @EventHandler

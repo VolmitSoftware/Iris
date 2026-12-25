@@ -3,7 +3,6 @@ package art.arcane.iris.probe;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
 import org.junit.ClassRule;
@@ -12,7 +11,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -50,9 +48,9 @@ public final class WorldgenExportSamplerThreadsTest {
                 .pack(pack.toPath())
                 .dimension(ExportTestPacks.DIMENSION)
                 .exportRoot(temporaryFolder.newFolder("exports").toPath())
-                .format("directory")
                 .build();
-        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, WorldgenExportProgress.NONE);
+        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, stage -> {
+        });
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
         try (WorldgenExportSampler sampler = WorldgenExportSampler.open(result.output(), WorldgenExportMode.OVERWORLD, DIMENSION_ID, SEED)) {
             assertTrue(sampler.densityFunctionIds().toString(), sampler.densityFunctionIds().contains(FINAL_DENSITY_ID));

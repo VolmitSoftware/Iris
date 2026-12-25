@@ -281,7 +281,7 @@ public final class GeneratorCompiler {
     }
 
     private void report(String resource, String message) {
-        diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.NOISE_STYLE, resource, message));
+        diagnostics.add(new ExportDiagnostic(ExportLimit.NOISE_STYLE, resource, message));
     }
 
     private String name(String scope, String key) {

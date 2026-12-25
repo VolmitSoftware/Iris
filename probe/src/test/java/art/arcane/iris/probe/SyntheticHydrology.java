@@ -129,21 +129,6 @@ final class SyntheticHydrology implements AutoCloseable {
             return Math.round((float) height(x, z));
         }
 
-        @Override
-        public int seaLevel() {
-            return SEA_LEVEL;
-        }
-
-        @Override
-        public int minY() {
-            return 0;
-        }
-
-        @Override
-        public int maxY() {
-            return HEIGHT;
-        }
-
         private static double height(double x, double z) {
             double height = 70D;
             double amplitude = 60D;

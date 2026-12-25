@@ -71,7 +71,6 @@ public class IrisCaveCarver3DNearParityTest {
     private static final int SURFACE_CEILING_FADE_DEPTH = 12;
     private static final double SURFACE_CEILING_SOLID_EPSILON = 0.000001D;
 
-    private static Method sampleDensityMethod;
     private static Method aquiferCandidateMethod;
     private static Method aquiferCupSupportMethod;
     private static Method deepAdaptivePlaneMethod;
@@ -91,9 +90,8 @@ public class IrisCaveCarver3DNearParityTest {
 
     @BeforeClass
     public static void setupReflection() throws Exception {
-        sampleDensityMethod = IrisCaveCarver3D.class.getDeclaredMethod("sampleDensityOptimized", int.class, int.class, int.class);
-        sampleDensityMethod.setAccessible(true);
-        aquiferCandidateMethod = IrisCaveCarver3D.class.getDeclaredMethod("isAquiferCandidate", int.class, int.class, int.class, double.class);
+        aquiferCandidateMethod = IrisCaveCarver3D.class.getDeclaredMethod(
+                "isAquiferCandidate", CaveCarveScratch.class, int.class, int.class, int.class, double.class);
         aquiferCandidateMethod.setAccessible(true);
         aquiferCupSupportMethod = IrisCaveCarver3D.class.getDeclaredMethod(
                 "hasAquiferCupSupport", CaveCarveScratch.class, int.class, int.class, int.class, double.class);
@@ -1420,8 +1418,22 @@ public class IrisCaveCarver3DNearParityTest {
         }
     }
 
-    private double sampleDensity(IrisCaveCarver3D carver, int x, int y, int z) throws Exception {
-        return (double) sampleDensityMethod.invoke(carver, x, y, z);
+    private boolean isAquiferCandidate(IrisCaveCarver3D carver, int x, int y, int z, double threshold) throws Exception {
+        CaveCarveScratch scratch = CaveCarveScratch.borrow();
+        try {
+            return (boolean) aquiferCandidateMethod.invoke(carver, scratch, x, y, z, threshold);
+        } finally {
+            scratch.release();
+        }
+    }
+
+    private double sampleDensity(IrisCaveCarver3D carver, int x, int y, int z) {
+        CaveCarveScratch scratch = CaveCarveScratch.borrow();
+        try {
+            return carver.sampleDensityOptimized(scratch, x, y, z);
+        } finally {
+            scratch.release();
+        }
     }
 
     private int carveNaiveExact(IrisCaveCarver3D carver, MantleWriter writer, int chunkX, int chunkZ, double[] columnWeights, IrisRange worldYRange, int[] precomputedSurfaceHeights) throws Exception {
@@ -1536,7 +1548,7 @@ public class IrisCaveCarver3DNearParityTest {
                             surfaceClosureThreshold
                     );
 
-                    double density = (double) sampleDensityMethod.invoke(carver, x, y, z);
+                    double density = sampleDensity(carver, x, y, z);
                     if (density > localThreshold) {
                         continue;
                     }
@@ -1546,7 +1558,7 @@ public class IrisCaveCarver3DNearParityTest {
                     MatterCavern verticalMatter = matterByY[y - minY];
                     boolean aquifer = verticalMatter == carveAir
                             && y <= fluidMaxY[columnIndex]
-                            && (boolean) aquiferCandidateMethod.invoke(carver, x, y, z, localThreshold);
+                            && isAquiferCandidate(carver, x, y, z, localThreshold);
                     MatterCavern matter = aquifer ? carveFluid : verticalMatter;
                     cavernSlice.set(localX, y & 15, localZ, matter);
                     carved++;

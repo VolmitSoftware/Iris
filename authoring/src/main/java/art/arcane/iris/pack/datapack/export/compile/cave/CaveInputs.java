@@ -8,6 +8,7 @@ import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.pack.datapack.export.ir.FieldValidator;
 import art.arcane.iris.pack.datapack.export.lower.ExportCapabilities;
+import art.arcane.iris.pack.loading.IrisData;
 
 import java.util.List;
 import java.util.Objects;
@@ -17,19 +18,24 @@ public record CaveInputs(
         int minY,
         int maxY,
         int fluidHeight,
+        boolean lavaSea,
         int lavaY,
         Field surface,
         Field aquiferSurface,
         NoiseRegistry noises,
         ExportCapabilities capabilities,
+        IrisData data,
         List<ExportDiagnostic> diagnostics
 ) {
+    private static final String LAVA = "minecraft:lava";
+
     public CaveInputs {
         Objects.requireNonNull(resource);
         Objects.requireNonNull(surface);
         Objects.requireNonNull(aquiferSurface);
         Objects.requireNonNull(noises);
         Objects.requireNonNull(capabilities);
+        Objects.requireNonNull(data);
         Objects.requireNonNull(diagnostics);
         if (maxY <= minY) {
             throw new IllegalArgumentException("Cave bounds need maxY above minY, got " + minY + ".." + maxY);
@@ -46,11 +52,13 @@ public record CaveInputs(
                 minY,
                 dimension.getMaxHeight() - 1,
                 context.dimensionDef().fluidHeight(),
+                LAVA.equals(context.dimensionDef().defaultFluid()),
                 minY + dimension.getCaveLavaHeight(),
                 context.height(),
                 context.surfaceEstimate(),
                 context.noises(),
                 context.capabilities(),
+                context.data(),
                 context.diagnostics());
     }
 

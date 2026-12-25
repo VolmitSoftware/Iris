@@ -18,7 +18,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,7 +39,7 @@ public class AsyncPregenGenerationFailureTest {
         IllegalStateException abort = assertThrows(IllegalStateException.class,
                 () -> harness.method.generateChunk(12, 0, harness.listener));
         assertSame(cause, abort.getCause());
-        verify(harness.listener, never()).onChunkGenerating(12, 0);
+        assertEquals(0, harness.requests.size());
     }
 
     @Test

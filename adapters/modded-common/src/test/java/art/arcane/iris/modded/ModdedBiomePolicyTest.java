@@ -219,8 +219,10 @@ public class ModdedBiomePolicyTest {
             heightSamples.incrementAndGet();
             return invocation.<Integer>getArgument(0) >= 4096 ? isles : meadow;
         });
+        BiomeToken coast = new BiomeToken("minecraft:beach");
+        BiomeToken nothing = new BiomeToken("minecraft:the_void");
         ModdedBiomePolicy<BiomeToken, Object> policy = new ModdedBiomePolicy<>(
-                new Access(new ArrayList<>(List.of(plains, mirage))));
+                new Access(new ArrayList<>(List.of(plains, mirage, coast, nothing))));
         policy.bind(new ModdedBiomePolicy.RuntimeCallbacks(() -> engine, () -> engine, bound -> false,
                 () -> Set.of(plains.key(), mirage.key()), bound -> Set.of(), () -> 0L, () -> "transient:test"));
         int[] columns = {0, 1024, 2048, 3072, 4096, 5120};

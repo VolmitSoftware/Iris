@@ -109,10 +109,6 @@ public class IrisObjectScale {
         return this;
     }
 
-    public int getMaxSizeFor(int indim) {
-        return (int) Math.ceil(getMaxScale() * indim);
-    }
-
     public double getMaxScale() {
         ScaleRequest request = snapshotRequest();
         if (!request.shouldScale()) {
@@ -170,10 +166,6 @@ public class IrisObjectScale {
             CACHE.meter().miss(System.nanoTime() - started);
             return CACHE.putIfCurrent(key, variant, CACHE_ENTRY_BYTES + variant.retainedBytes(), lookup.generation());
         }
-    }
-
-    public boolean canScaleBeyond() {
-        return shouldScale() && getMaxScale() > 1;
     }
 
     static int cacheEntryCount() {

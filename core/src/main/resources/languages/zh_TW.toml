@@ -33,26 +33,20 @@
 #   {MAXAUTOSELECTVOLUME}  物件自動選取允許的最大方塊數。
 #   {MAXSAVEVOLUME}  儲存物件選取範圍允許的最大方塊數。
 #   {NATIVESTRUCTURELOCATERADIUS}  原生結構的最大搜尋半徑，單位為區塊。
-#   {ROOTPERMISSION}  使用指令所需的根權限。
-#   {WORKSPACENAME}  正在搜尋的 Studio 工作區資料夾名稱。
 #   {WORLDPACKNAME}  產生的世界資料包名稱。
-#   {active}  目前正在執行的工作執行緒數。
 #   {activeLocale}  無法選取要求的語言時仍在使用的語言。
 #   {activeMax}  已載入維度類型的高度範圍上限。
 #   {activeMin}  已載入維度類型的高度範圍下限。
 #   {actualReverts}  實際復原的物件貼上次數。
 #   {added}  語言更新新增的訊息。
-#   {afb}  引擎耗時標籤中括號部分之後的已格式化文字。
 #   {after}  變更後的值，或修復後仍無法連通的樹木方塊數。
 #   {amount}  報告中所述項目的數量。
 #   {applied}  已套用處理結果的區塊數。
 #   {argument}  無法接受的指令引數。
 #   {available}  符合生成條件的原生結構數。
 #   {bar}  已格式化的進度條文字。
-#   {befb}  引擎耗時標籤中括號部分之前的已格式化文字。
 #   {before}  變更前的值，或修復前無法連通的樹木方塊數。
 #   {biome}  正在顯示的生態域名稱或識別碼。
-#   {biomes}  其變更僅在伺服器重新啟動後生效的生態域。
 #   {block}  正在檢查的方塊類型或描述。
 #   {blockX}  方塊或傳送目的地的 X 座標。
 #   {blockY}  方塊或傳送目的地的 Y 座標。
@@ -62,7 +56,6 @@
 #   {observed}  取樣比例 (區域, %)
 #   {weight}  權重 (區域)
 #   {blocking}  導致套件無法載入的驗證錯誤數。
-#   {bpp}  Vision 中每個像素表示的世界方塊數。
 #   {branches}  修復樹木物件時新增的樹枝數。
 #   {broken}  驗證失敗的套件數。
 #   {brokenTotal}  驗證失敗的套件總數。
@@ -79,7 +72,6 @@
 #   {converted}  修復樹木時轉為木材的樹葉方塊數。
 #   {count}  上下文所指的項目、訊息或玩家數量。
 #   {current}  目前進度數量，或本次比較的區塊數。
-#   {currentStage}  Studio 目前載入階段的名稱。
 #   {d}  物件深度，單位為方塊。
 #   {depth}  距地表向下的方塊數。
 #   {derivative}  與地表生態域關聯的衍生生態域或變種。
@@ -94,7 +86,6 @@
 #   {done}  目前已完成的工作項目數量。
 #   {downloadSource}  用於下載套件的來源或選定參照。
 #   {downloadable}  正在匯入的套件或可下載專案。
-#   {dumpPath}  已儲存的清理或還原資料位置。
 #   {duration}  已格式化的操作耗時。
 #   {elapsed}  已格式化的操作開始後經過時間。
 #   {engines}  正在執行的 Iris 生成引擎或維度數。
@@ -107,22 +98,17 @@
 #   {failures}  失敗工作數量，或選用的已格式化失敗摘要。
 #   {file}  操作所涉及的檔案名稱或路徑。
 #   {filter}  用於篩選 Iris 維度清單的文字。
-#   {fps}  目前預覽繪製影格率，單位為影格每秒。
 #   {generated}  目前已產生的區塊數。
-#   {generator}  瀏覽器中顯示的雜訊產生器名稱。
-#   {generatorKey}  要求的雜訊產生器識別碼。
 #   {get}  成功轉換的 schematic 藍圖數。
 #   {golden}  已儲存的比較基準中的區塊數。
 #   {goldenDimension}  基準記錄中儲存的維度識別碼。
 #   {goldenSeed}  基準記錄中儲存的世界種子。
 #   {goldenVersion}  建立基準記錄時使用的 Minecraft 版本。
-#   {group}  語言編輯器的訊息群組，或匯入物件的分類。
+#   {group}  語言編輯器的訊息群組。
 #   {h}  物件高度，單位為方塊。
 #   {hash}  被比較的生成區塊的合併檢查碼。
-#   {health}  正在檢查的實體的目前生命值。
 #   {height}  訊息所指的地形高度、總高度或顯示區域高度。
 #   {hours}  格式化時長中的小時部分。
-#   {i}  引擎顯示名稱，或指令清單範本中的項目。
 #   {id}  正在檢查的生態域的註冊 ID。
 #   {iris}  使用 Iris 生成的已載入維度數。
 #   {irisLevels}  已與套件高度進行比較的已載入 Iris 維度數。
@@ -142,24 +128,18 @@
 #   {marker}  正在搜尋的標記名稱。
 #   {material}  正在檢查的方塊的 Minecraft 材質。
 #   {maxScale}  限制要求縮放比例後的最大允許物件比例。
-#   {maxX}  顯示的區塊範圍的 X 上界。
 #   {maxY}  世界高度範圍的上界。
-#   {maxZ}  顯示的區塊範圍的 Z 上界。
 #   {maximum}  訊息所指的最大輸入長度或實體最大生命值。
 #   {mcmeta}  產生的資料包的 pack.mcmeta 檔案路徑。
 #   {message}  操作提供的詳細狀態或錯誤文字。
 #   {method}  所選的預生成方式。
-#   {minX}  顯示的區塊範圍的 X 下界。
 #   {minY}  世界高度範圍的下界。
-#   {minZ}  顯示的區塊範圍的 Z 下界。
 #   {minutes}  格式化時長中的分鐘部分。
 #   {mismatches}  與已儲存基準不同的區塊數。
-#   {mode}  所選的匯入、生成或預覽模式。
+#   {mode}  GoldenHash 模式：AUTO、CAPTURE 或 VERIFY。
 #   {modeNote}  所選預生成模式的選用說明。
 #   {name}  訊息所指的世界、物件、專案或項目名稱。
 #   {nameRaw}  正規化或驗證前的原始輸入名稱。
-#   {normalized}  未找到的已正規化說明章節名稱。
-#   {num}  引擎耗時標籤中已格式化的括號部分，不一定是數字。
 #   {object}  正在編輯或檢查的 Iris 物件名稱或識別碼。
 #   {objects}  被檢查區塊中的物件清單或數量。
 #   {offset}  距地表的垂直距離，單位為方塊。
@@ -172,7 +152,6 @@
 #   {packLogical}  套件維度定義所要求的邏輯高度。
 #   {packMax}  套件要求的高度上限。
 #   {packMin}  套件要求的高度下限。
-#   {packName}  正在驗證的套件顯示名稱。
 #   {parameter}  缺少或無法解析的指令參數。
 #   {parent}  上層選單或指令路徑的顯示名稱。
 #   {path}  正在儲存、開啟或回報的檔案路徑。
@@ -181,20 +160,16 @@
 #   {personal}  玩家已儲存的個人語言識別碼。
 #   {phase}  目前載入或下載階段的名稱。
 #   {pinned}  修復樹木物件時固定的樹葉數。
-#   {player}  正在跟隨或作為目標的玩家名稱。
 #   {plugin}  插件顯示名稱；Iris 的共用語言和診斷訊息中為 Iris。
 #   {position}  正在設定的選取範圍角點編號。
 #   {preset}  主要世界使用的已註冊世界生成預設。
 #   {primary}  已設定的主要世界識別碼。
 #   {processed}  已處理項目數，包括成功、略過和失敗項目。
 #   {properties}  正在檢查的方塊的已格式化屬性清單。
-#   {quarantinePath}  存放清理隔離檔案的資料夾。
-#   {queued}  等待執行的工作執行緒或工作項目數量。
 #   {radius}  建議的開始指令中重複使用的預生成半徑。
 #   {rarity}  所述區域或放置項目設定的稀有度。
 #   {rate}  已格式化的傳輸或預生成速率；每秒後綴由訊息加入。
 #   {reach}  修復樹木物件時使用的已設定樹枝搜尋距離。
-#   {ready}  目前可用的精確 Atlas 頁面數。
 #   {reason}  無法完成要求操作的原因。
 #   {region}  正在檢查的區域名稱或識別碼。
 #   {remaining}  顯示清單中省略的額外方塊狀態數；距下次語言檢查的剩餘時間。
@@ -204,7 +179,6 @@
 #   {rx}  正在計算雜湊的區塊 X 座標。
 #   {rz}  正在計算雜湊的區塊 Z 座標。
 #   {s}  新 Studio 專案名稱。
-#   {scale}  預覽中每個像素表示的世界方塊數。
 #   {searchRadius}  結構驗證的搜尋半徑，單位為區塊。
 #   {seconds}  時長中的秒部分，或距上次更新的秒數。
 #   {section}  使用者要求的說明章節名稱。
@@ -248,19 +222,16 @@
 #   {updates}  開發者顯示中的每秒方塊更新數。
 #   {url}  要開啟或複製的網址。
 #   {usage}  指令語法，或記憶體顯示中的使用情況文字。
-#   {used}  記憶體顯示中已格式化的已用記憶體量。
 #   {value}  訊息專用值，如預設設定、名稱、座標、數量或錯誤；請參照上下文。
 #   {value2}  訊息專用的第二個值，如總區塊數、目標 Y 座標、套件名稱或錯誤。
 #   {value3}  訊息專用的第三個值，如百分比、目標 Z 座標、Minecraft 版本或經過時間。
 #   {value4}  訊息專用的第四個值，如方塊寫入數、選取範圍 Z 座標或選用狀態後綴。
 #   {value5}  訊息專用的第五個值：物件放置中非空氣方塊寫入數，或位置範本中的區塊 Z 座標。
 #   {variables}  正在編輯的訊息可用的預留位置清單。
-#   {velocity}  正在檢查的實體的目前移動速度。
 #   {version}  上下文所指的插件或 Minecraft 版本。
 #   {volume}  物件選取範圍所含的方塊數。
 #   {w}  物件寬度，單位為方塊。
 #   {warnings}  不阻止操作的驗證警告數。
-#   {width}  顯示的世界區域寬度，單位為方塊。
 #   {wood}  修復樹木物件時新增的木材方塊數。
 #   {world}  指令或進度顯示所針對的世界名稱。
 #   {x}  訊息所指的方塊、區塊、區域或預覽中的 X 座標。
@@ -335,8 +306,6 @@ parameters_hover = "將滑鼠懸停在參數上以瞭解更多。"
 [iris.command]
 permission_denied = "你沒有權限 '{permission}'。"
 unknown = "未知的 Iris 命令。"
-player_only = "此命令只能由玩家執行。"
-iris_world_required = "此維度不是由 Iris 生成的。"
 
 [iris.command.reload]
 success = "設定和語言 {locale} 已重新載入。"
@@ -369,7 +338,6 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.group.pregen" = "預先生成 Iris 維度"
 "entry.command.wand" = "取得 Iris 物件魔杖"
 "entry.group.object" = "物件魔杖、儲存、貼上、分析和復原工具"
-"entry.group.edit" = "在桌面編輯器中開啟包的生態域、區域和維度 JSON 檔案"
 "entry.command.create" = "建立並注入持久 Iris 維度；用引號包住 pack:dimensionKey 可選擇特定包維度"
 "entry.group.studio" = "建立包專案和檢視報告"
 "entry.group.pack" = "包驗證和維護"
@@ -382,10 +350,8 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.region" = "尋找 Iris 區域"
 "entry.command.object" = "尋找物件放置"
 "entry.command.structure" = "尋找由 Iris 放置或原生/資料包提供的結構"
+"entry.command.unregistered" = "在伺服器主控台輸出所有未列入 goto 自動完成的結構及其確切原因"
 "entry.command.poi" = "尋找支援的興趣點"
-"entry.command.biome_2" = "在桌面編輯器中開啟生態域 JSON；不指定鍵時開啟目前位置的生態域"
-"entry.command.region_2" = "在桌面編輯器中開啟區域 JSON；不指定鍵時開啟目前位置的區域"
-"entry.command.dimension" = "在桌面編輯器中開啟目前包的維度 JSON"
 "entry.command.start" = "開始預先生成；半徑以方塊計，預設啟用可復原的檢查點快取，透過 'at <x> <z>' 指定中心，各旗標可按任意順序組合"
 "entry.command.stop" = "停止目前的預先生成工作"
 "entry.command.pause" = "暫停或繼續預先生成"
@@ -412,13 +378,7 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.close" = "關閉已開啟的 Studio 維度並捨棄其世界"
 "entry.command.tpstudio" = "傳送到已開啟的 Studio 維度"
 "entry.command.status_studio" = "顯示已開啟的 Studio 維度及其包"
-"entry.command.noise" = "在伺服器顯示器上開啟 Noise Explorer GUI"
-"entry.command.map" = "在伺服器顯示器上開啟 Vision 地圖 GUI"
-"entry.command.vscode" = "重新生成包的 .code-workspace，並在桌面編輯器中開啟"
-"entry.command.update" = "重新生成包的 .code-workspace"
 "entry.command.validate" = "驗證一個包或所有包"
-"entry.command.cleanup" = "預覽或隔離未使用的資源候選項目"
-"entry.command.restore" = "預覽或還原最近的隔離內容"
 "entry.command.status_validation" = "顯示快取的驗證狀態"
 "entry.command.enable" = "在執行階段建立並注入持久 Iris 維度；必須先安裝維度包，用引號括住 pack:dimensionKey 可選擇包中的特定維度。"
 "entry.command.replace_overworld" = "注入 Iris 主要世界，並將玩家導向該世界而非原版主世界"
@@ -428,7 +388,6 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.status_world" = "顯示已載入的 Iris 維度和設定的主要世界"
 "entry.command.status_datapack" = "檢查已載入 Iris 維度的維度類型覆蓋"
 "entry.command.install" = "為已載入的 Iris 維度安裝維度類型覆蓋"
-"entry.command.export_datapack" = "將維度匯出為原版世界生成資料包"
 "entry.command.list_structures" = "重新生成 structure-index.json"
 "entry.command.info_2" = "顯示 Iris 結構的部件數量和大小"
 "entry.command.place" = "在目前位置組裝並放置 Iris 結構"
@@ -491,10 +450,8 @@ radius_must_be_0_greater = "§c半徑必須大於或等於 0。"
 this_is_not_iris_world = "§c這不是 Iris 世界。"
 engine_access_this_world_is_null = "§c此世界的引擎存取為空。"
 delete_started_chunk_s_around_clearing_blocks_air = "§a刪除已啟動：正在清空以區塊 §6{centerX},{centerZ}§a 為中心的 §6{chunks}§a 個區塊。"
-radius_must_be_0_greater_2 = "§c半徑必須大於或等於 0。"
 you_must_be_iris_world_use_regen = "§c你必須位於 Iris 世界中才能使用 regen。"
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§c此世界的引擎存取為空。請先生成附近的區塊。"
-regen_started_chunk_s_around_deleting_regenerating_place = "§a重新生成已啟動：正在原地刪除並重新生成以區塊 §6{centerX},{centerZ}§a 為中心的 §6{chunks}§a 個區塊。"
 radius_must_be_0_greater_3 = "§c半徑必須大於或等於 0。"
 target_must_be_iris_world = "§c目標必須是 Iris 世界。"
 engine_access_this_world_is_null_2 = "§c此世界的引擎存取為空。"
@@ -584,10 +541,8 @@ no_area_selected_4 = "尚未選取區域。"
 auto_select_complete_2 = "§a自動選擇完成!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§c必須指定包名。"
 pack_not_found_under_packs = "§c在 packs/ 中找不到包 '{pack}'。"
 message = "§7  - {label}: {value}"
-more = "§7    ...另有 {value} 項"
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§a正在驗證結構 §f{value}§a；起點 {value2},{value3}，範圍 {searchRadius} 個區塊..."
@@ -622,20 +577,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§c你必須位於 Studio �
 studio_debug_scoreboard = "{value}Studio 偵錯計分板：{value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§c目前無法更新 Studio 偵錯計分板。"
 opened_inventory = "§a已開啟物品欄！"
-generating_data = "§7正在生成資料..."
 done = "§a完成！"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§c半徑必須介於 1 到 2048 區塊之間。"
 regions_scan_failed = "§c區域掃描失敗: {value}"
 opening_studio_pack_seed = "§a正在為 \"{value}\" 包開啟 Studio（種子：{seed}）"
-opening_vscode_pack = "§a正在 VSCode 中開啟包 \"{value}\""
 pack_has_version = "§a\"{value}\" 包的版本為：{value2}"
-opening_noise_explorer = "§a正在開啟 Noise Explorer！"
 cannot_add_items_virtual_inventory_because = "§c無法將物品加入虛擬物品欄，原因：{value}"
 opening_inventory_now = "§a正在開啟物品欄！"
 only_works_iris_world = "§c只能在 Iris 世界中使用！"
-you_need_be_specify_iris_generated_world = "§c你必須位於或指定一個由 Iris 生成的世界！"
-opening_map = "§a正在開啟 Iris Studio"
 calculating_performance_metrics_noise_generators = "正在計算雜訊生成器的效能指標"
 calculating_interpolator_timings = "正在計算插值器耗時..."
 processing_generator_scores = "正在處理生成器分數： "
@@ -645,19 +595,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§c你必須位�
 no_studio_world_is_open = "§c目前沒有開啟的 Studio 世界！"
 you_are_already_studio_world = "§c你已經在 Studio 世界中了！"
 sending_you_studio_world = "§a正在將你傳送到 Studio 世界！"
-updating_code_workspace = "§6正在更新 {value} 的程式碼工作區..."
-updated_code_workspace = "§a已更新 {value} 的程式碼工作區"
-invalid_project_try_deleting_code_workspace_file_try_again = "§c無效的專案：{value}。請嘗試刪除 code-workspace 檔案後再試一次。"
 you_must_be_iris_world = "§c你必須位於 Iris 世界中"
 you_must_be_iris_world_2 = "你必須位於 Iris 世界中。"
 capturing_igendata_from_nearby_chunks = "正在從附近 {value} 個區塊擷取 IGenData。"
 reported = "已回報至：{value}"
-you_must_have_server_launched_guis_enabled_settings = "§c你必須在設定中啟用由伺服器啟動的 GUI！"
-desktop_unavailable = "§c此伺服器沒有可用的桌面顯示環境。Studio 視窗會在伺服器上開啟，請在圖形桌面工作階段中執行 Iris。"
 players_only = "§c此命令只能由玩家執行！"
 no_studio_world_is_open_2 = "§c目前沒有開啟的 Studio 世界！"
 you_must_be_studio_world = "§c你必須位於 Studio 世界中！"
-opening_image_map_studio = "§a正在開啟 Image Map Studio。"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -680,26 +624,9 @@ resource = "§5- 資源: §d{value} ({value2})"
 2d_stream = "§5- 2D 資料流: §d{value} ({value2})"
 3d_stream = "§5- 3D 資料流: §d{value} ({value2})"
 other = "§5- 其他：§d{value}（{value2}）"
-other_2 = "§5其他："
 iris_worlds = "§5- Iris 世界：§d{value}"
 loaded_chunks = "§5- 已載入區塊：§d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§c此命令只能由玩家執行！"
-no_studio_world_is_open = "§c目前沒有開啟的 Studio 世界！"
-you_must_be_studio_world = "§c你必須位於 Studio 世界中！"
-cannot_open_files_headless_environments = "§c無法在無圖形介面的環境中開啟檔案！"
-desktop_is_not_supported_by_this_environment = "§c此環境不支援桌面功能！"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6找不到檔案；它可能不是直接從檔案載入的。"
-opening_vscode = "§a正在 VSCode 中開啟 {value} {value2}！"
-cant_find_file_registrant_does_not_exist = "§c找不到檔案，或註冊項目不存在。"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6找不到檔案；它可能不是直接從檔案載入的。"
-opening_vscode_2 = "§a正在 VSCode 中開啟 {value} {value2}！"
-cant_find_file_registrant_does_not_exist_2 = "§c找不到檔案，或註冊項目不存在。"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6找不到檔案；它可能不是直接從檔案載入的。"
-opening_vscode_3 = "§a正在 VSCode 中開啟 {value} {value2}！"
-cant_find_file_registrant_does_not_exist_3 = "§c找不到檔案，或註冊項目不存在。"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c預先生成半徑必須大於零個方塊。"
@@ -737,19 +664,6 @@ found_nearby_markers = "發現 {value} 個附近的標記（{marker}）"
 iris_worlds_only_2 = "§a僅限 Iris 世界。"
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "此維度不是由 Iris 生成的。"
-console_must_name_biome_iris_edit_biome_key = "主控台必須指定生態域：/iris edit biome <key>"
-biome_lookup_failed = "生態域查詢失敗：{value}"
-unknown_biome = "未知的生態域：{key}"
-this_dimension_is_not_generated_by_iris_2 = "此維度不是由 Iris 生成的。"
-console_must_name_region_iris_edit_region_key = "主控台必須指定區域：/iris edit region <key>"
-region_lookup_failed = "區域查詢失敗：{value}"
-unknown_region = "未知區域 : {key}"
-this_dimension_is_not_generated_by_iris_3 = "此維度不是由 Iris 生成的。"
-cannot_open_files_here = "無法在此開啟檔案 : {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "無法找到檔案; 也許它不是直接從檔案中載入的 ?"
-could_not_open = "無法開啟 {value}: {value2}"
-opening_your_editor = "正在你的編輯器中開啟 {value} {value2}。"
 console_must_name_player_iris_tp_dimension_player = "主控台必須指定玩家：/iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} 不是由 Iris 生成的。"
 teleport_failed_dimension_is_not_loaded = "傳送失敗：維度 {dimensionId} 未載入。"
@@ -918,36 +832,16 @@ pack_not_found_under = "在 {value} 下找不到包 '{pack}'"
 validating_pack_s = "正在驗證 {value} 個包..."
 validation_failed = "'{value}' 驗證失敗：{value2}"
 validation_complete_broken_packs = "驗證完成。損壞的包：{brokenTotal}/{value}"
-pack_not_found_under_2 = "在 {value} 下找不到包 '{pack}'"
-pack_not_found_under_3 = "在 {value} 下找不到包 '{pack}'"
 no_validation_results_recorded_run_iris_pack_validate_first = "尚未記錄任何驗證結果。請先執行 /iris pack validate。"
 blocking_warnings = "{tag} {value}（阻斷={value2}，警告={value3}）"
 no_validation_result_run_iris_pack_validate = "沒有 '{pack}' 的驗證結果。請執行 /iris pack validate {pack2}。"
 pack_is_loadable_warnings = "包 '{value}' 可以載入。（警告={value2}）"
-pack_is_broken = "包 '{value}' 已損壞："
 message = "  - {reason}"
 message_2 = "  !  {value}"
 more_warning_s = "  ... 還有 {value} 則警告。"
-no_cleanup_candidates_found_pack = "找不到包 '{pack}' 的清理候選項目。"
-cleanup_preview_pack_candidate_s_no_files_were_changed = "包 '{pack}' 的清理預覽：{value} 個候選項目。未變更任何檔案。"
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "執行 /iris pack cleanup {pack} apply，以在重新掃描後隔離。"
-no_cleanup_candidates_found_pack_2 = "找不到包 '{pack}' 的清理候選項目。"
-quarantined_cleanup_candidate_s_under = "已將 {value} 個清理候選項目隔離至 {value2}。"
-nothing_restore_pack = "包 '{pack}' 沒有可還原的內容。"
-restore_preview_file_s_no_files_were_changed = "{value} 的還原預覽：{value2} 個檔案。未變更任何檔案。"
-restore_is_blocked_by_existing_destination_s = "有 {value} 個既有目的地阻擋了還原。"
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "執行 /iris pack restore {pack} apply，以在重新檢查衝突後還原。"
-restore_refused_because_destination_s_already_exist = "因為已有 {value} 個目的地存在，還原遭到拒絕。"
-nothing_restore_pack_2 = "包 '{pack}' 沒有可還原的內容。"
-restored_file_s_from = "已從 {value2} 還原 {value} 個檔案。"
-message_3 = "  - {label}: {value}"
-more = "  ... 還有 {value} 項。"
 compat_header = "包 '{pack}'：內容在 Minecraft {version} 中無法使用"
 compat_none = "包 '{pack}' 未使用 Minecraft {version} 中無法使用的內容。"
 compat_remedy = "將伺服器升級到較新的 Minecraft 以還原這些內容，或宣告備援 (維度的 blockFallbacks、方塊的 backup)。"
-
-[iris.modded.moddedregen]
-regen_is_already_running = "已有重新生成正在執行。"
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "此維度不是由 Iris 生成的。請在 Iris 維度中執行此命令，以便解析包。"
@@ -969,16 +863,6 @@ studio_hotload_complete = "Studio 熱重載完成。"
 studio_hotload_busy = "Studio 正在檢查或熱重載其包，請在完成後重試。"
 studio_hotload_failed = "Studio 熱重載失敗{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "請提供維度包：/iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "正在伺服器顯示器上開啟 Noise Explorer。"
-this_dimension_is_not_generated_by_iris_run_iris_studio = "此維度不是由 Iris 生成的；請在 Iris 維度中執行 /iris studio noise 以解析生成器，或省略生成器名稱。"
-unknown_generator_pack = "包 {value} 中有未知的生成器 '{generatorKey}'。"
-opening_noise_explorer_generator_seed = "正在為生成器 '{value}' 開啟 Noise Explorer（種子 {seed}）。"
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "此維度不是由 Iris 生成的；請站在 Iris（或 Studio）維度中並執行 /iris studio ui。"
-opening_vision_map_on_server_display = "正在伺服器顯示器上開啟 {value} 的 Vision 地圖。"
-failed_write_workspace = "無法寫入 {value} 的工作區：{value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "工作區已重新生成：{value}，含用於自動完成的 JSON schema。"
-could_not_open = "無法開啟 {value}: {value2}"
-opening_your_editor = "正在你的編輯器中開啟 {value}。"
 this_dimension_is_not_generated_by_iris_specify_pack_name = "此維度不是由 Iris 生成的；請明確指定包名稱。"
 pack_not_found_under = "在 {value} 下找不到包 '{name}'"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "請提供維度包：/iris studio open <pack> [seed]"
@@ -1007,22 +891,18 @@ pack_already_exists_at = "包 '{name}' 已存在於 {value}"
 creating_project_from_template = "正在從模板 '{template}' 建立專案 '{name}'..."
 required_pack_is_not_installed_install_then_restart = "所需的包「{pack}」尚未安裝。請使用 /iris download 安裝，然後重新啟動。"
 created_project_at = "已在 {value} 建立專案 '{name}'"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "編輯 dimensions/{name}.json 和包的其餘部分。已產生具有 JSON schema 自動完成功能的 VSCode 工作區；請開啟它或重新執行 /iris studio vscode。"
 project_creation_failed = "專案建立失敗：{value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "此命令只能由玩家使用（取樣會以你的位置為中心）。"
 this_dimension_is_not_generated_by_iris = "此維度不是由 Iris 生成的。"
-sampling_region_distribution_x_chunks_around_you = "正在取樣你周圍 {value}x{value2} 個區塊內的區域分布..."
 rarity = "{key}: 稀有度={rarity} / {value}%"
 region_sampling_failed = "區域取樣失敗 : {value}"
-image_map_requires_iris_dimension = "請先站在作用中的 Iris 或 Studio 維度中，再開啟 Image Map Studio。"
-opening_image_map_studio_on_server_display = "正在伺服器顯示器上為 {value} 開啟 Image Map Studio。"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "所需的包「{pack}」尚未安裝。請使用 /iris download 安裝，然後重新啟動。"
 failed_inject_iris_world = "無法注入 Iris 世界 '{dimensionId}'：{value}{errorMessage}"
 creating_iris_world_in_background = "正在背景從包 '{pack}' 的維度 '{packDimension}'（種子 {seed}）建立 Iris 世界 {dimensionId}。完成後會通知你。"
 created_iris_world_from_pack_dimension_seed = "已從包 '{pack}' 的維度 '{packDimension}'（種子 {seed}）建立 Iris 世界 {dimensionId}。"
-it_is_live_now_re_injected_on_every_startup_teleport = "它現已上線，並會在每次啟動時重新注入。使用 /iris world status 或傳送門進入；不需要重新啟動。"
+it_is_live_now_re_injected_on_every_startup_teleport = "它現已上線，並會在每次啟動時重新注入。使用 /iris tp 或傳送門進入；不需要重新啟動。"
 failed_inject_iris_primary_world = "無法注入 Iris 主要世界：{value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "Iris 主要世界已設為 {dimensionId}（包 '{pack}'，維度 '{packDimension}'，種子 {seed}）。"
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "原版主世界生成器無法熱替換，因此此操作不會重新生成現有的主世界。"
@@ -1059,25 +939,6 @@ replace_runtime_level = "{dimensionId} 由模組在伺服器執行時建立，�
 replace_registry_not_ready = "Iris 仍在讀取此伺服器的維度。請稍後再試。"
 replace_installed_types = "已安裝的包：{value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "將維度匯出為原版世界生成資料包"
-"param.export_dimension" = "要匯出的維度"
-"param.export_version" = "目標 Minecraft 版本，26.3 或更新（留空則使用最新版本）"
-"param.export_mode" = "輸出模式：preset、dimension 或 overworld"
-"param.export_namespace" = "匯出資源使用的命名空間"
-"param.export_output" = "資料包匯出資料夾中的輸出名稱（留空則使用維度和版本）"
-"param.export_format" = "zip 或 directory"
-"param.export_objects" = "將物件作為結構模板一併匯出"
-"param.export_replace" = "取代同名的現有匯出"
-"export.started" = "正在將 {dimension} 匯出為適用於 Minecraft {version} 的資料包..."
-"export.stage" = "資料包匯出：{stage}"
-"export.resources" = "資料包匯出：{done}/{total} 個資源"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "資料包已匯出：{path}"
-"export.rejected" = "資料包匯出遭拒：{reason}"
-"export.failed" = "資料包匯出失敗：{reason}"
-"export.invalid" = "資料包匯出參數無效：{reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Iris 世界管理器"
 "director.get_loaded_tectonicplates_count" = "取得已載入的 TectonicPlates 數量"
@@ -1091,12 +952,10 @@ replace_installed_types = "已安裝的包：{value}"
 "param.pack_install_into_world" = "要安裝到世界中的包"
 "param.make_sure_make_backup_read_warnings_first" = "請務必先備份 & 閱讀警告！"
 "director.dump_mantle" = "匯出 chunk 或板塊的 Mantle 資料"
-"param.dump_whole_tectonic_plate_instead_single_section" = "傾印整個構造板塊，而非單一區段"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "plugins/Iris/dump 下的傾印檔案 ID (pv.<id>.*)"
 "director.benchmark_pack" = "測試 pack 的 chunk 生成速度（benchmark）"
 "param.pack_bench" = "要進行基準測試的包"
 "param.radius_regions" = "區域半徑"
-"param.open_gui_while_benchmarking" = "執行基準測試時開啟 GUI"
 "director.upgrade_another_minecraft_version" = "升級到另一個 Minecraft 版本"
 "param.version_upgrade" = "要升級到的版本"
 "director.inspect_regions" = "檢查 Minecraft 區域檔案"
@@ -1115,15 +974,6 @@ replace_installed_types = "已安裝的包：{value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "同時生成的區塊數；1 = 嚴格序列，用於順序相依性測試"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "同時傾印每個區塊完整的非空氣方塊狀態，以供離線比對"
 
-[iris.director.commandedit]
-"director.edit_something" = "編輯一些東西"
-"director.edit_biome_you_specified" = "編輯你指定的生態域"
-"param.biome_edit" = "要編輯的生態域"
-"director.edit_region_you_specified" = "編輯你指定的區域"
-"param.region_edit" = "要編輯的區域"
-"director.edit_dimension_you_specified" = "編輯你指定的維度"
-"param.dimension_edit" = "要編輯的維度"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Iris 尋找命令"
 "director.find_biome" = "尋找生態域"
@@ -1135,7 +985,7 @@ replace_installed_types = "已安裝的包：{value}"
 "director.find_point_interest" = "尋找興趣點"
 "param.type_poi_look" = "要尋找的興趣點類型"
 "param.should_you_be_teleported_3" = "是否傳送到目標"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "尋找結構（例如原版鍵 minecraft:village_plains、minecraft:stronghold，或匯入的 Iris 結構鍵）"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "尋找結構（例如原版鍵 minecraft:village_plains、minecraft:stronghold，或 Iris 結構鍵）"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "要尋找的結構（例如 minecraft:village_plains、minecraft:stronghold、minecraft_ancient_city）"
 "director.find_object" = "尋找物件"
 "param.object_look" = "要尋找的物件"
@@ -1169,7 +1019,6 @@ replace_installed_types = "已安裝的包：{value}"
 "param.dimension_store_object" = "儲存物件的維度"
 "param.file_store_it_can_use_subfolders" = "要儲存的檔案，可使用 / 表示子資料夾"
 "param.overwrite_existing_object_files" = "覆蓋已有物件檔案"
-"param.use_legacy_tilestate_serialization_if_possible" = "如可能，使用舊版 TileState 序列化"
 "director.shift_selection_your_looking_direction" = "將選取範圍朝你的視線方向移動"
 "param.amount_shift_by" = "移動的量"
 "director.undo_number_pastes" = "復原多次貼上"
@@ -1183,12 +1032,6 @@ replace_installed_types = "已安裝的包：{value}"
 "director.pack_validation_maintenance" = "包驗證和維護"
 "director.validate_pack_all_packs_re_publish_results" = "驗證一個包(或所有包)並重新公佈結果"
 "param.pack_folder_name_validate_leave_empty_all" = "要驗證的包資料夾名稱（留空則驗證全部）"
-"director.preview_apply_unused_resource_cleanup" = "預覽或套用未使用資源的清理"
-"param.pack_folder_name_clean" = "要清理的包資料夾名稱"
-"param.preview_apply" = "preview 或 apply"
-"director.preview_apply_restoration_latest_quarantine" = "預覽或套用最近一次隔離的還原"
-"param.pack_folder_name_restore" = "要還原的包資料夾名稱"
-"param.preview_apply_2" = "preview 或 apply"
 "director.show_cached_validation_status_pack" = "顯示包的快取驗證狀態"
 "param.pack_folder_name" = "包資料夾名稱"
 "director.show_content_cannot_generate_this_minecraft_version" = "顯示在目前 Minecraft 版本中無法生成的包內容"
@@ -1200,7 +1043,6 @@ replace_installed_types = "已安裝的包：{value}"
 "param.radius_pregen_blocks" = "預先生成半徑（方塊）"
 "param.world_pregen" = "要預先生成的世界"
 "param.center_location_pregen_use_me_your_current_location" = "預先生成的中心位置；使用 'me' 代表目前位置"
-"param.open_iris_pregen_gui" = "開啟 Iris 預先生成 GUI"
 "param.generate_only_one_chunk_at_time" = "每次只生成一個區塊"
 "director.stop_active_pregeneration_task" = "停止目前的預先生成工作"
 "director.pause_continue_active_pregeneration_task" = "暫停或繼續目前的預先生成工作"
@@ -1226,8 +1068,6 @@ replace_installed_types = "已安裝的包：{value}"
 "director.open_new_studio_world" = "開啟新的 Studio 世界"
 "param.dimension_pack_open_studio" = "要在 Studio 中開啟的維度包"
 "param.seed_generate_studio_with" = "用於生成 Studio 世界的種子"
-"director.open_vscode_dimension" = "在 VSCode 中開啟維度"
-"param.dimension_open_vscode" = "要在 VSCode 中開啟的維度"
 "director.close_open_studio_project" = "關閉已開啟的 Studio 專案"
 "director.toggle_your_studio_debug_scoreboard" = "切換 Studio 偵錯計分板"
 "director.create_new_studio_project" = "建立新的 Studio 專案"
@@ -1235,24 +1075,17 @@ replace_installed_types = "已安裝的包：{value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "複製 packs 資料夾中現有專案的內容，作為新專案的模板"
 "director.get_version_pack" = "取得包的版本"
 "param.dimension_get_version" = "要查詢版本的維度"
-"director.open_noise_explorer_external_gui" = "開啟 Noise Explorer（外部 GUI）"
-"param.optional_pack_generator_preview" = "要預覽的選用包生成器"
-"param.seed_preview_generator_with" = "用於預覽生成器的種子"
 "director.show_loot_if_chest_were_right_here" = "顯示此處若有箱子時會生成的戰利品"
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "快速向虛擬物品欄插入物品（可能降低效能）"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "是否附加到目前開啟的物品欄；設為 false 時會先清空"
 "director.calculate_chance_each_region_generate" = "計算各區域的生成機率"
 "param.radius_chunks" = "半徑（區塊）"
-"director.render_world_map_external_gui" = "算繪世界地圖（外部 GUI）"
-"param.world_open_generator" = "要開啟生成器的世界"
 "director.profiles_performance_dimension" = "分析維度的效能"
 "param.dimension_profile" = "要分析的維度"
 "director.spawn_iris_entity" = "生成 Iris 實體"
 "param.entity_spawn" = "要生成的實體"
 "param.location_spawn_entity_at" = "實體的生成位置"
 "director.teleport_active_studio_world" = "傳送到目前的 Studio 世界"
-"director.update_your_dimension_projects_vscode_workspace" = "更新維度專案的 VSCode 工作區"
-"param.dimension_update_workspace" = "要更新工作區的維度"
 "director.capture_igendata_chunk_report_nearby_chunks" = "擷取附近區塊的 IGenData 區塊報告"
 
 [iris.director.commandwhat]
@@ -1272,7 +1105,6 @@ weighted_region = "{key}  權重 {weight}  區間 {band}%  取樣比例 {observe
 
 [iris.runtime]
 command_usage = "請嘗試 {usage}"
-edit_resource = "已選擇 {type}「{key}」"
 pack_wait = "開啟 Studio 前，最多等待 {seconds} 秒以載入 pack {pack} 的自訂方塊。"
 pack_timeout = "等待 pack {pack} 的方塊逾時。請檢查提供者的啟動情況並重新驗證資源包。"
 region_sample = "在周圍 {size} × {size} chunks 內對 pack {pack} 的生成器取樣，包括未探索的地形。忽略已儲存的區塊。"
@@ -1331,7 +1163,6 @@ completed = "已完成 {job}，耗時 {duration}"
 scanning_selection = "正在掃描選取範圍"
 searched_chunks = "已搜尋 {chunks} 個區塊"
 saving_object = "儲存物件"
-downloading = "正在下載"
 
 [iris.runtime.layout]
 no_objects = "包中沒有該結構的任何物件"
@@ -1396,6 +1227,7 @@ copy_hover = "將方塊統計資料複製到剪貼簿"
 reveal_failed = "物件顯示失敗；詳細資訊請查看主控台。"
 
 [iris.runtime.pregen]
+method_pending = "待定"
 starting = "Iris 預先生成正在啟動..."
 header = "Iris 預先生成"
 "bossbar.paused" = "Iris 預先生成 {generated}/{total}  {percent}%  已暫停"
@@ -1418,34 +1250,10 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.no_packs_validate" = "§e沒有包可以驗證。"
 "commandpack.validation_complete_broken_packs" = "§a驗證完成。損壞的包：{broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§c在 packs/ 中找不到包 '{pack}'。"
-"commandpack.no_cleanup_candidates_found_pack" = "§a找不到包 '{pack}' 的清理候選項目。"
-"commandpack.quarantined_cleanup_candidate_s_under" = "§a已將 {size} 個清理候選項目隔離至 {quarantinePath}。"
-"commandpack.cleanup_mode_must_be_preview_apply" = "§c清理模式必須是 preview 或 apply。"
-"commandpack.no_cleanup_candidates_found_pack_2" = "§a找不到包 '{pack}' 的清理候選項目。"
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§e包 '{pack}' 的清理預覽：{size} 個候選項目。未變更任何檔案。"
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7執行 /iris pack cleanup {pack} mode=apply，以在重新掃描後隔離這些候選項目。"
-"commandpack.restore_refused_because_destination_s_already_exist" = "§c因為已有 {size} 個目的地存在，還原遭到拒絕。"
-"commandpack.nothing_restore_pack" = "§e包 '{pack}' 沒有可還原的內容。"
-"commandpack.restored_file_s_from" = "§a已從 {dumpPath} 還原 {size} 個檔案。"
-"commandpack.restore_mode_must_be_preview_apply" = "§c還原模式必須是 preview 或 apply。"
-"commandpack.nothing_restore_pack_2" = "§e包 '{pack}' 沒有可還原的內容。"
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§e{dumpPath} 的還原預覽：{size} 個檔案。未變更任何檔案。"
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§c有 {size} 個既有目的地阻擋了還原。"
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7執行 /iris pack restore {pack} mode=apply，以在重新檢查衝突後還原。"
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§e尚未記錄任何驗證結果。請先執行 /iris pack validate。"
 "commandpack.status.ok" = "§a正常§r {pack}§7（阻斷={blocking}，警告={warnings}）"
 "commandpack.status.broken" = "§c損壞§r {pack}§7（阻斷={blocking}，警告={warnings}）"
-"commandpack.cleanup_failed" = "§c清理失敗 : {error}"
-"commandpack.restore_failed" = "§c還原失敗：{error}"
-"commandpack.path.still_quarantined" = "仍在隔離中"
-"commandpack.path.quarantined" = "已隔離"
-"commandpack.path.candidate" = "候選項目"
-"commandpack.path.conflict" = "衝突"
-"commandpack.path.restored" = "已還原"
-"commandpack.path.file" = "檔案"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§e沒有 '{pack}' 的驗證結果。請執行 /iris pack validate pack={pack2}。"
-"commandpack.pack_is_loadable_warnings" = "§a包 '{packName}' 可以載入。§7（警告={size}）"
-"commandpack.pack_is_broken" = "§c包 '{packName}' 已損壞："
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 還有 {count} 則警告。", one = "§7  ... 還有 {count} 則警告。" }
@@ -1463,7 +1271,6 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.failed_open_studio_world" = "無法開啟 Studio 世界：{error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "無法開啟 Studio「{dimm}」：包存在阻斷錯誤："
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "修復包，然後執行 /iris pack validate pack={dimm} 重新驗證。"
 "studiosvc.failed_close_existing_studio_project" = "無法關閉現有的 Studio 專案：{error}"
 "studiosvc.failed_close_existing_studio_project_2" = "無法關閉現有的 Studio 專案：{error}"
 "studiosvc.failed_open_studio_world_2" = "無法開啟 Studio 世界：{error}"
@@ -1471,12 +1278,9 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.missing_imported_dimension_file" = "缺少匯入的維度檔案"
 "studiosvc.importing_into_new_project" = "正在將 {downloadable} 匯入新專案 {s}"
 "irisproject.studio_open_failed" = "§cStudio 開啟失敗：{error}"
-"irisproject.studio_open_failed_2" = "§cStudio 開啟失敗。"
 "irisproject.studio_ready" = "§aStudio 已就緒 §7({value})"
 "irisengine.total" = "共計: §l§f{value}"
-"irisengine.engine" = "  引擎 §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "細節 : "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c維度中未定義 {name}！"
 "enginebukkitops.could_not_find_within_search_range" = "§c在搜尋範圍內找不到 {message}。"
 "enginebukkitops.teleporting" = "§a正在傳送到 {message}..."
@@ -1561,7 +1365,6 @@ progress = "§e替換 {world}：{stage}（已耗時 {elapsed} 秒）"
 "regen.failed" = "重新生成失敗"
 "regen.radius" = "區塊半徑須為 0–64"
 "regen.counts" = "已重新生成 {applied}/{total}，略過 {skipped}"
-"title.regen" = "重新生成"
 "title.delete" = "刪除"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "正在準備"
@@ -1707,136 +1510,6 @@ height = "§b高度§7: {height}"
 slope = "§b斜坡§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "檢視 :"
-grid = "網格"
-entities = "實體"
-follow = "跟著"
-refreshing = "重新整理"
-fps = "{fps}  FPS"
-zoom_reset = "縮放重置"
-grid_enabled = "已啟用網格"
-grid_disabled = "已禁用網格"
-entities_enabled = "實體已啟用"
-entities_disabled = "實體已停用"
-following = "跟蹤 {player}"
-no_player = "世界上沒有玩家"
-follow_disabled = "跟隨已禁用"
-status_left = "{mode}  |  {bpp} 聯合國  {width} x {height} 塊"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "位置 : {x}, {y}, {z}"
-entity_health = "衛生: {health} / {maximum}"
-block_position = "塊 {x}, {z}"
-chunk_position = "塊 {x}, {z}"
-region_position = "地區 {x}, {z}"
-biome_key = "鍵 : {key}"
-biome_file = "檔案 : {file}"
-velocity = "速度 : {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "中點 : {x}, {z}"
-"help.toggle" = "切換幫助"
-"help.refresh" = "重新整理瓷磚"
-"help.follow" = "跟隨玩家"
-"help.zoom" = "縮放/退出"
-"help.reset_zoom" = "重置縮放"
-"help.cycle_mode" = "迴圈渲染模式"
-"help.fps" = "切換 30/60  FPS"
-"help.grid" = "切換網格"
-"help.biome" = "詳細生物資訊"
-"help.teleport" = "傳送到游標"
-"help.editor" = "在編輯器中開啟 biome"
-opened = "開啟 {target}"
-teleporting = "傳送到 {x}, {z}"
-"mode.biome" = "生物團"
-"mode.biome_land" = "生物土地"
-"mode.biome_sea" = "生物海"
-"mode.region" = "地區"
-"mode.cave_land" = "洞穴土地"
-"mode.river" = "河流網絡"
-"mode.height" = "高度"
-"mode.object_load" = "物件負載"
-"mode.decorator_load" = "載入裝飾器"
-"mode.continent" = "大陸"
-"mode.layer_load" = "圖層負載"
-
-[iris.desktop.noise]
-title = "噪聲探索器"
-title_generator = "噪聲探索器 : {generator}"
-search = "搜尋..."
-status = "{name}  |  X: {x}  Z: {z}  縮放 : {zoom}  數值 : {value}  |  {fps}  FPS"
-"category.custom" = "自定義"
-"category.pack_generators" = "包生成器"
-"category.simplex" = "簡單x"
-"category.perlin" = "佩林語Name"
-"category.cellular" = "手機"
-"category.iris" = "Iris"
-"category.clover" = "克羅弗"
-"category.hexagon" = "六邊形"
-"category.vascular" = "寬度"
-"category.globe" = "環球"
-"category.cubic" = "立方體"
-"category.fractal" = "分形"
-"category.static" = "靜態"
-"category.nowhere" = "沒有"
-"category.sierpinski" = "錫爾平斯基"
-"category.utility" = "工具"
-"category.other" = "其他人員"
-
-[iris.desktop.pregen]
-chunk_coordinates = "區塊 X {x} · Z {z}"
-window_hint = "關閉此視窗後仍會繼續生成。"
-initializing = "正在準備生成"
-title = "預先生成"
-method_pending = "待定"
-paused = "已暫停"
-resume_hint = "按 P 繼續"
-pause_hint = "按 P 暫停"
-method = "生成方法 : {method}"
-pause = "暫停"
-resume = "繼續"
-generating = "生成中"
-saving = "儲存中"
-stopping = "停止中"
-completed = "已完成"
-error = "生成失敗"
-control_failed = "暫停失敗 · 請查看伺服器日誌"
-error_details = "詳情請查看伺服器日誌"
-progress = "{generated} / {total} 區塊"
-percent = "已完成 {percent}"
-current = "目前 · 10秒"
-overall = "整體"
-thirty = "30秒平均"
-sixty = "60秒平均"
-rate = "{rate} 區塊/秒"
-eta = "剩餘時間"
-elapsed = "已用時間"
-memory_label = "記憶體"
-memory_usage = "{used} · {usage}"
-pressure = "記憶體配置"
-pressure_value = "{rate}/s"
-cached = "{method} · 已快取"
-failed = "{count} 個失敗 · 請查看伺服器日誌"
-map = "生成地圖"
-bounds = "區塊 X {minX} 至 {maxX} · Z {minZ} 至 {maxZ}"
-waiting = "等待中"
-ready = "就緒"
-existing = "既有"
-network = "網路"
-terrain_hint = "已完成的區塊顯示地形顏色"
-grid = "格線"
-grid_hint = "顯示區塊和區域邊界 (G)"
-fit = "重設檢視"
-fit_hint = "顯示整個生成區域 (R)"
-zoom_in = "放大 (+)"
-zoom_out = "縮小 (-)"
-zoom = "縮放 {zoom}"
-shortcuts = "快速鍵"
-shortcuts_hint = "顯示滑鼠和按鍵快速鍵 (/)"
-navigation_hint = "拖曳以平移 · 捲動以縮放 · 懸停以檢查區塊"
-shortcut_details = "拖曳或方向鍵：平移\n捲動或 + / -：縮放\nR 或 \\：顯示整個生成區域\nG：區塊和區域格線\nP：暫停或繼續生成\n/ 或 Escape：關閉快速鍵"
-
 [iris.runtime.what]
 material = "材料：{material}"
 full_state = "完整狀態：{state}"
@@ -1866,74 +1539,6 @@ spawner_entity = "生怪磚實體：{entity}"
 [iris.runtime.world]
 height_range = "世界高度：{minY} 至 {maxY}"
 height_total = "總高度：{height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "預設集："
-load = "載入"
-import_png = "匯入 PNG"
-replace_png = "取代 PNG"
-preview = "預覽"
-export = "匯出至目前的包"
-metadata = "來源中繼資料"
-resource = "資源繫結"
-coordinates = "座標與取樣"
-binding_key = "繫結鍵"
-map_key = "地圖鍵"
-image_key = "影像鍵"
-type = "類型"
-application = "套用方式"
-blocks_per_pixel = "每像素方塊數"
-origin_x = "世界原點 X"
-origin_z = "世界原點 Z"
-source_origin_x = "來源原點 X"
-source_origin_z = "來源原點 Z"
-rotation = "旋轉"
-mirror_x = "鏡像 X"
-mirror_z = "鏡像 Z"
-sampling = "取樣"
-out_of_bounds = "超出範圍"
-alpha = "Alpha 處理方式"
-fallback_value = "備援值"
-fallback_target = "備援目標"
-minimum_height = "最小高度"
-maximum_height = "最大高度"
-vertical_offset = "垂直偏移"
-clamp = "限制高度"
-inverted = "反轉數值"
-curve_exponent = "曲線指數"
-smoothing_radius = "平滑半徑"
-threshold = "臨界值"
-falloff = "衰減"
-color_tolerance = "原始 sRGB 容差"
-unknown_color = "未知顏色"
-add_color = "新增圖例顏色"
-remove_color = "移除所選項目"
-composed_masks = "組合遮罩"
-add_mask = "新增遮罩繫結"
-height = "高度解讀"
-mask = "遮罩解讀"
-color_map = "顏色圖例"
-overlays = "世界疊加層"
-chunks = "16 格區塊"
-regions = "512 格區域"
-boundary = "世界邊界"
-coverage = "來源覆蓋範圍"
-diagnostics = "診斷"
-ready = "就緒"
-no_source = "請匯入 PNG 來源以開始。"
-loading = "正在載入預設集..."
-load_failed = "預設集載入失敗"
-previewing = "正在編譯預覽..."
-preview_valid = "執行階段編譯器驗證通過。"
-preview_failed = "預覽失敗"
-exporting = "正在驗證並匯出..."
-exported = "已以原子操作匯出影像地圖、PNG 和維度繫結。"
-export_failed = "匯出失敗"
-source = "來源像素"
-interpreted = "執行階段解讀"
-no_preview = "請編譯有效的預覽以檢查世界輸出。"
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} 方塊/像素"
 
 [language.menu]
 your_language = "你的語言"

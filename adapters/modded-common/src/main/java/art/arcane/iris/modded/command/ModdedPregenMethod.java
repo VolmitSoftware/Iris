@@ -400,7 +400,6 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
     }
 
     private void generateChunkSync(int x, int z, PregenListener listener) {
-        listener.onChunkGenerating(x, z);
         CompletableFuture<ChunkLoad> loadFuture = runtime.loadChunk(x, z);
         markSubmitted();
         try {
@@ -412,7 +411,7 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             }
             markCompleted();
             listener.onChunkGenerated(x, z);
-            cleanupMantleChunksCoveredBy(x, z, listener);
+            cleanupMantleChunksCoveredBy(x, z);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (TimeoutException | ExecutionException e) {
@@ -438,7 +437,6 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
             ModdedPregenJob.stop();
             return;
         }
-        listener.onChunkGenerating(x, z);
         try {
             if (!concurrency.admits(inFlight.get()) && !awaitAdmission()) {
                 return;
@@ -477,8 +475,8 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
                 markCompleted();
                 listener.onChunkGenerated(x, z);
                 // The chunk completes on the server thread, which must not plan the structures around it.
-                if (!mantleCleanup.submit(() -> cleanupMantleChunksCoveredBy(x, z, listener))) {
-                    cleanupMantleChunksCoveredBy(x, z, listener);
+                if (!mantleCleanup.submit(() -> cleanupMantleChunksCoveredBy(x, z))) {
+                    cleanupMantleChunksCoveredBy(x, z);
                 }
             } finally {
                 markFinished();
@@ -554,9 +552,9 @@ public final class ModdedPregenMethod implements PregeneratorMethod {
         }
     }
 
-    private void cleanupMantleChunksCoveredBy(int x, int z, PregenListener listener) {
+    private void cleanupMantleChunksCoveredBy(int x, int z) {
         try {
-            engine.getMantle().cleanupChunksCoveredBy(x, z, true, listener::onChunkCleaned);
+            engine.getMantle().cleanupChunksCoveredBy(x, z, true);
         } catch (Throwable e) {
             ModdedIrisLog.debug("Iris pregen mantle cleanup skipped for {},{}: {}", x, z, e.toString());
         }

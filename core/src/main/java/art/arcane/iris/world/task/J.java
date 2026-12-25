@@ -24,17 +24,10 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.volmlib.util.function.NastyFunction;
-import art.arcane.volmlib.util.function.NastyFuture;
 import art.arcane.volmlib.util.function.NastyRunnable;
-import art.arcane.volmlib.util.function.NastySupplier;
-import art.arcane.volmlib.util.math.FinalInteger;
-import art.arcane.volmlib.util.scheduling.AR;
 import art.arcane.volmlib.util.scheduling.FoliaScheduler;
 import art.arcane.volmlib.util.scheduling.JSupport;
-import art.arcane.volmlib.util.scheduling.SR;
 import art.arcane.volmlib.util.scheduling.SchedulerBridge;
-import art.arcane.volmlib.util.scheduling.StartupQueueSupport;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -48,8 +41,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 @SuppressWarnings("ALL")
@@ -57,7 +48,6 @@ public class J {
     private static final long TICK_MS = 50L;
     private static final AtomicInteger TASK_IDS = new AtomicInteger(1);
     private static final Map<Integer, Runnable> REPEATING_CANCELLERS = new ConcurrentHashMap<>();
-    private static final StartupQueueSupport STARTUP_QUEUE = new StartupQueueSupport();
     private static final boolean BUKKIT_PRESENT = detectBukkit();
 
     private static boolean detectBukkit() {
@@ -86,25 +76,6 @@ public class J {
                 IrisServices.get(PreservationRegistry.class).register(thread);
             } catch (Throwable e) {
                 IrisLogging.reportError(e);
-            }
-        });
-    }
-
-    public static void dofor(int a, Function<Integer, Boolean> c, int ch, Consumer<Integer> d) {
-        JSupport.dofor(a, c, ch, d);
-    }
-
-    public static boolean doif(Supplier<Boolean> c, Runnable g) {
-        return JSupport.doif(c, g, IrisLogging::reportError);
-    }
-
-    public static void arun(Runnable a) {
-        MultiBurst.burst.lazy(() -> {
-            try {
-                a.run();
-            } catch (Throwable e) {
-                IrisLogging.reportError(e);
-                IrisLogging.error("Failed to run async task");
             }
         });
     }
@@ -145,14 +116,6 @@ public class J {
         JSupport.attemptAsync(r::run, J::a);
     }
 
-    public static <R> R attemptResult(NastyFuture<R> r, R onError) {
-        return JSupport.attemptResult(r::run, onError, IrisLogging::reportError);
-    }
-
-    public static <T, R> R attemptFunction(NastyFunction<T, R> r, T param, R onError) {
-        return JSupport.attemptFunction(r::run, param, onError, IrisLogging::reportError);
-    }
-
     public static boolean sleep(long ms) {
         return JSupport.sleep(ms);
     }
@@ -161,28 +124,12 @@ public class J {
         return JSupport.attempt(r::run);
     }
 
-    public static <T> T attemptResult(NastySupplier<T> r) {
-        return JSupport.attemptNullable(r::get);
-    }
-
     public static Throwable attemptCatch(NastyRunnable r) {
         return JSupport.attemptCatch(r::run);
     }
 
     public static <T> T attempt(Supplier<T> t, T i) {
         return JSupport.attempt(t::get, i, IrisLogging::reportError);
-    }
-
-    public static void executeAfterStartupQueue() {
-        JSupport.executeAfterStartupQueue(STARTUP_QUEUE, J::s, J::a);
-    }
-
-    public static void ass(Runnable r) {
-        JSupport.enqueueAfterStartupSync(STARTUP_QUEUE, r, J::s);
-    }
-
-    public static void asa(Runnable r) {
-        JSupport.enqueueAfterStartupAsync(STARTUP_QUEUE, r, J::a);
     }
 
     public static boolean isFolia() {
@@ -656,22 +603,6 @@ public class J {
         return taskId;
     }
 
-    public static void sr(Runnable r, int interval, int intervals) {
-        FinalInteger fi = new FinalInteger(0);
-
-        new SR(interval) {
-            @Override
-            public void run() {
-                fi.add(1);
-                r.run();
-
-                if (fi.get() >= intervals) {
-                    cancel();
-                }
-            }
-        };
-    }
-
     public static void a(Runnable r, int delay) {
         if (!usesBukkitScheduler()) {
             if (IrisPlatforms.isBound()) {
@@ -741,22 +672,6 @@ public class J {
 
         a(loop[0], 1);
         return taskId;
-    }
-
-    public static void ar(Runnable r, int interval, int intervals) {
-        FinalInteger fi = new FinalInteger(0);
-
-        new AR(interval) {
-            @Override
-            public void run() {
-                fi.add(1);
-                r.run();
-
-                if (fi.get() >= intervals) {
-                    cancel();
-                }
-            }
-        };
     }
 
     private static int trackRepeatingTask(Runnable cancelAction) {

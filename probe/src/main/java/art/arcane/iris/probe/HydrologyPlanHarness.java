@@ -234,10 +234,6 @@ final class HydrologyPlanHarness {
             planners.fineLattice().sampleColumns(new int[]{x}, new int[]{z}, sample);
             return sample.ocean()[0];
         }
-
-        HydrologyPlanners planners() {
-            return planners;
-        }
     }
 
     static final class CountingTerrain implements HydrologyTerrainSource {
@@ -253,21 +249,6 @@ final class HydrologyPlanHarness {
         public void sample(int[] xs, int[] zs, HydrologySampleBuffer out, boolean baseOnly) {
             (baseOnly ? base : natural).addAndGet(xs.length);
             delegate.sample(xs, zs, out, baseOnly);
-        }
-
-        @Override
-        public int seaLevel() {
-            return delegate.seaLevel();
-        }
-
-        @Override
-        public int minY() {
-            return delegate.minY();
-        }
-
-        @Override
-        public int maxY() {
-            return delegate.maxY();
         }
 
         @Override

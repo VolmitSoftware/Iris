@@ -54,7 +54,6 @@ import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -323,24 +322,13 @@ public interface EngineMantle extends MatterGenerator {
         return cleanupTargetIfCovered(x, z, true);
     }
 
-    default void cleanupChunksCoveredBy(
-            int newRealX,
-            int newRealZ,
-            boolean force,
-            ChunkCleanupCallback callback
-    ) {
-        Objects.requireNonNull(callback, "callback");
+    default void cleanupChunksCoveredBy(int newRealX, int newRealZ, boolean force) {
         int radius = getCoverRadius();
         for (int offsetX = -radius; offsetX <= radius; offsetX++) {
             int candidateX = newRealX + offsetX;
             for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
                 int candidateZ = newRealZ + offsetZ;
-                if (getMantle().hasFlag(candidateX, candidateZ, MantleFlag.CLEANED)) {
-                    continue;
-                }
-                if (cleanupTargetIfCovered(candidateX, candidateZ, force)) {
-                    callback.onChunkCleaned(candidateX, candidateZ);
-                }
+                cleanupTargetIfCovered(candidateX, candidateZ, force);
             }
         }
     }
@@ -417,13 +405,5 @@ public interface EngineMantle extends MatterGenerator {
 
     default double getAdjustedIdleDuration() {
         return getMantle().getAdjustedIdleDuration();
-    }
-
-    @FunctionalInterface
-    interface ChunkCleanupCallback {
-        ChunkCleanupCallback NONE = (x, z) -> {
-        };
-
-        void onChunkCleaned(int x, int z);
     }
 }

@@ -7,7 +7,7 @@ import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
+import art.arcane.iris.generation.biome.DatapackDefinitionSource;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.biome.IrisBiomeCustomCategory;
 import art.arcane.iris.generation.biome.IrisBiomeCustomParticle;
@@ -140,20 +140,6 @@ public class GenerationRegistryContractFactoryTest {
         )));
         assertTrue(keys.contains(key(GenerationRegistryContractFactory.BLOCK_REGISTRY, "minecraft:stone")));
         assertTrue(keys.contains(key(GenerationRegistryContractFactory.ENTITY_TYPE_REGISTRY, "minecraft:zombie")));
-
-        GenerationRegistryContract adopted = GenerationRegistryContractFactory.create(
-                data,
-                dimension,
-                packFingerprint,
-                fixer,
-                registries,
-                generationRegistry,
-                GenerationRegistryContractFactory.CustomBiomeAliasPolicy.RETAIN_LEGACY_ALIASES
-        );
-        assertTrue(adopted.definitions().containsKey(key(
-                GenerationRegistryContractFactory.BIOME_REGISTRY,
-                "test:overworld/mist"
-        )));
     }
 
     @Test
@@ -223,7 +209,7 @@ public class GenerationRegistryContractFactoryTest {
     }
 
     @Test
-    public void duplicateLogicalBiomeIdsKeepExactDefinitionsAndChooseStableLegacyAlias() throws Exception {
+    public void duplicateLogicalBiomeIdsKeepExactDefinitions() throws Exception {
         File pack = temporary.newFolder("duplicate-biomes");
         IrisData data = mock(IrisData.class);
         when(data.getDataFolder()).thenReturn(pack);
@@ -248,8 +234,7 @@ public class GenerationRegistryContractFactoryTest {
         String fingerprint = GenerationPackFingerprint.compute(
                 pack.toPath(), GenerationPackFingerprint.CURRENT_VERSION);
         GenerationRegistryContract contract = GenerationRegistryContractFactory.create(
-                data, dimension, fingerprint, DataVersion.getLatest().get(), registries, registry,
-                GenerationRegistryContractFactory.CustomBiomeAliasPolicy.RETAIN_LEGACY_ALIASES);
+                data, dimension, fingerprint, DataVersion.getLatest().get(), registries, registry);
         String plateauKey = GenerationRegistryContractFactory.customBiomeResourceKey(
                 "overworld", plateau, contentGate, registry);
         String vanillaKey = GenerationRegistryContractFactory.customBiomeResourceKey(
@@ -257,10 +242,6 @@ public class GenerationRegistryContractFactoryTest {
         assertNotEquals(plateauKey, vanillaKey);
         assertTrue(contract.definitions().containsKey(key(GenerationRegistryContractFactory.BIOME_REGISTRY, plateauKey)));
         assertTrue(contract.definitions().containsKey(key(GenerationRegistryContractFactory.BIOME_REGISTRY, vanillaKey)));
-        String selected = plateauKey.compareTo(vanillaKey) < 0 ? plateauKey : vanillaKey;
-        assertEquals(contract.generatedSources().get(key(GenerationRegistryContractFactory.BIOME_REGISTRY, selected)).sourceJson(),
-                contract.generatedSources().get(key(GenerationRegistryContractFactory.BIOME_REGISTRY,
-                        "test:overworld/savanna_plateau")).sourceJson());
         GenerationRegistryContractFactory.CustomBiomeResourceResolver resolver =
                 new GenerationRegistryContractFactory.CustomBiomeResourceResolver(contract, registry::customBiomeResourceKey);
         assertEquals(plateauKey, resolver.resolve("overworld", plateau));
@@ -274,8 +255,7 @@ public class GenerationRegistryContractFactoryTest {
 
         doReturn(new KList<>(second, first)).when(dimension).getAllBiomes(any());
         GenerationRegistryContract reversed = GenerationRegistryContractFactory.create(
-                data, dimension, fingerprint, DataVersion.getLatest().get(), registries, registry,
-                GenerationRegistryContractFactory.CustomBiomeAliasPolicy.RETAIN_LEGACY_ALIASES);
+                data, dimension, fingerprint, DataVersion.getLatest().get(), registries, registry);
         assertEquals(contract, reversed);
     }
 
@@ -1036,27 +1016,17 @@ public class GenerationRegistryContractFactoryTest {
                 .filter(key -> key.registryKey().equals(GenerationRegistryContractFactory.BIOME_REGISTRY))
                 .findFirst().orElseThrow();
 
-        record Retained(GenerationRegistryContract retainedContract) implements IrisCustomBiomeAliasResolver {
-            @Override
-            public List<String> aliases(IrisDimension dimension, IrisBiome biome, IrisBiomeCustom custom, String key) {
-                return List.of();
-            }
-        }
-        var resolver = new Retained(update);
-        var ash = new IrisBiomeCustom().setId("ash");
-        var mist = new IrisBiomeCustom().setId("mist");
+        DatapackDefinitionSource definitions = DatapackDefinitionSource.retained(update);
+        IrisBiomeCustom ash = new IrisBiomeCustom().setId("ash");
+        IrisBiomeCustom mist = new IrisBiomeCustom().setId("mist");
         String current = "test:biomes/ash-current";
-        assertEquals("current", resolver.generatedBiomeSource(fixture.dimension, ash, current, current,
-                "current", fixture.fixer));
+        assertEquals("current", definitions.biomeSource(fixture.dimension, ash, current, "current", fixture.fixer));
         assertEquals(GenerationRegistryContractFactory.renderGeneratedSource(update, recorded, fixture.fixer),
-                resolver.generatedBiomeSource(fixture.dimension, mist, recorded.resourceKey(), recorded.resourceKey(),
-                        "current", fixture.fixer));
-        assertThrows(IOException.class, () -> resolver.generatedBiomeSource(
-                fixture.dimension, ash, current, "test:alias", "current", fixture.fixer));
-        assertThrows(IOException.class, () -> resolver.generatedBiomeSource(
-                fixture.dimension, mist, current, current, "current", fixture.fixer));
-        assertThrows(IOException.class, () -> new Retained(active).generatedBiomeSource(
-                fixture.dimension, ash, current, current, "current", fixture.fixer));
+                definitions.biomeSource(fixture.dimension, mist, recorded.resourceKey(), "current", fixture.fixer));
+        assertThrows(IOException.class, () -> definitions.biomeSource(
+                fixture.dimension, mist, current, "current", fixture.fixer));
+        assertThrows(IOException.class, () -> DatapackDefinitionSource.retained(active).biomeSource(
+                fixture.dimension, ash, current, "current", fixture.fixer));
     }
 
     @Test
@@ -1262,15 +1232,6 @@ public class GenerationRegistryContractFactoryTest {
         @Override
         public String customBiomeResourceKey(String identitySha256) {
             return "test:biomes/" + identitySha256;
-        }
-
-        @Override
-        public List<String> legacyCustomBiomeResourceKeys(
-                String packName,
-                String dimensionKey,
-                String customBiomeId
-        ) {
-            return List.of("test:" + dimensionKey + "/" + customBiomeId);
         }
 
         @Override

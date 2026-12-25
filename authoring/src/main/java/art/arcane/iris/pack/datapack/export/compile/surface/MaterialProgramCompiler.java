@@ -95,7 +95,7 @@ public final class MaterialProgramCompiler {
                 group(regionUndergroundOres, ores(region.getOres(), false, regionResource), biomeId);
             }
             if (biome.getSeaLayers() != null && !biome.getSeaLayers().isEmpty()) {
-                report(ExportDiagnostic.Severity.INFO, ExportLimit.SEA_LAYER, resource, "Sea layers paint inside the water column and are not exported");
+                report(ExportLimit.SEA_LAYER, resource, "Sea layers paint inside the water column and are not exported");
             }
         }
         String dimensionResource = "dimensions/" + context.dimension().getLoadKey();
@@ -141,7 +141,7 @@ public final class MaterialProgramCompiler {
             bands.add(new LayerBand(cumulativeMin - 1, cumulativeRange, palette.get(), submerged));
         }
         if (variable) {
-            report(ExportDiagnostic.Severity.INFO, ExportLimit.LAYER_THICKNESS, resource,
+            report(ExportLimit.LAYER_THICKNESS, resource,
                     "Layer thickness in biome '" + biome.getLoadKey() + "' follows Minecraft's surface noise, so its layers vary together");
         }
         return bands.isEmpty() ? null : new LayerStack(bands, floor);
@@ -175,7 +175,7 @@ public final class MaterialProgramCompiler {
             return null;
         }
         if (variable) {
-            report(ExportDiagnostic.Severity.INFO, ExportLimit.LAYER_THICKNESS, resource,
+            report(ExportLimit.LAYER_THICKNESS, resource,
                     "Locked layer bands in biome '" + biome.getLoadKey() + "' use each layer's mean thickness");
         }
         List<LockBand> bands = new ArrayList<>();
@@ -235,7 +235,7 @@ public final class MaterialProgramCompiler {
             }
             if (materials.size() > WALL_MATERIALS) {
                 materials = List.copyOf(materials.subList(0, WALL_MATERIALS));
-                report(ExportDiagnostic.Severity.INFO, ExportLimit.WALL_PALETTE, biomes.resource(biomeId),
+                report(ExportLimit.WALL_PALETTE, biomes.resource(biomeId),
                         "The wall palette keeps its " + WALL_MATERIALS + " most common materials");
             }
             groups.computeIfAbsent(materials, ignored -> new ArrayList<>()).add(biomeId);
@@ -253,7 +253,7 @@ public final class MaterialProgramCompiler {
             WallShell nearest = nearest(kept, group.getKey());
             for (String biomeId : group.getValue()) {
                 nearest.biomeIds().add(biomeId);
-                report(ExportDiagnostic.Severity.WARNING, ExportLimit.WALL_PALETTE, biomes.resource(biomeId),
+                report(ExportLimit.WALL_PALETTE, biomes.resource(biomeId),
                         "The wall palette exceeds the " + budget + " wall palettes per dimension and uses the nearest kept palette (" + names(nearest.materials()) + ")");
             }
         }
@@ -414,11 +414,11 @@ public final class MaterialProgramCompiler {
         return changed ? new SurfacePalette(entries, palette.selection(), palette.noise(), palette.thresholds()) : null;
     }
 
-    private void report(ExportDiagnostic.Severity severity, ExportLimit limit, String resource, String message) {
+    private void report(ExportLimit limit, String resource, String message) {
         if (!reported.add(limit + "|" + resource + "|" + message)) {
             return;
         }
-        diagnostics.add(new ExportDiagnostic(severity, limit, resource, message));
+        diagnostics.add(new ExportDiagnostic(limit, resource, message));
     }
 
     private static List<StackGroup> stackGroups(Map<Stack, List<String>> grouped) {

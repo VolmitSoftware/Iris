@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
@@ -68,7 +69,7 @@ public class SavedBiomeRecoveryTest {
     @Test
     public void recoversAllColumnsAndEntireHeightFromTheOwningActivation() throws IOException {
         SavedBiomeChunk recovered = SavedBiomeRecovery.recover(input).orElseThrow();
-        SavedBiomeChunk.Cell expected = new SavedBiomeChunk.Cell(1L, BIOME, REGION);
+        SavedBiomeChunk.Cell expected = new SavedBiomeChunk.Cell(1L, BIOME, REGION, InferredType.LAND);
         assertEquals(new SavedBiomeChunk.Header(CHUNK_X, CHUNK_Z, 1L, -64, 384), recovered.header());
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {

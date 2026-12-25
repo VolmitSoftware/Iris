@@ -190,10 +190,6 @@ public final class BukkitBlockResolution {
         return BASE.getAir();
     }
 
-    public static Material getMaterialOrNull(String bdx) {
-        return BASE.getMaterialOrNull(bdx);
-    }
-
     public static Material getMaterial(String bdx) {
         return BASE.getMaterial(bdx);
     }
@@ -293,10 +289,6 @@ public final class BukkitBlockResolution {
 
     public static boolean isWaterLogged(BlockData b) {
         return BASE.isWaterLogged(b);
-    }
-
-    public static void registerCustomBlockData(String namespace, String key, BlockData blockData) {
-        BASE.registerCustomBlockData(namespace, key, blockData);
     }
 
     public static boolean isVineBlock(BlockData data) {

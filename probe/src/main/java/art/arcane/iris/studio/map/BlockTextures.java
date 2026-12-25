@@ -217,8 +217,7 @@ final class BlockTextures {
     // Biome tinted textures keep their grey pixels, because the biome colour changes from column to column.
     // See-through pixels get a darker shade of the average colour, and the opaque mask remembers which they were.
     // Textures with partly see-through pixels, like stained glass, ice and water, keep each pixel's alpha too.
-    record BlockTexture(int width, int height, int[] pixels, boolean[] opaque, int[] alphas, int averageColor,
-                        BiomeTint biomeTint) {
+    record BlockTexture(int width, int height, int[] pixels, boolean[] opaque, int[] alphas, BiomeTint biomeTint) {
         private static final double GAP_SHADE = 0.55D;
         private static final int FULL_ALPHA = 255;
 
@@ -265,7 +264,7 @@ final class BlockTextures {
                     pixels[index] = gapColor;
                 }
             }
-            return new BlockTexture(width, height, pixels, opaque, translucent ? alphas : null, average, biomeTint);
+            return new BlockTexture(width, height, pixels, opaque, translucent ? alphas : null, biomeTint);
         }
 
         boolean isTranslucent() {
@@ -289,7 +288,7 @@ final class BlockTextures {
             for (int index = 0; index < pixels.length; index++) {
                 tintedPixels[index] = multiply(pixels[index], tint);
             }
-            return new BlockTexture(width, height, tintedPixels, opaque, alphas, multiply(averageColor, tint), null);
+            return new BlockTexture(width, height, tintedPixels, opaque, alphas, null);
         }
 
         // The GPU multiplies the texture by the tint in floating point and rounds back to 8 bits per channel.

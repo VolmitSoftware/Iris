@@ -5,7 +5,6 @@ import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.ExportTestStyles;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.compile.decoration.GenerationStep;
 import art.arcane.iris.pack.datapack.export.compile.noise.StyleCompiler;
 import art.arcane.iris.pack.datapack.export.ir.AquiferDef;
@@ -50,18 +49,18 @@ public class PackCompilerTest {
     public ExportTestPacks.BoundPlatform platform = new ExportTestPacks.BoundPlatform();
 
     @Test
-    public void stagesRunInOrderAndReportProgress() throws Exception {
+    public void stagesRunInOrderAndReportTheirNames() throws Exception {
         File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
         IrisData data = IrisData.openRuntime(pack);
         try {
             List<String> applied = new ArrayList<>();
-            RecordingProgress progress = new RecordingProgress();
+            List<String> stages = new ArrayList<>();
             PackCompiler compiler = new PackCompiler(List.of(new DimensionStage(), new NamedStage("first", applied), new NamedStage("second", applied)));
 
-            compiler.compile(ExportTestPacks.context(data, DataVersion.V26_3), progress);
+            compiler.compile(ExportTestPacks.context(data, DataVersion.V26_3), stages::add);
 
             assertEquals(List.of("first", "second"), applied);
-            assertEquals(List.of("dimension", "first", "second", "router"), progress.stages);
+            assertEquals(List.of("dimension", "first", "second", "router"), stages);
         } finally {
             data.close();
         }
@@ -72,12 +71,12 @@ public class PackCompilerTest {
         File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
         IrisData data = IrisData.openRuntime(pack);
         try {
-            RecordingProgress progress = new RecordingProgress();
+            List<String> stages = new ArrayList<>();
 
-            ExportIr ir = PackCompiler.create().compile(ExportTestPacks.contextBuilder(data, DataVersion.V26_3).styles(new ExportTestStyles()).build(), progress);
+            ExportIr ir = PackCompiler.create().compile(ExportTestPacks.contextBuilder(data, DataVersion.V26_3).styles(new ExportTestStyles()).build(), stages::add);
 
             assertEquals(List.of("dimension", "image-maps", "biomes", "terrain", "rivers", "caves", "surface", "decoration",
-                    "structures", "subterrain", "objects", "router"), progress.stages);
+                    "structures", "subterrain", "objects", "router"), stages);
             assertEquals(3, ir.biomes().size());
             assertEquals(3, ir.climate().entries().size());
             assertFalse(ir.noises().isEmpty());
@@ -91,7 +90,8 @@ public class PackCompilerTest {
         File pack = ExportTestPacks.basic(temporaryFolder.newFolder("pack"));
         IrisData data = IrisData.openRuntime(pack);
         try {
-            ExportIr ir = new PackCompiler(List.of(new DimensionStage())).compile(ExportTestPacks.context(data, DataVersion.V26_3), WorldgenExportProgress.NONE);
+            ExportIr ir = new PackCompiler(List.of(new DimensionStage())).compile(ExportTestPacks.context(data, DataVersion.V26_3), stage -> {
+            });
 
             assertEquals(MaterialProgram.rock("minecraft:stone"), ir.material());
         } finally {
@@ -105,7 +105,8 @@ public class PackCompilerTest {
         IrisData data = IrisData.openRuntime(pack);
         try {
             ExportIr ir = new PackCompiler(List.of(new DimensionStage(), new ImageMapStage()))
-                    .compile(ExportTestPacks.context(data, DataVersion.V26_3), WorldgenExportProgress.NONE);
+                    .compile(ExportTestPacks.context(data, DataVersion.V26_3), stage -> {
+            });
 
             Field height = new Field.Const(63.0);
             assertEquals("iris_export", ir.namespace());
@@ -166,7 +167,8 @@ public class PackCompilerTest {
             };
 
             ExportIr ir = new PackCompiler(List.of(new DimensionStage(), terrain))
-                    .compile(ExportTestPacks.context(data, DataVersion.V26_3), WorldgenExportProgress.NONE);
+                    .compile(ExportTestPacks.context(data, DataVersion.V26_3), stage -> {
+            });
 
             assertEquals(finalDensity(height, volumetric, caves), ir.router().finalDensity());
             assertEquals(AquiferDef.dry(height), ir.router().aquifer());
@@ -212,7 +214,8 @@ public class PackCompilerTest {
             };
 
             ExportIr ir = new PackCompiler(List.of(new DimensionStage(), decoration))
-                    .compile(ExportTestPacks.context(data, DataVersion.V26_3), WorldgenExportProgress.NONE);
+                    .compile(ExportTestPacks.context(data, DataVersion.V26_3), stage -> {
+            });
 
             assertEquals(List.of(feature), ir.jsonResources());
             assertEquals(List.of(template), ir.binaryResources());
@@ -274,19 +277,6 @@ public class PackCompilerTest {
         @Override
         public void apply(PackCompileContext context) {
             applied.add(name);
-        }
-    }
-
-    private static final class RecordingProgress implements WorldgenExportProgress {
-        private final List<String> stages = new ArrayList<>();
-
-        @Override
-        public void stage(String stage) {
-            stages.add(stage);
-        }
-
-        @Override
-        public void resources(int done, int total) {
         }
     }
 }

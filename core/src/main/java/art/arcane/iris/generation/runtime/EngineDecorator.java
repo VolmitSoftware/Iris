@@ -20,7 +20,6 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.hunk.Hunk;
 
@@ -32,14 +31,5 @@ public interface EngineDecorator extends EngineComponent {
     @BlockCoordinates
     default void decorate(int x, int z, int realX, int realZ, Hunk<NativeBlockState> data, IrisBiome biome, int height, int max) {
         decorate(x, z, realX, realX, realX, realZ, realZ, realZ, data, biome, height, max);
-    }
-
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    default boolean canGoOn(NativeBlockState decorant, NativeBlockState atop) {
-        if (atop == null || atop.isAir()) {
-            return false;
-        }
-
-        return B.canPlaceOnto(decorant, atop);
     }
 }

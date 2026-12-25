@@ -1,6 +1,5 @@
 package art.arcane.iris.world.history;
 
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
@@ -514,24 +513,6 @@ public final class GenerationSemanticQueriesTest {
                 GenerationSemanticQueries.nearestRiver(engine, HydrologyFeatureType.CAVE_POOL, 0, 0, 100, () -> true));
         verify(runtime, never()).nearestFeature(anyInt(), anyInt(), any(), anyInt(), any(), any());
         assertTrue(GenerationSemanticQueries.riverSearchMessage(HydrologyFeatureType.CAVE_POOL, 100).contains("generated chunks"));
-    }
-
-    @Test
-    public void recordedCavePoolsListTheHistoryOfTheRequestedChunks() {
-        IrisEngine engine = mock(IrisEngine.class);
-        GenerationHistory history = mock(GenerationHistory.class);
-        GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
-        when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
-        when(router.history()).thenReturn(history);
-        when(history.semantics(anyInt(), anyInt())).thenReturn(Optional.empty());
-        when(history.semantics(1, 0)).thenReturn(Optional.of(ChunkGenerationSemantics.builder(1, 0, 1L)
-                .addRiverFeature("water", HydrologyFeatureType.CAVE_POOL, 3L, 20, 10, 4)
-                .addRiverFeature("water", HydrologyFeatureType.STREAM, 4L, 21, 70, 5)
-                .build()));
-
-        assertEquals(List.of(new ChunkGenerationSemantics.BlockPosition(20, 10, 4)),
-                GenerationSemanticQueries.recordedCavePools(engine, 0, 0, 1, 1));
-        assertTrue(GenerationSemanticQueries.recordedCavePools(mock(Engine.class), 0, 0, 1, 1).isEmpty());
     }
 
     @Test

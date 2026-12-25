@@ -345,21 +345,6 @@ public class RegionPlannerTest {
             public void sample(int[] xs, int[] zs, HydrologySampleBuffer out, boolean baseOnly) {
                 pyramid.sample(xs, zs, out, false);
             }
-
-            @Override
-            public int seaLevel() {
-                return pyramid.seaLevel();
-            }
-
-            @Override
-            public int minY() {
-                return pyramid.minY();
-            }
-
-            @Override
-            public int maxY() {
-                return pyramid.maxY();
-            }
         };
         ReachShaper shaper = mock(ReachShaper.class);
         int[][] routes = new int[1][];

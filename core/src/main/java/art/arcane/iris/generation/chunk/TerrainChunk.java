@@ -22,15 +22,10 @@ import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.bukkit.World;
 import art.arcane.volmlib.nativelib.terrain.BukkitTerrainBuffer;
-import org.bukkit.generator.ChunkGenerator.ChunkData;
 
 public interface TerrainChunk extends BukkitTerrainBuffer {
     static TerrainChunk create(World world) {
         return new LinkedTerrainChunk(world);
-    }
-
-    static TerrainChunk create(ChunkData raw) {
-        return new LinkedTerrainChunk(raw);
     }
 
 }

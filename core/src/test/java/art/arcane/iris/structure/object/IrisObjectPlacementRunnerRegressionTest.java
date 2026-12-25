@@ -169,7 +169,7 @@ public class IrisObjectPlacementRunnerRegressionTest {
 
     @Test
     public void collisionCheckUsesTheTransformedBounds() {
-        PlacedObject forbidden = new PlacedObject(null, object("forbidden"), 1, 0, 0);
+        PlacedObject forbidden = new PlacedObject(null, object("forbidden"), 1);
         RecordingPlacer placer = new RecordingPlacer(engine);
         placer.setData(0, ANCHOR_Y, -4, "forbidden@1");
         when(engine.resolveObjectPlacementMarker(0, -4, "forbidden@1")).thenReturn(forbidden);
@@ -188,7 +188,7 @@ public class IrisObjectPlacementRunnerRegressionTest {
 
     @Test
     public void allowedCollisionOverridesTheForbiddenKey() {
-        PlacedObject allowed = new PlacedObject(null, object("allowed"), 1, 0, 0);
+        PlacedObject allowed = new PlacedObject(null, object("allowed"), 1);
         RecordingPlacer placer = new RecordingPlacer(engine);
         placer.setData(0, ANCHOR_Y, 0, "allowed@1");
         when(engine.resolveObjectPlacementMarker(0, 0, "allowed@1")).thenReturn(allowed);

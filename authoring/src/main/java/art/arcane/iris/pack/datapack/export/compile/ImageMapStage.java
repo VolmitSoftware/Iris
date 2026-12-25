@@ -81,7 +81,7 @@ public final class ImageMapStage implements CompileStage {
     }
 
     private static void report(PackCompileContext context, String resource, String message) {
-        context.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.IMAGE_MAP, resource, message));
+        context.diagnostics().add(new ExportDiagnostic(ExportLimit.IMAGE_MAP, resource, message));
     }
 
     private static boolean usesImageMaps(JsonElement element) {

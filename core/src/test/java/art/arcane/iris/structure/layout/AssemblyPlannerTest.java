@@ -276,6 +276,22 @@ public class AssemblyPlannerTest {
     }
 
     @Test
+    public void aCapStaysAsSavedBehindItsDoorway() {
+        IrisObject wall = DungeonSamples.wall();
+        object("niche", 5, 5, 3, wall, door(DoorSide.SOUTH, 1, 1, 2, 3, 3));
+        int caps = 0;
+        for (boolean dig : new boolean[]{false, true}) {
+            for (Built built : sites(",\"dig\":" + dig + ",\"caps\":[{\"place\":[\"niche\"]}]")) {
+                for (FittedPiece cap : built.drawing().caps()) {
+                    DungeonSamples.assertAsSaved(built.name(), built.world(), cap, wall);
+                    caps++;
+                }
+            }
+        }
+        assertTrue(caps + " caps", caps > 80);
+    }
+
+    @Test
     public void whatAnObjectLeavesFreeIsOnlyDugOutWhenAskedTo() {
         IrisObject corner = DungeonSamples.shell(7, 6, 9, false);
         for (int y = 0; y < 6; y++) {

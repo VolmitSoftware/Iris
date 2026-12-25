@@ -167,6 +167,11 @@ final class TerrainTestSupport {
             case Field.Grid grid -> walkGuards(grid.expr(), path + "/grid", violations, visited);
             case Field.Shared shared -> walkGuards(shared.expr(), path + "/" + shared.name(), violations, visited);
             case Field.Slice slice -> walkGuards(slice.expr(), path + "/slice", violations, visited);
+            case Field.Warp warp -> {
+                walkGuards(warp.expr(), path + "/warp", violations, visited);
+                walkGuards(warp.offsetX(), path + "/offsetX", violations, visited);
+                walkGuards(warp.offsetZ(), path + "/offsetZ", violations, visited);
+            }
             case Field.TopSurface topSurface -> walkGuards(topSurface.density(), path + "/top", violations, visited);
             case Field.Noise noise -> {
                 for (Field shift : new Field[]{noise.shiftX(), noise.shiftY(), noise.shiftZ()}) {

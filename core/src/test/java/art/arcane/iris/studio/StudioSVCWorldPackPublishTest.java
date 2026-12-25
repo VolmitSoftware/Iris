@@ -273,13 +273,15 @@ public class StudioSVCWorldPackPublishTest {
                 "pack", List.of("stale failure"), List.of(), 1L);
         PackValidationRegistry.publish(packRoot, staleFailure);
 
-        PackValidationResult validated = StudioSVC.validatePublishedPack(packRoot);
+        PackValidationResult validated = StudioSVC.validateGenerationCandidate(
+                packRoot, PackFingerprints.computePackTreeFingerprint(packRoot.toFile()));
 
         assertTrue(validated.isLoadable());
         assertSame(validated, PackValidationRegistry.requireLoadable(packRoot));
 
         Files.writeString(packRoot.resolve("dimensions/main.json"), "{");
-        assertThrows(BrokenPackException.class, () -> StudioSVC.validatePublishedPack(packRoot));
+        assertThrows(BrokenPackException.class, () -> StudioSVC.validateGenerationCandidate(
+                packRoot, PackFingerprints.computePackTreeFingerprint(packRoot.toFile())));
         assertTrue(PackValidationRegistry.isBroken(packRoot));
     }
 

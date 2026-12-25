@@ -98,6 +98,11 @@ final class FieldWalk {
             case Field.Grid grid -> children.add(grid.expr());
             case Field.Shared shared -> children.add(shared.expr());
             case Field.Slice slice -> children.add(slice.expr());
+            case Field.Warp warp -> {
+                children.add(warp.expr());
+                children.add(warp.offsetX());
+                children.add(warp.offsetZ());
+            }
             case Field.TopSurface topSurface -> children.add(topSurface.density());
         }
         return children;

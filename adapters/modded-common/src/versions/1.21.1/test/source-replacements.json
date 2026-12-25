@@ -98,6 +98,20 @@
     }
   ],
   "files": {
+    "art/arcane/volmlib/nativelib/minecraft26_2/modded/NativeCommandSources.java": [
+      {
+        "pattern": "createCommandSourceStack\\(level, mock\\(CommandSource\\.class\\)\\)",
+        "replacement": "createCommandSourceStack()"
+      },
+      {
+        "pattern": "(?m)^ +CommandSource chat = .*\\n.*player\\.commandSource\\(\\).*\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "player\\.commandSource\\(\\)",
+        "replacement": "player"
+      }
+    ],
     "art/arcane/iris/modded/command/NativeTaggedItemsTest.java": [
       {
         "pattern": "\\.getBooleanOr\\(\"selection_tool\", false\\)",

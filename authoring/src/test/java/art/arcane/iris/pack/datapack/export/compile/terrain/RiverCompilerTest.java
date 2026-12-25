@@ -197,7 +197,6 @@ public class RiverCompilerTest {
         List<ExportDiagnostic> fluids = limited(diagnostics, ExportLimit.RIVER_FLUID);
         assertEquals(diagnostics.toString(), 1, fluids.size());
         assertEquals("biomes/tropical/volcanoes", fluids.getFirst().resource());
-        assertEquals(ExportDiagnostic.Severity.WARNING, fluids.getFirst().severity());
         assertTrue(fluids.getFirst().message(), fluids.getFirst().message().contains("'lava'"));
         assertTrue(fluids.getFirst().message(), fluids.getFirst().message().contains("minecraft:water"));
     }
@@ -538,7 +537,8 @@ public class RiverCompilerTest {
 
     private static Field compile(Field natural, IrisDimension dimension, Supplier<List<RiverCompiler.Area>> areas, NoiseRegistry registry,
                                  DataVersion target, List<ExportDiagnostic> diagnostics) {
-        return new RiverCompiler(diagnostics).compile(natural, dimension, areas, registry, ExportCapabilities.forTarget(target));
+        String fluid = dimension.getFluidPalette().getPalette().getFirst().stateKey();
+        return new RiverCompiler(fluid, diagnostics).compile(natural, dimension, areas, registry, ExportCapabilities.forTarget(target));
     }
 
     private static IrisDimension dimension(IrisHydrology hydrology, IrisHydrologyPolicy policy) {

@@ -46,13 +46,6 @@ final class NoisePickSpread {
         return new NoisePickSpread(title, splitNoise(options));
     }
 
-    /**
-     * The band of noise each option gets, in the order the noise meets them.
-     */
-    static List<Band> splitNoise(List<Option> options) {
-        return bands(options);
-    }
-
     void add(double noise) {
         if (bands.isEmpty() || !Double.isFinite(noise)) {
             return;
@@ -64,10 +57,6 @@ final class NoisePickSpread {
 
     String title() {
         return title;
-    }
-
-    List<Band> bands() {
-        return bands;
     }
 
     long[] histogram() {
@@ -105,8 +94,11 @@ final class NoisePickSpread {
         return bands.size() - 1;
     }
 
-    // Mirrors RarityStream and WeightedStream: each option gets a share of the noise in proportion to its weight.
-    private static List<Band> bands(List<Option> options) {
+    /**
+     * The band of noise each option gets, in the order the noise meets them. Mirrors RarityStream and WeightedStream:
+     * each option gets a share of the noise in proportion to its weight.
+     */
+    static List<Band> splitNoise(List<Option> options) {
         double total = 0D;
         for (Option option : options) {
             total += option.weight();

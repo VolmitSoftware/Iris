@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.world.storage.DeferredDurability;
 import art.arcane.iris.world.storage.Durability;
 
@@ -41,7 +42,8 @@ import java.util.zip.InflaterInputStream;
 public final class SavedBiomeStore {
     private static final Pattern REGION_FILE = Pattern.compile("r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.ibio");
     private static final int MAGIC = 0x4942494F;
-    private static final int FORMAT_VERSION = 1;
+    private static final int FORMAT_VERSION = 2;
+    private static final InferredType[] TYPES = InferredType.values();
     private static final int HEADER_BYTES = 20;
     private static final int MAXIMUM_PALETTE_CELLS = 65_536;
     private static final int MAXIMUM_RECORD_BYTES = 16 * 1024 * 1024;
@@ -707,6 +709,7 @@ public final class SavedBiomeStore {
                 if (cell.isResolved()) {
                     output.writeUTF(cell.biomeKey());
                     output.writeUTF(cell.regionKey());
+                    output.writeByte(cell.type().ordinal());
                 }
             }
             output.writeInt(columns.size());
@@ -768,7 +771,7 @@ public final class SavedBiomeStore {
                     long activationId = input.readLong();
                     int resolution = input.readUnsignedByte();
                     SavedBiomeChunk.Cell cell = switch (resolution) {
-                        case 0 -> new SavedBiomeChunk.Cell(activationId, readKey(input, budget), readKey(input, budget));
+                        case 0 -> new SavedBiomeChunk.Cell(activationId, readKey(input, budget), readKey(input, budget), readType(input));
                         case 1 -> SavedBiomeChunk.Cell.unresolved(activationId);
                         default -> throw new IOException("Invalid saved biome resolution state");
                     };
@@ -829,6 +832,14 @@ public final class SavedBiomeStore {
         try (DataInputStream key = new DataInputStream(new ByteArrayInputStream(encoded))) {
             return key.readUTF();
         }
+    }
+
+    private static InferredType readType(DataInputStream input) throws IOException {
+        int ordinal = input.readUnsignedByte();
+        if (ordinal >= TYPES.length) {
+            throw new IOException("Invalid saved biome type");
+        }
+        return TYPES[ordinal];
     }
 
     private static SavedBiomeChunk.Cell paletteCell(List<SavedBiomeChunk.Cell> palette, int index) throws IOException {

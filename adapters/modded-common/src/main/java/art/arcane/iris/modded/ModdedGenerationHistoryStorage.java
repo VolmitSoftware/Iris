@@ -13,6 +13,7 @@ import art.arcane.iris.world.history.GenerationAdmission;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
+import art.arcane.iris.world.history.GenerationHistoryPaths;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
@@ -22,6 +23,7 @@ import art.arcane.iris.spi.PlatformGenerationRegistry;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,9 +31,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Stream;
 
 final class ModdedGenerationHistoryStorage {
+    private static final long REGION_HEADER_BYTES = 8192L;
+
     private ModdedGenerationHistoryStorage() {
     }
 
@@ -60,7 +63,7 @@ final class ModdedGenerationHistoryStorage {
         }
     }
 
-    static ActivePack restoreOrAdopt(
+    private static ActivePack openOrCreate(
             NativeModdedServer server,
             String levelKey,
             String selectedPack,
@@ -133,28 +136,24 @@ final class ModdedGenerationHistoryStorage {
             String selectedDimensionKey,
             long worldSeed
     ) throws IOException {
-        return restoreOrAdopt(
+        return openOrCreate(
                 dimensionRoot,
                 worldSeed,
                 () -> {
                     Path source = selectedPackSource(selectedPack, selectedDimensionKey);
-                    return new AdoptionSource(source, captureCandidate(
-                            source,
-                            selectedDimensionKey,
-                            adoptionAliasPolicy(dimensionRoot)
-                    ));
+                    return new CreationSource(source, captureCandidate(source, selectedDimensionKey));
                 },
                 ModdedGenerationHistoryStorage::requireRegistryDefinitions
         );
     }
 
-    static ActivePack openOrAdopt(
+    static ActivePack openOrCreate(
             NativeWorld level,
             String selectedPack,
             String selectedDimensionKey,
             long worldSeed
     ) {
-        return restoreOrAdopt(
+        return openOrCreate(
                 NativeModdedServer.forWorld(level),
                 level.name(),
                 selectedPack,
@@ -177,6 +176,7 @@ final class ModdedGenerationHistoryStorage {
         RegistryContractValidator requiredValidator = Objects.requireNonNull(validator, "validator");
         Optional<GenerationHistory> existing = GenerationHistory.openIfPresent(requiredRoot, worldSeed);
         if (existing.isEmpty()) {
+            requireNoSavedChunks(requiredRoot);
             captureAndRequireRegistryDefinitions(
                     List.of(requiredCandidate.registryContract()),
                     requiredValidator
@@ -204,10 +204,10 @@ final class ModdedGenerationHistoryStorage {
         return history;
     }
 
-    static GenerationHistory restoreOrAdopt(
+    static GenerationHistory openOrCreate(
             Path dimensionRoot,
             long worldSeed,
-            AdoptionSourceSupplier sourceSupplier,
+            CreationSourceSupplier sourceSupplier,
             RegistryContractValidator validator
     ) throws IOException {
         Path requiredRoot = normalize(dimensionRoot);
@@ -218,13 +218,14 @@ final class ModdedGenerationHistoryStorage {
             return existing.get();
         }
 
-        AdoptionSource adoption = Objects.requireNonNull(sourceSupplier, "sourceSupplier").get();
-        Candidate candidate = Objects.requireNonNull(adoption.candidate(), "candidate");
+        requireNoSavedChunks(requiredRoot);
+        CreationSource creation = Objects.requireNonNull(sourceSupplier, "sourceSupplier").get();
+        Candidate candidate = creation.candidate();
         captureAndRequireRegistryDefinitions(List.of(candidate.registryContract()), requiredValidator);
         Files.createDirectories(requiredRoot);
         return GenerationHistory.create(
                 requiredRoot,
-                normalize(adoption.packSource()),
+                creation.packSource(),
                 candidate.packFingerprint(),
                 worldSeed,
                 candidate.dimensionContract(),
@@ -232,16 +233,19 @@ final class ModdedGenerationHistoryStorage {
         );
     }
 
-    static GenerationRegistryContractFactory.CustomBiomeAliasPolicy adoptionAliasPolicy(Path dimensionRoot)
-            throws IOException {
+    private static void requireNoSavedChunks(Path dimensionRoot) throws IOException {
         Path regions = dimensionRoot.resolve("region");
         if (!Files.isDirectory(regions)) {
-            return GenerationRegistryContractFactory.CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY;
+            return;
         }
-        try (Stream<Path> files = Files.list(regions)) {
-            return files.anyMatch((Path file) -> file.getFileName().toString().endsWith(".mca"))
-                    ? GenerationRegistryContractFactory.CustomBiomeAliasPolicy.RETAIN_LEGACY_ALIASES
-                    : GenerationRegistryContractFactory.CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(regions, "*.mca")) {
+            for (Path file : files) {
+                if (Files.size(file) > REGION_HEADER_BYTES) {
+                    throw new IOException("Saved chunks in " + regions + " have no Iris generation history. Restore "
+                            + GenerationHistoryPaths.forDimension(dimensionRoot).generationRoot()
+                            + " from a backup, or delete the region folder to generate the level again.");
+                }
+            }
         }
     }
 
@@ -299,18 +303,6 @@ final class ModdedGenerationHistoryStorage {
     }
 
     private static Candidate captureCandidate(Path source, String dimensionKey) throws IOException {
-        return captureCandidate(
-                source,
-                dimensionKey,
-                GenerationRegistryContractFactory.CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY
-        );
-    }
-
-    private static Candidate captureCandidate(
-            Path source,
-            String dimensionKey,
-            GenerationRegistryContractFactory.CustomBiomeAliasPolicy aliasPolicy
-    ) throws IOException {
         String fingerprint = GenerationPackFingerprint.compute(
                 source,
                 GenerationPackFingerprint.CURRENT_VERSION
@@ -336,8 +328,7 @@ final class ModdedGenerationHistoryStorage {
             GenerationRegistryContract registryContract = GenerationRegistryContractFactory.create(
                     data,
                     dimension,
-                    fingerprint,
-                    aliasPolicy
+                    fingerprint
             );
             return new Candidate(fingerprint, dimensionContract, registryContract);
         } finally {
@@ -434,16 +425,16 @@ final class ModdedGenerationHistoryStorage {
         }
     }
 
-    record AdoptionSource(Path packSource, Candidate candidate) {
-        AdoptionSource {
+    record CreationSource(Path packSource, Candidate candidate) {
+        CreationSource {
             packSource = normalize(packSource);
             candidate = Objects.requireNonNull(candidate, "candidate");
         }
     }
 
     @FunctionalInterface
-    interface AdoptionSourceSupplier {
-        AdoptionSource get() throws IOException;
+    interface CreationSourceSupplier {
+        CreationSource get() throws IOException;
     }
 
     @FunctionalInterface

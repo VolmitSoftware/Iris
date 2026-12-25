@@ -74,10 +74,6 @@ public final class RotationResampler {
         return of("Object " + object.getLoadKey(), x, y, z);
     }
 
-    public Targets resample(double xDegrees, double yDegrees, double zDegrees) {
-        return resample(new SpinKernel(IrisObjectRotation.of(xDegrees, yDegrees, zDegrees), 0, 0, 0), false, null);
-    }
-
     Targets resample(SpinKernel spin, boolean ceilingHang, IrisBlockVector translateOffset) {
         int count = sourceX.length;
         Box bounds = targetBounds(spin, ceilingHang, translateOffset);

@@ -30,7 +30,6 @@ final class CaveDensityGrid {
     private final ConcurrentHashMap<Object, Owner> owners = new ConcurrentHashMap<>();
     private final CacheMeter densityMeter = new CacheMeter();
     private final ClockCacheParticipant<Column> densityParticipant;
-    private final MemoryBudget budget;
 
     /**
      * @param height the world height in blocks, used to size the cache before any column has been filled
@@ -42,7 +41,6 @@ final class CaveDensityGrid {
     CaveDensityGrid(int height, MemoryBudget budget) {
         long filledColumn = Column.filledBytes(height);
         densityParticipant = new ClockCacheParticipant<>("Cave density columns", columns, Column::retainedBytes, filledColumn, densityMeter);
-        this.budget = budget;
         budget.register(densityParticipant);
     }
 
@@ -53,11 +51,6 @@ final class CaveDensityGrid {
     void clear() {
         columns.clear();
         owners.clear();
-    }
-
-    void close() {
-        clear();
-        budget.unregister(densityParticipant);
     }
 
     CacheMeter densityMeter() {

@@ -14,10 +14,8 @@ import art.arcane.volmlib.util.json.JSONObject;
 import lombok.experimental.Accessors;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
-import java.util.Arrays;
 
 
 @Data
@@ -202,36 +200,6 @@ public class IrisDimensionTypeOptions {
             Varint.writeSignedVarLong(fixedTime, dos);
         if (cloudHeight != null && cloudHeight != -1)
             Varint.writeSignedVarInt(cloudHeight, dos);
-    }
-
-    public IrisDimensionTypeOptions read(DataInput dis) throws IOException {
-        TriState[] states = new TriState[8];
-        Arrays.fill(states, DEFAULT);
-
-        int bits = Varint.readSignedVarInt(dis);
-        int index = 0;
-
-        for (int i = 0; i < 8; i++) {
-            if ((bits & (1 << index++)) == 0)
-                continue;
-            states[i] = (bits & (1 << index++)) == 0 ? FALSE : TRUE;
-        }
-        ultrawarm = states[0];
-        natural = states[1];
-        skylight = states[2];
-        ceiling = states[3];
-        piglinSafe = states[4];
-        bedWorks = states[5];
-        respawnAnchorWorks = states[6];
-        raids = states[7];
-
-        coordinateScale = (bits & (1 << index++)) != 0 ? Double.longBitsToDouble(Varint.readUnsignedVarLong(dis)) : -1;
-        ambientLight = (bits & (1 << index++)) != 0 ? Float.intBitsToFloat(Varint.readUnsignedVarInt(dis)) : -1;
-        monsterSpawnBlockLightLimit = (bits & (1 << index++)) != 0 ? Varint.readSignedVarInt(dis) : -1;
-        fixedTime = (bits & (1 << index++)) != 0 ? (bits & (1 << index)) != 0 ? Varint.readSignedVarLong(dis) : -1L : null;
-        cloudHeight = (bits & (1 << index++)) != 0 ? (bits & (1 << index)) != 0 ? Varint.readSignedVarInt(dis) : -1 : null;
-
-        return this;
     }
 
     public IrisDimensionTypeOptions resolve(IrisDimensionTypeOptions other) {

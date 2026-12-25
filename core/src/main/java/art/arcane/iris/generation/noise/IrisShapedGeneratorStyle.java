@@ -52,33 +52,11 @@ public class IrisShapedGeneratorStyle {
     @Description("The max block value")
     private int max = 0;
 
-    public IrisShapedGeneratorStyle(NoiseStyle style, int min, int max) {
-        this(style);
-        this.min = min;
-        this.max = max;
-    }
-
-    public IrisShapedGeneratorStyle(NoiseStyle style) {
-        this.generator = new IrisGeneratorStyle(style);
-    }
-
-    public double get(RNG rng, NoiseRuntime runtime, double... dim) {
-        return generator.create(rng, runtime).fitDouble(min, max, dim);
-    }
-
     public double get(RNG rng, NoiseRuntime runtime, double x, double z) {
         return generator.create(rng, runtime).fitDouble(min, max, x, z);
     }
 
-    public double get(RNG rng, NoiseRuntime runtime, double x, double y, double z) {
-        return generator.create(rng, runtime).fitDouble(min, max, x, y, z);
-    }
-
     public boolean isFlat() {
         return min == max || getGenerator().isFlat();
-    }
-
-    public int getMid() {
-        return (getMax() + getMin()) / 2;
     }
 }

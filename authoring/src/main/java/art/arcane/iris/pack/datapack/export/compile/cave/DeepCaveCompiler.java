@@ -13,6 +13,7 @@ public final class DeepCaveCompiler {
     static final int LAVA_LINE = -54;
     static final String FIELD = "cave/field";
     static final String OPENING = "cave/deep_opening";
+    static final int SEA_WALL = 4;
     private static final double OPEN_MARGIN = Math.nextUp(Float.MIN_VALUE);
     private static final Field OPEN = new Field.Const(1.0);
     private static final Field INSIDE = new Field.Const(0.0);
@@ -33,13 +34,23 @@ public final class DeepCaveCompiler {
             return Optional.empty();
         }
         Zone zone = found.get();
-        inputs.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.DEEP_CAVE_LAYERS, inputs.resource(),
+        inputs.diagnostics().add(new ExportDiagnostic(ExportLimit.DEEP_CAVE_LAYERS, inputs.resource(),
                 "Caves between Y " + zone.low() + " and Y " + zone.high() + " open in the material pass, so they get wall palettes but no floor or ceiling layers"));
-        Field opened = new Field.Binary(Field.BinaryOp.MAX, field, inside(zone, INSIDE, CLOSED));
+        Field wall = inputs.lavaSea() ? seaWall() : INSIDE;
+        Field closed = new Field.Binary(Field.BinaryOp.MAX, inside(zone, INSIDE, CLOSED), wall);
+        Field opened = new Field.Binary(Field.BinaryOp.MAX, field, closed);
         Field.Shared opening = new Field.Shared(OPENING,
                 new Field.Gate(new Field.Binary(Field.BinaryOp.SUB, new Field.Const(OPEN_MARGIN), opened), OPEN));
-        Field mask = new Field.Binary(Field.BinaryOp.ADD, opening, inside(zone, INSIDE, UNMASKED));
+        Field solid = new Field.Binary(Field.BinaryOp.MAX, opening, wall);
+        Field mask = new Field.Binary(Field.BinaryOp.ADD, solid, inside(zone, INSIDE, UNMASKED));
         return Optional.of(new DeepCaves(new Field.Binary(Field.BinaryOp.MAX, field, mask), opening));
+    }
+
+    /** Keeps the rock under a lava sea closed. An air cave that reaches the sea would leave lava hanging over it. */
+    private Field seaWall() {
+        Field underSea = new Field.Binary(Field.BinaryOp.SUB, new Field.Const(DimensionDef.seaLevel(inputs.fluidHeight())), inputs.surface());
+        Field nearFloor = new Field.Binary(Field.BinaryOp.ADD, new Field.Binary(Field.BinaryOp.SUB, blockY, inputs.surface()), new Field.Const(SEA_WALL));
+        return new Field.Gate(underSea, new Field.Gate(nearFloor, CLOSED));
     }
 
     private Optional<Zone> zone(CaveSelection selection) {
@@ -58,8 +69,10 @@ public final class DeepCaveCompiler {
         return Optional.of(new Zone(low, high));
     }
 
+    /** Minecraft fills an opening in the final density with lava below this height. */
     private int line() {
-        return Math.min(LAVA_LINE, DimensionDef.seaLevel(inputs.fluidHeight()));
+        int seaLevel = DimensionDef.seaLevel(inputs.fluidHeight());
+        return inputs.lavaSea() ? seaLevel : Math.min(LAVA_LINE, seaLevel);
     }
 
     private Field inside(Zone zone, Field inRange, Field outOfRange) {

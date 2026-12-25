@@ -202,7 +202,6 @@ public class ServerConfiguratorDatapackFingerprintTest {
         Files.createDirectories(metadata.getParent());
         Files.writeString(dimension, "authored", StandardCharsets.UTF_8);
         PackFingerprints.PackContentSnapshot before = PackFingerprints.computePackContentSnapshot(packsDir);
-        String metadataBefore = PackFingerprints.computePackMetadataDigest(packsDir);
 
         for (String content : new String[]{"initial Finder layout", "updated Finder layout with different length"}) {
             Files.writeString(metadata, content, StandardCharsets.UTF_8);
@@ -210,7 +209,6 @@ public class ServerConfiguratorDatapackFingerprintTest {
             assertEquals(before, after);
             assertEquals(before.packContents().get("overworld"),
                     PackFingerprints.computePackTreeFingerprint(pack.toFile()));
-            assertEquals(metadataBefore, PackFingerprints.computePackMetadataDigest(packsDir));
         }
     }
 
@@ -233,49 +231,6 @@ public class ServerConfiguratorDatapackFingerprintTest {
         assertNotEquals(before.packContents().get("overworld"), after.packContents().get("overworld"));
         assertEquals(after.packContents().get("overworld"),
                 PackFingerprints.computePackTreeFingerprint(pack.toFile()));
-    }
-
-    @Test
-    public void resolvePackFingerprintReusesCachedContentWhileMetadataIsUnchanged() throws Exception {
-        File packsDir = tmp.newFolder("two-tier-packs");
-        Path dimension = packsDir.toPath().resolve("testpack/dimensions/overworld.json");
-        Files.createDirectories(dimension.getParent());
-        Files.writeString(dimension, "aaaa", StandardCharsets.UTF_8);
-        ServerConfigurator.PackFingerprint first =
-                ServerConfigurator.resolvePackFingerprint(packsDir, "", "");
-        assertEquals(PackFingerprints.computePackFingerprint(packsDir), first.content());
-        assertNotEquals("", first.metadata());
-
-        FileTime originalMtime = Files.getLastModifiedTime(dimension);
-        Files.writeString(dimension, "bbbb", StandardCharsets.UTF_8);
-        Files.setLastModifiedTime(dimension, originalMtime);
-        ServerConfigurator.PackFingerprint reused =
-                ServerConfigurator.resolvePackFingerprint(packsDir, first.metadata(), first.content());
-
-        assertEquals("Unchanged metadata must reuse the cached content fingerprint",
-                first.content(), reused.content());
-
-        Files.setLastModifiedTime(dimension, FileTime.fromMillis(originalMtime.toMillis() + 5000L));
-        ServerConfigurator.PackFingerprint rehashed =
-                ServerConfigurator.resolvePackFingerprint(packsDir, first.metadata(), first.content());
-
-        assertNotEquals("Changed metadata must re-hash pack contents",
-                first.content(), rehashed.content());
-        assertEquals(PackFingerprints.computePackFingerprint(packsDir), rehashed.content());
-    }
-
-    @Test
-    public void computePackMetadataDigestIgnoresGeneratedCodeWorkspaceFiles() throws Exception {
-        File packsDir = tmp.newFolder("metadata-workspace-packs");
-        Path dimension = packsDir.toPath().resolve("overworld/dimensions/overworld.json");
-        Files.createDirectories(dimension.getParent());
-        Files.writeString(dimension, "authored", StandardCharsets.UTF_8);
-        String before = PackFingerprints.computePackMetadataDigest(packsDir);
-
-        Files.writeString(packsDir.toPath().resolve("overworld/overworld.code-workspace"),
-                "{\"folders\":[]}", StandardCharsets.UTF_8);
-
-        assertEquals(before, PackFingerprints.computePackMetadataDigest(packsDir));
     }
 
     @Test

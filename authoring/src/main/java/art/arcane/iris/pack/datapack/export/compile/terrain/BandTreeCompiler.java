@@ -5,6 +5,7 @@ import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
 import art.arcane.iris.pack.datapack.export.compile.biome.BiomeCodes;
 import art.arcane.iris.pack.datapack.export.ir.ClimateLayout;
 import art.arcane.iris.pack.datapack.export.ir.Field;
+import art.arcane.iris.pack.datapack.export.lower.WideGrids;
 import art.arcane.volmlib.util.interpolation.InterpolationMethod;
 
 import java.util.ArrayDeque;
@@ -75,7 +76,7 @@ public final class BandTreeCompiler {
         double radius = interpolator.getHorizontalScale();
         return switch (kernel(interpolator.getFunction())) {
             case HARD -> List.of();
-            case LATTICE -> List.of(Math.max(1, (int) Math.round(radius)));
+            case LATTICE -> List.of(WideGrids.snap(Math.max(1, (int) Math.round(radius))));
             case POINT_STARCAST -> ladder(POINT_STARCAST_SPAN * radius);
             case LATTICE_STARCAST -> ladder(LATTICE_STARCAST_SPAN * radius);
         };
@@ -123,7 +124,7 @@ public final class BandTreeCompiler {
         int middle = Math.max(LADDER_FIRST + 1, (int) Math.round(2.0 * Math.log(center / LADDER_BASE) / Math.log(2.0)));
         List<Integer> cells = new ArrayList<>(LATTICES_PER_BAND);
         for (int step = middle - LATTICES_PER_BAND / 2; step <= middle + LATTICES_PER_BAND / 2; step++) {
-            cells.add((int) Math.round(LADDER_BASE * Math.pow(2.0, step / 2.0)));
+            cells.add(WideGrids.snap((int) Math.round(LADDER_BASE * Math.pow(2.0, step / 2.0))));
         }
         return List.copyOf(cells);
     }

@@ -3,7 +3,6 @@ package art.arcane.iris.probe;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
 import art.arcane.iris.testsupport.CompatTestPlatform;
@@ -83,8 +82,8 @@ public final class WorldgenExportSeaLevel264Test {
                 .pack(pack.toPath())
                 .dimension(ExportTestPacks.DIMENSION)
                 .exportRoot(temporaryFolder.newFolder("exports").toPath())
-                .format("directory")
                 .build();
-        return WorldgenDatapackExporter.create().export(request, WorldgenExportProgress.NONE);
+        return WorldgenDatapackExporter.create().export(request, stage -> {
+        });
     }
 }

@@ -46,7 +46,7 @@ public final class FixtureCompiler {
         }
         Optional<CompoundTag> nbt = TileEntityNbt.toNbt(state.name(), tile);
         if (nbt.isEmpty()) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.TILE_ENTITY, resource,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.TILE_ENTITY, resource,
                     state.name() + " has no vanilla block entity, so what it holds is not exported"));
         }
         return nbt;
@@ -101,7 +101,7 @@ public final class FixtureCompiler {
     }
 
     private static void lost(String marker, String what, String resource, List<ExportDiagnostic> diagnostics) {
-        diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.CUSTOM_ENTITY, resource,
+        diagnostics.add(new ExportDiagnostic(ExportLimit.CUSTOM_ENTITY, resource,
                 "Marker '" + marker + "' does not export " + what));
     }
 

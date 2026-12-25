@@ -63,8 +63,6 @@ public class PackFingerprintPlatformIsolationTest {
             assertEquals(PackFingerprints.computePackFingerprint(packs), content);
             assertEquals(PackFingerprints.computePackContentSnapshot(packs).packContents(),
                     snapshot.getClass().getMethod("packContents").invoke(snapshot));
-            String metadata = (String) fingerprints.getMethod("computePackMetadataDigest", File.class).invoke(null, packs);
-            assertEquals(PackFingerprints.computePackMetadataDigest(packs), metadata);
         }
     }
 

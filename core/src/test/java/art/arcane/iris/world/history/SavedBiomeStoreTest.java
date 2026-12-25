@@ -1,5 +1,7 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
+
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -63,7 +65,7 @@ public class SavedBiomeStoreTest {
     public void preservesUnresolvedHistoricalCellsAlongsideKnownBiomeAssignments() throws Exception {
         Path root = temporaryFolder.newFolder().toPath();
         SavedBiomeChunk.Cell unresolved = SavedBiomeChunk.Cell.unresolved(1L);
-        SavedBiomeChunk.Cell resolved = new SavedBiomeChunk.Cell(2L, "biome/current", "region/current");
+        SavedBiomeChunk.Cell resolved = new SavedBiomeChunk.Cell(2L, "biome/current", "region/current", InferredType.LAND);
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(-1, -1, 2L, -64, 384));
         List<SavedBiomeChunk.Span> spans = List.of(new SavedBiomeChunk.Span(-64, 16, unresolved),
                 new SavedBiomeChunk.Span(16, 320, resolved));
@@ -85,14 +87,15 @@ public class SavedBiomeStoreTest {
         assertTrue(loaded.surfaceAt(8, 0).isResolved());
         assertEquals(resolved, loaded.biomeAt(0, 16, 0));
         assertThrows(IllegalArgumentException.class, () -> SavedBiomeChunk.Cell.unresolved(0L));
-        assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(1L, "biome/known", null));
-        assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(1L, null, "region/known"));
+        assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(1L, "biome/known", null, InferredType.LAND));
+        assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(1L, null, "region/known", InferredType.LAND));
+        assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(1L, "biome/known", "region/known", null));
         assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(1L, "biome/known", null,
-                SavedBiomeChunk.Resolution.UNRESOLVED));
+                null, SavedBiomeChunk.Resolution.UNRESOLVED));
         assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(1L, null, "region/known",
-                SavedBiomeChunk.Resolution.UNRESOLVED));
+                null, SavedBiomeChunk.Resolution.UNRESOLVED));
         assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(1L, null, null,
-                SavedBiomeChunk.Resolution.RESOLVED));
+                null, SavedBiomeChunk.Resolution.RESOLVED));
     }
 
     @Test
@@ -222,7 +225,7 @@ public class SavedBiomeStoreTest {
         SavedBiomeStore.open(root).claimAndPersist(chunk(0, 0, 3L));
         Path path = regionPath(root, 0, 0);
         byte[] bytes = Files.readAllBytes(path);
-        ByteBuffer.wrap(bytes).putInt(4, 2);
+        ByteBuffer.wrap(bytes).putInt(4, 1);
         CRC32 crc = new CRC32();
         crc.update(bytes, 0, 16);
         ByteBuffer.wrap(bytes).putInt(16, (int) crc.getValue());
@@ -266,8 +269,8 @@ public class SavedBiomeStoreTest {
 
     @Test
     public void modelRejectsDenseColumnsBeyondItsDecodedFootprintLimit() {
-        SavedBiomeChunk.Cell first = new SavedBiomeChunk.Cell(3L, "biome/first", "region/main");
-        SavedBiomeChunk.Cell second = new SavedBiomeChunk.Cell(3L, "biome/second", "region/main");
+        SavedBiomeChunk.Cell first = new SavedBiomeChunk.Cell(3L, "biome/first", "region/main", InferredType.LAND);
+        SavedBiomeChunk.Cell second = new SavedBiomeChunk.Cell(3L, "biome/second", "region/main", InferredType.LAND);
         ArrayList<SavedBiomeChunk.Span> spans = new ArrayList<>(4096);
         for (int y = 0; y < 4096; y++) {
             spans.add(new SavedBiomeChunk.Span(y, y + 1, (y & 1) == 0 ? first : second));
@@ -302,12 +305,12 @@ public class SavedBiomeStoreTest {
     public void compressesRepeatedVerticalColumnsAndKeepsDistinctExactSurfaceColumns() throws Exception {
         Path root = temporaryFolder.newFolder().toPath();
         SavedBiomeChunk.Header header = new SavedBiomeChunk.Header(0, 0, 5L, -64, 384);
-        SavedBiomeChunk.Cell cave = new SavedBiomeChunk.Cell(5L, "biome/cave", "region/main");
+        SavedBiomeChunk.Cell cave = new SavedBiomeChunk.Cell(5L, "biome/cave", "region/main", InferredType.LAND);
         List<SavedBiomeChunk.Span> vertical = List.of(new SavedBiomeChunk.Span(-64, 320, cave));
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(header);
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
-                SavedBiomeChunk.Cell surface = new SavedBiomeChunk.Cell(5L, "biome/surface-" + x, "region/" + z);
+                SavedBiomeChunk.Cell surface = new SavedBiomeChunk.Cell(5L, "biome/surface-" + x, "region/" + z, InferredType.LAND);
                 builder.column(x, z, new SavedBiomeChunk.Column(surface, cave, vertical));
             }
         }
@@ -343,7 +346,7 @@ public class SavedBiomeStoreTest {
 
     @Test
     public void modelCopiesInputsCompactsRunsAndRejectsGapsMissingColumnsAndInvalidOwners() {
-        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(3L, "biome/main", "region/main");
+        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(3L, "biome/main", "region/main", InferredType.LAND);
         ArrayList<SavedBiomeChunk.Span> spans = new ArrayList<>(List.of(
                 new SavedBiomeChunk.Span(-64, 0, cell), new SavedBiomeChunk.Span(0, 320, cell)));
         SavedBiomeChunk.Column column = new SavedBiomeChunk.Column(cell, cell, spans);
@@ -352,7 +355,7 @@ public class SavedBiomeStoreTest {
         assertThrows(UnsupportedOperationException.class, () -> column.vertical().clear());
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(0, 0, 3L, -64, 384));
         assertThrows(NullPointerException.class, builder::build);
-        assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(0L, "biome/main", "region/main"));
+        assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Cell(0L, "biome/main", "region/main", InferredType.LAND));
         assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Header(0, 0, 3L, Integer.MAX_VALUE, 1));
         assertThrows(IllegalArgumentException.class, () -> new SavedBiomeChunk.Column(cell, cell, List.of(
                 new SavedBiomeChunk.Span(-64, 0, cell), new SavedBiomeChunk.Span(1, 320, cell))));
@@ -399,10 +402,10 @@ public class SavedBiomeStoreTest {
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(chunkX, chunkZ, activation, -64, 384));
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
-                SavedBiomeChunk.Cell cave = new SavedBiomeChunk.Cell(activation - 1L, "cave/" + (x / 4), "region/" + (z / 4));
-                SavedBiomeChunk.Cell surface = new SavedBiomeChunk.Cell(activation, "surface/" + x, "region/" + z);
+                SavedBiomeChunk.Cell cave = new SavedBiomeChunk.Cell(activation - 1L, "cave/" + (x / 4), "region/" + (z / 4), InferredType.LAND);
+                SavedBiomeChunk.Cell surface = new SavedBiomeChunk.Cell(activation, "surface/" + x, "region/" + z, InferredType.LAND);
                 builder.column(x, z, new SavedBiomeChunk.Column(surface,
-                        new SavedBiomeChunk.Cell(activation, "cave/base-" + z, "region/" + z), List.of(
+                        new SavedBiomeChunk.Cell(activation, "cave/base-" + z, "region/" + z, InferredType.LAND), List.of(
                         new SavedBiomeChunk.Span(-64, 16 + z, cave), new SavedBiomeChunk.Span(16 + z, 320, surface))));
             }
         }

@@ -276,21 +276,6 @@ final class RegionGenerationOwnership {
         }
     }
 
-    int fillPackedChunkKeys(long[] target, int offset) {
-        int baseX = regionX << 5;
-        int baseZ = regionZ << 5;
-        int cursor = offset;
-        for (int localZ = 0; localZ < CHUNKS_PER_SIDE; localZ++) {
-            for (int localX = 0; localX < CHUNKS_PER_SIDE; localX++) {
-                int index = chunkIndex(localX, localZ);
-                if (activations[index] != 0L) {
-                    target[cursor++] = ChunkGenerationOwnership.packChunk(baseX + localX, baseZ + localZ);
-                }
-            }
-        }
-        return cursor;
-    }
-
     void forEachAssignment(AssignmentConsumer consumer) throws IOException {
         int baseX = regionX << 5;
         int baseZ = regionZ << 5;

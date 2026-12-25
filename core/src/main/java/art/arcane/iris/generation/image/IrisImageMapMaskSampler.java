@@ -1,7 +1,6 @@
 package art.arcane.iris.generation.image;
 
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,24 +32,6 @@ public final class IrisImageMapMaskSampler {
                 definition.getThreshold(),
                 definition.getFalloff()
         );
-    }
-
-    public static IrisImageMapMaskSampler of(
-            List<CompiledIrisImageMap> compiled,
-            List<IrisImageMapMask> definitions
-    ) {
-        if (compiled.size() != definitions.size()) {
-            throw new IllegalArgumentException("Compiled image-map masks and definitions must have equal sizes");
-        }
-        List<Layer> layers = new ArrayList<>(compiled.size());
-        for (int index = 0; index < compiled.size(); index++) {
-            layers.add(layer(compiled.get(index), definitions.get(index)));
-        }
-        return layers.isEmpty() ? empty() : new IrisImageMapMaskSampler(layers);
-    }
-
-    public boolean isEmpty() {
-        return layers.isEmpty();
     }
 
     public double sample(double worldX, double worldZ) {

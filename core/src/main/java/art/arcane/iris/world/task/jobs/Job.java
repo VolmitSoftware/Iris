@@ -35,13 +35,7 @@ public interface Job {
 
     void execute();
 
-    void completeWork();
-
     int getTotalWork();
-
-    default int getWorkRemaining() {
-        return getTotalWork() - getWorkCompleted();
-    }
 
     int getWorkCompleted();
 
@@ -54,15 +48,6 @@ public interface Job {
     }
 
 
-    default CompletableFuture<Void> execute(VolmitSender sender) {
-        return execute(sender, () -> {
-        });
-    }
-
-
-    default CompletableFuture<Void> execute(VolmitSender sender, Runnable whenComplete) {
-        return execute(sender, false, whenComplete);
-    }
 
     default CompletableFuture<Void> execute(VolmitSender sender, boolean silentMsg, Runnable whenComplete) {
         PrecisionStopwatch p = PrecisionStopwatch.start();

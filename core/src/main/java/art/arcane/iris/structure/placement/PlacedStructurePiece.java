@@ -50,18 +50,6 @@ public class PlacedStructurePiece {
         }
     }
 
-    public boolean intersects(PlacedStructurePiece o) {
-        long maxExclusiveX = (long) maxX + 1L;
-        long maxExclusiveY = (long) maxY + 1L;
-        long maxExclusiveZ = (long) maxZ + 1L;
-        long otherMaxExclusiveX = (long) o.maxX + 1L;
-        long otherMaxExclusiveY = (long) o.maxY + 1L;
-        long otherMaxExclusiveZ = (long) o.maxZ + 1L;
-        return minX < otherMaxExclusiveX && maxExclusiveX > o.minX
-                && minY < otherMaxExclusiveY && maxExclusiveY > o.minY
-                && minZ < otherMaxExclusiveZ && maxExclusiveZ > o.minZ;
-    }
-
     @FunctionalInterface
     public interface BlockVisitor {
         void visit(int x, int y, int z);

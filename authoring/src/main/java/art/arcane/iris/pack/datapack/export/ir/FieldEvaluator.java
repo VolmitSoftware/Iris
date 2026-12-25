@@ -54,6 +54,8 @@ public final class FieldEvaluator {
             case Field.Grid grid -> grid(grid, point);
             case Field.Shared shared -> shared(shared, point);
             case Field.Slice slice -> evaluate(slice.expr(), point.pinned(slice.axis(), slice.value()));
+            case Field.Warp warp -> evaluate(warp.expr(), new Point(point.x() + (int) evaluate(warp.offsetX(), point), point.y(),
+                    point.z() + (int) evaluate(warp.offsetZ(), point)));
             case Field.TopSurface topSurface -> topSurface(topSurface, point);
             case Field.Ref ref -> throw new IllegalArgumentException("Field evaluation cannot resolve density function reference '" + ref.id() + "'");
         };

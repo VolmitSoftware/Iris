@@ -197,11 +197,6 @@ public final class PackValidationRegistry {
         return result;
     }
 
-    public static boolean isBroken(String packName) {
-        PackValidationResult result = get(packName);
-        return result != null && !result.isLoadable();
-    }
-
     public static boolean isBroken(Path packRoot) {
         PackValidationResult result = get(packRoot);
         return result != null && !result.isLoadable();

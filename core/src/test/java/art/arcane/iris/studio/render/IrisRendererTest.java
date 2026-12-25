@@ -1,75 +1,64 @@
 package art.arcane.iris.studio.render;
 
-import art.arcane.iris.generation.hydrology.engine.HydrologyPlanPreview;
-import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
-import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
+import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.world.history.ChunkGenerationSemantics;
-import art.arcane.iris.world.history.GenerationHistory;
-import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
+import art.arcane.volmlib.util.stream.ProceduralStream;
+import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import org.junit.Test;
 
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
+import java.awt.image.BufferedImage;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class IrisRendererTest {
-    private static final int PIXELS = 32;
-    private static final double STEP = 4D;
+    private static final int BLACK = 0xFF000000;
 
     @Test
-    public void cavePoolsRefreshOnRevision() {
-        HydrologyRuntime runtime = mock(HydrologyRuntime.class);
-        AtomicLong preview = new AtomicLong(7L);
-        when(runtime.enabled()).thenReturn(true);
-        when(runtime.planPreview(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(HydrologyPlanPreview.EMPTY);
-        when(runtime.previewRevision()).thenAnswer(invocation -> preview.get());
-        AtomicBoolean recorded = new AtomicBoolean();
-        AtomicLong water = new AtomicLong(3L);
-        IrisEngine engine = engine(runtime, recorded, water);
-        IrisRenderer.WaterTile tile = new IrisRenderer(engine).prepareStudioWater(0D, 0D, STEP, PIXELS);
-        int pool = IrisRenderer.hydrologyFeatureColor(HydrologyFeatureType.CAVE_POOL) & 0xFFFFFF;
-        int index = (24 / (int) STEP) * PIXELS + 20 / (int) STEP;
-
-        int[] before = tile.render(null, false, () -> false);
-        assertTrue(tile.complete());
-        assertNotEquals(pool, before[index]);
-
-        preview.incrementAndGet();
-        int[] rasterLanded = tile.render(null, false, () -> false);
-        assertNotEquals("the chunk's semantics are not recorded yet", pool, rasterLanded[index]);
-
-        recorded.set(true);
-        int[] unannounced = tile.render(null, false, () -> false);
-        assertNotEquals("pools refresh only when the recorded water revision moves", pool, unannounced[index]);
-
-        water.incrementAndGet();
-        int[] refreshed = tile.render(null, false, () -> false);
-        assertEquals(pool, refreshed[index]);
-    }
-
-    private static IrisEngine engine(HydrologyRuntime runtime, AtomicBoolean recorded, AtomicLong water) {
-        IrisEngine engine = mock(IrisEngine.class);
+    public void everyPixelHasTheColourOfItsSurfaceBiome() {
+        IrisBiome west = biome("#738249");
+        IrisBiome east = biome("#2255AA");
+        Engine engine = mock(Engine.class);
         IrisComplex complex = mock(IrisComplex.class);
         when(engine.getComplex()).thenReturn(complex);
-        when(complex.getHydrologyRuntime()).thenReturn(runtime);
-        GenerationHistory history = mock(GenerationHistory.class);
-        GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
-        when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
-        when(router.history()).thenReturn(history);
-        when(history.riverRevision()).thenAnswer(invocation -> water.get());
-        ChunkGenerationSemantics pool = ChunkGenerationSemantics.builder(1, 1, 1L)
-                .addRiverFeature("water", HydrologyFeatureType.CAVE_POOL, 7L, 20, 12, 24).build();
-        when(history.semantics(anyInt(), anyInt())).thenReturn(Optional.empty());
-        when(history.semantics(1, 1)).thenAnswer(invocation -> recorded.get() ? Optional.of(pool) : Optional.empty());
-        return engine;
+        when(complex.getTrueBiomeStream()).thenReturn(ProceduralStream.of(
+                (x, z) -> z >= 24D ? null : x < 0D ? west : east, Interpolated.of(value -> 0D, value -> west)));
+
+        BufferedImage image = new IrisRenderer(engine).render(-32D, 0D, 64D, 32);
+
+        assertEquals(0xFF738249, image.getRGB(0, 0));
+        assertEquals(0xFF738249, image.getRGB(15, 11));
+        assertEquals(0xFF2255AA, image.getRGB(16, 11));
+        assertEquals(0xFF2255AA, image.getRGB(31, 0));
+        assertEquals(BLACK, image.getRGB(0, 12));
+    }
+
+    @Test
+    public void invalidRequestsAreRejectedBeforeSamplingTheEngine() {
+        Engine engine = mock(Engine.class);
+        IrisRenderer renderer = new IrisRenderer(engine);
+
+        assertThrows(IllegalArgumentException.class, () -> renderer.render(0D, 0D, 128D, 0));
+        assertThrows(IllegalArgumentException.class, () -> renderer.render(0D, 0D, 0D, 128));
+        assertThrows(IllegalArgumentException.class, () -> renderer.render(Double.NaN, 0D, 128D, 128));
+        verifyNoInteractions(engine);
+    }
+
+    @Test
+    public void samplingGroupsStayWithinAStreamCacheCell() {
+        assertEquals(16, IrisRenderer.sampleGroup(1D, 128));
+        assertEquals(4, IrisRenderer.sampleGroup(4D, 128));
+        assertEquals(1, IrisRenderer.sampleGroup(32D, 128));
+        assertEquals(1, IrisRenderer.sampleGroup(0D, 128));
+    }
+
+    private static IrisBiome biome(String color) {
+        IrisBiome biome = new IrisBiome();
+        biome.setColor(color);
+        return biome;
     }
 }

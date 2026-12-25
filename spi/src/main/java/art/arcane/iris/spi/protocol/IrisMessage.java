@@ -184,23 +184,4 @@ public sealed interface IrisMessage {
             return IrisProtocol.TYPE_STUDIO_HOTLOAD;
         }
     }
-
-    /**
-     * Server to client: show a transient notification.
-     */
-    record Toast(int kind, String title, String body) implements IrisMessage {
-        /** Neutral notice. */
-        public static final int KIND_INFO = 0;
-        /** Operation succeeded. */
-        public static final int KIND_SUCCESS = 1;
-        /** Something needs attention. */
-        public static final int KIND_WARNING = 2;
-        /** Operation failed. */
-        public static final int KIND_ERROR = 3;
-
-        @Override
-        public int messageTypeId() {
-            return IrisProtocol.TYPE_TOAST;
-        }
-    }
 }

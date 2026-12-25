@@ -35,6 +35,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class MapTileProgressTest {
+    private static final MapStyle SHADED = new MapStyle(true, false, null, null);
+
     @Test
     public void retriesOnlySampleUnresolvedHeightPointsAndReuseBiomeData() {
         AtomicBoolean pending = new AtomicBoolean(true);
@@ -50,14 +52,13 @@ public class MapTileProgressTest {
             return 80D + x * 0.02D + z * 0.01D;
         }));
         MapTileRenderer renderer = new MapTileRenderer(engine);
-        MapLayer layer = MapLayer.biomes(PickDisplay.PICKS, false);
+        MapLayer layer = new MapLayer(TileType.BIOME, null, PickDisplay.PICKS, false);
         MapTileRenderer.TileRender progress = renderer.prepareTile(-8D, -8D, 0.5D, 16, layer, true);
 
         progress.render(() -> false);
         int initialHeights = heightSamples.get();
         int initialBiomes = biomeSamples.get();
         assertFalse(progress.complete());
-        assertTrue(progress.bytes() > 0L);
 
         progress.render(() -> false);
         assertEquals(initialHeights + 1, heightSamples.get());
@@ -67,19 +68,18 @@ public class MapTileProgressTest {
         assertTrue(progress.complete());
         assertEquals(initialHeights + 2, heightSamples.get());
         assertEquals(initialBiomes, biomeSamples.get());
-        assertEquals(0L, progress.bytes());
         progress.render(() -> false);
         assertEquals(initialHeights + 2, heightSamples.get());
         assertEquals(initialBiomes, biomeSamples.get());
 
-        MapTile expected = renderer.renderTile(-8D, -8D, 0.5D, 16, layer, true, () -> false);
+        MapTile expected = renderer.prepareTile(-8D, -8D, 0.5D, 16, layer, true).render(() -> false);
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
                 assertEquals(expected.heightAt(x, z), settled.heightAt(x, z), 0D);
             }
         }
-        assertArrayEquals(pixels(expected.image(MapStyle.PLAIN.withShading(true))),
-                pixels(settled.image(MapStyle.PLAIN.withShading(true))));
+        assertArrayEquals(pixels(expected.image(SHADED)),
+                pixels(settled.image(SHADED)));
     }
 
     @Test
@@ -100,7 +100,7 @@ public class MapTileProgressTest {
             return 60D;
         }));
         MapTileRenderer renderer = new MapTileRenderer(engine);
-        MapTileRenderer.TileRender progress = renderer.prepareTile(0D, 0D, 1D, 16, MapLayer.of(TileType.BIOME), true);
+        MapTileRenderer.TileRender progress = renderer.prepareTile(0D, 0D, 1D, 16, new MapLayer(TileType.BIOME, null, PickDisplay.PICKS, true), true);
 
         MapTile first = progress.render(() -> false);
         assertFalse(progress.complete());
@@ -111,8 +111,6 @@ public class MapTileProgressTest {
         pending.set(false);
         MapTile complete = progress.render(() -> false);
         assertTrue(progress.complete());
-        assertTrue(progress.retainsWater());
-        assertTrue(progress.bytes() > 0L);
         assertArrayEquals(pixels(first.image(MapStyle.PLAIN)), pixels(complete.image(MapStyle.PLAIN)));
     }
 
@@ -146,33 +144,31 @@ public class MapTileProgressTest {
             return 80D + x * 0.02D + z * 0.01D;
         }));
         MapTileRenderer renderer = new MapTileRenderer(engine);
-        MapLayer layer = MapLayer.of(TileType.BIOME);
+        MapLayer layer = new MapLayer(TileType.BIOME, null, PickDisplay.PICKS, true);
         MapTileRenderer.TileRender progress = renderer.prepareTile(-16D, -16D, 2D, 16, layer, true);
 
         MapTile first = progress.render(() -> false);
-        int[] firstPixels = pixels(first.image(MapStyle.PLAIN.withShading(true)));
+        int[] firstPixels = pixels(first.image(SHADED));
         assertFalse(progress.complete());
         assertEquals(0xFF738249, first.image(MapStyle.PLAIN).getRGB(8, 8));
         MapTile waiting = progress.render(() -> false);
         assertFalse(progress.complete());
-        assertArrayEquals(firstPixels, pixels(waiting.image(MapStyle.PLAIN.withShading(true))));
+        assertArrayEquals(firstPixels, pixels(waiting.image(SHADED)));
 
         pending.set(false);
         MapTile actual = progress.render(() -> false);
         assertTrue(progress.complete());
-        assertTrue(progress.retainsWater());
-        assertTrue(progress.bytes() > 0L);
         BufferedImage colors = actual.image(MapStyle.PLAIN);
         assertEquals(0xFF738249, colors.getRGB(14, 14));
         assertNotEquals(0xFF738249, colors.getRGB(8, 8));
         assertNotEquals(colors.getRGB(8, 8), colors.getRGB(11, 8));
         assertNotEquals(colors.getRGB(8, 8), colors.getRGB(8, 12));
         assertNotEquals(colors.getRGB(11, 8), colors.getRGB(8, 12));
-        assertArrayEquals(firstPixels, pixels(first.image(MapStyle.PLAIN.withShading(true))));
+        assertArrayEquals(firstPixels, pixels(first.image(SHADED)));
 
-        MapTile expected = renderer.renderTile(-16D, -16D, 2D, 16, layer, true, () -> false);
-        assertArrayEquals(pixels(expected.image(MapStyle.PLAIN.withShading(true))),
-                pixels(actual.image(MapStyle.PLAIN.withShading(true))));
+        MapTile expected = renderer.prepareTile(-16D, -16D, 2D, 16, layer, true).render(() -> false);
+        assertArrayEquals(pixels(expected.image(SHADED)),
+                pixels(actual.image(SHADED)));
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
                 assertEquals(expected.heightAt(x, z), actual.heightAt(x, z), 0D);
@@ -191,16 +187,16 @@ public class MapTileProgressTest {
             return x + z + 80D;
         }));
         MapTileRenderer renderer = new MapTileRenderer(engine);
-        MapLayer layer = MapLayer.biomes(PickDisplay.PICKS, false);
+        MapLayer layer = new MapLayer(TileType.BIOME, null, PickDisplay.PICKS, false);
         MapTileRenderer.TileRender progress = renderer.prepareTile(-16D, -16D, 1D, 16, layer, true);
         assertThrows(CancellationException.class, () -> progress.render(() -> samples.get() >= 9));
         assertFalse(progress.complete());
         MapTile actual = progress.render(() -> false);
         assertTrue(progress.complete());
         assertEquals(81, samples.get());
-        MapTile expected = renderer.renderTile(-16D, -16D, 1D, 16, layer, true, () -> false);
-        assertArrayEquals(pixels(expected.image(MapStyle.PLAIN.withShading(true))),
-                pixels(actual.image(MapStyle.PLAIN.withShading(true))));
+        MapTile expected = renderer.prepareTile(-16D, -16D, 1D, 16, layer, true).render(() -> false);
+        assertArrayEquals(pixels(expected.image(SHADED)),
+                pixels(actual.image(SHADED)));
     }
 
     private static Engine engine(AtomicInteger biomeSamples) {

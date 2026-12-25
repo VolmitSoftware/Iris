@@ -12,7 +12,6 @@ import static art.arcane.iris.platform.registry.RegistryUtil.find;
  * life. On Bukkit a genuinely missing registry key still throws, exactly as before.
  */
 public class Particles {
-    public static final Particle CRIT_MAGIC = resolve("crit_magic", "crit");
     public static final Particle REDSTONE = resolve("redstone", "dust");
     public static final Particle ITEM = resolve("item_crack", "item");
 

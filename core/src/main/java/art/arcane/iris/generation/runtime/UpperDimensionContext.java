@@ -87,11 +87,6 @@ public class UpperDimensionContext implements DataProvider {
                 imageMapRuntime, proceduralBlock, worldX, worldZ);
     }
 
-    public int getUpperSurfaceY(int x, int z) {
-        return ceilingLayout.height() - 1
-                - (int) Math.round(terrainContext.getNormalTerrainHeight(x, z));
-    }
-
     public int getEffectiveSurfaceY(int x, int z) {
         int surfaceY = effectiveEnvelopeY(x, z);
         Terrain3DColumn column = terrainContext.terrainColumn(x, z);

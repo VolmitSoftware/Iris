@@ -22,15 +22,10 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
-import art.arcane.volmlib.util.math.RollingSequence;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 
 public interface EngineComponent {
     Engine getEngine();
-
-    RollingSequence getMetrics();
-
-    String getName();
 
     default MultiBurst burst() {
         return getEngine().burst();
@@ -61,10 +56,6 @@ public interface EngineComponent {
 
     default long getSeed() {
         return getEngine().getSeedManager().getComponent();
-    }
-
-    default int getParallelism() {
-        return getEngine().getParallelism();
     }
 
     default IrisComplex getComplex() {

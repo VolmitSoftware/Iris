@@ -18,7 +18,7 @@
 
 package art.arcane.iris.world.pregen;
 
-import art.arcane.iris.localization.DesktopUiMessages;
+import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
@@ -66,7 +66,7 @@ public class PregeneratorJob implements PregenListener {
     private volatile long lastTotalChunks = 0L;
     private volatile long lastEta = 0L;
     private volatile long lastElapsed = 0L;
-    private volatile String lastMethod = IrisLanguage.plain(DesktopUiMessages.PREGEN_METHOD_PENDING);
+    private volatile String lastMethod = IrisLanguage.plain(RuntimeProgressMessages.PREGEN_METHOD_PENDING);
 
     public PregeneratorJob(Configuration configuration) {
         PregenTask task = configuration.task();
@@ -396,10 +396,6 @@ public class PregeneratorJob implements PregenListener {
     }
 
     @Override
-    public void onChunkGenerating(int x, int z) {
-    }
-
-    @Override
     public void onChunkGenerated(int x, int z, boolean cached) {
     }
 
@@ -422,34 +418,6 @@ public class PregeneratorJob implements PregenListener {
     }
 
     @Override
-    public void onChunkCleaned(int x, int z) {
-    }
-
-    @Override
-    public void onRegionSkipped(int x, int z) {
-    }
-
-    @Override
-    public void onNetworkStarted(int x, int z) {
-    }
-
-    @Override
-    public void onNetworkFailed(int x, int z) {
-    }
-
-    @Override
-    public void onNetworkReclaim(int revert) {
-    }
-
-    @Override
-    public void onNetworkGeneratedChunk(int x, int z) {
-    }
-
-    @Override
-    public void onNetworkDownloaded(int x, int z) {
-    }
-
-    @Override
     public void onClose() {
         finished = true;
         dispatchApiPhases(apiPhases.onClose(reachedTotal()));
@@ -460,10 +428,6 @@ public class PregeneratorJob implements PregenListener {
     @Override
     public void onSaving() {
         dispatchApiPhases(apiPhases.onSaving());
-    }
-
-    @Override
-    public void onChunkExistsInRegionGen(int x, int z) {
     }
 
     public boolean paused() {

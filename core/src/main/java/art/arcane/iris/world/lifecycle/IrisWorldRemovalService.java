@@ -151,8 +151,7 @@ public final class IrisWorldRemovalService {
             boolean deleteFiles,
             AtomicBoolean terminal
     ) {
-        // Maintenance that forbids mantle stages refuses every chunk, and Folia treats a refused chunk as a chunk
-        // system failure, so it starts only once no player is left to request one.
+        // Chunks requested before the evacuation still generate: Folia stops the server over a refused chunk.
         AtomicBoolean maintenanceEntered = new AtomicBoolean(false);
         CompletableFuture<RemovalResult> operation = phase(
                 RemovalStatus.TELEPORT_FAILED,
@@ -595,7 +594,6 @@ public final class IrisWorldRemovalService {
         CONFIGURATION_FAILED,
         REGISTRY_FAILED,
         QUARANTINE_FAILED,
-        DELETE_FAILED,
         INTERNAL_FAILURE
     }
 
@@ -747,10 +745,10 @@ public final class IrisWorldRemovalService {
         }
     }
 
-    private static final class BukkitRemovalBackend implements RemovalBackend {
+    static final class BukkitRemovalBackend implements RemovalBackend {
         private final Executor ioExecutor;
 
-        private BukkitRemovalBackend(Executor ioExecutor) {
+        BukkitRemovalBackend(Executor ioExecutor) {
             this.ioExecutor = Objects.requireNonNull(ioExecutor, "ioExecutor");
         }
 
@@ -788,7 +786,7 @@ public final class IrisWorldRemovalService {
         public CompletableFuture<Void> beginMaintenance(ResolvedWorld resolvedWorld) {
             World world = resolvedWorld.loadedWorld();
             if (world != null) {
-                IrisToolbelt.beginWorldMaintenance(world, "world-remove", true);
+                IrisToolbelt.beginWorldMaintenance(world, "world-remove");
             }
             return CompletableFuture.completedFuture(null);
         }
@@ -797,7 +795,7 @@ public final class IrisWorldRemovalService {
         public CompletableFuture<Void> endMaintenance(ResolvedWorld resolvedWorld) {
             World world = resolvedWorld.loadedWorld();
             if (world != null) {
-                IrisToolbelt.endWorldMaintenance(world, "world-remove", true);
+                IrisToolbelt.endWorldMaintenance(world, "world-remove");
             }
             return CompletableFuture.completedFuture(null);
         }
@@ -982,7 +980,7 @@ public final class IrisWorldRemovalService {
         }
 
         private EvacuationPlan createEvacuationPlan(World source) {
-            List<Player> players = List.copyOf(source.getPlayers());
+            List<Player> players = IrisToolbelt.playersIn(source);
             Location destination = null;
             for (World candidate : Bukkit.getWorlds()) {
                 if (!WorldIdentity.key(candidate).equals(WorldIdentity.key(source))) {

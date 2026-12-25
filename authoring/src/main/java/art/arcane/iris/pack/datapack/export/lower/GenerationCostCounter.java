@@ -268,6 +268,7 @@ public final class GenerationCostCounter {
             case Field.Grid grid -> node(1, List.of(grid.expr()));
             case Field.Shared shared -> node(1, List.of(shared.expr()));
             case Field.Slice slice -> node(1, List.of(slice.expr()));
+            case Field.Warp warp -> node(1, List.of(warp.expr(), warp.offsetX(), warp.offsetZ()));
             case Field.TopSurface topSurface -> node(1, List.of(topSurface.density()));
         };
     }
@@ -347,6 +348,8 @@ public final class GenerationCostCounter {
             case Field.Mux ignored -> {
             }
             case Field.Gate ignored -> {
+            }
+            case Field.Warp ignored -> {
             }
             case Field.Shared ignored -> {
             }

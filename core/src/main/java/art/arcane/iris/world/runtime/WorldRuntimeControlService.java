@@ -1,5 +1,6 @@
 package art.arcane.iris.world.runtime;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.spi.CapabilityProbe;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
@@ -231,7 +232,7 @@ public final class WorldRuntimeControlService {
                 return;
             }
 
-            art.arcane.iris.generation.runtime.Engine engine = provider.getEngine();
+            Engine engine = provider.getEngine();
             if (engine == null) {
                 return;
             }
@@ -260,7 +261,7 @@ public final class WorldRuntimeControlService {
         if (provider != null && provider.isStudio() && provider instanceof BukkitChunkGenerator bukkitProvider) {
             Location initialSpawn = bukkitProvider.getInitialSpawnLocation(world);
             if (initialSpawn != null) {
-                return initialSpawn.clone();
+                return aboveGround(initialSpawn.clone(), provider.getEngine());
             }
         }
 
@@ -272,6 +273,15 @@ public final class WorldRuntimeControlService {
         int minY = world.getMinHeight() + 1;
         int y = Math.max(minY, 96);
         return new Location(world, 0.5D, y, 0.5D);
+    }
+
+    private static Location aboveGround(Location entry, Engine engine) {
+        if (engine == null) {
+            return entry;
+        }
+        int surface = engine.getMinHeight() + engine.getHeight(entry.getBlockX(), entry.getBlockZ(), false);
+        entry.setY(Math.min(engine.getMaxHeight() - 2, Math.max(entry.getY(), surface + 2)));
+        return entry;
     }
 
     public CompletableFuture<Location> resolveSafeEntry(World world, Location source) {

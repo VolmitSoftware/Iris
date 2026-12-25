@@ -2,7 +2,6 @@ package art.arcane.iris.client;
 
 import art.arcane.iris.modded.localization.ClientUiMessages;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.spi.protocol.IrisMessage;
 import art.arcane.volmlib.util.localization.MessageArgument;
 
 import java.util.ArrayDeque;
@@ -16,19 +15,14 @@ public final class IrisClientToasts {
         this.pending = new ArrayDeque<>();
     }
 
-    public void enqueue(int kind, String title, String body) {
-        Pending entry = new Pending(kind, normalize(title), normalize(body));
+    public void enqueueHotload(String packKey, int changedFiles, boolean failed, String message) {
+        Pending entry = new Pending(failed, IrisLanguage.plain(ClientUiMessages.TOAST_STUDIO_HOTLOAD), hotloadBody(packKey, changedFiles, failed, message));
         synchronized (pending) {
             while (pending.size() >= MAX_PENDING) {
                 pending.pollFirst();
             }
             pending.addLast(entry);
         }
-    }
-
-    public void enqueueHotload(String packKey, int changedFiles, boolean failed, String message) {
-        int kind = failed ? IrisMessage.Toast.KIND_ERROR : IrisMessage.Toast.KIND_SUCCESS;
-        enqueue(kind, IrisLanguage.plain(ClientUiMessages.TOAST_STUDIO_HOTLOAD), hotloadBody(packKey, changedFiles, failed, message));
     }
 
     public Pending poll() {
@@ -73,6 +67,6 @@ public final class IrisClientToasts {
         builder.append(part);
     }
 
-    public record Pending(int kind, String title, String body) {
+    public record Pending(boolean failed, String title, String body) {
     }
 }

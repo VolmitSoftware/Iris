@@ -7,8 +7,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The pack folder "snippet/&lt;type&gt;" one snippet type keeps its files in. This is the one place a
@@ -17,7 +15,6 @@ import java.util.List;
 public record SnippetFolder(String snippetType) {
     public static final String PREFIX = "snippet/";
     private static final String FILE_SUFFIX = ".json";
-    private static final int WORKSPACE_MATCH_DEPTH = 8;
 
     public String path() {
         return PREFIX + snippetType;
@@ -35,15 +32,6 @@ public record SnippetFolder(String snippetType) {
     public Lookup find(File packFolder, String reference) {
         String key = keyOf(reference);
         return new Lookup(existingFileInsideFolder(packFolder, key), key);
-    }
-
-    /** The IDE file patterns the snippet schema applies to. */
-    public List<String> workspaceFileMatches() {
-        List<String> matches = new ArrayList<>();
-        for (int depth = 1; depth < WORKSPACE_MATCH_DEPTH; depth++) {
-            matches.add("/" + path() + "/*".repeat(depth) + FILE_SUFFIX);
-        }
-        return matches;
     }
 
     private @Nullable File existingFileInsideFolder(File packFolder, String key) {

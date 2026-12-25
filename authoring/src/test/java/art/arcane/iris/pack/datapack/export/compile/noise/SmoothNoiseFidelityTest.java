@@ -2,7 +2,6 @@ package art.arcane.iris.pack.datapack.export.compile.noise;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
-import art.arcane.iris.generation.noise.IrisNoiseGenerator;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ir.Field;
@@ -13,7 +12,6 @@ import art.arcane.iris.pack.datapack.export.lower.ExportCapabilities;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 import com.google.gson.Gson;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -148,18 +146,13 @@ public final class SmoothNoiseFidelityTest {
         Path root = Path.of(pack);
         Assume.assumeTrue("Pack folder " + root + " is missing", Files.isDirectory(root));
         Set<String> styles = new LinkedHashSet<>();
-        List<JsonObject> generators = new ArrayList<>();
         try (Stream<Path> files = Files.walk(root)) {
             for (Path file : files.filter(path -> path.toString().endsWith(".json")).sorted().toList()) {
                 String relative = root.relativize(file).toString();
                 if (relative.startsWith("objects") || relative.equals("Schema.json")) {
                     continue;
                 }
-                JsonElement json = parse(file);
-                collectStyles(json, styles);
-                if (relative.startsWith("generators") && json.isJsonObject()) {
-                    generators.add(json.getAsJsonObject());
-                }
+                collectStyles(parse(file), styles);
             }
         }
         Gson gson = new Gson();
@@ -176,19 +169,9 @@ public final class SmoothNoiseFidelityTest {
             FieldValidator.requireTwoDimensional(compiler.compile(style, SALT + compiled, registry, CAPABILITIES), json);
             compiled++;
         }
-        int layers = 0;
-        for (JsonObject generator : generators) {
-            JsonArray composite = generator.has("composite") ? generator.getAsJsonArray("composite") : new JsonArray();
-            for (JsonElement layer : composite) {
-                IrisNoiseGenerator noise = gson.fromJson(layer, IrisNoiseGenerator.class);
-                FieldValidator.requireTwoDimensional(compiler.compileLayer(noise, SALT + layers, registry, CAPABILITIES), layer.toString());
-                layers++;
-            }
-        }
-        System.out.println("Compiled " + compiled + " overworld styles and " + layers + " generator layers into "
+        System.out.println("Compiled " + compiled + " overworld styles into "
                 + registry.definitions().size() + " noise definitions; cellular styles through the seam: " + cellular);
         assertTrue(compiled > 0);
-        assertTrue(layers > 0);
     }
 
     private static void collectStyles(JsonElement element, Set<String> styles) {

@@ -62,13 +62,6 @@ public final class GenerationSemanticCapture {
 
     public static ChunkGenerationSemantics capture(
             Engine engine,
-            GenerationHistory.GenerationStage stage
-    ) {
-        return capture(engine, stage, (x, y, z) -> true);
-    }
-
-    public static ChunkGenerationSemantics capture(
-            Engine engine,
             GenerationHistory.GenerationStage stage,
             NativeBlockPositionPredicate caveSpace
     ) {

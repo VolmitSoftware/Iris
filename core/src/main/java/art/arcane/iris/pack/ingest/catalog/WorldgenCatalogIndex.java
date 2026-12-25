@@ -34,7 +34,6 @@ public final class WorldgenCatalogIndex {
     private final Map<String, CatalogPlacedFeature> placedFeatures;
     private final Map<String, CatalogStructure> structures;
     private final Map<String, CatalogDimensionType> dimensionTypes;
-    private final Map<String, CatalogLevelStem> levelStems;
 
     private WorldgenCatalogIndex(WorldgenCatalog catalog) {
         this.catalog = catalog;
@@ -42,7 +41,6 @@ public final class WorldgenCatalogIndex {
         this.placedFeatures = index(catalog.placedFeatures(), CatalogPlacedFeature::key);
         this.structures = index(catalog.structures(), CatalogStructure::key);
         this.dimensionTypes = index(catalog.dimensionTypes(), CatalogDimensionType::key);
-        this.levelStems = index(catalog.levelStems(), CatalogLevelStem::key);
     }
 
     public static WorldgenCatalogIndex of(WorldgenCatalog catalog) {
@@ -76,10 +74,6 @@ public final class WorldgenCatalogIndex {
 
     public Optional<List<String>> blockTag(String key) {
         return Optional.ofNullable(catalog.blockTags().get(key));
-    }
-
-    public Optional<CatalogLevelStem> levelStem(String key) {
-        return Optional.ofNullable(levelStems.get(key));
     }
 
     public List<CatalogBiome> biomesIn(String namespace) {

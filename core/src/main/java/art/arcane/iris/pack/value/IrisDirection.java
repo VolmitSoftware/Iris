@@ -19,17 +19,10 @@
 package art.arcane.iris.pack.value;
 
 import art.arcane.volmlib.util.documentation.Description;
-import art.arcane.volmlib.util.collection.GBiset;
-import art.arcane.volmlib.util.collection.KList;
-import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.data.Cuboid.CuboidDirection;
-import art.arcane.volmlib.util.math.DOP;
-import art.arcane.volmlib.util.math.VectorMath;
 import org.bukkit.Axis;
 import org.bukkit.block.BlockFace;
-import org.bukkit.util.Vector;
 
-import java.util.Map;
 
 /**
  * Directions
@@ -51,8 +44,6 @@ public enum IrisDirection {
     @Description("-1, 0, 0")
     WEST_NEGATIVE_X(-1, 0, 0, CuboidDirection.West);
 
-    private static KMap<GBiset<IrisDirection, IrisDirection>, DOP> permute = null;
-
     private final int x;
     private final int y;
     private final int z;
@@ -63,205 +54,6 @@ public enum IrisDirection {
         this.y = y;
         this.z = z;
         this.f = f;
-    }
-
-    public static IrisDirection getDirection(BlockFace f) {
-        return switch (f) {
-            case DOWN -> DOWN_NEGATIVE_Y;
-            case EAST, EAST_NORTH_EAST, EAST_SOUTH_EAST -> EAST_POSITIVE_X;
-            case NORTH, NORTH_NORTH_WEST, NORTH_EAST, NORTH_NORTH_EAST, NORTH_WEST -> NORTH_NEGATIVE_Z;
-            case SELF, UP -> UP_POSITIVE_Y;
-            case SOUTH, SOUTH_EAST, SOUTH_SOUTH_EAST, SOUTH_SOUTH_WEST, SOUTH_WEST -> SOUTH_POSITIVE_Z;
-            case WEST, WEST_NORTH_WEST, WEST_SOUTH_WEST -> WEST_NEGATIVE_X;
-        };
-
-    }
-
-    public static IrisDirection closest(Vector v) {
-        double m = Double.MAX_VALUE;
-        IrisDirection s = null;
-
-        for (IrisDirection i : values()) {
-            Vector x = i.toVector();
-            double g = x.distance(v);
-
-            if (g < m) {
-                m = g;
-                s = i;
-            }
-        }
-
-        return s;
-    }
-
-    public static IrisDirection closest(Vector v, IrisDirection... d) {
-        double m = Double.MAX_VALUE;
-        IrisDirection s = null;
-
-        for (IrisDirection i : d) {
-            Vector x = i.toVector();
-            double g = x.distance(v);
-
-            if (g < m) {
-                m = g;
-                s = i;
-            }
-        }
-
-        return s;
-    }
-
-    public static IrisDirection closest(Vector v, KList<IrisDirection> d) {
-        double m = Double.MAX_VALUE;
-        IrisDirection s = null;
-
-        for (IrisDirection i : d) {
-            Vector x = i.toVector();
-            double g = x.distance(v);
-
-            if (g < m) {
-                m = g;
-                s = i;
-            }
-        }
-
-        return s;
-    }
-
-    public static KList<IrisDirection> news() {
-        return new KList<IrisDirection>().add(NORTH_NEGATIVE_Z, EAST_POSITIVE_X, WEST_NEGATIVE_X, SOUTH_POSITIVE_Z);
-    }
-
-    public static IrisDirection getDirection(Vector v) {
-        Vector k = VectorMath.triNormalize(v.clone().normalize());
-
-        for (IrisDirection i : udnews()) {
-            if (i.x == k.getBlockX() && i.y == k.getBlockY() && i.z == k.getBlockZ()) {
-                return i;
-            }
-        }
-
-        return IrisDirection.NORTH_NEGATIVE_Z;
-    }
-
-    public static KList<IrisDirection> udnews() {
-        return new KList<IrisDirection>().add(UP_POSITIVE_Y, DOWN_NEGATIVE_Y, NORTH_NEGATIVE_Z, EAST_POSITIVE_X, WEST_NEGATIVE_X, SOUTH_POSITIVE_Z);
-    }
-
-    /**
-     * Get the directional value from the given byte from common directional blocks
-     * (MUST BE BETWEEN 0 and 5 INCLUSIVE)
-     *
-     * @param b the byte
-     * @return the direction or null if the byte is outside of the inclusive range
-     * 0-5
-     */
-    public static IrisDirection fromByte(byte b) {
-        if (b > 5 || b < 0) {
-            return null;
-        }
-
-        if (b == 0) {
-            return DOWN_NEGATIVE_Y;
-        } else if (b == 1) {
-            return UP_POSITIVE_Y;
-        } else if (b == 2) {
-            return NORTH_NEGATIVE_Z;
-        } else if (b == 3) {
-            return SOUTH_POSITIVE_Z;
-        } else if (b == 4) {
-            return WEST_NEGATIVE_X;
-        } else {
-            return EAST_POSITIVE_X;
-        }
-    }
-
-    public static void calculatePermutations() {
-        if (permute != null) {
-            return;
-        }
-
-        permute = new KMap<>();
-
-        for (IrisDirection i : udnews()) {
-            for (IrisDirection j : udnews()) {
-                GBiset<IrisDirection, IrisDirection> b = new GBiset<>(i, j);
-
-                if (i.equals(j)) {
-                    permute.put(b, new DOP("DIRECT") {
-                        @Override
-                        public Vector op(Vector v) {
-                            return v;
-                        }
-                    });
-                } else if (i.reverse().equals(j)) {
-                    if (i.isVertical()) {
-                        permute.put(b, new DOP("R180CCZ") {
-                            @Override
-                            public Vector op(Vector v) {
-                                return VectorMath.rotate90CCZ(VectorMath.rotate90CCZ(v));
-                            }
-                        });
-                    } else {
-                        permute.put(b, new DOP("R180CCY") {
-                            @Override
-                            public Vector op(Vector v) {
-                                return VectorMath.rotate90CCY(VectorMath.rotate90CCY(v));
-                            }
-                        });
-                    }
-                } else if (getDirection(VectorMath.rotate90CX(i.toVector())).equals(j)) {
-                    permute.put(b, new DOP("R90CX") {
-                        @Override
-                        public Vector op(Vector v) {
-                            return VectorMath.rotate90CX(v);
-                        }
-                    });
-                } else if (getDirection(VectorMath.rotate90CCX(i.toVector())).equals(j)) {
-                    permute.put(b, new DOP("R90CCX") {
-                        @Override
-                        public Vector op(Vector v) {
-                            return VectorMath.rotate90CCX(v);
-                        }
-                    });
-                } else if (getDirection(VectorMath.rotate90CY(i.toVector())).equals(j)) {
-                    permute.put(b, new DOP("R90CY") {
-                        @Override
-                        public Vector op(Vector v) {
-                            return VectorMath.rotate90CY(v);
-                        }
-                    });
-                } else if (getDirection(VectorMath.rotate90CCY(i.toVector())).equals(j)) {
-                    permute.put(b, new DOP("R90CCY") {
-                        @Override
-                        public Vector op(Vector v) {
-                            return VectorMath.rotate90CCY(v);
-                        }
-                    });
-                } else if (getDirection(VectorMath.rotate90CZ(i.toVector())).equals(j)) {
-                    permute.put(b, new DOP("R90CZ") {
-                        @Override
-                        public Vector op(Vector v) {
-                            return VectorMath.rotate90CZ(v);
-                        }
-                    });
-                } else if (getDirection(VectorMath.rotate90CCZ(i.toVector())).equals(j)) {
-                    permute.put(b, new DOP("R90CCZ") {
-                        @Override
-                        public Vector op(Vector v) {
-                            return VectorMath.rotate90CCZ(v);
-                        }
-                    });
-                } else {
-                    permute.put(b, new DOP("FAIL") {
-                        @Override
-                        public Vector op(Vector v) {
-                            return v;
-                        }
-                    });
-                }
-            }
-        }
     }
 
     @Override
@@ -275,56 +67,6 @@ public enum IrisDirection {
             case WEST_NEGATIVE_X -> "West";
         };
 
-    }
-
-    public boolean isVertical() {
-        return equals(DOWN_NEGATIVE_Y) || equals(UP_POSITIVE_Y);
-    }
-
-    public Vector toVector() {
-        return new Vector(x, y, z);
-    }
-
-    public boolean isCrooked(IrisDirection to) {
-        if (equals(to.reverse())) {
-            return false;
-        }
-
-        return !equals(to);
-    }
-
-    public Vector angle(Vector initial, IrisDirection d) {
-        calculatePermutations();
-
-        for (Map.Entry<GBiset<IrisDirection, IrisDirection>, DOP> entry : permute.entrySet()) {
-            GBiset<IrisDirection, IrisDirection> i = entry.getKey();
-            if (i.getA().equals(this) && i.getB().equals(d)) {
-                return entry.getValue().op(initial);
-            }
-        }
-
-        return initial;
-    }
-
-    public IrisDirection reverse() {
-        switch (this) {
-            case DOWN_NEGATIVE_Y:
-                return UP_POSITIVE_Y;
-            case EAST_POSITIVE_X:
-                return WEST_NEGATIVE_X;
-            case NORTH_NEGATIVE_Z:
-                return SOUTH_POSITIVE_Z;
-            case SOUTH_POSITIVE_Z:
-                return NORTH_NEGATIVE_Z;
-            case UP_POSITIVE_Y:
-                return DOWN_NEGATIVE_Y;
-            case WEST_NEGATIVE_X:
-                return EAST_POSITIVE_X;
-            default:
-                break;
-        }
-
-        return EAST_POSITIVE_X;
     }
 
     public int x() {

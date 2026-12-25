@@ -201,7 +201,6 @@ public class IrisImageMapCompilerTest {
         CompiledIrisImageMap validationView = compiled.withoutDecodedValues();
 
         assertEquals(compiled.contentHash(), validationView.contentHash());
-        assertEquals(compiled.getSourceMetadata(), validationView.getSourceMetadata());
         assertEquals(compiled.containsWorldForSampling(0.5D, 0.5D),
                 validationView.containsWorldForSampling(0.5D, 0.5D));
         assertEquals(compiled.containsWorldForSampling(1.5D, 0.5D),
@@ -442,10 +441,6 @@ public class IrisImageMapCompilerTest {
         CompiledIrisImageMap second = compile(colorDefinition(secondColors), image);
         assertEquals(first.contentHash(), second.contentHash());
         assertEquals(64, first.contentHash().length());
-        assertEquals(64, first.getSourceMetadata().decodedContentHash().length());
-        assertEquals(1, first.getSourceWidth());
-        assertEquals(1, first.getSourceHeight());
-        assertEquals(IrisImageMapType.COLOR_MAP, first.getType());
 
         IrisImageMap changed = colorDefinition(firstColors).setBlocksPerPixel(2D);
         assertNotEquals(first.contentHash(), compile(changed, image).contentHash());
@@ -460,8 +455,6 @@ public class IrisImageMapCompilerTest {
                 scalarDefinition(IrisImageMapType.GRAYSCALE_HEIGHT), image
         );
 
-        assertEquals(1_025, compiled.getSourceWidth());
-        assertEquals(1_024, compiled.getSourceHeight());
         assertEquals(0D, compiled.sampleNormalized(0D, 1_023D), 0D);
         assertEquals(1D, compiled.sampleNormalized(1D, 1_023D), 0D);
     }

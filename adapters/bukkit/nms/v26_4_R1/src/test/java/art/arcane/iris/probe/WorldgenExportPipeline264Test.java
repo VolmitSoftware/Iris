@@ -3,7 +3,6 @@ package art.arcane.iris.probe;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
 import org.junit.ClassRule;
@@ -42,10 +41,10 @@ public final class WorldgenExportPipeline264Test {
                 .pack(pack.toPath())
                 .dimension(ExportTestPacks.DIMENSION)
                 .exportRoot(root)
-                .format("directory")
                 .build();
 
-        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, WorldgenExportProgress.NONE);
+        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, stage -> {
+        });
 
         assertTrue(result.message() + " " + result.diagnostics(), result.isSuccess());
         try (WorldgenExportSampler sampler = WorldgenExportSampler.open(result.output(), WorldgenExportMode.OVERWORLD, DIMENSION_ID, SEED)) {

@@ -1,5 +1,7 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
+
 import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -36,7 +38,8 @@ public class SavedBiomeStoreEncodingTest {
         for (int index = 0; index < distinctCells; index++) {
             cells.add(random.nextInt(9) == 0
                     ? SavedBiomeChunk.Cell.unresolved(activation)
-                    : new SavedBiomeChunk.Cell(activation, "biome_" + random.nextInt(12), "region_" + random.nextInt(3)));
+                    : new SavedBiomeChunk.Cell(activation, "biome_" + random.nextInt(12), "region_" + random.nextInt(3),
+                    InferredType.values()[random.nextInt(InferredType.values().length)]));
         }
         List<SavedBiomeChunk.Column> shared = new ArrayList<>();
         int distinctColumns = 1 + random.nextInt(sample % 3 == 0 ? 4 : 40);
@@ -97,6 +100,7 @@ public class SavedBiomeStoreEncodingTest {
                 if (cell.isResolved()) {
                     output.writeUTF(cell.biomeKey());
                     output.writeUTF(cell.regionKey());
+                    output.writeByte(cell.type().ordinal());
                 }
             }
             output.writeInt(columns.size());

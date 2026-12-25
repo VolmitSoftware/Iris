@@ -1,6 +1,11 @@
 package art.arcane.iris.world.lifecycle;
 
+import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.world.WorldMaintenance;
 import art.arcane.iris.world.WorldRemovalPathPolicy;
+import art.arcane.volmlib.util.bukkit.WorldIdentity;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Rule;
 import org.junit.Test;
@@ -22,6 +27,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class IrisWorldRemovalServiceTest {
     @Rule
@@ -74,7 +81,7 @@ public class IrisWorldRemovalServiceTest {
     }
 
     @Test
-    public void mantleBypassMaintenanceStartsOnlyAfterPlayersLeave() throws Exception {
+    public void maintenanceStartsOnlyAfterPlayersLeave() throws Exception {
         LifecycleOperationCoordinator coordinator = new LifecycleOperationCoordinator();
         FakeBackend backend = new FakeBackend(target("evacuation-failed"));
         backend.evacuation = CompletableFuture.failedFuture(new IllegalStateException("no destination world"));
@@ -85,6 +92,28 @@ public class IrisWorldRemovalServiceTest {
         assertEquals(IrisWorldRemovalService.RemovalStatus.TELEPORT_FAILED, result.status());
         assertEquals(List.of("resolve", "evacuate"), backend.operations);
         assertTrue(coordinator.isIdle());
+    }
+
+    @Test
+    public void requestedChunksStillGenerateWhileTheWorldIsRemoved() throws Exception {
+        World world = mock(World.class);
+        when(world.getKey()).thenReturn(new NamespacedKey("iris", "removal-maintenance"));
+        String identity = WorldIdentity.serialize(world);
+        IrisWorldRemovalService.RemovalBackend backend = new IrisWorldRemovalService.BukkitRemovalBackend(Runnable::run);
+        IrisWorldRemovalService.ResolvedWorld resolved = new IrisWorldRemovalService.ResolvedWorld(
+                target("removal-maintenance"), world, null, false, false, false, true);
+
+        IrisSettings previous = IrisSettings.settings;
+        IrisSettings.settings = new IrisSettings();
+        try {
+            backend.beginMaintenance(resolved).join();
+            assertTrue(WorldMaintenance.isWorldMaintenanceActive(identity));
+            assertFalse(WorldMaintenance.isWorldMaintenanceBypassingMantleStages(identity));
+            backend.endMaintenance(resolved).join();
+            assertFalse(WorldMaintenance.isWorldMaintenanceActive(identity));
+        } finally {
+            IrisSettings.settings = previous;
+        }
     }
 
     @Test

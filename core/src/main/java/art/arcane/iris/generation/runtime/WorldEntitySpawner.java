@@ -79,7 +79,6 @@ final class WorldEntitySpawner {
     private final AtomicInteger actuallySpawned = new AtomicInteger();
     private final AtomicBoolean entityCountWarningReported = new AtomicBoolean();
     private final AtomicBoolean entityCountErrorReported = new AtomicBoolean();
-    private int cooldown = 0;
 
     WorldEntitySpawner(IrisWorldManager manager) {
         this.manager = manager;

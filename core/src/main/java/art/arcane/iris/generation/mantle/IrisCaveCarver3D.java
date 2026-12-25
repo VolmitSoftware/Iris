@@ -224,18 +224,6 @@ public class IrisCaveCarver3D {
             double[] columnWeights,
             double minWeight,
             double thresholdPenalty,
-            IrisRange worldYRange
-    ) {
-        return carve(writer, chunkX, chunkZ, columnWeights, minWeight, thresholdPenalty, worldYRange, null);
-    }
-
-    public int carve(
-            MantleWriter writer,
-            int chunkX,
-            int chunkZ,
-            double[] columnWeights,
-            double minWeight,
-            double thresholdPenalty,
             IrisRange worldYRange,
             int[] precomputedSurfaceHeights
     ) {
@@ -2131,19 +2119,6 @@ public class IrisCaveCarver3D {
         return false;
     }
 
-    private double sampleDensityOptimized(int x, int y, int z) {
-        if (!hasWarp && !hasModules) {
-            return sampleDensityNoWarpNoModules(x, y, z);
-        }
-
-        CaveCarveScratch scratch = CaveCarveScratch.borrow();
-        try {
-            return sampleDensityOptimized(scratch, x, y, z);
-        } finally {
-            scratch.release();
-        }
-    }
-
     double sampleDensityOptimized(CaveCarveScratch scratch, int x, int y, int z) {
         if (!hasWarp) {
             if (!hasModules) {
@@ -2788,86 +2763,6 @@ public class IrisCaveCarver3D {
         }
     }
 
-    private void classifyAdaptivePlaneColumnsWarpModules(
-            CaveCarveScratch scratch,
-            int x0,
-            int z0,
-            int y,
-            int[] planeColumnIndices,
-            double[] planeThresholdLimit,
-            int planeCount,
-            boolean[] planeCarve,
-            int adaptiveSampleStep,
-            double adaptiveThresholdMargin,
-            double[] adaptivePlaneDensity,
-            int axisCells,
-            int axisSamples,
-            CaveFieldModuleState[] localModules,
-            int activeModuleCount,
-            double[] remainingMin,
-            double[] remainingMax
-    ) {
-        double[] adaptivePlanePrediction = scratch.adaptivePlanePrediction;
-        double[] adaptivePlaneAmbiguity = scratch.adaptivePlaneAmbiguity;
-        prepareAdaptivePlaneColumns(
-                scratch,
-                planeColumnIndices,
-                planeCount,
-                adaptiveSampleStep,
-                adaptiveThresholdMargin,
-                adaptivePlaneDensity,
-                axisCells,
-                axisSamples,
-                adaptivePlanePrediction,
-                adaptivePlaneAmbiguity
-        );
-        double minRemaining = remainingMin[0] * inverseNormalization;
-        double maxRemaining = remainingMax[0] * inverseNormalization;
-        for (int planeIndex = 0; planeIndex < planeCount; planeIndex++) {
-            int columnIndex = planeColumnIndices[planeIndex];
-            int localX = PowerOfTwoCoordinates.unpackLocal16X(columnIndex);
-            int localZ = columnIndex & 15;
-            double threshold = planeThresholdLimit[planeIndex] * inverseNormalization;
-            double predictedDensity = adaptivePlanePrediction[planeIndex];
-            double ambiguityMargin = adaptivePlaneAmbiguity[planeIndex];
-            if (isAdaptivePlaneSampleAligned(localX, localZ, adaptiveSampleStep)) {
-                planeCarve[planeIndex] = classifyDensityPointWarpModulesFromExactDensity(
-                        scratch,
-                        x0 + localX,
-                        y,
-                        z0 + localZ,
-                        threshold,
-                        predictedDensity,
-                        localModules,
-                        activeModuleCount,
-                        remainingMin,
-                        remainingMax
-                );
-                continue;
-            }
-            if ((predictedDensity + maxRemaining) <= threshold - ambiguityMargin) {
-                planeCarve[planeIndex] = true;
-                continue;
-            }
-            if ((predictedDensity + minRemaining) > threshold + ambiguityMargin) {
-                planeCarve[planeIndex] = false;
-                continue;
-            }
-
-            planeCarve[planeIndex] = classifyDensityPointWarpModules(
-                    scratch,
-                    x0 + localX,
-                    y,
-                    z0 + localZ,
-                    planeThresholdLimit[planeIndex],
-                    localModules,
-                    activeModuleCount,
-                    remainingMin,
-                    remainingMax
-            );
-        }
-    }
-
     private void classifyAdaptivePlaneColumnsWarpModulesSampled(
             CaveCarveScratch scratch,
             int x0,
@@ -3122,53 +3017,6 @@ public class IrisCaveCarver3D {
 
         for (int moduleIndex = 0; moduleIndex < activeModuleCount; moduleIndex++) {
             density += localModules[moduleIndex].sample(x, y, z) * inverseNormalization;
-            if ((density + (remainingMin[moduleIndex + 1] * inverseNormalization)) > threshold) {
-                return false;
-            }
-            if ((density + (remainingMax[moduleIndex + 1] * inverseNormalization)) <= threshold) {
-                return true;
-            }
-        }
-
-        return density <= threshold;
-    }
-
-    private boolean classifyDensityPointWarpModulesFromExactDensity(
-            CaveCarveScratch scratch,
-            int x,
-            int y,
-            int z,
-            double threshold,
-            double density,
-            CaveFieldModuleState[] localModules,
-            int activeModuleCount,
-            double[] remainingMin,
-            double[] remainingMax
-    ) {
-        if (activeModuleCount == 0) {
-            return density <= threshold;
-        }
-
-        double minRemaining = remainingMin[0] * inverseNormalization;
-        double maxRemaining = remainingMax[0] * inverseNormalization;
-        if ((density + minRemaining) > threshold) {
-            return false;
-        }
-        if ((density + maxRemaining) <= threshold) {
-            return true;
-        }
-
-        int sx = snapWarp(x);
-        int sy = snapWarp(y);
-        int sz = snapWarp(z);
-        int warpSlot = prepareWarpSample(scratch, sx, sy, sz);
-        double warpA = scratch.warpCacheA[warpSlot];
-        double warpB = scratch.warpCacheB[warpSlot];
-        double warpedX = x + (warpA * warpStrength);
-        double warpedY = y + (warpB * warpStrength);
-        double warpedZ = z + ((warpA - warpB) * 0.5D * warpStrength);
-        for (int moduleIndex = 0; moduleIndex < activeModuleCount; moduleIndex++) {
-            density += localModules[moduleIndex].sample(warpedX, warpedY, warpedZ) * inverseNormalization;
             if ((density + (remainingMin[moduleIndex + 1] * inverseNormalization)) > threshold) {
                 return false;
             }
@@ -3545,15 +3393,6 @@ public class IrisCaveCarver3D {
             return false;
         }
         return !fluidRequiresFloor || hasAquiferCupSupport(scratch, x, y, z, localThreshold);
-    }
-
-    private boolean isAquiferCandidate(int x, int y, int z, double localThreshold) {
-        CaveCarveScratch scratch = CaveCarveScratch.borrow();
-        try {
-            return isAquiferCandidate(scratch, x, y, z, localThreshold);
-        } finally {
-            scratch.release();
-        }
     }
 
     private boolean hasAquiferCupSupport(CaveCarveScratch scratch, int x, int y, int z, double threshold) {

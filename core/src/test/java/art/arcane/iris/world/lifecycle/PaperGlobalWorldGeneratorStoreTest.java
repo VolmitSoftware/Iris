@@ -110,7 +110,7 @@ public class PaperGlobalWorldGeneratorStoreTest {
                 """);
         WorldGeneratorStore store = paperStore(serverRoot);
 
-        assertEquals(1, BukkitWorldConfiguration.removeMatching(store, name -> name.startsWith("studio-")));
+        assertTrue(BukkitWorldConfiguration.remove(store, "studio-abc123"));
         BukkitWorldConfiguration.register(store, "world_iris_moon", "moon_pack", null);
 
         assertEquals(HEADER + """

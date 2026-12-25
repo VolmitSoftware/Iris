@@ -46,23 +46,23 @@ public final class GenerationPackFingerprint {
 
     static String computeWithInput(Path packRoot, int version, InputSource inputSource) throws IOException {
         requireSupported(version);
-        return computeTree(packRoot, version == 2, Objects.requireNonNull(inputSource, "Fingerprint input source"));
+        return computeTree(packRoot, Objects.requireNonNull(inputSource, "Fingerprint input source"));
     }
 
     public static void requireSupported(int version) throws IOException {
-        if (version != 1 && version != 2) {
+        if (version != CURRENT_VERSION) {
             throw new IOException("Unsupported Iris generation pack fingerprint version " + version + ".");
         }
     }
 
-    private static String computeTree(Path packRoot, boolean ignoreFinderMetadata, InputSource inputSource) throws IOException {
+    private static String computeTree(Path packRoot, InputSource inputSource) throws IOException {
         Path root = Objects.requireNonNull(packRoot, "packRoot").toAbsolutePath().normalize();
         if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(root)) {
             throw new IOException("Generation pack fingerprint root is missing or unsafe: " + root);
         }
         Path realRoot = root.toRealPath(LinkOption.NOFOLLOW_LINKS);
         List<FingerprintEntry> entries = new ArrayList<>();
-        collectTree(realRoot, entries, ignoreFinderMetadata);
+        collectTree(realRoot, entries);
         entries.sort(Comparator.comparing(FingerprintEntry::relativePath));
         MessageDigest digest = sha256();
         byte[] buffer = new byte[BUFFER_BYTES];
@@ -222,8 +222,7 @@ public final class GenerationPackFingerprint {
 
     private static void collectTree(
             Path root,
-            List<FingerprintEntry> entries,
-            boolean ignoreFinderMetadata
+            List<FingerprintEntry> entries
     ) throws IOException {
         Files.walkFileTree(root, new SimpleFileVisitor<>() {
             @Override
@@ -248,7 +247,7 @@ public final class GenerationPackFingerprint {
                 String fileName = file.getFileName().toString();
                 if ((relativePath.getNameCount() == 1 && PackDirectoryResolver.isHiddenName(fileName))
                         || fileName.endsWith(".code-workspace")
-                        || (ignoreFinderMetadata && fileName.equals(".DS_Store"))) {
+                        || fileName.equals(".DS_Store")) {
                     return FileVisitResult.CONTINUE;
                 }
                 if (attributes.isSymbolicLink() || Files.isSymbolicLink(file)) {

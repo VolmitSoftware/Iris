@@ -79,8 +79,9 @@ public class IrisDimensionRuntimeContractTest {
             IrisDimensionRuntimeContract.requireHotloadCompatible("Studio world", active, replacement, "iris");
             fail("A hotload cannot replace the live vertical contract");
         } catch (IrisDimensionContractException e) {
-            assertTrue(e.getMessage().contains("requires Iris dimension type iris:overworld with range -384..640"));
-            assertTrue(e.getMessage().contains("loaded runtime uses iris:overworld with range -256..512"));
+            assertEquals("Studio world cannot hotload a changed height. It is open with range -256..512 and logical height "
+                    + active.getLogicalHeight() + " and the pack now has range -384..640 and logical height "
+                    + replacement.getLogicalHeight() + ". Close the studio world and open it again.", e.getMessage());
         }
     }
 

@@ -4,6 +4,7 @@ import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.datapack.export.VanillaBlockState;
+import art.arcane.iris.pack.datapack.export.compile.BlockStateResolver;
 import art.arcane.iris.pack.datapack.export.compile.WeightedState;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
@@ -36,20 +37,23 @@ final class VariantPlanner {
 
     private final IrisDimension dimension;
     private final IrisData data;
+    private final BlockStateResolver blocks;
     private final boolean preventLeafDecay;
 
-    VariantPlanner(IrisDimension dimension, IrisData data, boolean preventLeafDecay) {
+    VariantPlanner(IrisDimension dimension, IrisData data, BlockStateResolver blocks, boolean preventLeafDecay) {
         this.dimension = dimension;
         this.data = data;
+        this.blocks = blocks;
         this.preventLeafDecay = preventLeafDecay;
     }
 
-    Plan plan(IrisObjectPlacement placement, String resource, List<ExportDiagnostic> diagnostics) {
+    /** @param file the file of the pack that holds the placement */
+    Plan plan(IrisObjectPlacement placement, String file, String resource, List<ExportDiagnostic> diagnostics) {
         List<ObjectEdit> baked = new ArrayList<>();
         List<ObjectEdit> processed = new ArrayList<>();
         boolean hanging = placement.getMode() == ObjectPlaceMode.CEILING_HANG;
         for (IrisObjectReplace replace : placement.getEdit()) {
-            ObjectEdit edit = edit(replace);
+            ObjectEdit edit = edit(replace, file);
             if (edit == null) {
                 continue;
             }
@@ -104,7 +108,7 @@ final class VariantPlanner {
             shaped = subset(shaped);
         }
         if (reshaped) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_VARIANT, resource,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_VARIANT, resource,
                     "Rotation, scale, warp and mirror export as " + variants.size() + " fixed variants"
                             + (planned > variants.size() ? " out of " + planned : "")));
         }
@@ -203,39 +207,22 @@ final class VariantPlanner {
         return warps;
     }
 
-    private static ObjectEdit edit(IrisObjectReplace replace) {
+    private ObjectEdit edit(IrisObjectReplace replace, String file) {
         if (replace == null || replace.getReplace() == null || replace.getReplace().getPalette() == null) {
             return null;
         }
         List<VanillaBlockState> find = new ArrayList<>();
         for (IrisBlockData block : replace.getFind()) {
-            VanillaBlockState state = state(block);
-            if (state != null) {
-                find.add(state);
-            }
+            blocks.resolve(block, file).ifPresent(find::add);
         }
         List<WeightedState> palette = new ArrayList<>();
         for (IrisBlockData block : replace.getReplace().getPalette()) {
-            VanillaBlockState state = state(block);
-            if (state != null) {
-                palette.add(new WeightedState(state, Math.max(1, block.getWeight())));
-            }
+            blocks.resolve(block, file).ifPresent((VanillaBlockState state) -> palette.add(new WeightedState(state, Math.max(1, block.getWeight()))));
         }
         if (find.isEmpty() || palette.isEmpty()) {
             return null;
         }
         return new ObjectEdit(find, replace.isExact(), palette, Math.max(0, Math.min(1, replace.getChance())));
-    }
-
-    private static VanillaBlockState state(IrisBlockData block) {
-        if (block == null) {
-            return null;
-        }
-        try {
-            return VanillaBlockState.parse(block.stateKey());
-        } catch (IllegalArgumentException exception) {
-            return null;
-        }
     }
 
     private static ObjectEdit turnedOver(ObjectEdit edit) {

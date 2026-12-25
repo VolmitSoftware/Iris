@@ -62,7 +62,7 @@ final class PackDimensionValidator {
                 continue;
             }
 
-            validateImportedStructurePolicy(dimensionKey, dimJson, blockingErrors, warnings);
+            validateImportedStructurePolicy(dimensionKey, dimJson, blockingErrors);
             validateImportedFeatureHeight(packFolder, dimensionKey, dimJson, warnings);
             validateDimensionHeights(packFolder, dimensionKey, dimJson, blockingErrors);
             validateBorrowedDimensionType(dimensionKey, dimJson, borrowedDimensionTypesSupported(), blockingErrors);
@@ -323,7 +323,7 @@ final class PackDimensionValidator {
     }
 
     static void validateImportedStructurePolicy(String dimensionKey, JSONObject dimension,
-                                                List<String> blockingErrors, List<String> warnings) {
+                                                List<String> blockingErrors) {
         if (!dimension.has("importedStructures")) {
             return;
         }
@@ -335,14 +335,6 @@ final class PackDimensionValidator {
         if (policy == null) {
             blockingErrors.add("Dimension '" + dimensionKey + "' importedStructures must be an object.");
             return;
-        }
-        if (policy.has("mode")) {
-            blockingErrors.add("Dimension '" + dimensionKey
-                    + "' importedStructures.mode is not supported. Native structures are enabled by default; deny families in importedStructures.disabled or complete keys in importedStructures.disabledExact.");
-        }
-        if (policy.has("enabled")) {
-            blockingErrors.add("Dimension '" + dimensionKey
-                    + "' importedStructures.enabled is not supported. Native structures are enabled by default; deny families in importedStructures.disabled or complete keys in importedStructures.disabledExact.");
         }
         validateStructureKeyList(dimensionKey, policy, "disabled", blockingErrors);
         validateStructureKeyList(dimensionKey, policy, "disabledExact", blockingErrors);
@@ -361,10 +353,6 @@ final class PackDimensionValidator {
                 blockingErrors.add("Dimension '" + dimensionKey
                         + "' importedStructures.adjustments has a non-object entry at index " + index + ".");
                 continue;
-            }
-            if (adjustment.has("clearVegetation")) {
-                warnings.add("Dimension '" + dimensionKey + "' importedStructures.adjustments[" + index
-                        + "].clearVegetation was removed and is ignored. Vegetation is always cleared inside structure piece envelopes.");
             }
             validateStructureKeyList(dimensionKey, adjustment, "match", blockingErrors);
             validateAdjustmentYBand(dimensionKey, adjustment, index, blockingErrors);

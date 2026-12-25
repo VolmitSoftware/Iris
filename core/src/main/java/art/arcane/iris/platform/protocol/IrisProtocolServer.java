@@ -48,8 +48,6 @@ public final class IrisProtocolServer {
     private final AtomicLong visionOutOfBounds;
     private final AtomicLong pregenRegionDeltasBroadcast;
     private final AtomicLong studioHotloadsBroadcast;
-    private final AtomicLong toastsBroadcast;
-    private final AtomicLong toastsSent;
     private volatile EngineResolver engineResolver;
     private volatile CursorInfoRequestHandler cursorInfoHandler;
     private volatile VisionTileRequestHandler visionTileHandler;
@@ -78,8 +76,6 @@ public final class IrisProtocolServer {
         this.visionOutOfBounds = new AtomicLong(0L);
         this.pregenRegionDeltasBroadcast = new AtomicLong(0L);
         this.studioHotloadsBroadcast = new AtomicLong(0L);
-        this.toastsBroadcast = new AtomicLong(0L);
-        this.toastsSent = new AtomicLong(0L);
     }
 
     public IrisSessionRegistry registry() {
@@ -152,22 +148,6 @@ public final class IrisProtocolServer {
         }
     }
 
-    public void broadcastDimensionStatus(String dimensionKey, String packKey, long seed, int minY, int maxY, boolean irisWorld) {
-        if (registry.isEmpty()) {
-            return;
-        }
-        byte[] frame = null;
-        for (IrisSession session : registry.all()) {
-            if (!session.isReady()) {
-                continue;
-            }
-            if (frame == null) {
-                frame = IrisMessageCodec.encode(new IrisMessage.DimensionStatus(dimensionKey, packKey, seed, minY, maxY, irisWorld));
-            }
-            session.sendRaw(frame);
-        }
-    }
-
     public void sendDimensionStatus(String sessionId, String dimensionKey, String packKey, long seed, int minY, int maxY, boolean irisWorld) {
         IrisSession session = registry.get(sessionId);
         if (session == null || !session.isReady()) {
@@ -214,44 +194,12 @@ public final class IrisProtocolServer {
         }
     }
 
-    public void broadcastToast(int kind, String title, String body) {
-        if (registry.isEmpty()) {
-            return;
-        }
-        byte[] frame = null;
-        for (IrisSession session : registry.all()) {
-            if (!session.isReady() || !session.hasCapability(IrisProtocol.CAPABILITY_STUDIO)) {
-                continue;
-            }
-            if (frame == null) {
-                frame = IrisMessageCodec.encode(new IrisMessage.Toast(kind, title, body));
-            }
-            session.sendRaw(frame);
-        }
-        if (frame != null) {
-            toastsBroadcast.incrementAndGet();
-        }
-    }
-
-    public void sendToast(String sessionId, int kind, String title, String body) {
-        IrisSession session = registry.get(sessionId);
-        if (session == null || !session.isReady() || !session.hasCapability(IrisProtocol.CAPABILITY_STUDIO)) {
-            return;
-        }
-        session.send(new IrisMessage.Toast(kind, title, body));
-        toastsSent.incrementAndGet();
-    }
-
     public long droppedBeforeHelloCount() {
         return droppedBeforeHello.get();
     }
 
     public long rateLimitedFrameCount() {
         return rateLimitedFrames.get();
-    }
-
-    public long rejectedFrameCount() {
-        return rejectedFrames.get();
     }
 
     public long versionMismatchCount() {
@@ -298,14 +246,6 @@ public final class IrisProtocolServer {
         return studioHotloadsBroadcast.get();
     }
 
-    public long toastsBroadcastCount() {
-        return toastsBroadcast.get();
-    }
-
-    public long toastsSentCount() {
-        return toastsSent.get();
-    }
-
     private void dispatch(IrisSession session, IrisMessage message) {
         if (message instanceof IrisMessage.ClientHello clientHello) {
             onClientHello(session, clientHello);
@@ -332,7 +272,7 @@ public final class IrisProtocolServer {
             session.send(new IrisMessage.ServerHello(IrisProtocol.PROTOCOL_VERSION, serverCapabilities, serverBrand, irisActive));
             return;
         }
-        session.markReady(clientHello.protocolVersion(), clientHello.capabilities());
+        session.markReady(clientHello.capabilities());
         session.send(new IrisMessage.ServerHello(IrisProtocol.PROTOCOL_VERSION, serverCapabilities, serverBrand, irisActive));
     }
 

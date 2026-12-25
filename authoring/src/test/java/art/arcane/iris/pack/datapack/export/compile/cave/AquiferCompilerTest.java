@@ -1,16 +1,19 @@
 package art.arcane.iris.pack.datapack.export.compile.cave;
 
 import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
+import art.arcane.iris.pack.datapack.export.compile.biome.CarvingBand;
 import art.arcane.iris.pack.datapack.export.ir.AquiferDef;
 import art.arcane.iris.pack.datapack.export.ir.Axis;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.Field;
+import art.arcane.iris.pack.datapack.export.ir.FieldEvaluator;
+import art.arcane.iris.pack.datapack.export.ir.NoiseDef;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -20,6 +23,8 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -143,7 +148,7 @@ public class AquiferCompilerTest {
         int lavaBand = Math.floorDiv(lavaY + 12, FLUID_BAND_HEIGHT);
         for (int band = Math.floorDiv(CaveTestPacks.MIN_Y, FLUID_BAND_HEIGHT); band <= lavaBand; band++) {
             double spread = CaveTestPacks.sample(aquifer.spread(), context.noises(), 7, band, -2);
-            int level = band * FLUID_BAND_HEIGHT + FLUID_BAND_CENTER + (int) Math.floor(spread * 10.0 / 3.0) * 3;
+            int level = level(band, spread);
             assertTrue("band " + band + " level " + level, level <= lavaY && level >= lavaY - 2);
             assertTrue(Math.abs(CaveTestPacks.sample(aquifer.lava(), context.noises(), 7, band, -2)) > 0.3);
         }
@@ -160,16 +165,40 @@ public class AquiferCompilerTest {
     }
 
     @Test
+    public void wetCavesNeverFillAboveTheFluidHeight() throws Exception {
+        assertLevelsEndAtTheFluidHeight(CaveTestPacks.constantProfile(-0.1).setAllowFluid(true));
+        assertLevelsEndAtTheFluidHeight(CaveTestPacks.constantProfile(-0.1).setAllowFluid(true).setAllowLava(true));
+    }
+
+    private void assertLevelsEndAtTheFluidHeight(IrisCaveProfile profile) throws Exception {
+        PackCompileContext context = compile(CaveTestPacks.dimension(20), profile);
+        Field spread = context.aquifer().spread();
+        Map<String, NoiseDef> noises = CaveTestPacks.noises(context.noises());
+        noises.put("minecraft:aquifer_fluid_level_spread", new NoiseDef("aquifer_fluid_level_spread", -5, List.of(1.0)));
+        Set<Integer> levels = new TreeSet<>();
+        for (int band = Math.floorDiv(CaveTestPacks.MIN_Y, FLUID_BAND_HEIGHT); band <= Math.floorDiv(CaveTestPacks.MAX_Y, FLUID_BAND_HEIGHT); band++) {
+            for (int cell = -400; cell < 400; cell += 7) {
+                int level = level(band, FieldEvaluator.sample(spread, noises, CaveTestPacks.SEED, DataVersion.V26_3, cell, band, -cell));
+                assertTrue("band " + band + " level " + level, level <= FLUID_HEIGHT + 1);
+                levels.add(level);
+            }
+        }
+        assertTrue(levels.toString(), levels.contains(FLUID_HEIGHT) || levels.contains(FLUID_HEIGHT - 1) || levels.contains(FLUID_HEIGHT + 1));
+        assertTrue(levels.toString(), levels.size() > 5);
+    }
+
+    private static int level(int band, double spread) {
+        return band * FLUID_BAND_HEIGHT + FLUID_BAND_CENTER + (int) Math.floor(spread * 10.0 / 3.0) * 3;
+    }
+
+    @Test
     public void bandProfileDecidesFloodednessInsideItsBand() throws Exception {
-        JsonObject dimension = CaveTestPacks.dimension(20);
-        JsonArray carving = new JsonArray();
-        carving.add(CaveTestPacks.band("deep-band", "cave-band", -60, -30));
-        dimension.add("carving", carving);
-        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), dimension, CaveTestPacks.region(List.of("cave-dry"), null),
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), CaveTestPacks.dimension(20), CaveTestPacks.region(List.of("cave-dry"), null),
                 Map.of("cave-dry", CaveTestPacks.constantProfile(-0.1), "cave-band", CaveTestPacks.constantProfile(-0.1).setAllowLava(true)));
         IrisData data = IrisData.openRuntime(pack);
         try {
             PackCompileContext context = context(data, "cave-dry");
+            context.setCarvingBands(List.of(new CarvingBand(-60, -30, 0, new Field.Const(0.0), List.of("cave-band"))));
 
             new CaveStage().apply(context);
 
@@ -185,7 +214,7 @@ public class AquiferCompilerTest {
     }
 
     private PackCompileContext compile(JsonObject dimension, IrisCaveProfile profile, Field height, Field estimate) throws Exception {
-        File pack = CaveTestPacks.pack(temporaryFolder.newFolder("pack"), dimension, CaveTestPacks.region(List.of("cave-only"), null),
+        File pack = CaveTestPacks.pack(temporaryFolder.newFolder(), dimension, CaveTestPacks.region(List.of("cave-only"), null),
                 Map.of("cave-only", profile));
         IrisData data = IrisData.openRuntime(pack);
         try {

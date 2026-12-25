@@ -69,16 +69,6 @@ public class IrisWorldCreator {
         return this;
     }
 
-    public IrisWorldCreator studioMode() {
-        this.studio = true;
-        return this;
-    }
-
-    public IrisWorldCreator productionMode() {
-        this.studio = false;
-        return this;
-    }
-
     public IrisWorldCreator persistent(boolean persistent) {
         this.persistent = persistent;
         return this;

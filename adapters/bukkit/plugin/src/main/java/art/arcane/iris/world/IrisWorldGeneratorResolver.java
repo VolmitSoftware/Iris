@@ -48,7 +48,6 @@ import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryPaths;
-import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
@@ -67,6 +66,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -392,7 +392,7 @@ public final class IrisWorldGeneratorResolver {
         IrisDimension dimension = null;
         if (dimensionRoot != null) {
             long worldSeed = requireStoredWorldSeed(configuredWorldName, dimensionRoot);
-            LoadedHistory loaded = requireGenerationHistory(dimensionRoot, id, worldSeed);
+            LoadedHistory loaded = requireGenerationHistory(dimensionRoot, worldSeed);
             GenerationHistory history = loaded.history();
             File pack = loaded.activePack();
             requireSnapshotLoadable(pack);
@@ -683,8 +683,7 @@ public final class IrisWorldGeneratorResolver {
 
     private static boolean hasGenerationStorage(File dimensionRoot) {
         GenerationHistoryPaths paths = GenerationHistoryPaths.forDimension(dimensionRoot.toPath());
-        return Files.isDirectory(paths.generationRoot(), LinkOption.NOFOLLOW_LINKS)
-                || Files.isDirectory(paths.legacyPackRoot(), LinkOption.NOFOLLOW_LINKS);
+        return Files.isDirectory(paths.generationRoot(), LinkOption.NOFOLLOW_LINKS);
     }
 
     private ChunkGenerator resolveFrozenWorldGenerator(String worldName, String id) {
@@ -703,7 +702,7 @@ public final class IrisWorldGeneratorResolver {
                     + worldKey + ".");
         }
         long worldSeed = requireStoredWorldSeed(worldName, dimensionRoot);
-        LoadedHistory loaded = requireGenerationHistory(dimensionRoot, id, worldSeed);
+        LoadedHistory loaded = requireGenerationHistory(dimensionRoot, worldSeed);
         GenerationHistory history = loaded.history();
         File snapshotRoot = loaded.activePack();
         PackValidationResult validation = validateSnapshot(snapshotRoot);
@@ -792,17 +791,12 @@ public final class IrisWorldGeneratorResolver {
         }
     }
 
-    private static LoadedHistory requireGenerationHistory(
-            File dimensionRoot,
-            String dimensionKey,
-            long worldSeed
-    ) {
+    private static LoadedHistory requireGenerationHistory(File dimensionRoot, long worldSeed) {
         Path root = dimensionRoot.toPath().toAbsolutePath().normalize();
         try {
-            Optional<GenerationHistory> current = GenerationHistory.openIfPresent(root, worldSeed);
-            GenerationHistory history = current.isPresent()
-                    ? current.get()
-                    : adoptLegacyGenerationHistory(root, dimensionKey, worldSeed);
+            GenerationHistory history = GenerationHistory.openIfPresent(root, worldSeed).orElseThrow(() ->
+                    new NoSuchFileException(GenerationHistoryPaths.forDimension(root).generationRoot().toString(), null,
+                            "this world has no Iris generation history, and Iris cannot open a world made before it kept one"));
             List<GenerationRegistryContract> retainedContracts = history.manifest()
                     .epochs()
                     .stream()
@@ -814,42 +808,6 @@ public final class IrisWorldGeneratorResolver {
             return new LoadedHistory(history, history.paths().packRoot(history.activeEpoch().epochId()).toFile());
         } catch (IOException failure) {
             throw new IllegalStateException("Iris generation history is unusable at " + root + ".", failure);
-        }
-    }
-
-    private static GenerationHistory adoptLegacyGenerationHistory(
-            Path dimensionRoot,
-            String dimensionKey,
-            long worldSeed
-    ) throws IOException {
-        Path legacyPack = GenerationHistoryPaths.forDimension(dimensionRoot).legacyPackRoot();
-        requireSnapshotLoadable(legacyPack.toFile());
-        String fingerprint = GenerationPackFingerprint.compute(
-                legacyPack,
-                GenerationPackFingerprint.CURRENT_VERSION
-        );
-        IrisData data = IrisData.openDatapackCompiler(legacyPack.toFile());
-        try {
-            IrisDimension dimension = data.getDimensionLoader().load(dimensionKey, false);
-            if (dimension == null) {
-                throw new IOException("Legacy Iris pack does not contain dimension " + dimensionKey + ".");
-            }
-            GenerationEpoch.DimensionContract dimensionContract = captureDimensionContract(data, dimension);
-            GenerationRegistryContract registryContract = GenerationRegistryContractFactory.create(
-                    data,
-                    dimension,
-                    fingerprint,
-                    GenerationRegistryContractFactory.CustomBiomeAliasPolicy.RETAIN_LEGACY_ALIASES
-            );
-            return GenerationHistory.adoptLegacyPack(
-                    dimensionRoot,
-                    fingerprint,
-                    worldSeed,
-                    dimensionContract,
-                    registryContract
-            );
-        } finally {
-            data.close();
         }
     }
 
@@ -888,17 +846,6 @@ public final class IrisWorldGeneratorResolver {
 
     private record PendingSnapshot(GenerationHistory history, String dimensionKey,
                                    CompletableFuture<Void> contentReady, CompletableFuture<Void> ready) {
-    }
-
-    private static GenerationEpoch.DimensionContract captureDimensionContract(
-            IrisData data,
-            IrisDimension dimension
-    ) {
-        return GenerationEpochContractFactory.create(
-                dimension,
-                dimension.getLoadKey(),
-                dimensionTypeKey(data, dimension)
-        );
     }
 
     private static String dimensionTypeKey(IrisData data, IrisDimension dimension) {

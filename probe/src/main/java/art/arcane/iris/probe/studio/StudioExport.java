@@ -23,10 +23,13 @@ import art.arcane.iris.generation.terrain.IrisDimensionStack;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
+import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
+import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
+import art.arcane.iris.pack.datapack.export.ir.ExportTopic;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.probe.StudioBlocks;
 import art.arcane.volmlib.util.io.IO;
 import com.google.gson.Gson;
 import com.google.gson.JsonParser;
@@ -38,12 +41,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -93,6 +100,10 @@ public final class StudioExport {
             throw new IllegalArgumentException("Invalid dimension key");
         }
         Path source = root.resolve("input");
+        if (args[1].equals("limits")) {
+            report.put("limits", limits(WorldgenDatapackExporter.limits(datapack(source, key, args))));
+            return;
+        }
         progress("Checking files and references with Iris");
         PackValidationResult validation = PackValidator.validateForPackaging(source.toFile());
         warnings.addAll(validation.getWarnings());
@@ -115,24 +126,8 @@ public final class StudioExport {
     }
 
     private void exportDatapack(Path source, String key, String[] args) throws IOException {
-        WorldgenExportRequest request = WorldgenExportRequest.builder()
-                .pack(source).dimension(key).version(args[2]).mode(args[3])
-                .namespace(args[4]).objects(Boolean.parseBoolean(args[5]))
-                .exportRoot(root.resolve("datapacks")).build();
-        WorldgenExportResult result = WorldgenDatapackExporter.create().export(request, new WorldgenExportProgress() {
-            @Override
-            public void stage(String stage) {
-                progress("Datapack   •   " + stage);
-            }
-
-            @Override
-            public void resources(int done, int total) {
-                if (done == total || done % 100 == 0) {
-                    progress("Writing " + done + " of " + total);
-                }
-            }
-        });
-        report.put("diagnostics", result.diagnostics());
+        WorldgenExportResult result = WorldgenDatapackExporter.create().export(datapack(source, key, args), stage -> progress("Datapack   •   " + stage));
+        report.put("limits", limits(result.diagnostics()));
         if (!result.isSuccess()) {
             errors.add(result.message());
             return;
@@ -144,6 +139,27 @@ public final class StudioExport {
             }
             report.put("entries", zip.size());
         }
+    }
+
+    private WorldgenExportRequest datapack(Path source, String key, String[] args) throws IOException {
+        // Buildings ask for the cracked, mossy and cut kinds of their blocks and use the ones the platform has.
+        StudioBlocks.load(source);
+        return WorldgenExportRequest.builder()
+                .pack(source).dimension(key).version(args[2]).mode(args[3])
+                .namespace(args[4]).objects(Boolean.parseBoolean(args[5]))
+                .exportRoot(root.resolve("datapacks")).build();
+    }
+
+    /**
+     * Each limit once, in the order of the topics, with the files it is about.
+     */
+    private static Collection<Limit> limits(List<ExportDiagnostic> diagnostics) {
+        Map<ExportLimit, Limit> limits = new TreeMap<>(Comparator.comparing(ExportLimit::topic).thenComparing(Comparator.naturalOrder()));
+        for (ExportDiagnostic diagnostic : new LinkedHashSet<>(diagnostics)) {
+            limits.computeIfAbsent(diagnostic.limit(), id -> new Limit(id, id.topic(), id.text(), new ArrayList<>()))
+                    .places().add(new Place(diagnostic.resource(), diagnostic.message()));
+        }
+        return limits.values();
     }
 
     private void compile(Path source, String key, boolean minify) throws IOException {
@@ -236,5 +252,11 @@ public final class StudioExport {
         for (String message : validation.getWarnings()) {
             warnings.add("Compiled pack   •   " + message);
         }
+    }
+
+    private record Limit(ExportLimit id, ExportTopic topic, String text, List<Place> places) {
+    }
+
+    private record Place(String resource, String message) {
     }
 }

@@ -51,6 +51,7 @@ public final class SubterrainBaker {
     private final PackRuntime runtime;
     private final IrisDimension dimension;
     private final BlockStateResolver blocks;
+    private final VanillaBlockState rock;
     private final List<ExportDiagnostic> diagnostics;
     private final int minY;
     private final int maxYExclusive;
@@ -61,9 +62,10 @@ public final class SubterrainBaker {
         data = context.data();
         runtime = data.standalonePackRuntime();
         dimension = context.dimension();
-        blocks = BlockStateResolver.forContext(context);
+        blocks = context.blocks();
         diagnostics = context.diagnostics();
         DimensionDef exported = context.dimensionDef();
+        rock = VanillaBlockState.parse(exported.defaultBlock());
         minY = Math.max(dimension.getMinHeight(), exported.minY());
         maxYExclusive = Math.min(dimension.getMaxHeight(), exported.minY() + exported.height());
     }
@@ -77,7 +79,7 @@ public final class SubterrainBaker {
             String reason = feature.getProbability() > 0
                     ? "does not fit its world Y range " + range.getMin() + ".." + range.getMax() + " inside the dimension"
                     : "has probability 0";
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.STRUCTURE_PLACEMENT, resource,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.STRUCTURE_PLACEMENT, resource,
                     "The room never generates because it " + reason + ", so it is not exported"));
             return Optional.empty();
         }
@@ -90,7 +92,7 @@ public final class SubterrainBaker {
             clipped += bake.clipped;
         }
         if (clipped > 0) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_BOUNDS, resource,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.SUBTERRAIN_BOUNDS, resource,
                     clipped + " room blocks lie more than " + MAX_REACH + " blocks from the room center and are left out of the templates"));
         }
         SubterrainPlan first = plans.getFirst();
@@ -153,8 +155,7 @@ public final class SubterrainBaker {
 
     private VanillaBlockState vanilla(NativeBlockState painted, NativeBlockState solid, String resource) {
         Optional<VanillaBlockState> resolved = painted == null ? Optional.empty() : blocks.resolve(painted.key(), resource);
-        return resolved.or(() -> blocks.resolve(solid.key(), resource)).orElseThrow(() ->
-                new IllegalStateException("Subterrain solid block '" + solid.key() + "' of " + resource + " has no Minecraft block state"));
+        return resolved.or(() -> blocks.resolve(solid.key(), resource)).orElse(rock);
     }
 
     private final class Bake {

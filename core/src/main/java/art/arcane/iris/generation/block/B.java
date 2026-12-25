@@ -55,10 +55,6 @@ public class B {
         return state != null && state.isSolid();
     }
 
-    public static boolean isOccluding(NativeBlockState state) {
-        return state != null && state.isOccluding();
-    }
-
     public static boolean isFluid(NativeBlockState state) {
         return state != null && state.isFluid();
     }
@@ -85,10 +81,6 @@ public class B {
 
     public static boolean isFoliage(NativeBlockState state) {
         return state != null && state.isFoliage();
-    }
-
-    public static boolean isTreeBlock(NativeBlockState state) {
-        return state != null && state.isTreeBlock();
     }
 
     /** Whether the block is part of a tree, a giant mushroom, a cactus or another plant one can stand on. */
@@ -122,10 +114,6 @@ public class B {
 
     public static boolean isOre(NativeBlockState state) {
         return state != null && state.isOre();
-    }
-
-    public static boolean isDeepSlate(NativeBlockState state) {
-        return state != null && state.isDeepSlate();
     }
 
     public static boolean isVineBlock(NativeBlockState state) {

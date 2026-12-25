@@ -116,6 +116,10 @@ final class RoomMason {
         pieces.hollow(piece, PieceMason.placed(piece, placed), PieceMason.NO_SKY, false);
     }
 
+    void close(FittedPiece cap, List<PlacedStructurePiece> placed) {
+        pieces.close(cap, PieceMason.placed(cap, placed), PieceMason.NO_SKY);
+    }
+
     private void column(int x, int z, int floor, int height, boolean walled) {
         for (int y = floor + 1; y <= floor + height; y++) {
             mason.open(x, y, z, walled);

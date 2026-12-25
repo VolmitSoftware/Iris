@@ -22,7 +22,6 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.apache.commons.lang3.Validate;
 import org.bukkit.ChatColor;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
@@ -253,11 +252,8 @@ public enum C {
      * need to dynamically convert colour codes from your custom format.
      */
     public static final char COLOR_CHAR = '\u00A7';
-    public final static C[] COLORCYCLE = new C[]{C.GOLD, C.YELLOW, C.GREEN, C.AQUA, C.LIGHT_PURPLE, C.AQUA, C.GREEN, C.YELLOW, C.GOLD, C.RED};
     private static final Pattern STRIP_COLOR_PATTERN = Pattern.compile("(?i)" + COLOR_CHAR + "[0-9A-FK-OR]");
-    private final static C[] COLORS = new C[]{C.BLACK, C.DARK_BLUE, C.DARK_GREEN, C.DARK_AQUA, C.DARK_RED, C.DARK_PURPLE, C.GOLD, C.GRAY, C.DARK_GRAY, C.BLUE, C.GREEN, C.AQUA, C.RED, C.LIGHT_PURPLE, C.YELLOW, C.WHITE};
     @SuppressWarnings("MismatchedQueryAndUpdateOfCollection")
-    private final static Map<Integer, C> BY_ID = new HashMap<>();
     private final static Map<Character, C> BY_CHAR = new HashMap<>();
     private final static Map<C, String> chatHexMap = new HashMap<>();
 
@@ -283,7 +279,6 @@ public enum C {
 
     static {
         for (C color : values()) {
-            BY_ID.put(color.intCode, color);
             BY_CHAR.put(color.code, color);
         }
     }
@@ -480,25 +475,6 @@ public enum C {
     }
 
     /**
-     * Gets the color represented by the specified color code
-     *
-     * @param code Code to check
-     * @return Associative {@link org.bukkit.ChatColor} with the given code, or null
-     * if it doesn't exist
-     */
-    public static C getByChar(String code) {
-        try {
-            Validate.notNull(code, "Code cannot be null");
-            Validate.isTrue(code.length() > 0, "Code must have at least one char");
-
-            return BY_CHAR.get(code.charAt(0));
-        } catch (Exception e) {
-            IrisLogging.reportError(e);
-            return C.WHITE;
-        }
-    }
-
-    /**
      * Strips the given message of all color codes
      *
      * @param input String to strip of color
@@ -520,20 +496,6 @@ public enum C {
         return AdventureText.stripTags(stripColor(input));
     }
 
-    /**
-     * DyeColor to ChatColor
-     *
-     * @param dclr the dye color
-     * @return the color
-     */
-    public static C dyeToChat(DyeColor dclr) {
-        if (DyeMaps.CHAT.containsKey(dclr)) {
-            return DyeMaps.CHAT.get(dclr);
-        }
-
-        return C.MAGIC;
-    }
-
     public static DyeColor chatToDye(ChatColor color) {
         for (Map.Entry<DyeColor, C> entry : DyeMaps.CHAT.entrySet()) {
             if (entry.getValue().toString().equals(color.toString())) {
@@ -551,70 +513,6 @@ public enum C {
         }
 
         return "#000000";
-    }
-
-    public static String dyeToHex(DyeColor clr) {
-        if (DyeMaps.HEX.containsKey(clr)) {
-            return DyeMaps.HEX.get(clr);
-        }
-
-        return "#000000";
-    }
-
-    public static Color hexToColor(String hex) {
-        if (hex.startsWith("#")) {
-            hex = hex.substring(1);
-        }
-
-        if (hex.contains("x")) {
-            hex = hex.substring(hex.indexOf("x"));
-        }
-
-        if (hex.length() != 6 && hex.length() != 3) {
-            return null;
-        }
-        int sz = hex.length() / 3, mult = 1 << ((2 - sz) * 4), x = 0;
-
-        for (int i = 0, z = 0; z < hex.length(); ++i, z += sz) {
-            x |= (mult * Integer.parseInt(hex.substring(z, z + sz), 16)) << (i * 8);
-        }
-
-        return Color.fromBGR(x & 0xffffff);
-    }
-
-    public static Color rgbToColor(String rgb) {
-        String[] parts = rgb.split("[^0-9]+");
-        if (parts.length < 3) {
-            return null;
-        }
-
-        int x = 0, i;
-
-        for (i = 0; i < 3; ++i) {
-            x |= Integer.parseInt(parts[i]) << (i * 8);
-        }
-
-        return Color.fromBGR(x & 0xffffff);
-    }
-
-    public static String generateColorTable() {
-        StringBuilder str = new StringBuilder();
-
-        str.append("<table><tr><td>Chat Color</td><td>Color</td></tr>");
-
-        for (Map.Entry<C, String> e : chatHexMap.entrySet()) {
-            str.append(String.format("<tr><td style='color: %2$s;'>%1$s</td>" + "<td style='color: %2$s;'>Test String</td></tr>", e.getKey().name(), e.getValue()));
-        }
-
-        str.append("</table>");
-        str.append("<table><tr><td>Dye Color</td><td>Color</td></tr>");
-        for (Map.Entry<DyeColor, String> e : DyeMaps.HEX.entrySet()) {
-            str.append(String.format("<tr><td style='color: %2$s;'>%1$s</td>" + "<td style='color: %2$s;'>Test String</td></tr>", e.getKey().name(), e.getValue()));
-        }
-
-        str.append("</table>");
-
-        return str.toString();
     }
 
     /**
@@ -640,51 +538,6 @@ public enum C {
             }
         }
         return new String(b);
-    }
-
-    public static C fromItemMeta(byte c) {
-        for (C i : C.values()) {
-            if (i.getItemMeta() == c) {
-                return i;
-            }
-        }
-
-        return null;
-    }
-
-    public static C randomColor() {
-        return COLORS[(int) (Math.random() * (COLORS.length - 1))];
-    }
-
-    /**
-     * Gets the ChatColors used at the end of the given input string.
-     *
-     * @param input Input string to retrieve the colors from.
-     * @return Any remaining ChatColors to pass onto the next line.
-     */
-    public static String getLastColors(String input) {
-        StringBuilder result = new StringBuilder();
-        int length = input.length();
-
-        // Search backwards from the end as it is faster
-        for (int index = length - 1; index > -1; index--) {
-            char section = input.charAt(index);
-            if (section == COLOR_CHAR && index < length - 1) {
-                char c = input.charAt(index + 1);
-                C color = getByChar(c);
-
-                if (color != null) {
-                    result.insert(0, color);
-
-                    // Once we find a color or reset we can stop searching
-                    if (color.isColor() || color.equals(RESET)) {
-                        break;
-                    }
-                }
-            }
-        }
-
-        return result.toString();
     }
 
     public net.md_5.bungee.api.ChatColor asBungee() {
@@ -727,15 +580,6 @@ public enum C {
      */
     public boolean isFormat() {
         return isFormat;
-    }
-
-    /**
-     * Checks if this code is a color code as opposed to a format code.
-     *
-     * @return whether this ChatColor is a color code
-     */
-    public boolean isColor() {
-        return !isFormat && this != RESET;
     }
 
     /**

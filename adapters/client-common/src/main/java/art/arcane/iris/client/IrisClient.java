@@ -146,7 +146,6 @@ public final class IrisClient {
             case IrisMessage.VisionMarkers visionMarkers -> MARKERS.onMarkers(visionMarkers);
             case IrisMessage.PregenRegionDelta delta -> REGIONS.onDelta(delta, PREGEN.activeJobId());
             case IrisMessage.StudioHotload hotload -> onStudioHotload(hotload);
-            case IrisMessage.Toast toast -> TOASTS.enqueue(toast.kind(), toast.title(), toast.body());
             default -> {
             }
         }

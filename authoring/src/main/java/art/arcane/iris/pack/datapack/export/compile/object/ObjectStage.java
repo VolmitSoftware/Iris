@@ -101,7 +101,7 @@ public final class ObjectStage implements CompileStage {
             diagnostics = context.diagnostics();
             json = new FeatureJson(context.capabilities());
             baker = new ObjectVariantBaker();
-            planner = new VariantPlanner(context.dimension(), data, preventLeafDecay());
+            planner = new VariantPlanner(context.dimension(), data, context.blocks(), preventLeafDecay());
             compiler = new PlacementCompiler(namespace, context.capabilities(), context.dimensionDef());
             loot = new LootCompiler(namespace, data);
             fixtures = new FixtureCompiler(data, loot);
@@ -124,38 +124,39 @@ public final class ObjectStage implements CompileStage {
                 reportSpawners(biome.getEntitySpawners(), "biomes/" + biome.getLoadKey());
                 IrisRegion region = regions.get(entry.getValue());
                 LootCompiler.LootScope scope = new LootCompiler.LootScope(dimension, region, biome);
-                List<IrisObjectPlacement> placements = new ArrayList<>(biome.getObjects());
-                placements.addAll(recipes(biome.getProceduralObjects()));
+                place(entry.getKey(), biome.getObjects(), biome.getProceduralObjects(), "biomes/" + biome.getLoadKey(), scope);
                 if (region != null) {
-                    placements.addAll(region.getObjects());
-                    placements.addAll(recipes(region.getProceduralObjects()));
-                }
-                for (IrisObjectPlacement placement : placements) {
-                    if (placement == null || placement.getPlace().isEmpty()) {
-                        continue;
-                    }
-                    if (placement.getCarvingSupport().supportsSurface()) {
-                        place(entry.getKey(), placement, PlacementInput.Anchor.SURFACE, scope);
-                    }
-                    if (placement.getCarvingSupport().supportsCarving()) {
-                        place(entry.getKey(), placement, PlacementInput.Anchor.CAVE, scope);
-                    }
+                    place(entry.getKey(), region.getObjects(), region.getProceduralObjects(), "regions/" + region.getLoadKey(), scope);
                 }
             }
             if (exported > 0) {
-                diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.STRUCTURE_AVOIDANCE,
+                diagnostics.add(new ExportDiagnostic(ExportLimit.STRUCTURE_AVOIDANCE,
                         "dimensions/" + dimension.getLoadKey(), "Objects do not avoid Minecraft structures"));
             }
             emit();
         }
 
-        private static List<IrisObjectPlacement> recipes(IrisProceduralObjects procedural) {
-            return procedural == null ? List.of() : procedural.placements();
+        private void place(String biomeId, List<IrisObjectPlacement> objects, IrisProceduralObjects procedural, String file, LootCompiler.LootScope scope) {
+            List<IrisObjectPlacement> placements = new ArrayList<>(objects);
+            if (procedural != null) {
+                placements.addAll(procedural.placements());
+            }
+            for (IrisObjectPlacement placement : placements) {
+                if (placement == null || placement.getPlace().isEmpty()) {
+                    continue;
+                }
+                if (placement.getCarvingSupport().supportsSurface()) {
+                    place(biomeId, placement, file, PlacementInput.Anchor.SURFACE, scope);
+                }
+                if (placement.getCarvingSupport().supportsCarving()) {
+                    place(biomeId, placement, file, PlacementInput.Anchor.CAVE, scope);
+                }
+            }
         }
 
-        private void place(String biomeId, IrisObjectPlacement placement, PlacementInput.Anchor anchor, LootCompiler.LootScope scope) {
+        private void place(String biomeId, IrisObjectPlacement placement, String file, PlacementInput.Anchor anchor, LootCompiler.LootScope scope) {
             String name = name(placement, anchor);
-            VariantPlanner.Plan plan = plans.computeIfAbsent(placement, ignored -> planner.plan(placement, name, diagnostics));
+            VariantPlanner.Plan plan = plans.computeIfAbsent(placement, ignored -> planner.plan(placement, file, name, diagnostics));
             List<ObjectTemplates> objects = templates.computeIfAbsent(placement, ignored -> bake(placement, plan, name));
             if (objects.isEmpty()) {
                 return;
@@ -227,7 +228,7 @@ public final class ObjectStage implements CompileStage {
                 int combinations = members.stream().mapToInt(member -> (int) planned(member, plan).stream()
                         .map(planned -> List.of(planned.spec(), planned.quarters())).distinct().count()).sum();
                 if (merged.size() < combinations) {
-                    report(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_VARIANT, name,
+                    report(new ExportDiagnostic(ExportLimit.OBJECT_VARIANT, name,
                             "The " + members.size() + " variants of " + objectKey + " export as " + merged.size() + " templates out of "
                                     + combinations + " combinations with rotation, scale, warp and mirror"));
                 }
@@ -313,7 +314,7 @@ public final class ObjectStage implements CompileStage {
                     IrisObject sized = key.scale() == 1 ? object : object.scaled(key.scale(), IrisObjectPlacementScaleInterpolator.NONE);
                     // Whatever is wrong with an object is reported for the object itself.
                     source(new SourceKey(key.objectKey(), false, 1));
-                    source = ObjectSource.of(key.mirrored() ? MirrorImages.of(sized) : sized, resource, fixtures, new ArrayList<>());
+                    source = ObjectSource.of(key.mirrored() ? MirrorImages.of(sized) : sized, resource, context.blocks(), fixtures, new ArrayList<>());
                 }
                 sources.put(key, source);
             }
@@ -322,7 +323,7 @@ public final class ObjectStage implements CompileStage {
 
         private ObjectSource source(IrisObject object, String resource) {
             List<ExportDiagnostic> found = new ArrayList<>();
-            ObjectSource source = ObjectSource.of(object, resource, fixtures, found);
+            ObjectSource source = ObjectSource.of(object, resource, context.blocks(), fixtures, found);
             found.forEach(this::report);
             return source;
         }
@@ -343,7 +344,7 @@ public final class ObjectStage implements CompileStage {
         private void reportRooms(IrisObjectPlacement placement, String name) {
             for (String objectKey : placement.getPlace()) {
                 if (data.getObjectLoader() instanceof ObjectResourceLoader loader && loader.procedural().takesRoom(objectKey)) {
-                    report(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_VARIANT, name,
+                    report(new ExportDiagnostic(ExportLimit.OBJECT_VARIANT, name,
                             objectKey + " is not sized to the cave it stands in"));
                 }
             }
@@ -378,7 +379,7 @@ public final class ObjectStage implements CompileStage {
             }
             for (VanillaBlockState state : filled) {
                 if (found.remove(state)) {
-                    report(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_CONTENTS,
+                    report(new ExportDiagnostic(ExportLimit.OBJECT_CONTENTS,
                             resource(placement.getPlace().getFirst()), "Some " + state.name() + " blocks have loot of their own, so the others"
                                     + " facing the same way stay empty"));
                 }
@@ -485,7 +486,7 @@ public final class ObjectStage implements CompileStage {
             if (placement.getMarkers().isEmpty() || reported.put(placement, Boolean.TRUE) != null) {
                 return;
             }
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.CUSTOM_ENTITY, name,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.CUSTOM_ENTITY, name,
                     placement.getMarkers().size() + " object markers are not exported"));
         }
 
@@ -493,7 +494,7 @@ public final class ObjectStage implements CompileStage {
             if (spawners == null || spawners.isEmpty()) {
                 return;
             }
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.CUSTOM_ENTITY, resource,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.CUSTOM_ENTITY, resource,
                     spawners.size() + " entity spawner rules are not exported"));
         }
 

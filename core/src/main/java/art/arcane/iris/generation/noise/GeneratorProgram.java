@@ -46,10 +46,6 @@ public final class GeneratorProgram {
         this.cellCracks = generator.getCellFractureHeight() != 0;
     }
 
-    public IrisGenerator generator() {
-        return generator;
-    }
-
     public void heights(TerrainBatchScratch scratch, double[] xs, double[] zs, int count, double[] out) {
         if (count == 0) {
             return;

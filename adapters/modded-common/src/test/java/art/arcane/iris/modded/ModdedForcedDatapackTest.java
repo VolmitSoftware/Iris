@@ -22,18 +22,8 @@ import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 import art.arcane.iris.pack.datapack.DataVersion;
-import art.arcane.iris.pack.datapack.v1217.DataFixerV1217;
-import art.arcane.iris.world.history.GenerationEpochContractFactory;
-import art.arcane.iris.world.history.GenerationRegistryContract;
-import art.arcane.iris.world.history.GenerationRegistryContractFactory;
-import art.arcane.iris.generation.biome.IrisCustomBiomeAliasResolver;
-import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.generation.terrain.IrisDimensionType;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.PlatformGenerationRegistry;
-import java.lang.reflect.Constructor;
-import java.util.Set;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -100,33 +90,6 @@ public class ModdedForcedDatapackTest {
     }
 
     @Test
-    public void retainedDimensionSourceRendersBeforeNativeRegistryExists() throws Exception {
-        DataFixerV1217 fixer = new DataFixerV1217();
-        IrisDimensionType type = new IrisDimension().getDimensionType();
-        String source = type.toJson(fixer);
-        GenerationRegistryContract.PhysicalResourceKey key = new GenerationRegistryContract.PhysicalResourceKey(
-                GenerationRegistryContractFactory.DIMENSION_TYPE_REGISTRY, "iris:test_type");
-        GenerationRegistryContract.GeneratedSource saved = new GenerationRegistryContract.GeneratedSource(
-                GenerationRegistryContractFactory.DIMENSION_TYPE_EFFECTIVE_SOURCE_SCHEMA,
-                GenerationEpochContractFactory.fingerprintDimensionType(type),
-                GenerationEpochContractFactory.dimensionTypeSemanticJson(type), "test-renderer",
-                GenerationRegistryContractFactory.fingerprintDefinition(
-                        key, PlatformGenerationRegistry.Definition.exactJson(source), "generated"), source);
-        GenerationRegistryContract contract = GenerationRegistryContract.fromDefinitionsAndGeneratedSources(
-                Map.of(key, GenerationRegistryContractFactory.fingerprintGeneratedSemantic(key, saved)),
-                Map.of(key, saved));
-        Class<?> stageType = Class.forName(ModdedForcedDatapack.class.getName() + "$PackStageContext");
-        Constructor<?> constructor = stageType.getDeclaredConstructor(Path.class, String.class, String.class,
-                String.class, boolean.class, boolean.class, boolean.class, Set.class, GenerationRegistryContract.class, Path.class);
-        constructor.setAccessible(true);
-        IrisCustomBiomeAliasResolver resolver = (IrisCustomBiomeAliasResolver) constructor.newInstance(
-                Path.of("retained"), "test", "test", "iris:test_type", false, false, true, Set.of(), contract, Path.of("dimension"));
-        assertEquals(source, resolver.generatedSource(key.registryKey(), key.resourceKey(), "{}", fixer));
-        assertThrows(IOException.class, () -> resolver.generatedSource(
-                key.registryKey(), "iris:missing_type", "{}", fixer));
-    }
-
-    @Test
     public void packScopedIdsCannotCollideAndHaveReadableLabels() {
         String first = ModdedWorldgenIds.presetRef("overworld", "overworld");
         String second = ModdedWorldgenIds.presetRef("other", "overworld");
@@ -144,13 +107,6 @@ public class ModdedForcedDatapackTest {
                 ModdedWorldgenIds.scopedDimensionType(
                         ModdedWorldgenIds.dimensionTypeRef("overworld", "overworld")
                 ).orElseThrow()
-        );
-        assertEquals(
-                List.of(
-                        ModdedWorldgenIds.biomeRef("overworld", "overworld", "mist"),
-                        "overworld:mist"
-                ),
-                ModdedWorldgenIds.legacyBiomeRefs("overworld", "overworld", "mist")
         );
     }
 

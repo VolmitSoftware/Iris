@@ -229,7 +229,7 @@
         /**
          * Opens a dimension by its key, as the engine would generate it with this seed. Opened again after a change it
          * keeps all that does not depend on the changed files. Throws a Problem, also for what a world here cannot
-         * show: landmarks, a studio mode, and image maps that set regions, biomes or the terrain height.
+         * show: landmarks, and image maps that set regions, biomes or the terrain height.
          */
         world({dimension, seed = 0}) {
             if (typeof dimension !== 'string') {

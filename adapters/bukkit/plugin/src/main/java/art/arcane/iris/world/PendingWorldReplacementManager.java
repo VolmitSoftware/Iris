@@ -1034,10 +1034,6 @@ public final class PendingWorldReplacementManager implements Listener {
         return ExactWorldSlotPathPolicy.resolve(IrisWorldStorage.levelRoot().toPath(), worldKey);
     }
 
-    private Transaction findTransaction(NamespacedKey worldKey) throws IOException {
-        return findTransaction(toWorldSlotKey(worldKey));
-    }
-
     private Transaction findTransaction(WorldSlotKey worldKey) throws IOException {
         for (Transaction transaction : loadTransactions()) {
             if (transaction.worldKey().equals(worldKey)) {

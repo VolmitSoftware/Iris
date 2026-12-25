@@ -26,13 +26,5 @@ public interface ManagedWorldLoader {
         public ManagedWorldLoad {
             Objects.requireNonNull(message, "message");
         }
-
-        public static ManagedWorldLoad loaded(String message) {
-            return new ManagedWorldLoad(true, message);
-        }
-
-        public static ManagedWorldLoad failed(String message) {
-            return new ManagedWorldLoad(false, message);
-        }
     }
 }

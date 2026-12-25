@@ -89,7 +89,7 @@ public final class PlacementCompiler {
             return new CompiledPlacement(step, placed, structures, resources);
         }
         if (input.anchor() == PlacementInput.Anchor.SURFACE && (placement.isSeparated() || placement.getChanceStyle() != null)) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.ERROR, ExportLimit.OBJECT_PLACEMENT, input.name(),
+            diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_PLACEMENT, input.name(),
                     "Vanilla surface features cannot reproduce Iris chanceStyle or separation."));
             return new CompiledPlacement(step, placed, structures, resources);
         }
@@ -99,18 +99,18 @@ public final class PlacementCompiler {
         List<String> blacklist = filterGround
                 ? exportGround(input, placement.getGroundBlacklist(), "groundBlacklist", diagnostics) : List.of();
         if (filterGround && whitelist.isEmpty() && !ObjectGroundFilter.parse(placement.getGroundWhitelist()).isEmpty()) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_GROUND_FILTER,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_GROUND_FILTER,
                     input.name(), "Skipped the surface placement because groundWhitelist has no exportable vanilla entries"));
             return new CompiledPlacement(step, placed, structures, resources);
         }
         if (filterGround && placement.isGroundFilterFootprint()) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_GROUND_FILTER,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_GROUND_FILTER,
                     input.name(), "groundFilterFootprint is not exported; only the origin column is checked"));
         }
         double chance = Math.max(0, Math.min(1, placement.getChance()));
         int density = Math.max(1, placement.getDensity());
         if (VACUUM_MODES.contains(placement.getMode())) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.OBJECT_VACUUM, input.name(),
+            diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_VACUUM, input.name(),
                     "Vacuum terrain shaping is not exported; the object places at its center height"));
         }
         List<JsonObject> ground = new ArrayList<>(2);
@@ -124,20 +124,20 @@ public final class PlacementCompiler {
             compileNarrow(input, group, chance, density, (double) group.size() / total, ground, resources, placed);
         }
         if (!narrow.isEmpty() && slopeLimited(input)) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.SLOPE, input.name(),
+            diagnostics.add(new ExportDiagnostic(ExportLimit.SLOPE, input.name(),
                     "Object slope conditions measure slope over 3 blocks in the four cardinal directions"));
         }
         if (!wideObjects.isEmpty() && filterGround) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_GROUND_FILTER,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_GROUND_FILTER,
                     input.name(), "Skipped wide objects because a structure cannot enforce the ground whitelist or blacklist"));
-        } else if (!wideObjects.isEmpty()) {
+        } else if (!wideObjects.isEmpty() && chance > 0) {
             List<TemplateChoice> templates = weighted(wideObjects);
             double perChunk = chance * density * wideObjects.size() / total;
             int startY = placement.getTranslate().getY() - 1 + lowestBase(templates);
             WideObjectStructures.Compiled compiled = wide.compile(input.name(), templates, perChunk, startY, processorList(input.processors()));
             resources.addAll(compiled.resources());
             structures.add(compiled.structureId());
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.WIDE_OBJECT, input.name(),
+            diagnostics.add(new ExportDiagnostic(ExportLimit.WIDE_OBJECT, input.name(),
                     wideObjects.size() + " objects wider than " + MAX_FEATURE_WIDTH + " blocks export as single-piece structures"));
         }
         return new CompiledPlacement(step, placed, structures, resources);
@@ -159,11 +159,11 @@ public final class PlacementCompiler {
             }
         }
         if (exported.size() != rules.size()) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_GROUND_FILTER,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_GROUND_FILTER,
                     input.name(), "Only vanilla block IDs and tags from " + field + " are exported"));
         }
         if (states) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_GROUND_FILTER,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_GROUND_FILTER,
                     input.name(), "Block state properties in " + field + " are not exported; the whole block matches"));
         }
         return exported;

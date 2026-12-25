@@ -1,5 +1,7 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
+
 import org.junit.Test;
 
 import java.io.IOException;
@@ -232,7 +234,7 @@ public class GenerationStudioRecoveryTest extends GenerationHistorySupport {
     }
 
     private static SavedBiomeChunk savedBiomes(int chunkX, int chunkZ, long activationId) {
-        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(activationId, "biome/main", "region/main");
+        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(activationId, "biome/main", "region/main", InferredType.LAND);
         SavedBiomeChunk.Column column = new SavedBiomeChunk.Column(cell, cell,
                 List.of(new SavedBiomeChunk.Span(-64, 320, cell)));
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(

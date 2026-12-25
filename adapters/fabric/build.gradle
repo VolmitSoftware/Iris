@@ -345,12 +345,11 @@ FileTree staleLoaderJars = fileTree(layout.buildDirectory.dir('libs')) {
     include('Iris v* [Fabric] *.jar')
     include('iris-fabric-*.jar')
 }
-File legacyLoaderJar = layout.buildDirectory.file("libs/Iris-${project.version}+mc${minecraftVersion}-fabric.jar").get().asFile
 
 tasks.named('shadowJar', ShadowJar).configure {
     doFirst {
         irisFileOperations.fileSystemOperations.delete { DeleteSpec spec ->
-            spec.delete(staleLoaderJars, legacyLoaderJar)
+            spec.delete(staleLoaderJars)
         }
     }
     from(tasks.named('generateVolmLibStamp')) {

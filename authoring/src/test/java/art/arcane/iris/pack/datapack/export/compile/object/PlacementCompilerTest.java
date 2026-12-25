@@ -51,7 +51,6 @@ public class PlacementCompilerTest {
         CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(5, 9), List.of()), diagnostics);
         assertTrue(compiled.placedFeatures().isEmpty());
         assertEquals(ExportLimit.OBJECT_PLACEMENT, diagnostics.getFirst().limit());
-        assertEquals(ExportDiagnostic.Severity.ERROR, diagnostics.getFirst().severity());
     }
 
     @Test
@@ -431,9 +430,29 @@ public class PlacementCompilerTest {
         int spacing = spread.get("spacing").getAsInt();
         double frequency = spread.has("frequency") ? spread.get("frequency").getAsDouble() : 1;
         assertEquals(0.02, frequency / (spacing * spacing), 0.001);
-        assertTrue(spread.get("separation").getAsInt() < spacing);
+        assertEquals(0, spread.get("separation").getAsInt());
         assertEquals(1, diagnostics.size());
         assertSame(ExportLimit.WIDE_OBJECT, diagnostics.getFirst().limit());
+    }
+
+    @Test
+    public void wideObjectsCanStartInEveryChunkAtTheirRate() {
+        for (double perChunk : new double[]{0.9, 0.24, 0.12, 0.05, 0.004}) {
+            WideObjectStructures.Spacing spacing = WideObjectStructures.spacing(perChunk);
+
+            assertEquals("a separation leaves chunks that never start one at rate " + perChunk, 0, spacing.separation());
+            assertEquals(perChunk, spacing.frequency() / (spacing.spacing() * spacing.spacing()), 1.0E-9);
+        }
+    }
+
+    @Test
+    public void wideObjectWithoutAChanceIsNotPlaced() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.CENTER_HEIGHT, 0, 1);
+
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(40), List.of()), new ArrayList<>());
+
+        assertTrue(compiled.structures().isEmpty());
+        assertTrue(compiled.resources().isEmpty());
     }
 
     @Test

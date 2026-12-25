@@ -21,8 +21,6 @@ package art.arcane.iris.generation.locator;
 import art.arcane.iris.world.history.ChunkGenerationSemantics;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.GenerationSessionException;
-import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 
@@ -31,15 +29,11 @@ import art.arcane.iris.world.history.GenerationSemanticIndex;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.generation.context.IrisContext;
-import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.math.Position2;
-import art.arcane.volmlib.util.matter.MatterCavern;
 
 import java.math.BigInteger;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -147,36 +141,6 @@ public interface Locator<T> {
         return new HintedLocator<>(exact, (engine) -> HintedLocator.caveBiomePlan(engine, loadKey));
     }
 
-    static Locator<IrisBiome> caveOrMantleBiome(String loadKey) {
-        Locator<IrisBiome> active = (e, c) -> {
-            AtomicBoolean found = new AtomicBoolean(false);
-            try (GenerationSessionLease lease = e.acquireGenerationLease("locator_generate_matter")) {
-                ChunkContext chunkContext = new ChunkContext(c.getX() << 4, c.getZ() << 4, e.getComplex(), lease.sessionId(), false, ChunkContext.PrefillPlan.NONE, null);
-                try (IrisContext.Scope locatorScope = IrisContext.open(e, lease.sessionId(), chunkContext)) {
-                    e.generateMatter(c.getX(), c.getZ(), true, chunkContext);
-                }
-            } catch (GenerationSessionException sessionException) {
-                throw new IllegalStateException(sessionException);
-            }
-            e.getMantle().getMantle().iterateChunk(c.getX(), c.getZ(), MatterCavern.class, (x, y, z, t) -> {
-                if (found.get()) {
-                    return;
-                }
-
-                if (t != null && t.getCustomBiome().equals(loadKey)) {
-                    found.set(true);
-                }
-            });
-
-            return found.get();
-        };
-        return new HistoryAwareLocator<>(
-                GenerationSemanticIndex.SemanticKind.CAVE_BIOME,
-                loadKey,
-                active
-        );
-    }
-
     boolean matches(Engine engine, Position2 chunk);
 
     default boolean matchesForSearch(Engine engine, Position2 chunk) {
@@ -188,11 +152,6 @@ public interface Locator<T> {
                 chunk,
                 () -> matches(engine, chunk)
         );
-    }
-
-    default Position2 nearestRecorded(Engine engine, Position2 origin, int maxChunkRadius) {
-        SearchCandidate candidate = nearestRecordedCandidate(engine, origin, maxChunkRadius);
-        return candidate == null ? null : candidate.chunk();
     }
 
     default SearchCandidate nearestRecordedCandidate(Engine engine, Position2 origin, int maxChunkRadius) {

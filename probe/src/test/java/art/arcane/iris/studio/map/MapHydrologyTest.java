@@ -13,7 +13,7 @@ import art.arcane.iris.studio.map.components.MapTile;
 import art.arcane.iris.studio.map.components.MapTileRenderer;
 import art.arcane.iris.studio.map.components.PickDisplay;
 import art.arcane.iris.studio.map.components.TileType;
-import art.arcane.iris.studio.render.IrisRenderer;
+import art.arcane.iris.studio.map.components.WaterTile;
 import art.arcane.iris.studio.render.RenderType;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.testsupport.FakeHydrology;
@@ -38,20 +38,20 @@ public class MapHydrologyTest {
         try (FakeHydrology water = new FakeHydrology(() -> false, (x, z) -> 60, 40, 63)) {
             Engine engine = engine(water.runtime, biome());
             MapTileRenderer renderer = new MapTileRenderer(engine);
-            MapTile tile = settled(renderer, MapLayer.of(TileType.BIOME));
+            MapTile tile = settled(renderer, biomes(PickDisplay.PICKS, true));
             int expected = 0xFF000000 | overlaid(engine, 0x738249)[16 * 64 + 16];
             assertNotEquals(new Color(0x738249).getRGB(), expected);
             assertEquals(expected, tile.image(MapStyle.PLAIN).getRGB(16, 16));
-            MapTile dry = settled(renderer, MapLayer.biomes(PickDisplay.PICKS, false));
+            MapTile dry = settled(renderer, biomes(PickDisplay.PICKS, false));
             assertEquals(new Color(0x738249).getRGB(), dry.image(MapStyle.PLAIN).getRGB(16, 16));
-            assertNotEquals(MapLayer.biomes(PickDisplay.PICKS, true), MapLayer.biomes(PickDisplay.PICKS, false));
+            assertNotEquals(biomes(PickDisplay.PICKS, true), biomes(PickDisplay.PICKS, false));
         }
     }
 
     @Test
     public void pickingNoiseNeverReceivesTheWaterOverlay() {
         for (PickDisplay display : new PickDisplay[]{PickDisplay.NOISE, PickDisplay.BOTH}) {
-            assertEquals(MapLayer.biomes(display, false), MapLayer.biomes(display, true));
+            assertEquals(biomes(display, false), biomes(display, true));
         }
     }
 
@@ -67,7 +67,7 @@ public class MapHydrologyTest {
         MapTileRenderer renderer = new MapTileRenderer(engine);
         for (String name : new String[]{"OBJECT_LOAD", "DECORATOR_LOAD", "LAYER_LOAD"}) {
             TileType type = TileType.valueOf(name);
-            MapTile tile = renderer.renderTile(0, 0, 1, 8, MapLayer.of(type), false, () -> false);
+            MapTile tile = renderer.prepareTile(0, 0, 1, 8, new MapLayer(type, null, PickDisplay.PICKS, false), false).render(() -> false);
             assertEquals(biome.getColor(engine, RenderType.valueOf(name)).getRGB(), tile.image(MapStyle.PLAIN).getRGB(0, 0));
         }
     }
@@ -75,15 +75,19 @@ public class MapHydrologyTest {
     @Test
     public void disabledWaterPreservesBiomeColors() {
         Engine engine = engine(FakeHydrology.disabled(), biome());
-        MapTile tile = new MapTileRenderer(engine).renderTile(0, 0, 1, 8, MapLayer.of(TileType.BIOME), false, () -> false);
+        MapTile tile = new MapTileRenderer(engine).prepareTile(0, 0, 1, 8, biomes(PickDisplay.PICKS, true), false).render(() -> false);
         assertEquals(new Color(0x738249).getRGB(), tile.image(MapStyle.PLAIN).getRGB(0, 0));
+    }
+
+    private static MapLayer biomes(PickDisplay display, boolean waterOverlay) {
+        return new MapLayer(TileType.BIOME, null, display, waterOverlay);
     }
 
     private static MapTile settled(MapTileRenderer renderer, MapLayer layer) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10L);
         while (true) {
             long revision = ProvisionalSampling.revision();
-            MapTile tile = renderer.renderTile(0, 0, 1, 64, layer, false, () -> false);
+            MapTile tile = renderer.prepareTile(0, 0, 1, 64, layer, false).render(() -> false);
             if (revision == ProvisionalSampling.revision()) {
                 return tile;
             }
@@ -93,12 +97,12 @@ public class MapHydrologyTest {
     }
 
     private static int[] overlaid(Engine engine, int biomeColor) throws Exception {
-        IrisRenderer.WaterTile water = new IrisRenderer(engine).prepareStudioWater(0D, 0D, 1D, 64);
+        WaterTile water = new WaterTile(engine, 0D, 0D, 1D, 64);
         int[] base = new int[64 * 64];
         Arrays.fill(base, biomeColor);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10L);
         while (true) {
-            int[] colors = water.render(base, true, () -> false);
+            int[] colors = water.render(base, () -> false);
             if (water.complete()) {
                 return colors;
             }

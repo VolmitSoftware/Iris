@@ -519,8 +519,7 @@ public class CommandIris implements DirectorExecutor {
             return;
         }
         PlatformChunkGenerator generator = IrisToolbelt.access(world);
-        // Maintenance that forbids mantle stages refuses every chunk, and Folia treats a refused chunk as a chunk
-        // system failure, so it starts only once no player is left to request one.
+        // Chunks requested before the evacuation still generate: Folia stops the server over a refused chunk.
         AtomicBoolean maintenanceEntered = new AtomicBoolean(false);
         try {
             AtomicBoolean terminalTimeout = new AtomicBoolean(false);
@@ -533,7 +532,7 @@ public class CommandIris implements DirectorExecutor {
                         if (!Boolean.TRUE.equals(evacuated)) {
                             return CompletableFuture.completedFuture(false);
                         }
-                        IrisToolbelt.beginWorldMaintenance(world, "world-unload", true);
+                        IrisToolbelt.beginWorldMaintenance(world, "world-unload");
                         maintenanceEntered.set(true);
                         return WorldLifecycleService.get().unloadAsync(world, true);
                     })
@@ -550,7 +549,7 @@ public class CommandIris implements DirectorExecutor {
             guardUnloadCompletion(sequence, terminalTimeout, world.getName())
                     .whenComplete((unloaded, throwable) -> {
                         if (maintenanceEntered.get()) {
-                            IrisToolbelt.endWorldMaintenance(world, "world-unload", true);
+                            IrisToolbelt.endWorldMaintenance(world, "world-unload");
                         }
                         lease.close();
                         Runnable response = () -> reportUnloadResult(responseSender, world, unloaded, throwable);
@@ -561,7 +560,7 @@ public class CommandIris implements DirectorExecutor {
                     });
         } catch (Exception e) {
             if (maintenanceEntered.get()) {
-                IrisToolbelt.endWorldMaintenance(world, "world-unload", true);
+                IrisToolbelt.endWorldMaintenance(world, "world-unload");
             }
             lease.close();
             responseSender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_FAILED_UNLOAD_WORLD_3, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));

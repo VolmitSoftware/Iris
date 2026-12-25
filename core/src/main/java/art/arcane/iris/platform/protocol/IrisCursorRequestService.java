@@ -141,10 +141,6 @@ public final class IrisCursorRequestService implements CursorInfoRequestHandler 
         return droppedSaturated.get();
     }
 
-    public long droppedNoEngineCount() {
-        return droppedNoEngine.get();
-    }
-
     public long droppedNoSessionCount() {
         return droppedNoSession.get();
     }

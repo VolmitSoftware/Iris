@@ -90,6 +90,11 @@ public record PieceDoor(BlockFace side, LayoutBounds columns, int y, int height,
         return width() == other.width() && height == other.height && kind.equals(other.kind);
     }
 
+    /** Whether the whole opening lies in an unturned object of this size. */
+    public boolean isInside(PieceSize size) {
+        return size.footprint(0, 0, BlockFace.SOUTH).contains(columns) && y >= 0 && y + height <= size.height();
+    }
+
     /** Whether the two share a block, or lie behind each other on one side. */
     public boolean overlaps(PieceDoor other) {
         if (y > other.y + other.height - 1 || other.y > y + height - 1) {

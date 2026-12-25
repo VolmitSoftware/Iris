@@ -60,6 +60,7 @@ final class FieldTraits {
             case Field.Grid grid -> traits(grid.expr());
             case Field.Shared shared -> traits(shared.expr());
             case Field.Slice slice -> slice(slice);
+            case Field.Warp warp -> warp(warp);
             case Field.TopSurface topSurface -> topSurface(topSurface);
             case Field.Ref ignored -> new Traits(EnumSet.allOf(Axis.class), ValueRange.UNBOUNDED, 0);
         };
@@ -271,6 +272,13 @@ final class FieldTraits {
         EnumSet<Axis> axes = EnumSet.copyOf(expr.axes());
         axes.remove(slice.axis());
         return new Traits(axes, expr.range(), expr.load());
+    }
+
+    private static Traits warp(Field.Warp warp) {
+        Traits expr = traits(warp.expr());
+        Traits offsetX = traits(warp.offsetX());
+        Traits offsetZ = traits(warp.offsetZ());
+        return new Traits(union(expr.axes(), union(offsetX.axes(), offsetZ.axes())), expr.range(), sum(expr.load(), sum(offsetX.load(), offsetZ.load())));
     }
 
     private static Traits topSurface(Field.TopSurface topSurface) {

@@ -43,18 +43,6 @@ public final class FloatingIslandEdgeProfile {
         this.variation = variation;
     }
 
-    public int width() {
-        return width;
-    }
-
-    public double exponent() {
-        return exponent;
-    }
-
-    public double variationAmplitude() {
-        return variationAmplitude;
-    }
-
     public int fieldWidth() {
         return Math.min(MAX_WIDTH, (int) Math.ceil(width + variationAmplitude));
     }

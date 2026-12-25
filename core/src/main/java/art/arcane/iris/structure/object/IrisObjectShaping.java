@@ -289,20 +289,6 @@ final class IrisObjectShaping {
         self.floatingFootprint.reset();
     }
 
-    static void clean(IrisObject self) {
-        VectorMap<NativeBlockState> d = new VectorMap<>();
-        d.putAll(self.blocks);
-
-        VectorMap<TileData> dx = new VectorMap<>();
-        dx.putAll(self.states);
-
-        self.blocks = d;
-        self.states = dx;
-        self.surfaceSupportOffsets.reset();
-        self.standingParts.reset();
-        self.floatingFootprint.reset();
-    }
-
     static boolean isStiltLayerBlock(NativeBlockState state) {
         String material = materialKey(state);
         if (!state.isOccluding() && !material.equals("minecraft:ice") && !material.equals("minecraft:glass")

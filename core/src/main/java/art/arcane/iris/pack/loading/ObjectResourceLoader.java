@@ -60,10 +60,6 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
         return loadCache.getSize();
     }
 
-    public long getTotalStorage() {
-        return getSize();
-    }
-
     protected IrisObject loadFile(File j, String name) {
         try {
             PrecisionStopwatch p = PrecisionStopwatch.start();

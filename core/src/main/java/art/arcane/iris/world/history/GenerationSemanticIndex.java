@@ -64,7 +64,6 @@ public final class GenerationSemanticIndex {
     private static final String CATALOG_FILE_NAME = "index.isix";
     private static final int MAGIC = 0x4953454D;
     private static final int FORMAT_VERSION = 7;
-    private static final int LEGACY_HYDROLOGY_FORMAT_VERSION = 6;
     private static final int CATALOG_MAGIC = 0x49534958;
     private static final int CATALOG_FORMAT_VERSION = 1;
     private static final int CATALOG_FIXED_BODY_BYTES = 12;
@@ -1914,7 +1913,7 @@ public final class GenerationSemanticIndex {
             return new RegionSummary(keys, riverTypes, activations, sealedActivations);
         }
 
-        private static RegionSummary decode(Path source, byte[] encoded, boolean legacyHydrology) throws IOException {
+        private static RegionSummary decode(Path source, byte[] encoded) throws IOException {
             try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(encoded))) {
                 EnumMap<SemanticKind, TreeSet<String>> keys = emptyKeySets();
                 for (SemanticKind kind : SemanticKind.values()) {
@@ -1943,10 +1942,7 @@ public final class GenerationSemanticIndex {
                 }
                 int riverTypeCount = input.readUnsignedByte();
                 EnumSet<HydrologyFeatureType> riverTypes = EnumSet.noneOf(HydrologyFeatureType.class);
-                if (legacyHydrology) {
-                    input.skipNBytes(riverTypeCount);
-                    riverTypeCount = 0;
-                } else if (riverTypeCount > HydrologyFeatureType.values().length) {
+                if (riverTypeCount > HydrologyFeatureType.values().length) {
                     throw invalid(source, "invalid summary river type count " + riverTypeCount);
                 }
                 int previousCode = -1;
@@ -2002,10 +1998,6 @@ public final class GenerationSemanticIndex {
         private Set<String> keys(SemanticKind kind) {
             Set<String> values = keys.get(kind);
             return values == null ? Set.of() : values;
-        }
-
-        private Set<HydrologyFeatureType> riverTypes() {
-            return riverTypes;
         }
 
         private boolean hasAnyRiverType(Set<HydrologyFeatureType> requestedTypes) {
@@ -2567,7 +2559,7 @@ public final class GenerationSemanticIndex {
                 if (magic != MAGIC) {
                     throw invalid(file, "invalid magic");
                 }
-                legacyHydrology(file, input.readUnsignedShort());
+                requireFormatVersion(file, input.readUnsignedShort());
                 int flags = input.readUnsignedShort();
                 if (flags != 0) {
                     throw invalid(file, "unsupported format flags " + flags);
@@ -2607,7 +2599,7 @@ public final class GenerationSemanticIndex {
                 if (magic != MAGIC) {
                     throw invalid(file, "invalid magic");
                 }
-                boolean legacy = legacyHydrology(file, input.readUnsignedShort());
+                requireFormatVersion(file, input.readUnsignedShort());
                 int flags = input.readUnsignedShort();
                 if (flags != 0) {
                     throw invalid(file, "unsupported format flags " + flags);
@@ -2634,7 +2626,7 @@ public final class GenerationSemanticIndex {
                         regionX,
                         regionZ,
                         recordCount,
-                        RegionSummary.decode(file, summaryBytes, legacy)
+                        RegionSummary.decode(file, summaryBytes)
                 );
             } catch (EOFException error) {
                 throw invalid(file, "truncated data", error);
@@ -2657,7 +2649,7 @@ public final class GenerationSemanticIndex {
                 if (magic != MAGIC) {
                     throw invalid(source, "invalid magic");
                 }
-                boolean legacy = legacyHydrology(source, input.readUnsignedShort());
+                requireFormatVersion(source, input.readUnsignedShort());
                 int flags = input.readUnsignedShort();
                 if (flags != 0) {
                     throw invalid(source, "unsupported format flags " + flags);
@@ -2680,7 +2672,7 @@ public final class GenerationSemanticIndex {
                 }
                 byte[] summaryBytes = new byte[summaryLength];
                 input.readFully(summaryBytes);
-                RegionSummary storedSummary = RegionSummary.decode(source, summaryBytes, legacy);
+                RegionSummary storedSummary = RegionSummary.decode(source, summaryBytes);
                 String[] palette = readPalette(source, input, paletteSize);
                 boolean[] paletteUsed = new boolean[paletteSize];
                 RegionShard region = new RegionShard(regionX, regionZ);
@@ -2711,7 +2703,7 @@ public final class GenerationSemanticIndex {
                     readKeys(source, input, palette, paletteUsed, builder, SemanticKind.REGION);
                     readKeys(source, input, palette, paletteUsed, builder, SemanticKind.RIVER_PROFILE);
                     readKeys(source, input, palette, paletteUsed, builder, SemanticKind.OBJECT);
-                    readRiverFeatures(source, input, palette, paletteUsed, builder, legacy);
+                    readRiverFeatures(source, input, palette, paletteUsed, builder);
                     readStructures(source, input, palette, paletteUsed, builder);
                     readPointsOfInterest(source, input, palette, paletteUsed, builder);
                     if ((recordFlags & 1) != 0) {
@@ -2955,14 +2947,10 @@ public final class GenerationSemanticIndex {
         private record Metadata(int regionX, int regionZ, int recordCount) {
         }
 
-        private static boolean legacyHydrology(Path file, int version) throws IOException {
-            if (version == FORMAT_VERSION) {
-                return false;
+        private static void requireFormatVersion(Path file, int version) throws IOException {
+            if (version != FORMAT_VERSION) {
+                throw invalid(file, "unsupported format version " + version);
             }
-            if (version == LEGACY_HYDROLOGY_FORMAT_VERSION) {
-                return true;
-            }
-            throw invalid(file, "unsupported format version " + version);
         }
 
         private static byte[] readEncoded(Path file) throws IOException {
@@ -3113,16 +3101,11 @@ public final class GenerationSemanticIndex {
                 DataInputStream input,
                 String[] palette,
                 boolean[] paletteUsed,
-                ChunkGenerationSemantics.Builder builder,
-                boolean legacy
+                ChunkGenerationSemantics.Builder builder
         ) throws IOException {
             int count = input.readUnsignedShort();
             if (count > ChunkGenerationSemantics.MAX_RIVER_FEATURES) {
                 throw invalid(file, "too many river feature occurrences");
-            }
-            if (legacy) {
-                skipLegacyRiverFeatures(file, input, palette, paletteUsed, count);
-                return;
             }
             ChunkGenerationSemantics.RiverFeatureOccurrence previous = null;
             for (int index = 0; index < count; index++) {
@@ -3158,23 +3141,6 @@ public final class GenerationSemanticIndex {
                 return HydrologyFeatureType.fromCode(code);
             } catch (IllegalStateException unknown) {
                 throw invalid(file, unknown.getMessage(), unknown);
-            }
-        }
-
-        private static void skipLegacyRiverFeatures(
-                Path file,
-                DataInputStream input,
-                String[] palette,
-                boolean[] paletteUsed,
-                int count
-        ) throws IOException {
-            for (int index = 0; index < count; index++) {
-                int paletteIndex = input.readUnsignedShort();
-                if (paletteIndex >= palette.length) {
-                    throw invalid(file, "river profile key palette index is out of range");
-                }
-                paletteUsed[paletteIndex] = true;
-                input.skipNBytes(Byte.BYTES + Long.BYTES + 3L * Integer.BYTES);
             }
         }
 

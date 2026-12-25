@@ -23,7 +23,6 @@ public class DimensionDefTest {
         assertEquals(1, diagnostics.size());
         ExportDiagnostic diagnostic = diagnostics.getFirst();
         assertSame(ExportLimit.DIMENSION_HEIGHT, diagnostic.limit());
-        assertSame(ExportDiagnostic.Severity.WARNING, diagnostic.severity());
         assertEquals("overworld", diagnostic.resource());
     }
 

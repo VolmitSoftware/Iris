@@ -277,19 +277,10 @@ public class IrisMessageCodecTest {
     }
 
     @Test
-    public void toastRoundTripsThroughCodec() throws ProtocolException {
-        IrisMessage.Toast info = new IrisMessage.Toast(IrisMessage.Toast.KIND_INFO, "Title", "Body");
-        IrisMessage.Toast error = new IrisMessage.Toast(IrisMessage.Toast.KIND_ERROR, "", "日本語");
-        assertEquals(info, IrisMessageCodec.decode(IrisMessageCodec.encode(info)));
-        assertEquals(error, IrisMessageCodec.decode(IrisMessageCodec.encode(error)));
-    }
-
-    @Test
     public void everyPrefixOfAStudioComfortFrameRejectsCleanly() {
         byte[][] frames = {
                 IrisMessageCodec.encode(new IrisMessage.PregenRegionDelta(9L, 4, -5, IrisMessage.PregenRegionDelta.STATE_GENERATING)),
-                IrisMessageCodec.encode(new IrisMessage.StudioHotload("overworld", 3, true, "boom")),
-                IrisMessageCodec.encode(new IrisMessage.Toast(IrisMessage.Toast.KIND_SUCCESS, "Studio Hotload", "overworld"))
+                IrisMessageCodec.encode(new IrisMessage.StudioHotload("overworld", 3, true, "boom"))
         };
         for (byte[] frame : frames) {
             for (int prefixLength = 0; prefixLength < frame.length; prefixLength++) {
@@ -310,16 +301,6 @@ public class IrisMessageCodecTest {
     public void poisonedStudioHotloadPackKeyLengthRejectsWithoutAllocatingClaimedSize() {
         IrisWireWriter writer = new IrisWireWriter();
         writer.writeVarInt(IrisProtocol.TYPE_STUDIO_HOTLOAD);
-        writer.writeVarInt(Integer.MAX_VALUE);
-        byte[] poisoned = writer.toByteArray();
-        assertThrows(ProtocolException.class, () -> IrisMessageCodec.decode(poisoned));
-    }
-
-    @Test
-    public void poisonedToastTitleLengthRejectsWithoutAllocatingClaimedSize() {
-        IrisWireWriter writer = new IrisWireWriter();
-        writer.writeVarInt(IrisProtocol.TYPE_TOAST);
-        writer.writeInt(IrisMessage.Toast.KIND_INFO);
         writer.writeVarInt(Integer.MAX_VALUE);
         byte[] poisoned = writer.toByteArray();
         assertThrows(ProtocolException.class, () -> IrisMessageCodec.decode(poisoned));

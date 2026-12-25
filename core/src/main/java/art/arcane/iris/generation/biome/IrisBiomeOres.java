@@ -22,13 +22,11 @@ import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.generation.decoration.IrisOreBands;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
-import art.arcane.volmlib.util.math.RNG;
 
 /**
  * Ore generation for {@link IrisBiome}. IrisBiome is Gson deserialized from pack JSON, so its
@@ -37,27 +35,6 @@ import art.arcane.volmlib.util.math.RNG;
  */
 final class IrisBiomeOres {
     private IrisBiomeOres() {
-    }
-
-    static NativeBlockState generateOres(IrisBiome biome, int x, int y, int z, RNG rng, PackRuntime runtime, boolean surface) {
-        KList<IrisOreGenerator> localOres = surface ? getSurfaceOres(biome) : getUndergroundOres(biome);
-        return generateOres(localOres, x, y, z, rng, runtime);
-    }
-
-    static NativeBlockState generateSurfaceOres(IrisBiome biome, int x, int y, int z, RNG rng, PackRuntime runtime) {
-        return generateOres(getSurfaceOres(biome), x, y, z, rng, runtime);
-    }
-
-    static NativeBlockState generateUndergroundOres(IrisBiome biome, int x, int y, int z, RNG rng, PackRuntime runtime) {
-        return generateOres(getUndergroundOres(biome), x, y, z, rng, runtime);
-    }
-
-    static boolean hasSurfaceOres(IrisBiome biome) {
-        return !getSurfaceOres(biome).isEmpty();
-    }
-
-    static boolean hasUndergroundOres(IrisBiome biome) {
-        return !getUndergroundOres(biome).isEmpty();
     }
 
     static boolean hasSurfaceOreReplaceableBlocks(IrisBiome biome) {
@@ -120,22 +97,6 @@ final class IrisBiomeOres {
 
             return filtered;
         });
-    }
-
-    private static NativeBlockState generateOres(KList<IrisOreGenerator> localOres, int x, int y, int z, RNG rng, PackRuntime runtime) {
-        if (localOres.isEmpty()) {
-            return null;
-        }
-
-        int oreCount = localOres.size();
-        for (int oreIndex = 0; oreIndex < oreCount; oreIndex++) {
-            IrisOreGenerator oreGenerator = localOres.get(oreIndex);
-            NativeBlockState ore = oreGenerator.generate(x, y, z, rng, runtime);
-            if (ore != null) {
-                return ore;
-            }
-        }
-        return null;
     }
 
     private static KSet<String> resolveSurfaceOreReplaceableBlocks(IrisBiome biome) {

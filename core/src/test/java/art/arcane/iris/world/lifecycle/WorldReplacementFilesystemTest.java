@@ -406,8 +406,8 @@ public class WorldReplacementFilesystemTest {
 
         Files.createDirectories(pack.resolve(".iris/schema"));
         Files.writeString(pack.resolve(".iris/schema/dimensions-schema.json"), "schema");
-        Files.createDirectories(pack.resolve(".idea"));
-        Files.writeString(pack.resolve(".idea/jsonSchemas.xml"), "generated UUIDs");
+        Files.createDirectories(pack.resolve(".editor"));
+        Files.writeString(pack.resolve(".editor/state.xml"), "generated UUIDs");
         Files.writeString(pack.resolve("pack.code-workspace"), "workspace");
         Files.writeString(objects.resolve("editor.code-workspace"), "nested workspace");
 

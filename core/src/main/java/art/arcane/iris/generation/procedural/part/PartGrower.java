@@ -94,7 +94,7 @@ final class PartGrower {
         }
         Handed own = new Handed(part.role() == null || part.role().isBlank() ? handed.role() : canvas.role(part.role()),
                 part.joined() == null ? handed.joined() : part.joined());
-        PartFill fill = PartFill.of(canvas, part, recipe.outline().idOf(part), own.role(), own.joined(), place.spot().parentT(), rng);
+        PartFill fill = PartFill.of(canvas, part, own.role(), own.joined(), place.spot().parentT(), rng);
         if (!part.anchor().isBlank()) {
             double[] spot = place.spot().origin();
             canvas.anchor(new PartCanvas.CanvasAnchor(part.anchor(), PartCanvas.key((int) Math.round(spot[0]), (int) Math.round(spot[1]), (int) Math.round(spot[2])), BlockFace.SOUTH));

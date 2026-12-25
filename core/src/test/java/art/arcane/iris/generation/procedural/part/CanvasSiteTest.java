@@ -37,7 +37,7 @@ public class CanvasSiteTest {
 
     private final PartCanvas canvas = new PartCanvas();
     private final CanvasSite site = new CanvasSite(canvas,
-            new PartFill(canvas, PartMode.ADD, canvas.role("main"), 0, 1, PartPattern.RANDOM, 3, 0, 1, false), 10, 64, -5,
+            new PartFill(canvas, PartMode.ADD, canvas.role("main"), 1, PartPattern.RANDOM, 3, 0, 1, false), 10, 64, -5,
             new BuildBox(8, 64, -9, 12, 67, -1), condition -> true);
 
     @Test
@@ -55,7 +55,7 @@ public class CanvasSiteTest {
     public void aTurnedAndMovedSiteSeesTheParentWhereItDraws() {
         for (int quarters = 0; quarters < 4; quarters++) {
             PartCanvas drawn = new PartCanvas();
-            CanvasSite onDrawn = new CanvasSite(drawn, new PartFill(drawn, PartMode.ADD, 0, 0, 1, PartPattern.RANDOM, 3, 0, 1, false),
+            CanvasSite onDrawn = new CanvasSite(drawn, new PartFill(drawn, PartMode.ADD, 0, 1, PartPattern.RANDOM, 3, 0, 1, false),
                     10, 64, -5, new BuildBox(8, 64, -9, 12, 67, -1), condition -> true);
             drawn.role("main");
             BuildSite turned = onDrawn.turned(quarters).movedBy(2, 1, 0);
@@ -76,7 +76,7 @@ public class CanvasSiteTest {
     @Test
     public void aLaterPartReplacesTheCutBlockAndItsShape() {
         site.put(0, 0, 0, STAIR);
-        canvas.place(10, 64, -5, PartMode.ADD, new PartCanvas.Cell(0, 0, PartCanvas.Axis.NONE, 1, 0));
+        canvas.place(10, 64, -5, PartMode.ADD, new PartCanvas.Cell(0, 0, PartCanvas.Axis.NONE, 0));
 
         assertNull(canvas.built(PartCanvas.key(10, 64, -5)));
     }

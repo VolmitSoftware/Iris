@@ -4,7 +4,6 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.compile.CompileStage;
 import art.arcane.iris.pack.datapack.export.compile.DimensionStage;
@@ -451,7 +450,8 @@ public class ObjectStageTest {
                 context.setBiomeCodes(new BiomeCodes(ZERO, ZERO, ZERO, layout, Map.of(FOREST, "forest", PLAINS, "plains")));
             }
         };
-        return new PackCompiler(List.of(new DimensionStage(), biomes, new ObjectStage())).compile(context, WorldgenExportProgress.NONE);
+        return new PackCompiler(List.of(new DimensionStage(), biomes, new ObjectStage())).compile(context, stage -> {
+        });
     }
 
     private File pack() throws IOException {

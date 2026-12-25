@@ -197,7 +197,6 @@ public class IrisComplex implements DataProvider {
     private final TransitionDisplacementField transitionDisplacement;
     private ProceduralStream<Double> heightStream;
     private ProceduralStream<Integer> roundedHeighteightStream;
-    private ProceduralStream<Double> maxHeightStream;
     private ProceduralStream<Double> overlayStream;
     private ProceduralStream<Double> heightFluidStream;
     private ProceduralStream<Double> slopeStream;
@@ -205,7 +204,6 @@ public class IrisComplex implements DataProvider {
     private ProceduralStream<Double> shoreSlopeStream;
     private ProceduralStream<Double> waterHeadStream;
     private ProceduralStream<WaterRole> waterRoleStream;
-    private ProceduralStream<Integer> topSurfaceStream;
     private ProceduralStream<NativeBlockState> rockStream;
     private ProceduralStream<NativeBlockState> fluidStream;
     private final Map<String, ProceduralStream<NativeBlockState>> waterFluidStreams;
@@ -242,10 +240,6 @@ public class IrisComplex implements DataProvider {
 
     public IrisComplex(Engine engine) {
         this(engine, false, null);
-    }
-
-    public IrisComplex(Engine engine, boolean simple) {
-        this(engine, simple, null);
     }
 
     public IrisComplex(Engine engine, TransitionGenerationPlan transitionGenerationPlan) {
@@ -455,7 +449,6 @@ public class IrisComplex implements DataProvider {
                         heightStream.getDouble(x, z),
                         waterHeadStream.getDouble(x, z)
                 )), "heightFluidStream", engine));
-        maxHeightStream = ProceduralStream.ofDouble((x, z) -> height);
         //@done
         TerrainTransformer transformer = engine.getDimension().getTerrainTransform() == null ? null
                 : TerrainTransformRegistry.discover().resolve(engine.getDimension().getTerrainTransform());
@@ -1582,23 +1575,6 @@ public class IrisComplex implements DataProvider {
             case CHANNEL, POND, MOUTH, CASCADE, WATERFALL, INLET, SHORE, POND_SHORE, DAM, SILL -> true;
             case NONE, BANK -> false;
         };
-    }
-
-    public ProceduralStream<IrisBiome> getBiomeStream(InferredType type) {
-        switch (type) {
-            case CAVE:
-                return caveBiomeStream;
-            case LAND:
-                return landBiomeStream;
-            case SEA:
-                return seaBiomeStream;
-            case SHORE:
-                return shoreBiomeStream;
-            default:
-                break;
-        }
-
-        return null;
     }
 
     private IrisBiome resolveHydrologySurfaceBiome(double terrainHeight, double x, double z) {

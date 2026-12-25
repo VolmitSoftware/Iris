@@ -21,7 +21,6 @@ package art.arcane.iris.studio.workspace;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.exceptions.IrisException;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import lombok.Data;
@@ -50,39 +49,6 @@ public class IrisProject {
 
     public boolean isOpen() {
         return activeProvider != null;
-    }
-
-    public KList<File> collectFiles(File f, String fileExtension) {
-        KList<File> l = new KList<>();
-
-        if (f.isDirectory()) {
-            for (File i : f.listFiles()) {
-                l.addAll(collectFiles(i, fileExtension));
-            }
-        } else if (f.getName().endsWith("." + fileExtension)) {
-            l.add(f);
-        }
-
-        return l;
-    }
-
-    public KList<File> collectFiles(String json) {
-        return collectFiles(path, json);
-    }
-
-    public void open(VolmitSender sender) throws IrisException {
-        open(sender, 1337, StudioOpenCoordinator.StudioOpenKind.STANDARD, (w) ->
-        {
-        });
-    }
-
-    public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> open(
-            VolmitSender sender,
-            long seed,
-            StudioOpenCoordinator.StudioOpenKind openKind,
-            Consumer<World> onDone
-    ) throws IrisException {
-        return open(sender, seed, openKind, onDone, System.nanoTime());
     }
 
     public CompletableFuture<StudioOpenCoordinator.StudioOpenResult> open(

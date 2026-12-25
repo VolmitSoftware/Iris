@@ -69,8 +69,7 @@ public class IrisProtocolMessageCoverageTest {
             new IrisMessage.VisionTile(1, 2, 3, 4, 0, 1, new byte[]{7, 8}),
             new IrisMessage.VisionMarkers(1, 2, 3, List.of(new IrisMessage.VisionMarkers.Marker(4, 5, 6, "spawn"))),
             new IrisMessage.PregenRegionDelta(1L, 2, 3, IrisMessage.PregenRegionDelta.STATE_DONE),
-            new IrisMessage.StudioHotload("overworld", 3, false, ""),
-            new IrisMessage.Toast(IrisMessage.Toast.KIND_INFO, "Title", "Body"));
+            new IrisMessage.StudioHotload("overworld", 3, false, ""));
 
     /** Server-to-client types the server must be able to construct, and where that construction lives. */
     private static final List<Class<?>> SERVER_PRODUCERS = List.of(
@@ -172,7 +171,7 @@ public class IrisProtocolMessageCoverageTest {
                 throw new AssertionError("TYPE_* constant is not readable: " + field.getName(), unreachable);
             }
         }
-        assertTrue("no TYPE_* constants found on IrisProtocol", constants.size() >= 13);
+        assertTrue("no TYPE_* constants found on IrisProtocol", constants.size() >= 12);
         return constants;
     }
 

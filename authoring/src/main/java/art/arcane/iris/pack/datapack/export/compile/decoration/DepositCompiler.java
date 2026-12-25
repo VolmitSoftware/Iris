@@ -112,7 +112,7 @@ public final class DepositCompiler {
         String type = deposit.getShape() == IrisDepositShape.VANILLA_SCATTERED ? "minecraft:scattered_ore" : "minecraft:ore";
         int size = (int) Math.round((Math.max(0, deposit.getMinSize()) + Math.max(0, deposit.getMaxSize())) / 2.0);
         if (size > MAX_ORE_SIZE) {
-            report(resource, ExportLimit.DEPOSIT_SIZE, ExportDiagnostic.Severity.WARNING,
+            report(resource, ExportLimit.DEPOSIT_SIZE,
                     "Deposit clumps of " + size + " blocks export as Minecraft ore veins of " + MAX_ORE_SIZE + " blocks");
             size = MAX_ORE_SIZE;
         }
@@ -170,7 +170,7 @@ public final class DepositCompiler {
         int minCount = Math.max(0, Math.min(deposit.getMinPerChunk(), deposit.getMaxPerChunk()));
         int maxCount = Math.max(minCount, deposit.getMaxPerChunk());
         if (maxCount > MAX_COUNT) {
-            report(resource, ExportLimit.DEPOSIT_SIZE, ExportDiagnostic.Severity.WARNING,
+            report(resource, ExportLimit.DEPOSIT_SIZE,
                     "Deposits place at most " + MAX_COUNT + " clumps per chunk");
             maxCount = MAX_COUNT;
             minCount = Math.min(minCount, maxCount);
@@ -193,7 +193,7 @@ public final class DepositCompiler {
         if (scope == IrisDepositPlacementScope.TERRAIN) {
             placement.add(Placements.surfaceRelative(Placements.OCEAN_FLOOR, -(Math.max(0, deposit.getSurfaceClearance()) + 1)));
         } else if (scope == IrisDepositPlacementScope.ABOVE_TERRAIN) {
-            report(resource, ExportLimit.DEPOSIT_SCOPE, ExportDiagnostic.Severity.INFO,
+            report(resource, ExportLimit.DEPOSIT_SCOPE,
                     "Deposits limited to above-terrain placement also generate inside overhangs and floating terrain within their height band");
         }
         if (clumpChance < 1.0) {
@@ -271,8 +271,8 @@ public final class DepositCompiler {
         return biomeIds;
     }
 
-    private void report(String resource, ExportLimit limit, ExportDiagnostic.Severity severity, String message) {
-        ExportDiagnostic diagnostic = new ExportDiagnostic(severity, limit, resource, message);
+    private void report(String resource, ExportLimit limit, String message) {
+        ExportDiagnostic diagnostic = new ExportDiagnostic(limit, resource, message);
         if (!context.diagnostics().contains(diagnostic)) {
             context.diagnostics().add(diagnostic);
         }

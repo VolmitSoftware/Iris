@@ -38,7 +38,6 @@ import art.arcane.iris.world.lifecycle.WorldLifecycleRequest;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.volmlib.nativelib.terrain.BiomeColor;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -103,12 +102,6 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     Entity deserializeEntity(CompoundTag s, Location newPosition);
 
-    boolean supportsCustomHeight();
-
-    int getMinHeight(World world);
-
-    boolean supportsCustomBiomes();
-
     boolean supportsIrisWorldGeneration();
 
     String getTrueBiomeBaseKey(Location location);
@@ -162,19 +155,9 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     MCABiomeContainer newBiomeContainer(int min, int max);
 
-    default World createWorld(WorldCreator c) {
-        WorldLifecycleRequest request = WorldLifecycleRequest.fromCreator(c, false, false, WorldLifecycleCaller.CREATE);
-        return createWorld(c, request);
-    }
-
     default CompletableFuture<World> createWorldAsync(WorldCreator c) {
         WorldLifecycleRequest request = WorldLifecycleRequest.fromCreator(c, false, false, WorldLifecycleCaller.CREATE);
         return createWorldAsync(c, request);
-    }
-
-    default World createWorld(WorldCreator c, WorldLifecycleRequest request) {
-        validateDimensionTypes(c);
-        return WorldLifecycleService.get().createBlocking(request);
     }
 
     default CompletableFuture<World> createWorldAsync(WorldCreator c, WorldLifecycleRequest request) {
@@ -277,10 +260,6 @@ public interface INMSBinding extends NativeTerrainAccess {
     Entity spawnEntity(Location location, EntityType type, CreatureSpawnEvent.SpawnReason reason);
 
     Color getBiomeColor(Location location, BiomeColor type);
-
-    default DataVersion getDataVersion() {
-        return DataVersion.V26_2;
-    }
 
     default int getSpawnChunkCount(World world) {
         return 441;

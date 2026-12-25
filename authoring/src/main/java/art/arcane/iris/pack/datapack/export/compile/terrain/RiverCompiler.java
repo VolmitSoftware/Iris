@@ -56,9 +56,12 @@ public final class RiverCompiler {
     private static final Field ZERO = new Field.Const(0.0);
     private static final Field ONE = new Field.Const(1.0);
 
+    private final String fluid;
     private final List<ExportDiagnostic> diagnostics;
 
-    public RiverCompiler(List<ExportDiagnostic> diagnostics) {
+    /** @param fluid the block that the exported dimension fills its water with */
+    public RiverCompiler(String fluid, List<ExportDiagnostic> diagnostics) {
+        this.fluid = Objects.requireNonNull(fluid, "fluid");
         this.diagnostics = Objects.requireNonNull(diagnostics, "diagnostics");
     }
 
@@ -77,7 +80,7 @@ public final class RiverCompiler {
             return height;
         }
         report(ExportLimit.RIVER_DRAINAGE, resource, "Rivers follow seeded noise channels instead of drainage: tributaries cross instead of joining and widths follow elevation");
-        diagnostics.addAll(RiverLimits.diagnostics(dimension, settings, areas.get(), resource));
+        diagnostics.addAll(RiverLimits.diagnostics(dimension, fluid, settings, areas.get(), resource));
         Field elevation = FieldMacros.sum(List.of(height, new Field.Const(-fluidHeight)));
         Carving carving = new Carving(elevation, variation(registry), bankNoise(settings.deformation(), registry), settings.deformation(), registry, capabilities);
         List<HydrologyTier> tiers = settings.tiers();
@@ -91,7 +94,7 @@ public final class RiverCompiler {
     }
 
     private void report(ExportLimit limit, String resource, String message) {
-        diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, limit, resource, message));
+        diagnostics.add(new ExportDiagnostic(limit, resource, message));
     }
 
     private static Field cut(Carving carving, HydrologyTier tier, int index, double density) {

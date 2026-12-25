@@ -48,10 +48,6 @@ final class IngestPack {
         this.root = root;
     }
 
-    Path root() {
-        return root;
-    }
-
     static String biomePath(String biomeKey) {
         return "biomes/" + biomeKey + ".json";
     }

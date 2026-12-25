@@ -652,7 +652,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                         + cell.regionKey() + " is no longer supported for generation " + cell.activationId()
                         + ". Its terrain remains saved, but its Iris biome rules cannot run.", false);
             }
-            return new BiomeEnvironment(cell.activationId(), biome, region, dimension, data);
+            return new BiomeEnvironment(cell.activationId(), biome.withInferredType(cell.type()), region, dimension, data);
         }
     }
 }

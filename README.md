@@ -1,8 +1,8 @@
 # Iris
 
 Iris is a world generation engine for Minecraft servers and mod loaders. It generates terrain,
-biomes, caves, structures, objects, and entities from editable JSON packs, with a full in-game
-studio authoring workflow. The same engine runs as a Bukkit-family plugin and as a Fabric, Forge,
+biomes, caves, structures, objects, and entities from JSON packs, which you edit in Iris Studio
+and watch change in a studio world. The same engine runs as a Bukkit-family plugin and as a Fabric, Forge,
 or NeoForge server mod. Cross-platform generation targets deterministic parity for identical
 artifacts, pack bytes, seeds, and test areas. The master branch targets Minecraft 26.4.1.
 
@@ -32,9 +32,8 @@ Canonical English is defined in the typed Java catalogs under `core/src/main/jav
 Java 25 is required on every 26.x target. The 1.21.1 mod jars run on Java 21.
 
 The modded feature set matches the plugin wherever the operation is not Bukkit-bound: worldgen
-from Iris packs, authoring with mod blocks/items/entities (with validation suggestions), studio
-workspaces with schema autocomplete over the server's live registries, entity spawning parity
-including death loot, pregeneration with a boss bar or client HUD, the `/iris` command tree, and
+from Iris packs, packs with mod blocks/items/entities (with validation suggestions), studio worlds
+with hotload, the link to Iris Studio, entity spawning parity including death loot, pregeneration with a boss bar or client HUD, the `/iris` command tree, and
 the goldenhash determinism gate, which is interchangeable across all four platforms.
 
 ### Native worldgen over Iris terrain
@@ -98,8 +97,7 @@ mod is inert.
 
 ## Quickstart
 
-Complete the platform's pack, external-datapack, and registry-restart workflow above first. Then
-create and enter an Iris world.
+Install a pack and restart the server as described above, then create and enter an Iris world.
 
 Plugin (optional arguments are keyed):
 
@@ -134,8 +132,8 @@ servers they are positional and composable:
 /iris pregen start 352 irisworldgen:myworld at 0 0 sync
 ```
 
-Players with the client mod see the native HUD; everyone else gets a boss bar (modded) or
-console/status output. `/iris pregen status` reports progress on the plugin.
+Players with the client mod see the native HUD, everyone else gets a boss bar.
+`/iris pregen status` reports progress in chat and console.
 
 ## Studio
 

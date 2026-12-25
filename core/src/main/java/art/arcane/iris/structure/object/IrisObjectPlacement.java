@@ -64,7 +64,6 @@ import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
-import com.google.gson.annotations.SerializedName;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -222,7 +221,6 @@ public class IrisObjectPlacement {
     @Description("List of objects to this object is forbidden to collied with")
     private KList<String> forbiddenCollisions = new KList<>();
     @Description("Ignore any placement restrictions for this object")
-    @SerializedName(value = "forcePlace", alternate = {"force"})
     private boolean forcePlace = false;
     private transient AtomicCache<TableCache> cache = new AtomicCache<>();
     private transient AtomicCache<CompatStatus> compatCache = new AtomicCache<>();
@@ -485,10 +483,6 @@ public class IrisObjectPlacement {
 
     public CNG createSurfaceWarp(long seed, PackRuntime runtime) {
         return getWarp().create(new RNG(seed), runtime);
-    }
-
-    public double warp(RNG rng, double x, double y, double z, PackRuntime runtime) {
-        return getSurfaceWarp(rng, runtime).fitDouble(-(getWarp().getMultiplier() / 2D), (getWarp().getMultiplier() / 2D), x, y, z);
     }
 
     public IrisObject getObject(DataProvider g, RNG random) {

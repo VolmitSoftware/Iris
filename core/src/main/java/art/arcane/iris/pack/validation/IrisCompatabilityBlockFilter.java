@@ -36,7 +36,6 @@ import org.bukkit.block.data.BlockData;
 @Description("Find and replace object materials for compatability")
 @Data
 public class IrisCompatabilityBlockFilter {
-    private final transient AtomicCache<BlockData> findData = new AtomicCache<>(true);
     private final transient AtomicCache<BlockData> replaceData = new AtomicCache<>(true);
     @Required
     @Description("When iris sees this block, and it's not reconized")
@@ -46,14 +45,6 @@ public class IrisCompatabilityBlockFilter {
     private String supplement = "";
     @Description("If exact is true, it compares block data for example minecraft:some_log[axis=x]")
     private boolean exact = false;
-
-    public IrisCompatabilityBlockFilter(String when, String supplement) {
-        this(when, supplement, false);
-    }
-
-    public BlockData getFind() {
-        return findData.aquire(() -> BukkitBlockResolution.get(when));
-    }
 
     public BlockData getReplace() {
         return replaceData.aquire(() ->

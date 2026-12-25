@@ -95,7 +95,7 @@ public final class LootCompiler {
                 id = table == null ? null : reference(table, diagnostics);
             }
             if (id == null) {
-                diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_CONTENTS, resource,
+                diagnostics.add(new ExportDiagnostic(ExportLimit.OBJECT_CONTENTS, resource,
                         "Loot table '" + key + "' does not exist and is not exported"));
                 continue;
             }
@@ -135,7 +135,7 @@ public final class LootCompiler {
         for (IrisLoot loot : storage) {
             Optional<String> item = item(loot.getTypeKey());
             if (item.isEmpty()) {
-                diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.CUSTOM_ITEM, resource,
+                diagnostics.add(new ExportDiagnostic(ExportLimit.CUSTOM_ITEM, resource,
                         "Loot item '" + loot.getTypeKey() + "' is not a Minecraft item and is not exported"));
                 continue;
             }
@@ -159,7 +159,7 @@ public final class LootCompiler {
         }
         pool.add("entries", entries);
         pool.add("rolls", range(Math.min(table.getMinPicked(), table.getMaxPicked()), Math.max(table.getMinPicked(), table.getMaxPicked())));
-        diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.LOOT_RARITY, resource,
+        diagnostics.add(new ExportDiagnostic(ExportLimit.LOOT_RARITY, resource,
                 "Loot rarity exports as proportional entry weight"));
         return chestTable(List.of(pool));
     }

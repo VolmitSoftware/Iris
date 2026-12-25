@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.procedural;
 
-import art.arcane.iris.generation.procedural.part.PartTrace;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
 import art.arcane.iris.generation.procedural.part.ProceduralTheme;
 import art.arcane.iris.pack.loading.IrisData;
@@ -178,11 +177,6 @@ public class ProceduralObjectCatalogTest {
         @Override
         public boolean isTree() {
             return false;
-        }
-
-        @Override
-        public PartTrace trace(IrisObject object) {
-            return PartTrace.EMPTY;
         }
     }
 

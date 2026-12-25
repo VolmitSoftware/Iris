@@ -22,14 +22,12 @@ import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
-import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.volmlib.util.documentation.Description;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
-@Snippet("object-door")
 @Accessors(chain = true)
 @NoArgsConstructor
 @Description("A doorway of a saved object.")

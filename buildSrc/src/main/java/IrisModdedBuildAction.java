@@ -5,6 +5,7 @@ import org.gradle.process.ExecOperations;
 import org.gradle.workers.WorkAction;
 
 import javax.inject.Inject;
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
@@ -42,10 +43,11 @@ public abstract class IrisModdedBuildAction implements WorkAction<IrisModdedBuil
                     spec.setErrorOutput(output);
                 }).assertNormalExitValue();
             }
-            ModdedArtifactVerifier.verify(parameters.getArtifactFile().get().getAsFile(),
+            File artifact = parameters.getArtifactFile().get().getAsFile();
+            ModdedArtifactVerifier.verify(artifact,
                     parameters.getRequiredEntries().get(), parameters.getForbiddenCoreClasses().get());
-            ModdedArtifactVerifier.verifyJavaRuntime(parameters.getArtifactFile().get().getAsFile(),
-                    parameters.getJavaRuntime().get());
+            ModdedArtifactVerifier.verifyJavaRuntime(artifact, parameters.getJavaRuntime().get());
+            OwnClassSources.verify(artifact, parameters.getSourceRoots());
             LOGGER.lifecycle("{} succeeded in {} ms", label,
                     TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
         } catch (Exception failure) {

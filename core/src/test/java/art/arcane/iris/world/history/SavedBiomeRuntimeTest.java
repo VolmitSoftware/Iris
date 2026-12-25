@@ -1,5 +1,7 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.terrain.InferredType;
+import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.IrisEngine;
@@ -233,9 +235,9 @@ public class SavedBiomeRuntimeTest {
         when(epoch.registryContract()).thenReturn(GenerationRegistryContract.empty());
         when(epoch.dimensionContract()).thenReturn(contract);
         when(contract.dimensionKey()).thenReturn("main");
-        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(1L, "forest", "main");
-        SavedBiomeChunk.Cell repeatedActivation = new SavedBiomeChunk.Cell(2L, "forest", "main");
-        SavedBiomeChunk.Cell removed = new SavedBiomeChunk.Cell(2L, "removed", "main");
+        SavedBiomeChunk.Cell cell = new SavedBiomeChunk.Cell(1L, "forest", "main", InferredType.LAND);
+        SavedBiomeChunk.Cell repeatedActivation = new SavedBiomeChunk.Cell(2L, "forest", "main", InferredType.SEA);
+        SavedBiomeChunk.Cell removed = new SavedBiomeChunk.Cell(2L, "removed", "main", InferredType.LAND);
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(0, 0, 2L, -64, 384));
         for (int z = 0; z < 16; z++) {
             for (int x = 0; x < 16; x++) {
@@ -254,6 +256,10 @@ public class SavedBiomeRuntimeTest {
             BiomeEnvironment repeated = runtime.resolve(8, 0, 0, true).orElseThrow();
             assertEquals(2L, repeated.activationId());
             assertSame(environment.data(), repeated.data());
+            assertEquals(InferredType.LAND, environment.biome().getInferredType());
+            assertEquals(InferredType.SEA, repeated.biome().getInferredType());
+            assertTrue(new IrisSpawner().isValid(environment.biome()));
+            assertFalse(new IrisSpawner().isValid(repeated.biome()));
             SavedBiomeUnavailableException missing = assertThrows(SavedBiomeUnavailableException.class,
                     () -> runtime.resolve(12, 0, 0, true));
             assertEquals(false, missing.isLoading());
@@ -321,10 +327,10 @@ public class SavedBiomeRuntimeTest {
             capturedData.close();
         }
         assertEquals(authoredOwner, regionKey.equals("tropical"));
-        SavedBiomeChunk.Cell surface = new SavedBiomeChunk.Cell(1L, "highlands", regionKey);
-        SavedBiomeChunk.Cell cave = new SavedBiomeChunk.Cell(1L, "chalk-gardens", regionKey);
-        SavedBiomeChunk.Cell flooded = new SavedBiomeChunk.Cell(1L, "flooded", regionKey);
-        SavedBiomeChunk.Cell missing = new SavedBiomeChunk.Cell(1L, "highlands", "missing-region");
+        SavedBiomeChunk.Cell surface = new SavedBiomeChunk.Cell(1L, "highlands", regionKey, InferredType.LAND);
+        SavedBiomeChunk.Cell cave = new SavedBiomeChunk.Cell(1L, "chalk-gardens", regionKey, InferredType.LAND);
+        SavedBiomeChunk.Cell flooded = new SavedBiomeChunk.Cell(1L, "flooded", regionKey, InferredType.LAND);
+        SavedBiomeChunk.Cell missing = new SavedBiomeChunk.Cell(1L, "highlands", "missing-region", InferredType.LAND);
         SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(0, 0, 1L, 0, 128));
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {

@@ -58,7 +58,7 @@ public class IrisDiagnosticsTest {
             Files.createDirectories(validPack.resolve("dimensions"));
             Files.writeString(validPack.resolve("dimensions").resolve("overworld.json"), "{\"version\":\"4000\"}");
 
-            Files.createDirectories(root.resolve("datapack-imports"));
+            Files.createDirectories(root.resolve(".overworld.importing-1"));
 
             Path brokenPack = root.resolve("broken");
             Files.createDirectories(brokenPack.resolve("dimensions"));

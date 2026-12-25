@@ -79,10 +79,6 @@ public final class HeapHeadroomMonitor {
         return Installed.MONITOR;
     }
 
-    public HeapSetpoint setpoint() {
-        return setpoint;
-    }
-
     public void override(int overridePercent) {
         setpoint = HeapSetpoint.derive(options, maxBytes, overridePercent);
     }

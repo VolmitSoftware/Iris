@@ -104,14 +104,6 @@ public final class MapTile {
         return heights[gridIndex(pixelX, pixelZ)];
     }
 
-    public long bytes() {
-        long styledBytes = (long) size * size * Integer.BYTES;
-        long gridCells = (long) (size + 2) * (size + 2);
-        long heightBytes = heights == null ? 0L : gridCells * Double.BYTES;
-        long colorBytes = colors == null ? 0L : (long) colors.length * Integer.BYTES;
-        return colorBytes + gridCells * Short.BYTES * 2L + heightBytes + styledBytes;
-    }
-
     /**
      * The tile as it looks in the given style; the last style's picture is kept, so redrawing an unchanged map is free.
      */

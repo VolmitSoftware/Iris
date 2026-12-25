@@ -320,10 +320,6 @@ public final class CaveMap {
         return regions;
     }
 
-    public Set<String> surfaceBiomes() {
-        return surfaceBiomes;
-    }
-
     public List<Room> rooms() {
         return rooms;
     }

@@ -10,6 +10,7 @@ import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
 import art.arcane.iris.pack.datapack.export.compile.biome.BiomeCodes;
 import art.arcane.iris.pack.datapack.export.compile.biome.BiomeDecision;
 import art.arcane.iris.pack.datapack.export.compile.biome.BiomeIdSanitizer;
+import art.arcane.iris.pack.datapack.export.compile.biome.CarvingBand;
 import art.arcane.iris.pack.datapack.export.compile.decoration.BiomeFeatureLists;
 import art.arcane.iris.pack.datapack.export.compile.noise.NoiseRegistry;
 import art.arcane.iris.pack.datapack.export.compile.noise.StyleCompiler;
@@ -59,11 +60,13 @@ public final class PackCompileContext {
     private final BiomeFeatureLists features = new BiomeFeatureLists();
     private final List<JsonResource> jsonResources = new ArrayList<>();
     private final List<BinaryResource> binaryResources = new ArrayList<>();
+    private BlockStateResolver blocks;
     private DimensionDef dimensionDef;
     private BiomeCodes biomeCodes;
     private BiomeDecision biomeDecision;
     private BiomeCodes boundBiomeCodes;
     private Field boundHeight;
+    private List<CarvingBand> carvingBands = List.of();
     private List<BiomeDef> biomes;
     private Field height;
     private Field carvedHeight;
@@ -135,6 +138,14 @@ public final class PackCompileContext {
         return diagnostics;
     }
 
+    /** One for all stages, so that a file reports a block once. */
+    public BlockStateResolver blocks() {
+        if (blocks == null) {
+            blocks = BlockStateResolver.create(this);
+        }
+        return blocks;
+    }
+
     public BiomeFeatureLists features() {
         return features;
     }
@@ -182,6 +193,14 @@ public final class PackCompileContext {
         biomeCodes = null;
         boundBiomeCodes = null;
         boundHeight = null;
+    }
+
+    public List<CarvingBand> carvingBands() {
+        return carvingBands;
+    }
+
+    public void setCarvingBands(List<CarvingBand> value) {
+        carvingBands = List.copyOf(value);
     }
 
     public List<BiomeDef> biomes() {

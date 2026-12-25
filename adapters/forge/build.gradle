@@ -279,6 +279,16 @@ tasks.named('compileJava', JavaCompile).configure {
     options.release.set((int) irisModTarget.java)
 }
 
+// merge-source-sets puts classes and resources into one folder, and Gradle never cleans an output that
+// two tasks share. Without this, the classes of deleted sources end up in the jar.
+sourceSets.configureEach { SourceSet sourceSet ->
+    TaskProvider<Delete> emptyOutput = tasks.register(sourceSet.getTaskName('empty', 'output'), Delete) {
+        delete({ [sourceSet.java.destinationDirectory.get().asFile, sourceSet.output.resourcesDir] })
+    }
+    tasks.named(sourceSet.compileJavaTaskName).configure { dependsOn(emptyOutput) }
+    tasks.named(sourceSet.processResourcesTaskName).configure { dependsOn(emptyOutput) }
+}
+
 apply from: file('../../gradle/mockito-agent.gradle')
 
 tasks.named('test').configure {
@@ -297,12 +307,11 @@ FileTree staleLoaderJars = fileTree(layout.buildDirectory.dir('libs')) {
     include('Iris v* [Forge] *.jar')
     include('iris-forge-*.jar')
 }
-File legacyLoaderJar = layout.buildDirectory.file("libs/Iris-${project.version}+mc${minecraftVersion}-forge.jar").get().asFile
 
 tasks.named('shadowJar', ShadowJar).configure {
     doFirst {
         irisFileOperations.fileSystemOperations.delete { DeleteSpec spec ->
-            spec.delete(staleLoaderJars, legacyLoaderJar)
+            spec.delete(staleLoaderJars)
         }
     }
     from(tasks.named('generateVolmLibStamp')) {

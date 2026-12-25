@@ -10,9 +10,9 @@ import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
-import art.arcane.iris.pack.datapack.export.compile.DimensionStage;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
+import art.arcane.iris.pack.validation.ContentGate;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,16 +36,17 @@ final class RiverLimits {
     private final String exportFluid;
     private final SortedMap<Finding, String> findings = new TreeMap<>(ORDER);
 
-    private RiverLimits(IrisDimension dimension, HydrologySettings settings, String resource) {
+    private RiverLimits(IrisDimension dimension, String exportFluid, HydrologySettings settings, String resource) {
         this.dimension = dimension;
         this.settings = settings;
         this.hydrology = new Owner(Owner.HYDROLOGY, resource);
         this.dimensionPolicy = new Owner(Owner.DIMENSION, "dimensions/" + dimension.getLoadKey());
-        this.exportFluid = DimensionStage.fluidBlock(dimension);
+        this.exportFluid = exportFluid;
     }
 
-    static List<ExportDiagnostic> diagnostics(IrisDimension dimension, HydrologySettings settings, List<RiverCompiler.Area> areas, String resource) {
-        RiverLimits limits = new RiverLimits(dimension, settings, resource);
+    static List<ExportDiagnostic> diagnostics(IrisDimension dimension, String fluid, HydrologySettings settings, List<RiverCompiler.Area> areas,
+                                              String resource) {
+        RiverLimits limits = new RiverLimits(dimension, fluid, settings, resource);
         for (RiverCompiler.Area area : areas) {
             limits.inspect(area);
         }
@@ -53,7 +54,7 @@ final class RiverLimits {
         List<ExportDiagnostic> diagnostics = new ArrayList<>(limits.findings.size());
         for (Map.Entry<Finding, String> entry : limits.findings.entrySet()) {
             Finding finding = entry.getKey();
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, finding.limit(), finding.owner().resource(), entry.getValue()));
+            diagnostics.add(new ExportDiagnostic(finding.limit(), finding.owner().resource(), entry.getValue()));
         }
         return diagnostics;
     }
@@ -168,7 +169,7 @@ final class RiverLimits {
 
     private boolean exported(IrisMaterialPalette palette) {
         for (IrisBlockData block : palette.getPalette()) {
-            if (!exportFluid.equals(DimensionStage.blockId(block.getBlock()))) {
+            if (!exportFluid.equals(ContentGate.baseKey(ContentGate.normalizeState(block.getBlock())))) {
                 return false;
             }
         }

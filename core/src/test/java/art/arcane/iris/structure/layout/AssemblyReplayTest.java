@@ -84,7 +84,7 @@ public class AssemblyReplayTest {
                     assertNotNull(step.key(), step.door());
                 }
             }
-            assertEquals("COMPLETE \u00b7 " + placed.size() + " pieces", replay.outcome());
+            assertEquals("COMPLETE \u00b7 " + (placed.size() - 1) + " pieces", replay.outcome());
         }
     }
 

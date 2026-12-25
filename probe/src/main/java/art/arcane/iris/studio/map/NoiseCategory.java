@@ -21,12 +21,9 @@ package art.arcane.iris.studio.map;
 import art.arcane.iris.generation.noise.NoiseStyle;
 
 /**
- * The groups of the noise source list, and the group each built-in style belongs to.
+ * The groups of the built-in noise styles, and the group each style belongs to.
  */
 public enum NoiseCategory {
-    CUSTOM("Custom"),
-    PACK_GENERATORS("Pack Generators"),
-    PACK_PALETTES("Pack Palettes"),
     SMOOTH("Smooth"),
     RIDGED("Ridged"),
     CELLS("Cells"),

@@ -17,7 +17,6 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
-import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.procedural.BakeProfile;
 import art.arcane.iris.generation.procedural.ObjectBuilder;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
@@ -28,7 +27,6 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.math.RNG;
 import com.google.gson.JsonElement;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -99,33 +97,5 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
     @Override
     public boolean isTree() {
         return definition.rootRole() != null;
-    }
-
-    public PartOutline outline() {
-        return outline;
-    }
-
-    /** The part of each block of {@code variant} that has one, in the positions of its blocks; empty when it is not one of these. */
-    public Map<IrisBlockVector, Integer> parts(IrisObject variant) {
-        PartTrace trace = trace(variant);
-        Map<IrisBlockVector, Integer> partsByBlock = new HashMap<>();
-        variant.getBlocks().forEach((position, state) -> {
-            int part = trace.partAt(position.getBlockX(), position.getBlockY(), position.getBlockZ());
-            if (part != PartOutline.NO_PART) {
-                partsByBlock.put(position, part);
-            }
-        });
-        return partsByBlock;
-    }
-
-    /** Which part placed each block of {@code variant}, baked again to find out; empty when it is not one of these. */
-    public PartTrace trace(IrisObject variant) {
-        int index = bakeIndexOf(variant);
-        if (index < 0) {
-            return PartTrace.EMPTY;
-        }
-        RNG rng = variantRng(index);
-        VariantRecipe recipe = recipeOf(index, ProceduralInputs.NONE, rng);
-        return ObjectBaker.trace(recipe, embeds.drawnWith(recipe.theme()), rng, newBuilder());
     }
 }

@@ -23,6 +23,7 @@ import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
+import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.WorldgenExportTargets;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
@@ -73,6 +74,8 @@ final class StudioOptions {
         options.add("expressionConstants", StudioExpressions.constants());
         options.add("exportTargets", exportTargets());
         options.add("exportModes", exportModes());
+        options.addProperty("exportMode", WorldgenExportRequest.DEFAULT_MODE);
+        options.addProperty("exportNamespace", WorldgenExportRequest.DEFAULT_NAMESPACE);
         options.add("resourceTypes", resourceTypes(pack));
         return options;
     }

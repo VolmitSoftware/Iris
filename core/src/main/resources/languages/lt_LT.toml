@@ -35,26 +35,20 @@
 #   {MAXAUTOSELECTVOLUME}  Didžiausias blokų skaičius automatiškai pasirenkamame objekte.
 #   {MAXSAVEVOLUME}  Didžiausias blokų skaičius išsaugomo objekto atrankoje.
 #   {NATIVESTRUCTURELOCATERADIUS}  Didžiausias vietinių struktūrų paieškos spindulys chunk vienetais.
-#   {ROOTPERMISSION}  Pagrindinis leidimas, būtinas komandai naudoti.
-#   {WORKSPACENAME}  Ieškomo Studio darbo aplanko pavadinimas.
 #   {WORLDPACKNAME}  Sukurto pasaulio datapack pavadinimas.
-#   {active}  Šiuo metu veikiančių darbininkų skaičius.
 #   {activeLocale}  Kalba, kuri lieka aktyvi, kai prašomos kalbos pasirinkti nepavyksta.
 #   {activeMax}  Įkelto dimensijos tipo aukščio intervalo viršutinė riba.
 #   {activeMin}  Įkelto dimensijos tipo aukščio intervalo apatinė riba.
 #   {actualReverts}  Faktiškai atšauktų objektų įklijavimų skaičius.
 #   {added}  Kalbos atnaujinimo pridėti pranešimai.
-#   {afb}  Suformatuota variklio laiko žymos dalis po laužtinių skliaustų.
 #   {after}  Reikšmė po pakeitimo arba po taisymo likę nepasiekiami medžio blokai.
 #   {amount}  Ataskaitoje nurodyto įrašo kiekis.
 #   {applied}  Chunk skaičius, kuriems darbas jau pritaikytas.
 #   {argument}  Komandos argumentas, kurio priimti nepavyko.
 #   {available}  Generuoti tinkamų vietinių struktūrų skaičius.
 #   {bar}  Jau suformatuotas eigos juostos tekstas.
-#   {befb}  Suformatuota variklio laiko žymos dalis prieš laužtinius skliaustus.
 #   {before}  Reikšmė prieš pakeitimą arba nepasiekiami medžio blokai prieš taisymą.
 #   {biome}  Rodomo biomo pavadinimas arba identifikatorius.
-#   {biomes}  Biomai, kurių pakeitimai įsigalioja tik paleidus serverį iš naujo.
 #   {block}  Tikrinamo bloko tipas arba aprašymas.
 #   {blockX}  Bloko arba teleportacijos vietos X koordinatė.
 #   {blockY}  Bloko arba teleportacijos vietos Y koordinatė.
@@ -64,7 +58,6 @@
 #   {observed}  Imtis (Regionas, %)
 #   {weight}  Svoris (Regionas)
 #   {blocking}  Patikros klaidų, neleidžiančių įkelti pack, skaičius.
-#   {bpp}  Pasaulio blokų kiekis, kurį Vision vaizduoja vienu pikseliu.
 #   {branches}  Taisant medžių objektus pridėtų šakų skaičius.
 #   {broken}  Patikros nepraėjusių pack skaičius.
 #   {brokenTotal}  Bendras patikros nepraėjusių pack skaičius.
@@ -81,7 +74,6 @@
 #   {converted}  Taisant medį į medieną pakeistų lapų blokų skaičius.
 #   {count}  Aplinkiniame tekste minimų įrašų, pranešimų ar žaidėjų skaičius.
 #   {current}  Dabartinis eigos skaičius arba dabartiniame palyginime esančių chunk skaičius.
-#   {currentStage}  Dabartinio Studio įkėlimo etapo pavadinimas.
 #   {d}  Objekto gylis blokais.
 #   {depth}  Gylis po žemės paviršiumi blokais.
 #   {derivative}  Su paviršiaus biomu susijęs išvestinis biomas arba variantas.
@@ -96,7 +88,6 @@
 #   {done}  Iki šiol užbaigtų darbo vienetų skaičius.
 #   {downloadSource}  Pack atsisiuntimo šaltinis arba pasirinkta šaltinio nuoroda.
 #   {downloadable}  Importuojamas pack arba atsisiunčiamas projektas.
-#   {dumpPath}  Išsaugotų valymo arba atkūrimo duomenų vieta.
 #   {duration}  Suformatuota operacijos trukmė.
 #   {elapsed}  Suformatuotas laikas nuo operacijos pradžios.
 #   {engines}  Aktyvių Iris generavimo variklių arba dimensijų skaičius.
@@ -109,22 +100,17 @@
 #   {failures}  Nepavykusių darbų skaičius arba neprivaloma suformatuota nesėkmių santrauka.
 #   {file}  Operacijoje naudojamo failo pavadinimas arba kelias.
 #   {filter}  Tekstas Iris dimensijų sąrašui filtruoti.
-#   {fps}  Dabartinis peržiūros kadrų skaičius per sekundę.
 #   {generated}  Iki šiol sugeneruotų chunk skaičius.
-#   {generator}  Tyrinėjimo lange rodomo triukšmo generatoriaus pavadinimas.
-#   {generatorKey}  Prašomo triukšmo generatoriaus identifikatorius.
 #   {get}  Sėkmingai konvertuotų schematic failų skaičius.
 #   {golden}  Išsaugoto etaloninio palyginimo chunk skaičius.
 #   {goldenDimension}  Etaloniniame fiksavime išsaugotas dimensijos identifikatorius.
 #   {goldenSeed}  Etaloniniame fiksavime išsaugota pasaulio sėkla.
 #   {goldenVersion}  Etaloniniam fiksavimui naudota Minecraft versija.
-#   {group}  Pranešimų grupė kalbos redaktoriuje arba importuoto objekto kategorija.
+#   {group}  Pranešimų grupė kalbos redaktoriuje.
 #   {h}  Objekto aukštis blokais.
 #   {hash}  Bendra lyginamų sugeneruotų chunk kontrolinė suma.
-#   {health}  Tikrinamos esybės dabartinė gyvybė.
 #   {height}  Pranešime nurodytas reljefo, bendras arba rodomos srities aukštis.
 #   {hours}  Suformatuotos trukmės valandų dalis.
-#   {i}  Variklio rodomas pavadinimas arba komandų sąrašo šablono įrašas.
 #   {id}  Tikrinamo biomo registro identifikatorius.
 #   {iris}  Įkeltų dimensijų, naudojančių Iris generavimą, skaičius.
 #   {irisLevels}  Įkeltų Iris dimensijų, patikrintų pagal pack aukščius, skaičius.
@@ -144,24 +130,18 @@
 #   {marker}  Ieškomo žymeklio pavadinimas.
 #   {material}  Tikrinamo bloko Minecraft medžiaga.
 #   {maxScale}  Didžiausias leistinas objekto mastelis apribojus prašomą reikšmę.
-#   {maxX}  Rodomo chunk intervalo viršutinė X riba.
 #   {maxY}  Pasaulio aukščio intervalo viršutinė riba.
-#   {maxZ}  Rodomo chunk intervalo viršutinė Z riba.
 #   {maximum}  Pranešime nurodytas didžiausias įvesties ilgis arba esybės gyvybė.
 #   {mcmeta}  Sukurto datapack failo pack.mcmeta kelias.
 #   {message}  Operacijos pateiktas išsamus būsenos arba klaidos tekstas.
 #   {method}  Pasirinktas išankstinio generavimo būdas.
-#   {minX}  Rodomo chunk intervalo apatinė X riba.
 #   {minY}  Pasaulio aukščio intervalo apatinė riba.
-#   {minZ}  Rodomo chunk intervalo apatinė Z riba.
 #   {minutes}  Suformatuotos trukmės minučių dalis.
 #   {mismatches}  Nuo išsaugoto etalono besiskiriančių chunk skaičius.
-#   {mode}  Pasirinktas importavimo, generavimo arba peržiūros režimas.
+#   {mode}  GoldenHash režimas: AUTO, CAPTURE arba VERIFY.
 #   {modeNote}  Neprivalomas pasirinkto išankstinio generavimo režimo paaiškinimas.
 #   {name}  Pranešime minimo pasaulio, objekto, projekto arba įrašo pavadinimas.
 #   {nameRaw}  Pavadinimas tiksliai taip, kaip įvestas, prieš normalizavimą ar patikrą.
-#   {normalized}  Normalizuotas pagalbos skyriaus pavadinimas, kurio rasti nepavyko.
-#   {num}  Suformatuota variklio laiko žymos skliaustų dalis; nebūtinai skaičius.
 #   {object}  Redaguojamo arba tikrinamo Iris objekto pavadinimas ar identifikatorius.
 #   {objects}  Tikrinamo chunk objektų sąrašas arba skaičius.
 #   {offset}  Vertikalus atstumas nuo reljefo paviršiaus blokais.
@@ -174,7 +154,6 @@
 #   {packLogical}  Pack dimensijos apraše prašomas loginis aukštis.
 #   {packMax}  Pack prašoma viršutinė aukščio riba.
 #   {packMin}  Pack prašoma apatinė aukščio riba.
-#   {packName}  Tikrinamo pack rodomas pavadinimas.
 #   {parameter}  Trūkstamas arba neatpažintas komandos parametras.
 #   {parent}  Aukštesnio meniu arba komandos kelio rodomas pavadinimas.
 #   {path}  Įrašomo, atveriamo arba ataskaitoje minimo failo kelias.
@@ -183,20 +162,16 @@
 #   {personal}  Išsaugotas žaidėjo asmeninės kalbos identifikatorius.
 #   {phase}  Dabartinio įkėlimo arba atsisiuntimo etapo pavadinimas.
 #   {pinned}  Taisant medžio objektą užfiksuotų lapų skaičius.
-#   {player}  Sekamo arba pasirinkto žaidėjo vardas.
 #   {plugin}  Papildinio rodomas pavadinimas; bendruose Iris kalbos ir diagnostikos pranešimuose Iris.
 #   {position}  Nustatomo atrankos kampo numeris.
 #   {preset}  Pagrindiniam pasauliui naudojamas registruotas generavimo išankstinis nustatymas.
 #   {primary}  Nustatyto pagrindinio pasaulio identifikatorius.
 #   {processed}  Apdorotų elementų skaičius, įskaitant sėkmingus, praleistus ir nepavykusius.
 #   {properties}  Suformatuotas tikrinamo bloko savybių sąrašas.
-#   {quarantinePath}  Aplankas su karantinuotais valymo failais.
-#   {queued}  Vykdymo laukiančių darbininkų arba darbo elementų skaičius.
 #   {radius}  Siūlomoje paleidimo komandoje pakartotas išankstinio generavimo spindulys.
 #   {rarity}  Nurodyto regiono arba išdėstymo nustatyta retumo reikšmė.
 #   {rate}  Suformatuotas perdavimo arba išankstinio generavimo greitis; vienetą per sekundę prideda pranešimas.
 #   {reach}  Taisant medžių objektus naudojamas nustatytas šakų paieškos nuotolis.
-#   {ready}  Šiuo metu pasiekiamų tikslių Atlas puslapių skaičius.
 #   {reason}  Paaiškinimas, kodėl prašomo veiksmo užbaigti nepavyko.
 #   {region}  Tikrinamo regiono pavadinimas arba identifikatorius.
 #   {remaining}  Papildomų blokų būsenų, praleistų rodomame sąraše, skaičius; likęs laikas iki kito kalbų tikrinimo.
@@ -206,7 +181,6 @@
 #   {rx}  Chunk, kuriam skaičiuojama maiša, X koordinatė.
 #   {rz}  Chunk, kuriam skaičiuojama maiša, Z koordinatė.
 #   {s}  Naujo Studio projekto pavadinimas.
-#   {scale}  Pasaulio blokų kiekis, kurį vaizduoja vienas peržiūros pikselis.
 #   {searchRadius}  Struktūrų patikros paieškos spindulys chunk vienetais.
 #   {seconds}  Trukmės sekundžių dalis arba laikas nuo paskutinio atnaujinimo.
 #   {section}  Naudotojo prašomo pagalbos skyriaus pavadinimas.
@@ -250,19 +224,16 @@
 #   {updates}  Blokų atnaujinimai per sekundę kūrėjo rodinyje.
 #   {url}  Atveriamas arba kopijuojamas interneto adresas.
 #   {usage}  Komandos sintaksė arba atminties naudojimo tekstas atminties rodinyje.
-#   {used}  Suformatuotas panaudotos atminties kiekis atminties rodinyje.
 #   {value}  Nuo pranešimo priklausanti reikšmė: numatytoji nuostata, vardas, koordinatė, kiekis arba klaida; žiūrėkite gretimą tekstą.
 #   {value2}  Antroji pranešimo reikšmė, pavyzdžiui, bendras chunk skaičius, tikslo Y, pack vardas arba klaida.
 #   {value3}  Trečioji pranešimo reikšmė, pavyzdžiui, procentas, tikslo Z, Minecraft versija arba praėjęs laikas.
 #   {value4}  Ketvirtoji reikšmė: blokų įrašymai, atrankos Z koordinatė arba neprivaloma būsenos priesaga.
 #   {value5}  Penktoji reikšmė: ne oro blokų įrašymai dedant objektą arba chunk Z vietos šablone.
 #   {variables}  Redaguojamam pranešimui prieinamų kintamųjų sąrašas.
-#   {velocity}  Tikrinamos esybės dabartinis judėjimo greitis.
 #   {version}  Aplinkiniame pranešime nurodyta papildinio arba Minecraft versija.
 #   {volume}  Objekto atrankoje esančių blokų skaičius.
 #   {w}  Objekto plotis blokais.
 #   {warnings}  Įkėlimo neblokuojančių patikros įspėjimų skaičius.
-#   {width}  Rodomos pasaulio srities plotis blokais.
 #   {wood}  Taisant medžio objektą pridėtų medienos blokų skaičius.
 #   {world}  Komandos arba eigos rodinio tikslinio pasaulio pavadinimas.
 #   {x}  Pranešime nurodyto bloko, chunk, regiono arba peržiūros X koordinatė.
@@ -337,8 +308,6 @@ parameters_hover = "Užveskite pelės žymeklį ant parametrų, kad sužinotumė
 [iris.command]
 permission_denied = "Jums trūksta leidimo '{permission}'"
 unknown = "Nežinoma Iris komanda"
-player_only = "Šią komandą gali naudoti tik žaidėjai."
-iris_world_required = "Šios dimensijos nesugeneravo Iris."
 
 [iris.command.reload]
 success = "Nustatymai ir kalba {locale} įkelti iš naujo."
@@ -371,7 +340,6 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.group.pregen" = "Iš anksto sugeneruoti Iris dimensiją"
 "entry.command.wand" = "Gauti Iris objekto lazdelę"
 "entry.group.object" = "Objektų lazdelės, išsaugojimo, įklijavimo, analizavimo ir atšaukimo įrankiai"
-"entry.group.edit" = "Atidaryti paketo biomų, regionų ir dimensijų json failus darbalaukio redaktoriuje"
 "entry.command.create" = "Sukurti ir įterpti nuolatinę Iris dimensiją; nurodykite pack:dimensionKey kabutėse, kad pasirinktumėte konkrečią paketo dimensiją"
 "entry.group.studio" = "Paketų projektų kūrimas ir ataskaitos"
 "entry.group.pack" = "Paketų tikrinimas ir priežiūra"
@@ -384,10 +352,8 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.region" = "Rasti Iris regioną"
 "entry.command.object" = "Rasti objekto vietą"
 "entry.command.structure" = "Rasti Iris išdėstytą arba natyvią / datapack struktūrą"
+"entry.command.unregistered" = "Išvesti į serverio konsolę visas struktūras, kurių goto nesiūlo, ir tikslią priežastį"
 "entry.command.poi" = "Rasti palaikomą dominančią vietą"
-"entry.command.biome_2" = "Atidaryti biomo json darbalaukio redaktoriuje; nenurodžius rakto atidaromas biomas jūsų vietoje"
-"entry.command.region_2" = "Atidaryti regiono json darbalaukio redaktoriuje; nenurodžius rakto atidaromas regionas jūsų vietoje"
-"entry.command.dimension" = "Atidaryti dabartinio paketo dimensijos json darbalaukio redaktoriuje"
 "entry.command.start" = "Pradėti išankstinį generavimą; spindulys blokais, atnaujinamas kontrolinių taškų podėlis įjungtas pagal numatytuosius nustatymus, centras nurodomas 'at <x> <z>', parinktis galima derinti bet kokia tvarka"
 "entry.command.stop" = "Sustabdyti aktyvią išankstinio generavimo užduotį"
 "entry.command.pause" = "Pristabdyti arba tęsti išankstinį generavimą"
@@ -414,13 +380,7 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.close" = "Uždaryti atidarytą Studio dimensiją ir atmesti jos pasaulį"
 "entry.command.tpstudio" = "Teleportuotis į atidarytą Studio dimensiją"
 "entry.command.status_studio" = "Rodyti atidarytą Studio dimensiją ir jos paketą"
-"entry.command.noise" = "Atidaryti Noise Explorer GUI serverio ekrane"
-"entry.command.map" = "Atidaryti Vision žemėlapio GUI serverio ekrane"
-"entry.command.vscode" = "Iš naujo sugeneruoti paketo .code-workspace ir atidaryti jį darbalaukio redaktoriuje"
-"entry.command.update" = "Iš naujo sugeneruoti paketo .code-workspace"
 "entry.command.validate" = "Patikrinti paketą arba kiekvieną paketą"
-"entry.command.cleanup" = "Peržiūrėti arba perkelti į karantiną nenaudojamų išteklių kandidatus"
-"entry.command.restore" = "Peržiūrėti arba atkurti naujausią karantiną"
 "entry.command.status_validation" = "Rodyti patikros būseną iš podėlio"
 "entry.command.enable" = "Sukurti ir įterpti nuolatinę Iris dimensiją vykdymo metu; atsisakoma, jei paketo nėra; nurodykite pack:dimensionKey kabutėse, kad pasirinktumėte konkrečią paketo dimensiją"
 "entry.command.replace_overworld" = "Įterpti Iris pagrindinį pasaulį ir nukreipti žaidėjus ten vietoj vanilla paviršiaus pasaulio"
@@ -430,7 +390,6 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.status_world" = "Rodyti įkeltas Iris dimensijas ir sukonfigūruotą pagrindinį pasaulį"
 "entry.command.status_datapack" = "Patikrinti įkeltų Iris dimensijų tipų perrašymus"
 "entry.command.install" = "Įdiegti dimensijų tipų perrašymus įkeltoms Iris dimensijoms"
-"entry.command.export_datapack" = "Eksportuoti dimensiją kaip vanilla pasaulio generavimo datapack"
 "entry.command.list_structures" = "Iš naujo sugeneruoti structure-index.json"
 "entry.command.info_2" = "Parodyti, kiek dalių turi Iris struktūra ir kokio ji dydžio"
 "entry.command.place" = "Surinkti ir išdėstyti Iris struktūrą jūsų vietoje"
@@ -493,10 +452,8 @@ radius_must_be_0_greater = "§cSpindulys turi būti 0 arba didesnis."
 this_is_not_iris_world = "§cTai nėra Iris pasaulis."
 engine_access_this_world_is_null = "§cVariklio pasiekiamumas šiam pasauliui yra nulinis."
 delete_started_chunk_s_around_clearing_blocks_air = "§aTrynimas pradėtas: §6{chunks}§a chunkas (-ai) aplink §6{centerX},{centerZ}§a. Blokai keičiami oru."
-radius_must_be_0_greater_2 = "§cSpindulys turi būti 0 arba didesnis."
 you_must_be_iris_world_use_regen = "§cNorėdami naudoti regen, turite būti Iris pasaulyje."
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§cŠio pasaulio variklio prieiga yra nulinė. Pirmiausia sugeneruokite netoliese esančius chunkus."
-regen_started_chunk_s_around_deleting_regenerating_place = "§aRegeneravimas pradėtas: §6{chunks}§a chunkas (-ai) aplink §6{centerX},{centerZ}§a. Šalinama ir regeneruojama vietoje."
 radius_must_be_0_greater_3 = "§cSpindulys turi būti 0 arba didesnis."
 target_must_be_iris_world = "§cTaikinys turi būti Iris pasaulis."
 engine_access_this_world_is_null_2 = "§cVariklio pasiekiamumas šiam pasauliui yra nulinis."
@@ -586,10 +543,8 @@ no_area_selected_4 = "Nepasirinkta sritis."
 auto_select_complete_2 = "§aAutomatinis pasirinkimas baigtas!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§cTurite nurodyti paketo pavadinimą."
 pack_not_found_under_packs = "§cPaketas '{pack}' nerastas aplanke packs/."
 message = "§7  - {label}: {value}"
-more = "§7  ... ir dar {value}."
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aTikrinamos struktūros §f{value}§a nuo {value2},{value3} {searchRadius} chunkų spinduliu..."
@@ -624,20 +579,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§cNorėdami perjungti derin
 studio_debug_scoreboard = "{value}Studio derinimo suvestinė {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cNepavyko atnaujinti Studio derinimo suvestinės dabar."
 opened_inventory = "§aAtidarytas inventorius!"
-generating_data = "§7Generuojami duomenys..."
 done = "§aBaigta!"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cSpindulys turi būti nuo 1 iki 2048 chunkų."
 regions_scan_failed = "§cRegionų nuskaitymas nepavyko: {value}"
 opening_studio_pack_seed = "§aAtidaromas Studio paketui \"{value}\" (sėkla: {seed})"
-opening_vscode_pack = "§aAtidaroma VSCode paketui \"{value}\""
 pack_has_version = "§aPaketo \"{value}\" versija: {value2}"
-opening_noise_explorer = "§aAtidaromas Noise Explorer!"
 cannot_add_items_virtual_inventory_because = "§cNepavyko įtraukti elementų į virtualų inventorių dėl: {value}"
 opening_inventory_now = "§aAtidaromas inventorius!"
 only_works_iris_world = "§cVeikia tik Iris pasaulyje!"
-you_need_be_specify_iris_generated_world = "§cTurite būti Iris sugeneruotame pasaulyje arba jį nurodyti!"
-opening_map = "§aAtidaroma Iris Studio"
 calculating_performance_metrics_noise_generators = "Triukšmo generatorių našumo metrikos apskaičiavimas"
 calculating_interpolator_timings = "Interpoliatoriaus laiko apskaičiavimas..."
 processing_generator_scores = "Apdorojami generatorių įvertinimai:"
@@ -647,19 +597,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cTurite būti I
 no_studio_world_is_open = "§cNėra atidaryto Studio pasaulio!"
 you_are_already_studio_world = "§cJūs jau esate Studio pasaulyje!"
 sending_you_studio_world = "§aSiunčiame jus į Studio pasaulį!"
-updating_code_workspace = "§6Atnaujinama kodo darbo sritis: {value}..."
-updated_code_workspace = "§aAtnaujinta kodo darbo sritis: {value}"
-invalid_project_try_deleting_code_workspace_file_try_again = "§cNetinkamas projektas: {value}. Pabandykite ištrinti code-workspace failą ir bandykite dar kartą."
 you_must_be_iris_world = "§cTurite būti Iris pasaulyje"
 you_must_be_iris_world_2 = "Turite būti Iris pasaulyje."
 capturing_igendata_from_nearby_chunks = "Renkami IGenData duomenys iš {value} netoliese esančių chunkų."
 reported = "Pranešta: {value}"
-you_must_have_server_launched_guis_enabled_settings = "§cNustatymuose turi būti įjungti serverio paleidžiami GUI!"
-desktop_unavailable = "§cŠiame serveryje nėra prieinamo darbalaukio ekrano. Studio langai atidaromi serveryje. Paleiskite Iris grafinėje darbalaukio sesijoje."
 players_only = "§cTik žaidėjai!"
 no_studio_world_is_open_2 = "§cNėra atidaryto Studio pasaulio!"
 you_must_be_studio_world = "§cTurite būti Studio pasaulyje!"
-opening_image_map_studio = "§aAtidaromas Image Map Studio."
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -682,26 +626,9 @@ resource = "§5- Išteklius: §d{value} ({value2})"
 2d_stream = "§5- 2D srautas: §d{value} ({value2})"
 3d_stream = "§5- 3D srautas: §d{value} ({value2})"
 other = "§5- Kiti: §d{value} ({value2})"
-other_2 = "§5Kiti:"
 iris_worlds = "§5- Iris pasauliai: §d{value}"
 loaded_chunks = "§5- Įkelti chunkai: §d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§cTik žaidėjai!"
-no_studio_world_is_open = "§cNėra atidaryto Studio pasaulio!"
-you_must_be_studio_world = "§cTurite būti Studio pasaulyje!"
-cannot_open_files_headless_environments = "§cAplinkoje be grafinės sąsajos failų atidaryti negalima!"
-desktop_is_not_supported_by_this_environment = "§cŠi aplinka nepalaiko darbalaukio!"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6Nepavyko rasti failo; gal jis nebuvo įkeltas tiesiai iš failo?"
-opening_vscode = "§aAtidaroma {value} {value2} programoje VSCode!"
-cant_find_file_registrant_does_not_exist = "§cNepavyko rasti failo. Arba registruotojas neegzistuoja"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6Nepavyko rasti failo; gal jis nebuvo įkeltas tiesiai iš failo?"
-opening_vscode_2 = "§aAtidaroma {value} {value2} programoje VSCode!"
-cant_find_file_registrant_does_not_exist_2 = "§cNepavyko rasti failo. Arba registruotojas neegzistuoja"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6Nepavyko rasti failo; gal jis nebuvo įkeltas tiesiai iš failo?"
-opening_vscode_3 = "§aAtidaroma {value} {value2} programoje VSCode!"
-cant_find_file_registrant_does_not_exist_3 = "§cNepavyko rasti failo. Arba registruotojas neegzistuoja"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cIšankstinio generavimo spindulys turi būti didesnis nei nulis blokų."
@@ -739,19 +666,6 @@ found_nearby_markers = "Rasta {value} netoliese esančių žymeklių ({marker})"
 iris_worlds_only_2 = "§aTik Iris pasauliai."
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "Šios dimensijos nesugeneravo Iris."
-console_must_name_biome_iris_edit_biome_key = "Konsolė turi nurodyti biomą: /iris edit biome <key>"
-biome_lookup_failed = "Biomo paieška nepavyko: {value}"
-unknown_biome = "Nežinomas biomas: {key}"
-this_dimension_is_not_generated_by_iris_2 = "Šios dimensijos nesugeneravo Iris."
-console_must_name_region_iris_edit_region_key = "Konsolė turi nurodyti regioną: /iris edit region <key>"
-region_lookup_failed = "Regiono paieška nepavyko: {value}"
-unknown_region = "Nežinomas regionas: {key}"
-this_dimension_is_not_generated_by_iris_3 = "Šios dimensijos nesugeneravo Iris."
-cannot_open_files_here = "Nepavyko atverti failų čia: {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "Nepavyko rasti failo; gal jis nebuvo įkeltas tiesiai iš failo?"
-could_not_open = "Nepavyko atverti {value}: {value2}"
-opening_your_editor = "Atidaroma {value} {value2} jūsų redaktoriuje."
 console_must_name_player_iris_tp_dimension_player = "Konsolė turi nurodyti žaidėją: /iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} generuoja ne Iris."
 teleport_failed_dimension_is_not_loaded = "Teleportuoti nepavyko: dimensija {dimensionId} neįkelta."
@@ -920,36 +834,16 @@ pack_not_found_under = "Paketas '{pack}' nerastas aplanke {value}"
 validating_pack_s = "Tikrinama paketų: {value}..."
 validation_failed = "'{value}' patikra nepavyko: {value2}"
 validation_complete_broken_packs = "Patikra baigta. Sugadinti paketai: {brokenTotal}/{value}"
-pack_not_found_under_2 = "Paketas '{pack}' nerastas aplanke {value}"
-pack_not_found_under_3 = "Paketas '{pack}' nerastas aplanke {value}"
 no_validation_results_recorded_run_iris_pack_validate_first = "Nėra įrašytų patikros rezultatų. Pirmiausia vykdykite /iris pack validate."
 blocking_warnings = "{tag} {value} (blocking={value2}, warnings={value3})"
 no_validation_result_run_iris_pack_validate = "Nėra '{pack}' patikros rezultato. Vykdykite /iris pack validate {pack2}."
 pack_is_loadable_warnings = "Paketas '{value}' įkeliamas. (warnings={value2})"
-pack_is_broken = "Paketas '{value}' SUGADINTAS:"
 message = "  - {reason}"
 message_2 = "  !  {value}"
 more_warning_s = "  ... ir dar {value} įspėjimas (-ai)."
-no_cleanup_candidates_found_pack = "Paketui '{pack}' nerasta valymo kandidatų."
-cleanup_preview_pack_candidate_s_no_files_were_changed = "Paketo '{pack}' valymo peržiūra: {value} kandidatas (-ai). Failai nebuvo pakeisti."
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "Vykdykite /iris pack cleanup {pack} apply, kad po naujo skenavimo kandidatai būtų perkelti į karantiną."
-no_cleanup_candidates_found_pack_2 = "Paketui '{pack}' nerasta valymo kandidatų."
-quarantined_cleanup_candidate_s_under = "Į karantiną perkelta valymo kandidatų: {value} (aplankas {value2})."
-nothing_restore_pack = "Nėra ką atkurti paketui '{pack}'."
-restore_preview_file_s_no_files_were_changed = "Atkūrimo peržiūra {value}: {value2} failas (-ai). Failai nebuvo pakeisti."
-restore_is_blocked_by_existing_destination_s = "Atkūrimą blokuoja {value} esama (-os) paskirties vieta (-os)."
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "Vykdykite /iris pack restore {pack} apply, kad atkurtumėte po naujo konfliktų patikrinimo."
-restore_refused_because_destination_s_already_exist = "Atkurti atsisakyta, nes {value} paskirties vieta (-os) jau egzistuoja."
-nothing_restore_pack_2 = "Nėra ką atkurti paketui '{pack}'."
-restored_file_s_from = "Atstatyta {value} failas (-ai) iš {value2}."
-message_3 = "  - {label}: {value}"
-more = "  ... ir dar {value}."
 compat_header = "Paketas '{pack}': turinys nepasiekiamas Minecraft {version}"
 compat_none = "Paketas '{pack}' nenaudoja turinio, kurio trūksta Minecraft {version}."
 compat_remedy = "Atnaujinkite serverį į naujesnę Minecraft versiją, kad atkurtumėte šį turinį, arba nurodykite atsargines reikšmes (dimensijos blockFallbacks, bloko backup)."
-
-[iris.modded.moddedregen]
-regen_is_already_running = "Regeneravimas jau vykdomas."
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "Šios dimensijos nesugeneravo Iris. Vykdykite tai iš Iris dimensijos, kad būtų galima nustatyti paketą."
@@ -971,16 +865,6 @@ studio_hotload_complete = "Studio įkelta iš naujo."
 studio_hotload_busy = "Studio jau tikrina arba iš naujo įkelia savo paketą. Bandykite dar kartą, kai veiksmas bus baigtas."
 studio_hotload_failed = "Nepavyko iš naujo įkelti Studio{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "Nurodykite dimensijos paketą: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "Atidaromas Noise Explorer serverio ekrane."
-this_dimension_is_not_generated_by_iris_run_iris_studio = "Šios dimensijos nesugeneravo Iris; vykdykite /iris studio noise iš Iris dimensijos, kad būtų nustatyti generatoriai, arba praleiskite generatoriaus pavadinimą."
-unknown_generator_pack = "Nežinomas generatorius '{generatorKey}' pakete {value}."
-opening_noise_explorer_generator_seed = "Atidaromas Noise Explorer generatoriui '{value}' (sėkla {seed})."
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "Šios dimensijos nesugeneravo Iris; atsistokite Iris (arba Studio) dimensijoje ir vykdykite /iris studio ui."
-opening_vision_map_on_server_display = "Atidaromas Vision žemėlapis, skirtas {value}, serverio ekrane."
-failed_write_workspace = "Nepavyko įrašyti darbo vietos {value}: {value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "Darbo sritis sugeneruota iš naujo: {value} su JSON schemomis automatiniam užbaigimui."
-could_not_open = "Nepavyko atverti {value}: {value2}"
-opening_your_editor = "Atidaroma {value} jūsų redaktoriuje."
 this_dimension_is_not_generated_by_iris_specify_pack_name = "Šios dimensijos nesugeneravo Iris; aiškiai nurodykite paketo pavadinimą."
 pack_not_found_under = "Paketas '{name}' nerastas aplanke {value}"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "Nurodykite dimensijos paketą: /iris studio open <pack> [seed]"
@@ -1009,22 +893,18 @@ pack_already_exists_at = "Paketas '{name}' jau egzistuoja kelyje {value}"
 creating_project_from_template = "Kuriamas projektas '{name}' iš šablono '{template}'..."
 required_pack_is_not_installed_install_then_restart = "Reikalingas paketas '{pack}' neįdiegtas. Įdiekite jį naudodami /iris download, tada paleiskite serverį iš naujo."
 created_project_at = "Projektas '{name}' sukurtas adresu {value}"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Redaguokite dimensions/{name}.json ir likusią paketo dalį. Sugeneruota VSCode darbo sritis su JSON schemų automatiniu užbaigimu; atidarykite ją arba iš naujo paleiskite /iris studio vscode."
 project_creation_failed = "Projekto kūrimas nepavyko: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Šią komandą gali naudoti tik žaidėjai (atranka yra orientuota į jūsų poziciją)."
 this_dimension_is_not_generated_by_iris = "Šios dimensijos nesugeneravo Iris."
-sampling_region_distribution_x_chunks_around_you = "Imami regionų pasiskirstymo ėminiai {value}x{value2} chunkų srityje aplink jus..."
 rarity = "{key}: retumas ={rarity} / {value}%"
 region_sampling_failed = "Regiono mėginių ėmimas nepavyko: {value}"
-image_map_requires_iris_dimension = "Prieš atidarydami Image Map Studio, atsistokite aktyvioje Iris arba Studio dimensijoje."
-opening_image_map_studio_on_server_display = "Atidaromas Image Map Studio, skirtas {value}, serverio ekrane."
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Reikalingas paketas '{pack}' neįdiegtas. Įdiekite jį naudodami /iris download, tada paleiskite serverį iš naujo."
 failed_inject_iris_world = "Nepavyko įterpti Iris pasaulio '{dimensionId}': {value}{errorMessage}"
 creating_iris_world_in_background = "Iris pasaulis {dimensionId} kuriamas fone iš paketo '{pack}', dimensija '{packDimension}' (sėkla {seed}). Pranešime, kai jis bus paruoštas."
 created_iris_world_from_pack_dimension_seed = "Sukurtas Iris pasaulis {dimensionId} iš paketo '{pack}' dimensijos '{packDimension}' (sėkla {seed})."
-it_is_live_now_re_injected_on_every_startup_teleport = "Jis jau veikia ir iš naujo įterpiamas kiekvieno paleidimo metu. Teleportuokitės su /iris world status arba per portalą; paleisti iš naujo nereikia."
+it_is_live_now_re_injected_on_every_startup_teleport = "Jis jau veikia ir iš naujo įterpiamas kiekvieno paleidimo metu. Teleportuokitės su /iris tp arba per portalą; paleisti iš naujo nereikia."
 failed_inject_iris_primary_world = "Nepavyko įterpti Iris pagrindinio pasaulio: {value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "Iris pagrindinis pasaulis nustatytas į {dimensionId} (paketas '{pack}', dimensija '{packDimension}', sėkla {seed})."
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "Vanilla paviršiaus pasaulio generatoriaus negalima pakeisti veikimo metu, todėl ši komanda NEREGENERUOJA esamo paviršiaus pasaulio."
@@ -1061,25 +941,6 @@ replace_runtime_level = "{dimensionId} kuria modas serveriui veikiant, ir ji nea
 replace_registry_not_ready = "Iris vis dar skaito šio serverio dimensijas. Bandykite dar kartą po akimirkos."
 replace_installed_types = "Įdiegti paketai: {value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "Eksportuoti dimensiją kaip vanilla pasaulio generavimo datapack"
-"param.export_dimension" = "Eksportuojama dimensija"
-"param.export_version" = "Tikslinė Minecraft versija, 26.3 arba naujesnė (tuščia naudoja naujausią)"
-"param.export_mode" = "Išvesties režimas: preset, dimension arba overworld"
-"param.export_namespace" = "Eksportuotų išteklių vardų sritis"
-"param.export_output" = "Išvesties pavadinimas datapack eksporto aplanke (tuščias naudoja dimensiją ir versiją)"
-"param.export_format" = "zip arba directory"
-"param.export_objects" = "Įtraukti objektus kaip struktūrų šablonus"
-"param.export_replace" = "Pakeisti esamą eksportą tuo pačiu pavadinimu"
-"export.started" = "{dimension} eksportuojama kaip datapack, skirtas Minecraft {version}..."
-"export.stage" = "Datapack eksportas: {stage}"
-"export.resources" = "Datapack eksportas: {done}/{total} išteklių"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "Datapack eksportuotas: {path}"
-"export.rejected" = "Datapack eksportas atmestas: {reason}"
-"export.failed" = "Datapack eksportas nepavyko: {reason}"
-"export.invalid" = "Netinkami datapack eksporto argumentai: {reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Iris pasaulių tvarkyklė"
 "director.get_loaded_tectonicplates_count" = "Gauti įkeltų TectonicPlates skaičių"
@@ -1093,12 +954,10 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.pack_install_into_world" = "Paketas, kurį reikia įdiegti į pasaulį"
 "param.make_sure_make_backup_read_warnings_first" = "Įsitikinkite, kad yra atsarginė kopija & pirma perskaitykite įspėjimus!"
 "director.dump_mantle" = "Įrašyti chunk arba plokštės Mantle duomenis"
-"param.dump_whole_tectonic_plate_instead_single_section" = "Išsaugoti visą tektoninę plokštę, o ne vieną sekciją"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "Išklotinės failo id aplanke plugins/Iris/dump (pv.<id>.*)"
 "director.benchmark_pack" = "Pack generavimo spartos testas (chunk benchmark)"
 "param.pack_bench" = "Paketas našumo bandymui"
 "param.radius_regions" = "Spindulys regionuose"
-"param.open_gui_while_benchmarking" = "Atidaryti GUI vykdant našumo bandymą"
 "director.upgrade_another_minecraft_version" = "Atnaujinti į kitą Minecraft versiją"
 "param.version_upgrade" = "Versija, į kurią atnaujinti"
 "director.inspect_regions" = "Tikrinti Minecraft regionų failus"
@@ -1117,15 +976,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "Lygiagrečių chunkų generavimų skaičius; 1 = griežtai nuosekliai, tvarkos priklausomybės bandymams"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "Taip pat išsaugoti visas kiekvieno chunko ne oro blokų būsenas palyginimui neprisijungus"
 
-[iris.director.commandedit]
-"director.edit_something" = "Keisti kažką"
-"director.edit_biome_you_specified" = "Keisti nurodytą biomą"
-"param.biome_edit" = "Redaguojamas biomas"
-"director.edit_region_you_specified" = "Keisti nurodytą regioną"
-"param.region_edit" = "Regionas, kurį reikia redaguoti"
-"director.edit_dimension_you_specified" = "Keisti nurodytą dimensiją"
-"param.dimension_edit" = "Redaguojama dimensija"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Iris paieškos komandos"
 "director.find_biome" = "Rasti biomą"
@@ -1137,7 +987,7 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "director.find_point_interest" = "Rasti dominančią vietą."
 "param.type_poi_look" = "Ieškomo PoI tipas."
 "param.should_you_be_teleported_3" = "Ar jus teleportuoti"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "Rasti struktūrą (vanilla raktas, pvz., minecraft:village_plains ar minecraft:stronghold, arba importuotos Iris struktūros raktas)"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "Rasti struktūrą (vanilla raktas, pvz., minecraft:village_plains ar minecraft:stronghold, arba Iris struktūros raktas)"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "Ieškoma struktūra (pvz., minecraft:village_plains, minecraft:stronghold, minecraft_ancient_city)"
 "director.find_object" = "Rasti objektą"
 "param.object_look" = "Objektas, kurio ieškoti"
@@ -1171,7 +1021,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.dimension_store_object" = "Dimensija, kurioje saugoti objektą"
 "param.file_store_it_can_use_subfolders" = "Failas, kuriame jis saugomas, gali naudoti / paaplankiams"
 "param.overwrite_existing_object_files" = "Perrašyti esamus objektų failus"
-"param.use_legacy_tilestate_serialization_if_possible" = "Jei įmanoma, naudoti senąjį TileState serializavimą"
 "director.shift_selection_your_looking_direction" = "Perkelti pasirinkimą jūsų žvilgsnio kryptimi"
 "param.amount_shift_by" = "Poslinkio dydis"
 "director.undo_number_pastes" = "Atšaukti kelis įklijavimus"
@@ -1185,12 +1034,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "director.pack_validation_maintenance" = "Paketų tikrinimas ir priežiūra"
 "director.validate_pack_all_packs_re_publish_results" = "Patikrinti paketą (arba visus paketus) ir iš naujo paskelbti rezultatus"
 "param.pack_folder_name_validate_leave_empty_all" = "Tikrinamo paketo aplanko pavadinimas (palikite tuščią, kad būtų tikrinami visi)"
-"director.preview_apply_unused_resource_cleanup" = "Peržiūrėti arba taikyti nenaudojamų išteklių valymą"
-"param.pack_folder_name_clean" = "Paketo aplanko pavadinimas valymui"
-"param.preview_apply" = "preview arba apply"
-"director.preview_apply_restoration_latest_quarantine" = "Peržiūrėti arba pritaikyti paskutinio karantino atkūrimą"
-"param.pack_folder_name_restore" = "Atkuriamo paketo aplanko pavadinimas"
-"param.preview_apply_2" = "preview arba apply"
 "director.show_cached_validation_status_pack" = "Rodyti paketo patikros būseną iš podėlio"
 "param.pack_folder_name" = "Paketo aplanko pavadinimas"
 "director.show_content_cannot_generate_this_minecraft_version" = "Rodyti paketo turinį, kurio negalima sugeneruoti šioje Minecraft versijoje"
@@ -1202,7 +1045,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.radius_pregen_blocks" = "Išankstinio generavimo spindulys blokais"
 "param.world_pregen" = "Pasaulis, kurį iš anksto sugeneruoti"
 "param.center_location_pregen_use_me_your_current_location" = "Išankstinio generavimo centro vieta. Naudokite \"me\", kad būtų naudojama dabartinė jūsų vieta"
-"param.open_iris_pregen_gui" = "Atidaryti Iris išankstinio generavimo GUI"
 "param.generate_only_one_chunk_at_time" = "Generuoti tik po vieną chunką"
 "director.stop_active_pregeneration_task" = "Sustabdyti aktyvią išankstinio generavimo užduotį"
 "director.pause_continue_active_pregeneration_task" = "Pristabdyti / tęsti aktyvią išankstinio generavimo užduotį"
@@ -1228,8 +1070,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "director.open_new_studio_world" = "Atidaryti naują Studio pasaulį"
 "param.dimension_pack_open_studio" = "Dimensijos paketas, kuriam atidaryti Studio"
 "param.seed_generate_studio_with" = "Sėkla, su kuria generuoti Studio"
-"director.open_vscode_dimension" = "Atverti VSCode dimensijai"
-"param.dimension_open_vscode" = "Dimensija, kuriai atidaryti VSCode"
 "director.close_open_studio_project" = "Uždaryti atidarytą Studio projektą"
 "director.toggle_your_studio_debug_scoreboard" = "Perjungti Studio derinimo suvestinę"
 "director.create_new_studio_project" = "Sukurti naują Studio projektą"
@@ -1237,24 +1077,17 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Nukopijuoti esamo projekto iš jūsų paketų aplanko turinį ir naudoti jį kaip šabloną šiame naujame projekte."
 "director.get_version_pack" = "Gauti paketo versiją"
 "param.dimension_get_version" = "Dimensija, kurios versiją gauti"
-"director.open_noise_explorer_external_gui" = "Atidaryti Noise Explorer (išorinis GUI)"
-"param.optional_pack_generator_preview" = "Neprivalomas paketo generatorius peržiūrai"
-"param.seed_preview_generator_with" = "Sėkla, su kuria peržiūrėti generatorių"
 "director.show_loot_if_chest_were_right_here" = "Rodyti grobį, tarsi čia būtų skrynia"
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Greitas daiktų įtraukimas į virtualų inventorių (gali sumažėti našumas)"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Ar pridėti prie šiuo metu atidaryto inventoriaus (jei klaidinga, išvalo atidarytą inventorių)"
 "director.calculate_chance_each_region_generate" = "Apskaičiuoti kiekvieno regiono generavimo tikimybę"
 "param.radius_chunks" = "Spindulys chunkais"
-"director.render_world_map_external_gui" = "Atvaizduoti pasaulio žemėlapį (išorinis GUI)"
-"param.world_open_generator" = "Pasaulis, kuriam atidaryti generatorių"
 "director.profiles_performance_dimension" = "Profiliuoja dimensijos našumą"
 "param.dimension_profile" = "Profiliuojama dimensija"
 "director.spawn_iris_entity" = "Sukurti Iris esybę"
 "param.entity_spawn" = "Esybė, kurią reikia sukurti"
 "param.location_spawn_entity_at" = "Vieta, kurioje sukurti esybę"
 "director.teleport_active_studio_world" = "Teleportuotis į aktyvų Studio pasaulį"
-"director.update_your_dimension_projects_vscode_workspace" = "Atnaujinti dimensijos projektų VSCode darbo sritį"
-"param.dimension_update_workspace" = "Dimensija, kurios darbo sritį atnaujinti"
 "director.capture_igendata_chunk_report_nearby_chunks" = "Užfiksuoti IGenData chunkų ataskaitą netoliese esantiems chunkams"
 
 [iris.director.commandwhat]
@@ -1274,7 +1107,6 @@ weighted_region = "{key}  Svoris {weight}  Intervalas {band}%  Imtis {observed}%
 
 [iris.runtime]
 command_usage = "Bandykite {usage}"
-edit_resource = "Pasirinkta: {type} „{key}“"
 pack_wait = "Studio laukia pack {pack} pasirinktinių blokų iki {seconds} s."
 pack_timeout = "Baigėsi pack {pack} blokų laukimo laikas. Patikrinkite teikėjo paleidimą ir dar kartą patikrinkite paketą."
 region_sample = "Paketo pack {pack} generatoriaus imtis aplink jus {size} × {size} chunks plote, įskaitant neištirtas vietas. Įrašyti chunks praleidžiami."
@@ -1333,7 +1165,6 @@ completed = "Baigta {job} per {duration}"
 scanning_selection = "Skenuojamas žymėjimas"
 searched_chunks = "Apieškota chunkų: {chunks}"
 saving_object = "Įrašomas objektas"
-downloading = "Atsiunčiama"
 
 [iris.runtime.layout]
 no_objects = "pakete nėra nė vieno jos objekto"
@@ -1398,6 +1229,7 @@ copy_hover = "Kopijuoti bloko statistiką į iškarpinę"
 reveal_failed = "Objekto atskleisti nepavyko; išsamiau žr. konsolėje."
 
 [iris.runtime.pregen]
+method_pending = "Laukiama"
 starting = "Paleidžiamas Iris išankstinis generavimas..."
 header = "Iris išankstinis generavimas"
 "bossbar.paused" = "Iris išankstinis generavimas {generated}/{total} {percent}% PRISTABDYTA"
@@ -1420,34 +1252,10 @@ failed_fragment = "  nepavyko {failed}"
 "commandpack.no_packs_validate" = "§eNėra paketų, kuriuos reikėtų patikrinti."
 "commandpack.validation_complete_broken_packs" = "§aPatikra baigta. Sugadinti paketai: {broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§cPaketas '{pack}' nerastas aplanke packs/."
-"commandpack.no_cleanup_candidates_found_pack" = "§aPaketui '{pack}' nerasta valymo kandidatų."
-"commandpack.quarantined_cleanup_candidate_s_under" = "§aĮ karantiną perkelta valymo kandidatų: {size} (aplankas {quarantinePath})."
-"commandpack.cleanup_mode_must_be_preview_apply" = "§cValymo režimas turi būti preview arba apply."
-"commandpack.no_cleanup_candidates_found_pack_2" = "§aPaketui '{pack}' nerasta valymo kandidatų."
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§ePaketo '{pack}' valymo peržiūra: {size} kandidatas (-ai). Failai nebuvo pakeisti."
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7Vykdykite /iris pack cleanup {pack} mode=apply, kad po naujo skenavimo šie kandidatai būtų perkelti į karantiną."
-"commandpack.restore_refused_because_destination_s_already_exist" = "§cAtkurti atsisakyta, nes {size} paskirties vieta (-os) jau egzistuoja."
-"commandpack.nothing_restore_pack" = "§eNėra ką atkurti paketui '{pack}'."
-"commandpack.restored_file_s_from" = "§aAtstatyta {size} failas (-ai) iš {dumpPath}."
-"commandpack.restore_mode_must_be_preview_apply" = "§cAtkūrimo režimas turi būti preview arba apply."
-"commandpack.nothing_restore_pack_2" = "§eNėra ką atkurti paketui '{pack}'."
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§eAtkūrimo peržiūra {dumpPath}: {size} failas (-ai). Failai nebuvo pakeisti."
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§cAtkūrimą blokuoja {size} esama (-os) paskirties vieta (-os)."
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7Vykdykite /iris pack restore {pack} mode=apply, kad atkurtumėte po naujo konfliktų patikrinimo."
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§eNėra įrašytų patikros rezultatų. Pirmiausia vykdykite /iris pack validate."
 "commandpack.status.ok" = "§aGerai§r  {pack}§7 (blokavimas ={blocking}, įspėjimai ={warnings})"
 "commandpack.status.broken" = "§cSUGADINTAS§r {pack}§7 (blocking={blocking}, warnings={warnings})"
-"commandpack.cleanup_failed" = "§cValymas nepavyko: {error}"
-"commandpack.restore_failed" = "§cAtstatyti nepavyko: {error}"
-"commandpack.path.still_quarantined" = "vis dar karantine"
-"commandpack.path.quarantined" = "karantinuoti"
-"commandpack.path.candidate" = "kandidatas"
-"commandpack.path.conflict" = "konfliktas"
-"commandpack.path.restored" = "atstatyta"
-"commandpack.path.file" = "failas"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eNėra '{pack}' patikros rezultato. Vykdykite /iris pack validate pack={pack2}."
-"commandpack.pack_is_loadable_warnings" = "§aPaketas '{packName}' įkeliamas.§7 (warnings={size})"
-"commandpack.pack_is_broken" = "§cPaketas '{packName}' SUGADINTAS:"
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ir dar įspėjimų: {count}.", one = "§7  ... ir dar {count} įspėjimas." }
@@ -1465,7 +1273,6 @@ failed_fragment = "  nepavyko {failed}"
 "studiosvc.failed_open_studio_world" = "Nepavyko atidaryti Studio pasaulio: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Nepavyko atidaryti Studio '{dimm}' - paketas turi blokuojančių klaidų:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Pataisykite paketą ir paleiskite /iris pack validate pack={dimm}, kad patikrintumėte iš naujo."
 "studiosvc.failed_close_existing_studio_project" = "Nepavyko uždaryti esamo Studio projekto: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Nepavyko uždaryti esamo Studio projekto: {error}"
 "studiosvc.failed_open_studio_world_2" = "Nepavyko atidaryti Studio pasaulio: {error}"
@@ -1473,12 +1280,9 @@ failed_fragment = "  nepavyko {failed}"
 "studiosvc.missing_imported_dimension_file" = "Trūksta importuoto dimensijos failo"
 "studiosvc.importing_into_new_project" = "Importuojama {downloadable} į naują projektą {s}"
 "irisproject.studio_open_failed" = "§cNepavyko atidaryti Studio: {error}"
-"irisproject.studio_open_failed_2" = "§cNepavyko atidaryti Studio."
 "irisproject.studio_ready" = "§aStudio paruoštas §7({value})"
 "irisengine.total" = "Iš viso: §l§f{value}"
-"irisengine.engine" = "  Variklis §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Detalės: "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c{name} neapibrėžtas dimensijoje!"
 "enginebukkitops.could_not_find_within_search_range" = "§cNepavyko rasti {message} paieškos ribose."
 "enginebukkitops.teleporting" = "§aTeleportuojama į {message}..."
@@ -1563,7 +1367,6 @@ progress = "§e{world} pakeitimas: {stage} (praėjo {elapsed}s)"
 "regen.failed" = "Atkurti nepavyko"
 "regen.radius" = "Spindulys turi būti 0–64"
 "regen.counts" = "Atkurta {applied}/{total}, praleista {skipped}"
-"title.regen" = "Regeneravimas"
 "title.delete" = "Trinti"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Ruošiama"
@@ -1709,136 +1512,6 @@ height = "§bAukštis§7: {height}"
 slope = "§bNuolydis§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "Rodymas:"
-grid = "Tinklelis"
-entities = "Esybės"
-follow = "Sekti"
-refreshing = "Atnaujinimas"
-fps = "{fps}  FPS"
-zoom_reset = "Mastelis iš naujo"
-grid_enabled = "Tinklelis įjungtas"
-grid_disabled = "Tinklelis išjungtas"
-entities_enabled = "Esybės įjungtos"
-entities_disabled = "Esybės išjungtos"
-following = "Sekamas {player}"
-no_player = "Jokio žaidėjo pasaulyje"
-follow_disabled = "Sekti išjungtą"
-status_left = "{mode}  |  {bpp} bpp.  {width} x {height} blokai"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "Pareigos: {x}, {y}, {z}"
-entity_health = "Sveikata: {health} / {maximum}"
-block_position = "Blokas {x}, {z}"
-chunk_position = "Šriftas {x}, {z}"
-region_position = "Regionas {x}, {z}"
-biome_key = "Raktas: {key}"
-biome_file = "Failas: {file}"
-velocity = "Greitis: {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "Centras: {x}, {z}"
-"help.toggle" = "Perjungti pagalbą"
-"help.refresh" = "Atnaujinti"
-"help.follow" = "Sekite grotuvą"
-"help.zoom" = "Mastelis"
-"help.reset_zoom" = "Atstatyti mastelį"
-"help.cycle_mode" = "Ciklo pateikimo veiksena"
-"help.fps" = "Perjungti 30/60  FPS"
-"help.grid" = "Perjungti tinklelį"
-"help.biome" = "Detali biomo informacija"
-"help.teleport" = "Teleportuoti žymeklį"
-"help.editor" = "Atverti biomą redaktoriuje"
-opened = "Atidaryta {target}"
-teleporting = "Teleportavimas į {x}, {z}"
-"mode.biome" = "Biomas"
-"mode.biome_land" = "Biomasės žemė"
-"mode.biome_sea" = "Biominė jūra"
-"mode.region" = "Regionas"
-"mode.cave_land" = "Kavos žemė"
-"mode.river" = "Upių tinklas"
-"mode.height" = "Aukštis"
-"mode.object_load" = "Objekto apkrova"
-"mode.decorator_load" = "Decorator apkrova"
-"mode.continent" = "Continental"
-"mode.layer_load" = "Sluoksnio apkrova"
-
-[iris.desktop.noise]
-title = "Triukšmo Explorer"
-title_generator = "Triukšmo naršyklė: {generator}"
-search = "Ieškoti..."
-status = "{name}  |  X: {x}  Z: {z}  124; didinimas: {zoom}  SmithKline 124; Vertė: {value}  |  {fps}  FPS"
-"category.custom" = "Pasirinkta"
-"category.pack_generators" = "Pakuočių generatoriai"
-"category.simplex" = "Seplex"
-"category.perlin" = "Perlinas"
-"category.cellular" = "Akytasis"
-"category.iris" = "Iris"
-"category.clover" = "Dobilas"
-"category.hexagon" = "Heksagonas"
-"category.vascular" = "Kraujagyslių sutrikimai"
-"category.globe" = "\"Globe\""
-"category.cubic" = "Kubinis"
-"category.fractal" = "Fraktalas"
-"category.static" = "Statinis"
-"category.nowhere" = "Niekur"
-"category.sierpinski" = "Sierpinskis"
-"category.utility" = "Naudingumas"
-"category.other" = "Kita"
-
-[iris.desktop.pregen]
-chunk_coordinates = "Chunkas X {x} · Z {z}"
-window_hint = "Uždarius šį langą generavimas tęsiamas."
-initializing = "Inicijuojama..."
-title = "Išankstinis generavimas"
-method_pending = "Laukiama"
-paused = "Pristabdyta"
-resume_hint = "Paspauskite P, kad tęstumėte"
-pause_hint = "Paspauskite P, kad pristabdytumėte"
-method = "Būdas: {method}"
-pause = "Pristabdyti"
-resume = "Tęsti"
-generating = "Generuojama"
-saving = "Išsaugoma"
-stopping = "Stabdoma"
-completed = "Baigta"
-error = "Generavimas nepavyko"
-control_failed = "Pristabdyti nepavyko · žr. serverio žurnalą"
-error_details = "Išsamiau serverio žurnale"
-progress = "{generated} / {total} chunkų"
-percent = "Baigta {percent}"
-current = "Dabartinis · 10 s"
-overall = "Bendras"
-thirty = "30 s vidurkis"
-sixty = "60 s vidurkis"
-rate = "{rate} chunkų/s"
-eta = "Liko"
-elapsed = "Praėjo"
-memory_label = "Atmintis"
-memory_usage = "{used} · {usage}"
-pressure = "Atminties skyrimas"
-pressure_value = "{rate}/s"
-cached = "{method} · iš podėlio"
-failed = "{count} klaidų · žr. serverio žurnalą"
-map = "Generavimo žemėlapis"
-bounds = "Chunkai X nuo {minX} iki {maxX} · Z nuo {minZ} iki {maxZ}"
-waiting = "Laukiama"
-ready = "Paruošta"
-existing = "Esamos"
-network = "Tinklas"
-terrain_hint = "Baigti chunkai rodomi reljefo spalvomis"
-grid = "Tinklelis"
-grid_hint = "Rodyti chunkų ir regionų ribas (G)"
-fit = "Atstatyti vaizdą"
-fit_hint = "Sutalpinti visą generavimo sritį (R)"
-zoom_in = "Priartinti (+)"
-zoom_out = "Atitolinti (-)"
-zoom = "Mastelis {zoom}"
-shortcuts = "Spartieji klavišai"
-shortcuts_hint = "Rodyti pelės ir klaviatūros sparčiuosius klavišus (/)"
-navigation_hint = "Vilkite – slinkti · Slinkite – keisti mastelį · Užveskite žymeklį – apžiūrėti chunkus"
-shortcut_details = "Vilkimas arba rodyklių klavišai: slinkti\nSlinkimas arba + / -: mastelis\nR arba \\: sutalpinti generavimo sritį\nG: chunkų ir regionų tinklelis\nP: pristabdyti arba tęsti generavimą\n/ arba Escape: uždaryti sparčiuosius klavišus"
-
 [iris.runtime.what]
 material = "Medžiaga: {material}"
 full_state = "Visa būsena: {state}"
@@ -1868,74 +1541,6 @@ spawner_entity = "Gimdytuvo esybė: {entity}"
 [iris.runtime.world]
 height_range = "Pasaulio aukštis: nuo {minY} iki {maxY}"
 height_total = "Bendras aukštis: {height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "Šablonas:"
-load = "Įkelti"
-import_png = "Importuoti PNG"
-replace_png = "Pakeisti PNG"
-preview = "Peržiūra"
-export = "Eksportuoti į aktyvų paketą"
-metadata = "Šaltinio metaduomenys"
-resource = "Išteklių susiejimas"
-coordinates = "Koordinatės ir atranka"
-binding_key = "Susiejimo raktas"
-map_key = "Žemėlapio raktas"
-image_key = "Vaizdo raktas"
-type = "Tipas"
-application = "Taikymas"
-blocks_per_pixel = "Blokų viename pikselyje"
-origin_x = "Pasaulio pradžios taškas X"
-origin_z = "Pasaulio pradžios taškas Z"
-source_origin_x = "Šaltinio pradžios taškas X"
-source_origin_z = "Šaltinio pradžios taškas Z"
-rotation = "Pasukimas"
-mirror_x = "Atspindėti X"
-mirror_z = "Atspindėti Z"
-sampling = "Atranka"
-out_of_bounds = "Už ribų"
-alpha = "Alfa kanalo taisyklė"
-fallback_value = "Atsarginė reikšmė"
-fallback_target = "Atsarginis tikslas"
-minimum_height = "Mažiausias aukštis"
-maximum_height = "Didžiausias aukštis"
-vertical_offset = "Vertikalus poslinkis"
-clamp = "Apriboti aukštį"
-inverted = "Invertuoti reikšmes"
-curve_exponent = "Kreivės laipsnio rodiklis"
-smoothing_radius = "Glodinimo spindulys"
-threshold = "Slenkstis"
-falloff = "Slopimas"
-color_tolerance = "Neapdorotos sRGB spalvos leistinas nuokrypis"
-unknown_color = "Nežinoma spalva"
-add_color = "Pridėti legendos spalvą"
-remove_color = "Pašalinti pasirinktą"
-composed_masks = "Sudėtinės kaukės"
-add_mask = "Pridėti kaukės susiejimą"
-height = "Aukščio interpretavimas"
-mask = "Kaukės interpretavimas"
-color_map = "Spalvų legenda"
-overlays = "Pasaulio sluoksniai"
-chunks = "16 blokų chunkai"
-regions = "512 blokų regionai"
-boundary = "Pasaulio riba"
-coverage = "Šaltinio aprėptis"
-diagnostics = "Diagnostika"
-ready = "Paruošta"
-no_source = "Norėdami pradėti, importuokite PNG šaltinį."
-loading = "Įkeliamas šablonas..."
-load_failed = "Nepavyko įkelti šablono"
-previewing = "Kompiliuojama peržiūra..."
-preview_valid = "Vykdymo kompiliatoriaus patikra sėkminga."
-preview_failed = "Peržiūra nepavyko"
-exporting = "Tikrinama ir eksportuojama..."
-exported = "Vaizdo žemėlapis, PNG ir dimensijos susiejimas eksportuoti atomiškai."
-export_failed = "Eksportuoti nepavyko"
-source = "Šaltinio pikseliai"
-interpreted = "Vykdymo metu taikomas interpretavimas"
-no_preview = "Sukompiliuokite tinkamą peržiūrą, kad galėtumėte apžiūrėti pasaulio rezultatą."
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} blokų/pikselyje"
 
 [language.menu]
 your_language = "Jūsų kalba"

@@ -126,10 +126,6 @@ public final class GenerationHistoryStore {
         );
     }
 
-    public Path generationDirectory() {
-        return generationDirectory;
-    }
-
     public synchronized GenerationManifest manifest() {
         requireUsable();
         return manifest;

@@ -14,10 +14,6 @@ public final class TransientWorldCleanupSupport {
     private TransientWorldCleanupSupport() {
     }
 
-    public static boolean isTransientStudioWorldName(String worldName) {
-        return transientStudioBaseWorldName(worldName) != null;
-    }
-
     public static String transientStudioBaseWorldName(String worldName) {
         if (worldName == null) {
             return null;

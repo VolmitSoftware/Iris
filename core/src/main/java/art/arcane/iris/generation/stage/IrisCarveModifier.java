@@ -634,7 +634,6 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         private final Long2ObjectOpenHashMap<IrisBiome> caveBiomeCache;
         private final Map<String, IrisBiome> customBiomeCache;
         private final int[] surfaceHeights;
-        private final IrisData data;
         private final int chunkBlockX;
         private final int chunkBlockZ;
         private final PackRuntime wallRuntime;
@@ -650,7 +649,6 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             this.caveBiomeCache = caveBiomeCache;
             this.customBiomeCache = customBiomeCache;
             this.surfaceHeights = surfaceHeights;
-            this.data = data;
             this.chunkBlockX = chunkBlockX;
             this.chunkBlockZ = chunkBlockZ;
             this.wallRuntime = inputs.runtime.scopeFor(data);

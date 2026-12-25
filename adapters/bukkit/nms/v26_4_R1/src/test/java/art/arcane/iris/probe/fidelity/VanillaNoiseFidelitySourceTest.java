@@ -132,6 +132,25 @@ public final class VanillaNoiseFidelitySourceTest {
     }
 
     @Test
+    public void terrainWithoutCavesIsSolidOnASlope() throws IOException {
+        Field slope = new Field.Coord(Axis.X, Field.Tiling.CLAMP, -64.0, 64.0, LAND_HEIGHT - 63.5, LAND_HEIGHT + 64.5);
+        Field terrain = new Field.Binary(Field.BinaryOp.SUB, slope, BLOCK_Y);
+        SortedMap<String, byte[]> export = export(LAND_HEIGHT, new Field.Binary(Field.BinaryOp.MIN, terrain, new Field.Const(1.0)));
+        WorldgenExportSampler sampler = WorldgenExportSampler.open(export, WorldgenExportMode.PRESET, DIMENSION_ID, SEED);
+        try (VanillaNoiseFidelitySource source = new VanillaNoiseFidelitySource(sampler, Map.of(BIOME_ID, LOAD_KEY), WALL_SHELL)) {
+            FidelityChunk chunk = source.sample(0, 0);
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    assertEquals(LAND_HEIGHT + x, chunk.surfaceY(x, z));
+                    for (int y = LAND_HEIGHT - 4; y < LAND_HEIGHT + 20; y++) {
+                        assertEquals(x + "," + y + "," + z, !chunk.open(x, y, z), chunk.terrainMass(x, y, z));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     public void exportWithoutAWallShellReportsNoWalls() throws IOException {
         try (VanillaNoiseFidelitySource source = new VanillaNoiseFidelitySource(open(LAND_HEIGHT), Map.of(BIOME_ID, LOAD_KEY), WALL_SHELL)) {
             assertFalse(source.sample(0, 0).wallsKnown());

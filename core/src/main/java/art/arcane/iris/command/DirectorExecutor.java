@@ -86,12 +86,4 @@ public interface DirectorExecutor extends DirectorExecutorBase {
 
         return null;
     }
-
-    default PlatformChunkGenerator access() {
-        VolmitSender sender = sender();
-        if (sender != null && sender.isPlayer()) {
-            return IrisToolbelt.access(world());
-        }
-        return null;
-    }
 }

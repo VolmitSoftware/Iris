@@ -262,9 +262,9 @@ public class FieldTypingTest {
 
     @Test
     public void diagnosticNormalisesMissingResource() {
-        ExportDiagnostic diagnostic = new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.IMAGE_MAP, null, "Image map dropped");
+        ExportDiagnostic diagnostic = new ExportDiagnostic(ExportLimit.IMAGE_MAP, null, "Image map dropped");
         assertEquals("", diagnostic.resource());
-        assertThrows(NullPointerException.class, () -> new ExportDiagnostic(ExportDiagnostic.Severity.INFO, null, "x", "y"));
+        assertThrows(NullPointerException.class, () -> new ExportDiagnostic(null, "x", "y"));
     }
 
     private static Field noise(double xzScale, double yScale) {

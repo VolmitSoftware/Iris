@@ -33,26 +33,20 @@
 #   {MAXAUTOSELECTVOLUME}  オブジェクトの自動選択で許可される最大ブロック数。
 #   {MAXSAVEVOLUME}  保存するオブジェクト選択範囲の最大ブロック数。
 #   {NATIVESTRUCTURELOCATERADIUS}  ネイティブ構造物の最大検索半径（チャンク）。
-#   {ROOTPERMISSION}  コマンドの使用に必要なルート権限。
-#   {WORKSPACENAME}  検索対象の Studio ワークスペースフォルダー名。
 #   {WORLDPACKNAME}  生成されたワールドデータパックの名前。
-#   {active}  現在実行中のワーカー数。
 #   {activeLocale}  要求した言語を選択できない場合に維持される言語。
 #   {activeMax}  読み込まれたディメンションタイプの高さ範囲の上限。
 #   {activeMin}  読み込まれたディメンションタイプの高さ範囲の下限。
 #   {actualReverts}  実際に取り消されたオブジェクト貼り付け回数。
 #   {added}  言語更新で追加されたメッセージ。
-#   {afb}  エンジン処理時間ラベルの括弧部分より後にある書式付きテキスト。
 #   {after}  変更後の値、または修復後も接続されていない木のブロック数。
 #   {amount}  レポートの指定項目に対応する数量。
 #   {applied}  処理結果が適用されたチャンク数。
 #   {argument}  受け付けられなかったコマンド引数。
 #   {available}  生成可能なネイティブ構造物の数。
 #   {bar}  書式設定済みの進捗バーのテキスト。
-#   {befb}  エンジン処理時間ラベルの括弧部分より前にある書式付きテキスト。
 #   {before}  変更前の値、または修復前に接続されていなかった木のブロック数。
 #   {biome}  表示中のバイオームの名前または識別子。
-#   {biomes}  サーバーの再起動後にのみ変更が反映されるバイオーム。
 #   {block}  調べているブロックの種類または説明。
 #   {blockX}  ブロックまたはテレポート先の X 座標。
 #   {blockY}  ブロックまたはテレポート先の Y 座標。
@@ -62,7 +56,6 @@
 #   {observed}  実測値 (リージョン, %)
 #   {weight}  重み (リージョン)
 #   {blocking}  パックの読み込みを妨げる検証エラーの数。
-#   {bpp}  Vision の 1 ピクセルが表すワールドのブロック数。
 #   {branches}  木のオブジェクト修復時に追加された枝の数。
 #   {broken}  検証に失敗したパックの数。
 #   {brokenTotal}  検証に失敗したパックの総数。
@@ -79,7 +72,6 @@
 #   {converted}  木の修復時に木材へ変換された葉ブロックの数。
 #   {count}  前後の文が示す項目、メッセージ、またはプレイヤーの数。
 #   {current}  現在の進捗数、または今回の比較に含まれるチャンク数。
-#   {currentStage}  Studio の現在の読み込み段階の名前。
 #   {d}  オブジェクトの奥行き（ブロック）。
 #   {depth}  地表より下のブロック数。
 #   {derivative}  地表バイオームに関連する派生バイオームまたは変種。
@@ -94,7 +86,6 @@
 #   {done}  これまでに完了した作業項目の数。
 #   {downloadSource}  パックのダウンロード元または選択されたリファレンス。
 #   {downloadable}  インポートするパックまたはダウンロード可能なプロジェクト。
-#   {dumpPath}  保存されたクリーンアップまたは復元データの場所。
 #   {duration}  書式設定済みの操作の所要時間。
 #   {elapsed}  操作開始からの経過時間（書式設定済み）。
 #   {engines}  稼働中の Iris 生成エンジンまたはディメンションの数。
@@ -107,22 +98,17 @@
 #   {failures}  失敗した作業数、または任意の書式付き失敗概要。
 #   {file}  操作対象ファイルの名前またはパス。
 #   {filter}  Iris ディメンション一覧の絞り込みに使う文字列。
-#   {fps}  プレビューの現在の描画速度（フレーム毎秒）。
 #   {generated}  これまでに生成されたチャンク数。
-#   {generator}  エクスプローラーに表示するノイズ生成器の名前。
-#   {generatorKey}  要求されたノイズ生成器の識別子。
 #   {get}  変換に成功したスキーマティックの数。
 #   {golden}  保存された比較用の参照データに含まれるチャンク数。
 #   {goldenDimension}  参照データに保存されているディメンション識別子。
 #   {goldenSeed}  参照データに保存されているワールドのシード。
 #   {goldenVersion}  参照データの作成に使用した Minecraft のバージョン。
-#   {group}  言語エディターのメッセージグループ、またはインポートしたオブジェクトの分類。
+#   {group}  言語エディターのメッセージグループ。
 #   {h}  オブジェクトの高さ（ブロック）。
 #   {hash}  比較対象の生成チャンクをまとめたチェックサム。
-#   {health}  調べているエンティティの現在の体力。
 #   {height}  地形の高さ、総高度、または表示領域の高さ。意味は文中に示されます。
 #   {hours}  書式付き時間の「時間」部分。
-#   {i}  エンジンの表示名、またはコマンド一覧テンプレートの項目。
 #   {id}  調べているバイオームのレジストリ ID。
 #   {iris}  Iris 生成を使用している読み込み済みディメンション数。
 #   {irisLevels}  パックの高さと照合した読み込み済み Iris ディメンション数。
@@ -142,24 +128,18 @@
 #   {marker}  検索するマーカーの名前。
 #   {material}  調べているブロックの Minecraft マテリアル。
 #   {maxScale}  要求された倍率を制限した後のオブジェクト倍率の上限。
-#   {maxX}  表示中のチャンク範囲の X 座標上限。
 #   {maxY}  ワールドの高さ範囲の上限。
-#   {maxZ}  表示中のチャンク範囲の Z 座標上限。
 #   {maximum}  入力の最大文字数またはエンティティの最大体力。意味は文中に示されます。
 #   {mcmeta}  生成されたデータパックの pack.mcmeta ファイルのパス。
 #   {message}  操作が返す詳しい状態またはエラーのテキスト。
 #   {method}  選択された事前生成方式。
-#   {minX}  表示中のチャンク範囲の X 座標下限。
 #   {minY}  ワールドの高さ範囲の下限。
-#   {minZ}  表示中のチャンク範囲の Z 座標下限。
 #   {minutes}  書式付き時間の「分」部分。
 #   {mismatches}  保存された参照データと異なるチャンク数。
-#   {mode}  選択されたインポート、生成、またはプレビューモード。
+#   {mode}  GoldenHash のモード（AUTO、CAPTURE、VERIFY）。
 #   {modeNote}  選択された事前生成モードについての任意の説明。
 #   {name}  メッセージが示すワールド、オブジェクト、プロジェクト、または項目の名前。
 #   {nameRaw}  正規化や検証前の、入力されたままの名前。
-#   {normalized}  見つからなかった、正規化済みのヘルプセクション名。
-#   {num}  エンジン処理時間ラベルの書式付き括弧部分。数値とは限りません。
 #   {object}  編集または調査対象の Iris オブジェクトの名前・識別子。
 #   {objects}  調べているチャンクのオブジェクト一覧または個数。
 #   {offset}  地表からの垂直距離（ブロック）。
@@ -172,7 +152,6 @@
 #   {packLogical}  パックのディメンション定義が要求する論理的な高さ。
 #   {packMax}  パックが要求する高さの上限。
 #   {packMin}  パックが要求する高さの下限。
-#   {packName}  検証対象のパックの表示名。
 #   {parameter}  不足している、または解析できないコマンドパラメーター。
 #   {parent}  親メニューまたは親コマンド経路の表示名。
 #   {path}  保存、開く、または報告するファイルのパス。
@@ -181,20 +160,16 @@
 #   {personal}  プレイヤーに保存されている個人用の言語識別子。
 #   {phase}  現在の読み込みまたはダウンロード段階の名前。
 #   {pinned}  木のオブジェクト修復時に固定された葉の数。
-#   {player}  追跡または操作対象のプレイヤーの名前。
 #   {plugin}  プラグインの表示名。Iris の共通言語・診断メッセージでは Iris。
 #   {position}  設定する選択範囲の角の番号。
 #   {preset}  メインワールドで使用する登録済みワールド生成プリセット。
 #   {primary}  設定されたプライマリワールドの識別子。
 #   {processed}  成功、スキップ、失敗を含む処理済み項目数。
 #   {properties}  調べているブロックのプロパティ一覧（書式付き）。
-#   {quarantinePath}  クリーンアップで隔離したファイルの保存フォルダー。
-#   {queued}  実行待ちのワーカーまたは作業項目の数。
 #   {radius}  開始コマンドの提案で再び使われる事前生成半径。
 #   {rarity}  指定されたリージョンまたは配置に設定された希少度。
 #   {rate}  書式付きの転送速度または事前生成速度。毎秒の接尾辞は文側で付けます。
 #   {reach}  木のオブジェクト修復時に使う設定済みの枝検索距離。
-#   {ready}  現在利用できる精密 Atlas ページ数。
 #   {reason}  要求された操作を完了できなかった理由。
 #   {region}  調べているリージョンの名前または識別子。
 #   {remaining}  表示一覧から省略された追加のブロック状態数；次回の言語確認が可能になるまでの時間。
@@ -204,7 +179,6 @@
 #   {rx}  ハッシュを計算するチャンクの X 座標。
 #   {rz}  ハッシュを計算するチャンクの Z 座標。
 #   {s}  新しい Studio プロジェクトの名前。
-#   {scale}  プレビューの 1 ピクセルが表すワールドのブロック数。
 #   {searchRadius}  構造物の検証で使う検索半径（チャンク）。
 #   {seconds}  時間の「秒」部分、または前回更新からの秒数。
 #   {section}  ユーザーが指定したヘルプセクションの名前。
@@ -248,19 +222,16 @@
 #   {updates}  開発者向け表示のブロック更新数（毎秒）。
 #   {url}  開く、またはコピーする Web アドレス。
 #   {usage}  コマンド構文、またはメモリー表示の使用状況テキスト。
-#   {used}  メモリー表示の使用済み容量（書式付き）。
 #   {value}  文ごとに異なる値。既定設定、名前、座標、個数、エラーなど。前後の文を確認してください。
 #   {value2}  文ごとに異なる 2 番目の値。総チャンク数、目的地 Y、パック名、エラーなど。
 #   {value3}  文ごとに異なる 3 番目の値。百分率、目的地 Z、Minecraft バージョン、経過時間など。
 #   {value4}  文ごとに異なる 4 番目の値。ブロック書き込み数、選択範囲 Z、任意の状態接尾辞など。
 #   {value5}  文ごとに異なる 5 番目の値。配置時の空気以外のブロック書き込み数、または位置表示のチャンク Z。
 #   {variables}  編集中のメッセージで利用できる変数の一覧。
-#   {velocity}  調べているエンティティの現在の移動速度。
 #   {version}  前後の文が示すプラグインまたは Minecraft のバージョン。
 #   {volume}  オブジェクト選択範囲に含まれるブロック数。
 #   {w}  オブジェクトの幅（ブロック）。
 #   {warnings}  処理を妨げない検証警告の数。
-#   {width}  表示中のワールド領域の幅（ブロック）。
 #   {wood}  木のオブジェクト修復時に追加された木材ブロック数。
 #   {world}  コマンドまたは進捗表示の対象ワールドの名前。
 #   {x}  文中に示されたブロック、チャンク、リージョン、またはプレビューの X 座標。
@@ -335,8 +306,6 @@ parameters_hover = "パラメータにカーソルを合わせると詳細が表
 [iris.command]
 permission_denied = "権限 '{permission}' がありません"
 unknown = "不明な Iris コマンドです"
-player_only = "このコマンドはプレイヤーのみ使用できます。"
-iris_world_required = "このディメンションは Iris によって生成されていません。"
 
 [iris.command.reload]
 success = "設定と言語 {locale} を再読み込みしました。"
@@ -369,7 +338,6 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.group.pregen" = "Iris ディメンションを事前生成します"
 "entry.command.wand" = "Iris オブジェクト用の杖を取得します"
 "entry.group.object" = "オブジェクト用の杖、保存、貼り付け、分析、元に戻すためのツールです"
-"entry.group.edit" = "パックのバイオーム、リージョン、ディメンションの JSON ファイルをデスクトップエディターで開きます"
 "entry.command.create" = "永続的な Iris ディメンションを作成して注入します。特定のパックディメンションを選ぶには pack:dimensionKey を引用符で囲んで指定します"
 "entry.group.studio" = "パックプロジェクトの作成とレポート"
 "entry.group.pack" = "パックの検証とメンテナンスを行います"
@@ -382,10 +350,8 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.region" = "Iris リージョンを検索します"
 "entry.command.object" = "オブジェクト配置を検索します"
 "entry.command.structure" = "Iris が配置した構造物、またはネイティブ／データパック構造物を検索します"
+"entry.command.unregistered" = "goto の補完候補に含まれないすべての構造物と、その正確な理由をサーバーコンソールに出力します"
 "entry.command.poi" = "対応している地点を検索します"
-"entry.command.biome_2" = "バイオームの JSON をデスクトップエディターで開きます。キーを省略すると現在位置のバイオームを開きます"
-"entry.command.region_2" = "リージョンの JSON をデスクトップエディターで開きます。キーを省略すると現在位置のリージョンを開きます"
-"entry.command.dimension" = "現在のパックのディメンション JSON をデスクトップエディターで開きます"
 "entry.command.start" = "事前生成を開始します。半径はブロック単位で、再開可能なチェックポイントキャッシュは既定で有効です。中心は 'at <x> <z>' で指定し、フラグは任意の順序で組み合わせられます"
 "entry.command.stop" = "実行中の事前生成タスクを停止します"
 "entry.command.pause" = "事前生成を一時停止または再開します"
@@ -412,13 +378,7 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.close" = "開いているスタジオディメンションを閉じ、そのワールドを破棄します"
 "entry.command.tpstudio" = "開いているスタジオディメンションへテレポートします"
 "entry.command.status_studio" = "開いているスタジオディメンションとパックを表示します"
-"entry.command.noise" = "サーバー画面で Noise Explorer の GUI を開きます"
-"entry.command.map" = "サーバー画面で Vision マップの GUI を開きます"
-"entry.command.vscode" = "パックの .code-workspace を再生成し、デスクトップエディターで開きます"
-"entry.command.update" = "パックの .code-workspace を再生成します"
 "entry.command.validate" = "指定したパックまたは全パックを検証します"
-"entry.command.cleanup" = "未使用リソース候補をプレビューまたは隔離します"
-"entry.command.restore" = "最新の隔離内容をプレビューまたは復元します"
 "entry.command.status_validation" = "キャッシュ済みの検証状態を表示します"
 "entry.command.enable" = "永続的な Iris ディメンションを実行中に作成して追加します。パックは事前にインストールする必要があり、引用符で囲んだ pack:dimensionKey で特定のディメンションを選択できます。"
 "entry.command.replace_overworld" = "Iris プライマリーワールドを注入し、バニラのオーバーワールドではなくそちらへプレイヤーを移動します"
@@ -428,7 +388,6 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.status_world" = "読み込み済みの Iris ディメンションと設定済みのプライマリーワールドを表示します"
 "entry.command.status_datapack" = "読み込み済み Iris ディメンションのタイプ上書きを確認します"
 "entry.command.install" = "読み込み済み Iris ディメンションのタイプ上書きをインストールします"
-"entry.command.export_datapack" = "ディメンションをバニラのワールド生成データパックとしてエクスポートします"
 "entry.command.list_structures" = "structure-index.json を再生成します"
 "entry.command.info_2" = "Iris 構造物のピース数と大きさを表示します"
 "entry.command.place" = "現在位置に Iris 構造物を組み立てて配置します"
@@ -491,10 +450,8 @@ radius_must_be_0_greater = "§c半径は 0 以上でなければなりません�
 this_is_not_iris_world = "§cここは Iris ワールドではありません。"
 engine_access_this_world_is_null = "§cこのワールドのエンジンアクセスは null です。"
 delete_started_chunk_s_around_clearing_blocks_air = "§a削除を開始しました: §6{centerX},{centerZ}§a 周辺の §6{chunks}§a チャンクを空気ブロックに置き換えています。"
-radius_must_be_0_greater_2 = "§c半径は 0 以上でなければなりません。"
 you_must_be_iris_world_use_regen = "§cregen を使用するには Iris ワールド内にいる必要があります。"
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§cこのワールドのエンジンにアクセスできません。まず周辺チャンクを生成してください。"
-regen_started_chunk_s_around_deleting_regenerating_place = "§aregen を開始しました: §6{centerX},{centerZ}§a 周辺の §6{chunks}§a チャンクを削除し、その場で再生成しています。"
 radius_must_be_0_greater_3 = "§c半径は 0 以上でなければなりません。"
 target_must_be_iris_world = "§c対象は Iris ワールドでなければなりません。"
 engine_access_this_world_is_null_2 = "§cこのワールドのエンジンアクセスは null です。"
@@ -584,10 +541,8 @@ no_area_selected_4 = "範囲が選択されていません。"
 auto_select_complete_2 = "§a自動選択完了!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§cパック名を指定する必要があります。"
 pack_not_found_under_packs = "§cpacks/ にパック '{pack}' が見つかりません。"
 message = "§7  - {label}: {value}"
-more = "§7  ...ほか {value} 件。"
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§a§f{value}§a の構造物を、{value2},{value3} から {searchRadius} チャンク以内で検証しています..."
@@ -622,20 +577,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§cデバッグスコアボ�
 studio_debug_scoreboard = "{value}スタジオデバッグスコアボード {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§c今すぐ Studio デバッグスコアボードを更新できません。"
 opened_inventory = "§aインベントリを開きました!"
-generating_data = "§7データを生成しています..."
 done = "§a完了!"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§c半径は1から2048チャンクの範囲で指定してください。"
 regions_scan_failed = "§cリージョンスキャンに失敗しました: {value}"
 opening_studio_pack_seed = "§aパック \"{value}\" のスタジオを開いています（シード: {seed}）"
-opening_vscode_pack = "§aパック \"{value}\" を VSCode で開いています"
 pack_has_version = "§aパック \"{value}\" のバージョン: {value2}"
-opening_noise_explorer = "§aNoise Explorer を開いています!"
 cannot_add_items_virtual_inventory_because = "§c仮想インベントリにアイテムを追加できません: {value}"
 opening_inventory_now = "§aインベントリを開いています!"
 only_works_iris_world = "§cIris ワールド内でのみ使用できます!"
-you_need_be_specify_iris_generated_world = "§cIris 生成ワールド内にいるか、そのワールドを指定する必要があります!"
-opening_map = "§aIris Studio を開いています"
 calculating_performance_metrics_noise_generators = "ノイズジェネレーターのパフォーマンス指標を計算しています"
 calculating_interpolator_timings = "インターポレーターのタイミングを計算しています..."
 processing_generator_scores = "ジェネレータースコアを処理しています: "
@@ -645,19 +595,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cエンティ�
 no_studio_world_is_open = "§c開いているスタジオワールドはありません!"
 you_are_already_studio_world = "§cすでにスタジオワールド内にいます!"
 sending_you_studio_world = "§aスタジオワールドへ移動します!"
-updating_code_workspace = "§6{value} のコードワークスペースを更新しています..."
-updated_code_workspace = "§a{value} のコードワークスペースを更新しました"
-invalid_project_try_deleting_code_workspace_file_try_again = "§c無効なプロジェクトです: {value}。code-workspace ファイルを削除して再試行してください。"
 you_must_be_iris_world = "§cIris ワールド内にいる必要があります"
 you_must_be_iris_world_2 = "Iris ワールド内にいる必要があります。"
 capturing_igendata_from_nearby_chunks = "周辺の {value} チャンクから IGenData をキャプチャしています。"
 reported = "報告先: {value}"
-you_must_have_server_launched_guis_enabled_settings = "§c設定でサーバー起動 GUI を有効にする必要があります!"
-desktop_unavailable = "§cこのサーバーには利用可能なデスクトップ画面がありません。Studio のウィンドウはサーバー上で開くため、グラフィカルなデスクトップセッションで Iris を実行してください。"
 players_only = "§cプレイヤーのみ!"
 no_studio_world_is_open_2 = "§c開いているスタジオワールドはありません!"
 you_must_be_studio_world = "§cスタジオワールドでなければいけません!"
-opening_image_map_studio = "§aImage Map Studio を開いています。"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -680,26 +624,9 @@ resource = "§5- リソース: §d{value} ({value2})"
 2d_stream = "§5- 2Dストリーム: §d{value} ({value2})"
 3d_stream = "§5- 3Dストリーム: §d{value} ({value2})"
 other = "§5- その他: §d{value} ({value2})"
-other_2 = "§5その他:"
 iris_worlds = "§5- Iris ワールド: §d{value}"
 loaded_chunks = "§5- ロードされたチャンク: §d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§cプレイヤーのみ!"
-no_studio_world_is_open = "§c開いているスタジオワールドはありません!"
-you_must_be_studio_world = "§cスタジオワールドでなければいけません!"
-cannot_open_files_headless_environments = "§cヘッドレス環境ではファイルを開けません!"
-desktop_is_not_supported_by_this_environment = "§cこの環境ではデスクトップはサポートされていません!"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6ファイルが見つかりません。ファイルから直接読み込まれていない可能性があります。"
-opening_vscode = "§aVSCode で {value} {value2} を開いています! "
-cant_find_file_registrant_does_not_exist = "§cファイルが見つからないか、登録情報が存在しません"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6ファイルが見つかりません。ファイルから直接読み込まれていない可能性があります。"
-opening_vscode_2 = "§aVSCode で {value} {value2} を開いています! "
-cant_find_file_registrant_does_not_exist_2 = "§cファイルが見つからないか、登録情報が存在しません"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6ファイルが見つかりません。ファイルから直接読み込まれていない可能性があります。"
-opening_vscode_3 = "§aVSCode で {value} {value2} を開いています! "
-cant_find_file_registrant_does_not_exist_3 = "§cファイルが見つからないか、登録情報が存在しません"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c事前生成の半径は 0 ブロックより大きくなければなりません。"
@@ -737,19 +664,6 @@ found_nearby_markers = "周辺に {value} 個のマーカーが見つかりま�
 iris_worlds_only_2 = "§aIris ワールド専用です。"
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "このディメンションは Iris によって生成されていません。"
-console_must_name_biome_iris_edit_biome_key = "コンソールではバイオームを指定してください: /iris edit biome <key>"
-biome_lookup_failed = "バイオームの検索に失敗しました: {value}"
-unknown_biome = "不明なバイオーム: {key}"
-this_dimension_is_not_generated_by_iris_2 = "このディメンションは Iris によって生成されていません。"
-console_must_name_region_iris_edit_region_key = "コンソールではリージョンを指定してください: /iris edit region <key>"
-region_lookup_failed = "リージョンの検索に失敗しました: {value}"
-unknown_region = "不明なリージョン: {key}"
-this_dimension_is_not_generated_by_iris_3 = "このディメンションは Iris によって生成されていません。"
-cannot_open_files_here = "ここではファイルを開けません: {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "ファイルが見つかりません。ファイルから直接読み込まれていない可能性があります。"
-could_not_open = "{value} を開けませんでした: {value2}"
-opening_your_editor = "エディターで {value} {value2} を開いています。"
 console_must_name_player_iris_tp_dimension_player = "コンソールではプレイヤーを指定してください: /iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} は Iris によって生成されていません。"
 teleport_failed_dimension_is_not_loaded = "テレポートに失敗しました: ディメンション {dimensionId} は読み込まれていません。"
@@ -918,36 +832,16 @@ pack_not_found_under = "{value} にパック '{pack}' が見つかりません"
 validating_pack_s = "{value} 個のパックを検証しています..."
 validation_failed = "'{value}' の検証に失敗しました: {value2}"
 validation_complete_broken_packs = "検証が完了しました。破損パック: {brokenTotal}/{value}"
-pack_not_found_under_2 = "{value} にパック '{pack}' が見つかりません"
-pack_not_found_under_3 = "{value} にパック '{pack}' が見つかりません"
 no_validation_results_recorded_run_iris_pack_validate_first = "検証結果がありません。先に /iris pack validate を実行してください。"
 blocking_warnings = "{tag} {value}（ブロック項目={value2}、警告={value3}）"
 no_validation_result_run_iris_pack_validate = "'{pack}' の検証結果がありません。/iris pack validate {pack2} を実行してください。"
 pack_is_loadable_warnings = "パック '{value}' は読み込み可能です（警告={value2}）。"
-pack_is_broken = "パック '{value}' は破損しています:"
 message = "  - {reason}"
 message_2 = "  !  {value}"
 more_warning_s = "  ...ほか {value} 件の警告。"
-no_cleanup_candidates_found_pack = "パック '{pack}' にクリーンアップ候補はありません。"
-cleanup_preview_pack_candidate_s_no_files_were_changed = "パック '{pack}' のクリーンアッププレビュー: 候補 {value} 件。ファイルは変更されていません。"
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "再スキャン後に候補を隔離するには /iris pack cleanup {pack} apply を実行してください。"
-no_cleanup_candidates_found_pack_2 = "パック '{pack}' にクリーンアップ候補はありません。"
-quarantined_cleanup_candidate_s_under = "{value} 件のクリーンアップ候補を {value2} に隔離しました。"
-nothing_restore_pack = "パック '{pack}' に復元対象はありません。"
-restore_preview_file_s_no_files_were_changed = "{value} の復元プレビュー: {value2} ファイル。ファイルは変更されていません。"
-restore_is_blocked_by_existing_destination_s = "既存の復元先 {value} 件と競合するため復元できません。"
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "競合を再確認して復元するには /iris pack restore {pack} apply を実行してください。"
-restore_refused_because_destination_s_already_exist = "復元先が {value} 件すでに存在するため、復元を中止しました。"
-nothing_restore_pack_2 = "パック '{pack}' に復元対象はありません。"
-restored_file_s_from = "{value2} から {value} ファイルを復元しました。"
-message_3 = "  - {label}: {value}"
-more = "  ...ほか {value} 件。"
 compat_header = "パック '{pack}': Minecraft {version} では利用できない内容があります"
 compat_none = "パック '{pack}' に Minecraft {version} で欠けている内容はありません。"
 compat_remedy = "この内容を復元するにはサーバーを新しい Minecraft に更新するか、代替を宣言してください (ディメンションの blockFallbacks、ブロックの backup)。"
-
-[iris.modded.moddedregen]
-regen_is_already_running = "チャンク再生成はすでに実行中です。"
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "このディメンションは Iris によって生成されていません。パックを解決できるよう、Iris ディメンション内で実行してください。"
@@ -969,16 +863,6 @@ studio_hotload_complete = "Studio のホットリロードが完了しました�
 studio_hotload_busy = "Studio はすでにパックを確認中またはホットリロード中です。完了してから再試行してください。"
 studio_hotload_failed = "Studio のホットリロードに失敗しました{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "ディメンションパックを指定してください: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "サーバー画面で Noise Explorer を開いています。"
-this_dimension_is_not_generated_by_iris_run_iris_studio = "このディメンションは Iris によって生成されていません。ジェネレーターを解決するには Iris ディメンション内で /iris studio noise を実行するか、ジェネレーター名を省略してください。"
-unknown_generator_pack = "パック {value} に不明なジェネレーター '{generatorKey}' が指定されています。"
-opening_noise_explorer_generator_seed = "ジェネレーター '{value}'（シード {seed}）を Noise Explorer で開いています。"
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "このディメンションは Iris によって生成されていません。Iris またはスタジオディメンション内で /iris studio ui を実行してください。"
-opening_vision_map_on_server_display = "サーバー画面で {value} の Vision マップを開いています。"
-failed_write_workspace = "{value} のワークスペースを書き込めませんでした: {value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "ワークスペース {value} を JSON スキーマによる自動補完付きで再生成しました。"
-could_not_open = "{value} を開けませんでした: {value2}"
-opening_your_editor = "エディターで {value} を開いています。"
 this_dimension_is_not_generated_by_iris_specify_pack_name = "このディメンションは Iris によって生成されていません。パック名を明示的に指定してください。"
 pack_not_found_under = "{value} にパック '{name}' が見つかりません"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "ディメンションパックを指定してください: /iris studio open <pack> [seed]"
@@ -1007,22 +891,18 @@ pack_already_exists_at = "パック '{name}' は {value} にすでに存在し�
 creating_project_from_template = "テンプレート '{template}' からプロジェクト '{name}' を作成しています..."
 required_pack_is_not_installed_install_then_restart = "必要なパック '{pack}' がインストールされていません。/iris download でインストールしてからサーバーを再起動してください。"
 created_project_at = "プロジェクト '{name}' を {value} に作成しました"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "dimensions/{name}.json とパックのほかのファイルを編集してください。JSON スキーマの自動補完に対応した VSCode ワークスペースを生成しました。開くか、/iris studio vscode を再実行してください。"
 project_creation_failed = "プロジェクトを作成できませんでした: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "このコマンドはプレイヤーのみ使用できます（現在位置を中心にサンプリングします）。"
 this_dimension_is_not_generated_by_iris = "このディメンションは Iris によって生成されていません。"
-sampling_region_distribution_x_chunks_around_you = "周囲 {value}x{value2} チャンクのリージョン分布をサンプリングしています..."
 rarity = "{key}: レア度={rarity} / {value}%"
 region_sampling_failed = "リージョンのサンプリングに失敗しました: {value}"
-image_map_requires_iris_dimension = "Image Map Studio を開く前に、アクティブな Iris または Studio ディメンション内に立ってください。"
-opening_image_map_studio_on_server_display = "サーバー画面で {value} の Image Map Studio を開いています。"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "必要なパック '{pack}' がインストールされていません。/iris download でインストールしてからサーバーを再起動してください。"
 failed_inject_iris_world = "Iris ワールド '{dimensionId}' を注入できませんでした: {value}{errorMessage}"
 creating_iris_world_in_background = "パック '{pack}' のディメンション '{packDimension}'（シード {seed}）から Iris ワールド {dimensionId} をバックグラウンドで作成しています。準備ができたらお知らせします。"
 created_iris_world_from_pack_dimension_seed = "Iris ワールド {dimensionId} を、パック '{pack}' のディメンション '{packDimension}'（シード {seed}）から作成しました。"
-it_is_live_now_re_injected_on_every_startup_teleport = "現在使用可能で、起動するたびに再注入されます。/iris world status またはポータルからテレポートできます。再起動は不要です。"
+it_is_live_now_re_injected_on_every_startup_teleport = "現在使用可能で、起動するたびに再注入されます。/iris tp またはポータルからテレポートできます。再起動は不要です。"
 failed_inject_iris_primary_world = "Iris プライマリーワールドを注入できませんでした: {value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "Iris プライマリーワールドを {dimensionId} に設定しました（パック '{pack}'、ディメンション '{packDimension}'、シード {seed}）。"
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "バニラのオーバーワールド生成器は実行中に差し替えられないため、この操作で既存のオーバーワールドが再生成されることはありません。"
@@ -1059,25 +939,6 @@ replace_runtime_level = "{dimensionId} はサーバー実行中に Mod が作成
 replace_registry_not_ready = "Iris はまだこのサーバーのディメンションを読み込んでいます。しばらくしてから再試行してください。"
 replace_installed_types = "インストール済みのパック: {value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "ディメンションをバニラのワールド生成データパックとしてエクスポートします"
-"param.export_dimension" = "エクスポートするディメンション"
-"param.export_version" = "対象の Minecraft バージョン、26.3 以降（空欄の場合は最新）"
-"param.export_mode" = "出力モード: preset、dimension、overworld のいずれか"
-"param.export_namespace" = "エクスポートするリソースの名前空間"
-"param.export_output" = "データパックのエクスポートフォルダー内の出力名（空欄の場合はディメンションとバージョンを使用）"
-"param.export_format" = "zip または directory"
-"param.export_objects" = "オブジェクトを構造物テンプレートとして含めます"
-"param.export_replace" = "同じ名前の既存のエクスポートを置き換えます"
-"export.started" = "{dimension} を Minecraft {version} 用のデータパックとしてエクスポートしています..."
-"export.stage" = "データパックのエクスポート: {stage}"
-"export.resources" = "データパックのエクスポート: {done}/{total} リソース"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "データパックをエクスポートしました: {path}"
-"export.rejected" = "データパックのエクスポートは拒否されました: {reason}"
-"export.failed" = "データパックのエクスポートに失敗しました: {reason}"
-"export.invalid" = "データパックのエクスポート引数が無効です: {reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Iris ワールドマネージャー"
 "director.get_loaded_tectonicplates_count" = "読み込み済み TectonicPlates の数を取得します"
@@ -1091,12 +952,10 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.pack_install_into_world" = "ワールドへインストールするパック"
 "param.make_sure_make_backup_read_warnings_first" = "必ずバックアップを作成し、先に警告を読んでください!"
 "director.dump_mantle" = "chunk またはプレートの Mantle データを出力"
-"param.dump_whole_tectonic_plate_instead_single_section" = "単一セクションではなくプレート全体をダンプします"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "plugins/Iris/dump 内のダンプファイル ID（pv.<id>.*）"
 "director.benchmark_pack" = "pack の chunk 生成速度を測定（benchmark）"
 "param.pack_bench" = "ベンチマークするパック"
 "param.radius_regions" = "半径（リージョン単位）"
-"param.open_gui_while_benchmarking" = "ベンチマーク中に GUI を開くかどうか"
 "director.upgrade_another_minecraft_version" = "別の Minecraft バージョンへアップグレードします"
 "param.version_upgrade" = "アップグレード先のバージョン"
 "director.inspect_regions" = "Minecraft のリージョンファイルを検査"
@@ -1115,15 +974,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "同時チャンク生成数。1 = 順序依存性テスト用の厳密な直列処理"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "オフライン比較用に、チャンクごとの空気以外の全ブロック状態もダンプします"
 
-[iris.director.commandedit]
-"director.edit_something" = "リソースを編集します"
-"director.edit_biome_you_specified" = "指定したバイオームを編集します"
-"param.biome_edit" = "編集するバイオーム"
-"director.edit_region_you_specified" = "指定したリージョンを編集します"
-"param.region_edit" = "編集するリージョン"
-"director.edit_dimension_you_specified" = "指定したディメンションを編集します"
-"param.dimension_edit" = "編集するディメンション"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Iris 検索コマンド"
 "director.find_biome" = "バイオームを検索します"
@@ -1135,7 +985,7 @@ replace_installed_types = "インストール済みのパック: {value}"
 "director.find_point_interest" = "地点を検索します。"
 "param.type_poi_look" = "検索する PoI のタイプ。"
 "param.should_you_be_teleported_3" = "検索結果へテレポートするかどうか"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "構造物を検索します（minecraft:village_plains や minecraft:stronghold などのバニラキー、またはインポート済み Iris 構造物キー）"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "構造物を検索します（minecraft:village_plains や minecraft:stronghold などのバニラキー、または Iris 構造物キー）"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "検索する構造物（例: minecraft:village_plains、minecraft:stronghold、minecraft_ancient_city）"
 "director.find_object" = "オブジェクトを検索します"
 "param.object_look" = "検索するオブジェクト"
@@ -1169,7 +1019,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.dimension_store_object" = "オブジェクトの保存先ディメンション"
 "param.file_store_it_can_use_subfolders" = "保存先ファイル。/ でサブフォルダーを指定できます"
 "param.overwrite_existing_object_files" = "既存のオブジェクトファイルを上書きするかどうか"
-"param.use_legacy_tilestate_serialization_if_possible" = "可能な場合は従来の TileState シリアライズを使用します"
 "director.shift_selection_your_looking_direction" = "見ている方向へ選択範囲を移動します"
 "param.amount_shift_by" = "移動量"
 "director.undo_number_pastes" = "指定件数の貼り付けを元に戻します"
@@ -1183,12 +1032,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "director.pack_validation_maintenance" = "パックの検証とメンテナンス"
 "director.validate_pack_all_packs_re_publish_results" = "指定したパックまたは全パックを検証し、結果を再公開します"
 "param.pack_folder_name_validate_leave_empty_all" = "検証するパックフォルダー名（空欄で全パック）"
-"director.preview_apply_unused_resource_cleanup" = "未使用リソースのクリーンアップをプレビューまたは適用します"
-"param.pack_folder_name_clean" = "クリーンアップするパックフォルダー名"
-"param.preview_apply" = "preview または apply"
-"director.preview_apply_restoration_latest_quarantine" = "最新の隔離内容の復元をプレビューまたは適用します"
-"param.pack_folder_name_restore" = "復元するパックフォルダー名"
-"param.preview_apply_2" = "preview または apply"
 "director.show_cached_validation_status_pack" = "パックのキャッシュ済み検証状態を表示します"
 "param.pack_folder_name" = "パックフォルダー名"
 "director.show_content_cannot_generate_this_minecraft_version" = "この Minecraft バージョンでは生成できないパック内容を表示します"
@@ -1200,7 +1043,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.radius_pregen_blocks" = "事前生成の半径（ブロック単位）"
 "param.world_pregen" = "事前生成するワールド"
 "param.center_location_pregen_use_me_your_current_location" = "事前生成の中心位置。現在位置には \"me\" を指定します"
-"param.open_iris_pregen_gui" = "Iris 事前生成 GUI を開くかどうか"
 "param.generate_only_one_chunk_at_time" = "一度に 1 チャンクだけ生成するかどうか"
 "director.stop_active_pregeneration_task" = "実行中の事前生成タスクを停止します"
 "director.pause_continue_active_pregeneration_task" = "実行中の事前生成タスクを一時停止または再開します"
@@ -1226,8 +1068,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "director.open_new_studio_world" = "新しいスタジオワールドを開きます"
 "param.dimension_pack_open_studio" = "スタジオを開くディメンションパック"
 "param.seed_generate_studio_with" = "スタジオの生成に使用するシード"
-"director.open_vscode_dimension" = "ディメンションを VSCode で開きます"
-"param.dimension_open_vscode" = "VSCode で開くディメンション"
 "director.close_open_studio_project" = "開いているスタジオプロジェクトを閉じます"
 "director.toggle_your_studio_debug_scoreboard" = "スタジオのデバッグスコアボードを切り替えます"
 "director.create_new_studio_project" = "新しいスタジオプロジェクトを作成します"
@@ -1235,24 +1075,17 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "packs フォルダー内の既存プロジェクトをコピーし、新しいプロジェクトのテンプレートとして使用します。"
 "director.get_version_pack" = "パックのバージョンを取得します"
 "param.dimension_get_version" = "バージョンを取得するディメンション"
-"director.open_noise_explorer_external_gui" = "Noise Explorer を開きます（外部 GUI）"
-"param.optional_pack_generator_preview" = "プレビューするパックジェネレーター（任意）"
-"param.seed_preview_generator_with" = "ジェネレーターのプレビューに使用するシード"
 "director.show_loot_if_chest_were_right_here" = "現在位置にチェストがある場合の戦利品を表示します"
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "仮想インベントリへアイテムを高速挿入します（性能が低下する場合があります）"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "現在開いているインベントリへ追加するかどうか（false の場合は開いているインベントリを消去します）"
 "director.calculate_chance_each_region_generate" = "各リージョンの生成確率を計算します"
 "param.radius_chunks" = "半径（チャンク単位）"
-"director.render_world_map_external_gui" = "ワールドマップを描画します（外部 GUI）"
-"param.world_open_generator" = "ジェネレーターを開くワールド"
 "director.profiles_performance_dimension" = "ディメンションの性能をプロファイルします"
 "param.dimension_profile" = "プロファイルするディメンション"
 "director.spawn_iris_entity" = "Iris エンティティをスポーン"
 "param.entity_spawn" = "スポーンするエンティティ"
 "param.location_spawn_entity_at" = "エンティティをスポーンする位置"
 "director.teleport_active_studio_world" = "有効なスタジオワールドへテレポートします"
-"director.update_your_dimension_projects_vscode_workspace" = "ディメンションプロジェクトの VSCode ワークスペースを更新します"
-"param.dimension_update_workspace" = "ワークスペースを更新するディメンション"
 "director.capture_igendata_chunk_report_nearby_chunks" = "周囲のチャンクから IGenData チャンクレポートを取得します"
 
 [iris.director.commandwhat]
@@ -1272,7 +1105,6 @@ weighted_region = "{key}  重み {weight}  範囲 {band}%  実測値 {observed}%
 
 [iris.runtime]
 command_usage = "{usage} をお試しください"
-edit_resource = "選択した {type}：「{key}」"
 pack_wait = "Studio を開く前に pack {pack} のカスタムブロックを最大 {seconds} 秒待ちます。"
 pack_timeout = "pack {pack} のブロック待機がタイムアウトしました。プロバイダーの起動を確認し、パックを再検証してください。"
 region_sample = "未探索の地形を含む周囲 {size} × {size} chunks で pack {pack} のジェネレーターをサンプリングします。保存済みチャンクは無視します。"
@@ -1331,7 +1163,6 @@ completed = "{job} を {duration} で完了しました"
 scanning_selection = "選択範囲をスキャン中"
 searched_chunks = "{chunks} チャンクを検索しました"
 saving_object = "オブジェクトを保存中"
-downloading = "ダウンロード中"
 
 [iris.runtime.layout]
 no_objects = "パックにこの構造物のオブジェクトが 1 つもありません"
@@ -1396,6 +1227,7 @@ copy_hover = "ブロック統計をクリップボードへコピーします"
 reveal_failed = "オブジェクトの表示に失敗しました。詳細はコンソールを確認してください。"
 
 [iris.runtime.pregen]
+method_pending = "保留中"
 starting = "Iris 事前生成を開始しています..."
 header = "Iris 事前生成"
 "bossbar.paused" = "Iris 事前生成 {generated}/{total} {percent}% 一時停止中"
@@ -1418,34 +1250,10 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.no_packs_validate" = "§e検証するパックはありません。"
 "commandpack.validation_complete_broken_packs" = "§a検証完了。破損パック: {broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§cpacks/ にパック '{pack}' が見つかりません。"
-"commandpack.no_cleanup_candidates_found_pack" = "§aパック '{pack}' にクリーンアップ候補はありません。"
-"commandpack.quarantined_cleanup_candidate_s_under" = "§a{size} 件のクリーンアップ候補を {quarantinePath} に隔離しました。"
-"commandpack.cleanup_mode_must_be_preview_apply" = "§cクリーンアップモードは preview または apply である必要があります。"
-"commandpack.no_cleanup_candidates_found_pack_2" = "§aパック '{pack}' にクリーンアップ候補はありません。"
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§eパック '{pack}' のクリーンアッププレビュー: {size} 件の候補。ファイルは変更されていません。"
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7再スキャン後に候補を隔離するには /iris pack cleanup {pack} mode=apply を実行してください。"
-"commandpack.restore_refused_because_destination_s_already_exist" = "§c{size} 件の復元先がすでに存在するため、復元を拒否しました。"
-"commandpack.nothing_restore_pack" = "§eパック '{pack}' に復元対象はありません。"
-"commandpack.restored_file_s_from" = "§a{dumpPath} から {size} 件のファイルを復元しました。"
-"commandpack.restore_mode_must_be_preview_apply" = "§c復元モードは preview または apply である必要があります。"
-"commandpack.nothing_restore_pack_2" = "§eパック '{pack}' に復元対象はありません。"
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§e{dumpPath} の復元プレビュー: {size} 件のファイル。ファイルは変更されていません。"
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§c既存の復元先 {size} 件により復元がブロックされています。"
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7競合を再確認した後に復元するには /iris pack restore {pack} mode=apply を実行してください。"
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§e検証結果がありません。先に /iris pack validate を実行してください。"
 "commandpack.status.ok" = "§aOK§r {pack}§7（ブロック={blocking}、警告={warnings}）"
 "commandpack.status.broken" = "§c破損§r {pack}§7（ブロック={blocking}、警告={warnings}）"
-"commandpack.cleanup_failed" = "§cクリーンアップ失敗: {error}"
-"commandpack.restore_failed" = "§c復元に失敗しました: {error}"
-"commandpack.path.still_quarantined" = "隔離されたまま"
-"commandpack.path.quarantined" = "隔離済み"
-"commandpack.path.candidate" = "候補"
-"commandpack.path.conflict" = "競合"
-"commandpack.path.restored" = "復元"
-"commandpack.path.file" = "ファイル"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}' の検証結果がありません。/iris pack validate pack={pack2} を実行してください。"
-"commandpack.pack_is_loadable_warnings" = "§aパック '{packName}' は読み込み可能です。§7（警告={size}）"
-"commandpack.pack_is_broken" = "§cパック '{packName}' は破損しています:"
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ...ほか {count} 件の警告。", one = "§7  ...ほか {count} 件の警告。" }
@@ -1463,7 +1271,6 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.failed_open_studio_world" = "スタジオワールドを開けませんでした: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "スタジオ '{dimm}' を開けません。パックに処理を妨げるエラーがあります:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "パックを修正し、/iris pack validate pack={dimm} を実行して再検証してください。"
 "studiosvc.failed_close_existing_studio_project" = "既存のスタジオプロジェクトを閉じられませんでした: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "既存のスタジオプロジェクトを閉じられませんでした: {error}"
 "studiosvc.failed_open_studio_world_2" = "スタジオワールドを開けませんでした: {error}"
@@ -1471,12 +1278,9 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.missing_imported_dimension_file" = "インポートしたディメンションファイルがありません"
 "studiosvc.importing_into_new_project" = "{downloadable} を新しいプロジェクト {s} にインポートしています"
 "irisproject.studio_open_failed" = "§cスタジオを開けませんでした: {error}"
-"irisproject.studio_open_failed_2" = "§cスタジオを開けませんでした。"
 "irisproject.studio_ready" = "§aスタジオ準備完了 §7（{value}）"
 "irisengine.total" = "合計: §l§f{value}"
-"irisengine.engine" = "  エンジン §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "詳細: "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c{name} はディメンション内に定義されていません!"
 "enginebukkitops.could_not_find_within_search_range" = "§c検索範囲内に {message} が見つかりませんでした。"
 "enginebukkitops.teleporting" = "§a{message} へテレポートしています..."
@@ -1561,7 +1365,6 @@ progress = "§e{world} の置き換え: {stage} ({elapsed}秒経過)"
 "regen.failed" = "再生成に失敗しました"
 "regen.radius" = "半径は 0～64 チャンクです"
 "regen.counts" = "再生成 {applied}/{total}、スキップ {skipped}"
-"title.regen" = "再生成"
 "title.delete" = "削除"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "準備中"
@@ -1707,136 +1510,6 @@ height = "§b高さ§7: {height}"
 slope = "§bスロープ§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "表示:"
-grid = "グリッド"
-entities = "エンティティ"
-follow = "フォロー"
-refreshing = "更新中"
-fps = "{fps}  FPS"
-zoom_reset = "ズームリセット"
-grid_enabled = "グリッド有効"
-grid_disabled = "グリッド無効"
-entities_enabled = "エンティティ有効"
-entities_disabled = "エンティティ無効"
-following = "{player} を追跡中"
-no_player = "ワールドにプレイヤーがいません"
-follow_disabled = "追跡無効"
-status_left = "{mode}  |  {bpp} bpp  |  {width} x {height} ブロック"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "位置: {x}, {y}, {z}"
-entity_health = "体力: {health} / {maximum}"
-block_position = "ブロック {x}, {z}"
-chunk_position = "チャンク {x}, {z}"
-region_position = "リージョン {x}, {z}"
-biome_key = "キー: {key}"
-biome_file = "ファイル: {file}"
-velocity = "速度: {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "センター: {x}, {z}"
-"help.toggle" = "ヘルプを切り替え"
-"help.refresh" = "タイルを更新"
-"help.follow" = "プレイヤーを追跡"
-"help.zoom" = "ズームイン/アウト"
-"help.reset_zoom" = "ズームをリセット"
-"help.cycle_mode" = "描画モードを切り替え"
-"help.fps" = "30/60 FPS を切り替え"
-"help.grid" = "グリッドを切り替え"
-"help.biome" = "詳細なバイオメ情報"
-"help.teleport" = "カーソル位置へテレポート"
-"help.editor" = "エディタでバイオメを開く"
-opened = "{target} を開きました"
-teleporting = "{x}, {z} へテレポートしています"
-"mode.biome" = "バイオメ"
-"mode.biome_land" = "陸地バイオーム"
-"mode.biome_sea" = "海洋バイオーム"
-"mode.region" = "リージョン"
-"mode.cave_land" = "洞窟地形"
-"mode.river" = "河川網"
-"mode.height" = "高さ"
-"mode.object_load" = "オブジェクト負荷"
-"mode.decorator_load" = "デコレーター負荷"
-"mode.continent" = "大陸"
-"mode.layer_load" = "レイヤー負荷"
-
-[iris.desktop.noise]
-title = "ノイズエクスプローラー"
-title_generator = "ノイズエクスプローラ: {generator}"
-search = "検索..."
-status = "{name}  |  X: {x}  Z: {z}  |  ズーム: {zoom}  |  値: {value}  |  {fps} FPS"
-"category.custom" = "カスタム"
-"category.pack_generators" = "パックジェネレーター"
-"category.simplex" = "Simplex"
-"category.perlin" = "パーリン"
-"category.cellular" = "セルラー"
-"category.iris" = "Iris"
-"category.clover" = "クローバー"
-"category.hexagon" = "六角形"
-"category.vascular" = "Vascular"
-"category.globe" = "グローブ"
-"category.cubic" = "キュービック"
-"category.fractal" = "フラクタール"
-"category.static" = "Static"
-"category.nowhere" = "なし"
-"category.sierpinski" = "シエルピンスキー"
-"category.utility" = "ユーティリティ"
-"category.other" = "その他"
-
-[iris.desktop.pregen]
-chunk_coordinates = "チャンク X {x} · Z {z}"
-window_hint = "このウィンドウを閉じても生成は続行されます。"
-initializing = "生成を準備中"
-title = "事前生成ビュー"
-method_pending = "保留中"
-paused = "一時停止中"
-resume_hint = "P を押して再開"
-pause_hint = "P を押して一時停止"
-method = "生成方法: {method}"
-pause = "一時停止"
-resume = "再開"
-generating = "生成中"
-saving = "保存中"
-stopping = "停止中"
-completed = "完了"
-error = "生成に失敗"
-control_failed = "一時停止に失敗 · サーバーログを確認"
-error_details = "詳細はサーバーログを確認"
-progress = "{generated} / {total} チャンク"
-percent = "{percent} 完了"
-current = "現在 · 10秒"
-overall = "全体"
-thirty = "30秒平均"
-sixty = "60秒平均"
-rate = "{rate} チャンク/秒"
-eta = "残り"
-elapsed = "経過"
-memory_label = "メモリ"
-memory_usage = "{used} · {usage}"
-pressure = "メモリ割り当て"
-pressure_value = "{rate}/s"
-cached = "{method} · キャッシュ済み"
-failed = "{count} 件失敗 · サーバーログを確認"
-map = "生成マップ"
-bounds = "チャンク X {minX} ～ {maxX} · Z {minZ} ～ {maxZ}"
-waiting = "待機中"
-ready = "準備完了"
-existing = "既存"
-network = "ネットワーク"
-terrain_hint = "完了したチャンクは地形の色で表示されます"
-grid = "グリッド"
-grid_hint = "チャンクとリージョンの境界を表示 (G)"
-fit = "表示をリセット"
-fit_hint = "生成範囲全体を表示 (R)"
-zoom_in = "ズームイン (+)"
-zoom_out = "ズームアウト (-)"
-zoom = "ズーム {zoom}"
-shortcuts = "ショートカット"
-shortcuts_hint = "マウスとキーのショートカットを表示 (/)"
-navigation_hint = "ドラッグで移動 · スクロールでズーム · ホバーでチャンクを確認"
-shortcut_details = "ドラッグまたは矢印キー: 移動\nスクロールまたは + / -: ズーム\nR または \\: 生成範囲に合わせる\nG: チャンクとリージョンのグリッド\nP: 生成を一時停止または再開\n/ または Escape: ショートカットを閉じる"
-
 [iris.runtime.what]
 material = "マテリアル: {material}"
 full_state = "フル: {state}"
@@ -1866,74 +1539,6 @@ spawner_entity = "スポナーのエンティティ: {entity}"
 [iris.runtime.world]
 height_range = "ワールドの高さ: {minY} ～ {maxY}"
 height_total = "総高さ: {height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "プリセット:"
-load = "読み込み"
-import_png = "PNG をインポート"
-replace_png = "PNG を置き換え"
-preview = "プレビュー"
-export = "アクティブなパックにエクスポート"
-metadata = "ソースのメタデータ"
-resource = "リソースバインディング"
-coordinates = "座標とサンプリング"
-binding_key = "バインディングキー"
-map_key = "マップキー"
-image_key = "画像キー"
-type = "タイプ"
-application = "適用方法"
-blocks_per_pixel = "1 ピクセルあたりのブロック数"
-origin_x = "ワールド原点 X"
-origin_z = "ワールド原点 Z"
-source_origin_x = "ソース原点 X"
-source_origin_z = "ソース原点 Z"
-rotation = "回転"
-mirror_x = "X 方向に反転"
-mirror_z = "Z 方向に反転"
-sampling = "サンプリング"
-out_of_bounds = "範囲外"
-alpha = "アルファの扱い"
-fallback_value = "フォールバック値"
-fallback_target = "フォールバック先"
-minimum_height = "最小高さ"
-maximum_height = "最大高さ"
-vertical_offset = "垂直オフセット"
-clamp = "高さを制限"
-inverted = "値を反転"
-curve_exponent = "カーブ指数"
-smoothing_radius = "スムージング半径"
-threshold = "しきい値"
-falloff = "減衰"
-color_tolerance = "sRGB 生値の許容差"
-unknown_color = "不明な色"
-add_color = "凡例の色を追加"
-remove_color = "選択項目を削除"
-composed_masks = "合成マスク"
-add_mask = "マスクバインディングを追加"
-height = "高さの解釈"
-mask = "マスクの解釈"
-color_map = "色の凡例"
-overlays = "ワールドオーバーレイ"
-chunks = "16 ブロックのチャンク"
-regions = "512 ブロックのリージョン"
-boundary = "ワールド境界"
-coverage = "ソースの範囲"
-diagnostics = "診断"
-ready = "準備完了"
-no_source = "開始するには PNG ソースをインポートしてください。"
-loading = "プリセットを読み込んでいます..."
-load_failed = "プリセットの読み込みに失敗しました"
-previewing = "プレビューをコンパイルしています..."
-preview_valid = "ランタイムコンパイラーの検証に合格しました。"
-preview_failed = "プレビューに失敗しました"
-exporting = "検証してエクスポートしています..."
-exported = "イメージマップ、PNG、ディメンションバインディングをアトミックにエクスポートしました。"
-export_failed = "エクスポートに失敗しました"
-source = "ソースピクセル"
-interpreted = "ランタイムでの解釈"
-no_preview = "ワールドの出力を確認するには、有効なプレビューをコンパイルしてください。"
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} ブロック/ピクセル"
 
 [language.menu]
 your_language = "あなたの言語"

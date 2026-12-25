@@ -8,14 +8,11 @@ import art.arcane.volmlib.util.io.CountingDataInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.UncheckedIOException;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
-import art.arcane.iris.world.storage.matter.RetiredMatterSlices;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
@@ -150,7 +147,6 @@ public record ObjectContinuationBundle(List<Fragment> fragments) {
                 Matter matter = new IrisMatter(width, height, depth);
                 int sliceCount = input.readUnsignedByte();
                 matter.getHeader().read(input);
-                HashSet<String> skippedRetired = new HashSet<>();
                 for (int index = 0; index < sliceCount; index++) {
                     int size = input.readInt();
                     long end = input.count() + size;
@@ -163,16 +159,7 @@ public record ObjectContinuationBundle(List<Fragment> fragments) {
                     }
                     Class<?> type = IrisMatter.getSliceType(identifier);
                     if (type == null) {
-                        if (!RetiredMatterSlices.isRetired(identifier)) {
-                            throw new IOException("Unknown object continuation slice type: " + identifier);
-                        }
-                        if (!skippedRetired.add(identifier)) {
-                            throw new IOException("Duplicate object continuation slice type: " + identifier);
-                        }
-                        input.skipTo(end);
-                        IrisLogging.warnOnce("object-continuation:retired-slice:" + identifier,
-                                "Skipping retired object continuation slice %s written by an older Iris version", identifier);
-                        continue;
+                        throw new IOException("Unknown object continuation slice type: " + identifier);
                     }
                     if (matter.hasSlice(type)) {
                         throw new IOException("Duplicate object continuation slice type: " + identifier);

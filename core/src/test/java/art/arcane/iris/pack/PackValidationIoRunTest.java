@@ -29,11 +29,11 @@ public class PackValidationIoRunTest {
         write(pack, "biomes/biome.json", "{\"name\":\"Biome\"}");
         assertTrue(PackValidator.validate(pack).isLoadable());
 
-        write(pack, "biomes/biome.json", "{\"name\":\"Biome\",\"fluidBodies\":{}}");
+        write(pack, "biomes/biome.json", "{\"name\":\"Biome\",\"objects\":[{\"place\":[\"a\"],\"surfaceSupportDepth\":0}]}");
         PackValidationResult edited = PackValidator.validate(pack);
 
         assertFalse(edited.isLoadable());
-        assertTrue(edited.getBlockingErrors().toString().contains("Biome 'biome' declares removed field 'fluidBodies'"));
+        assertTrue(edited.getBlockingErrors().toString().contains("surfaceSupportDepth must be at least 1"));
     }
 
     @Test

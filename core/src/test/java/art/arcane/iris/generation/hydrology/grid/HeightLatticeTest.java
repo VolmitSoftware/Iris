@@ -421,21 +421,6 @@ public class HeightLatticeTest {
             }
         }
 
-        @Override
-        public int seaLevel() {
-            return 63;
-        }
-
-        @Override
-        public int minY() {
-            return -64;
-        }
-
-        @Override
-        public int maxY() {
-            return 320;
-        }
-
         int calls() {
             return calls.get();
         }
@@ -481,21 +466,6 @@ public class HeightLatticeTest {
                 Thread.currentThread().interrupt();
                 throw new IllegalStateException(interruption);
             }
-        }
-
-        @Override
-        public int seaLevel() {
-            return delegate.seaLevel();
-        }
-
-        @Override
-        public int minY() {
-            return delegate.minY();
-        }
-
-        @Override
-        public int maxY() {
-            return delegate.maxY();
         }
     }
 

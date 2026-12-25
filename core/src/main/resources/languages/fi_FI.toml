@@ -35,26 +35,20 @@
 #   {MAXAUTOSELECTVOLUME}  Automaattisesti valittavan objektin suurin sallittu lohkomäärä.
 #   {MAXSAVEVOLUME}  Tallennettavan objektivalinnan suurin sallittu lohkomäärä.
 #   {NATIVESTRUCTURELOCATERADIUS}  Natiivirakenteiden suurin hakusäde chunkeissa.
-#   {ROOTPERMISSION}  Komennon käyttämiseen vaadittu pääkäyttöoikeus.
-#   {WORKSPACENAME}  Haettavan Studio-työtilakansion nimi.
 #   {WORLDPACKNAME}  Luodun maailman datapackin nimi.
-#   {active}  Parhaillaan toimivien työntekijöiden määrä.
 #   {activeLocale}  Kieli, joka pysyy käytössä, jos pyydettyä kieltä ei voida valita.
 #   {activeMax}  Ladatun ulottuvuustyypin korkeusalueen yläraja.
 #   {activeMin}  Ladatun ulottuvuustyypin korkeusalueen alaraja.
 #   {actualReverts}  Todella peruttujen objektien liittämisten määrä.
 #   {added}  Kielipäivityksen lisäämät viestit.
-#   {afb}  Moottorin ajoitusotsikon muotoiltu osa hakasulkuosan jälkeen.
 #   {after}  Arvo muutoksen jälkeen tai korjauksen jälkeen saavuttamattomat puulohkot.
 #   {amount}  Raportissa nimetyn kohteen määrä.
 #   {applied}  Niiden chunkien määrä, joiden työ on otettu käyttöön.
 #   {argument}  Komentoon kelpaamaton argumentti.
 #   {available}  Generointiin kelpaavien natiivirakenteiden määrä.
 #   {bar}  Valmiiksi muotoiltu edistymispalkin teksti.
-#   {befb}  Moottorin ajoitusotsikon muotoiltu osa ennen hakasulkuosaa.
 #   {before}  Arvo ennen muutosta tai saavuttamattomat puulohkot ennen korjausta.
 #   {biome}  Näytettävän biomin nimi tai tunniste.
-#   {biomes}  Biomit, joiden muutokset tulevat voimaan vasta palvelimen uudelleenkäynnistyksen jälkeen.
 #   {block}  Tarkasteltavan lohkon tyyppi tai kuvaus.
 #   {blockX}  Lohkon tai teleporttikohteen X-koordinaatti.
 #   {blockY}  Lohkon tai teleporttikohteen Y-koordinaatti.
@@ -64,7 +58,6 @@
 #   {observed}  Otos (Alue, %)
 #   {weight}  Paino (Alue)
 #   {blocking}  Paketin lataamisen estävien tarkistusvirheiden määrä.
-#   {bpp}  Yhden Vision-pikselin esittämä maailman lohkomäärä.
 #   {branches}  Puuobjektien korjauksessa lisättyjen oksien määrä.
 #   {broken}  Tarkistuksessa hylättyjen pakettien määrä.
 #   {brokenTotal}  Tarkistuksessa hylättyjen pakettien kokonaismäärä.
@@ -81,7 +74,6 @@
 #   {converted}  Puunkorjauksessa puuksi muutettujen lehtilohkojen määrä.
 #   {count}  Ympäröivässä tekstissä nimettyjen kohteiden, viestien tai pelaajien määrä.
 #   {current}  Nykyinen edistymismäärä tai nykyisen vertailun chunkimäärä.
-#   {currentStage}  Studion nykyisen latausvaiheen nimi.
 #   {d}  Objektin syvyys lohkoina.
 #   {depth}  Etäisyys maaston pinnan alapuolelle lohkoina.
 #   {derivative}  Pintabiomiin liittyvä johdannaisbiomi tai muunnelma.
@@ -96,7 +88,6 @@
 #   {done}  Tähän mennessä valmistuneiden työkohtien määrä.
 #   {downloadSource}  Paketin latauksessa käytetty lähde tai valittu viite.
 #   {downloadable}  Tuotava paketti tai ladattava projekti.
-#   {dumpPath}  Tallennettujen siivous- tai palautustietojen sijainti.
 #   {duration}  Toiminnon muotoiltu kesto.
 #   {elapsed}  Toiminnon alusta kulunut aika muotoiltuna.
 #   {engines}  Aktiivisten Iris-generointimoottorien tai ulottuvuuksien määrä.
@@ -109,22 +100,17 @@
 #   {failures}  Epäonnistuneiden töiden määrä tai valinnainen muotoiltu virheyhteenveto.
 #   {file}  Toiminnossa käsiteltävän tiedoston nimi tai polku.
 #   {filter}  Iris-ulottuvuusluettelon suodatusteksti.
-#   {fps}  Esikatselun nykyinen kuvataajuus sekunnissa.
 #   {generated}  Tähän mennessä generoitujen chunkien määrä.
-#   {generator}  Selaimessa näytettävän kohinageneraattorin nimi.
-#   {generatorKey}  Pyydetyn kohinageneraattorin tunniste.
 #   {get}  Onnistuneesti muunnettujen schematic-tiedostojen määrä.
 #   {golden}  Tallennetun vertailuaineiston chunkimäärä.
 #   {goldenDimension}  Vertailuaineistoon tallennettu ulottuvuuden tunniste.
 #   {goldenSeed}  Vertailuaineistoon tallennettu maailman siemen.
 #   {goldenVersion}  Vertailuaineiston luomiseen käytetty Minecraft-versio.
-#   {group}  Kielieditorin viestiryhmä tai tuodun objektin luokka.
+#   {group}  Kielieditorin viestiryhmä.
 #   {h}  Objektin korkeus lohkoina.
 #   {hash}  Vertailtavien generoitujen chunkien yhdistetty tarkistussumma.
-#   {health}  Tarkastellun entiteetin nykyinen terveys.
 #   {height}  Viestissä nimetty maaston korkeus, kokonaiskorkeus tai näyttöalueen korkeus.
 #   {hours}  Muotoillun keston tuntiosa.
-#   {i}  Moottorin näyttönimi tai komentoluettelomallin listakohde.
 #   {id}  Tarkastellun biomin rekisteritunniste.
 #   {iris}  Iris-generointia käyttävien ladattujen ulottuvuuksien määrä.
 #   {irisLevels}  Paketin korkeuksia vasten tarkistettujen ladattujen Iris-ulottuvuuksien määrä.
@@ -144,24 +130,18 @@
 #   {marker}  Haettavan merkinnän nimi.
 #   {material}  Tarkastellun lohkon Minecraft-materiaali.
 #   {maxScale}  Suurin sallittu objektin mittakaava pyydetyn arvon rajaamisen jälkeen.
-#   {maxX}  Näytetyn chunkialueen X-yläraja.
 #   {maxY}  Maailman korkeusalueen yläraja.
-#   {maxZ}  Näytetyn chunkialueen Z-yläraja.
 #   {maximum}  Viestissä nimetty syötteen enimmäispituus tai entiteetin enimmäisterveys.
 #   {mcmeta}  Luodun datapackin pack.mcmeta-tiedoston polku.
 #   {message}  Toiminnon toimittama tarkka tila- tai virheteksti.
 #   {method}  Valittu esigenerointimenetelmä.
-#   {minX}  Näytetyn chunkialueen X-alaraja.
 #   {minY}  Maailman korkeusalueen alaraja.
-#   {minZ}  Näytetyn chunkialueen Z-alaraja.
 #   {minutes}  Muotoillun keston minuuttiosa.
 #   {mismatches}  Tallennetusta vertailuaineistosta poikkeavien chunkien määrä.
-#   {mode}  Valittu tuonti-, generointi- tai esikatselutila.
+#   {mode}  GoldenHash-tila: AUTO, CAPTURE tai VERIFY.
 #   {modeNote}  Valitun esigenerointitilan valinnainen selitys.
 #   {name}  Viestissä nimetyn maailman, objektin, projektin tai kohteen nimi.
 #   {nameRaw}  Nimi täsmälleen syötettynä ennen normalisointia tai tarkistusta.
-#   {normalized}  Normalisoitu ohjeosion nimi, jota ei löytynyt.
-#   {num}  Moottorin ajoitusotsikon muotoiltu hakasulkuosa; ei välttämättä numero.
 #   {object}  Muokattavan tai tarkasteltavan Iris-objektin nimi tai tunniste.
 #   {objects}  Tarkastellun chunkin objektiluettelo tai objektimäärä.
 #   {offset}  Pystyetäisyys maaston pinnasta lohkoina.
@@ -174,7 +154,6 @@
 #   {packLogical}  Paketin ulottuvuusmäärityksen pyytämä looginen korkeus.
 #   {packMax}  Paketin pyytämä korkeuden yläraja.
 #   {packMin}  Paketin pyytämä korkeuden alaraja.
-#   {packName}  Tarkistettavan paketin näyttönimi.
 #   {parameter}  Puuttuva tai jäsentymätön komentoparametri.
 #   {parent}  Ylemmän valikon tai komentopolun näyttönimi.
 #   {path}  Tallennettavan, avattavan tai raportoitavan tiedoston polku.
@@ -183,20 +162,16 @@
 #   {personal}  Pelaajan tallennetun henkilökohtaisen kielen tunniste.
 #   {phase}  Nykyisen lataus- tai latauksen siirtovaiheen nimi.
 #   {pinned}  Puuobjektin korjauksessa kiinnitettyjen lehtien määrä.
-#   {player}  Seurattavan tai kohteena olevan pelaajan nimi.
 #   {plugin}  Lisäosan näyttönimi; Irisin yhteisissä kieli- ja virheenjäljitysviesteissä Iris.
 #   {position}  Asetettavan valintakulman numero.
 #   {preset}  Päämaailman rekisteröity generointiesiasetus.
 #   {primary}  Määritetyn päämaailman tunniste.
 #   {processed}  Käsiteltyjen kohteiden määrä, mukaan lukien onnistuneet, ohitetut ja epäonnistuneet.
 #   {properties}  Tarkastellun lohkon ominaisuuksien muotoiltu luettelo.
-#   {quarantinePath}  Karanteeniin siirrettyjen siivoustiedostojen kansio.
-#   {queued}  Suoritusta odottavien työntekijöiden tai työkohtien määrä.
 #   {radius}  Ehdotetussa aloituskomennossa toistuva esigenerointisäde.
 #   {rarity}  Nimetyn alueen tai sijoituksen määritetty harvinaisuusarvo.
 #   {rate}  Muotoiltu siirto- tai esigenerointinopeus; ympäröivä viesti lisää sekuntikohtaisen yksikön.
 #   {reach}  Puunkorjauksessa käytettävä määritetty oksahaun ulottuvuus.
-#   {ready}  Parhaillaan saatavilla olevien tarkkojen Atlas-sivujen määrä.
 #   {reason}  Selitys sille, miksi pyydetty toiminto ei valmistunut.
 #   {region}  Tarkastellun alueen nimi tai tunniste.
 #   {remaining}  Näytetystä luettelosta pois jätettyjen lisälohkojen tilojen määrä; jäljellä oleva aika seuraavaan kielitarkistukseen.
@@ -206,7 +181,6 @@
 #   {rx}  Hajautettavan chunkin X-koordinaatti.
 #   {rz}  Hajautettavan chunkin Z-koordinaatti.
 #   {s}  Uuden Studio-projektin nimi.
-#   {scale}  Yhden esikatselupikselin esittämä maailman lohkomäärä.
 #   {searchRadius}  Rakenteiden tarkistuksen hakusäde chunkeissa.
 #   {seconds}  Keston sekuntiosa tai edellisestä päivityksestä kulunut aika.
 #   {section}  Käyttäjän pyytämän ohjeosion nimi.
@@ -250,19 +224,16 @@
 #   {updates}  Lohkopäivitykset sekunnissa kehittäjänäytössä.
 #   {url}  Avattava tai kopioitava verkko-osoite.
 #   {usage}  Komennon syntaksi tai muistinäytön muistinkäyttöteksti.
-#   {used}  Käytetyn muistin määrä muotoiltuna muistinäytössä.
 #   {value}  Viestikohtainen arvo, kuten oletusasetus, nimi, koordinaatti, määrä tai virhe; katso ympäröivää tekstiä.
 #   {value2}  Toinen viestikohtainen arvo, kuten chunkien kokonaismäärä, kohteen Y, paketin nimi tai virhe.
 #   {value3}  Kolmas viestikohtainen arvo, kuten prosentti, kohteen Z, Minecraft-versio tai kulunut aika.
 #   {value4}  Neljäs viestikohtainen arvo, kuten lohkokirjoitukset, valinnan Z-koordinaatti tai valinnainen tilalisäke.
 #   {value5}  Viides viestikohtainen arvo: sijoituksen muiden kuin ilmalohkojen kirjoitukset tai sijaintimallin chunk-Z.
 #   {variables}  Muokattavassa viestissä käytettävissä olevat paikkamerkit.
-#   {velocity}  Tarkastellun entiteetin nykyinen liikenopeus.
 #   {version}  Ympäröivässä viestissä nimetty lisäosan tai Minecraftin versio.
 #   {volume}  Objektivalinnan sisältämien lohkojen määrä.
 #   {w}  Objektin leveys lohkoina.
 #   {warnings}  Lataamista estämättömien tarkistusvaroitusten määrä.
-#   {width}  Näytetyn maailman alueen leveys lohkoina.
 #   {wood}  Puuobjektin korjauksessa lisättyjen puulohkojen määrä.
 #   {world}  Komennon tai edistymisnäytön kohteena olevan maailman nimi.
 #   {x}  Viestin lohko-, chunki-, alue- tai esikatselukontekstin X-koordinaatti.
@@ -337,8 +308,6 @@ parameters_hover = "Vie hiiri parametrien päälle saadaksesi lisätietoja."
 [iris.command]
 permission_denied = "Sinulta puuttuu käyttöoikeus '{permission}'"
 unknown = "Tuntematon Iris-komento"
-player_only = "Vain pelaajat voivat käyttää tätä komentoa."
-iris_world_required = "Iris ei ole luonut tätä ulottuvuutta."
 
 [iris.command.reload]
 success = "Asetukset ja kieli {locale} ladattiin uudelleen."
@@ -371,7 +340,6 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.group.pregen" = "Esigeneroi Iris-ulottuvuus"
 "entry.command.wand" = "Hanki Iris-objektisauva"
 "entry.group.object" = "Objektisauvan, tallennuksen, liittämisen, analysoinnin ja kumoamisen työkalut"
-"entry.group.edit" = "Avaa paketin biomi-, alue- ja ulottuvuus-JSON-tiedostot työpöytäeditorissa"
 "entry.command.create" = "Luo ja liitä pysyvä Iris-ulottuvuus; valitse tietty paketin ulottuvuus kirjoittamalla pack:dimensionKey lainausmerkeissä"
 "entry.group.studio" = "Pakettiprojektien luonti ja raportit"
 "entry.group.pack" = "Pakettien validointi ja ylläpito"
@@ -384,10 +352,8 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.region" = "Etsi Iris-alue"
 "entry.command.object" = "Etsi objektin sijoitus"
 "entry.command.structure" = "Etsi Irisin sijoittama tai natiivi/datapaketin rakenne"
+"entry.command.unregistered" = "Tulosta palvelimen konsoliin kaikki rakenteet, joita goto ei ehdota, ja tarkka syy"
 "entry.command.poi" = "Etsi tuettu kohde"
-"entry.command.biome_2" = "Avaa biomin JSON työpöytäeditorissasi; ilman avainta avataan sijaintisi biomi"
-"entry.command.region_2" = "Avaa alueen JSON työpöytäeditorissasi; ilman avainta avataan sijaintisi alue"
-"entry.command.dimension" = "Avaa nykyisen paketin ulottuvuuden JSON työpöytäeditorissa"
 "entry.command.start" = "Käynnistä esigenerointi; säde lohkoina, jatkettava tarkistuspistevälimuisti oletuksena päällä, keskipiste muodossa 'at <x> <z>', valitsimet voi antaa missä tahansa järjestyksessä"
 "entry.command.stop" = "Lopeta aktiivinen esigenerointitehtävä"
 "entry.command.pause" = "Keskeytä tai jatka esigenerointia"
@@ -414,13 +380,7 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.close" = "Sulje avoin studioulottuvuus ja hylkää sen maailma"
 "entry.command.tpstudio" = "Teleporttaa avoimeen studioulottuvuuteen"
 "entry.command.status_studio" = "Näytä avoin studioulottuvuus ja sen paketti"
-"entry.command.noise" = "Avaa Noise Explorer -GUI palvelimen näytöllä"
-"entry.command.map" = "Avaa Vision-kartta GUI palvelinnäytössä"
-"entry.command.vscode" = "Generoi paketin .code-workspace uudelleen ja avaa se työpöytäeditorissa"
-"entry.command.update" = "Generoi paketin .code-workspace uudelleen"
 "entry.command.validate" = "Validoi paketti tai kaikki paketit"
-"entry.command.cleanup" = "Esikatsele käyttämättömiä resurssiehdokkaita tai siirrä ne karanteeniin"
-"entry.command.restore" = "Esikatsele tai palauta viimeisin karanteeni"
 "entry.command.status_validation" = "Näytä välimuistin validointistatus"
 "entry.command.enable" = "Luo ja ota käyttöön pysyvä Iris-ulottuvuus ajon aikana; paketin on oltava asennettu, ja lainausmerkeissä oleva pack:dimensionKey valitsee tietyn ulottuvuuden."
 "entry.command.replace_overworld" = "Liitä Iris-ensisijainen maailma ja ohjaa pelaajat sinne vanilla-ylämaailman sijaan"
@@ -430,7 +390,6 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.status_world" = "Näytä ladatut Iris-ulottuvuudet ja määritetty ensisijainen maailma"
 "entry.command.status_datapack" = "Tarkista ladattujen Iris-ulottuvuuksien ulottuvuustyyppien ohitukset"
 "entry.command.install" = "Asenna ulottuvuustyyppien ohitukset ladatuille Iris-ulottuvuuksille"
-"entry.command.export_datapack" = "Vie ulottuvuus vanilla-maailmangeneroinnin datapakettina"
 "entry.command.list_structures" = "Generoi structure-index.json uudelleen"
 "entry.command.info_2" = "Näytä, montako osaa Iris-rakenteessa on ja kuinka suuri se on"
 "entry.command.place" = "Kokoa ja sijoita Iris-rakenne sijaintiisi"
@@ -493,10 +452,8 @@ radius_must_be_0_greater = "§cSäteen on oltava 0 tai suurempi."
 this_is_not_iris_world = "§cTämä ei ole Iris-maailma."
 engine_access_this_world_is_null = "§cTämän maailman moottoria ei ole käytettävissä (null)."
 delete_started_chunk_s_around_clearing_blocks_air = "§aPoisto aloitettu: §6{chunks}§a chunkia kohdan §6{centerX},{centerZ}§a ympäriltä. Lohkoja tyhjennetään ilmaksi."
-radius_must_be_0_greater_2 = "§cSäteen on oltava 0 tai suurempi."
 you_must_be_iris_world_use_regen = "§cSinun on oltava Iris-maailmassa käyttääksesi regen-komentoa."
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§cTämän maailman moottoria ei ole käytettävissä (null). Luo ensin lähistön chunkeja."
-regen_started_chunk_s_around_deleting_regenerating_place = "§aUudelleengenerointi aloitettu: §6{chunks}§a chunkia kohdan §6{centerX},{centerZ}§a ympäriltä. Poistetaan ja generoidaan uudelleen paikallaan."
 radius_must_be_0_greater_3 = "§cSäteen on oltava 0 tai suurempi."
 target_must_be_iris_world = "§cKohteen on oltava Iris-maailma."
 engine_access_this_world_is_null_2 = "§cTämän maailman moottoria ei ole käytettävissä (null)."
@@ -586,10 +543,8 @@ no_area_selected_4 = "Aluetta ei ole valittu."
 auto_select_complete_2 = "§aAutomaattivalinta valmis!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§cPaketin nimi on annettava."
 pack_not_found_under_packs = "§cPakettia '{pack}' ei löydy kansiosta packs/."
 message = "§7  - {label}: {value}"
-more = "§7  ... ja {value} muuta."
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aVarmistetaan rakenteet §f{value}§a alkaen {value2},{value3} sisällä {searchRadius} chunkia..."
@@ -624,20 +579,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§cSinun on oltava Studio-ma
 studio_debug_scoreboard = "{value}Studion vianetsinnän tulostaulu {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cStudio vianetsinnän tulostaulua ei voitu päivittää juuri nyt."
 opened_inventory = "§aAvattu varasto!"
-generating_data = "§7Tietojen tuottaminen..."
 done = "§aValmis!"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cSäteen on oltava 1 ja 2048 chunkin välillä."
 regions_scan_failed = "§cAlueskannaus epäonnistui: {value}"
 opening_studio_pack_seed = "§aAvataan studio paketille \"{value}\" (siemen: {seed})"
-opening_vscode_pack = "§aAvataan VSCode paketille \"{value}\""
 pack_has_version = "§a\"{value}\" paketissa on versio: {value2}"
-opening_noise_explorer = "§aAvataan Noise Explorer!"
 cannot_add_items_virtual_inventory_because = "§cEsineitä ei voi lisätä virtuaaliseen tavaraluetteloon, koska: {value}"
 opening_inventory_now = "§aAvataan varasto!"
 only_works_iris_world = "§cToimii vain Iris-maailmassa!"
-you_need_be_specify_iris_generated_world = "§cSinun on oltava Iris-generoidussa maailmassa tai määritettävä sellainen!"
-opening_map = "§aAvataan Iris Studio"
 calculating_performance_metrics_noise_generators = "Lasketaan kohinageneraattoreiden suorituskykymittareita"
 calculating_interpolator_timings = "Interpolaattorien ajoitusten laskeminen..."
 processing_generator_scores = "Käsitellään generaattoreiden pisteitä: "
@@ -647,19 +597,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cSinun on oltav
 no_studio_world_is_open = "§cYksikään studiomaailma ei ole auki!"
 you_are_already_studio_world = "§cOlet jo studiomaailmassa!"
 sending_you_studio_world = "§aLähetän sinut studiomaailmaan!"
-updating_code_workspace = "§6Päivitetään koodityötilaa {value}..."
-updated_code_workspace = "§aKoodityötila päivitetty kohteelle {value}"
-invalid_project_try_deleting_code_workspace_file_try_again = "§cVirheellinen projekti: {value}.  Yritä poistaa koodi-työtilatiedosto ja yritä uudelleen."
 you_must_be_iris_world = "§cSinun on oltava Iris-maailmassa"
 you_must_be_iris_world_2 = "Sinun on oltava Iris-maailmassa."
 capturing_igendata_from_nearby_chunks = "Kaapataan IGenData {value} lähistön chunkista."
 reported = "Raportoitu: {value}"
-you_must_have_server_launched_guis_enabled_settings = "§cPalvelimen käynnistämien käyttöliittymien on oltava käytössä asetuksissa!"
-desktop_unavailable = "§cTällä palvelimella ei ole käytettävissä työpöytänäyttöä. Studion ikkunat avautuvat palvelimella. Käynnistä Iris graafisessa työpöytäistunnossa."
 players_only = "§cVain pelaajille!"
 no_studio_world_is_open_2 = "§cYksikään studiomaailma ei ole auki!"
 you_must_be_studio_world = "§cSinun on oltava studiomaailmassa!"
-opening_image_map_studio = "§aOpening the Image Map Studio."
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -682,26 +626,9 @@ resource = "§5- Resurssi: §d{value} ({value2})"
 2d_stream = "§5- 2D-virta: §d{value} ({value2})"
 3d_stream = "§5- 3D-virta: §d{value} ({value2})"
 other = "§5- muut: §d{value} ({value2})"
-other_2 = "§5muu:"
 iris_worlds = "§5- Iris-maailmat: §d{value}"
 loaded_chunks = "§5- Ladatut chunkit: §d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§cVain pelaajille!"
-no_studio_world_is_open = "§cYksikään studiomaailma ei ole auki!"
-you_must_be_studio_world = "§cSinun on oltava studiomaailmassa!"
-cannot_open_files_headless_environments = "§cTiedostoja ei voi avata ympäristössä, jossa ei ole näyttöä!"
-desktop_is_not_supported_by_this_environment = "§cTämä ympäristö ei tue työpöytää!"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6Tiedostoa ei löydy; ehkä sitä ei ladattu suoraan tiedostosta?"
-opening_vscode = "§aAvataan {value} {value2} VSCodessa! "
-cant_find_file_registrant_does_not_exist = "§cTiedostoa ei löydy, tai rekisteröijää ei ole olemassa"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6Tiedostoa ei löydy; ehkä sitä ei ladattu suoraan tiedostosta?"
-opening_vscode_2 = "§aAvataan {value} {value2} VSCodessa! "
-cant_find_file_registrant_does_not_exist_2 = "§cTiedostoa ei löydy, tai rekisteröijää ei ole olemassa"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6Tiedostoa ei löydy; ehkä sitä ei ladattu suoraan tiedostosta?"
-opening_vscode_3 = "§aAvataan {value} {value2} VSCodessa! "
-cant_find_file_registrant_does_not_exist_3 = "§cTiedostoa ei löydy, tai rekisteröijää ei ole olemassa"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cPregen-säteen on oltava suurempi kuin nolla lohkoa."
@@ -739,19 +666,6 @@ found_nearby_markers = "Löytyi {value} lähistön merkkiä ({marker})"
 iris_worlds_only_2 = "§aVain Iris-maailmoissa."
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "Iris ei ole luonut tätä ulottuvuutta."
-console_must_name_biome_iris_edit_biome_key = "Konsolin on nimettävä biomi: /iris edit biome <key>"
-biome_lookup_failed = "Biomin haku epäonnistui: {value}"
-unknown_biome = "Tuntematon biomi: {key}"
-this_dimension_is_not_generated_by_iris_2 = "Iris ei ole luonut tätä ulottuvuutta."
-console_must_name_region_iris_edit_region_key = "Konsolin on nimettävä alue: /iris edit region <key>"
-region_lookup_failed = "Alueen haku epäonnistui: {value}"
-unknown_region = "Tuntematon alue: {key}"
-this_dimension_is_not_generated_by_iris_3 = "Iris ei ole luonut tätä ulottuvuutta."
-cannot_open_files_here = "Tiedostoa ei voi avata tästä: {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "Tiedostoa ei löydy; ehkä sitä ei ladattu suoraan tiedostosta?"
-could_not_open = "Ei voitu avata {value}: {value2}"
-opening_your_editor = "Avataan {value} {value2} editorissasi."
 console_must_name_player_iris_tp_dimension_player = "Konsolin on nimettävä pelaaja: /iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} ei ole Irisin generoima."
 teleport_failed_dimension_is_not_loaded = "Teleporttaus epäonnistui: ulottuvuutta {dimensionId} ei ole ladattu."
@@ -920,36 +834,16 @@ pack_not_found_under = "Pakettia '{pack}' ei löydy kohteesta {value}"
 validating_pack_s = "Validoidaan {value} pakettia..."
 validation_failed = "Kohteen '{value}' validointi epäonnistui: {value2}"
 validation_complete_broken_packs = "Validointi valmis. Rikkinäiset paketit: {brokenTotal}/{value}"
-pack_not_found_under_2 = "Pakettia '{pack}' ei löydy kohteesta {value}"
-pack_not_found_under_3 = "Pakettia '{pack}' ei löydy kohteesta {value}"
 no_validation_results_recorded_run_iris_pack_validate_first = "Validointituloksia ei ole tallennettu. Suorita ensin /iris pack validate."
 blocking_warnings = "{tag} {value} (estäviä={value2}, varoituksia={value3})"
 no_validation_result_run_iris_pack_validate = "Ei validointitulosta paketille '{pack}'. Suorita /iris pack validate {pack2}."
 pack_is_loadable_warnings = "Paketti '{value}' on ladattavissa. (varoituksia={value2})"
-pack_is_broken = "Paketti '{value}' on RIKKI:"
 message = "  - {reason}"
 message_2 = "  !  {value}"
 more_warning_s = "  ... ja {value} muuta varoitusta."
-no_cleanup_candidates_found_pack = "Paketille '{pack}' ei löytynyt siivousehdokkaita."
-cleanup_preview_pack_candidate_s_no_files_were_changed = "Paketin '{pack}' siivouksen esikatselu: {value} ehdokasta. Tiedostoja ei muutettu."
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "Suorita /iris pack cleanup {pack} apply siirtääksesi karanteeniin uuden skannauksen jälkeen."
-no_cleanup_candidates_found_pack_2 = "Paketille '{pack}' ei löytynyt siivousehdokkaita."
-quarantined_cleanup_candidate_s_under = "Karanteeniin siirrettiin {value} siivousehdokasta kohteeseen {value2}."
-nothing_restore_pack = "Ei palautettavaa paketille '{pack}'."
-restore_preview_file_s_no_files_were_changed = "Palautuksen esikatselu kohteelle {value}: {value2} tiedostoa. Tiedostoja ei muutettu."
-restore_is_blocked_by_existing_destination_s = "Palautuksen estää {value} olemassa olevaa kohdetta."
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "Suorita /iris pack restore {pack} apply palauttaaksesi uuden ristiriitatarkistuksen jälkeen."
-restore_refused_because_destination_s_already_exist = "Palautus hylättiin, koska {value} kohdetta on jo olemassa."
-nothing_restore_pack_2 = "Ei palautettavaa paketille '{pack}'."
-restored_file_s_from = "Palautettu {value} tiedostoa kohteesta {value2}."
-message_3 = "  - {label}: {value}"
-more = "  ... ja {value} muuta."
 compat_header = "Paketti '{pack}': sisältö ei ole käytettävissä Minecraft {version} -versiossa"
 compat_none = "Paketti '{pack}' ei käytä sisältöä, joka puuttuisi Minecraft {version} -versiosta."
 compat_remedy = "Päivitä palvelin uudempaan Minecraft-versioon palauttaaksesi tämän sisällön tai määritä varasisältö (ulottuvuuden blockFallbacks, lohkon backup)."
-
-[iris.modded.moddedregen]
-regen_is_already_running = "Regen on jo käynnissä."
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "Tämä ulottuvuus ei ole Irisin generoima. Suorita tämä Iris-ulottuvuudessa, jotta paketti voidaan selvittää."
@@ -971,16 +865,6 @@ studio_hotload_complete = "Studio ladattu uudelleen."
 studio_hotload_busy = "Studio tarkistaa tai lataa pakettiaan jo uudelleen. Yritä uudelleen, kun toiminto on valmis."
 studio_hotload_failed = "Studion uudelleenlataus epäonnistui{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "Anna ulottuvuuspaketti: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "Avataan Noise Explorer palvelimen näytöllä."
-this_dimension_is_not_generated_by_iris_run_iris_studio = "Tämä ulottuvuus ei ole Irisin generoima; suorita /iris studio noise Iris-ulottuvuudessa generaattorien selvittämiseksi tai jätä generaattorin nimi pois."
-unknown_generator_pack = "Tuntematon generaattori '{generatorKey}' paketissa {value}."
-opening_noise_explorer_generator_seed = "Avataan Noise Explorer generaattorille '{value}' (siemen {seed})."
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "Tämä ulottuvuus ei ole Irisin generoima; seiso Iris- (tai studio-) ulottuvuudessa ja suorita /iris studio ui."
-opening_vision_map_on_server_display = "Avataan Vision-kartta kohteelle {value} palvelimen näytöllä."
-failed_write_workspace = "Kohteen {value} työtilan kirjoittaminen epäonnistui: {value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "Työtila generoitu uudelleen: {value}, mukana JSON-skeemat automaattitäydennystä varten."
-could_not_open = "Ei voitu avata {value}: {value2}"
-opening_your_editor = "Avataan {value} editorissasi."
 this_dimension_is_not_generated_by_iris_specify_pack_name = "Tämä ulottuvuus ei ole Irisin generoima; määritä paketin nimi erikseen."
 pack_not_found_under = "Pakettia '{name}' ei löydy kohteesta {value}"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "Anna ulottuvuuspaketti: /iris studio open <pack> [seed]"
@@ -1009,22 +893,18 @@ pack_already_exists_at = "Paketti '{name}' on jo olemassa kohteessa {value}"
 creating_project_from_template = "Luodaan projektia '{name}' mallista '{template}'..."
 required_pack_is_not_installed_install_then_restart = "Vaadittua pakettia '{pack}' ei ole asennettu. Asenna se komennolla /iris download ja käynnistä palvelin sitten uudelleen."
 created_project_at = "Luotu projekti '{name}' kohteeseen {value}"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Muokkaa tiedostoa dimensions/{name}.json ja muuta pakettia. VSCode-työtila JSON-skeeman automaattitäydennyksellä luotiin; avaa se tai suorita uudelleen /iris studio vscode."
 project_creation_failed = "Projektin luominen epäonnistui: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Tätä komentoa voivat käyttää vain pelaajat (näytteistys keskitetään sijaintiisi)."
 this_dimension_is_not_generated_by_iris = "Iris ei ole luonut tätä ulottuvuutta."
-sampling_region_distribution_x_chunks_around_you = "Näytteistetään alueiden jakaumaa {value}x{value2} chunkin alueella ympärilläsi..."
 rarity = "{key}: harvinaisuus={rarity} / {value}%"
 region_sampling_failed = "Alueiden näytteistys epäonnistui: {value}"
-image_map_requires_iris_dimension = "Seiso aktiivisessa Iris- tai Studio-ulottuvuudessa ennen Image Map Studion avaamista."
-opening_image_map_studio_on_server_display = "Avataan Image Map Studio kohteelle {value} palvelimen näytöllä."
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Vaadittua pakettia '{pack}' ei ole asennettu. Asenna se komennolla /iris download ja käynnistä palvelin sitten uudelleen."
 failed_inject_iris_world = "Iris-maailman '{dimensionId}' liittäminen epäonnistui: {value}{errorMessage}"
 creating_iris_world_in_background = "Luodaan Iris-maailmaa {dimensionId} paketin '{pack}' ulottuvuudesta '{packDimension}' (siemen {seed}) taustalla. Saat ilmoituksen, kun se on valmis."
 created_iris_world_from_pack_dimension_seed = "Luotu Iris-maailma {dimensionId} paketin '{pack}' ulottuvuudesta '{packDimension}' (siemen {seed})."
-it_is_live_now_re_injected_on_every_startup_teleport = "Se on nyt käytössä, ja se liitetään uudelleen jokaisessa käynnistyksessä. Teleporttaa sisään komennolla /iris world status tai portaalin kautta; uudelleenkäynnistystä ei tarvita."
+it_is_live_now_re_injected_on_every_startup_teleport = "Se on nyt käytössä, ja se liitetään uudelleen jokaisessa käynnistyksessä. Teleporttaa sisään komennolla /iris tp tai portaalin kautta; uudelleenkäynnistystä ei tarvita."
 failed_inject_iris_primary_world = "Iris-ensisijaisen maailman liittäminen epäonnistui: {value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "Irisin ensisijaiseksi maailmaksi asetettu {dimensionId} (paketti '{pack}', ulottuvuus '{packDimension}', siemen {seed})."
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "Vanillan ylämaailman generaattoria ei voi vaihtaa lennossa, joten tämä EI luo olemassa olevaa ylämaailmaa uudelleen."
@@ -1061,25 +941,6 @@ replace_runtime_level = "{dimensionId} on modin palvelimen ajon aikana luoma eik
 replace_registry_not_ready = "Iris lukee vielä tämän palvelimen ulottuvuuksia. Yritä hetken päästä uudelleen."
 replace_installed_types = "Asennetut paketit: {value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "Vie ulottuvuus vanilla-maailmangeneroinnin datapakettina"
-"param.export_dimension" = "Vietävä ulottuvuus"
-"param.export_version" = "Kohteena oleva Minecraft-versio, 26.3 tai uudempi (tyhjä käyttää uusinta)"
-"param.export_mode" = "Tulostustila: preset, dimension tai overworld"
-"param.export_namespace" = "Vietyjen resurssien nimiavaruus"
-"param.export_output" = "Tulosteen nimi datapakettien vientikansiossa (tyhjä käyttää ulottuvuutta ja versiota)"
-"param.export_format" = "zip tai directory"
-"param.export_objects" = "Sisällytä objektit rakennemalleina"
-"param.export_replace" = "Korvaa olemassa oleva samanniminen vienti"
-"export.started" = "Viedään {dimension} datapakettina Minecraft {version} -versiolle..."
-"export.stage" = "Datapaketin vienti: {stage}"
-"export.resources" = "Datapaketin vienti: {done}/{total} resurssia"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "Datapaketti viety: {path}"
-"export.rejected" = "Datapaketin vienti hylättiin: {reason}"
-"export.failed" = "Datapaketin vienti epäonnistui: {reason}"
-"export.invalid" = "Virheelliset datapaketin vientiargumentit: {reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Iris-maailmanhallinta"
 "director.get_loaded_tectonicplates_count" = "Hae ladattujen TectonicPlates-olioiden määrä"
@@ -1093,12 +954,10 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.pack_install_into_world" = "Maailmaan asennettava paketti"
 "param.make_sure_make_backup_read_warnings_first" = "Muista tehdä varmuuskopio & lukea varoitukset ensin!"
 "director.dump_mantle" = "Tallenna Mantle-tiedot (chunk tai levy)"
-"param.dump_whole_tectonic_plate_instead_single_section" = "Vedosta koko tektoninen laatta yksittäisen osion sijaan"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "Vedostiedoston tunniste kansiossa plugins/Iris/dump (pv.<id>.*)"
 "director.benchmark_pack" = "Pack: chunk-luonnin benchmark"
 "param.pack_bench" = "Testattava paketti"
 "param.radius_regions" = "Säde alueina"
-"param.open_gui_while_benchmarking" = "Avaa GUI suorituskykytestin aikana"
 "director.upgrade_another_minecraft_version" = "Päivitä toiseen Minecraft-versioon"
 "param.version_upgrade" = "Päivitettävä versio"
 "director.inspect_regions" = "Tarkista Minecraft-aluetiedostot"
@@ -1117,15 +976,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "Rinnakkaiset chunk-generoinnit; 1 = tiukasti peräkkäinen järjestysriippuvuuden testaamiseen"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "Vedosta myös kaikki chunk-kohtaiset muut kuin ilma-blockstatet offline-vertailua varten"
 
-[iris.director.commandedit]
-"director.edit_something" = "Muokkaa jotain"
-"director.edit_biome_you_specified" = "Muokkaa määrittelemääsi biomia"
-"param.biome_edit" = "Muokattava biomi"
-"director.edit_region_you_specified" = "Muokkaa määrittelemääsi aluetta"
-"param.region_edit" = "Muokattava alue"
-"director.edit_dimension_you_specified" = "Muokkaa määrittelemääsi ulottuvuutta"
-"param.dimension_edit" = "Muokattava ulottuvuus"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Iris-hakukomennot"
 "director.find_biome" = "Etsi biomi"
@@ -1137,7 +987,7 @@ replace_installed_types = "Asennetut paketit: {value}"
 "director.find_point_interest" = "Etsi mielenkiintoinen kohta."
 "param.type_poi_look" = "Etsittävän PoI:n tyyppi."
 "param.should_you_be_teleported_3" = "Pitäisikö sinut teleportata?"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "Etsi rakenne (vanilla-avain kuten minecraft:village_plains tai minecraft:stronghold, tai tuodun Iris-rakenteen avain)"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "Etsi rakenne (vanilla-avain kuten minecraft:village_plains tai minecraft:stronghold, tai Iris-rakenteen avain)"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "Etsittävä rakenne (esim. minecraft:village_plains, minecraft:stronghold, minecraft_ancient_city)"
 "director.find_object" = "Etsi objekti"
 "param.object_look" = "Etsittävä objekti"
@@ -1171,7 +1021,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.dimension_store_object" = "Ulottuvuus, johon objekti tallennetaan"
 "param.file_store_it_can_use_subfolders" = "Tiedosto, johon se tallennetaan; alikansioille voi käyttää /-merkkiä"
 "param.overwrite_existing_object_files" = "Korvaa olemassa olevat objektitiedostot"
-"param.use_legacy_tilestate_serialization_if_possible" = "Käytä vanhaa TileState-serialisointia, jos mahdollista"
 "director.shift_selection_your_looking_direction" = "Siirrä valintaa katsesuuntaasi"
 "param.amount_shift_by" = "Siirrettävä määrä"
 "director.undo_number_pastes" = "Kumoa useita liittämisiä"
@@ -1185,12 +1034,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "director.pack_validation_maintenance" = "Pakettien validointi ja ylläpito"
 "director.validate_pack_all_packs_re_publish_results" = "Validoi paketti (tai kaikki paketit) ja julkaise tulokset uudelleen"
 "param.pack_folder_name_validate_leave_empty_all" = "Validoitavan paketin kansion nimi (jätä tyhjäksi kaikille)"
-"director.preview_apply_unused_resource_cleanup" = "Esikatsele tai suorita käyttämättömien resurssien siivous"
-"param.pack_folder_name_clean" = "Siivottavan paketin kansion nimi"
-"param.preview_apply" = "preview tai apply"
-"director.preview_apply_restoration_latest_quarantine" = "Esikatsele tai suorita viimeisimmän karanteenin palautus"
-"param.pack_folder_name_restore" = "Palautettavan paketin kansion nimi"
-"param.preview_apply_2" = "preview tai apply"
 "director.show_cached_validation_status_pack" = "Näytä välimuistin validointitila paketille"
 "param.pack_folder_name" = "Paketin kansion nimi"
 "director.show_content_cannot_generate_this_minecraft_version" = "Näytä paketin sisältö, jota ei voi luoda tässä Minecraft-versiossa"
@@ -1202,7 +1045,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.radius_pregen_blocks" = "Esigeneroinnin säde lohkoina"
 "param.world_pregen" = "Esigeneroitava maailma"
 "param.center_location_pregen_use_me_your_current_location" = "Esigeneroinnin keskipiste. Käytä \"me\" nykyiselle sijainnillesi"
-"param.open_iris_pregen_gui" = "Avaa Irisin esigenerointi-GUI"
 "param.generate_only_one_chunk_at_time" = "Generoi vain yksi chunk kerrallaan"
 "director.stop_active_pregeneration_task" = "Lopeta aktiivinen esigenerointitehtävä"
 "director.pause_continue_active_pregeneration_task" = "Keskeytä / jatka aktiivista esigenerointitehtävää"
@@ -1228,8 +1070,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "director.open_new_studio_world" = "Avaa uusi studiomaailma"
 "param.dimension_pack_open_studio" = "Ulottuvuuspaketti, jolle studio avataan"
 "param.seed_generate_studio_with" = "Siemen, jolla studio generoidaan"
-"director.open_vscode_dimension" = "Avaa VSCode ulottuvuudelle"
-"param.dimension_open_vscode" = "Ulottuvuus, jolle VSCode avataan"
 "director.close_open_studio_project" = "Sulje avoin studioprojekti"
 "director.toggle_your_studio_debug_scoreboard" = "Näytä tai piilota Studion vianetsinnän tulostaulu"
 "director.create_new_studio_project" = "Luo uusi studioprojekti"
@@ -1237,24 +1077,17 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Kopioi packs-kansiosi olemassa olevan projektin sisältö ja käytä sitä mallina tässä uudessa projektissa."
 "director.get_version_pack" = "Hae paketin versio"
 "param.dimension_get_version" = "Ulottuvuus, jonka versio haetaan"
-"director.open_noise_explorer_external_gui" = "Avaa Noise Explorer (ulkoinen GUI)"
-"param.optional_pack_generator_preview" = "Valinnainen esikatseltava paketin generaattori"
-"param.seed_preview_generator_with" = "Siemen, jolla generaattoria esikatsellaan"
 "director.show_loot_if_chest_were_right_here" = "Näytä saalista, jos arkku olisi tässä."
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Esineiden nopea lisäys virtuaaliseen varastoon (voi heikentää suorituskykyä)"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Lisätäänkö tällä hetkellä avoinna olevaan varastoon (jos false, tyhjentää avatun varaston)"
 "director.calculate_chance_each_region_generate" = "Laske kunkin alueen generoitumistodennäköisyys"
 "param.radius_chunks" = "Säde chunkeina"
-"director.render_world_map_external_gui" = "Renderöi maailman kartta (ulkoinen GUI)"
-"param.world_open_generator" = "Maailma, jolle generaattori avataan"
 "director.profiles_performance_dimension" = "Profiloi ulottuvuuden suorituskyvyn"
 "param.dimension_profile" = "Profiloitava ulottuvuus"
 "director.spawn_iris_entity" = "Luo Iris-entiteetti"
 "param.entity_spawn" = "Luotava entiteetti"
 "param.location_spawn_entity_at" = "Sijainti, johon entiteetti luodaan"
 "director.teleport_active_studio_world" = "Teleporttaa aktiiviseen studiomaailmaan"
-"director.update_your_dimension_projects_vscode_workspace" = "Päivitä ulottuvuusprojektisi VSCode-työtila"
-"param.dimension_update_workspace" = "Ulottuvuus, jonka työtila päivitetään"
 "director.capture_igendata_chunk_report_nearby_chunks" = "Kaappaa IGenData-chunkraportti lähistön chunkeista"
 
 [iris.director.commandwhat]
@@ -1274,7 +1107,6 @@ weighted_region = "{key}  Paino {weight}  Osuus {band}%  Otos {observed}%"
 
 [iris.runtime]
 command_usage = "Kokeile {usage}"
-edit_resource = "Valittu {type} ”{key}”"
 pack_wait = "Studio odottaa Pack {pack}: mukautettuja palikoita enintään {seconds} s."
 pack_timeout = "Pack {pack}: palikoiden odotus aikakatkaistiin. Tarkista palveluntarjoajan käynnistys ja tarkista paketti uudelleen."
 region_sample = "Pack {pack}: generaattorin otos ympäriltäsi alueelta {size} × {size}, myös tutkimattomasta maastosta. Tallennetut chunks ohitetaan."
@@ -1333,7 +1165,6 @@ completed = "{job} valmis ajassa {duration}"
 scanning_selection = "Skannataan valintaa"
 searched_chunks = "Haettu {chunks} chunkia"
 saving_object = "Talletetaan objektia"
-downloading = "Noudetaan"
 
 [iris.runtime.layout]
 no_objects = "paketissa ei ole yhtäkään sen objekteista"
@@ -1398,6 +1229,7 @@ copy_hover = "Kopioi lohkon tilastot leikepöydälle"
 reveal_failed = "Objektin paljastaminen epäonnistui; katso lisätietoja konsolista."
 
 [iris.runtime.pregen]
+method_pending = "Odotetaan"
 starting = "Iris Pregen käynnistyy..."
 header = "Iris Pregen"
 "bossbar.paused" = "Iris Pregen {generated}/{total} {percent}% KESKEYTETTY"
@@ -1420,34 +1252,10 @@ failed_fragment = "  epäonnistui {failed}"
 "commandpack.no_packs_validate" = "§eEi validoitavia paketteja."
 "commandpack.validation_complete_broken_packs" = "§aValidointi valmis. Rikkinäiset paketit: {broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§cPakettia '{pack}' ei löydy kansiosta packs/."
-"commandpack.no_cleanup_candidates_found_pack" = "§aPaketille '{pack}' ei löytynyt siivousehdokkaita."
-"commandpack.quarantined_cleanup_candidate_s_under" = "§aKaranteeniin siirrettiin {size} siivousehdokasta kohteeseen {quarantinePath}."
-"commandpack.cleanup_mode_must_be_preview_apply" = "§cSiivoustilan on oltava preview tai apply."
-"commandpack.no_cleanup_candidates_found_pack_2" = "§aPaketille '{pack}' ei löytynyt siivousehdokkaita."
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§ePaketin '{pack}' siivouksen esikatselu: {size} ehdokasta. Tiedostoja ei muutettu."
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7Suorita /iris pack cleanup {pack} mode=apply siirtääksesi nämä ehdokkaat karanteeniin uuden tarkistuksen jälkeen."
-"commandpack.restore_refused_because_destination_s_already_exist" = "§cPalautus hylättiin, koska {size} kohdetta on jo olemassa."
-"commandpack.nothing_restore_pack" = "§eEi palautettavaa paketille '{pack}'."
-"commandpack.restored_file_s_from" = "§aPalautettu {size} tiedostoa kohteesta {dumpPath}."
-"commandpack.restore_mode_must_be_preview_apply" = "§cPalautustilan on oltava preview tai apply."
-"commandpack.nothing_restore_pack_2" = "§eEi palautettavaa paketille '{pack}'."
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§ePalautuksen esikatselu kohteelle {dumpPath}: {size} tiedostoa. Tiedostoja ei muutettu."
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§cPalautuksen estää {size} olemassa olevaa kohdetta."
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7Suorita /iris pack restore {pack} mode=apply palauttaaksesi uuden ristiriitatarkistuksen jälkeen."
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§eValidointituloksia ei ole tallennettu. Suorita ensin /iris pack validate."
 "commandpack.status.ok" = "§aOK§r {pack}§7 (estäviä={blocking}, varoituksia={warnings})"
 "commandpack.status.broken" = "§cRIKKI§r {pack}§7 (estäviä={blocking}, varoituksia={warnings})"
-"commandpack.cleanup_failed" = "§cSiivous epäonnistui: {error}"
-"commandpack.restore_failed" = "§cPalautus epäonnistui: {error}"
-"commandpack.path.still_quarantined" = "edelleen karanteenissa"
-"commandpack.path.quarantined" = "karanteenissa"
-"commandpack.path.candidate" = "ehdokas"
-"commandpack.path.conflict" = "konflikti"
-"commandpack.path.restored" = "palautettu"
-"commandpack.path.file" = "tiedosto"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eEi validointitulosta paketille '{pack}'. Suorita /iris pack validate pack={pack2}."
-"commandpack.pack_is_loadable_warnings" = "§aPaketti '{packName}' on ladattavissa.§7 (varoituksia={size})"
-"commandpack.pack_is_broken" = "§cPaketti '{packName}' on RIKKI:"
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ja {count} muuta varoitusta.", one = "§7  ... ja {count} muu varoitus." }
@@ -1465,7 +1273,6 @@ failed_fragment = "  epäonnistui {failed}"
 "studiosvc.failed_open_studio_world" = "Studiomaailman avaaminen epäonnistui: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Studiota '{dimm}' ei voi avata – paketissa on estäviä virheitä:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Korjaa paketti ja suorita /iris pack validate pack={dimm} validoidaksesi uudelleen."
 "studiosvc.failed_close_existing_studio_project" = "Olemassa olevan studioprojektin sulkeminen epäonnistui: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Olemassa olevan studioprojektin sulkeminen epäonnistui: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studiomaailman avaaminen epäonnistui: {error}"
@@ -1473,12 +1280,9 @@ failed_fragment = "  epäonnistui {failed}"
 "studiosvc.missing_imported_dimension_file" = "Tuotu ulottuvuustiedosto puuttuu"
 "studiosvc.importing_into_new_project" = "Tuodaan {downloadable} uuteen projektiin {s}"
 "irisproject.studio_open_failed" = "§cStudion avaaminen epäonnistui: {error}"
-"irisproject.studio_open_failed_2" = "§cStudion avaaminen epäonnistui."
 "irisproject.studio_ready" = "§aStudio valmis §7({value})"
 "irisengine.total" = "Yhteensä: §l§f{value}"
-"irisengine.engine" = "  Moottori §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Yksityiskohdat: "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c{name} ei ole määritelty ulottuvuudessa!"
 "enginebukkitops.could_not_find_within_search_range" = "§c{message} ei löytynyt hakualueelta."
 "enginebukkitops.teleporting" = "§aTeleportataan kohteeseen {message}..."
@@ -1563,7 +1367,6 @@ progress = "§eMaailman {world} korvaaminen: {stage} ({elapsed}s kulunut)"
 "regen.failed" = "Uudelleenluonti epäonnistui"
 "regen.radius" = "Säteen on oltava 0–64 lohkoa"
 "regen.counts" = "{applied}/{total} luotu uudelleen, {skipped} ohitettu"
-"title.regen" = "Regen"
 "title.delete" = "Poista"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Valmistellaan"
@@ -1709,136 +1512,6 @@ height = "§bKorkeus§7: {height}"
 slope = "§bKaltevuus§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "Näytä:"
-grid = "Ruudukko"
-entities = "Entiteetit"
-follow = "Seuraa"
-refreshing = "Virkistävä"
-fps = "{fps}  FPS"
-zoom_reset = "Lähennä nollaus"
-grid_enabled = "Verkko käytössä"
-grid_disabled = "Verkko pois käytöstä"
-entities_enabled = "Entiteetit käytössä"
-entities_disabled = "Entiteetit pois käytöstä"
-following = "Seurataan pelaajaa {player}"
-no_player = "Ei pelaajaa maailmassa"
-follow_disabled = "Seuraa pois käytöstä"
-status_left = "{mode}  |  {bpp} bpp  {width} x {height} lohkot"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "Sijainti: {x}, {y}, {z}"
-entity_health = "Terveys: {health} / {maximum}"
-block_position = "Kenttä {x}, {z}"
-chunk_position = "Liha {x}, {z}"
-region_position = "Alue {x}, {z}"
-biome_key = "Avain: {key}"
-biome_file = "Tiedosto: {file}"
-velocity = "Nopeus: {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "Keskus: {x}, {z}"
-"help.toggle" = "Vaihda apua"
-"help.refresh" = "Päivitä laatat"
-"help.follow" = "Seuraa pelaajaa"
-"help.zoom" = "Lähennä/pois"
-"help.reset_zoom" = "Nollaa zoomaus"
-"help.cycle_mode" = "Cycle render -tila"
-"help.fps" = "Vaihda 30/60  FPS"
-"help.grid" = "Vaihda ruudukkoa"
-"help.biome" = "Yksityiskohtainen biome info"
-"help.teleport" = "Teleportti kohdistimeen"
-"help.editor" = "Avaa biome muokkaimessa"
-opened = "Avattu {target}"
-teleporting = "Telesiirtyminen {x}, {z}"
-"mode.biome" = "Biometri"
-"mode.biome_land" = "Biometrinen maa"
-"mode.biome_sea" = "Biome-meri"
-"mode.region" = "Alue"
-"mode.cave_land" = "Luolamaa"
-"mode.river" = "Jokiverkosto"
-"mode.height" = "Korkeus"
-"mode.object_load" = "Kohteen kuormitus"
-"mode.decorator_load" = "Koristuskuorma"
-"mode.continent" = "Manner"
-"mode.layer_load" = "Tasokuormitus"
-
-[iris.desktop.noise]
-title = "Melututkija"
-title_generator = "Melututkija: {generator}"
-search = "Etsi..."
-status = "{name}  |  X: {x}  Z: {z}  Zoom: {zoom}  Arvo: {value}  |  {fps}  FPS"
-"category.custom" = "Oma"
-"category.pack_generators" = "Pakkausgeneraattorit"
-"category.simplex" = "SimplexComment"
-"category.perlin" = "PerlinName"
-"category.cellular" = "solu"
-"category.iris" = "Iris"
-"category.clover" = "Mausteneilikka"
-"category.hexagon" = "Heksagon"
-"category.vascular" = "Verisuonisto"
-"category.globe" = "Maapallo"
-"category.cubic" = "Kubiitti"
-"category.fractal" = "Fraktaali"
-"category.static" = "Staattinen"
-"category.nowhere" = "Ei missään"
-"category.sierpinski" = "SierpinskiName"
-"category.utility" = "Hyödyllisyys"
-"category.other" = "Muut"
-
-[iris.desktop.pregen]
-chunk_coordinates = "Chunk X {x} · Z {z}"
-window_hint = "Generointi jatkuu, vaikka suljet tämän ikkunan."
-initializing = "Alustetaan..."
-title = "Esigenerointi"
-method_pending = "Odotetaan"
-paused = "keskeytetty"
-resume_hint = "Paina P jatkaaksesi"
-pause_hint = "Paina P keskeyttääksesi"
-method = "Generointimenetelmä: {method}"
-pause = "Keskeytä"
-resume = "Jatka"
-generating = "Luodaan"
-saving = "Tallennetaan"
-stopping = "Pysäytetään"
-completed = "Valmis"
-error = "Luonti epäonnistui"
-control_failed = "Keskeytys epäonnistui · katso palvelinloki"
-error_details = "Lisätiedot palvelinlokissa"
-progress = "{generated} / {total} chunkia"
-percent = "{percent} valmiina"
-current = "Nykyinen · 10 s"
-overall = "Kokonaiskeskiarvo"
-thirty = "30 s keskiarvo"
-sixty = "60 s keskiarvo"
-rate = "{rate} chunkia/s"
-eta = "Jäljellä"
-elapsed = "Kulunut"
-memory_label = "Muisti"
-memory_usage = "{used} · {usage}"
-pressure = "Muistivaraus"
-pressure_value = "{rate}/s"
-cached = "{method} · välimuistissa"
-failed = "{count} epäonnistui · katso palvelinloki"
-map = "Luontikartta"
-bounds = "Chunkit X {minX}–{maxX} · Z {minZ}–{maxZ}"
-waiting = "Odottaa"
-ready = "Valmis"
-existing = "Olemassa"
-network = "Verkko"
-terrain_hint = "Valmiit chunkit näyttävät maaston värit"
-grid = "Ruudukko"
-grid_hint = "Näytä chunkien ja alueiden rajat (G)"
-fit = "Palauta näkymä"
-fit_hint = "Sovita koko generointialue näkyviin (R)"
-zoom_in = "Lähennä (+)"
-zoom_out = "Loitonna (-)"
-zoom = "Zoomaus {zoom}"
-shortcuts = "Pikanäppäimet"
-shortcuts_hint = "Näytä hiiren ja näppäimistön pikanäppäimet (/)"
-navigation_hint = "Panoroi vetämällä · Zoomaa vierittämällä · Tarkastele chunkeja viemällä hiiri niiden päälle"
-shortcut_details = "Vedä tai nuolinäppäimet: panorointi\nVieritä tai + / -: zoomaus\nR tai \\: sovita generointialue\nG: chunk- ja alueruudukko\nP: keskeytä tai jatka generointia\n/ tai Escape: sulje pikanäppäimet"
-
 [iris.runtime.what]
 material = "Materiaali: {material}"
 full_state = "Koko tila: {state}"
@@ -1868,74 +1541,6 @@ spawner_entity = "Spawnerin entiteetti: {entity}"
 [iris.runtime.world]
 height_range = "Maailman korkeus: {minY}–{maxY}"
 height_total = "Kokonaiskorkeus: {height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "Esiasetus:"
-load = "Lataa"
-import_png = "Tuo PNG"
-replace_png = "Korvaa PNG"
-preview = "Esikatselu"
-export = "Vie aktiiviseen pakettiin"
-metadata = "Lähteen metatiedot"
-resource = "Resurssisidonta"
-coordinates = "Koordinaatit ja näytteistys"
-binding_key = "Sidonta-avain"
-map_key = "Kartta-avain"
-image_key = "Kuva-avain"
-type = "Tyyppi"
-application = "Käyttötapa"
-blocks_per_pixel = "Lohkoa per pikseli"
-origin_x = "Maailman origo X"
-origin_z = "Maailman origo Z"
-source_origin_x = "Lähteen origo X"
-source_origin_z = "Lähteen origo Z"
-rotation = "Kierto"
-mirror_x = "Peilaa X"
-mirror_z = "Peilaa Z"
-sampling = "Näytteistys"
-out_of_bounds = "Rajojen ulkopuolella"
-alpha = "Alfakäytäntö"
-fallback_value = "Vara-arvo"
-fallback_target = "Varakohde"
-minimum_height = "Vähimmäiskorkeus"
-maximum_height = "Enimmäiskorkeus"
-vertical_offset = "Pystysiirtymä"
-clamp = "Rajaa korkeus"
-inverted = "Käännä arvot"
-curve_exponent = "Käyrän eksponentti"
-smoothing_radius = "Pehmennyssäde"
-threshold = "Kynnysarvo"
-falloff = "Vaimeneminen"
-color_tolerance = "Raaka sRGB-toleranssi"
-unknown_color = "Tuntematon väri"
-add_color = "Lisää selitteen väri"
-remove_color = "Poista valitut"
-composed_masks = "Yhdistetyt maskit"
-add_mask = "Lisää maskisidonta"
-height = "Korkeuden tulkinta"
-mask = "Maskin tulkinta"
-color_map = "Väriselite"
-overlays = "Maailman peittokuvat"
-chunks = "16 lohkon chunkit"
-regions = "512 lohkon alueet"
-boundary = "Maailman raja"
-coverage = "Lähteen kattavuus"
-diagnostics = "Diagnostiikka"
-ready = "Valmis"
-no_source = "Aloita tuomalla PNG-lähde."
-loading = "Ladataan esiasetusta..."
-load_failed = "Esiasetuksen lataus epäonnistui"
-previewing = "Käännetään esikatselua..."
-preview_valid = "Ajonaikaisen kääntäjän validointi onnistui."
-preview_failed = "Esikatselu epäonnistui"
-exporting = "Validoidaan ja viedään..."
-exported = "Kuvakartta, PNG ja ulottuvuussidonta vietiin atomisesti."
-export_failed = "Vienti epäonnistui"
-source = "Lähdepikselit"
-interpreted = "Ajonaikainen tulkinta"
-no_preview = "Käännä kelvollinen esikatselu tarkastellaksesi maailman tulosta."
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} lohkoa/pikseli"
 
 [language.menu]
 your_language = "Oma kielesi"

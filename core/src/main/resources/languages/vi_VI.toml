@@ -33,26 +33,20 @@
 #   {MAXAUTOSELECTVOLUME}  Số khối tối đa được phép trong vùng tự chọn của đối tượng.
 #   {MAXSAVEVOLUME}  Số khối tối đa trong vùng chọn đối tượng được lưu.
 #   {NATIVESTRUCTURELOCATERADIUS}  Bán kính tìm cấu trúc gốc tối đa, tính bằng chunk.
-#   {ROOTPERMISSION}  Quyền gốc cần có để dùng lệnh.
-#   {WORKSPACENAME}  Tên thư mục không gian làm việc Studio đang được tìm kiếm.
 #   {WORLDPACKNAME}  Tên datapack thế giới được tạo.
-#   {active}  Số luồng xử lý đang hoạt động.
 #   {activeLocale}  Ngôn ngữ vẫn được dùng khi không thể chọn ngôn ngữ yêu cầu.
 #   {activeMax}  Giới hạn trên của độ cao trong loại chiều không gian đã tải.
 #   {activeMin}  Giới hạn dưới của độ cao trong loại chiều không gian đã tải.
 #   {actualReverts}  Số lần dán đối tượng thực sự được hoàn tác.
 #   {added}  Thông báo được thêm bởi bản cập nhật ngôn ngữ.
-#   {afb}  Phần văn bản đã định dạng sau đoạn trong ngoặc của nhãn thời gian xử lý.
 #   {after}  Giá trị sau thay đổi hoặc số khối cây vẫn chưa nối được sau sửa chữa.
 #   {amount}  Số lượng gắn với mục được nêu trong báo cáo.
 #   {applied}  Số chunk đã áp dụng kết quả xử lý.
 #   {argument}  Đối số lệnh không được chấp nhận.
 #   {available}  Số cấu trúc gốc đủ điều kiện sinh ra.
 #   {bar}  Văn bản thanh tiến độ đã được định dạng.
-#   {befb}  Phần văn bản đã định dạng trước đoạn trong ngoặc của nhãn thời gian xử lý.
 #   {before}  Giá trị trước thay đổi hoặc số khối cây chưa nối được trước sửa chữa.
 #   {biome}  Tên hoặc mã định danh quần xã đang hiển thị.
-#   {biomes}  Các quần xã có thay đổi chỉ áp dụng sau khi khởi động lại máy chủ.
 #   {block}  Loại hoặc mô tả khối đang kiểm tra.
 #   {blockX}  Tọa độ X của khối hoặc điểm dịch chuyển.
 #   {blockY}  Tọa độ Y của khối hoặc điểm dịch chuyển.
@@ -62,7 +56,6 @@
 #   {observed}  Mẫu (Vùng, %)
 #   {weight}  Trọng số (Vùng)
 #   {blocking}  Số lỗi kiểm tra khiến gói không thể tải.
-#   {bpp}  Số khối thế giới tương ứng với một điểm ảnh trong Vision.
 #   {branches}  Số cành được thêm khi sửa đối tượng cây.
 #   {broken}  Số gói không vượt qua kiểm tra.
 #   {brokenTotal}  Tổng số gói không vượt qua kiểm tra.
@@ -79,7 +72,6 @@
 #   {converted}  Số khối lá được chuyển thành gỗ khi sửa cây.
 #   {count}  Số mục, thông báo hoặc người chơi được nêu trong câu.
 #   {current}  Số tiến độ hiện tại hoặc số chunk trong lần so sánh này.
-#   {currentStage}  Tên giai đoạn tải hiện tại của Studio.
 #   {d}  Độ sâu của đối tượng, tính bằng khối.
 #   {depth}  Số khối bên dưới mặt đất.
 #   {derivative}  Quần xã dẫn xuất hoặc biến thể gắn với quần xã bề mặt.
@@ -94,7 +86,6 @@
 #   {done}  Số hạng mục đã hoàn tất đến hiện tại.
 #   {downloadSource}  Nguồn hoặc bản tham chiếu được chọn để tải gói.
 #   {downloadable}  Gói hoặc dự án có thể tải xuống đang được nhập.
-#   {dumpPath}  Vị trí lưu dữ liệu dọn dẹp hoặc khôi phục.
 #   {duration}  Thời lượng thao tác đã được định dạng.
 #   {elapsed}  Thời gian đã trôi qua từ lúc bắt đầu, có định dạng.
 #   {engines}  Số bộ máy sinh hoặc chiều không gian Iris đang hoạt động.
@@ -107,22 +98,17 @@
 #   {failures}  Số tác vụ thất bại hoặc tóm tắt lỗi có định dạng, nếu có.
 #   {file}  Tên hoặc đường dẫn tệp liên quan đến thao tác.
 #   {filter}  Văn bản dùng để lọc danh sách chiều không gian Iris.
-#   {fps}  Tốc độ dựng hình xem trước hiện tại, tính bằng khung hình/giây.
 #   {generated}  Số chunk đã sinh đến hiện tại.
-#   {generator}  Tên bộ sinh nhiễu hiển thị trong trình khám phá.
-#   {generatorKey}  Mã bộ sinh nhiễu được yêu cầu.
 #   {get}  Số bản thiết kế schematic đã chuyển đổi thành công.
 #   {golden}  Số chunk trong bản tham chiếu đã lưu để so sánh.
 #   {goldenDimension}  Mã chiều không gian lưu trong bản tham chiếu.
 #   {goldenSeed}  Hạt giống thế giới lưu trong bản tham chiếu.
 #   {goldenVersion}  Phiên bản Minecraft dùng để tạo bản tham chiếu.
-#   {group}  Nhóm thông báo trong trình sửa ngôn ngữ hoặc loại đối tượng đã nhập.
+#   {group}  Nhóm thông báo trong trình sửa ngôn ngữ.
 #   {h}  Chiều cao đối tượng, tính bằng khối.
 #   {hash}  Giá trị kiểm tra tổng hợp của các chunk đã sinh đang được so sánh.
-#   {health}  Máu hiện tại của thực thể đang kiểm tra.
 #   {height}  Độ cao địa hình, tổng độ cao hoặc chiều cao vùng hiển thị, tùy câu.
 #   {hours}  Phần giờ trong thời lượng đã định dạng.
-#   {i}  Tên hiển thị bộ máy hoặc một mục trong mẫu danh sách lệnh.
 #   {id}  ID đăng ký của quần xã đang kiểm tra.
 #   {iris}  Số chiều không gian đã tải sử dụng sinh thế giới Iris.
 #   {irisLevels}  Số chiều không gian Iris đã tải được đối chiếu độ cao với gói.
@@ -142,24 +128,18 @@
 #   {marker}  Tên dấu mốc đang tìm.
 #   {material}  Vật liệu Minecraft của khối đang kiểm tra.
 #   {maxScale}  Tỷ lệ đối tượng tối đa cho phép sau khi giới hạn tỷ lệ yêu cầu.
-#   {maxX}  Giới hạn X trên của vùng chunk đang hiển thị.
 #   {maxY}  Giới hạn trên của khoảng độ cao thế giới.
-#   {maxZ}  Giới hạn Z trên của vùng chunk đang hiển thị.
 #   {maximum}  Độ dài nhập tối đa hoặc máu tối đa của thực thể, tùy câu.
 #   {mcmeta}  Đường dẫn tệp pack.mcmeta của datapack được tạo.
 #   {message}  Văn bản trạng thái hoặc lỗi chi tiết do thao tác cung cấp.
 #   {method}  Phương thức tạo trước đã chọn.
-#   {minX}  Giới hạn X dưới của vùng chunk đang hiển thị.
 #   {minY}  Giới hạn dưới của khoảng độ cao thế giới.
-#   {minZ}  Giới hạn Z dưới của vùng chunk đang hiển thị.
 #   {minutes}  Phần phút trong thời lượng đã định dạng.
 #   {mismatches}  Số chunk khác với bản tham chiếu đã lưu.
-#   {mode}  Chế độ nhập, sinh hoặc xem trước đã chọn.
+#   {mode}  Chế độ GoldenHash: AUTO, CAPTURE hoặc VERIFY.
 #   {modeNote}  Giải thích tùy chọn về chế độ tạo trước đã chọn.
 #   {name}  Tên thế giới, đối tượng, dự án hoặc mục được nêu trong thông báo.
 #   {nameRaw}  Tên đúng như đã nhập, trước khi chuẩn hóa hoặc kiểm tra.
-#   {normalized}  Tên mục trợ giúp đã chuẩn hóa nhưng không tìm thấy.
-#   {num}  Đoạn trong ngoặc đã định dạng của nhãn thời gian xử lý; không nhất thiết là số.
 #   {object}  Tên hoặc mã đối tượng Iris đang sửa hay kiểm tra.
 #   {objects}  Danh sách hoặc số đối tượng trong chunk đang kiểm tra.
 #   {offset}  Khoảng cách thẳng đứng so với mặt đất, tính bằng khối.
@@ -172,7 +152,6 @@
 #   {packLogical}  Độ cao logic mà định nghĩa chiều không gian của gói yêu cầu.
 #   {packMax}  Giới hạn độ cao trên mà gói yêu cầu.
 #   {packMin}  Giới hạn độ cao dưới mà gói yêu cầu.
-#   {packName}  Tên hiển thị của gói đang kiểm tra.
 #   {parameter}  Tham số lệnh bị thiếu hoặc không phân tích được.
 #   {parent}  Tên hiển thị của menu hoặc nhánh lệnh cha.
 #   {path}  Đường dẫn tệp được lưu, mở hoặc báo cáo.
@@ -181,20 +160,16 @@
 #   {personal}  Mã ngôn ngữ cá nhân đã lưu của người chơi.
 #   {phase}  Tên giai đoạn tải hoặc tải xuống hiện tại.
 #   {pinned}  Số lá được cố định khi sửa đối tượng cây.
-#   {player}  Tên người chơi đang theo dõi hoặc nhắm đến.
 #   {plugin}  Tên hiển thị plugin; là Iris trong thông báo ngôn ngữ và chẩn đoán dùng chung của Iris.
 #   {position}  Số góc vùng chọn đang được đặt.
 #   {preset}  Thiết lập sinh thế giới đã đăng ký được dùng cho thế giới chính.
 #   {primary}  Mã định danh thế giới chính đã cấu hình.
 #   {processed}  Số mục đã xử lý, gồm thành công, bỏ qua và thất bại.
 #   {properties}  Danh sách thuộc tính đã định dạng của khối đang kiểm tra.
-#   {quarantinePath}  Thư mục chứa các tệp được cách ly khi dọn dẹp.
-#   {queued}  Số luồng xử lý hoặc hạng mục đang chờ chạy.
 #   {radius}  Bán kính tạo trước lặp lại trong lệnh bắt đầu gợi ý.
 #   {rarity}  Độ hiếm đã cấu hình của vùng hoặc vị trí đặt được nêu.
 #   {rate}  Tốc độ truyền dữ liệu hoặc tạo trước đã định dạng; câu thêm hậu tố mỗi giây.
 #   {reach}  Tầm tìm cành đã cấu hình khi sửa đối tượng cây.
-#   {ready}  Số trang Atlas chính xác hiện có.
 #   {reason}  Lý do không thể hoàn tất hành động yêu cầu.
 #   {region}  Tên hoặc mã vùng đang kiểm tra.
 #   {remaining}  Số trạng thái khối bổ sung bị lược khỏi danh sách hiển thị; thời gian còn lại đến lần kiểm tra ngôn ngữ tiếp theo.
@@ -204,7 +179,6 @@
 #   {rx}  Tọa độ X của chunk đang tính mã băm.
 #   {rz}  Tọa độ Z của chunk đang tính mã băm.
 #   {s}  Tên dự án Studio mới.
-#   {scale}  Số khối thế giới tương ứng với một điểm ảnh xem trước.
 #   {searchRadius}  Bán kính tìm kiếm để kiểm chứng cấu trúc, tính bằng chunk.
 #   {seconds}  Phần giây của thời lượng hoặc số giây từ lần cập nhật cuối.
 #   {section}  Tên mục trợ giúp người dùng yêu cầu.
@@ -248,19 +222,16 @@
 #   {updates}  Số cập nhật khối mỗi giây trong màn hình nhà phát triển.
 #   {url}  Địa chỉ web để mở hoặc sao chép.
 #   {usage}  Cú pháp lệnh hoặc văn bản mức dùng trong màn hình bộ nhớ.
-#   {used}  Dung lượng bộ nhớ đã dùng, có định dạng.
 #   {value}  Giá trị tùy thông báo: thiết lập mặc định, tên, tọa độ, số lượng hoặc lỗi. Xem ngữ cảnh.
 #   {value2}  Giá trị thứ hai tùy thông báo: tổng chunk, tọa độ Y đích, tên gói hoặc lỗi.
 #   {value3}  Giá trị thứ ba tùy thông báo: phần trăm, tọa độ Z đích, phiên bản Minecraft hoặc thời gian đã qua.
 #   {value4}  Giá trị thứ tư tùy thông báo: số lần ghi khối, tọa độ Z vùng chọn hoặc hậu tố trạng thái.
 #   {value5}  Giá trị thứ năm: số khối không phải không khí đã ghi khi đặt đối tượng, hoặc chunk Z trong mẫu vị trí.
 #   {variables}  Danh sách biến dùng được trong thông báo đang sửa.
-#   {velocity}  Vận tốc di chuyển hiện tại của thực thể đang kiểm tra.
 #   {version}  Phiên bản plugin hoặc Minecraft được nêu trong câu.
 #   {volume}  Số khối trong vùng chọn đối tượng.
 #   {w}  Chiều rộng đối tượng, tính bằng khối.
 #   {warnings}  Số cảnh báo kiểm tra không chặn hoạt động.
-#   {width}  Chiều rộng vùng thế giới hiển thị, tính bằng khối.
 #   {wood}  Số khối gỗ được thêm khi sửa đối tượng cây.
 #   {world}  Tên thế giới mà lệnh hoặc tiến độ hiển thị nhắm đến.
 #   {x}  Tọa độ X theo ngữ cảnh khối, chunk, vùng hoặc xem trước trong câu.
@@ -335,8 +306,6 @@ parameters_hover = "Di chuột qua các tham số để tìm hiểu thêm."
 [iris.command]
 permission_denied = "Bạn không có quyền '{permission}'"
 unknown = "Lệnh Iris không xác định"
-player_only = "Chỉ người chơi mới có thể sử dụng lệnh này."
-iris_world_required = "Chiều không gian này không được Iris tạo ra."
 
 [iris.command.reload]
 success = "Đã tải lại cài đặt và ngôn ngữ {locale}."
@@ -369,7 +338,6 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.group.pregen" = "Tiền tạo một chiều không gian Iris"
 "entry.command.wand" = "Lấy một cây đũa phép đối tượng Iris"
 "entry.group.object" = "Các công cụ đũa phép đối tượng, lưu, dán, phân tích và hoàn tác"
-"entry.group.edit" = "Mở các tập tin json quần xã, vùng và chiều không gian của gói trong trình soạn thảo trên máy tính"
 "entry.command.create" = "Tạo và chèn một chiều không gian Iris lâu dài; đặt pack:dimensionKey trong dấu ngoặc kép để chọn một chiều không gian cụ thể của gói"
 "entry.group.studio" = "Tạo dự án pack và báo cáo"
 "entry.group.pack" = "Kiểm tra và bảo trì gói"
@@ -382,10 +350,8 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.region" = "Tìm một vùng Iris"
 "entry.command.object" = "Tìm một vị trí đặt đối tượng"
 "entry.command.structure" = "Tìm một cấu trúc do Iris đặt hoặc cấu trúc gốc/datapack"
+"entry.command.unregistered" = "In mọi cấu trúc mà goto không gợi ý, kèm lý do chính xác, ra console của máy chủ"
 "entry.command.poi" = "Tìm một điểm đáng chú ý được hỗ trợ"
-"entry.command.biome_2" = "Mở tập tin json của một quần xã trong trình soạn thảo trên máy tính; không có khóa thì mở quần xã tại vị trí của bạn"
-"entry.command.region_2" = "Mở tập tin json của một vùng trong trình soạn thảo trên máy tính; không có khóa thì mở vùng tại vị trí của bạn"
-"entry.command.dimension" = "Mở JSON chiều không gian của gói hiện tại trong trình chỉnh sửa trên máy tính"
 "entry.command.start" = "Bắt đầu tiền tạo; bán kính tính bằng khối, bộ nhớ đệm checkpoint có thể tiếp tục được bật mặc định, tâm qua 'at <x> <z>', các cờ có thể kết hợp theo thứ tự bất kỳ"
 "entry.command.stop" = "Dừng tác vụ tiền tạo đang chạy"
 "entry.command.pause" = "Tạm dừng hoặc tiếp tục tiền tạo"
@@ -412,13 +378,7 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.close" = "Đóng chiều không gian Studio đang mở và hủy thế giới của nó"
 "entry.command.tpstudio" = "Dịch chuyển vào chiều không gian Studio đang mở"
 "entry.command.status_studio" = "Hiển thị chiều không gian Studio đang mở và gói của nó"
-"entry.command.noise" = "Mở GUI Noise Explorer trên màn hình của máy chủ"
-"entry.command.map" = "Mở GUI bản đồ Vision trên màn hình của máy chủ"
-"entry.command.vscode" = "Tạo lại .code-workspace cho một gói và mở nó trong trình soạn thảo trên máy tính"
-"entry.command.update" = "Tạo lại .code-workspace cho một gói"
 "entry.command.validate" = "Kiểm tra một gói hoặc mọi gói"
-"entry.command.cleanup" = "Xem trước hoặc cách ly các mục ứng viên tài nguyên không dùng"
-"entry.command.restore" = "Xem trước hoặc khôi phục lần cách ly mới nhất"
 "entry.command.status_validation" = "Hiện trạng thái kiểm tra đã lưu đệm"
 "entry.command.enable" = "Tạo và chèn một chiều không gian Iris lâu dài khi đang chạy; từ chối nếu thiếu gói, đặt pack:dimensionKey trong dấu ngoặc kép để chọn một chiều không gian cụ thể của gói"
 "entry.command.replace_overworld" = "Chèn một thế giới chính Iris và đưa người chơi tới đó thay vì overworld vanilla"
@@ -428,7 +388,6 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.status_world" = "Hiện các chiều không gian Iris đã tải và thế giới chính đã cấu hình"
 "entry.command.status_datapack" = "Kiểm tra các ghi đè loại chiều không gian Iris đã tải"
 "entry.command.install" = "Cài đặt ghi đè loại chiều không gian cho các chiều không gian Iris đã tải"
-"entry.command.export_datapack" = "Xuất một chiều không gian thành datapack tạo thế giới vanilla"
 "entry.command.list_structures" = "Tái tạo structure-index.json"
 "entry.command.info_2" = "Hiển thị số mảnh và kích thước của một cấu trúc Iris"
 "entry.command.place" = "Lắp ráp và đặt một cấu trúc Iris tại vị trí của bạn"
@@ -491,10 +450,8 @@ radius_must_be_0_greater = "§cBán kính phải là 0 hoặc cao hơn."
 this_is_not_iris_world = "§cĐây không phải là thế giới Iris."
 engine_access_this_world_is_null = "§cQuyền truy cập engine của thế giới này là null."
 delete_started_chunk_s_around_clearing_blocks_air = "§aĐã bắt đầu xóa: §6{chunks}§a chunk quanh §6{centerX},{centerZ}§a. Đang xóa các khối thành không khí."
-radius_must_be_0_greater_2 = "§cBán kính phải là 0 hoặc cao hơn."
 you_must_be_iris_world_use_regen = "§cBạn phải ở trong một thế giới Iris để dùng regen."
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§cQuyền truy cập engine của thế giới này là null. Hãy tạo các chunk lân cận trước."
-regen_started_chunk_s_around_deleting_regenerating_place = "§aĐã bắt đầu tái tạo: §6{chunks}§a chunk quanh §6{centerX},{centerZ}§a. Đang xóa và tái tạo tại chỗ."
 radius_must_be_0_greater_3 = "§cBán kính phải là 0 hoặc cao hơn."
 target_must_be_iris_world = "§cMục tiêu phải là một thế giới Iris."
 engine_access_this_world_is_null_2 = "§cQuyền truy cập engine của thế giới này là null."
@@ -584,10 +541,8 @@ no_area_selected_4 = "Chưa chọn vùng nào."
 auto_select_complete_2 = "§aTự động chọn hoàn tất!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§cBạn phải chỉ định tên gói."
 pack_not_found_under_packs = "§cKhông tìm thấy gói '{pack}' trong packs/."
 message = "§7  - {label}: {value}"
-more = "§7  ... và {value} mục khác."
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aĐang kiểm tra cấu trúc trong §f{value}§a từ {value2},{value3} trong phạm vi {searchRadius} chunk..."
@@ -622,20 +577,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§cBạn phải ở trong m�
 studio_debug_scoreboard = "{value}Bảng điểm debug của Studio {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cKhông thể cập nhật bảng điểm debug của Studio ngay lúc này."
 opened_inventory = "§aĐã mở kho đồ!"
-generating_data = "§7Đang tạo ra dữ liệu..."
 done = "§aXong!"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cBán kính phải nằm trong khoảng từ 1 đến 2048 chunk."
 regions_scan_failed = "§cQuét khu vực thất bại: {value}"
 opening_studio_pack_seed = "§aĐang mở Studio cho gói \"{value}\" (seed: {seed})"
-opening_vscode_pack = "§aĐang mở VSCode cho gói \"{value}\""
 pack_has_version = "§aGói \"{value}\" có phiên bản: {value2}"
-opening_noise_explorer = "§aĐang mở Noise Explorer!"
 cannot_add_items_virtual_inventory_because = "§cKhông thể thêm mục vào kho ảo vì: {value}"
 opening_inventory_now = "§aĐang mở kho đồ ngay!"
 only_works_iris_world = "§cChỉ hoạt động trong thế giới Iris!"
-you_need_be_specify_iris_generated_world = "§cBạn cần ở trong hoặc chỉ định một thế giới do Iris tạo!"
-opening_map = "§aĐang mở Iris Studio"
 calculating_performance_metrics_noise_generators = "Đang tính số liệu hiệu năng cho các bộ tạo nhiễu"
 calculating_interpolator_timings = "Đang tính thời gian của bộ nội suy..."
 processing_generator_scores = "Đang xử lý điểm số của bộ tạo: "
@@ -645,19 +595,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cBạn phải �
 no_studio_world_is_open = "§cKhông có thế giới Studio nào đang mở!"
 you_are_already_studio_world = "§cBạn đã ở trong thế giới Studio rồi!"
 sending_you_studio_world = "§aĐang đưa bạn tới thế giới Studio!"
-updating_code_workspace = "§6Đang cập nhật Code Workspace cho {value}..."
-updated_code_workspace = "§aĐã cập nhật Code Workspace cho {value}"
-invalid_project_try_deleting_code_workspace_file_try_again = "§cDự án không hợp lệ: {value}. Hãy thử xóa tập tin code-workspace rồi thử lại."
 you_must_be_iris_world = "§cBạn phải ở trong một thế giới Iris"
 you_must_be_iris_world_2 = "Bạn phải ở trong một thế giới iris."
 capturing_igendata_from_nearby_chunks = "Đang thu thập IGenData từ {value} chunk lân cận."
 reported = "Đã báo cáo tới: {value}"
-you_must_have_server_launched_guis_enabled_settings = "§cBạn phải bật tùy chọn GUI do máy chủ khởi chạy trong cài đặt!"
-desktop_unavailable = "§cMáy chủ này không có màn hình đồ họa khả dụng. Cửa sổ Studio mở trên máy chủ. Hãy chạy Iris trong phiên làm việc có giao diện đồ họa."
 players_only = "§cChỉ người chơi thôi!"
 no_studio_world_is_open_2 = "§cKhông có thế giới Studio nào đang mở!"
 you_must_be_studio_world = "§cBạn phải ở trong một thế giới Studio!"
-opening_image_map_studio = "§aĐang mở Image Map Studio."
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -680,26 +624,9 @@ resource = "§5- Tài nguyên: §d{value} ({value2})"
 2d_stream = "§5- Luồng 2D: §d{value} ({value2})"
 3d_stream = "§5- Luồng 3D: §d{value} ({value2})"
 other = "§5- Khác: §d{value} ({value2})"
-other_2 = "§5Khác:"
 iris_worlds = "§5- Thế giới Iris: §d{value}"
 loaded_chunks = "§5- Chunk đã tải: §d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§cChỉ người chơi thôi!"
-no_studio_world_is_open = "§cKhông có thế giới Studio nào đang mở!"
-you_must_be_studio_world = "§cBạn phải ở trong một thế giới Studio!"
-cannot_open_files_headless_environments = "§cKhông thể mở tập tin trong môi trường không có giao diện đồ họa!"
-desktop_is_not_supported_by_this_environment = "§cMôi trường này không hỗ trợ Desktop!"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6Không tìm thấy tập tin này; có lẽ nó không được tải trực tiếp từ tập tin nào?"
-opening_vscode = "§aĐang mở {value} {value2} trong VSCode! "
-cant_find_file_registrant_does_not_exist = "§cKhông tìm thấy tập tin. Hoặc mục đăng ký không tồn tại"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6Không tìm thấy tập tin này; có lẽ nó không được tải trực tiếp từ tập tin nào?"
-opening_vscode_2 = "§aĐang mở {value} {value2} trong VSCode! "
-cant_find_file_registrant_does_not_exist_2 = "§cKhông tìm thấy tập tin. Hoặc mục đăng ký không tồn tại"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6Không tìm thấy tập tin này; có lẽ nó không được tải trực tiếp từ tập tin nào?"
-opening_vscode_3 = "§aĐang mở {value} {value2} trong VSCode! "
-cant_find_file_registrant_does_not_exist_3 = "§cKhông tìm thấy tập tin. Hoặc mục đăng ký không tồn tại"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§cBán kính tiền tạo phải lớn hơn 0 khối."
@@ -737,19 +664,6 @@ found_nearby_markers = "Tìm thấy {value} điểm đánh dấu lân cận ({ma
 iris_worlds_only_2 = "§aChỉ dành cho thế giới Iris."
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "Chiều không gian này không được Iris tạo ra."
-console_must_name_biome_iris_edit_biome_key = "Console phải chỉ định một quần xã: /iris edit biome <key>"
-biome_lookup_failed = "Tra cứu quần xã thất bại: {value}"
-unknown_biome = "Quần xã không xác định: {key}"
-this_dimension_is_not_generated_by_iris_2 = "Chiều không gian này không được Iris tạo ra."
-console_must_name_region_iris_edit_region_key = "Console phải chỉ định một vùng: /iris edit region <key>"
-region_lookup_failed = "Tra cứu vùng thất bại: {value}"
-unknown_region = "Vùng không rõ: {key}"
-this_dimension_is_not_generated_by_iris_3 = "Chiều không gian này không được Iris tạo ra."
-cannot_open_files_here = "Không thể mở tập tin ở đây: {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "Không tìm thấy tập tin này; có lẽ nó không được tải trực tiếp từ tập tin?"
-could_not_open = "Không thể mở {value}: {value2}"
-opening_your_editor = "Đang mở {value} {value2} trong trình soạn thảo của bạn."
 console_must_name_player_iris_tp_dimension_player = "Console phải chỉ định một người chơi: /iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} không do Iris tạo."
 teleport_failed_dimension_is_not_loaded = "Dịch chuyển thất bại: chiều không gian {dimensionId} chưa được tải."
@@ -918,36 +832,16 @@ pack_not_found_under = "Không tìm thấy gói '{pack}' trong {value}"
 validating_pack_s = "Đang kiểm tra {value} gói..."
 validation_failed = "Kiểm tra '{value}' thất bại: {value2}"
 validation_complete_broken_packs = "Đã kiểm tra xong. Gói hỏng: {brokenTotal}/{value}"
-pack_not_found_under_2 = "Không tìm thấy gói '{pack}' trong {value}"
-pack_not_found_under_3 = "Không tìm thấy gói '{pack}' trong {value}"
 no_validation_results_recorded_run_iris_pack_validate_first = "Chưa ghi nhận kết quả kiểm tra nào. Hãy chạy /iris pack validate trước."
 blocking_warnings = "{tag} {value} (blocking={value2}, warnings={value3})"
 no_validation_result_run_iris_pack_validate = "Không có kết quả kiểm tra cho '{pack}'. Hãy chạy /iris pack validate {pack2}."
 pack_is_loadable_warnings = "Gói '{value}' có thể tải được. (warnings={value2})"
-pack_is_broken = "Gói '{value}' bị HỎNG:"
 message = "  - {reason}"
 message_2 = "  ! {value}"
 more_warning_s = "  ... và {value} cảnh báo khác."
-no_cleanup_candidates_found_pack = "Không tìm thấy mục nào cần dọn dẹp cho gói '{pack}'."
-cleanup_preview_pack_candidate_s_no_files_were_changed = "Xem trước dọn dẹp cho gói '{pack}': {value} mục ứng viên. Không có tập tin nào bị thay đổi."
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "Chạy /iris pack cleanup {pack} apply để cách ly sau khi quét lại."
-no_cleanup_candidates_found_pack_2 = "Không tìm thấy mục nào cần dọn dẹp cho gói '{pack}'."
-quarantined_cleanup_candidate_s_under = "Đã cách ly {value} mục ứng viên dọn dẹp trong {value2}."
-nothing_restore_pack = "Không có gì để phục hồi cho gói '{pack}'."
-restore_preview_file_s_no_files_were_changed = "Xem trước khôi phục cho {value}: {value2} tập tin. Không có tập tin nào bị thay đổi."
-restore_is_blocked_by_existing_destination_s = "Việc khôi phục bị chặn bởi {value} đích đã tồn tại."
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "Chạy /iris pack restore {pack} apply để khôi phục sau khi kiểm tra xung đột mới."
-restore_refused_because_destination_s_already_exist = "Từ chối khôi phục vì {value} đích đã tồn tại."
-nothing_restore_pack_2 = "Không có gì để phục hồi cho gói '{pack}'."
-restored_file_s_from = "Đã khôi phục {value} tập tin từ {value2}."
-message_3 = "  - {label}: {value}"
-more = "  ... và {value} mục khác."
 compat_header = "Gói '{pack}': nội dung không có trên Minecraft {version}"
 compat_none = "Gói '{pack}' không dùng nội dung nào thiếu trên Minecraft {version}."
 compat_remedy = "Cập nhật máy chủ lên Minecraft mới hơn để khôi phục nội dung này, hoặc khai báo phương án dự phòng (blockFallbacks của chiều không gian, backup của khối)."
-
-[iris.modded.moddedregen]
-regen_is_already_running = "Một lượt regen đang chạy."
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "Chiều không gian này không do Iris tạo. Hãy chạy lệnh này từ một chiều không gian Iris để có thể xác định gói."
@@ -969,16 +863,6 @@ studio_hotload_complete = "Đã tải lại Studio."
 studio_hotload_busy = "Studio đang kiểm tra hoặc tải lại gói của mình. Hãy thử lại sau khi hoàn tất."
 studio_hotload_failed = "Tải lại Studio thất bại{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "Hãy cung cấp một gói chiều không gian: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "Đang mở Noise Explorer trên màn hình của máy chủ."
-this_dimension_is_not_generated_by_iris_run_iris_studio = "Chiều không gian này không do Iris tạo; hãy chạy /iris studio noise từ một chiều không gian Iris để xác định các bộ tạo, hoặc bỏ tên bộ tạo."
-unknown_generator_pack = "Bộ tạo '{generatorKey}' không xác định trong gói {value}."
-opening_noise_explorer_generator_seed = "Đang mở Noise Explorer cho bộ tạo '{value}' (seed {seed})."
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "Chiều không gian này không do Iris tạo; hãy đứng trong một chiều không gian Iris (hoặc Studio) và chạy /iris studio ui."
-opening_vision_map_on_server_display = "Đang mở bản đồ Vision cho {value} trên màn hình của máy chủ."
-failed_write_workspace = "Không thể ghi workspace cho {value}: {value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "Đã tạo lại workspace: {value} với JSON schema để tự hoàn thành."
-could_not_open = "Không thể mở {value}: {value2}"
-opening_your_editor = "Đang mở {value} trong trình soạn thảo của bạn."
 this_dimension_is_not_generated_by_iris_specify_pack_name = "Chiều không gian này không do Iris tạo; hãy chỉ định rõ tên gói."
 pack_not_found_under = "Không tìm thấy gói '{name}' trong {value}"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "Hãy cung cấp một gói chiều không gian: /iris studio open <pack> [seed]"
@@ -1007,22 +891,18 @@ pack_already_exists_at = "Gói '{name}' đã tồn tại tại {value}"
 creating_project_from_template = "Đang tạo dự án '{name}' từ mẫu '{template}'..."
 required_pack_is_not_installed_install_then_restart = "Gói bắt buộc '{pack}' chưa được cài đặt. Hãy cài bằng /iris download, rồi khởi động lại máy chủ."
 created_project_at = "Đã tạo dự án '{name}' tại {value}"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Chỉnh sửa dimensions/{name}.json và phần còn lại của gói. Một workspace VSCode có tự hoàn thành JSON schema đã được tạo; hãy mở nó hoặc chạy lại /iris studio vscode."
 project_creation_failed = "Lỗi tạo dự án: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Lệnh này chỉ có thể được dùng bởi người chơi (việc lấy mẫu lấy vị trí của bạn làm tâm)."
 this_dimension_is_not_generated_by_iris = "Chiều không gian này không được Iris tạo ra."
-sampling_region_distribution_x_chunks_around_you = "Đang lấy mẫu phân bố vùng trong {value}x{value2} chunk quanh bạn..."
 rarity = "{key}: rarity={rarity} / {value}%"
 region_sampling_failed = "Lấy mẫu vùng thất bại: {value}"
-image_map_requires_iris_dimension = "Hãy đứng trong một chiều không gian Iris hoặc Studio đang hoạt động trước khi mở Image Map Studio."
-opening_image_map_studio_on_server_display = "Đang mở Image Map Studio cho {value} trên màn hình của máy chủ."
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Gói bắt buộc '{pack}' chưa được cài đặt. Hãy cài bằng /iris download, rồi khởi động lại máy chủ."
 failed_inject_iris_world = "Không thể chèn thế giới Iris '{dimensionId}': {value}{errorMessage}"
 creating_iris_world_in_background = "Đang tạo thế giới Iris {dimensionId} từ gói '{pack}', chiều không gian '{packDimension}' (seed {seed}) trong nền. Bạn sẽ được thông báo khi nó sẵn sàng."
 created_iris_world_from_pack_dimension_seed = "Đã tạo thế giới Iris {dimensionId} từ gói '{pack}', chiều không gian '{packDimension}' (seed {seed})."
-it_is_live_now_re_injected_on_every_startup_teleport = "Thế giới đã hoạt động và sẽ được chèn lại mỗi lần khởi động. Hãy dịch chuyển vào bằng /iris world status hoặc một cổng; không cần khởi động lại."
+it_is_live_now_re_injected_on_every_startup_teleport = "Thế giới đã hoạt động và sẽ được chèn lại mỗi lần khởi động. Hãy dịch chuyển vào bằng /iris tp hoặc một cổng; không cần khởi động lại."
 failed_inject_iris_primary_world = "Không thể chèn thế giới chính Iris: {value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "Đã đặt thế giới chính của Iris thành {dimensionId} (gói '{pack}', chiều không gian '{packDimension}', seed {seed})."
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "Không thể thay nóng bộ tạo overworld vanilla, vì vậy thao tác này KHÔNG tạo lại overworld hiện có."
@@ -1059,25 +939,6 @@ replace_runtime_level = "{dimensionId} được một mod tạo ra khi máy ch�
 replace_registry_not_ready = "Iris vẫn đang đọc các chiều không gian của máy chủ này. Hãy thử lại sau giây lát."
 replace_installed_types = "Các gói đã cài đặt: {value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "Xuất một chiều không gian thành datapack tạo thế giới vanilla"
-"param.export_dimension" = "Chiều không gian cần xuất"
-"param.export_version" = "Phiên bản Minecraft đích, 26.3 trở lên (để trống dùng bản mới nhất)"
-"param.export_mode" = "Chế độ xuất: preset, dimension hoặc overworld"
-"param.export_namespace" = "Không gian tên cho các tài nguyên được xuất"
-"param.export_output" = "Tên đầu ra trong thư mục xuất datapack (để trống dùng chiều không gian và phiên bản)"
-"param.export_format" = "zip hoặc directory"
-"param.export_objects" = "Bao gồm các đối tượng dưới dạng mẫu cấu trúc"
-"param.export_replace" = "Thay thế bản xuất hiện có cùng tên"
-"export.started" = "Đang xuất {dimension} thành datapack cho Minecraft {version}..."
-"export.stage" = "Xuất datapack: {stage}"
-"export.resources" = "Xuất datapack: {done}/{total} tài nguyên"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "Đã xuất datapack: {path}"
-"export.rejected" = "Xuất datapack bị từ chối: {reason}"
-"export.failed" = "Xuất datapack thất bại: {reason}"
-"export.invalid" = "Đối số xuất datapack không hợp lệ: {reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Trình quản lý thế giới Iris"
 "director.get_loaded_tectonicplates_count" = "Lấy số lượng TectonicPlates đã tải"
@@ -1091,12 +952,10 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.pack_install_into_world" = "Gói cần cài đặt vào thế giới"
 "param.make_sure_make_backup_read_warnings_first" = "Hãy sao lưu & đọc các cảnh báo trước!"
 "director.dump_mantle" = "Xuất dữ liệu Mantle của chunk hoặc mảng"
-"param.dump_whole_tectonic_plate_instead_single_section" = "Dump toàn bộ mảng kiến tạo thay vì một section"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "Id tập tin dump trong plugins/Iris/dump (pv.<id>.*)"
 "director.benchmark_pack" = "Đo hiệu năng tạo chunk của pack (benchmark)"
 "param.pack_bench" = "Gói dùng để đo điểm chuẩn"
 "param.radius_regions" = "Bán kính tính bằng vùng"
-"param.open_gui_while_benchmarking" = "Mở GUI trong khi đo hiệu năng"
 "director.upgrade_another_minecraft_version" = "Nâng cấp lên một phiên bản Minecraft khác"
 "param.version_upgrade" = "Phiên bản cần nâng cấp lên"
 "director.inspect_regions" = "Kiểm tra tệp vùng Minecraft"
@@ -1115,15 +974,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "Số lượt tạo chunk đồng thời; 1 = tuần tự nghiêm ngặt để kiểm thử sự phụ thuộc thứ tự"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "Đồng thời xuất đầy đủ blockstate không phải không khí của từng chunk để so sánh ngoại tuyến"
 
-[iris.director.commandedit]
-"director.edit_something" = "Sửa gì đó"
-"director.edit_biome_you_specified" = "Chỉnh sửa quần xã bạn đã chỉ định"
-"param.biome_edit" = "Quần xã cần chỉnh sửa"
-"director.edit_region_you_specified" = "Sửa đổi vùng bạn chỉ định"
-"param.region_edit" = "Vùng cần sửa"
-"director.edit_dimension_you_specified" = "Chỉnh sửa chiều không gian bạn đã chỉ định"
-"param.dimension_edit" = "Chiều không gian cần chỉnh sửa"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Các lệnh Find của Iris"
 "director.find_biome" = "Tìm một quần xã"
@@ -1135,7 +985,7 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "director.find_point_interest" = "Tìm một điểm thú vị."
 "param.type_poi_look" = "Kiểu PoI để tìm kiếm."
 "param.should_you_be_teleported_3" = "Có cần dịch chuyển không?"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "Tìm một cấu trúc (khóa vanilla như minecraft:village_plains hoặc minecraft:stronghold, hoặc khóa cấu trúc iris đã nhập)"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "Tìm một cấu trúc (khóa vanilla như minecraft:village_plains hoặc minecraft:stronghold, hoặc khóa cấu trúc Iris)"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "Cấu trúc cần tìm (ví dụ: minecraft:village_plains, minecraft:stronghold, minecraft_ancient_city)"
 "director.find_object" = "Tìm một đối tượng"
 "param.object_look" = "Đối tượng cần tìm kiếm"
@@ -1169,7 +1019,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.dimension_store_object" = "Chiều không gian để lưu đối tượng vào"
 "param.file_store_it_can_use_subfolders" = "Tập tin để cất giữ nó, có thể dùng / cho thư mục con"
 "param.overwrite_existing_object_files" = "Ghi đè các tập tin đối tượng đã có"
-"param.use_legacy_tilestate_serialization_if_possible" = "Dùng cách tuần tự hóa TileState cũ nếu có thể"
 "director.shift_selection_your_looking_direction" = "Dịch chuyển vùng chọn theo hướng bạn đang nhìn"
 "param.amount_shift_by" = "Lượng cần dịch chuyển"
 "director.undo_number_pastes" = "Hoàn tác một số lần dán"
@@ -1183,12 +1032,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "director.pack_validation_maintenance" = "Kiểm tra và bảo trì gói"
 "director.validate_pack_all_packs_re_publish_results" = "Kiểm tra một gói (hoặc tất cả các gói) và công bố lại kết quả"
 "param.pack_folder_name_validate_leave_empty_all" = "Tên thư mục gói cần kiểm tra (để trống để kiểm tra tất cả)"
-"director.preview_apply_unused_resource_cleanup" = "Xem trước hoặc áp dụng dọn dẹp tài nguyên không dùng"
-"param.pack_folder_name_clean" = "Tên thư mục gói cần dọn dẹp"
-"param.preview_apply" = "preview hoặc apply"
-"director.preview_apply_restoration_latest_quarantine" = "Xem thử hoặc áp dụng khôi phục cách ly mới nhất"
-"param.pack_folder_name_restore" = "Tên thư mục gói cần phục hồi"
-"param.preview_apply_2" = "preview hoặc apply"
 "director.show_cached_validation_status_pack" = "Hiển thị trạng thái kiểm tra đã lưu đệm của một gói"
 "param.pack_folder_name" = "Tên thư mục gói"
 "director.show_content_cannot_generate_this_minecraft_version" = "Hiển thị nội dung gói không thể tạo trên phiên bản Minecraft này"
@@ -1200,7 +1043,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.radius_pregen_blocks" = "Bán kính tiền tạo tính bằng khối"
 "param.world_pregen" = "Thế giới cần tiền tạo"
 "param.center_location_pregen_use_me_your_current_location" = "Vị trí tâm của vùng tiền tạo. Dùng \"me\" cho vị trí hiện tại của bạn"
-"param.open_iris_pregen_gui" = "Mở GUI tiền tạo của Iris"
 "param.generate_only_one_chunk_at_time" = "Chỉ tạo một chunk mỗi lần"
 "director.stop_active_pregeneration_task" = "Dừng tác vụ tiền tạo đang chạy"
 "director.pause_continue_active_pregeneration_task" = "Tạm dừng / tiếp tục tác vụ tiền tạo đang chạy"
@@ -1226,8 +1068,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "director.open_new_studio_world" = "Mở một thế giới Studio mới"
 "param.dimension_pack_open_studio" = "Gói chiều không gian cần mở Studio"
 "param.seed_generate_studio_with" = "Seed dùng để tạo Studio"
-"director.open_vscode_dimension" = "Mở VSCode cho một chiều không gian"
-"param.dimension_open_vscode" = "Chiều không gian cần mở VSCode"
 "director.close_open_studio_project" = "Đóng một dự án Studio đang mở"
 "director.toggle_your_studio_debug_scoreboard" = "Bật/tắt bảng điểm debug Studio của bạn"
 "director.create_new_studio_project" = "Tạo một dự án Studio mới"
@@ -1235,24 +1075,17 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Sao chép nội dung của một dự án có sẵn trong thư mục packs của bạn và dùng nó làm mẫu cho dự án mới này."
 "director.get_version_pack" = "Lấy phiên bản của một gói"
 "param.dimension_get_version" = "Chiều không gian cần lấy phiên bản"
-"director.open_noise_explorer_external_gui" = "Mở Noise Explorer (GUI bên ngoài)"
-"param.optional_pack_generator_preview" = "Bộ tạo của gói (tùy chọn) để xem trước"
-"param.seed_preview_generator_with" = "Seed dùng để xem trước bộ tạo"
 "director.show_loot_if_chest_were_right_here" = "Hiển thị loot nếu có một rương ngay tại đây"
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Thêm nhanh vật phẩm vào kho đồ ảo (có thể làm giảm hiệu năng)"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Có thêm vào kho đồ đang mở hay không (nếu false, sẽ xóa sạch kho đồ đang mở)"
 "director.calculate_chance_each_region_generate" = "Tính xác suất được tạo của mỗi vùng"
 "param.radius_chunks" = "Bán kính tính bằng chunk"
-"director.render_world_map_external_gui" = "Kết xuất bản đồ thế giới (GUI bên ngoài)"
-"param.world_open_generator" = "Thế giới cần mở bộ tạo"
 "director.profiles_performance_dimension" = "Phân tích hiệu suất của một chiều không gian"
 "param.dimension_profile" = "Chiều không gian cần phân tích hiệu năng"
 "director.spawn_iris_entity" = "Tạo một thực thể Iris"
 "param.entity_spawn" = "Thực thể cần tạo"
 "param.location_spawn_entity_at" = "Vị trí để tạo thực thể"
 "director.teleport_active_studio_world" = "Dịch chuyển tới thế giới Studio đang hoạt động"
-"director.update_your_dimension_projects_vscode_workspace" = "Cập nhật workspace VSCode cho dự án chiều không gian của bạn"
-"param.dimension_update_workspace" = "Chiều không gian cần cập nhật workspace"
 "director.capture_igendata_chunk_report_nearby_chunks" = "Thu thập báo cáo chunk IGenData cho các chunk lân cận"
 
 [iris.director.commandwhat]
@@ -1272,7 +1105,6 @@ weighted_region = "{key}  Trọng số {weight}  Khoảng {band}%  Mẫu {observ
 
 [iris.runtime]
 command_usage = "Thử {usage}"
-edit_resource = "Đã chọn {type} “{key}”"
 pack_wait = "Studio đợi tối đa {seconds} giây để tải các khối tùy chỉnh của pack {pack}."
 pack_timeout = "Hết thời gian đợi khối của pack {pack}. Hãy kiểm tra lúc khởi động nhà cung cấp rồi xác thực lại gói."
 region_sample = "Mẫu từ trình tạo của pack {pack} trong vùng {size} × {size} chunk quanh bạn, gồm cả địa hình chưa khám phá. Bỏ qua chunk đã lưu."
@@ -1331,7 +1163,6 @@ completed = "Hoàn tất {job} trong {duration}"
 scanning_selection = "Đang quét vùng chọn"
 searched_chunks = "Đã tìm kiếm {chunks} chunk"
 saving_object = "Đang lưu đối tượng"
-downloading = "Đang tải về"
 
 [iris.runtime.layout]
 no_objects = "gói không có vật thể nào của cấu trúc này"
@@ -1396,6 +1227,7 @@ copy_hover = "Sao chép thông tin khối vào bộ nhớ tạm"
 reveal_failed = "Làm lộ đối tượng thất bại; xem console để biết chi tiết."
 
 [iris.runtime.pregen]
+method_pending = "Đang đợi"
 starting = "Iris đang bắt đầu tiền tạo..."
 header = "Iris Tiền tạo"
 "bossbar.paused" = "Iris Tiền tạo {generated}/{total} {percent}% ĐÃ TẠM DỪNG"
@@ -1418,34 +1250,10 @@ failed_fragment = "  lỗi {failed}"
 "commandpack.no_packs_validate" = "§eKhông có gói nào để kiểm tra."
 "commandpack.validation_complete_broken_packs" = "§aĐã kiểm tra xong. Gói hỏng: {broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§cKhông tìm thấy gói '{pack}' trong packs/."
-"commandpack.no_cleanup_candidates_found_pack" = "§aKhông tìm thấy mục nào cần dọn dẹp cho gói '{pack}'."
-"commandpack.quarantined_cleanup_candidate_s_under" = "§aĐã cách ly {size} mục ứng viên dọn dẹp trong {quarantinePath}."
-"commandpack.cleanup_mode_must_be_preview_apply" = "§cChế độ dọn dẹp phải là preview hoặc apply."
-"commandpack.no_cleanup_candidates_found_pack_2" = "§aKhông tìm thấy mục nào cần dọn dẹp cho gói '{pack}'."
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§eXem trước dọn dẹp cho gói '{pack}': {size} mục ứng viên. Không có tập tin nào bị thay đổi."
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7Chạy /iris pack cleanup {pack} mode=apply để cách ly các mục ứng viên này sau một lần quét mới."
-"commandpack.restore_refused_because_destination_s_already_exist" = "§cTừ chối khôi phục vì {size} đích đã tồn tại."
-"commandpack.nothing_restore_pack" = "§eKhông có gì để phục hồi cho gói '{pack}'."
-"commandpack.restored_file_s_from" = "§aĐã khôi phục {size} tập tin từ {dumpPath}."
-"commandpack.restore_mode_must_be_preview_apply" = "§cChế độ khôi phục phải là preview hoặc apply."
-"commandpack.nothing_restore_pack_2" = "§eKhông có gì để phục hồi cho gói '{pack}'."
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§eXem trước khôi phục cho {dumpPath}: {size} tập tin. Không có tập tin nào bị thay đổi."
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§cViệc khôi phục bị chặn bởi {size} đích đã tồn tại."
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7Chạy /iris pack restore {pack} mode=apply để khôi phục sau khi kiểm tra xung đột mới."
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§eChưa ghi nhận kết quả kiểm tra nào. Hãy chạy /iris pack validate trước."
 "commandpack.status.ok" = "§aOK§r {pack}§7 (blocking={blocking}, warnings={warnings})"
 "commandpack.status.broken" = "§cHỎNG§r {pack}§7 (blocking={blocking}, warnings={warnings})"
-"commandpack.cleanup_failed" = "§cDọn dẹp thất bại: {error}"
-"commandpack.restore_failed" = "§cKhôi phục thất bại: {error}"
-"commandpack.path.still_quarantined" = "vẫn bị cách ly"
-"commandpack.path.quarantined" = "đã cách ly"
-"commandpack.path.candidate" = "ứng viên"
-"commandpack.path.conflict" = "xung đột"
-"commandpack.path.restored" = "đã khôi phục"
-"commandpack.path.file" = "tập tin"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eKhông có kết quả kiểm tra cho '{pack}'. Hãy chạy /iris pack validate pack={pack2}."
-"commandpack.pack_is_loadable_warnings" = "§aGói '{packName}' có thể tải được.§7 (warnings={size})"
-"commandpack.pack_is_broken" = "§cGói '{packName}' bị HỎNG:"
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... và {count} cảnh báo khác.", one = "§7  ... và {count} cảnh báo khác." }
@@ -1463,7 +1271,6 @@ failed_fragment = "  lỗi {failed}"
 "studiosvc.failed_open_studio_world" = "Không thể mở thế giới Studio: {error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "Không thể mở Studio '{dimm}' - gói có lỗi chặn:"
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "Hãy sửa gói rồi chạy /iris pack validate pack={dimm} để kiểm tra lại."
 "studiosvc.failed_close_existing_studio_project" = "Không thể đóng dự án Studio hiện có: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Không thể đóng dự án Studio hiện có: {error}"
 "studiosvc.failed_open_studio_world_2" = "Không thể mở thế giới Studio: {error}"
@@ -1471,12 +1278,9 @@ failed_fragment = "  lỗi {failed}"
 "studiosvc.missing_imported_dimension_file" = "Thiếu tập tin chiều không gian đã nhập"
 "studiosvc.importing_into_new_project" = "Nhập {downloadable} vào dự án mới {s}"
 "irisproject.studio_open_failed" = "§cMở Studio thất bại: {error}"
-"irisproject.studio_open_failed_2" = "§cMở Studio thất bại."
 "irisproject.studio_ready" = "§aStudio đã sẵn sàng §7({value})"
 "irisengine.total" = "Tổng: §l§f{value}"
-"irisengine.engine" = "  Engine §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Chi tiết: "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c{name} không được định nghĩa trong chiều không gian!"
 "enginebukkitops.could_not_find_within_search_range" = "§cKhông tìm thấy {message} trong phạm vi tìm kiếm."
 "enginebukkitops.teleporting" = "§aĐang dịch chuyển tới {message}..."
@@ -1561,7 +1365,6 @@ progress = "§eThay thế {world}: {stage} (đã qua {elapsed} giây)"
 "regen.failed" = "Tái tạo thất bại"
 "regen.radius" = "Bán kính từ 0 đến 64 chunk"
 "regen.counts" = "Đã tái tạo {applied}/{total}, bỏ qua {skipped}"
-"title.regen" = "Tái tạo"
 "title.delete" = "Xoá"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Đang chuẩn bị"
@@ -1707,136 +1510,6 @@ height = "§bChiều cao§7: {height}"
 slope = "§bĐộ dốc§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "Xem:"
-grid = "Lưới"
-entities = "Thực thể"
-follow = "Theo"
-refreshing = "Cập nhật"
-fps = "{fps}  FPS"
-zoom_reset = "Đặt lại phóng đại"
-grid_enabled = "Lưới đã bật"
-grid_disabled = "Tắt Lưới"
-entities_enabled = "Đã bật thực thể"
-entities_disabled = "Đã tắt thực thể"
-following = "Đang theo dõi {player}"
-no_player = "Không có người chơi trên thế giới"
-follow_disabled = "Tắt theo"
-status_left = "{mode}  |  {bpp} bpp  {width} x {height} khối"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "Vị trí: {x}, {y}, {z}"
-entity_health = "Sức khỏe: {health} / {maximum}"
-block_position = "Khối {x}, {z}"
-chunk_position = "Chunk. {x}, {z}"
-region_position = "Vùng {x}, {z}"
-biome_key = "Khóa: {key}"
-biome_file = "Tập tin: {file}"
-velocity = "Tốc độ: {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "Giữa: {x}, {z}"
-"help.toggle" = "Bật/tắt trợ giúp"
-"help.refresh" = "Làm tươi các miếng"
-"help.follow" = "Theo"
-"help.zoom" = "Thu nhỏ"
-"help.reset_zoom" = "Đặt lại phóng đại"
-"help.cycle_mode" = "Chế độ vẽ vòng tròn"
-"help.fps" = "Bật/ tắt 30/60  FPS"
-"help.grid" = "Bật/ tắt lưới"
-"help.biome" = "Thông tin về sinh học chi tiết"
-"help.teleport" = "Chuyển sang con chạy"
-"help.editor" = "Mở tài liệu sinh học trong bộ sửa"
-opened = "Mở {target}"
-teleporting = "Chuyển tới {x}, {z}"
-"mode.biome" = "Đôi"
-"mode.biome_land" = "Vùng đất đa sắc màu"
-"mode.biome_sea" = "Biển lấp lánh"
-"mode.region" = "Vùng"
-"mode.cave_land" = "Vùng đất hang động"
-"mode.river" = "Mạng lưới sông ngòi"
-"mode.height" = "Chiều cao"
-"mode.object_load" = "Trọng tải đối tượng"
-"mode.decorator_load" = "Tải bộ phân giải"
-"mode.continent" = "Lục"
-"mode.layer_load" = "Trọng tải Lớp"
-
-[iris.desktop.noise]
-title = "Trình thám hiểm tiếng ồn"
-title_generator = "Thám hiểm tiếng ồn: {generator}"
-search = "Tìm kiếm..."
-status = "{name}  |  X: {x}  Z: {z}  Phóng to- thu nhỏ {zoom}  Giá trị {value}  |  {fps}  FPS"
-"category.custom" = "Tự chọn"
-"category.pack_generators" = "Trình tạo nén"
-"category.simplex" = "Đơn giản"
-"category.perlin" = "PerlinName"
-"category.cellular" = "Cổ tử tế"
-"category.iris" = "Iris"
-"category.clover" = "Sao"
-"category.hexagon" = "Lục giác"
-"category.vascular" = "Bóng loáng"
-"category.globe" = "Hình cầu"
-"category.cubic" = "Bậc ba"
-"category.fractal" = "Phân dạng"
-"category.static" = "Tĩnh"
-"category.nowhere" = "Không nơi nào"
-"category.sierpinski" = "Sierpinski."
-"category.utility" = "Tiện ích"
-"category.other" = "Khác"
-
-[iris.desktop.pregen]
-chunk_coordinates = "Chunk X {x} · Z {z}"
-window_hint = "Quá trình tạo vẫn tiếp tục khi đóng cửa sổ này."
-initializing = "Đang chuẩn bị tạo"
-title = "Tiền tạo"
-method_pending = "Đang đợi"
-paused = "Đã tạm dừng"
-resume_hint = "Nhấn P để tiếp tục"
-pause_hint = "Nhấn nút P để tạm dừng"
-method = "Phương thức: {method}"
-pause = "Tạm dừng"
-resume = "Tiếp tục"
-generating = "Đang tạo"
-saving = "Đang lưu"
-stopping = "Đang dừng"
-completed = "Hoàn tất"
-error = "Tạo thất bại"
-control_failed = "Điều khiển tạm dừng thất bại · xem nhật ký máy chủ"
-error_details = "Xem chi tiết trong nhật ký máy chủ"
-progress = "{generated} / {total} chunk"
-percent = "Hoàn tất {percent}"
-current = "Hiện tại · 10 giây"
-overall = "Tổng thể"
-thirty = "Trung bình 30 giây"
-sixty = "Trung bình 60 giây"
-rate = "{rate} chunk/giây"
-eta = "Còn lại"
-elapsed = "Đã qua"
-memory_label = "Bộ nhớ"
-memory_usage = "{used} · {usage}"
-pressure = "Cấp phát"
-pressure_value = "{rate}/s"
-cached = "{method} · đã lưu đệm"
-failed = "{count} thất bại · xem nhật ký máy chủ"
-map = "Bản đồ tạo địa hình"
-bounds = "Chunk X từ {minX} đến {maxX} · Z từ {minZ} đến {maxZ}"
-waiting = "Đang chờ"
-ready = "Sẵn sàng"
-existing = "Có sẵn"
-network = "Mạng"
-terrain_hint = "Chunk hoàn tất hiển thị màu địa hình"
-grid = "Lưới"
-grid_hint = "Hiện đường viền chunk và vùng (G)"
-fit = "Đặt lại góc nhìn"
-fit_hint = "Hiển thị vừa toàn bộ vùng tạo (R)"
-zoom_in = "Phóng to (+)"
-zoom_out = "Thu nhỏ (-)"
-zoom = "Thu phóng {zoom}"
-shortcuts = "Phím tắt"
-shortcuts_hint = "Hiện phím tắt chuột và bàn phím (/)"
-navigation_hint = "Kéo để di chuyển · Cuộn để thu phóng · Di chuột để xem chunk"
-shortcut_details = "Kéo hoặc phím mũi tên: di chuyển\nCuộn hoặc + / -: thu phóng\nR hoặc \\: hiển thị vừa vùng tạo\nG: lưới chunk và vùng\nP: tạm dừng hoặc tiếp tục tạo\n/ hoặc Escape: đóng phím tắt"
-
 [iris.runtime.what]
 material = "Vật liệu: {material}"
 full_state = "Đầy đủ: {state}"
@@ -1866,74 +1539,6 @@ spawner_entity = "Thực thể của spawner: {entity}"
 [iris.runtime.world]
 height_range = "Độ cao thế giới: {minY} đến {maxY}"
 height_total = "Tổng chiều cao: {height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "Thiết lập sẵn:"
-load = "Tải"
-import_png = "Nhập PNG"
-replace_png = "Thay PNG"
-preview = "Xem trước"
-export = "Xuất vào gói đang hoạt động"
-metadata = "Siêu dữ liệu nguồn"
-resource = "Liên kết tài nguyên"
-coordinates = "Tọa độ và lấy mẫu"
-binding_key = "Khóa liên kết"
-map_key = "Khóa bản đồ"
-image_key = "Khóa ảnh"
-type = "Loại"
-application = "Cách áp dụng"
-blocks_per_pixel = "Số khối mỗi pixel"
-origin_x = "Gốc thế giới X"
-origin_z = "Gốc thế giới Z"
-source_origin_x = "Gốc nguồn X"
-source_origin_z = "Gốc nguồn Z"
-rotation = "Xoay"
-mirror_x = "Phản chiếu X"
-mirror_z = "Phản chiếu Z"
-sampling = "Lấy mẫu"
-out_of_bounds = "Ngoài phạm vi"
-alpha = "Cách xử lý alpha"
-fallback_value = "Giá trị dự phòng"
-fallback_target = "Đích dự phòng"
-minimum_height = "Độ cao tối thiểu"
-maximum_height = "Độ cao tối đa"
-vertical_offset = "Độ lệch dọc"
-clamp = "Giới hạn độ cao"
-inverted = "Đảo ngược giá trị"
-curve_exponent = "Số mũ đường cong"
-smoothing_radius = "Bán kính làm mịn"
-threshold = "Ngưỡng"
-falloff = "Độ suy giảm"
-color_tolerance = "Dung sai sRGB thô"
-unknown_color = "Màu không xác định"
-add_color = "Thêm màu chú giải"
-remove_color = "Xóa mục đã chọn"
-composed_masks = "Mặt nạ kết hợp"
-add_mask = "Thêm liên kết mặt nạ"
-height = "Cách diễn giải độ cao"
-mask = "Cách diễn giải mặt nạ"
-color_map = "Chú giải màu"
-overlays = "Lớp phủ thế giới"
-chunks = "Chunk 16 khối"
-regions = "Vùng 512 khối"
-boundary = "Ranh giới thế giới"
-coverage = "Vùng phủ của nguồn"
-diagnostics = "Chẩn đoán"
-ready = "Sẵn sàng"
-no_source = "Hãy nhập một nguồn PNG để bắt đầu."
-loading = "Đang tải thiết lập sẵn..."
-load_failed = "Tải thiết lập sẵn thất bại"
-previewing = "Đang biên dịch bản xem trước..."
-preview_valid = "Trình biên dịch runtime đã kiểm tra thành công."
-preview_failed = "Xem trước thất bại"
-exporting = "Đang kiểm tra và xuất..."
-exported = "Đã xuất bản đồ ảnh, PNG và liên kết chiều không gian trong một thao tác nguyên tử."
-export_failed = "Xuất thất bại"
-source = "Pixel nguồn"
-interpreted = "Diễn giải khi chạy"
-no_preview = "Hãy biên dịch một bản xem trước hợp lệ để kiểm tra kết quả trong thế giới."
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} khối/pixel"
 
 [language.menu]
 your_language = "Ngôn ngữ của bạn"

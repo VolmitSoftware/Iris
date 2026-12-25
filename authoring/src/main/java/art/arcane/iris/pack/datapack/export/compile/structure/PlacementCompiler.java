@@ -36,16 +36,21 @@ final class PlacementCompiler {
     private final PackCompileContext context;
     private final StructureDefinitions definitions;
     private final ExportedBiomes biomes;
-    private final LayoutStructures layouts;
+    private final Layouts layouts;
     private final SortedSet<String> seaBiomes;
     private final Map<String, StructureSet> sets = new LinkedHashMap<>();
 
-    PlacementCompiler(PackCompileContext context, StructureDefinitions definitions, ExportedBiomes biomes) {
+    PlacementCompiler(PackCompileContext context, StructureDefinitions definitions, ExportedBiomes biomes, Layouts layouts) {
         this.context = context;
         this.definitions = definitions;
         this.biomes = biomes;
-        layouts = new LayoutStructures(context);
+        this.layouts = layouts;
         seaBiomes = PlacementScopes.seaBiomes(context, biomes);
+    }
+
+    /** What defines a placed layout, as {@link LayoutStructures#structure} does. */
+    interface Layouts {
+        Optional<JsonObject> structure(IrisStructure structure, boolean underground, int lowest, int highest, boolean onFloor, String biomes);
     }
 
     static Set<String> suppressedSources(PackCompileContext context) {
@@ -82,14 +87,14 @@ final class PlacementCompiler {
                 continue;
             }
             if (scope.biomeIds().isEmpty()) {
-                diagnose(ExportDiagnostic.Severity.WARNING, ExportLimit.STRUCTURE_PLACEMENT, scope.label(),
+                diagnose(ExportLimit.STRUCTURE_PLACEMENT, scope.label(),
                         "No exported biome lies in this scope, so its structure placements are not exported");
                 continue;
             }
             for (PlacementScopes.Placed placed : scope.placements()) {
                 Build build = new Build(scope, placed);
                 if (placed.biomeIds().isEmpty()) {
-                    diagnose(ExportDiagnostic.Severity.INFO, ExportLimit.STRUCTURE_PLACEMENT, build.resource,
+                    diagnose(ExportLimit.STRUCTURE_PLACEMENT, build.resource,
                             "Nearer placements with the id '" + placed.placement().getPlacementId() + "' take its place in every biome, so it is not exported");
                 } else if (compile(build)) {
                     PlacementTags.write(context, build.tag, placed.biomeIds());
@@ -97,7 +102,6 @@ final class PlacementCompiler {
             }
         }
         sets.values().forEach(this::emit);
-        layouts.emitLoot();
     }
 
     private void emit(StructureSet set) {
@@ -115,7 +119,7 @@ final class PlacementCompiler {
     private boolean compile(Build build) {
         IrisStructurePlacement placement = build.placement;
         if (placement.isUnderground() && build.band == null) {
-            diagnose(ExportDiagnostic.Severity.WARNING, ExportLimit.STRUCTURE_PLACEMENT, build.resource,
+            diagnose(ExportLimit.STRUCTURE_PLACEMENT, build.resource,
                     "The placement's height band lies outside the dimension, so it is not exported");
             return false;
         }
@@ -169,13 +173,13 @@ final class PlacementCompiler {
     private void nativeEntry(Build build, IrisNativeStructure source) {
         String key = source.getStructure() == null ? "" : StructureJson.identifier(source.getStructure());
         if (!VanillaResourceIdentifier.validIdentifier(key)) {
-            diagnose(ExportDiagnostic.Severity.WARNING, ExportLimit.STRUCTURE_PLACEMENT, build.resource,
+            diagnose(ExportLimit.STRUCTURE_PLACEMENT, build.resource,
                     "Native structure '" + source.getStructure() + "' is not a valid structure id; the entry is not exported");
             return;
         }
         Optional<JsonObject> definition = definitions.read(key);
         if (definition.isEmpty()) {
-            diagnose(ExportDiagnostic.Severity.WARNING, ExportLimit.VANILLA_STRUCTURE_DATA, build.resource, "Native structure '" + key
+            diagnose(ExportLimit.VANILLA_STRUCTURE_DATA, build.resource, "Native structure '" + key
                     + "' is not a structure of Minecraft " + context.capabilities().target().getVersion() + "; the entry is not exported");
             return;
         }
@@ -282,13 +286,13 @@ final class PlacementCompiler {
 
     private void reportDropped(Build build) {
         if (!build.dropped.isEmpty()) {
-            diagnose(ExportDiagnostic.Severity.INFO, ExportLimit.STRUCTURE_PLACEMENT, build.resource,
+            diagnose(ExportLimit.STRUCTURE_PLACEMENT, build.resource,
                     "Placement settings with no vanilla equivalent are not exported: " + String.join("; ", build.dropped));
         }
     }
 
-    private void diagnose(ExportDiagnostic.Severity severity, ExportLimit limit, String resource, String message) {
-        context.diagnostics().add(new ExportDiagnostic(severity, limit, resource, message));
+    private void diagnose(ExportLimit limit, String resource, String message) {
+        context.diagnostics().add(new ExportDiagnostic(limit, resource, message));
     }
 
     private record Band(int minimum, int maximum) {

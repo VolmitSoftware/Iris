@@ -44,7 +44,6 @@ import java.io.IOException;
 
 @Sliced
 public class EntityMatter extends RawMatter<MatterEntityGroup> {
-    public static final MatterEntityGroup EMPTY = new MatterEntityGroup();
     private transient KMap<IrisPosition, KList<Entity>> entityCache = new KMap<>();
 
     public EntityMatter() {

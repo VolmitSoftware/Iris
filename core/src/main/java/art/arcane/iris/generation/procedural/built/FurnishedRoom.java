@@ -78,10 +78,6 @@ public final class FurnishedRoom {
         storey.take(x, z);
     }
 
-    public boolean isTaken(int x, int z) {
-        return !storey.isWalkable(x, z);
-    }
-
     /** Marks floor as taken unless that would block a way; returns whether it is taken now. */
     public boolean claim(int x, int z) {
         if (!storey.isFree(x, z)) {

@@ -33,7 +33,6 @@ final class OrielDrawing {
     private static final int WITH_PANEL = 4;
     private static final int WITH_MULLION = 5;
 
-    private final BuildingStyle style;
     private final BuildingPlan plan;
     private final Mason mason;
     private final CurvedWalls.Free free;
@@ -41,7 +40,6 @@ final class OrielDrawing {
     private final BuildRole posts;
 
     OrielDrawing(BuildingStyle style, BuildingPlan plan, Mason mason, CurvedWalls.Free free, Glass glass) {
-        this.style = style;
         this.plan = plan;
         this.mason = mason;
         this.free = free;

@@ -38,7 +38,6 @@ public class PackRuntimeStateGateTest {
             "Lart/arcane/volmlib/util/scheduling/ChronoLatch;");
     private static final List<String> ADDITIONAL_PACK_TYPES = List.of(
             "art.arcane.iris.generation.block.TileData",
-            "art.arcane.iris.generation.block.LegacyTileData",
             "art.arcane.iris.world.loot.IrisVanillaLootTable");
     private static final List<String> ENGINE_TYPES = List.of(
             "Lart/arcane/iris/generation/runtime/Engine;",
@@ -81,7 +80,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.generation.biome.IrisBiome", "biomeSkyScatterResolved", "platform biome resolved from the biome's own key"),
             config("art.arcane.iris.generation.biome.IrisBiome", "cacheColor", "preview color computed from the biome's own content"),
             config("art.arcane.iris.generation.biome.IrisBiome", "cacheColorDecoratorLoad", "preview color computed from the biome's own content"),
-            config("art.arcane.iris.generation.biome.IrisBiome", "cacheColorDepositLoad", "preview color computed from the biome's own content"),
             config("art.arcane.iris.generation.biome.IrisBiome", "cacheColorLayerLoad", "preview color computed from the biome's own content"),
             config("art.arcane.iris.generation.biome.IrisBiome", "cacheColorObjectDensity", "preview color computed from the biome's own content"),
             config("art.arcane.iris.generation.biome.IrisBiome", "carveObjectsCache", "filters the biome's own object placements"),
@@ -92,7 +90,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.generation.biome.IrisBiome", "inferredVariants", "biome context inferred while loading the pack's regions"),
             config("art.arcane.iris.generation.biome.IrisBiome", "maxHeight", "sums the biome's own generator link and object heights"),
             config("art.arcane.iris.generation.biome.IrisBiome", "maxWithObjectHeight", "sums the biome's own generator link and object heights"),
-            config("art.arcane.iris.generation.biome.IrisBiome", "realCarveBiome", "biome references resolved through the pack's IrisData"),
             config("art.arcane.iris.generation.biome.IrisBiome", "realChildren", "biome references resolved through the pack's IrisData"),
             config("art.arcane.iris.generation.biome.IrisBiome", "weightedChildren", "biome references resolved through the pack's IrisData"),
             config("art.arcane.iris.generation.biome.IrisBiome", "surfaceFloorCache", "sums the biome's own generator link minimums"),
@@ -104,8 +101,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.generation.biome.IrisBiome", "undergroundOreCache", "filters and bands the biome's own ore list"),
             config("art.arcane.iris.generation.biome.IrisBiome", "vanillaDerivativeResolved", "platform biome resolved from the biome's own key"),
             config("art.arcane.iris.generation.biome.IrisBiomeEntry", "writtenAsObject", "which JSON form the entry was written in"),
-            config("art.arcane.iris.generation.biome.IrisBiomeCustomParticle", "particleResolved", "platform particle resolved from its own key"),
-            config("art.arcane.iris.generation.biome.IrisBiomeCustomSpawn", "typeResolved", "platform entity type resolved from its own key"),
             config("art.arcane.iris.generation.biome.IrisBiomeGeneratorLink", "gen", "generator resolved through the pack's IrisData"),
             config("art.arcane.iris.generation.biome.IrisBiomePaletteLayer", "blockData", "block states parsed from the layer's own palette"),
             config("art.arcane.iris.generation.biome.IrisFloatingChildBiomes", "resolvedBiome", "child biome resolved through the pack's IrisData"),
@@ -129,9 +124,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.generation.terrain.IrisRegion", "caveBindings", "named cave definitions resolved by the pack loader"),
             config("art.arcane.iris.generation.terrain.IrisDimension", "caveBindings", "named cave definitions resolved by the pack loader"),
             config("art.arcane.iris.generation.terrain.IrisDimension", "carvingEntryIndex", "carving entries indexed from the dimension's own list"),
-            config("art.arcane.iris.generation.terrain.IrisDimension", "cosr", "trigonometry of the dimension's own angle"),
-            config("art.arcane.iris.generation.terrain.IrisDimension", "rad", "trigonometry of the dimension's own angle"),
-            config("art.arcane.iris.generation.terrain.IrisDimension", "sinr", "trigonometry of the dimension's own angle"),
             config("art.arcane.iris.generation.terrain.IrisDimension", "staticObjectLayer", "static object layer compiled from the dimension's own placements"),
             config("art.arcane.iris.generation.terrain.IrisDimension", "structureBiomeKeys", "vanilla biomes of the biomes resolved through the pack's IrisData"),
             config("art.arcane.iris.generation.terrain.IrisDimension", "surfaceOreBandsCache", "filters and bands the dimension's own ore list"),
@@ -197,7 +189,6 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.world.entity.IrisEffect", "pt", "platform types resolved from the effect's own keys"),
             config("art.arcane.iris.world.entity.IrisEffect", "soundResolved", "platform types resolved from the effect's own keys"),
             config("art.arcane.iris.world.entity.IrisEntitySpawn", "ent", "entity resolved through the pack's IrisData"),
-            config("art.arcane.iris.world.entity.IrisPotionEffect", "pt", "potion type resolved from its own key"),
             config("art.arcane.iris.world.loot.IrisBlockDrops", "data", "block data parsed from its own list"),
             config("art.arcane.iris.world.loot.IrisLootReference", "tt", "loot tables resolved through the pack's IrisData"),
             config("art.arcane.iris.world.loot.IrisVanillaLootTable", "resolvedKey", "namespaced key parsed from its own string")

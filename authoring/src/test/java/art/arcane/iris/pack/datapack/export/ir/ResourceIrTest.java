@@ -70,7 +70,7 @@ public class ResourceIrTest {
     public void exportIrCopiesLists() {
         List<ExportDiagnostic> diagnostics = new ArrayList<>();
         ExportIr ir = exportIr(DataVersion.V26_3, List.of(biome("plains")), List.of(entry("iris_export:plains")), diagnostics);
-        diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.INFO, ExportLimit.IMAGE_MAP, "x", "y"));
+        diagnostics.add(new ExportDiagnostic(ExportLimit.IMAGE_MAP, "x", "y"));
         assertEquals(0, ir.diagnostics().size());
         assertEquals("iris_export", ir.namespace());
     }

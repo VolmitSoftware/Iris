@@ -3,6 +3,7 @@ package art.arcane.iris.pack.datapack.export;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.datapack.DataVersion;
+import art.arcane.iris.pack.datapack.export.compile.BlockStateResolver;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.structure.object.IrisObject;
@@ -26,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.zip.GZIPOutputStream;
 
 public final class StructureTemplateEncoder {
@@ -35,33 +35,6 @@ public final class StructureTemplateEncoder {
             .comparingInt(TemplateBlock::y)
             .thenComparingInt(TemplateBlock::x)
             .thenComparingInt(TemplateBlock::z);
-
-    public static TemplateVolume volume(IrisObject object, String resource, List<ExportDiagnostic> diagnostics) {
-        List<TemplateBlock> inside = new ArrayList<>();
-        int outside = 0;
-        String firstOutside = null;
-        for (TemplateBlock block : blocks(object, resource, diagnostics)) {
-            if (block.x() < 0 || block.y() < 0 || block.z() < 0
-                    || block.x() >= object.getW() || block.y() >= object.getH() || block.z() >= object.getD()) {
-                outside++;
-                if (firstOutside == null) {
-                    firstOutside = block.x() + "," + block.y() + "," + block.z();
-                }
-                continue;
-            }
-            inside.add(block);
-        }
-        if (outside > 0) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.OBJECT_BOUNDS, resource,
-                    outside + " blocks outside the " + object.getW() + "x" + object.getH() + "x" + object.getD()
-                            + " object size are left out of the template, first at " + firstOutside));
-        }
-        List<TemplateCell> cleared = cleared(object, inside).stream()
-                .filter(cell -> cell.x() >= 0 && cell.y() >= 0 && cell.z() >= 0
-                        && cell.x() < object.getW() && cell.y() < object.getH() && cell.z() < object.getD())
-                .toList();
-        return new TemplateVolume(object.getW(), object.getH(), object.getD(), inside, cleared, List.of());
-    }
 
     /** The cells the object has to leave empty and {@code blocks} leaves free. */
     public static List<TemplateCell> cleared(IrisObject object, List<TemplateBlock> blocks) {
@@ -80,22 +53,18 @@ public final class StructureTemplateEncoder {
                 .toList();
     }
 
-    public static List<TemplateBlock> blocks(IrisObject object, String resource, List<ExportDiagnostic> diagnostics) {
+    public static List<TemplateBlock> blocks(IrisObject object, String resource, BlockStateResolver states, List<ExportDiagnostic> diagnostics) {
         List<TemplateBlock> blocks = new ArrayList<>();
         Vector3i center = object.getCenter();
         int droppedTiles = 0;
         String firstDropped = null;
-        Set<String> customBlocks = new TreeSet<>();
         for (Map.Entry<IrisBlockVector, NativeBlockState> entry : object.getBlocks()) {
             IrisBlockVector signed = entry.getKey();
             int x = signed.getBlockX() + center.getX();
             int y = signed.getBlockY() + center.getY();
             int z = signed.getBlockZ() + center.getZ();
-            VanillaBlockState state;
-            try {
-                state = VanillaBlockState.parse(entry.getValue().key());
-            } catch (IllegalArgumentException exception) {
-                customBlocks.add(entry.getValue().key());
+            Optional<VanillaBlockState> state = states.resolveObject(entry.getValue().key(), resource);
+            if (state.isEmpty()) {
                 continue;
             }
             TileData tile = object.getStates().get(signed);
@@ -107,42 +76,18 @@ public final class StructureTemplateEncoder {
                 } else {
                     droppedTiles++;
                     if (firstDropped == null) {
-                        firstDropped = state.name() + " at " + x + "," + y + "," + z;
+                        firstDropped = state.get().name() + " at " + x + "," + y + "," + z;
                     }
                 }
             }
-            blocks.add(new TemplateBlock(x, y, z, state, nbt));
-        }
-        if (!customBlocks.isEmpty()) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.CUSTOM_BLOCK, resource,
-                    "Blocks outside Minecraft are left out of the template: " + String.join(", ", customBlocks)));
+            blocks.add(new TemplateBlock(x, y, z, state.get(), nbt));
         }
         if (droppedTiles > 0) {
-            diagnostics.add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.TILE_ENTITY, resource,
+            diagnostics.add(new ExportDiagnostic(ExportLimit.TILE_ENTITY, resource,
                     droppedTiles + " tile entities have no vanilla block entity form and export as plain blocks, first "
                             + firstDropped));
         }
         return blocks;
-    }
-
-    public byte[] encode(IrisObject object, List<TemplateBlock> extraBlocks, DataVersion target) throws IOException {
-        List<ExportDiagnostic> lossy = new ArrayList<>();
-        TemplateVolume volume = volume(object, object.getLoadKey(), lossy);
-        if (!lossy.isEmpty()) {
-            throw new IllegalArgumentException("Object '" + object.getLoadKey() + "' cannot be encoded: " + lossy.getFirst().message());
-        }
-        Map<BlockPosition, TemplateBlock> blocks = new LinkedHashMap<>();
-        for (TemplateBlock block : volume.blocks()) {
-            blocks.put(new BlockPosition(block.x(), block.y(), block.z()), block);
-        }
-        for (TemplateBlock extra : extraBlocks) {
-            blocks.put(new BlockPosition(extra.x(), extra.y(), extra.z()), extra);
-        }
-        List<TemplateCell> cleared = volume.cleared().stream()
-                .filter(cell -> !blocks.containsKey(new BlockPosition(cell.x(), cell.y(), cell.z())))
-                .toList();
-        return encode(new TemplateVolume(volume.sizeX(), volume.sizeY(), volume.sizeZ(), new ArrayList<>(blocks.values()), cleared,
-                List.of()), target);
     }
 
     public byte[] encode(TemplateVolume volume, DataVersion target) throws IOException {
@@ -243,8 +188,5 @@ public final class StructureTemplateEncoder {
             list.add(new IntTag(value));
         }
         return list;
-    }
-
-    private record BlockPosition(int x, int y, int z) {
     }
 }

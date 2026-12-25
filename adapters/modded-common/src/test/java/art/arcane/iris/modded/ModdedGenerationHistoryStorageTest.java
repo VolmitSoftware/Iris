@@ -5,7 +5,6 @@ import art.arcane.iris.world.history.GenerationEpochContractFactory;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
-import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -20,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -30,22 +30,54 @@ public class ModdedGenerationHistoryStorageTest {
     private static final int TRANSITION_WIDTH_BLOCKS = 256;
 
     @Test
-    public void adoptionRetainsLegacyBiomeAliasesOnlyWhenTheLevelAlreadyHasChunks() throws IOException {
-        Path root = Files.createTempDirectory("iris-modded-history-alias-policy");
+    public void savedChunksWithoutAHistoryAreRefused() throws IOException {
+        Path root = Files.createTempDirectory("iris-modded-history-missing");
         try {
-            Path fresh = root.resolve("fresh");
-            Path emptyRegion = root.resolve("empty-region");
-            Files.createDirectories(emptyRegion.resolve("region"));
-            Path legacy = root.resolve("legacy");
-            Files.createDirectories(legacy.resolve("region"));
-            Files.writeString(legacy.resolve("region").resolve("r.0.0.mca"), "chunk", StandardCharsets.UTF_8);
+            Path source = pack(root.resolve("global-pack"), "first");
+            Path dimensionRoot = root.resolve("world-dimension");
+            Files.createDirectories(dimensionRoot.resolve("region"));
+            Files.write(dimensionRoot.resolve("region/r.0.0.mca"), new byte[8193]);
 
-            assertEquals(GenerationRegistryContractFactory.CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY,
-                    ModdedGenerationHistoryStorage.adoptionAliasPolicy(fresh));
-            assertEquals(GenerationRegistryContractFactory.CustomBiomeAliasPolicy.CONTENT_ADDRESSED_ONLY,
-                    ModdedGenerationHistoryStorage.adoptionAliasPolicy(emptyRegion));
-            assertEquals(GenerationRegistryContractFactory.CustomBiomeAliasPolicy.RETAIN_LEGACY_ALIASES,
-                    ModdedGenerationHistoryStorage.adoptionAliasPolicy(legacy));
+            IOException opened = assertThrows(IOException.class, () -> ModdedGenerationHistoryStorage.openOrCreate(
+                    dimensionRoot,
+                    7L,
+                    () -> {
+                        throw new AssertionError("A level with saved chunks consulted the global pack");
+                    },
+                    ModdedGenerationHistoryStorageTest::union
+            ));
+            assertTrue(opened.getMessage().contains(dimensionRoot.resolve("region").toString()));
+            assertThrows(IOException.class, () -> ModdedGenerationHistoryStorage.createOrStage(
+                    dimensionRoot,
+                    source,
+                    7L,
+                    candidate(source, registryContract()),
+                    ModdedGenerationHistoryStorageTest::union,
+                    TRANSITION_WIDTH_BLOCKS
+            ));
+            assertFalse(Files.exists(dimensionRoot.resolve("iris")));
+        } finally {
+            deleteTree(root);
+        }
+    }
+
+    @Test
+    public void regionFilesWithoutChunksDoNotBlockANewHistory() throws IOException {
+        Path root = Files.createTempDirectory("iris-modded-history-empty-region");
+        try {
+            Path source = pack(root.resolve("global-pack"), "first");
+            Path dimensionRoot = root.resolve("world-dimension");
+            Files.createDirectories(dimensionRoot.resolve("region"));
+            Files.write(dimensionRoot.resolve("region/r.0.0.mca"), new byte[8192]);
+
+            GenerationHistory history = ModdedGenerationHistoryStorage.openOrCreate(
+                    dimensionRoot,
+                    7L,
+                    () -> new ModdedGenerationHistoryStorage.CreationSource(source, candidate(source, registryContract())),
+                    ModdedGenerationHistoryStorageTest::union
+            );
+
+            assertEquals("first", Files.readString(history.activePackRoot().resolve("content.txt"), StandardCharsets.UTF_8));
         } finally {
             deleteTree(root);
         }
@@ -77,29 +109,29 @@ public class ModdedGenerationHistoryStorageTest {
     }
 
     @Test
-    public void existingDimensionAdoptsItsSelectedPackOnlyOnce() throws IOException {
-        Path root = Files.createTempDirectory("iris-modded-history-adopt");
+    public void aLevelTakesItsSelectedPackOnlyOnce() throws IOException {
+        Path root = Files.createTempDirectory("iris-modded-history-open");
         try {
-            Path source = pack(root.resolve("global-pack"), "adopted");
+            Path source = pack(root.resolve("global-pack"), "selected");
             Path dimensionRoot = root.resolve("world-dimension");
             AtomicInteger sourceReads = new AtomicInteger();
-            ModdedGenerationHistoryStorage.AdoptionSourceSupplier supplier = () -> {
+            ModdedGenerationHistoryStorage.CreationSourceSupplier supplier = () -> {
                 sourceReads.incrementAndGet();
-                return new ModdedGenerationHistoryStorage.AdoptionSource(
+                return new ModdedGenerationHistoryStorage.CreationSource(
                         source,
                         candidate(source, registryContract())
                 );
             };
 
-            GenerationHistory adopted = ModdedGenerationHistoryStorage.restoreOrAdopt(
+            GenerationHistory created = ModdedGenerationHistoryStorage.openOrCreate(
                     dimensionRoot,
                     91L,
                     supplier,
                     ModdedGenerationHistoryStorageTest::union
             );
-            String epochId = adopted.activeEpoch().epochId();
+            String epochId = created.activeEpoch().epochId();
             Files.writeString(source.resolve("content.txt"), "changed", StandardCharsets.UTF_8);
-            GenerationHistory restored = ModdedGenerationHistoryStorage.restoreOrAdopt(
+            GenerationHistory restored = ModdedGenerationHistoryStorage.openOrCreate(
                     dimensionRoot,
                     91L,
                     supplier,
@@ -108,7 +140,7 @@ public class ModdedGenerationHistoryStorageTest {
 
             assertEquals(1, sourceReads.get());
             assertEquals(epochId, restored.activeEpoch().epochId());
-            assertEquals("adopted", Files.readString(
+            assertEquals("selected", Files.readString(
                     restored.activePackRoot().resolve("content.txt"),
                     StandardCharsets.UTF_8
             ));
@@ -258,12 +290,12 @@ public class ModdedGenerationHistoryStorageTest {
             );
             AtomicInteger sourceReads = new AtomicInteger();
 
-            assertThrows(IOException.class, () -> ModdedGenerationHistoryStorage.restoreOrAdopt(
+            assertThrows(IOException.class, () -> ModdedGenerationHistoryStorage.openOrCreate(
                     dimensionRoot,
                     124L,
                     () -> {
                         sourceReads.incrementAndGet();
-                        return new ModdedGenerationHistoryStorage.AdoptionSource(
+                        return new ModdedGenerationHistoryStorage.CreationSource(
                                 source,
                                 candidate(source, registryContract())
                         );
@@ -291,7 +323,7 @@ public class ModdedGenerationHistoryStorageTest {
                     TRANSITION_WIDTH_BLOCKS
             );
 
-            assertThrows(IOException.class, () -> ModdedGenerationHistoryStorage.restoreOrAdopt(
+            assertThrows(IOException.class, () -> ModdedGenerationHistoryStorage.openOrCreate(
                     dimensionRoot,
                     12L,
                     () -> {

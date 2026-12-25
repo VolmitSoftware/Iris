@@ -93,8 +93,7 @@ public class IrisDataAuthoringCacheTest {
         for (String name : List.of(
                 "generators/plain.json", "generators/nested.json/ridge.json.alt.json", "generators/dotless", "generators/ignored.JSON",
                 "objects/plain.iob", "objects/nested.iob/ridge.iob.alt.iob", "objects/ignored.IOB",
-                "images/plain.png", "images/nested.png/ridge.png.alt.png", "images/ignored.PNG",
-                "matter/plain.mat", "matter/nested.mat/ridge.mat.alt.mat", "matter/ignored.MAT")) {
+                "images/plain.png", "images/nested.png/ridge.png.alt.png", "images/ignored.PNG")) {
             Path file = root.resolve(name);
             Files.createDirectories(file.getParent());
             Files.write(file, new byte[0]);
@@ -103,8 +102,7 @@ public class IrisDataAuthoringCacheTest {
         Map<ResourceLoader<?>, Set<String>> expected = Map.of(
                 source.getGeneratorLoader(), Set.of("plain", "nested.json/ridge.json.alt"),
                 source.getObjectLoader(), Set.of("plain", "nested.iob/ridge.iob.alt"),
-                source.getImageLoader(), Set.of("plain", "nested.png/ridge.png.alt"),
-                source.getMatterLoader(), Set.of("plain", "nested.mat/ridge.mat.alt"));
+                source.getImageLoader(), Set.of("plain", "nested.png/ridge.png.alt"));
 
         for (Map.Entry<ResourceLoader<?>, Set<String>> entry : expected.entrySet()) {
             String[] keys = entry.getKey().getPossibleKeys();

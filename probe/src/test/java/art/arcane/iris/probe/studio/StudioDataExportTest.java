@@ -97,7 +97,7 @@ public final class StudioDataExportTest {
             assertTrue(names.containsAll(Set.of("manifest.json", "schemas.json", "options.json", "defaults.json", "limits.json",
                     "registries.json", "placed-blocks.json", "shapes.json", "tints.json", "engine.dart", "noise/SIMPLEX", "golden/engine.json", "golden/noise.json", "golden/expressions.json",
                     "golden/joined.json", "golden/shapes.json", "golden/strands.json", "golden/validation.json",
-                    "tiles.json", "golden/tiles.json")));
+                    "tiles.json", "golden/tiles.json", "golden/doors.json")));
         }
     }
 

@@ -7,11 +7,11 @@ import art.arcane.iris.world.lifecycle.HuskWorldQuarantine;
 import art.arcane.iris.world.lifecycle.MissingWorldStorageLog;
 import art.arcane.iris.world.lifecycle.WorldReplacementBootstrap;
 import art.arcane.iris.world.lifecycle.WorldReplacementBootstrapMarker;
-import art.arcane.iris.pack.DefaultPackBootstrapProvisioner;
-import art.arcane.iris.pack.DefaultPackBootstrapProvisioner.BootstrapRequest;
+import art.arcane.iris.pack.BootstrapDatapackProvisioner;
+import art.arcane.iris.pack.BootstrapDatapackProvisioner.BootstrapRequest;
 import art.arcane.iris.pack.datapack.DataVersion;
 import io.papermc.paper.ServerBuildInfo;
-import art.arcane.iris.pack.DefaultPackBootstrapProvisioner.ProvisionResult;
+import art.arcane.iris.pack.BootstrapDatapackProvisioner.ProvisionResult;
 import art.arcane.iris.platform.bootstrap.SlimJar;
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
@@ -222,7 +222,7 @@ final class IrisBootstrapSequence {
 
     private static ProvisionResult provision(BootstrapContext context, BukkitStartupPaths startupPaths) {
         try {
-            return DefaultPackBootstrapProvisioner.provision(new BootstrapRequest(
+            return BootstrapDatapackProvisioner.provision(new BootstrapRequest(
                     context.getDataDirectory(),
                     message -> context.getLogger().info(message),
                     startupPaths,

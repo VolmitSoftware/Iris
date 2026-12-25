@@ -271,11 +271,6 @@ final class HeadlessNativePlatform implements IrisPlatform, PlatformRegistries, 
     }
 
     @Override
-    public int minecraftVersionNumber() {
-        return Integer.parseInt(minecraftVersion().replace(".", ""));
-    }
-
-    @Override
     public void callEvent(Object event) {
         services.callEvent(event);
     }

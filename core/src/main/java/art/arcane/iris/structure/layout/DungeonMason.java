@@ -83,7 +83,7 @@ final class DungeonMason implements Diggings {
             rooms.hollow(passage, placed);
         }
         for (FittedPiece cap : map.caps()) {
-            rooms.hollow(cap, placed);
+            rooms.close(cap, placed);
         }
         for (DungeonLink link : map.links()) {
             if (link.parts().isEmpty()) {

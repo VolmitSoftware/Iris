@@ -168,11 +168,6 @@ public class IrisDecorator {
         return rng.nextParallelRNG(getBlockData(data).size());
     }
 
-    public KList<IrisBlockData> add(String b) {
-        palette.add(new IrisBlockData(b));
-        return palette;
-    }
-
     public boolean passesChanceGate(RNG rng, double x, double z, PackRuntime runtime) {
         return passesChanceGate(rng, x, z, runtime.decorator(this));
     }
@@ -201,16 +196,6 @@ public class IrisDecorator {
     /** A style without a seed divides by its zoom here on top of its own scale; a seeded one is read in plain blocks. */
     private double chanceBlocksPerSample() {
         return style.isSeeded() ? 1 : style.getZoom();
-    }
-
-    public NativeBlockState getBlockData(IrisBiome b, RNG rng, double x, double z, PackRuntime runtime) {
-        if (!passesChanceGate(rng, x, z, runtime)) {
-            return null;
-        }
-        if (getBlockData(runtime.data()).size() == 1) {
-            return getBlockData(runtime.data()).get(0);
-        }
-        return getVarianceGenerator(rng, runtime).fit(getBlockData(runtime.data()), z, x);
     }
 
     public NativeBlockState getBlockData100(IrisBiome b, RNG rng, double x, double y, double z, PackRuntime runtime) {

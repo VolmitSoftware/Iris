@@ -42,10 +42,6 @@ final class ChunkCacheMeter {
         meter.miss(nanos);
     }
 
-    void misses(long count, long nanos) {
-        meter.misses(count, nanos);
-    }
-
     synchronized CacheMeter settle() {
         long lookupCount = lookups.sum();
         long missCount = meter.misses();

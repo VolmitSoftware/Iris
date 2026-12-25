@@ -96,7 +96,7 @@ final class PickMeasuring {
     }
 
     static int regionColor(Engine engine, IrisRegion region) {
-        return region.getColor(engine.getComplex(), RenderType.REGION).getRGB() & 0xFFFFFF;
+        return region.getColor(engine.getComplex()).getRGB() & 0xFFFFFF;
     }
 
     /**

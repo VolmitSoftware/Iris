@@ -55,14 +55,12 @@ public final class CaveFluidProbe {
         final int height;
         final byte[] kinds;
         final byte[] pools;
-        final int[] roofs;
 
         Grid(int span, int height) {
             this.span = span;
             this.height = height;
             this.kinds = new byte[span * span * height];
             this.pools = new byte[span * span * height];
-            this.roofs = new int[span * span];
         }
 
         int index(int x, int y, int z) {

@@ -23,8 +23,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -93,7 +91,7 @@ public class ModdedPregenMethodMemoryTest {
         when(runtime.isRunning()).thenReturn(true);
         when(runtime.loadChunk(0, 0)).thenReturn(chunk);
         doAnswer(invocation -> cleaned.complete(Thread.currentThread()))
-                .when(engine.getMantle()).cleanupChunksCoveredBy(eq(0), eq(0), eq(true), any());
+                .when(engine.getMantle()).cleanupChunksCoveredBy(0, 0, true);
         try (MockedStatic<IrisSettings> settings = mockStatic(IrisSettings.class)) {
             settings.when(IrisSettings::get).thenReturn(new IrisSettings());
             ModdedPregenMethod method = new ModdedPregenMethod(new ModdedPregenMethod.Configuration(runtime, engine, false));

@@ -30,6 +30,7 @@ final class VolumeLift {
             case Field.Gate gate -> new Field.Gate(lift(gate.condition()), lift(gate.expr()));
             case Field.RangeIf rangeIf -> new Field.RangeIf(lift(rangeIf.input()), rangeIf.min(), rangeIf.max(), lift(rangeIf.inRange()), lift(rangeIf.outOfRange()));
             case Field.Grid grid -> new Field.Grid(lift(grid.expr()), grid.cellXZ(), grid.cellY());
+            case Field.Warp warp -> new Field.Warp(lift(warp.expr()), lift(warp.offsetX()), lift(warp.offsetZ()));
             case Field.Shared shared -> shared(shared);
         };
     }

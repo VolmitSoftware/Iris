@@ -57,7 +57,6 @@ public record DimensionDef(
         int alignedLogicalHeight = logicalHeight >= height ? alignedHeight : Math.clamp(logicalHeight, 0, alignedHeight);
         if (alignedMinY != minY || alignedHeight != height || alignedLogicalHeight != logicalHeight) {
             diagnostics.add(new ExportDiagnostic(
-                    ExportDiagnostic.Severity.WARNING,
                     ExportLimit.DIMENSION_HEIGHT,
                     name,
                     "Dimension min_y " + minY + " height " + height + " logical height " + logicalHeight

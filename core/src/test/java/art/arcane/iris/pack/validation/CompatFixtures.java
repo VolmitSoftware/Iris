@@ -429,11 +429,6 @@ final class CompatFixtures {
         }
 
         @Override
-        public int minecraftVersionNumber() {
-            return 0;
-        }
-
-        @Override
         public void callEvent(Object event) {
         }
 

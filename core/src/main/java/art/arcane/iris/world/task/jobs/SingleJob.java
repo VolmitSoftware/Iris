@@ -37,11 +37,6 @@ public class SingleJob implements Job {
     @Override
     public void execute() {
         runnable.run();
-        completeWork();
-    }
-
-    @Override
-    public void completeWork() {
         done = true;
     }
 

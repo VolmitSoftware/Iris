@@ -4,6 +4,7 @@ import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.TemplateCell;
+import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
 import art.arcane.iris.pack.datapack.export.ir.BinaryResource;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
@@ -99,6 +100,25 @@ public class LayoutStructuresTest {
             String report = StructureTestPacks.diagnostics(context, ExportLimit.LAYOUT_STRUCTURE).toString();
             assertTrue(report, report.contains("5 fixed sites"));
             assertTrue(report, report.contains("levels the land"));
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
+    public void aPlacedLayoutIsNamedOnceBeforeItsSitesAreBuilt() throws Exception {
+        File pack = pack("\"structures\":[{\"structures\":[\"camp\"]},{\"structures\":[\"camp\"],\"allowWater\":true,\"stilt\":{}}]", 4);
+        IrisData data = IrisData.openRuntime(pack);
+        try {
+            PackCompileContext context = StructureTestPacks.context(data);
+            new StructureLimitStage().apply(context);
+
+            List<ExportDiagnostic> placements = StructureTestPacks.diagnostics(context, ExportLimit.STRUCTURE_PLACEMENT);
+            assertTrue(placements.toString(), placements.toString().contains("stilt foundations"));
+            assertEquals(StructureTestPacks.diagnostics(StructureTestPacks.compiled(data), ExportLimit.STRUCTURE_PLACEMENT), placements);
+            assertEquals(List.of("structures/camp"), StructureTestPacks.diagnostics(context, ExportLimit.LAYOUT_STRUCTURE).stream()
+                    .map(ExportDiagnostic::resource).toList());
+            assertTrue(context.binaryResources().isEmpty());
         } finally {
             data.close();
         }
@@ -257,17 +277,15 @@ public class LayoutStructuresTest {
 
     @Test
     public void airIsClearedWhateverItsKey() {
-        LayoutCanvas canvas = new LayoutCanvas(64, false);
+        LayoutCanvas canvas = new LayoutCanvas(64, false, (String state) -> Optional.of(VanillaBlockState.parse(state)));
         NativeBlockState air = mock(NativeBlockState.class);
         doReturn("air").when(air).key();
         doReturn(true).when(air).isAir();
         canvas.set(0, 65, 0, B.getState("minecraft:stone"));
         canvas.set(1, 65, 0, air);
-        Set<String> foreign = new HashSet<>();
 
-        LayoutCanvas.Site site = canvas.site("iris_export:layout/anchor", foreign);
+        LayoutCanvas.Site site = canvas.site("iris_export:layout/anchor");
 
-        assertEquals(Set.of(), foreign);
         assertEquals(List.of(new TemplateCell(1, 1, 0)), site.volume().cleared());
     }
 

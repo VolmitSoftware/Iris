@@ -113,6 +113,23 @@ public class SubterrainStageTest {
     }
 
     @Test
+    public void theLimitsOfARoomShowWithoutBuildingIt() throws Exception {
+        IrisData data = IrisData.openRuntime(SubterrainTestPacks.pack(temporaryFolder.newFolder("pack"), SubterrainTestPacks.TUBE));
+        try {
+            PackCompileContext context = SubterrainTestPacks.context(data, DataVersion.V26_3);
+
+            SubterrainStage.limits().apply(context);
+
+            assertEquals(1, matching(context, ExportLimit.STRUCTURE_PLACEMENT, "tubes"));
+            assertEquals(1, matching(context, ExportLimit.SUBTERRAIN_VARIANT, "tubes"));
+            assertEquals(1, matching(context, ExportLimit.SUBTERRAIN_TERRAIN, "tubes"));
+            assertTrue(context.binaryResources().isEmpty());
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
     public void regionRestrictedRoomsUseTheRegionPlacementTag() throws Exception {
         IrisData data = IrisData.openRuntime(SubterrainTestPacks.pack(temporaryFolder.newFolder("pack"), SubterrainTestPacks.TUBE));
         try {
@@ -131,7 +148,7 @@ public class SubterrainStageTest {
             assertEquals(10, placement.get("separation").getAsInt());
             assertEquals(0.5f, placement.get("frequency").getAsFloat(), 0.0f);
             assertEquals(1, matching(context, ExportLimit.STRUCTURE_PLACEMENT, "tubes"));
-            assertEquals(1, matching(context, ExportLimit.OBJECT_BOUNDS, "tubes"));
+            assertEquals(1, matching(context, ExportLimit.SUBTERRAIN_BOUNDS, "tubes"));
         } finally {
             data.close();
         }

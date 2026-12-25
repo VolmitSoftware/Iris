@@ -22,6 +22,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -74,10 +75,12 @@ public class StringSettingCoverageTest {
                 schemas.put(loader.getFolderName(), new SchemaBuilder(loader.getObjectClass(), data).construct());
             }
         }
-        for (Class<?> snippet : data.resolveSnippets()) {
-            schemas.put("snippet " + snippet.getSimpleName(), new SchemaBuilder(snippet, data).construct());
-        }
         collectSettingTypes();
+        for (Class<?> type : settingTypes) {
+            if (type.isAnnotationPresent(Snippet.class)) {
+                schemas.put("snippet " + type.getSimpleName(), new SchemaBuilder(type, data).construct());
+            }
+        }
     }
 
     @Test

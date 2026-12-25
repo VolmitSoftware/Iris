@@ -29,9 +29,6 @@ public final class GenerationHistoryPathsTest {
         assertEquals(expectedRoot.resolve("iris/generation/activations/2"), paths.activationRoot(2L));
         assertEquals(expectedRoot.resolve("iris/generation/activations/2/mantle-hydrology"),
                 paths.activationMantleRoot(2L));
-        assertEquals(expectedRoot.resolve("iris/pack"), paths.legacyPackRoot());
-        assertEquals(expectedRoot.resolve("mantle-hydrology"), paths.legacyMantleRoot());
-        assertEquals(expectedRoot.resolve("region"), paths.regionRoot());
         assertThrows(IllegalArgumentException.class, () -> paths.epochRoot("../escape"));
         assertThrows(IllegalArgumentException.class, () -> paths.activationRoot(0L));
     }

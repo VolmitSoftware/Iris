@@ -33,26 +33,20 @@
 #   {MAXAUTOSELECTVOLUME}  对象自动选择允许的最大方块数。
 #   {MAXSAVEVOLUME}  保存对象选区允许的最大方块数。
 #   {NATIVESTRUCTURELOCATERADIUS}  原生结构的最大搜索半径，单位为区块。
-#   {ROOTPERMISSION}  使用命令所需的根权限。
-#   {WORKSPACENAME}  正在搜索的 Studio 工作区文件夹名称。
 #   {WORLDPACKNAME}  生成的世界数据包名称。
-#   {active}  当前正在运行的工作线程数。
 #   {activeLocale}  无法选择请求的语言时仍在使用的语言。
 #   {activeMax}  已加载维度类型的高度范围上限。
 #   {activeMin}  已加载维度类型的高度范围下限。
 #   {actualReverts}  实际撤销的对象粘贴次数。
 #   {added}  语言更新中新增的消息数。
-#   {afb}  引擎耗时标签中括号部分之后的已格式化文本。
 #   {after}  更改后的值，或修复后仍无法连通的树木方块数。
 #   {amount}  报告中所述条目的数量。
 #   {applied}  已应用处理结果的区块数。
 #   {argument}  无法接受的命令参数。
 #   {available}  符合生成条件的原生结构数。
 #   {bar}  已格式化的进度条文本。
-#   {befb}  引擎耗时标签中括号部分之前的已格式化文本。
 #   {before}  更改前的值，或修复前无法连通的树木方块数。
 #   {biome}  正在显示的生物群系名称或标识符。
-#   {biomes}  其更改仅在服务器重启后生效的生物群系。
 #   {block}  正在检查的方块类型或描述。
 #   {blockX}  方块或传送目的地的 X 坐标。
 #   {blockY}  方块或传送目的地的 Y 坐标。
@@ -62,7 +56,6 @@
 #   {observed}  采样比例 (区域, %)
 #   {weight}  权重 (区域)
 #   {blocking}  导致数据包无法加载的验证错误数。
-#   {bpp}  Vision 中每个像素表示的世界方块数。
 #   {branches}  修复树木对象时添加的树枝数。
 #   {broken}  验证失败的数据包数。
 #   {brokenTotal}  验证失败的数据包总数。
@@ -79,7 +72,6 @@
 #   {converted}  修复树木时转为木材的树叶方块数。
 #   {count}  上下文所指的条目、消息或玩家数量。
 #   {current}  当前进度数量，或本次比较的区块数。
-#   {currentStage}  Studio 当前加载阶段的名称。
 #   {d}  对象深度，单位为方块。
 #   {depth}  距地表向下的方块数。
 #   {derivative}  与地表生物群系关联的衍生群系或变种。
@@ -94,7 +86,6 @@
 #   {done}  目前已完成的工作项数量。
 #   {downloadSource}  用于下载数据包的来源或选定引用。
 #   {downloadable}  正在导入的数据包或可下载项目。
-#   {dumpPath}  已保存的清理或恢复数据的位置。
 #   {duration}  已格式化的操作耗时。
 #   {elapsed}  已格式化的操作开始后经过时间。
 #   {engines}  正在运行的 Iris 生成引擎或维度数。
@@ -107,22 +98,17 @@
 #   {failures}  失败工作数量，或可选的已格式化失败摘要。
 #   {file}  操作所涉及的文件名或路径。
 #   {filter}  用于筛选 Iris 维度列表的文本。
-#   {fps}  当前预览渲染帧率，单位为帧每秒。
 #   {generated}  目前已生成的区块数。
-#   {generator}  浏览器中显示的噪声生成器名称。
-#   {generatorKey}  请求的噪声生成器标识符。
 #   {get}  成功转换的 schematic 蓝图数。
 #   {golden}  已保存的比较基准中的区块数。
 #   {goldenDimension}  基准记录中保存的维度标识符。
 #   {goldenSeed}  基准记录中保存的世界种子。
 #   {goldenVersion}  创建基准记录时使用的 Minecraft 版本。
-#   {group}  语言编辑器的消息组，或导入对象的分类。
+#   {group}  语言编辑器的消息组。
 #   {h}  对象高度，单位为方块。
 #   {hash}  被比较的生成区块的合并校验和。
-#   {health}  正在检查的实体的当前生命值。
 #   {height}  消息所指的地形高度、总高度或显示区域高度。
 #   {hours}  格式化时长中的小时部分。
-#   {i}  引擎显示名称，或命令列表模板中的条目。
 #   {id}  正在检查的生物群系的注册 ID。
 #   {iris}  使用 Iris 生成的已加载维度数。
 #   {irisLevels}  已与数据包高度进行比较的已加载 Iris 维度数。
@@ -142,24 +128,18 @@
 #   {marker}  正在搜索的标记名称。
 #   {material}  正在检查的方块的 Minecraft 材质。
 #   {maxScale}  限制请求缩放比例后的最大允许对象比例。
-#   {maxX}  显示的区块范围的 X 上界。
 #   {maxY}  世界高度范围的上界。
-#   {maxZ}  显示的区块范围的 Z 上界。
 #   {maximum}  消息所指的最大输入长度或实体最大生命值。
 #   {mcmeta}  生成的数据包的 pack.mcmeta 文件路径。
 #   {message}  操作提供的详细状态或错误文本。
 #   {method}  所选的预生成方式。
-#   {minX}  显示的区块范围的 X 下界。
 #   {minY}  世界高度范围的下界。
-#   {minZ}  显示的区块范围的 Z 下界。
 #   {minutes}  格式化时长中的分钟部分。
 #   {mismatches}  与已保存基准不同的区块数。
-#   {mode}  所选的导入、生成或预览模式。
+#   {mode}  GoldenHash 模式：AUTO、CAPTURE 或 VERIFY。
 #   {modeNote}  所选预生成模式的可选说明。
 #   {name}  消息所指的世界、对象、项目或条目名称。
 #   {nameRaw}  规范化或验证前的原始输入名称。
-#   {normalized}  未找到的已规范化帮助章节名称。
-#   {num}  引擎耗时标签中已格式化的括号部分，不一定是数字。
 #   {object}  正在编辑或检查的 Iris 对象名称或标识符。
 #   {objects}  被检查区块中的对象列表或数量。
 #   {offset}  距地表的垂直距离，单位为方块。
@@ -172,7 +152,6 @@
 #   {packLogical}  数据包维度定义所要求的逻辑高度。
 #   {packMax}  数据包要求的高度上限。
 #   {packMin}  数据包要求的高度下限。
-#   {packName}  正在验证的数据包显示名称。
 #   {parameter}  缺失或无法解析的命令参数。
 #   {parent}  上级菜单或命令路径的显示名称。
 #   {path}  正在保存、打开或报告的文件路径。
@@ -181,20 +160,16 @@
 #   {personal}  玩家已保存的个人语言标识符。
 #   {phase}  当前加载或下载阶段的名称。
 #   {pinned}  修复树木对象时固定的树叶数。
-#   {player}  正在跟随或作为目标的玩家名称。
 #   {plugin}  插件显示名称；Iris 的共享语言和诊断消息中为 Iris。
 #   {position}  正在设置的选区角点编号。
 #   {preset}  主世界使用的已注册世界生成预设。
 #   {primary}  已配置的主要世界标识符。
 #   {processed}  已处理项数，包括成功、跳过和失败项。
 #   {properties}  正在检查的方块的已格式化属性列表。
-#   {quarantinePath}  存放清理隔离文件的文件夹。
-#   {queued}  等待执行的工作线程或工作项数量。
 #   {radius}  建议的开始命令中重复使用的预生成半径。
 #   {rarity}  所述区域或放置项配置的稀有度。
 #   {rate}  已格式化的传输或预生成速率；每秒后缀由消息添加。
 #   {reach}  修复树木对象时使用的已配置树枝搜索距离。
-#   {ready}  当前可用的精确 Atlas 页面数。
 #   {reason}  无法完成请求操作的原因。
 #   {region}  正在检查的区域名称或标识符。
 #   {remaining}  显示列表中省略的额外方块状态数；距下次语言检查的剩余时间。
@@ -204,7 +179,6 @@
 #   {rx}  正在计算哈希的区块 X 坐标。
 #   {rz}  正在计算哈希的区块 Z 坐标。
 #   {s}  新 Studio 项目名称。
-#   {scale}  预览中每个像素表示的世界方块数。
 #   {searchRadius}  结构验证的搜索半径，单位为区块。
 #   {seconds}  时长中的秒部分，或距上次更新的秒数。
 #   {section}  用户请求的帮助章节名称。
@@ -248,19 +222,16 @@
 #   {updates}  开发者显示中的每秒方块更新数。
 #   {url}  要打开或复制的网址。
 #   {usage}  命令语法，或内存显示中的使用情况文本。
-#   {used}  内存显示中已格式化的已用内存量。
 #   {value}  消息专用值，如默认设置、名称、坐标、数量或错误；请参照上下文。
 #   {value2}  消息专用的第二个值，如总区块数、目标 Y 坐标、数据包名称或错误。
 #   {value3}  消息专用的第三个值，如百分比、目标 Z 坐标、Minecraft 版本或经过时间。
 #   {value4}  消息专用的第四个值，如方块写入数、选区 Z 坐标或可选状态后缀。
 #   {value5}  消息专用的第五个值：对象放置中非空气方块写入数，或位置模板中的区块 Z 坐标。
 #   {variables}  正在编辑的消息可用的占位符列表。
-#   {velocity}  正在检查的实体的当前移动速度。
 #   {version}  上下文所指的插件或 Minecraft 版本。
 #   {volume}  对象选区所含的方块数。
 #   {w}  对象宽度，单位为方块。
 #   {warnings}  不阻止操作的验证警告数。
-#   {width}  显示的世界区域宽度，单位为方块。
 #   {wood}  修复树木对象时添加的木材方块数。
 #   {world}  命令或进度显示所针对的世界名称。
 #   {x}  消息所指的方块、区块、区域或预览中的 X 坐标。
@@ -335,8 +306,6 @@ parameters_hover = "将鼠标悬停在参数上以了解更多。"
 [iris.command]
 permission_denied = "你没有权限 '{permission}'。"
 unknown = "未知的 Iris 命令。"
-player_only = "此命令只能由玩家执行。"
-iris_world_required = "此维度不是由 Iris 生成的。"
 
 [iris.command.reload]
 success = "设置和语言 {locale} 已重新加载。"
@@ -369,7 +338,6 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.group.pregen" = "预生成 Iris 维度"
 "entry.command.wand" = "获取 Iris 对象魔杖"
 "entry.group.object" = "对象魔杖、保存、粘贴、分析和撤销工具"
-"entry.group.edit" = "在桌面编辑器中打开包的群系、区域和维度 JSON 文件"
 "entry.command.create" = "创建并注入持久 Iris 维度；用引号包住 pack:dimensionKey 可选择特定包维度"
 "entry.group.studio" = "创建包项目和查看报告"
 "entry.group.pack" = "包验证和维护"
@@ -382,10 +350,8 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.command.region" = "查找 Iris 区域"
 "entry.command.object" = "查找对象放置"
 "entry.command.structure" = "查找由 Iris 放置或原生/数据包提供的结构"
+"entry.command.unregistered" = "在服务器控制台输出所有未列入 goto 补全的结构及其确切原因"
 "entry.command.poi" = "查找支持的兴趣点"
-"entry.command.biome_2" = "在桌面编辑器中打开群系 JSON；不指定键时打开当前位置的群系"
-"entry.command.region_2" = "在桌面编辑器中打开区域 JSON；不指定键时打开当前位置的区域"
-"entry.command.dimension" = "在桌面编辑器中打开当前包的维度 JSON"
 "entry.command.start" = "开始预生成；半径以方块计，默认启用可恢复的检查点缓存，通过 'at <x> <z>' 指定中心，各标志可按任意顺序组合"
 "entry.command.stop" = "停止当前预生成任务"
 "entry.command.pause" = "暂停或继续预生成"
@@ -412,13 +378,7 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.command.close" = "关闭已打开的 Studio 维度并丢弃其世界"
 "entry.command.tpstudio" = "传送到已打开的 Studio 维度"
 "entry.command.status_studio" = "显示已打开的 Studio 维度及其包"
-"entry.command.noise" = "在服务器显示器上打开 Noise Explorer GUI"
-"entry.command.map" = "在服务器显示器上打开 Vision 地图 GUI"
-"entry.command.vscode" = "重新生成包的 .code-workspace，并在桌面编辑器中打开"
-"entry.command.update" = "重新生成包的 .code-workspace"
 "entry.command.validate" = "验证一个包或所有包"
-"entry.command.cleanup" = "预览或隔离未使用的资源候选项"
-"entry.command.restore" = "预览或恢复最近的隔离内容"
 "entry.command.status_validation" = "显示缓存的验证状态"
 "entry.command.enable" = "在运行时创建并注入持久 Iris 维度；必须先安装维度包，用引号括起 pack:dimensionKey 可选择包中的特定维度。"
 "entry.command.replace_overworld" = "注入 Iris 主世界，并将玩家路由到该世界而非原版主世界"
@@ -428,7 +388,6 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.command.status_world" = "显示已加载的 Iris 维度和配置的主世界"
 "entry.command.status_datapack" = "检查已加载 Iris 维度的维度类型覆盖"
 "entry.command.install" = "为已加载的 Iris 维度安装维度类型覆盖"
-"entry.command.export_datapack" = "将维度导出为原版世界生成数据包"
 "entry.command.list_structures" = "重新生成 structure-index.json"
 "entry.command.info_2" = "显示 Iris 结构的部件数量和大小"
 "entry.command.place" = "在当前位置组装并放置 Iris 结构"
@@ -491,10 +450,8 @@ radius_must_be_0_greater = "§c半径必须大于或等于 0。"
 this_is_not_iris_world = "§c这不是 Iris 世界。"
 engine_access_this_world_is_null = "§c此世界的引擎访问为空。"
 delete_started_chunk_s_around_clearing_blocks_air = "§a删除已启动：正在清空以区块 §6{centerX},{centerZ}§a 为中心的 §6{chunks}§a 个区块。"
-radius_must_be_0_greater_2 = "§c半径必须大于或等于 0。"
 you_must_be_iris_world_use_regen = "§c你必须位于 Iris 世界中才能使用 regen。"
 engine_access_this_world_is_null_generate_nearby_chunks_first = "§c此世界的引擎访问为空。请先生成附近的区块。"
-regen_started_chunk_s_around_deleting_regenerating_place = "§a重新生成已启动：正在原地删除并重新生成以区块 §6{centerX},{centerZ}§a 为中心的 §6{chunks}§a 个区块。"
 radius_must_be_0_greater_3 = "§c半径必须大于或等于 0。"
 target_must_be_iris_world = "§c目标必须是 Iris 世界。"
 engine_access_this_world_is_null_2 = "§c此世界的引擎访问为空。"
@@ -584,10 +541,8 @@ no_area_selected_4 = "未选择区域 。"
 auto_select_complete_2 = "§a自动选择完成!"
 
 [iris.bukkit.commandpack]
-you_must_specify_pack_name = "§c必须指定包名。"
 pack_not_found_under_packs = "§c在 packs/ 中找不到包 '{pack}'。"
 message = "§7  - {label}: {value}"
-more = "§7    ...另有 {value} 项"
 
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§a正在验证结构 §f{value}§a；起点 {value2},{value3}，范围 {searchRadius} 个区块..."
@@ -622,20 +577,15 @@ you_must_be_studio_world_toggle_debug_scoreboard = "§c你必须位于 Studio �
 studio_debug_scoreboard = "{value}Studio 调试计分板：{value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§c目前无法更新 Studio 调试计分板。"
 opened_inventory = "§a已打开物品栏！"
-generating_data = "§7正在生成数据..."
 done = "§a完成！"
 message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§c半径必须在 1 到 2048 区块之间。"
 regions_scan_failed = "§c区域扫描失败: {value}"
 opening_studio_pack_seed = "§a正在为 \"{value}\" 包打开 Studio（种子：{seed}）"
-opening_vscode_pack = "§a正在 VSCode 中打开包 \"{value}\""
 pack_has_version = "§a\"{value}\" 包的版本为：{value2}"
-opening_noise_explorer = "§a正在打开 Noise Explorer！"
 cannot_add_items_virtual_inventory_because = "§c无法将物品添加到虚拟物品栏，原因：{value}"
 opening_inventory_now = "§a正在打开物品栏！"
 only_works_iris_world = "§c仅在 Iris 世界中有效！"
-you_need_be_specify_iris_generated_world = "§c你需要位于或指定一个由 Iris 生成的世界！"
-opening_map = "§a正在打开 Iris Studio"
 calculating_performance_metrics_noise_generators = "正在计算噪声生成器的性能指标"
 calculating_interpolator_timings = "正在计算插值器耗时..."
 processing_generator_scores = "处理生成器分数 : "
@@ -645,19 +595,13 @@ you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§c你必须位�
 no_studio_world_is_open = "§c当前没有打开的 Studio 世界！"
 you_are_already_studio_world = "§c你已经在 Studio 世界中了！"
 sending_you_studio_world = "§a正在将你传送到 Studio 世界！"
-updating_code_workspace = "§6正在更新 {value} 的代码工作区..."
-updated_code_workspace = "§a已更新 {value} 的代码工作区"
-invalid_project_try_deleting_code_workspace_file_try_again = "§c无效的项目：{value}。请尝试删除 code-workspace 文件后重试。"
 you_must_be_iris_world = "§c你必须位于 Iris 世界中。"
 you_must_be_iris_world_2 = "你必须位于 Iris 世界中。"
 capturing_igendata_from_nearby_chunks = "正在从附近 {value} 个区块捕获 IGenData。"
 reported = "已报告至：{value}"
-you_must_have_server_launched_guis_enabled_settings = "§c你必须在设置中启用服务器端启动的 GUI！"
-desktop_unavailable = "§c此服务器没有可用的桌面显示环境。Studio 窗口会在服务器上打开，请在图形桌面会话中运行 Iris。"
 players_only = "§c此命令只能由玩家执行！"
 no_studio_world_is_open_2 = "§c当前没有打开的 Studio 世界！"
 you_must_be_studio_world = "§c你必须位于 Studio 世界中！"
-opening_image_map_studio = "§a正在打开 Image Map Studio。"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -680,26 +624,9 @@ resource = "§5- 资源: §d{value} ({value2})"
 2d_stream = "§5- 二维流: §d{value} ({value2})"
 3d_stream = "§5- 三维流: §d{value} ({value2})"
 other = "§5- 其他：§d{value}（{value2}）"
-other_2 = "§5其他："
 iris_worlds = "§5- Iris 世界：§d{value}"
 loaded_chunks = "§5- 已加载区块：§d{value}"
 message_2 = "§5-------------------------"
-
-[iris.bukkit.commandedit]
-players_only = "§c此命令只能由玩家执行！"
-no_studio_world_is_open = "§c当前没有打开的 Studio 世界！"
-you_must_be_studio_world = "§c你必须位于 Studio 世界中！"
-cannot_open_files_headless_environments = "§c无法在无图形界面的环境中打开文件！"
-desktop_is_not_supported_by_this_environment = "§c此环境不支持桌面功能！"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "§6找不到文件；它可能不是直接从文件加载的。"
-opening_vscode = "§a正在 VSCode 中打开 {value} {value2}！"
-cant_find_file_registrant_does_not_exist = "§c找不到文件，或注册项不存在。"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_2 = "§6找不到文件；它可能不是直接从文件加载的。"
-opening_vscode_2 = "§a正在 VSCode 中打开 {value} {value2}！"
-cant_find_file_registrant_does_not_exist_2 = "§c找不到文件，或注册项不存在。"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from_3 = "§6找不到文件；它可能不是直接从文件加载的。"
-opening_vscode_3 = "§a正在 VSCode 中打开 {value} {value2}！"
-cant_find_file_registrant_does_not_exist_3 = "§c找不到文件，或注册项不存在。"
 
 [iris.bukkit.commandpregen]
 pregen_radius_must_be_greater_than_zero_blocks = "§c预生成半径必须大于零个方块。"
@@ -737,19 +664,6 @@ found_nearby_markers = "发现 {value} 个附近标记（{marker}）"
 iris_worlds_only_2 = "§a仅限 Iris 世界。"
 
 [iris.modded.irismoddedcommands]
-this_dimension_is_not_generated_by_iris = "此维度不是由 Iris 生成的。"
-console_must_name_biome_iris_edit_biome_key = "控制台必须指定群系：/iris edit biome <key>"
-biome_lookup_failed = "群系查找失败：{value}"
-unknown_biome = "未知群系：{key}"
-this_dimension_is_not_generated_by_iris_2 = "此维度不是由 Iris 生成的。"
-console_must_name_region_iris_edit_region_key = "控制台必须指定一个区域: /iris edit region <key>"
-region_lookup_failed = "区域搜索失败 : {value}"
-unknown_region = "未知区域 : {key}"
-this_dimension_is_not_generated_by_iris_3 = "此维度不是由 Iris 生成的。"
-cannot_open_files_here = "无法在此打开文件 : {value}"
-cannot_find_file_perhaps_it_was_not_loaded_directly_from = "无法找到文件; 也许它不是直接从文件中加载的 ?"
-could_not_open = "无法打开 {value}: {value2}"
-opening_your_editor = "正在编辑器中打开 {value} {value2}。"
 console_must_name_player_iris_tp_dimension_player = "控制台必须指定玩家：/iris tp <dimension> <player>"
 is_not_generated_by_iris = "{value} 不是由 Iris 生成的。"
 teleport_failed_dimension_is_not_loaded = "传送失败：维度 {dimensionId} 未加载。"
@@ -918,36 +832,16 @@ pack_not_found_under = "在 {value} 下找不到包 '{pack}'"
 validating_pack_s = "正在验证 {value} 个包..."
 validation_failed = "验证 '{value}' 失败 : {value2}"
 validation_complete_broken_packs = "验证完成。损坏的包：{brokenTotal}/{value}"
-pack_not_found_under_2 = "在 {value} 下找不到包 '{pack}'"
-pack_not_found_under_3 = "在 {value} 下找不到包 '{pack}'"
 no_validation_results_recorded_run_iris_pack_validate_first = "未记录任何验证结果。请先运行 /iris pack validate。"
 blocking_warnings = "{tag} {value}（blocking={value2}，warnings={value3}）"
 no_validation_result_run_iris_pack_validate = "没有 '{pack}' 的验证结果。请运行 /iris pack validate {pack2}。"
 pack_is_loadable_warnings = "包 '{value}' 可以加载。（warnings={value2}）"
-pack_is_broken = "包 '{value}' 已损坏："
 message = "  - {reason}"
 message_2 = "  !  {value}"
 more_warning_s = "  ... 另有 {value} 条警告。"
-no_cleanup_candidates_found_pack = "未找到包 '{pack}' 的清理候选项。"
-cleanup_preview_pack_candidate_s_no_files_were_changed = "包 '{pack}' 的清理预览：{value} 个候选项。未更改任何文件。"
-run_iris_pack_cleanup_apply_quarantine_after_fresh_scan = "运行 /iris pack cleanup {pack} apply，在重新扫描后进行隔离。"
-no_cleanup_candidates_found_pack_2 = "未找到包 '{pack}' 的清理候选项。"
-quarantined_cleanup_candidate_s_under = "已将 {value} 个清理候选项隔离到 {value2}。"
-nothing_restore_pack = "包 '{pack}' 没有可还原的内容。"
-restore_preview_file_s_no_files_were_changed = "{value} 的还原预览：{value2} 个文件。未更改任何文件。"
-restore_is_blocked_by_existing_destination_s = "还原被 {value} 个已存在的目标阻止。"
-run_iris_pack_restore_apply_restore_after_fresh_conflict_check = "运行 /iris pack restore {pack} apply 在重新核对冲突后恢复。"
-restore_refused_because_destination_s_already_exist = "已拒绝还原，因为 {value} 个目标已存在。"
-nothing_restore_pack_2 = "包 '{pack}' 没有可还原的内容。"
-restored_file_s_from = "已从 {value2} 还原 {value} 个文件。"
-message_3 = "  - {label}: {value}"
-more = "  ... 另有 {value} 项。"
 compat_header = "包 '{pack}'：内容在 Minecraft {version} 中不可用"
 compat_none = "包 '{pack}' 未使用 Minecraft {version} 中缺失的内容。"
 compat_remedy = "将服务器升级到更新的 Minecraft 以恢复这些内容，或声明回退 (维度的 blockFallbacks、方块的 backup)。"
-
-[iris.modded.moddedregen]
-regen_is_already_running = "已有重新生成任务正在运行。"
 
 [iris.modded.moddedstructurecommands]
 this_dimension_is_not_generated_by_iris_run_this_from = "此维度不是由 Iris 生成的。请在 Iris 维度中运行此命令，以便解析包。"
@@ -969,16 +863,6 @@ studio_hotload_complete = "Studio 热重载完成。"
 studio_hotload_busy = "Studio 正在检查或热重载其包，请在完成后重试。"
 studio_hotload_failed = "Studio 热重载失败{errorMessage}"
 provide_dimension_pack_iris_studio_open_pack_seed = "提供一个维度包: /iris studio open <pack> [seed]"
-opening_noise_explorer_on_server_display = "正在服务器显示器上打开 Noise Explorer。"
-this_dimension_is_not_generated_by_iris_run_iris_studio = "此维度不是由 Iris 生成的；请在 Iris 维度中运行 /iris studio noise 以解析生成器，或省略生成器名称。"
-unknown_generator_pack = "包 {value} 中的生成器 '{generatorKey}' 未知。"
-opening_noise_explorer_generator_seed = "正在为生成器 '{value}' 打开 Noise Explorer（种子 {seed}）。"
-this_dimension_is_not_generated_by_iris_stand_iris_studio = "此维度不是由 Iris 生成的；请站在 Iris（或 Studio）维度中并运行 /iris studio ui。"
-opening_vision_map_on_server_display = "正在服务器显示器上打开 {value} 的 Vision 地图。"
-failed_write_workspace = "写入 {value} 的工作区失败：{value2}"
-workspace_regenerated_with_json_schemas_autocomplete = "工作区已重新生成：{value}，包含用于自动补全的 JSON schema。"
-could_not_open = "无法打开 {value}: {value2}"
-opening_your_editor = "正在编辑器中打开 {value}。"
 this_dimension_is_not_generated_by_iris_specify_pack_name = "此维度不是由 Iris 生成的；请明确指定包名。"
 pack_not_found_under = "在 {value} 下找不到包 '{name}'"
 provide_dimension_pack_iris_studio_open_pack_seed_2 = "提供一个维度包: /iris studio open <pack> [seed]"
@@ -1007,22 +891,18 @@ pack_already_exists_at = "包 '{name}' 已存在于 {value}"
 creating_project_from_template = "正在从模板 '{template}' 创建项目 '{name}'..."
 required_pack_is_not_installed_install_then_restart = "所需维度包“{pack}”尚未安装。请使用 /iris download 安装，然后重启服务器。"
 created_project_at = "已在 {value} 创建项目 '{name}'"
-edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "编辑 dimensions/{name}.json 和包的其余内容。已生成带有 JSON schema 自动补全的 VSCode 工作区；打开它或重新运行 /iris studio vscode。"
 project_creation_failed = "项目创建失败：{value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "此命令只能被玩家使用(样本以你的位置为中心)."
 this_dimension_is_not_generated_by_iris = "此维度不是由 Iris 生成的。"
-sampling_region_distribution_x_chunks_around_you = "正在对你周围 {value}x{value2} 个区块的区域分布进行采样..."
 rarity = "{key}: rarity={rarity} / {value}%"
 region_sampling_failed = "区域采样失败 : {value}"
-image_map_requires_iris_dimension = "打开 Image Map Studio 之前，请先站在活动的 Iris 或 Studio 维度中。"
-opening_image_map_studio_on_server_display = "正在服务器显示器上为 {value} 打开 Image Map Studio。"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "所需维度包“{pack}”尚未安装。请使用 /iris download 安装，然后重启服务器。"
 failed_inject_iris_world = "注入 Iris 世界 '{dimensionId}' 失败：{value}{errorMessage}"
 creating_iris_world_in_background = "正在后台从包 '{pack}' 的维度 '{packDimension}'（种子 {seed}）创建 Iris 世界 {dimensionId}。完成后会通知你。"
 created_iris_world_from_pack_dimension_seed = "已从包 '{pack}' 的维度 '{packDimension}'（种子 {seed}）创建 Iris 世界 {dimensionId}。"
-it_is_live_now_re_injected_on_every_startup_teleport = "它现已运行，并会在每次启动时重新注入。可通过 /iris world status 或传送门传送进入；无需重启。"
+it_is_live_now_re_injected_on_every_startup_teleport = "它现已运行，并会在每次启动时重新注入。可通过 /iris tp 或传送门传送进入；无需重启。"
 failed_inject_iris_primary_world = "注入 Iris 主世界失败：{value}{errorMessage}"
 iris_primary_world_set_pack_dimension_seed = "Iris 主世界已设为 {dimensionId}（包 '{pack}'，维度 '{packDimension}'，种子 {seed}）。"
 vanilla_overworld_generator_cannot_be_hot_swapped_so_this_does = "原版主世界生成器无法热替换，因此此操作不会重新生成现有的主世界。"
@@ -1059,25 +939,6 @@ replace_runtime_level = "{dimensionId} 由模组在服务器运行时创建，�
 replace_registry_not_ready = "Iris 仍在读取此服务器的维度。请稍后再试。"
 replace_installed_types = "已安装的包：{value}"
 
-[iris.director.commanddatapack]
-"director.export_dimension_vanilla_worldgen_datapack" = "将维度导出为原版世界生成数据包"
-"param.export_dimension" = "要导出的维度"
-"param.export_version" = "目标 Minecraft 版本，26.3 或更高（留空则使用最新版本）"
-"param.export_mode" = "输出模式：preset、dimension 或 overworld"
-"param.export_namespace" = "导出资源使用的命名空间"
-"param.export_output" = "数据包导出文件夹中的输出名称（留空则使用维度和版本）"
-"param.export_format" = "zip 或 directory"
-"param.export_objects" = "将对象作为结构模板一并导出"
-"param.export_replace" = "替换同名的现有导出"
-"export.started" = "正在将 {dimension} 导出为适用于 Minecraft {version} 的数据包..."
-"export.stage" = "数据包导出：{stage}"
-"export.resources" = "数据包导出：{done}/{total} 个资源"
-"export.diagnostic" = "{key}: {message}"
-"export.exported" = "数据包已导出：{path}"
-"export.rejected" = "数据包导出被拒绝：{reason}"
-"export.failed" = "数据包导出失败：{reason}"
-"export.invalid" = "数据包导出参数无效：{reason}"
-
 [iris.director.commanddeveloper]
 "director.iris_world_manager" = "Iris 世界管理器"
 "director.get_loaded_tectonicplates_count" = "获取已加载的 TectonicPlates 数量"
@@ -1091,12 +952,10 @@ replace_installed_types = "已安装的包：{value}"
 "param.pack_install_into_world" = "要安装到世界中的包"
 "param.make_sure_make_backup_read_warnings_first" = "一定要做备份 & 先读一下警告!"
 "director.dump_mantle" = "导出 chunk 或板块的 Mantle 数据"
-"param.dump_whole_tectonic_plate_instead_single_section" = "转储整个构造板块，而不是单个分段"
 "param.dump_file_id_under_plugins_iris_dump_pv_id" = "plugins/Iris/dump 下的转储文件 id (pv.<id>.*)"
 "director.benchmark_pack" = "测试 pack 的 chunk 生成速度（benchmark）"
 "param.pack_bench" = "要进行基准测试的包"
 "param.radius_regions" = "区域半径"
-"param.open_gui_while_benchmarking" = "基准测试时打开 GUI"
 "director.upgrade_another_minecraft_version" = "升级到另一个 Minecraft 版本"
 "param.version_upgrade" = "要升级到的版本"
 "director.inspect_regions" = "检查 Minecraft 区域文件"
@@ -1115,15 +974,6 @@ replace_installed_types = "已安装的包：{value}"
 "param.concurrent_chunk_generations_1_strictly_serial_order_dependence_testing" = "并发区块生成数；1 = 严格串行，用于顺序依赖测试"
 "param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing" = "同时导出每个区块完整的非空气方块状态，用于离线比对"
 
-[iris.director.commandedit]
-"director.edit_something" = "编辑一些东西"
-"director.edit_biome_you_specified" = "编辑你指定的群系"
-"param.biome_edit" = "要编辑的群系"
-"director.edit_region_you_specified" = "编辑你指定的区域"
-"param.region_edit" = "要编辑的区域"
-"director.edit_dimension_you_specified" = "编辑你指定的维度"
-"param.dimension_edit" = "要编辑的维度"
-
 [iris.director.commandfind]
 "director.iris_find_commands" = "Iris 查找命令"
 "director.find_biome" = "查找群系"
@@ -1135,7 +985,7 @@ replace_installed_types = "已安装的包：{value}"
 "director.find_point_interest" = "查找兴趣点"
 "param.type_poi_look" = "要查找的兴趣点类型"
 "param.should_you_be_teleported_3" = "是否传送到目标"
-"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris" = "查找结构（例如原版键 minecraft:village_plains、minecraft:stronghold，或导入的 Iris 结构键）"
+"director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris" = "查找结构（例如原版键 minecraft:village_plains、minecraft:stronghold，或 Iris 结构键）"
 "param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city" = "要查找的结构（例如 minecraft:village_plains、minecraft:stronghold、minecraft_ancient_city）"
 "director.find_object" = "查找对象"
 "param.object_look" = "要查找的对象"
@@ -1169,7 +1019,6 @@ replace_installed_types = "已安装的包：{value}"
 "param.dimension_store_object" = "存储对象的维度"
 "param.file_store_it_can_use_subfolders" = "要存储到的文件，可使用 / 表示子文件夹"
 "param.overwrite_existing_object_files" = "覆盖已有对象文件"
-"param.use_legacy_tilestate_serialization_if_possible" = "如可能，使用旧版 TileState 序列化"
 "director.shift_selection_your_looking_direction" = "沿你的注视方向移动选区"
 "param.amount_shift_by" = "移动的距离"
 "director.undo_number_pastes" = "撤销若干次粘贴"
@@ -1183,12 +1032,6 @@ replace_installed_types = "已安装的包：{value}"
 "director.pack_validation_maintenance" = "包验证和维护"
 "director.validate_pack_all_packs_re_publish_results" = "验证一个包(或所有包)并重新公布结果"
 "param.pack_folder_name_validate_leave_empty_all" = "要验证的包文件夹名称（留空表示全部）"
-"director.preview_apply_unused_resource_cleanup" = "预览或应用未使用的资源清理"
-"param.pack_folder_name_clean" = "要清理的包文件夹名称"
-"param.preview_apply" = "preview 或 apply"
-"director.preview_apply_restoration_latest_quarantine" = "预览或应用最近一次隔离的还原"
-"param.pack_folder_name_restore" = "要恢复的包文件夹名称"
-"param.preview_apply_2" = "preview 或 apply"
 "director.show_cached_validation_status_pack" = "显示包的缓存验证状态"
 "param.pack_folder_name" = "包文件夹名称"
 "director.show_content_cannot_generate_this_minecraft_version" = "显示在当前 Minecraft 版本中无法生成的包内容"
@@ -1200,7 +1043,6 @@ replace_installed_types = "已安装的包：{value}"
 "param.radius_pregen_blocks" = "预生成半径（方块）"
 "param.world_pregen" = "要预生成的世界"
 "param.center_location_pregen_use_me_your_current_location" = "预生成中心位置；使用 \"me\" 表示你的当前位置"
-"param.open_iris_pregen_gui" = "打开 Iris 预生成 GUI"
 "param.generate_only_one_chunk_at_time" = "每次只生成一个区块"
 "director.stop_active_pregeneration_task" = "停止当前预生成任务"
 "director.pause_continue_active_pregeneration_task" = "暂停或继续当前预生成任务"
@@ -1226,8 +1068,6 @@ replace_installed_types = "已安装的包：{value}"
 "director.open_new_studio_world" = "打开新的 Studio 世界"
 "param.dimension_pack_open_studio" = "要在 Studio 中打开的维度包"
 "param.seed_generate_studio_with" = "用于生成 Studio 世界的种子"
-"director.open_vscode_dimension" = "在 VSCode 中打开维度"
-"param.dimension_open_vscode" = "要在 VSCode 中打开的维度"
 "director.close_open_studio_project" = "关闭已打开的 Studio 项目"
 "director.toggle_your_studio_debug_scoreboard" = "切换 Studio 调试计分板"
 "director.create_new_studio_project" = "创建新的 Studio 项目"
@@ -1235,24 +1075,17 @@ replace_installed_types = "已安装的包：{value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "复制 packs 文件夹中现有项目的内容，作为新项目的模板"
 "director.get_version_pack" = "获取包的版本"
 "param.dimension_get_version" = "要查询版本的维度"
-"director.open_noise_explorer_external_gui" = "打开 Noise Explorer（外部 GUI）"
-"param.optional_pack_generator_preview" = "要预览的可选包生成器"
-"param.seed_preview_generator_with" = "用于预览生成器的种子"
 "director.show_loot_if_chest_were_right_here" = "显示此处若有箱子时会生成的战利品"
 "param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "快速向虚拟物品栏插入物品（可能降低性能）"
 "param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "是否追加到当前打开的物品栏；设为 false 时会先清空"
 "director.calculate_chance_each_region_generate" = "计算各区域的生成概率"
 "param.radius_chunks" = "半径（区块）"
-"director.render_world_map_external_gui" = "渲染世界地图（外部 GUI）"
-"param.world_open_generator" = "要打开生成器的世界"
 "director.profiles_performance_dimension" = "分析维度的性能"
 "param.dimension_profile" = "要分析的维度"
 "director.spawn_iris_entity" = "生成 Iris 实体"
 "param.entity_spawn" = "要生成的实体"
 "param.location_spawn_entity_at" = "实体的生成位置"
 "director.teleport_active_studio_world" = "传送到当前 Studio 世界"
-"director.update_your_dimension_projects_vscode_workspace" = "更新维度项目的 VSCode 工作区"
-"param.dimension_update_workspace" = "要更新工作区的维度"
 "director.capture_igendata_chunk_report_nearby_chunks" = "捕获附近区块的 IGenData 区块报告"
 
 [iris.director.commandwhat]
@@ -1272,7 +1105,6 @@ weighted_region = "{key}  权重 {weight}  区间 {band}%  采样比例 {observe
 
 [iris.runtime]
 command_usage = "请尝试 {usage}"
-edit_resource = "已选择 {type}“{key}”"
 pack_wait = "打开 Studio 前，最多等待 {seconds} 秒以加载 pack {pack} 的自定义方块。"
 pack_timeout = "等待 pack {pack} 的方块超时。请检查提供程序的启动情况并重新验证资源包。"
 region_sample = "在周围 {size} × {size} chunks 内对 pack {pack} 的生成器采样，包括未探索的地形。忽略已保存的区块。"
@@ -1331,7 +1163,6 @@ completed = "已完成 {job}，耗时 {duration}"
 scanning_selection = "正在扫描选区"
 searched_chunks = "已搜索 {chunks} 个区块"
 saving_object = "正在保存对象"
-downloading = "正在下载"
 
 [iris.runtime.layout]
 no_objects = "包中没有该结构的任何对象"
@@ -1396,6 +1227,7 @@ copy_hover = "将方块数据复制到剪贴板"
 reveal_failed = "对象显示失败；详情请查看控制台。"
 
 [iris.runtime.pregen]
+method_pending = "待定"
 starting = "Iris 预生成正在启动..."
 header = "Iris 预生成"
 "bossbar.paused" = "Iris 预生成 {generated}/{total} {percent}% 已暂停"
@@ -1418,34 +1250,10 @@ failed_fragment = "  失败 {failed}"
 "commandpack.no_packs_validate" = "§e没有包可以验证。"
 "commandpack.validation_complete_broken_packs" = "§a验证完成。损坏的包：{broken}/{value}"
 "commandpack.pack_not_found_under_packs" = "§c在 packs/ 中找不到包 '{pack}'。"
-"commandpack.no_cleanup_candidates_found_pack" = "§a未找到包 '{pack}' 的清理候选项。"
-"commandpack.quarantined_cleanup_candidate_s_under" = "§a已将 {size} 个清理候选项隔离到 {quarantinePath}。"
-"commandpack.cleanup_mode_must_be_preview_apply" = "§c清理模式必须是 preview 或 apply。"
-"commandpack.no_cleanup_candidates_found_pack_2" = "§a未找到包 '{pack}' 的清理候选项。"
-"commandpack.cleanup_preview_pack_candidate_s_no_files_were_changed" = "§e包 '{pack}' 的清理预览：{size} 个候选项。未更改任何文件。"
-"commandpack.run_iris_pack_cleanup_mode_apply_quarantine_these_candidates_after_fresh_scan" = "§7运行 /iris pack cleanup {pack} mode=apply，在重新扫描后隔离这些候选项。"
-"commandpack.restore_refused_because_destination_s_already_exist" = "§c已拒绝还原，因为 {size} 个目标已存在。"
-"commandpack.nothing_restore_pack" = "§e包 '{pack}' 没有可还原的内容。"
-"commandpack.restored_file_s_from" = "§a已从 {dumpPath} 还原 {size} 个文件。"
-"commandpack.restore_mode_must_be_preview_apply" = "§c还原模式必须是 preview 或 apply。"
-"commandpack.nothing_restore_pack_2" = "§e包 '{pack}' 没有可还原的内容。"
-"commandpack.restore_preview_file_s_no_files_were_changed" = "§e{dumpPath} 的还原预览：{size} 个文件。未更改任何文件。"
-"commandpack.restore_is_blocked_by_existing_destination_s" = "§c还原被 {size} 个已存在的目标阻止。"
-"commandpack.run_iris_pack_restore_mode_apply_restore_after_fresh_conflict_check" = "§7运行 /iris pack restore {pack} mode=apply 在重新核对冲突后恢复。"
 "commandpack.no_validation_results_recorded_run_iris_pack_validate_first" = "§e未记录任何验证结果。请先运行 /iris pack validate。"
 "commandpack.status.ok" = "§a正常§r {pack}§7（blocking={blocking}，warnings={warnings}）"
 "commandpack.status.broken" = "§c已损坏§r {pack}§7（blocking={blocking}，warnings={warnings}）"
-"commandpack.cleanup_failed" = "§c清理失败 : {error}"
-"commandpack.restore_failed" = "§c恢复失败 : {error}"
-"commandpack.path.still_quarantined" = "仍隔离"
-"commandpack.path.quarantined" = "隔离"
-"commandpack.path.candidate" = "候选项"
-"commandpack.path.conflict" = "冲突"
-"commandpack.path.restored" = "恢复"
-"commandpack.path.file" = "文件"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§e没有 '{pack}' 的验证结果。请运行 /iris pack validate pack={pack2}。"
-"commandpack.pack_is_loadable_warnings" = "§a包 '{packName}' 可以加载。§7（warnings={size}）"
-"commandpack.pack_is_broken" = "§c包 '{packName}' 已损坏："
 "commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 另有 {count} 条警告。", one = "§7  ... 另有 {count} 条警告。" }
@@ -1463,7 +1271,6 @@ failed_fragment = "  失败 {failed}"
 "studiosvc.failed_open_studio_world" = "无法打开 Studio 世界：{error}"
 "studiosvc.cannot_open_studio_pack_has_blocking_errors" = "无法打开 Studio '{dimm}'：包存在阻断错误："
 "studiosvc.message" = " - {reason}"
-"studiosvc.fix_pack_run_iris_pack_validate_revalidate" = "修复包，然后运行 /iris pack validate pack={dimm} 重新验证。"
 "studiosvc.failed_close_existing_studio_project" = "无法关闭现有 Studio 项目：{error}"
 "studiosvc.failed_close_existing_studio_project_2" = "无法关闭现有 Studio 项目：{error}"
 "studiosvc.failed_open_studio_world_2" = "无法打开 Studio 世界：{error}"
@@ -1471,12 +1278,9 @@ failed_fragment = "  失败 {failed}"
 "studiosvc.missing_imported_dimension_file" = "缺少导入的维度文件"
 "studiosvc.importing_into_new_project" = "正在将 {downloadable} 导入新项目 {s}"
 "irisproject.studio_open_failed" = "§cStudio 打开失败：{error}"
-"irisproject.studio_open_failed_2" = "§cStudio 打开失败。"
 "irisproject.studio_ready" = "§aStudio 已就绪 §7({value})"
 "irisengine.total" = "共计: §l§f{value}"
-"irisengine.engine" = "  引擎 §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "细节 : "
-"irisengine.message" = "  {befb}{num}{afb}: §l§f{value}"
 "enginebukkitops.is_not_defined_dimension" = "§c维度中未定义 {name}！"
 "enginebukkitops.could_not_find_within_search_range" = "§c无法找到 {message} 在搜索范围内。"
 "enginebukkitops.teleporting" = "§a传送到 {message}..."
@@ -1561,7 +1365,6 @@ progress = "§e替换 {world}：{stage}（已用时 {elapsed} 秒）"
 "regen.failed" = "重新生成失败"
 "regen.radius" = "区块半径须为 0–64"
 "regen.counts" = "已重新生成 {applied}/{total}，跳过 {skipped}"
-"title.regen" = "重新生成"
 "title.delete" = "删除"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "准备"
@@ -1707,136 +1510,6 @@ height = "§b高度§7: {height}"
 slope = "§b斜坡§7:  {slope}"
 block_updates = "§bBUD/s§7: {updates}"
 
-[iris.desktop.vision]
-title = "Iris Vision"
-view = "视图 :"
-grid = "网格"
-entities = "实体"
-follow = "跟着"
-refreshing = "刷新"
-fps = "{fps}  FPS"
-zoom_reset = "缩放重置"
-grid_enabled = "已启用网格"
-grid_disabled = "已禁用网格"
-entities_enabled = "实体已启用"
-entities_disabled = "实体已禁用"
-following = "跟踪 {player}"
-no_player = "世界上没有玩家"
-follow_disabled = "跟随已禁用"
-status_left = "{mode}  |  {bpp} 联合国  {width} x {height} 块"
-status_right = "X: {x}  Z: {z}  |  {fps}  FPS"
-entity_position = "位置 : {x}, {y}, {z}"
-entity_health = "卫生: {health} / {maximum}"
-block_position = "块 {x}, {z}"
-chunk_position = "块 {x}, {z}"
-region_position = "地区 {x}, {z}"
-biome_key = "键 : {key}"
-biome_file = "文件 : {file}"
-velocity = "速度 : {velocity}"
-tiles = "Atlas: {ready} / {total}"
-workers = "Workers: {active} active / {queued} queued"
-center = "中点 : {x}, {z}"
-"help.toggle" = "切换帮助"
-"help.refresh" = "刷新瓷砖"
-"help.follow" = "跟随玩家"
-"help.zoom" = "缩放/退出"
-"help.reset_zoom" = "重置缩放"
-"help.cycle_mode" = "循环渲染模式"
-"help.fps" = "切换 30/60  FPS"
-"help.grid" = "切换网格"
-"help.biome" = "详细生物信息"
-"help.teleport" = "传送到光标"
-"help.editor" = "在编辑器中打开 biome"
-opened = "打开 {target}"
-teleporting = "传送到 {x}, {z}"
-"mode.biome" = "生物团"
-"mode.biome_land" = "生物土地"
-"mode.biome_sea" = "生物海"
-"mode.region" = "地区"
-"mode.cave_land" = "洞穴土地"
-"mode.river" = "河流网络"
-"mode.height" = "高度"
-"mode.object_load" = "对象负载"
-"mode.decorator_load" = "加载装饰器"
-"mode.continent" = "大陆"
-"mode.layer_load" = "图层负载"
-
-[iris.desktop.noise]
-title = "噪声探索器"
-title_generator = "噪声探索器 : {generator}"
-search = "搜索..."
-status = "{name}  |  X: {x}  Z: {z}  缩放 : {zoom}  数值 : {value}  |  {fps}  FPS"
-"category.custom" = "自定义"
-"category.pack_generators" = "包生成器"
-"category.simplex" = "简单x"
-"category.perlin" = "佩林语Name"
-"category.cellular" = "手机"
-"category.iris" = "Iris"
-"category.clover" = "克罗弗"
-"category.hexagon" = "六边形"
-"category.vascular" = "宽度"
-"category.globe" = "环球"
-"category.cubic" = "立方体"
-"category.fractal" = "分形"
-"category.static" = "静态"
-"category.nowhere" = "没有"
-"category.sierpinski" = "锡尔平斯基"
-"category.utility" = "工具"
-"category.other" = "其他人员"
-
-[iris.desktop.pregen]
-chunk_coordinates = "区块 X {x} · Z {z}"
-window_hint = "关闭此窗口后仍会继续生成。"
-initializing = "正在准备生成"
-title = "预生成"
-method_pending = "待定"
-paused = "已暂停"
-resume_hint = "按 P 键恢复"
-pause_hint = "按 P 暂停"
-method = "生成方法 : {method}"
-pause = "暂停"
-resume = "继续"
-generating = "生成中"
-saving = "保存中"
-stopping = "停止中"
-completed = "已完成"
-error = "生成失败"
-control_failed = "暂停失败 · 请查看服务器日志"
-error_details = "详情请查看服务器日志"
-progress = "{generated} / {total} 区块"
-percent = "已完成 {percent}"
-current = "当前 · 10秒"
-overall = "总体"
-thirty = "30秒平均"
-sixty = "60秒平均"
-rate = "{rate} 区块/秒"
-eta = "剩余时间"
-elapsed = "已用时间"
-memory_label = "内存"
-memory_usage = "{used} · {usage}"
-pressure = "内存分配"
-pressure_value = "{rate}/s"
-cached = "{method} · 已缓存"
-failed = "{count} 个失败 · 请查看服务器日志"
-map = "生成地图"
-bounds = "区块 X {minX} 至 {maxX} · Z {minZ} 至 {maxZ}"
-waiting = "等待中"
-ready = "就绪"
-existing = "已有"
-network = "网络"
-terrain_hint = "已完成的区块显示地形颜色"
-grid = "网格"
-grid_hint = "显示区块和区域边界 (G)"
-fit = "重置视图"
-fit_hint = "适配整个生成区域 (R)"
-zoom_in = "放大 (+)"
-zoom_out = "缩小 (-)"
-zoom = "缩放 {zoom}"
-shortcuts = "快捷键"
-shortcuts_hint = "显示鼠标和键盘快捷键 (/)"
-navigation_hint = "拖动以平移 · 滚动以缩放 · 悬停以查看区块"
-shortcut_details = "拖动或方向键：平移\n滚动或 + / -：缩放\nR 或 \\：适配生成区域\nG：区块和区域网格\nP：暂停或继续生成\n/ 或 Escape：关闭快捷键说明"
-
 [iris.runtime.what]
 material = "材料：{material}"
 full_state = "完整：{state}"
@@ -1866,74 +1539,6 @@ spawner_entity = "刷怪笼实体：{entity}"
 [iris.runtime.world]
 height_range = "世界高度：{minY} 至 {maxY}"
 height_total = "总高度：{height}"
-
-[iris.desktop.imagemap]
-title = "Image Map Studio"
-preset = "预设："
-load = "加载"
-import_png = "导入 PNG"
-replace_png = "替换 PNG"
-preview = "预览"
-export = "导出到当前包"
-metadata = "源图元数据"
-resource = "资源绑定"
-coordinates = "坐标与采样"
-binding_key = "绑定键"
-map_key = "映射键"
-image_key = "图像键"
-type = "类型"
-application = "应用方式"
-blocks_per_pixel = "每像素方块数"
-origin_x = "世界原点 X"
-origin_z = "世界原点 Z"
-source_origin_x = "源图原点 X"
-source_origin_z = "源图原点 Z"
-rotation = "旋转"
-mirror_x = "镜像 X"
-mirror_z = "镜像 Z"
-sampling = "采样"
-out_of_bounds = "超出范围"
-alpha = "Alpha 策略"
-fallback_value = "回退值"
-fallback_target = "回退目标"
-minimum_height = "最小高度"
-maximum_height = "最大高度"
-vertical_offset = "垂直偏移"
-clamp = "限制高度"
-inverted = "反转数值"
-curve_exponent = "曲线指数"
-smoothing_radius = "平滑半径"
-threshold = "阈值"
-falloff = "衰减"
-color_tolerance = "原始 sRGB 容差"
-unknown_color = "未知颜色"
-add_color = "添加图例颜色"
-remove_color = "移除所选"
-composed_masks = "组合遮罩"
-add_mask = "添加遮罩绑定"
-height = "高度解析"
-mask = "遮罩解析"
-color_map = "颜色图例"
-overlays = "世界叠加层"
-chunks = "16 格区块"
-regions = "512 格区域"
-boundary = "世界边界"
-coverage = "源图覆盖范围"
-diagnostics = "诊断"
-ready = "就绪"
-no_source = "导入 PNG 源图以开始。"
-loading = "正在加载预设..."
-load_failed = "预设加载失败"
-previewing = "正在编译预览..."
-preview_valid = "运行时编译器验证通过。"
-preview_failed = "预览失败"
-exporting = "正在验证并导出..."
-exported = "已以原子方式导出图像映射、PNG 和维度绑定。"
-export_failed = "导出失败"
-source = "源像素"
-interpreted = "运行时解析"
-no_preview = "编译有效的预览以检查世界输出。"
-preview_status = "X {x}  Z {z}  |  {value}  |  {scale} 方块/像素"
 
 [language.menu]
 your_language = "你的语言"

@@ -26,9 +26,7 @@ import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.studio.render.IrisRenderer;
 import art.arcane.iris.studio.render.RenderType;
-import art.arcane.iris.world.history.GenerationSemanticQueries;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 
 import java.awt.Color;
@@ -62,13 +60,11 @@ public final class MapTileRenderer {
     private static final double POOL_REFRESH_BLOCKS_PER_PIXEL = 4D;
 
     private final Engine engine;
-    private final IrisRenderer hydrologyRenderer;
     private final MapLabels labels = new MapLabels();
     private final ConcurrentHashMap<LabelColorKey, Integer> labelColors = new ConcurrentHashMap<>();
 
     public MapTileRenderer(Engine engine) {
         this.engine = Objects.requireNonNull(engine, "engine");
-        this.hydrologyRenderer = new IrisRenderer(engine);
     }
 
     public MapLabels labels() {
@@ -81,28 +77,14 @@ public final class MapTileRenderer {
     }
 
     public long riverRevision() {
-        return GenerationSemanticQueries.recordedRiverRevision(engine);
+        return RecordedCavePools.revision(engine);
     }
 
     /**
-     * Renders the square of {@code size} pixels whose top left pixel samples the given world position.
+     * Prepares the square of {@code size} pixels whose top left pixel samples the given world position.
      *
      * @param withHeights also sample terrain heights for shading; the height view always has them
      */
-    public MapTile renderTile(
-            double startX,
-            double startZ,
-            double blocksPerPixel,
-            int size,
-            MapLayer layer,
-            boolean withHeights,
-            BooleanSupplier cancelled
-    ) {
-        Objects.requireNonNull(cancelled, "cancelled");
-        checkCancelled(cancelled);
-        return prepareTile(startX, startZ, blocksPerPixel, size, layer, withHeights).render(cancelled);
-    }
-
     public TileRender prepareTile(double startX, double startZ, double blocksPerPixel, int size, MapLayer layer,
                                   boolean withHeights) {
         if (!Double.isFinite(startX) || !Double.isFinite(startZ) || !Double.isFinite(blocksPerPixel) || blocksPerPixel <= 0D) {
@@ -299,7 +281,7 @@ public final class MapTileRenderer {
 
     private int subjectColor(Object subject, TileType type) {
         if (subject instanceof IrisRegion region) {
-            return region.getColor(engine.getComplex(), RenderType.REGION).getRGB() & 0xFFFFFF;
+            return region.getColor(engine.getComplex()).getRGB() & 0xFFFFFF;
         }
         if (subject instanceof IrisBiome biome) {
             RenderType renderType = switch (type) {
@@ -325,7 +307,7 @@ public final class MapTileRenderer {
         return (short) identity;
     }
 
-    private static int rgb(int red, int green, int blue) {
+    static int rgb(int red, int green, int blue) {
         return new Color(red, green, blue).getRGB() & 0xFFFFFF;
     }
 
@@ -336,7 +318,7 @@ public final class MapTileRenderer {
         return (red << 16) | (green << 8) | blue;
     }
 
-    private static int blend(int first, int second, double progress) {
+    static int blend(int first, int second, double progress) {
         double bounded = clamp(progress, 0D, 1D);
         int red = (int) Math.round(((first >> 16) & 0xFF) * (1D - bounded) + ((second >> 16) & 0xFF) * bounded);
         int green = (int) Math.round(((first >> 8) & 0xFF) * (1D - bounded) + ((second >> 8) & 0xFF) * bounded);
@@ -348,7 +330,7 @@ public final class MapTileRenderer {
         return Math.max(minimum, Math.min(maximum, value));
     }
 
-    private static void checkCancelled(BooleanSupplier cancelled) {
+    static void checkCancelled(BooleanSupplier cancelled) {
         if (cancelled.getAsBoolean() || Thread.currentThread().isInterrupted()) {
             throw new CancellationException("Map tile render cancelled");
         }
@@ -363,13 +345,12 @@ public final class MapTileRenderer {
         private int[] finalColors;
         private double[] heights;
         private HeightLattice heightLattice;
-        private IrisRenderer.WaterTile water;
+        private WaterTile water;
         private boolean identitiesComplete;
         private boolean baseComplete;
         private boolean heightsComplete;
         private boolean waterComplete;
         private volatile boolean complete;
-        private volatile long bytes;
 
         private TileRender(TileRequest request) {
             this.request = request;
@@ -392,8 +373,6 @@ public final class MapTileRenderer {
             int[] colors = sampleWater(cancelled);
             checkCancelled(cancelled);
             complete = baseComplete && heightsComplete && waterComplete;
-            bytes = (heightLattice == null ? 0L : heightLattice.bytes()) + (water == null ? 0L : water.bytes())
-                    + (baseColors == null || colors == baseColors ? 0L : (long) baseColors.length * Integer.BYTES);
             if (!complete) {
                 ProvisionalSampling.mark();
             }
@@ -404,14 +383,6 @@ public final class MapTileRenderer {
 
         public boolean complete() {
             return complete;
-        }
-
-        public boolean retainsWater() {
-            return retainsWater;
-        }
-
-        public long bytes() {
-            return bytes;
         }
 
         private void sampleSubjects(TileGrid grid) {
@@ -466,10 +437,9 @@ public final class MapTileRenderer {
                 if (waterComplete) {
                     return finalColors == null ? baseColors : finalColors;
                 }
-                water = hydrologyRenderer.prepareStudioWater(request.startX(), request.startZ(), request.blocksPerPixel(),
-                        request.size());
+                water = new WaterTile(engine, request.startX(), request.startZ(), request.blocksPerPixel(), request.size());
             }
-            int[] colors = water.render(baseColors, request.layer().waterOverlay(), cancelled);
+            int[] colors = water.render(request.layer().waterOverlay() ? baseColors : null, cancelled);
             if (baseComplete && water.complete()) {
                 waterComplete = true;
                 if (!retainsWater) {
@@ -690,10 +660,6 @@ public final class MapTileRenderer {
 
         boolean complete() {
             return pending == 0;
-        }
-
-        long bytes() {
-            return (long) points.length * (Double.BYTES + 1L);
         }
 
         // Lattice point 0 sits on the tile's first pixel; the margin covers the border ring and the curve's reach.

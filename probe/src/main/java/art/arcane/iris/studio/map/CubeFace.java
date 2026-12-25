@@ -69,10 +69,6 @@ enum CubeFace {
         return nearest;
     }
 
-    String modelName() {
-        return modelName;
-    }
-
     int stepX() {
         return stepX;
     }

@@ -180,16 +180,6 @@ public class JoinedPartsTest {
                 .bake(new ProceduralInputs(Map.of(), null, OptionalDouble.of(decay)), seed).orElseThrow();
     }
 
-    @Test
-    public void joiningBlocksBelongToTheirPart() {
-        ProceduralVariants recipe = fixture.written("""
-                {"materials":[{"role":"rock","block":"minecraft:stone"}],"joined":true,"parts":[{"stem":{"length":15,"lean":50}}]}""");
-        IrisObject object = recipe.variants().getFirst();
-        assertEquals(object.getBlocks().size(), recipe.trace(object).blockCount());
-        object.getBlocks().forEach((position, state) -> assertEquals(0,
-                recipe.trace(object).partAt(position.getBlockX(), position.getBlockY(), position.getBlockZ())));
-    }
-
     /** The pairs of blocks that meet at an edge or corner with no way around through the blocks right beside them. */
     private static List<String> edges(Map<String, String> blocks) {
         List<String> found = new ArrayList<>();

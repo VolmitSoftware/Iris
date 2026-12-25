@@ -49,10 +49,11 @@ final class AssemblyMason implements Diggings {
 
     SiteDrawing.Drawn build(IrisData data, List<PlacedStructurePiece> placed, String key) {
         PieceMason mason = new PieceMason(this, materials.wall());
-        List<FittedPiece> all = new ArrayList<>(site.pieces());
-        all.addAll(site.caps());
-        for (FittedPiece piece : all) {
-            mason.hollow(piece, PieceMason.placed(piece, placed), set.isOnSurface(piece) ? piece.ground() : PieceMason.NO_SKY, set.layout.isDig());
+        for (FittedPiece piece : site.pieces()) {
+            mason.hollow(piece, PieceMason.placed(piece, placed), ground(piece), set.layout.isDig());
+        }
+        for (FittedPiece cap : site.caps()) {
+            mason.close(cap, PieceMason.placed(cap, placed), ground(cap));
         }
         rock.forEachOpen(object.site()::clear);
         rock.hull((x, y, z, side, walled) -> {
@@ -64,6 +65,10 @@ final class AssemblyMason implements Diggings {
         List<CaveWorks.Seal> closed = new ArrayList<>();
         seals.paint(data, materials.all(), site.seed() + SEAL_SALT, (x, y, z, state) -> closed.add(new CaveWorks.Seal(x + middleX, y, z + middleZ, state)));
         return new SiteDrawing.Drawn(baked, new CaveWorks(closed, List.of(), List.of(), null));
+    }
+
+    private int ground(FittedPiece piece) {
+        return set.isOnSurface(piece) ? piece.ground() : PieceMason.NO_SKY;
     }
 
     @Override

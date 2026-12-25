@@ -29,7 +29,6 @@ import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
-import art.arcane.iris.generation.block.B;
 import art.arcane.volmlib.util.collection.KList;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -73,12 +72,5 @@ public class IrisObjectLoot implements IObjectLoot {
 
             return b;
         });
-    }
-
-    public boolean matchesFilter(IrisData manager, NativeBlockState data) {
-        for (NativeBlockState filterState : getFilter(manager)) {
-            if (B.matches(filterState, data)) return true;
-        }
-        return false;
     }
 }

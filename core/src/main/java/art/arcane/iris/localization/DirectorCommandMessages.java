@@ -10,74 +10,6 @@ public final class DirectorCommandMessages {
     public static final TextKey DEBUG_INFO_DESCRIPTION = TextKey.of("iris.director.commanddebug.director.info", "Print build and system facts");
     public static final TextKey DEBUG_DUMP_DESCRIPTION = TextKey.of("iris.director.commandiris.director.debugdump", "Create and optionally upload a diagnostic report");
     public static final TextKey DEBUG_DUMP_UPLOAD = TextKey.of("iris.director.commandiris.param.debugdump_upload", "Upload the report to mclo.gs");
-    public static final TextKey COMMAND_DATAPACK_EXPORT_DESCRIPTION = TextKey.of(
-            "iris.director.commanddatapack.director.export_dimension_vanilla_worldgen_datapack",
-            "Export a dimension as a vanilla worldgen datapack"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_PARAM_DIMENSION = TextKey.of(
-            "iris.director.commanddatapack.param.export_dimension",
-            "The dimension to export"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_PARAM_VERSION = TextKey.of(
-            "iris.director.commanddatapack.param.export_version",
-            "Target Minecraft version, 26.3 or later (blank uses the latest)"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_PARAM_MODE = TextKey.of(
-            "iris.director.commanddatapack.param.export_mode",
-            "Output mode: preset, dimension, or overworld"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_PARAM_NAMESPACE = TextKey.of(
-            "iris.director.commanddatapack.param.export_namespace",
-            "Namespace for the exported resources"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_PARAM_OUTPUT = TextKey.of(
-            "iris.director.commanddatapack.param.export_output",
-            "Output name in the datapack exports folder (blank uses the dimension and version)"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_PARAM_FORMAT = TextKey.of(
-            "iris.director.commanddatapack.param.export_format",
-            "zip or directory"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_PARAM_OBJECTS = TextKey.of(
-            "iris.director.commanddatapack.param.export_objects",
-            "Include objects as structure templates"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_PARAM_REPLACE = TextKey.of(
-            "iris.director.commanddatapack.param.export_replace",
-            "Replace an existing export with the same name"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_STARTED = TextKey.of(
-            "iris.director.commanddatapack.export.started",
-            "Exporting {dimension} as a datapack for Minecraft {version}..."
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_STAGE = TextKey.of(
-            "iris.director.commanddatapack.export.stage",
-            "Datapack export: {stage}"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_RESOURCES = TextKey.of(
-            "iris.director.commanddatapack.export.resources",
-            "Datapack export: {done}/{total} resources"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_DIAGNOSTIC = TextKey.of(
-            "iris.director.commanddatapack.export.diagnostic",
-            "{key}: {message}"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_EXPORTED = TextKey.of(
-            "iris.director.commanddatapack.export.exported",
-            "Datapack exported: {path}"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_REJECTED = TextKey.of(
-            "iris.director.commanddatapack.export.rejected",
-            "Datapack export rejected: {reason}"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_FAILED = TextKey.of(
-            "iris.director.commanddatapack.export.failed",
-            "Datapack export failed: {reason}"
-    );
-    public static final TextKey COMMAND_DATAPACK_EXPORT_INVALID = TextKey.of(
-            "iris.director.commanddatapack.export.invalid",
-            "Invalid datapack export arguments: {reason}"
-    );
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_IRIS_WORLD_MANAGER = TextKey.of(
             "iris.director.commanddeveloper.director.iris_world_manager",
             "Iris World Manager"
@@ -126,10 +58,6 @@ public final class DirectorCommandMessages {
             "iris.director.commanddeveloper.director.dump_mantle",
             "Dump mantle data for a chunk or plate"
     );
-    public static final TextKey COMMAND_DEVELOPER_PARAM_DUMP_WHOLE_TECTONIC_PLATE_INSTEAD_SINGLE_SECTION = TextKey.of(
-            "iris.director.commanddeveloper.param.dump_whole_tectonic_plate_instead_single_section",
-            "Dump the whole tectonic plate instead of a single section"
-    );
     public static final TextKey COMMAND_DEVELOPER_PARAM_DUMP_FILE_ID_UNDER_PLUGINS_IRIS_DUMP_PV_ID = TextKey.of(
             "iris.director.commanddeveloper.param.dump_file_id_under_plugins_iris_dump_pv_id",
             "The dump file id under plugins/Iris/dump (pv.<id>.*)"
@@ -145,10 +73,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_DEVELOPER_PARAM_RADIUS_REGIONS = TextKey.of(
             "iris.director.commanddeveloper.param.radius_regions",
             "Radius in regions"
-    );
-    public static final TextKey COMMAND_DEVELOPER_PARAM_OPEN_GUI_WHILE_BENCHMARKING = TextKey.of(
-            "iris.director.commanddeveloper.param.open_gui_while_benchmarking",
-            "Open GUI while benchmarking"
     );
     public static final TextKey COMMAND_DEVELOPER_DIRECTOR_UPGRADE_ANOTHER_MINECRAFT_VERSION = TextKey.of(
             "iris.director.commanddeveloper.director.upgrade_another_minecraft_version",
@@ -218,34 +142,6 @@ public final class DirectorCommandMessages {
             "iris.director.commanddeveloper.param.also_dump_full_per_chunk_non_air_blockstates_offline_diffing",
             "Also dump full per-chunk non-air blockstates for offline diffing"
     );
-    public static final TextKey COMMAND_EDIT_DIRECTOR_EDIT_SOMETHING = TextKey.of(
-            "iris.director.commandedit.director.edit_something",
-            "Edit something"
-    );
-    public static final TextKey COMMAND_EDIT_DIRECTOR_EDIT_BIOME_YOU_SPECIFIED = TextKey.of(
-            "iris.director.commandedit.director.edit_biome_you_specified",
-            "Edit the biome you specified"
-    );
-    public static final TextKey COMMAND_EDIT_PARAM_BIOME_EDIT = TextKey.of(
-            "iris.director.commandedit.param.biome_edit",
-            "The biome to edit"
-    );
-    public static final TextKey COMMAND_EDIT_DIRECTOR_EDIT_REGION_YOU_SPECIFIED = TextKey.of(
-            "iris.director.commandedit.director.edit_region_you_specified",
-            "Edit the region you specified"
-    );
-    public static final TextKey COMMAND_EDIT_PARAM_REGION_EDIT = TextKey.of(
-            "iris.director.commandedit.param.region_edit",
-            "The region to edit"
-    );
-    public static final TextKey COMMAND_EDIT_DIRECTOR_EDIT_DIMENSION_YOU_SPECIFIED = TextKey.of(
-            "iris.director.commandedit.director.edit_dimension_you_specified",
-            "Edit the dimension you specified"
-    );
-    public static final TextKey COMMAND_EDIT_PARAM_DIMENSION_EDIT = TextKey.of(
-            "iris.director.commandedit.param.dimension_edit",
-            "The dimension to edit"
-    );
     public static final TextKey COMMAND_FIND_DIRECTOR_IRIS_FIND_COMMANDS = TextKey.of(
             "iris.director.commandfind.director.iris_find_commands",
             "Iris Find commands"
@@ -286,9 +182,9 @@ public final class DirectorCommandMessages {
             "iris.director.commandfind.param.should_you_be_teleported_3",
             "Should you be teleported"
     );
-    public static final TextKey COMMAND_FIND_DIRECTOR_FIND_STRUCTURE_VANILLA_KEY_LIKE_MINECRAFT_VILLAGE_PLAINS_MINECRAFT_STRONGHOLD_IMPORTED_IRIS = TextKey.of(
-            "iris.director.commandfind.director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_imported_iris",
-            "Find a structure (a vanilla key like minecraft:village_plains or minecraft:stronghold, or an imported iris structure key)"
+    public static final TextKey COMMAND_FIND_DIRECTOR_FIND_STRUCTURE_VANILLA_KEY_LIKE_MINECRAFT_VILLAGE_PLAINS_MINECRAFT_STRONGHOLD_IRIS = TextKey.of(
+            "iris.director.commandfind.director.find_structure_vanilla_key_like_minecraft_village_plains_minecraft_stronghold_iris",
+            "Find a structure (a vanilla key like minecraft:village_plains or minecraft:stronghold, or an Iris structure key)"
     );
     public static final TextKey COMMAND_FIND_PARAM_STRUCTURE_LOOK_E_G_MINECRAFT_VILLAGE_PLAINS_MINECRAFT_STRONGHOLD_MINECRAFT_ANCIENT_CITY = TextKey.of(
             "iris.director.commandfind.param.structure_look_e_g_minecraft_village_plains_minecraft_stronghold_minecraft_ancient_city",
@@ -518,10 +414,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandobject.param.overwrite_existing_object_files",
             "Overwrite existing object files"
     );
-    public static final TextKey COMMAND_OBJECT_PARAM_USE_LEGACY_TILESTATE_SERIALIZATION_IF_POSSIBLE = TextKey.of(
-            "iris.director.commandobject.param.use_legacy_tilestate_serialization_if_possible",
-            "Use legacy TileState serialization if possible"
-    );
     public static final TextKey COMMAND_OBJECT_DIRECTOR_SHIFT_SELECTION_YOUR_LOOKING_DIRECTION = TextKey.of(
             "iris.director.commandobject.director.shift_selection_your_looking_direction",
             "Shift a selection in your looking direction"
@@ -566,30 +458,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandpack.param.pack_folder_name_validate_leave_empty_all",
             "The pack folder name to validate (leave empty for all)"
     );
-    public static final TextKey COMMAND_PACK_DIRECTOR_PREVIEW_APPLY_UNUSED_RESOURCE_CLEANUP = TextKey.of(
-            "iris.director.commandpack.director.preview_apply_unused_resource_cleanup",
-            "Preview or apply unused-resource cleanup"
-    );
-    public static final TextKey COMMAND_PACK_PARAM_PACK_FOLDER_NAME_CLEAN = TextKey.of(
-            "iris.director.commandpack.param.pack_folder_name_clean",
-            "The pack folder name to clean"
-    );
-    public static final TextKey COMMAND_PACK_PARAM_PREVIEW_APPLY = TextKey.of(
-            "iris.director.commandpack.param.preview_apply",
-            "preview or apply"
-    );
-    public static final TextKey COMMAND_PACK_DIRECTOR_PREVIEW_APPLY_RESTORATION_LATEST_QUARANTINE = TextKey.of(
-            "iris.director.commandpack.director.preview_apply_restoration_latest_quarantine",
-            "Preview or apply restoration of the latest quarantine"
-    );
-    public static final TextKey COMMAND_PACK_PARAM_PACK_FOLDER_NAME_RESTORE = TextKey.of(
-            "iris.director.commandpack.param.pack_folder_name_restore",
-            "The pack folder name to restore"
-    );
-    public static final TextKey COMMAND_PACK_PARAM_PREVIEW_APPLY_2 = TextKey.of(
-            "iris.director.commandpack.param.preview_apply_2",
-            "preview or apply"
-    );
     public static final TextKey COMMAND_PACK_DIRECTOR_SHOW_CACHED_VALIDATION_STATUS_PACK = TextKey.of(
             "iris.director.commandpack.director.show_cached_validation_status_pack",
             "Show cached validation status for a pack"
@@ -625,10 +493,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_PREGEN_PARAM_CENTER_LOCATION_PREGEN_USE_ME_YOUR_CURRENT_LOCATION = TextKey.of(
             "iris.director.commandpregen.param.center_location_pregen_use_me_your_current_location",
             "The center location of the pregen. Use \"me\" for your current location"
-    );
-    public static final TextKey COMMAND_PREGEN_PARAM_OPEN_IRIS_PREGEN_GUI = TextKey.of(
-            "iris.director.commandpregen.param.open_iris_pregen_gui",
-            "Open the Iris pregen gui"
     );
     public static final TextKey COMMAND_PREGEN_PARAM_GENERATE_ONLY_ONE_CHUNK_AT_TIME = TextKey.of(
             "iris.director.commandpregen.param.generate_only_one_chunk_at_time",
@@ -710,14 +574,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandstudio.param.seed_generate_studio_with",
             "The seed to generate the studio with"
     );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_OPEN_VSCODE_DIMENSION = TextKey.of(
-            "iris.director.commandstudio.director.open_vscode_dimension",
-            "Open VSCode for a dimension"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_DIMENSION_OPEN_VSCODE = TextKey.of(
-            "iris.director.commandstudio.param.dimension_open_vscode",
-            "The dimension to open VSCode for"
-    );
     public static final TextKey COMMAND_STUDIO_DIRECTOR_HOTLOAD_ACTIVE_STUDIO_PACK = TextKey.of(
             "iris.director.commandstudio.director.hotload_active_studio_pack",
             "Hotload the active Studio pack"
@@ -750,18 +606,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandstudio.param.dimension_get_version",
             "The dimension get the version of"
     );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_OPEN_NOISE_EXPLORER_EXTERNAL_GUI = TextKey.of(
-            "iris.director.commandstudio.director.open_noise_explorer_external_gui",
-            "Open the noise explorer (External GUI)"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_OPTIONAL_PACK_GENERATOR_PREVIEW = TextKey.of(
-            "iris.director.commandstudio.param.optional_pack_generator_preview",
-            "Optional pack generator to preview"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_SEED_PREVIEW_GENERATOR_WITH = TextKey.of(
-            "iris.director.commandstudio.param.seed_preview_generator_with",
-            "The seed to preview the generator with"
-    );
     public static final TextKey COMMAND_STUDIO_DIRECTOR_SHOW_LOOT_IF_CHEST_WERE_RIGHT_HERE = TextKey.of(
             "iris.director.commandstudio.director.show_loot_if_chest_were_right_here",
             "Show loot if a chest were right here"
@@ -781,14 +625,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_STUDIO_PARAM_RADIUS_CHUNKS = TextKey.of(
             "iris.director.commandstudio.param.radius_chunks",
             "The radius in chunks"
-    );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_RENDER_WORLD_MAP_EXTERNAL_GUI = TextKey.of(
-            "iris.director.commandstudio.director.render_world_map_external_gui",
-            "Render a world map (External GUI)"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_WORLD_OPEN_GENERATOR = TextKey.of(
-            "iris.director.commandstudio.param.world_open_generator",
-            "The world to open the generator for"
     );
     public static final TextKey COMMAND_STUDIO_DIRECTOR_PROFILES_PERFORMANCE_DIMENSION = TextKey.of(
             "iris.director.commandstudio.director.profiles_performance_dimension",
@@ -813,14 +649,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_STUDIO_DIRECTOR_TELEPORT_ACTIVE_STUDIO_WORLD = TextKey.of(
             "iris.director.commandstudio.director.teleport_active_studio_world",
             "Teleport to the active studio world"
-    );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_UPDATE_YOUR_DIMENSION_PROJECTS_VSCODE_WORKSPACE = TextKey.of(
-            "iris.director.commandstudio.director.update_your_dimension_projects_vscode_workspace",
-            "Update your dimension projects VSCode workspace"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_DIMENSION_UPDATE_WORKSPACE = TextKey.of(
-            "iris.director.commandstudio.param.dimension_update_workspace",
-            "The dimension to update the workspace of"
     );
     public static final TextKey COMMAND_STUDIO_DIRECTOR_CAPTURE_IGENDATA_CHUNK_REPORT_NEARBY_CHUNKS = TextKey.of(
             "iris.director.commandstudio.director.capture_igendata_chunk_report_nearby_chunks",
@@ -860,23 +688,6 @@ public final class DirectorCommandMessages {
         DEBUG_INFO_DESCRIPTION,
         DEBUG_DUMP_DESCRIPTION,
         DEBUG_DUMP_UPLOAD,
-            COMMAND_DATAPACK_EXPORT_DESCRIPTION,
-            COMMAND_DATAPACK_EXPORT_PARAM_DIMENSION,
-            COMMAND_DATAPACK_EXPORT_PARAM_VERSION,
-            COMMAND_DATAPACK_EXPORT_PARAM_MODE,
-            COMMAND_DATAPACK_EXPORT_PARAM_NAMESPACE,
-            COMMAND_DATAPACK_EXPORT_PARAM_OUTPUT,
-            COMMAND_DATAPACK_EXPORT_PARAM_FORMAT,
-            COMMAND_DATAPACK_EXPORT_PARAM_OBJECTS,
-            COMMAND_DATAPACK_EXPORT_PARAM_REPLACE,
-            COMMAND_DATAPACK_EXPORT_STARTED,
-            COMMAND_DATAPACK_EXPORT_STAGE,
-            COMMAND_DATAPACK_EXPORT_RESOURCES,
-            COMMAND_DATAPACK_EXPORT_DIAGNOSTIC,
-            COMMAND_DATAPACK_EXPORT_EXPORTED,
-            COMMAND_DATAPACK_EXPORT_REJECTED,
-            COMMAND_DATAPACK_EXPORT_FAILED,
-            COMMAND_DATAPACK_EXPORT_INVALID,
             COMMAND_DEVELOPER_DIRECTOR_IRIS_WORLD_MANAGER,
             COMMAND_DEVELOPER_DIRECTOR_GET_LOADED_TECTONICPLATES_COUNT,
             COMMAND_DEVELOPER_DIRECTOR_HASH_GENERATED_BLOCK_OUTPUT_FIXED_AREA_DETERMINISM_IDENTITY_TESTING,
@@ -889,12 +700,10 @@ public final class DirectorCommandMessages {
             COMMAND_DEVELOPER_PARAM_PACK_INSTALL_INTO_WORLD,
             COMMAND_DEVELOPER_PARAM_MAKE_SURE_MAKE_BACKUP_READ_WARNINGS_FIRST,
             COMMAND_DEVELOPER_DIRECTOR_DUMP_MANTLE,
-            COMMAND_DEVELOPER_PARAM_DUMP_WHOLE_TECTONIC_PLATE_INSTEAD_SINGLE_SECTION,
             COMMAND_DEVELOPER_PARAM_DUMP_FILE_ID_UNDER_PLUGINS_IRIS_DUMP_PV_ID,
             COMMAND_DEVELOPER_DIRECTOR_BENCHMARK_PACK,
             COMMAND_DEVELOPER_PARAM_PACK_BENCH,
             COMMAND_DEVELOPER_PARAM_RADIUS_REGIONS,
-            COMMAND_DEVELOPER_PARAM_OPEN_GUI_WHILE_BENCHMARKING,
             COMMAND_DEVELOPER_DIRECTOR_UPGRADE_ANOTHER_MINECRAFT_VERSION,
             COMMAND_DEVELOPER_PARAM_VERSION_UPGRADE,
             COMMAND_DEVELOPER_DIRECTOR_INSPECT_REGIONS,
@@ -912,13 +721,6 @@ public final class DirectorCommandMessages {
             COMMAND_DEVELOPER_PARAM_DELETE_MANTLE_DATA_SCAN_AREA_FIRST_FULL_REGENERATION_FROM_SCRATCH,
             COMMAND_DEVELOPER_PARAM_CONCURRENT_CHUNK_GENERATIONS_1_STRICTLY_SERIAL_ORDER_DEPENDENCE_TESTING,
             COMMAND_DEVELOPER_PARAM_ALSO_DUMP_FULL_PER_CHUNK_NON_AIR_BLOCKSTATES_OFFLINE_DIFFING,
-            COMMAND_EDIT_DIRECTOR_EDIT_SOMETHING,
-            COMMAND_EDIT_DIRECTOR_EDIT_BIOME_YOU_SPECIFIED,
-            COMMAND_EDIT_PARAM_BIOME_EDIT,
-            COMMAND_EDIT_DIRECTOR_EDIT_REGION_YOU_SPECIFIED,
-            COMMAND_EDIT_PARAM_REGION_EDIT,
-            COMMAND_EDIT_DIRECTOR_EDIT_DIMENSION_YOU_SPECIFIED,
-            COMMAND_EDIT_PARAM_DIMENSION_EDIT,
             COMMAND_FIND_DIRECTOR_IRIS_FIND_COMMANDS,
             COMMAND_FIND_DIRECTOR_FIND_BIOME,
             COMMAND_FIND_PARAM_BIOME_LOOK,
@@ -929,7 +731,7 @@ public final class DirectorCommandMessages {
             COMMAND_FIND_DIRECTOR_FIND_POINT_INTEREST,
             COMMAND_FIND_PARAM_TYPE_POI_LOOK,
             COMMAND_FIND_PARAM_SHOULD_YOU_BE_TELEPORTED_3,
-            COMMAND_FIND_DIRECTOR_FIND_STRUCTURE_VANILLA_KEY_LIKE_MINECRAFT_VILLAGE_PLAINS_MINECRAFT_STRONGHOLD_IMPORTED_IRIS,
+            COMMAND_FIND_DIRECTOR_FIND_STRUCTURE_VANILLA_KEY_LIKE_MINECRAFT_VILLAGE_PLAINS_MINECRAFT_STRONGHOLD_IRIS,
             COMMAND_FIND_PARAM_STRUCTURE_LOOK_E_G_MINECRAFT_VILLAGE_PLAINS_MINECRAFT_STRONGHOLD_MINECRAFT_ANCIENT_CITY,
             COMMAND_FIND_DIRECTOR_FIND_OBJECT,
             COMMAND_FIND_PARAM_OBJECT_LOOK,
@@ -987,7 +789,6 @@ public final class DirectorCommandMessages {
             COMMAND_OBJECT_PARAM_DIMENSION_STORE_OBJECT,
             COMMAND_OBJECT_PARAM_FILE_STORE_IT_CAN_USE_SUBFOLDERS,
             COMMAND_OBJECT_PARAM_OVERWRITE_EXISTING_OBJECT_FILES,
-            COMMAND_OBJECT_PARAM_USE_LEGACY_TILESTATE_SERIALIZATION_IF_POSSIBLE,
             COMMAND_OBJECT_DIRECTOR_SHIFT_SELECTION_YOUR_LOOKING_DIRECTION,
             COMMAND_OBJECT_PARAM_AMOUNT_SHIFT_BY,
             COMMAND_OBJECT_DIRECTOR_UNDO_NUMBER_PASTES,
@@ -999,12 +800,6 @@ public final class DirectorCommandMessages {
             COMMAND_PACK_DIRECTOR_PACK_VALIDATION_MAINTENANCE,
             COMMAND_PACK_DIRECTOR_VALIDATE_PACK_ALL_PACKS_RE_PUBLISH_RESULTS,
             COMMAND_PACK_PARAM_PACK_FOLDER_NAME_VALIDATE_LEAVE_EMPTY_ALL,
-            COMMAND_PACK_DIRECTOR_PREVIEW_APPLY_UNUSED_RESOURCE_CLEANUP,
-            COMMAND_PACK_PARAM_PACK_FOLDER_NAME_CLEAN,
-            COMMAND_PACK_PARAM_PREVIEW_APPLY,
-            COMMAND_PACK_DIRECTOR_PREVIEW_APPLY_RESTORATION_LATEST_QUARANTINE,
-            COMMAND_PACK_PARAM_PACK_FOLDER_NAME_RESTORE,
-            COMMAND_PACK_PARAM_PREVIEW_APPLY_2,
             COMMAND_PACK_DIRECTOR_SHOW_CACHED_VALIDATION_STATUS_PACK,
             COMMAND_PACK_PARAM_PACK_FOLDER_NAME,
             COMMAND_PACK_DIRECTOR_SHOW_CONTENT_CANNOT_GENERATE_THIS_MINECRAFT_VERSION,
@@ -1014,7 +809,6 @@ public final class DirectorCommandMessages {
             COMMAND_PREGEN_PARAM_RADIUS_PREGEN_BLOCKS,
             COMMAND_PREGEN_PARAM_WORLD_PREGEN,
             COMMAND_PREGEN_PARAM_CENTER_LOCATION_PREGEN_USE_ME_YOUR_CURRENT_LOCATION,
-            COMMAND_PREGEN_PARAM_OPEN_IRIS_PREGEN_GUI,
             COMMAND_PREGEN_PARAM_GENERATE_ONLY_ONE_CHUNK_AT_TIME,
             COMMAND_PREGEN_DIRECTOR_STOP_ACTIVE_PREGENERATION_TASK,
             COMMAND_PREGEN_DIRECTOR_PAUSE_CONTINUE_ACTIVE_PREGENERATION_TASK,
@@ -1035,8 +829,6 @@ public final class DirectorCommandMessages {
             COMMAND_STUDIO_DIRECTOR_OPEN_NEW_STUDIO_WORLD,
             COMMAND_STUDIO_PARAM_DIMENSION_PACK_OPEN_STUDIO,
             COMMAND_STUDIO_PARAM_SEED_GENERATE_STUDIO_WITH,
-            COMMAND_STUDIO_DIRECTOR_OPEN_VSCODE_DIMENSION,
-            COMMAND_STUDIO_PARAM_DIMENSION_OPEN_VSCODE,
             COMMAND_STUDIO_DIRECTOR_CLOSE_OPEN_STUDIO_PROJECT,
             COMMAND_STUDIO_DIRECTOR_HOTLOAD_ACTIVE_STUDIO_PACK,
             COMMAND_STUDIO_DIRECTOR_TOGGLE_YOUR_STUDIO_DEBUG_SCOREBOARD,
@@ -1045,24 +837,17 @@ public final class DirectorCommandMessages {
             COMMAND_STUDIO_PARAM_COPY_CONTENTS_EXISTING_PROJECT_YOUR_PACKS_FOLDER_USE_IT_AS_TEMPLATE_THIS,
             COMMAND_STUDIO_DIRECTOR_GET_VERSION_PACK,
             COMMAND_STUDIO_PARAM_DIMENSION_GET_VERSION,
-            COMMAND_STUDIO_DIRECTOR_OPEN_NOISE_EXPLORER_EXTERNAL_GUI,
-            COMMAND_STUDIO_PARAM_OPTIONAL_PACK_GENERATOR_PREVIEW,
-            COMMAND_STUDIO_PARAM_SEED_PREVIEW_GENERATOR_WITH,
             COMMAND_STUDIO_DIRECTOR_SHOW_LOOT_IF_CHEST_WERE_RIGHT_HERE,
             COMMAND_STUDIO_PARAM_FAST_INSERTION_ITEMS_VIRTUAL_INVENTORY_MAY_CAUSE_PERFORMANCE_DROP,
             COMMAND_STUDIO_PARAM_WHETHER_NOT_APPEND_INVENTORY_CURRENTLY_OPEN_IF_FALSE_CLEARS_OPENED_INVENTORY,
             COMMAND_STUDIO_DIRECTOR_CALCULATE_CHANCE_EACH_REGION_GENERATE,
             COMMAND_STUDIO_PARAM_RADIUS_CHUNKS,
-            COMMAND_STUDIO_DIRECTOR_RENDER_WORLD_MAP_EXTERNAL_GUI,
-            COMMAND_STUDIO_PARAM_WORLD_OPEN_GENERATOR,
             COMMAND_STUDIO_DIRECTOR_PROFILES_PERFORMANCE_DIMENSION,
             COMMAND_STUDIO_PARAM_DIMENSION_PROFILE,
             COMMAND_STUDIO_DIRECTOR_SPAWN_IRIS_ENTITY,
             COMMAND_STUDIO_PARAM_ENTITY_SPAWN,
             COMMAND_STUDIO_PARAM_LOCATION_SPAWN_ENTITY_AT,
             COMMAND_STUDIO_DIRECTOR_TELEPORT_ACTIVE_STUDIO_WORLD,
-            COMMAND_STUDIO_DIRECTOR_UPDATE_YOUR_DIMENSION_PROJECTS_VSCODE_WORKSPACE,
-            COMMAND_STUDIO_PARAM_DIMENSION_UPDATE_WORKSPACE,
             COMMAND_STUDIO_DIRECTOR_CAPTURE_IGENDATA_CHUNK_REPORT_NEARBY_CHUNKS,
             COMMAND_WHAT_DIRECTOR_IRIS_WHAT,
             COMMAND_WHAT_DIRECTOR_WHAT_IS_MY_HAND,

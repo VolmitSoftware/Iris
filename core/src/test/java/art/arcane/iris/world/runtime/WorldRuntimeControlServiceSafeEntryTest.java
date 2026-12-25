@@ -1,5 +1,6 @@
 package art.arcane.iris.world.runtime;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
@@ -77,6 +78,25 @@ public class WorldRuntimeControlServiceSafeEntryTest {
         Location resolved = WorldRuntimeControlService.resolveEntryAnchor(world, provider);
 
         assertEquals(initialSpawn, resolved);
+    }
+
+    @Test
+    public void studioEntryStaysAboveHighGround() {
+        World world = mock(World.class);
+        BukkitChunkGenerator provider = mock(BukkitChunkGenerator.class);
+        Engine engine = mock(Engine.class);
+        doReturn(true).when(provider).isStudio();
+        doReturn(engine).when(provider).getEngine();
+        doReturn(new Location(world, 0.5D, 96D, 0.5D)).when(provider).getInitialSpawnLocation(world);
+        doReturn(-64).when(engine).getMinHeight();
+        doReturn(320).when(engine).getMaxHeight();
+
+        doReturn(64 + 127).when(engine).getHeight(0, 0, false);
+        assertEquals(129D, WorldRuntimeControlService.resolveEntryAnchor(world, provider).getY(), 0D);
+        doReturn(64 + 60).when(engine).getHeight(0, 0, false);
+        assertEquals(96D, WorldRuntimeControlService.resolveEntryAnchor(world, provider).getY(), 0D);
+        doReturn(64 + 319).when(engine).getHeight(0, 0, false);
+        assertEquals(318D, WorldRuntimeControlService.resolveEntryAnchor(world, provider).getY(), 0D);
     }
 
     @Test

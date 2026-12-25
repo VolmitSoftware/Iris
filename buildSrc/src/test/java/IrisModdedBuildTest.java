@@ -27,6 +27,7 @@ public class IrisModdedBuildTest {
         task.getCommandLine().set(List.of("gradlew", "assemble", "test"));
         task.getRequiredEntries().set(List.of("fabric.mod.json"));
         task.getForbiddenCoreClasses().set(Set.of("org/bukkit/Test"));
+        task.getSourceRoots().from("src/main/java");
         task.getJavaRuntime().set(25);
         task.getArtifactFile().set(project.getLayout().getProjectDirectory().file("build/mod.jar"));
         task.getLogFile().set(project.getLayout().getProjectDirectory().file("build/reports/matrix/fabric.log"));
@@ -35,6 +36,7 @@ public class IrisModdedBuildTest {
         assertEquals(List.of("gradlew", "assemble", "test"), task.getCommandLine().get());
         assertEquals(List.of("fabric.mod.json"), task.getRequiredEntries().get());
         assertEquals(Set.of("org/bukkit/Test"), task.getForbiddenCoreClasses().get());
+        assertEquals(Set.of(project.file("src/main/java")), task.getSourceRoots().getFiles());
         assertEquals(Integer.valueOf(25), task.getJavaRuntime().get());
         assertEquals(Set.of(task.getArtifactFile().get().getAsFile()), task.getOutputs().getFiles().getFiles());
         assertFalse(task.getOutputs().getFiles().contains(task.getLogFile().get().getAsFile()));

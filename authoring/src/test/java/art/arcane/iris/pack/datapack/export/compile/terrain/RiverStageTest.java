@@ -3,7 +3,6 @@ package art.arcane.iris.pack.datapack.export.compile.terrain;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
-import art.arcane.iris.pack.datapack.export.WorldgenExportProgress;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
 import art.arcane.iris.pack.datapack.export.compile.DimensionStage;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
@@ -168,18 +167,8 @@ public class RiverStageTest {
         IrisData data = IrisData.openRuntime(pack(true));
         try {
             List<String> stages = new ArrayList<>();
-            WorldgenExportProgress progress = new WorldgenExportProgress() {
-                @Override
-                public void stage(String stage) {
-                    stages.add(stage);
-                }
 
-                @Override
-                public void resources(int done, int total) {
-                }
-            };
-
-            PackCompiler.create().compile(context(data, DataVersion.V26_3), progress);
+            PackCompiler.create().compile(context(data, DataVersion.V26_3), stages::add);
 
             assertEquals(stages.indexOf("terrain") + 1, stages.indexOf("rivers"));
         } finally {

@@ -35,7 +35,6 @@ public class GenerationBudgetTest {
         assertEquals(1, diagnostics.size());
         ExportDiagnostic diagnostic = diagnostics.getFirst();
         assertSame(ExportLimit.GENERATION_COST, diagnostic.limit());
-        assertSame(ExportDiagnostic.Severity.WARNING, diagnostic.severity());
         assertEquals("noise_settings/overworld/temperature", diagnostic.resource());
         assertTrue(diagnostic.message(), diagnostic.message().contains("temperature"));
         assertTrue(diagnostic.message(), diagnostic.message().contains("4.20e+09"));
@@ -50,7 +49,7 @@ public class GenerationBudgetTest {
 
         assertTrue(GenerationBudget.check(new GenerationCost(roots, 0L), "overworld").isEmpty());
         assertTrue(GenerationBudget.worstCaseLimit(GenerationCost.Root.AQUIFER_BARRIER).isEmpty());
-        assertTrue(GenerationBudget.check(GenerationCost.NONE, "overworld").isEmpty());
+        assertTrue(GenerationBudget.check(new GenerationCost(Map.of(), 0L), "overworld").isEmpty());
     }
 
     @Test
@@ -63,7 +62,6 @@ public class GenerationBudgetTest {
         assertEquals(diagnostics.toString(), 1, diagnostics.size());
         ExportDiagnostic diagnostic = diagnostics.getFirst();
         assertSame(ExportLimit.GENERATION_COST, diagnostic.limit());
-        assertSame(ExportDiagnostic.Severity.WARNING, diagnostic.severity());
         assertEquals("noise_settings/overworld/final_density", diagnostic.resource());
         assertTrue(diagnostic.message(), diagnostic.message().contains("39800"));
         assertTrue(diagnostic.message(), diagnostic.message().contains("20000"));

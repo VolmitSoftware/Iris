@@ -82,7 +82,6 @@ import java.util.function.BiConsumer;
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = false)
 public class IrisObject extends IrisRegistrant {
-    protected static final IrisVector HALF = new IrisVector(0.5, 0.5, 0.5);
     static final class States {
         private static volatile Bound bound;
 
@@ -258,20 +257,12 @@ public class IrisObject extends IrisRegistrant {
         }
     }
 
-    public void readLegacy(InputStream in) throws IOException {
-        IrisObjectIO.readLegacy(this, in);
-    }
-
     public void read(InputStream in) throws Throwable {
         IrisObjectIO.read(this, in);
     }
 
     public void read(File file) throws IOException {
         IrisObjectIO.read(this, file);
-    }
-
-    public void write(OutputStream o) throws IOException {
-        IrisObjectIO.write(this, o);
     }
 
     public void write(OutputStream o, VolmitSender sender) throws IOException {
@@ -294,15 +285,6 @@ public class IrisObject extends IrisRegistrant {
         writeLock.lock();
         try {
             IrisObjectShaping.shrinkwrap(this);
-        } finally {
-            writeLock.unlock();
-        }
-    }
-
-    public void clean() {
-        writeLock.lock();
-        try {
-            IrisObjectShaping.clean(this);
         } finally {
             writeLock.unlock();
         }
@@ -342,7 +324,7 @@ public class IrisObject extends IrisRegistrant {
         }
     }
 
-    public void setUnsigned(int x, int y, int z, Block block, boolean legacy) {
+    public void captureUnsigned(int x, int y, int z, Block block) {
         IrisBlockVector v = getSigned(x, y, z);
 
         if (block == null) {
@@ -355,7 +337,7 @@ public class IrisObject extends IrisRegistrant {
                 data = externalData.captureBlockData(data);
             }
             blocks.put(v, BukkitBlockState.of(data));
-            TileData state = TileData.getTileState(block, legacy);
+            TileData state = TileData.getTileState(block);
             if (state != null) {
                 IrisLogging.debug("Saved State " + v);
                 states.put(v, state);
@@ -505,17 +487,6 @@ public class IrisObject extends IrisRegistrant {
                 if (states.containsKey(i)) {
                     Objects.requireNonNull(states.get(i)).toBukkitTry(b);
                 }
-            }
-        } finally {
-            readLock.unlock();
-        }
-    }
-
-    public void unplaceCenterY(Location at) {
-        readLock.lock();
-        try {
-            for (IrisBlockVector i : blocks.keys()) {
-                at.clone().add(getCenter().getX(), getCenter().getY(), getCenter().getZ()).add(i.getX(), i.getY(), i.getZ()).getBlock().setBlockData((BlockData) States.air().nativeHandle(), false);
             }
         } finally {
             readLock.unlock();

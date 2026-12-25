@@ -20,12 +20,12 @@ package art.arcane.iris.studio.map;
 
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 import art.arcane.iris.studio.map.components.TileType;
-import art.arcane.iris.studio.render.IrisRenderer;
+import art.arcane.iris.studio.map.components.WaterTile;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 /**
- * What the map window draws, for the Studio data archive.
+ * What the maps of Studio draw, for the Studio data archive.
  */
 public final class StudioMapOptions {
     private StudioMapOptions() {
@@ -54,8 +54,8 @@ public final class StudioMapOptions {
             JsonObject described = new JsonObject();
             described.addProperty("id", type.key());
             described.addProperty("code", type.code());
-            described.addProperty("color", color(IrisRenderer.hydrologyFeatureColor(type)));
-            described.addProperty("mapped", IrisRenderer.mapWaterTypes().contains(type));
+            described.addProperty("color", color(WaterTile.color(type)));
+            described.addProperty("mapped", WaterTile.types().contains(type));
             features.add(described);
         }
         return features;

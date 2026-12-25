@@ -59,10 +59,7 @@ public class CachedPregenMethod implements PregeneratorMethod {
     public void generateRegion(int x, int z, PregenListener listener) {
         if (isSavedRegionCached(x, z)) {
             listener.onRegionGenerated(x, z);
-            task.iterateChunks(x, z, (cX, cZ) -> {
-                listener.onChunkGenerated(cX, cZ, true);
-                listener.onChunkCleaned(cX, cZ);
-            });
+            task.iterateChunks(x, z, (cX, cZ) -> listener.onChunkGenerated(cX, cZ, true));
             return;
         }
         if (!method.supportsRegions(x, z, listener)) {
@@ -76,7 +73,6 @@ public class CachedPregenMethod implements PregeneratorMethod {
     public void generateChunk(int x, int z, PregenListener listener) {
         if (cache.isChunkCached(x, z) && savedStatus.isFull(x, z)) {
             listener.onChunkGenerated(x, z, true);
-            listener.onChunkCleaned(x, z);
             return;
         }
         method.generateChunk(x, z, cachingListener(listener));
@@ -110,11 +106,6 @@ public class CachedPregenMethod implements PregeneratorMethod {
             }
 
             @Override
-            public void onChunkGenerating(int x, int z) {
-                listener.onChunkGenerating(x, z);
-            }
-
-            @Override
             public void onChunkGenerated(int x, int z, boolean cachedChunk) {
                 if (!cachedChunk) {
                     cache.cacheChunk(x, z);
@@ -138,41 +129,6 @@ public class CachedPregenMethod implements PregeneratorMethod {
             }
 
             @Override
-            public void onChunkCleaned(int x, int z) {
-                listener.onChunkCleaned(x, z);
-            }
-
-            @Override
-            public void onRegionSkipped(int x, int z) {
-                listener.onRegionSkipped(x, z);
-            }
-
-            @Override
-            public void onNetworkStarted(int x, int z) {
-                listener.onNetworkStarted(x, z);
-            }
-
-            @Override
-            public void onNetworkFailed(int x, int z) {
-                listener.onNetworkFailed(x, z);
-            }
-
-            @Override
-            public void onNetworkReclaim(int revert) {
-                listener.onNetworkReclaim(revert);
-            }
-
-            @Override
-            public void onNetworkGeneratedChunk(int x, int z) {
-                listener.onNetworkGeneratedChunk(x, z);
-            }
-
-            @Override
-            public void onNetworkDownloaded(int x, int z) {
-                listener.onNetworkDownloaded(x, z);
-            }
-
-            @Override
             public void onClose() {
                 listener.onClose();
             }
@@ -180,11 +136,6 @@ public class CachedPregenMethod implements PregeneratorMethod {
             @Override
             public void onSaving() {
                 listener.onSaving();
-            }
-
-            @Override
-            public void onChunkExistsInRegionGen(int x, int z) {
-                listener.onChunkExistsInRegionGen(x, z);
             }
         };
         wrappedSource = listener;

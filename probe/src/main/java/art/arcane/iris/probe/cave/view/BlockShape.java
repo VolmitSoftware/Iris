@@ -11,7 +11,6 @@ final class BlockShape {
     final BlockQuad[][] faces;
     final boolean cube;
     final boolean opaque;
-    final boolean translucent;
 
     BlockShape(List<BlockQuad> all) {
         List<List<BlockQuad>> covered = new ArrayList<>();
@@ -19,14 +18,12 @@ final class BlockShape {
             covered.add(new ArrayList<>());
         }
         boolean full = !all.isEmpty();
-        boolean seeThrough = false;
         for (BlockQuad quad : all) {
             int face = quad.coveredFace();
             full &= face >= 0;
             if (face >= 0) {
                 covered.get(face).add(quad);
             }
-            seeThrough |= quad.texture().translucent();
         }
         boolean solid = true;
         BlockQuad[][] sides = new BlockQuad[6][];
@@ -39,6 +36,5 @@ final class BlockShape {
         faces = sides;
         cube = full;
         opaque = full && solid;
-        translucent = seeThrough;
     }
 }

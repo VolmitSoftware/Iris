@@ -1,3 +1,4 @@
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.ListProperty;
@@ -18,6 +19,8 @@ public interface IrisModdedBuildParameters extends WorkParameters {
     ListProperty<String> getRequiredEntries();
 
     SetProperty<String> getForbiddenCoreClasses();
+
+    ConfigurableFileCollection getSourceRoots();
 
     Property<Integer> getJavaRuntime();
 

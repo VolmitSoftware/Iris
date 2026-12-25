@@ -42,6 +42,7 @@ class DensityFunctionEmitter26_3 extends BaseDensityFunctionEmitter {
             case Field.Grid grid -> grid(grid, table);
             case Field.Shared shared -> shared(shared, "cache", "input", table);
             case Field.Slice slice -> slice(slice, table);
+            case Field.Warp warp -> warp(warp, table);
             case Field.TopSurface topSurface -> findTopSurface(topSurface, table);
             case Field.Ref ref -> new JsonPrimitive(ref.id());
         };
@@ -122,6 +123,10 @@ class DensityFunctionEmitter26_3 extends BaseDensityFunctionEmitter {
         object.addProperty("cell_size_xz", grid.cellXZ());
         object.addProperty("cell_size_y", grid.cellY());
         return object;
+    }
+
+    JsonObject warp(Field.Warp warp, FunctionTable table) {
+        throw new IllegalArgumentException("Minecraft 26.3 has no density function that moves its input");
     }
 
     private JsonObject slice(Field.Slice slice, FunctionTable table) {

@@ -41,10 +41,6 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commanddeveloper.delete_started_chunk_s_around_clearing_blocks_air",
             C.GREEN + "Delete started: " + C.GOLD + "{chunks}" + C.GREEN + " chunk(s) around " + C.GOLD + "{centerX}" + "," + "{centerZ}" + C.GREEN + ". Clearing blocks to air."
     );
-    public static final TextKey COMMAND_DEVELOPER_RADIUS_MUST_BE_0_GREATER_2 = TextKey.of(
-            "iris.bukkit.commanddeveloper.radius_must_be_0_greater_2",
-            C.RED + "Radius must be 0 or greater."
-    );
     public static final TextKey COMMAND_DEVELOPER_YOU_MUST_BE_IRIS_WORLD_USE_REGEN = TextKey.of(
             "iris.bukkit.commanddeveloper.you_must_be_iris_world_use_regen",
             C.RED + "You must be in an Iris world to use regen."
@@ -52,10 +48,6 @@ public final class BukkitCommandMessagesExtended {
     public static final TextKey COMMAND_DEVELOPER_ENGINE_ACCESS_THIS_WORLD_IS_NULL_GENERATE_NEARBY_CHUNKS_FIRST = TextKey.of(
             "iris.bukkit.commanddeveloper.engine_access_this_world_is_null_generate_nearby_chunks_first",
             C.RED + "The engine access for this world is null. Generate nearby chunks first."
-    );
-    public static final TextKey COMMAND_DEVELOPER_REGEN_STARTED_CHUNK_S_AROUND_DELETING_REGENERATING_PLACE = TextKey.of(
-            "iris.bukkit.commanddeveloper.regen_started_chunk_s_around_deleting_regenerating_place",
-            C.GREEN + "Regen started: " + C.GOLD + "{chunks}" + C.GREEN + " chunk(s) around " + C.GOLD + "{centerX}" + "," + "{centerZ}" + C.GREEN + ". Deleting and regenerating in place."
     );
     public static final TextKey COMMAND_DEVELOPER_RADIUS_MUST_BE_0_GREATER_3 = TextKey.of(
             "iris.bukkit.commanddeveloper.radius_must_be_0_greater_3",
@@ -72,62 +64,6 @@ public final class BukkitCommandMessagesExtended {
     public static final TextKey COMMAND_DEVELOPER_GOLDENHASH_STARTED_CHUNK_S_AROUND_BUFFERS_WORLD_UNTOUCHED = TextKey.of(
             "iris.bukkit.commanddeveloper.goldenhash_started_chunk_s_around_buffers_world_untouched",
             C.GREEN + "GoldenHash started: " + C.GOLD + "{chunks}" + C.GREEN + " chunk(s) around " + C.GOLD + "{centerX}" + "," + "{centerZ}" + C.GREEN + " in buffers (world untouched)."
-    );
-    public static final TextKey COMMAND_EDIT_PLAYERS_ONLY = TextKey.of(
-            "iris.bukkit.commandedit.players_only",
-            C.RED + "Players only!"
-    );
-    public static final TextKey COMMAND_EDIT_NO_STUDIO_WORLD_IS_OPEN = TextKey.of(
-            "iris.bukkit.commandedit.no_studio_world_is_open",
-            C.RED + "No studio world is open!"
-    );
-    public static final TextKey COMMAND_EDIT_YOU_MUST_BE_STUDIO_WORLD = TextKey.of(
-            "iris.bukkit.commandedit.you_must_be_studio_world",
-            C.RED + "You must be in a studio world!"
-    );
-    public static final TextKey COMMAND_EDIT_CANNOT_OPEN_FILES_HEADLESS_ENVIRONMENTS = TextKey.of(
-            "iris.bukkit.commandedit.cannot_open_files_headless_environments",
-            C.RED + "Cannot open files in headless environments!"
-    );
-    public static final TextKey COMMAND_EDIT_DESKTOP_IS_NOT_SUPPORTED_BY_THIS_ENVIRONMENT = TextKey.of(
-            "iris.bukkit.commandedit.desktop_is_not_supported_by_this_environment",
-            C.RED + "Desktop is not supported by this environment!"
-    );
-    public static final TextKey COMMAND_EDIT_CANNOT_FIND_FILE_PERHAPS_IT_WAS_NOT_LOADED_DIRECTLY_FROM = TextKey.of(
-            "iris.bukkit.commandedit.cannot_find_file_perhaps_it_was_not_loaded_directly_from",
-            C.GOLD + "Cannot find the file; Perhaps it was not loaded directly from a file?"
-    );
-    public static final TextKey COMMAND_EDIT_OPENING_VSCODE = TextKey.of(
-            "iris.bukkit.commandedit.opening_vscode",
-            C.GREEN + "Opening " + "{value}" + " " + "{value2}" + " in VSCode! "
-    );
-    public static final TextKey COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST = TextKey.of(
-            "iris.bukkit.commandedit.cant_find_file_registrant_does_not_exist",
-            C.RED + "Cant find the file. Or registrant does not exist"
-    );
-    public static final TextKey COMMAND_EDIT_CANNOT_FIND_FILE_PERHAPS_IT_WAS_NOT_LOADED_DIRECTLY_FROM_2 = TextKey.of(
-            "iris.bukkit.commandedit.cannot_find_file_perhaps_it_was_not_loaded_directly_from_2",
-            C.GOLD + "Cannot find the file; Perhaps it was not loaded directly from a file?"
-    );
-    public static final TextKey COMMAND_EDIT_OPENING_VSCODE_2 = TextKey.of(
-            "iris.bukkit.commandedit.opening_vscode_2",
-            C.GREEN + "Opening " + "{value}" + " " + "{value2}" + " in VSCode! "
-    );
-    public static final TextKey COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST_2 = TextKey.of(
-            "iris.bukkit.commandedit.cant_find_file_registrant_does_not_exist_2",
-            C.RED + "Cant find the file. Or registrant does not exist"
-    );
-    public static final TextKey COMMAND_EDIT_CANNOT_FIND_FILE_PERHAPS_IT_WAS_NOT_LOADED_DIRECTLY_FROM_3 = TextKey.of(
-            "iris.bukkit.commandedit.cannot_find_file_perhaps_it_was_not_loaded_directly_from_3",
-            C.GOLD + "Cannot find the file; Perhaps it was not loaded directly from a file?"
-    );
-    public static final TextKey COMMAND_EDIT_OPENING_VSCODE_3 = TextKey.of(
-            "iris.bukkit.commandedit.opening_vscode_3",
-            C.GREEN + "Opening " + "{value}" + " " + "{value2}" + " in VSCode! "
-    );
-    public static final TextKey COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST_3 = TextKey.of(
-            "iris.bukkit.commandedit.cant_find_file_registrant_does_not_exist_3",
-            C.RED + "Cant find the file. Or registrant does not exist"
     );
     public static final TextKey COMMAND_FIND_NOT_IRIS_WORLD = TextKey.of(
             "iris.bukkit.commandfind.not_iris_world_5",
@@ -526,21 +462,9 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandstudio.opening_studio_pack_seed",
             C.GREEN + "Opening studio for the \"" + "{value}" + "\" pack (seed: " + "{seed}" + ")"
     );
-    public static final TextKey COMMAND_STUDIO_OPENING_VSCODE_PACK = TextKey.of(
-            "iris.bukkit.commandstudio.opening_vscode_pack",
-            C.GREEN + "Opening VSCode for the \"" + "{value}" + "\" pack"
-    );
     public static final TextKey COMMAND_STUDIO_PACK_HAS_VERSION = TextKey.of(
             "iris.bukkit.commandstudio.pack_has_version",
             C.GREEN + "The \"" + "{value}" + "\" pack has version: " + "{value2}"
-    );
-    public static final TextKey COMMAND_STUDIO_OPENING_NOISE_EXPLORER = TextKey.of(
-            "iris.bukkit.commandstudio.opening_noise_explorer",
-            C.GREEN + "Opening Noise Explorer!"
-    );
-    public static final TextKey COMMAND_STUDIO_OPENING_IMAGE_MAP_STUDIO = TextKey.of(
-            "iris.bukkit.commandstudio.opening_image_map_studio",
-            C.GREEN + "Opening the Image Map Studio."
     );
     public static final TextKey COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE = TextKey.of(
             "iris.bukkit.commandstudio.cannot_add_items_virtual_inventory_because",
@@ -553,14 +477,6 @@ public final class BukkitCommandMessagesExtended {
     public static final TextKey COMMAND_STUDIO_ONLY_WORKS_IRIS_WORLD = TextKey.of(
             "iris.bukkit.commandstudio.only_works_iris_world",
             C.RED + "Only works in an Iris world!"
-    );
-    public static final TextKey COMMAND_STUDIO_YOU_NEED_BE_SPECIFY_IRIS_GENERATED_WORLD = TextKey.of(
-            "iris.bukkit.commandstudio.you_need_be_specify_iris_generated_world",
-            C.RED + "You need to be in or specify an Iris-generated world!"
-    );
-    public static final TextKey COMMAND_STUDIO_OPENING_MAP = TextKey.of(
-            "iris.bukkit.commandstudio.opening_map",
-            C.GREEN + "Opening Iris Studio"
     );
     public static final TextKey COMMAND_STUDIO_CALCULATING_PERFORMANCE_METRICS_NOISE_GENERATORS = TextKey.of(
             "iris.bukkit.commandstudio.calculating_performance_metrics_noise_generators",
@@ -598,18 +514,6 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandstudio.sending_you_studio_world",
             C.GREEN + "Sending you to the studio world!"
     );
-    public static final TextKey COMMAND_STUDIO_UPDATING_CODE_WORKSPACE = TextKey.of(
-            "iris.bukkit.commandstudio.updating_code_workspace",
-            C.GOLD + "Updating Code Workspace for " + "{value}" + "..."
-    );
-    public static final TextKey COMMAND_STUDIO_UPDATED_CODE_WORKSPACE = TextKey.of(
-            "iris.bukkit.commandstudio.updated_code_workspace",
-            C.GREEN + "Updated Code Workspace for " + "{value}"
-    );
-    public static final TextKey COMMAND_STUDIO_INVALID_PROJECT_TRY_DELETING_CODE_WORKSPACE_FILE_TRY_AGAIN = TextKey.of(
-            "iris.bukkit.commandstudio.invalid_project_try_deleting_code_workspace_file_try_again",
-            C.RED + "Invalid project: " + "{value}" + ". Try deleting the code-workspace file and try again."
-    );
     public static final TextKey COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD = TextKey.of(
             "iris.bukkit.commandstudio.you_must_be_iris_world",
             C.RED + "You must be in an Iris world"
@@ -625,14 +529,6 @@ public final class BukkitCommandMessagesExtended {
     public static final TextKey COMMAND_STUDIO_REPORTED = TextKey.of(
             "iris.bukkit.commandstudio.reported",
             "Reported to: " + "{value}"
-    );
-    public static final TextKey COMMAND_STUDIO_YOU_MUST_HAVE_SERVER_LAUNCHED_GUIS_ENABLED_SETTINGS = TextKey.of(
-            "iris.bukkit.commandstudio.you_must_have_server_launched_guis_enabled_settings",
-            C.RED + "You must have server launched GUIs enabled in the settings!"
-    );
-    public static final TextKey COMMAND_STUDIO_DESKTOP_UNAVAILABLE = TextKey.of(
-            "iris.bukkit.commandstudio.desktop_unavailable",
-            C.RED + "This server has no available desktop display. Studio GUIs open on the server, so run Iris in a graphical desktop session."
     );
     public static final TextKey COMMAND_STUDIO_PLAYERS_ONLY = TextKey.of(
             "iris.bukkit.commandstudio.players_only",
@@ -745,28 +641,12 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_DEVELOPER_THIS_IS_NOT_IRIS_WORLD,
             COMMAND_DEVELOPER_ENGINE_ACCESS_THIS_WORLD_IS_NULL,
             COMMAND_DEVELOPER_DELETE_STARTED_CHUNK_S_AROUND_CLEARING_BLOCKS_AIR,
-            COMMAND_DEVELOPER_RADIUS_MUST_BE_0_GREATER_2,
             COMMAND_DEVELOPER_YOU_MUST_BE_IRIS_WORLD_USE_REGEN,
             COMMAND_DEVELOPER_ENGINE_ACCESS_THIS_WORLD_IS_NULL_GENERATE_NEARBY_CHUNKS_FIRST,
-            COMMAND_DEVELOPER_REGEN_STARTED_CHUNK_S_AROUND_DELETING_REGENERATING_PLACE,
             COMMAND_DEVELOPER_RADIUS_MUST_BE_0_GREATER_3,
             COMMAND_DEVELOPER_TARGET_MUST_BE_IRIS_WORLD,
             COMMAND_DEVELOPER_ENGINE_ACCESS_THIS_WORLD_IS_NULL_2,
             COMMAND_DEVELOPER_GOLDENHASH_STARTED_CHUNK_S_AROUND_BUFFERS_WORLD_UNTOUCHED,
-            COMMAND_EDIT_PLAYERS_ONLY,
-            COMMAND_EDIT_NO_STUDIO_WORLD_IS_OPEN,
-            COMMAND_EDIT_YOU_MUST_BE_STUDIO_WORLD,
-            COMMAND_EDIT_CANNOT_OPEN_FILES_HEADLESS_ENVIRONMENTS,
-            COMMAND_EDIT_DESKTOP_IS_NOT_SUPPORTED_BY_THIS_ENVIRONMENT,
-            COMMAND_EDIT_CANNOT_FIND_FILE_PERHAPS_IT_WAS_NOT_LOADED_DIRECTLY_FROM,
-            COMMAND_EDIT_OPENING_VSCODE,
-            COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST,
-            COMMAND_EDIT_CANNOT_FIND_FILE_PERHAPS_IT_WAS_NOT_LOADED_DIRECTLY_FROM_2,
-            COMMAND_EDIT_OPENING_VSCODE_2,
-            COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST_2,
-            COMMAND_EDIT_CANNOT_FIND_FILE_PERHAPS_IT_WAS_NOT_LOADED_DIRECTLY_FROM_3,
-            COMMAND_EDIT_OPENING_VSCODE_3,
-            COMMAND_EDIT_CANT_FIND_FILE_REGISTRANT_DOES_NOT_EXIST_3,
             COMMAND_FIND_NOT_IRIS_WORLD,
             COMMAND_FIND_NOT_IRIS_WORLD_2,
             COMMAND_FIND_NOT_IRIS_WORLD_3,
@@ -865,15 +745,10 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_STRUCTURE_PLACED_PIECES,
             COMMAND_STRUCTURE_PLACEMENT_CHANGED_NO_BLOCKS,
             COMMAND_STUDIO_OPENING_STUDIO_PACK_SEED,
-            COMMAND_STUDIO_OPENING_VSCODE_PACK,
             COMMAND_STUDIO_PACK_HAS_VERSION,
-            COMMAND_STUDIO_OPENING_NOISE_EXPLORER,
-            COMMAND_STUDIO_OPENING_IMAGE_MAP_STUDIO,
             COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE,
             COMMAND_STUDIO_OPENING_INVENTORY_NOW,
             COMMAND_STUDIO_ONLY_WORKS_IRIS_WORLD,
-            COMMAND_STUDIO_YOU_NEED_BE_SPECIFY_IRIS_GENERATED_WORLD,
-            COMMAND_STUDIO_OPENING_MAP,
             COMMAND_STUDIO_CALCULATING_PERFORMANCE_METRICS_NOISE_GENERATORS,
             COMMAND_STUDIO_CALCULATING_INTERPOLATOR_TIMINGS,
             COMMAND_STUDIO_PROCESSING_GENERATOR_SCORES,
@@ -883,15 +758,10 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN,
             COMMAND_STUDIO_YOU_ARE_ALREADY_STUDIO_WORLD,
             COMMAND_STUDIO_SENDING_YOU_STUDIO_WORLD,
-            COMMAND_STUDIO_UPDATING_CODE_WORKSPACE,
-            COMMAND_STUDIO_UPDATED_CODE_WORKSPACE,
-            COMMAND_STUDIO_INVALID_PROJECT_TRY_DELETING_CODE_WORKSPACE_FILE_TRY_AGAIN,
             COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD,
             COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD_2,
             COMMAND_STUDIO_CAPTURING_IGENDATA_FROM_NEARBY_CHUNKS,
             COMMAND_STUDIO_REPORTED,
-            COMMAND_STUDIO_YOU_MUST_HAVE_SERVER_LAUNCHED_GUIS_ENABLED_SETTINGS,
-            COMMAND_STUDIO_DESKTOP_UNAVAILABLE,
             COMMAND_STUDIO_PLAYERS_ONLY,
             COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN_2,
             COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD,

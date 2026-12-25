@@ -24,7 +24,7 @@ import art.arcane.volmlib.util.function.NoiseProvider;
 import art.arcane.volmlib.util.math.RNG;
 
 /**
- * The seeded height field of one pack generator, shared by the noise explorer and the Iris Studio preview.
+ * The seeded height field of one pack generator, for the Iris Studio preview.
  */
 public final class PackGeneratorSampler {
     private static final int SEED_CHANNEL = 3245;

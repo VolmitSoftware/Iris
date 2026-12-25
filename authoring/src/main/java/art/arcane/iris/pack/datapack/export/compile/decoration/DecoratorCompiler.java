@@ -449,7 +449,7 @@ public final class DecoratorCompiler {
     }
 
     private void report(String resource, ExportLimit limit, String message) {
-        ExportDiagnostic diagnostic = new ExportDiagnostic(ExportDiagnostic.Severity.INFO, limit, resource, message);
+        ExportDiagnostic diagnostic = new ExportDiagnostic(limit, resource, message);
         if (!context.diagnostics().contains(diagnostic)) {
             context.diagnostics().add(diagnostic);
         }

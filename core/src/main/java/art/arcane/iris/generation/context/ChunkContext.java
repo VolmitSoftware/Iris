@@ -50,10 +50,6 @@ public class ChunkContext {
         this(x, z, complex, 0L, cache, PrefillPlan.NO_CAVE, null);
     }
 
-    public ChunkContext(int x, int z, IrisComplex complex, boolean cache, EngineMetrics metrics) {
-        this(x, z, complex, 0L, cache, PrefillPlan.NO_CAVE, metrics);
-    }
-
     public ChunkContext(int x, int z, IrisComplex complex, boolean cache, PrefillPlan prefillPlan, EngineMetrics metrics) {
         this(x, z, complex, 0L, cache, prefillPlan, metrics);
     }

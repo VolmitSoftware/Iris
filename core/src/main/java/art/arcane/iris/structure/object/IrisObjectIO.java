@@ -41,7 +41,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -76,8 +75,8 @@ public final class IrisObjectIO {
      * Reads only the V2 palette block-state keys out of an {@code .iob} header. Read-only pack-tooling hook: no
      * IrisObject is built and no block state is resolved, so it runs without a bound platform.
      * <p>
-     * Returns an empty list for a legacy (V1) object, an unreadable file, or a truncated header - a scan must never
-     * fail pack validation.
+     * Returns an empty list for an unreadable file or an unknown or truncated header - a scan must never fail pack
+     * validation.
      */
     public static List<String> readPaletteKeys(File file) {
         if (file == null || !file.isFile()) {
@@ -134,31 +133,6 @@ public final class IrisObjectIO {
         try (DataInputStream din = new DataInputStream(new FileInputStream(file))) {
             return new IrisBlockVector(din.readInt(), din.readInt(), din.readInt());
         }
-    }
-
-    static void readLegacy(IrisObject self, InputStream in) throws IOException {
-        DataInputStream input = new DataInputStream(in);
-        IrisObject parsed = readDimensions(input);
-        int blocks = requireNonnegativeCount(input.readInt(), "block");
-        for (int index = 0; index < blocks; index++) {
-            IrisBlockVector position = new IrisBlockVector(input.readShort(), input.readShort(), input.readShort());
-            NativeBlockState state = resolvePaletteState(self, input.readUTF());
-            if (!isExcludedObjectBlock(state)) {
-                parsed.blocks.put(position, state);
-            }
-        }
-
-        int firstByte = input.read();
-        if (firstByte != -1) {
-            int tiles = requireNonnegativeCount((firstByte << 24)
-                    | (input.readUnsignedByte() << 16)
-                    | (input.readUnsignedByte() << 8)
-                    | input.readUnsignedByte(), "tile");
-            for (int index = 0; index < tiles; index++) {
-                readTile(parsed, input);
-            }
-        }
-        publishRead(self, parsed);
     }
 
     static void read(IrisObject self, InputStream in) throws IOException {
@@ -253,26 +227,7 @@ public final class IrisObjectIO {
 
     static void read(IrisObject self, File file) throws IOException {
         try (BufferedInputStream input = new BufferedInputStream(new FileInputStream(file))) {
-            if (hasV2Header(input)) {
-                read(self, input);
-            } else {
-                readLegacy(self, input);
-            }
-        }
-    }
-
-    private static boolean hasV2Header(BufferedInputStream input) throws IOException {
-        input.mark(3 * Integer.BYTES + Short.BYTES + V2_HEADER.length());
-        try {
-            DataInputStream header = new DataInputStream(input);
-            header.readInt();
-            header.readInt();
-            header.readInt();
-            int length = header.readUnsignedShort();
-            return length == V2_HEADER.length()
-                    && V2_HEADER.equals(new String(header.readNBytes(length), StandardCharsets.US_ASCII));
-        } finally {
-            input.reset();
+            read(self, input);
         }
     }
 
@@ -437,9 +392,6 @@ public final class IrisObjectIO {
                     ref.set(failure);
                 }
             }
-
-            @Override
-            public void completeWork() {}
 
             @Override
             public int getTotalWork() {

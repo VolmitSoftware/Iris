@@ -25,7 +25,7 @@ public class GlobalCacheSVCTest {
                 worldContainer.toPath().resolve("world_iris_underworld")
         ).toFile();
         File configuredDimensionRoot = IrisWorldStorage.dimensionRoot(configuredLevelRoot, worldKey);
-        Files.createDirectories(configuredDimensionRoot.toPath().resolve("iris/pack"));
+        Files.createDirectories(configuredDimensionRoot.toPath());
 
         assertEquals(
                 configuredDimensionRoot,

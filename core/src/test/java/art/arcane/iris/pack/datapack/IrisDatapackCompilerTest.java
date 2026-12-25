@@ -7,19 +7,14 @@ import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.v1217.DataFixerV1217;
-import art.arcane.iris.pack.DefaultPackBootstrapProvisioner;
-import art.arcane.iris.world.history.GenerationEpochContractFactory;
-import art.arcane.iris.world.history.GenerationHistory;
-import art.arcane.iris.world.history.GenerationPackFingerprint;
-import art.arcane.iris.world.history.GenerationRegistryContract;
+import art.arcane.iris.pack.BootstrapDatapackProvisioner;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.spi.PlatformGenerationRegistry;
-import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.DurabilityMode;
+import art.arcane.iris.testsupport.WorldHistories;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.json.JSONObject;
 import org.junit.ClassRule;
@@ -43,8 +38,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 public class IrisDatapackCompilerTest {
     @ClassRule
@@ -60,8 +53,12 @@ public class IrisDatapackCompilerTest {
         createPack(dataDirectory.resolve("packs/alpha"), "alpha", "alpha_custom");
         createPack(dataDirectory.resolve("packs/beta"), "beta", "beta_custom");
         createPack(dataDirectory.resolve("packs/.iris-import-stale"), "hidden", "hidden_custom");
-        createPack(serverRoot.resolve("dimensions/example/world/iris/pack"), "world_local", "world_custom");
-        createPack(serverRoot.resolve("dimensions/example/.iris-delete-stale/iris/pack"), "deleted", "deleted_custom");
+        Path worldPack = temporaryFolder.newFolder("world-pack").toPath();
+        createPack(worldPack, "world_local", "world_custom");
+        WorldHistories.publish(serverRoot.resolve("dimensions/example/world"), worldPack, "world_local");
+        Path deletedPack = temporaryFolder.newFolder("deleted-pack").toPath();
+        createPack(deletedPack, "deleted", "deleted_custom");
+        WorldHistories.publish(serverRoot.resolve("dimensions/example/.iris-delete-stale"), deletedPack, "deleted");
 
         List<File> packRoots = IrisDatapackCompiler.collectPackRoots(dataDirectory, serverRoot);
         Path datapackRoot = temporaryFolder.newFolder("datapack").toPath();
@@ -86,7 +83,7 @@ public class IrisDatapackCompilerTest {
         assertEquals(3, regularFileCount(datapackRoot.resolve("data/iris/worldgen/biome/biomes")));
         assertFalse(Files.exists(datapackRoot.resolve("data/alpha/worldgen/biome/alpha_custom.json")));
         assertFalse(Files.exists(datapackRoot.resolve("data/beta/worldgen/biome/beta_custom.json")));
-        assertTrue(Files.isRegularFile(datapackRoot.resolve("data/world_local/worldgen/biome/world_custom.json")));
+        assertFalse(Files.exists(datapackRoot.resolve("data/world_local/worldgen/biome/world_custom.json")));
         assertFalse(Files.exists(datapackRoot.resolve("data/iris/dimension_type/hidden.json")));
         assertFalse(Files.exists(datapackRoot.resolve("data/iris/dimension_type/deleted.json")));
         assertFalse(Files.exists(stale));
@@ -471,9 +468,11 @@ public class IrisDatapackCompilerTest {
     @Test
     public void stopsTheCompileWhenAWorldsOwnPackCannotLoad() throws Exception {
         Path serverRoot = temporaryFolder.newFolder("own-refused-server").toPath();
-        Path ownPack = serverRoot.resolve("dimensions/iris/moon/iris/pack");
+        Path refusedPack = temporaryFolder.newFolder("own-refused-pack").toPath();
         Path datapackRoot = temporaryFolder.newFolder("own-refused-datapack").toPath();
-        createRefusedPack(ownPack, "broken");
+        createRefusedPack(refusedPack, "broken");
+        Path ownPack = WorldHistories.publishUnread(
+                serverRoot.resolve("dimensions/iris/moon"), refusedPack, "broken").activePackRoot();
 
         IOException failure = assertThrows(
                 IOException.class,
@@ -492,10 +491,12 @@ public class IrisDatapackCompilerTest {
     @Test
     public void aWorldWithItsOwnPackDoesNotUseAnInstalledPackThatCannotLoad() throws Exception {
         Path serverRoot = temporaryFolder.newFolder("own-working-server").toPath();
-        Path ownPack = serverRoot.resolve("dimensions/iris/moon/iris/pack");
+        Path workingPack = temporaryFolder.newFolder("own-working-pack").toPath();
         Path installedPack = temporaryFolder.newFolder("own-working-installed").toPath();
         Path datapackRoot = temporaryFolder.newFolder("own-working-datapack").toPath();
-        createPack(ownPack, "shared", "shared_custom");
+        createPack(workingPack, "shared", "shared_custom");
+        Path ownPack = WorldHistories.publish(
+                serverRoot.resolve("dimensions/iris/moon"), workingPack, "shared").activePackRoot();
         createRefusedPack(installedPack, "shared");
 
         IrisDatapackCompiler.CompilationResult result = IrisDatapackCompiler.compile(
@@ -510,13 +511,13 @@ public class IrisDatapackCompilerTest {
     }
 
     @Test
-    public void findsTheWorldOwningEachWorldPackLayout() {
+    public void findsTheWorldOwningARetainedPack() {
         Path level = Path.of("/server/world").toAbsolutePath();
         Path moon = level.resolve("dimensions/iris/moon");
 
-        assertEquals(Optional.of(moon), PackUse.worldFolderOwning(moon.resolve("iris/pack")));
         assertEquals(Optional.of(moon), PackUse.worldFolderOwning(moon.resolve("iris/generation/epochs/0001/pack")));
-        assertEquals(Optional.of(level), PackUse.worldFolderOwning(level.resolve("iris/pack")));
+        assertEquals(Optional.of(level), PackUse.worldFolderOwning(level.resolve("iris/generation/epochs/0001/pack")));
+        assertEquals(Optional.empty(), PackUse.worldFolderOwning(moon.resolve("iris/pack")));
         assertEquals(Optional.empty(), PackUse.worldFolderOwning(Path.of("/server/plugins/Iris/packs/pack")));
         assertEquals(Optional.of(new WorldSlotKey("iris", "moon")), PackUse.slotKeyOf(moon));
         assertEquals(Optional.empty(), PackUse.slotKeyOf(level));
@@ -605,25 +606,13 @@ public class IrisDatapackCompilerTest {
         Path pack = temporaryFolder.newFolder("unbound-retained-pack").toPath();
         Path server = temporaryFolder.newFolder("unbound-retained-server").toPath();
         Path world = server.resolve("world/dimensions/iris/history");
-        Files.createDirectories(world);
         Path output = temporaryFolder.newFolder("unbound-retained-output").toPath();
         createPack(pack, "overworld", "retained_custom");
         if (multipleDimensions) {
             createPack(pack, "upper", "retained_custom", "NETHER");
         }
-        IrisData data = IrisData.openDatapackCompiler(pack.toFile());
         try {
-            IrisDimension dimension = data.getDimensionLoader().load("overworld");
-            String fingerprint = GenerationPackFingerprint.compute(pack, GenerationPackFingerprint.CURRENT_VERSION);
-            PlatformRegistries registries = mock(PlatformRegistries.class);
-            when(registries.blockTypeKeys()).thenReturn(List.of());
-            when(registries.entityKeys()).thenReturn(List.of());
-            PlatformGenerationRegistry registry = new BootstrapGenerationRegistry();
-            GenerationRegistryContract contract = GenerationRegistryContractFactory.create(
-                    data, dimension, fingerprint, new DataFixerV1217(), registries, registry);
-            GenerationHistory history = GenerationHistory.create(world, pack, fingerprint, 77L,
-                    GenerationEpochContractFactory.create(dimension, "overworld", "iris:overworld"), contract);
-            Path retainedPack = history.paths().packRoot(history.manifest().activeEpoch().epochId());
+            Path retainedPack = WorldHistories.publish(world, pack, "overworld").activePackRoot();
             IrisDatapackCompiler.CompilationResult compiled = IrisDatapackCompiler.compile(List.of(retainedPack.toFile()),
                     new KList<File>().qadd(output.toFile()), List.of(), new DataFixerV1217(), false);
             assertFalse(IrisPlatforms.isBound());
@@ -640,20 +629,19 @@ public class IrisDatapackCompilerTest {
                         Files.readString(output.resolve("data/iris/dimension_type/upper.json")));
                 Path dataDirectory = server.resolve("plugins/Iris");
                 BukkitStartupPaths startupPaths = BukkitStartupPaths.resolve(server, new String[0]);
-                DefaultPackBootstrapProvisioner.ProvisionResult installed =
-                        DefaultPackBootstrapProvisioner.provision(new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {
+                BootstrapDatapackProvisioner.ProvisionResult installed =
+                        BootstrapDatapackProvisioner.provision(new BootstrapDatapackProvisioner.BootstrapRequest(dataDirectory, ignored -> {
                         }, startupPaths, DataVersion.getLatest()));
-                assertEquals(DefaultPackBootstrapProvisioner.ProvisionStatus.INSTALLED, installed.status());
+                assertEquals(BootstrapDatapackProvisioner.ProvisionStatus.INSTALLED, installed.status());
                 assertTrue(Files.isRegularFile(installed.datapackRoot().resolve("data/iris/dimension_type/upper.json")));
                 assertEquals(2, regularFileCount(installed.datapackRoot().resolve("data/iris/worldgen/biome/biomes")));
-                DefaultPackBootstrapProvisioner.ProvisionResult unchanged =
-                        DefaultPackBootstrapProvisioner.provision(new DefaultPackBootstrapProvisioner.BootstrapRequest(dataDirectory, ignored -> {
+                BootstrapDatapackProvisioner.ProvisionResult unchanged =
+                        BootstrapDatapackProvisioner.provision(new BootstrapDatapackProvisioner.BootstrapRequest(dataDirectory, ignored -> {
                         }, startupPaths, DataVersion.getLatest()));
-                assertEquals(DefaultPackBootstrapProvisioner.ProvisionStatus.UNCHANGED, unchanged.status());
+                assertEquals(BootstrapDatapackProvisioner.ProvisionStatus.UNCHANGED, unchanged.status());
                 assertFalse(IrisPlatforms.isBound());
             }
         } finally {
-            data.close();
             if (previous != null) {
                 IrisPlatforms.bind(previous);
             }
@@ -661,8 +649,8 @@ public class IrisDatapackCompilerTest {
     }
 
     @Test
-    public void duplicateCustomIdsPreservePhysicalBiomesAndDeterministicLegacyAlias() throws Exception {
-        Path pack = temporaryFolder.newFolder("duplicate-custom-biomes").toPath().resolve("iris/pack");
+    public void duplicateCustomIdsKeepBothBiomesAndPickOneDeterministically() throws Exception {
+        Path pack = temporaryFolder.newFolder("duplicate-custom-biomes").toPath();
         Path output = temporaryFolder.newFolder("duplicate-custom-output").toPath();
         createPack(pack, "overworld", "savanna_plateau");
         Path secondBiome = pack.resolve("biomes/second.json");
@@ -675,9 +663,7 @@ public class IrisDatapackCompilerTest {
                 List.of(), new DataFixerV1217(), false);
         assertEquals(2, compiled.biomeCount());
         assertEquals(2, regularFileCount(output.resolve("data/iris/worldgen/biome/biomes")));
-        Map<String, String> requirements = IrisDatapackCompiler.computeRegistryRequirements(
-                List.of(pack.toFile()), new DataFixerV1217());
-        assertTrue(requirements.containsKey("worldgen/biome/overworld:savanna_plateau"));
+        assertFalse(Files.exists(output.resolve("data/overworld")));
         IrisData data = IrisData.openDatapackCompiler(pack.toFile());
         try {
             IrisDimension dimension = data.getDimensionLoader().load("overworld");
@@ -688,9 +674,6 @@ public class IrisDatapackCompilerTest {
             assertNotEquals(firstKey, secondKey);
             String selected = firstKey.compareTo(secondKey) < 0 ? firstKey : secondKey;
             assertEquals(selected, data.customBiomeResourceKey(dimension, "savanna_plateau"));
-            Path physicalFile = output.resolve("data/iris/worldgen/biome/" + selected.substring("iris:".length()) + ".json");
-            assertEquals(Files.readString(physicalFile),
-                    Files.readString(output.resolve("data/overworld/worldgen/biome/savanna_plateau.json")));
         } finally {
             data.close();
         }
@@ -716,29 +699,6 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(output.toFile()), List.of(), new DataFixerV1217(), false);
         assertEquals(1, regularFileCount(output.resolve("data/iris/worldgen/biome/biomes")));
         assertTrue(Files.isRegularFile(output.resolve("data/example/tags/worldgen/biome/second.json")));
-    }
-
-    @Test
-    public void conflictingLegacyBiomeAliasesFailClosed() throws Exception {
-        Path firstPack = temporaryFolder.newFolder("legacy-biome-first").toPath().resolve("iris/pack");
-        Path secondPack = temporaryFolder.newFolder("legacy-biome-second").toPath().resolve("iris/pack");
-        Path datapackRoot = temporaryFolder.newFolder("legacy-biome-datapack").toPath();
-        createPack(firstPack, "shared", "shared_custom");
-        createPack(secondPack, "shared", "shared_custom");
-        setCustomBiomeTemperature(secondPack, 1.25);
-
-        IOException failure = assertThrows(
-                IOException.class,
-                () -> IrisDatapackCompiler.compile(
-                        List.of(firstPack.toFile(), secondPack.toFile()),
-                        new KList<File>().qadd(datapackRoot.toFile()),
-                        List.of(),
-                        new DataFixerV1217(),
-                        false
-                )
-        );
-
-        assertTrue(failure.getMessage().contains("Conflicting custom biome output"));
     }
 
     private static void createPack(Path root, String dimensionKey, String biomeId) throws Exception {
@@ -810,22 +770,5 @@ public class IrisDatapackCompilerTest {
                 new WorldSlotKey("iris", worldKey),
                 dimension
         );
-    }
-
-    private static final class BootstrapGenerationRegistry implements PlatformGenerationRegistry {
-        @Override
-        public String runtimeIdentity() {
-            return "bootstrap-test";
-        }
-
-        @Override
-        public String dimensionTypeResourceKey(String packName, String dimensionKey, String dimensionTypeKey) {
-            return "iris:" + dimensionTypeKey;
-        }
-
-        @Override
-        public Definition definition(String registryKey, String resourceKey) {
-            return Definition.resourceIdentity(registryKey, resourceKey);
-        }
     }
 }

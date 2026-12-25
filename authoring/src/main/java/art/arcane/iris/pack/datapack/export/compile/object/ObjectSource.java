@@ -6,6 +6,7 @@ import art.arcane.iris.pack.datapack.export.StructureTemplateEncoder;
 import art.arcane.iris.pack.datapack.export.TemplateBlock;
 import art.arcane.iris.pack.datapack.export.TemplateCell;
 import art.arcane.iris.pack.datapack.export.TemplateVolume;
+import art.arcane.iris.pack.datapack.export.compile.BlockStateResolver;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.ObjectFixture;
@@ -41,8 +42,9 @@ public record ObjectSource(TemplateVolume volume, int baseY, TreeRoots roots, Ma
         }
     }
 
-    public static ObjectSource of(IrisObject object, String resource, FixtureCompiler fixtures, List<ExportDiagnostic> diagnostics) {
-        List<TemplateBlock> blocks = StructureTemplateEncoder.blocks(object, resource, diagnostics);
+    public static ObjectSource of(IrisObject object, String resource, BlockStateResolver states, FixtureCompiler fixtures,
+                                  List<ExportDiagnostic> diagnostics) {
+        List<TemplateBlock> blocks = StructureTemplateEncoder.blocks(object, resource, states, diagnostics);
         List<TemplateCell> cleared = StructureTemplateEncoder.cleared(object, blocks);
         Vector3i center = object.getCenter();
         List<TemplateCell> cells = new ArrayList<>(cleared);

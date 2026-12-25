@@ -20,6 +20,7 @@ package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.pack.StudioValidationCases;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.LegacyBlockRenames;
 import art.arcane.iris.probe.BlockTable;
 import art.arcane.iris.probe.StubPlatform;
 import art.arcane.iris.studio.map.StudioShapes;
@@ -85,6 +86,7 @@ public final class StudioDataExport {
             entries.put("placed-blocks.json", placedBlocks);
             entries.put("tiles.json", json(StudioTiles.export(blocks)));
             entries.put("golden/tiles.json", json(StudioTiles.golden()));
+            entries.put("golden/doors.json", json(StudioDoors.golden()));
             entries.put("engine.dart", StudioEngine.dart(coreSources).getBytes(StandardCharsets.UTF_8));
             entries.put("golden/engine.json", json(StudioEngine.golden()));
             entries.put("shapes.json", StudioShapes.files());
@@ -111,6 +113,7 @@ public final class StudioDataExport {
         try {
             StudioCarriers.describe(options, blocks);
             options.add("looseBlocks", StudioJoins.looseBlocks(blocks));
+            options.add("renamedBlocks", GSON.toJsonTree(new TreeMap<>(LegacyBlockRenames.names())));
             entries.put("golden/strands.json", json(StudioStrands.golden(work.resolve("strands"))));
             entries.put("golden/joined.json", json(StudioJoins.golden(work.resolve("joined"))));
         } finally {

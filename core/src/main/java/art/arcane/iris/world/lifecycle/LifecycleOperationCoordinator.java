@@ -180,12 +180,10 @@ public final class LifecycleOperationCoordinator {
         WORLD_UNLOAD,
         WORLD_REMOVE,
         WORLD_REPLACE,
-        STUDIO_OPEN,
         STUDIO_CLOSE,
         PACK_CREATE,
         PACK_DOWNLOAD,
         PACK_PUBLISH,
-        DATAPACK_COMPILE,
         SERVER_RESTART
     }
 

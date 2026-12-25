@@ -20,7 +20,6 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.pack.value.IrisDirection;
-import art.arcane.iris.pack.value.IrisPosition;
 
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Snippet;
@@ -312,23 +311,6 @@ public class IrisObjectRotation {
 
     }
 
-    public Axis axisFor(BlockFace f) {
-        return switch (f) {
-            case NORTH, SOUTH -> Axis.Z;
-            case EAST, WEST -> Axis.X;
-            default -> Axis.Y;
-        };
-
-    }
-
-    public Axis axisFor2D(BlockFace f) {
-        return switch (f) {
-            case EAST, WEST, UP, DOWN -> Axis.X;
-            default -> Axis.Z;
-        };
-
-    }
-
     public NativeBlockState rotate(NativeBlockState state, int spinx, int spiny, int spinz) {
         if (state == null) {
             return null;
@@ -508,15 +490,6 @@ public class IrisObjectRotation {
             case Y -> BlockFace.UP;
             case Z -> BlockFace.SOUTH;
         };
-    }
-
-    public IrisPosition rotate(IrisPosition b) {
-        return rotate(b, 0, 0, 0);
-    }
-
-    public IrisPosition rotate(IrisPosition b, int spinx, int spiny, int spinz) {
-        IrisBlockVector v = rotate(new IrisBlockVector(b.getX(), b.getY(), b.getZ()), spinx, spiny, spinz);
-        return new IrisPosition(v.getBlockX(), v.getBlockY(), v.getBlockZ());
     }
 
     public IrisBlockVector rotate(IrisBlockVector b, int spinx, int spiny, int spinz) {

@@ -22,8 +22,6 @@ import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
-import art.arcane.volmlib.util.stream.ProceduralStream;
-import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -55,10 +53,6 @@ public class IrisStyledRange {
         }
 
         return style.create(rng, runtime).fitDouble(min, max, x, z);
-    }
-
-    public ProceduralStream<Double> stream(RNG rng, NoiseRuntime runtime) {
-        return ProceduralStream.of((x, z) -> get(rng, x, z, runtime), Interpolated.DOUBLE);
     }
 
     public boolean isFlat() {

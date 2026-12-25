@@ -31,34 +31,9 @@ public class IrisEngineStatistics {
 
     private volatile int totalHotloads = 0;
     private volatile int chunksGenerated = 0;
-    private volatile int IrisToUpgradedVersion = 0;
-    private volatile int IrisCreationVersion = 0;
-    private volatile int MinecraftVersion = 0;
 
     public void generatedChunk() {
         CHUNKS_GENERATED.incrementAndGet(this);
-    }
-
-    public void setUpgradedVersion(int i) {
-        IrisToUpgradedVersion = i;
-    }
-    public int getUpgradedVersion() {
-        return IrisToUpgradedVersion;
-    }
-    public void setVersion(int i) {
-        IrisCreationVersion = i;
-    }
-
-    public int getVersion() {
-        return IrisCreationVersion;
-    }
-
-    public void setMCVersion(int i) {
-        MinecraftVersion = i;
-    }
-
-    public int getMCVersion() {
-        return MinecraftVersion;
     }
 
     public void hotloaded() {

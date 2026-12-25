@@ -30,30 +30,6 @@ public final class PackFingerprints {
     private PackFingerprints() {
     }
 
-    public static String computePackMetadataDigest(File packsDir) {
-        Path root = resolveFingerprintRoot(packsDir);
-        if (root == null) {
-            return "";
-        }
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            List<FingerprintEntry> entries = collectFingerprintEntries(root.toRealPath());
-            entries.sort(Comparator.comparing(FingerprintEntry::relativePath));
-            for (FingerprintEntry entry : entries) {
-                byte[] relativePath = entry.relativePath().getBytes(StandardCharsets.UTF_8);
-                updateDigestInt(digest, relativePath.length);
-                digest.update(relativePath);
-                updateDigestLong(digest, entry.size());
-                updateDigestLong(digest, entry.lastModifiedMillis());
-            }
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (IOException exception) {
-            throw new UncheckedIOException("Unable to fingerprint Iris packs at " + root, exception);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
-        }
-    }
-
     public static String computePackFingerprint(File packsDir) {
         return computePackContentSnapshot(packsDir).content();
     }
@@ -206,8 +182,7 @@ public final class PackFingerprints {
                             childName,
                             null,
                             null,
-                            attributes.size(),
-                            attributes.lastModifiedTime().toMillis()));
+                            attributes.size()));
                 } else {
                     throw new IOException("Iris pack fingerprint rejected unsupported entry: " + child);
                 }
@@ -257,8 +232,7 @@ public final class PackFingerprints {
                         logicalRelative,
                         packName,
                         packName == null ? null : relative,
-                        attributes.size(),
-                        attributes.lastModifiedTime().toMillis()));
+                        attributes.size()));
                 return FileVisitResult.CONTINUE;
             }
 
@@ -278,8 +252,7 @@ public final class PackFingerprints {
             String relativePath,
             String packName,
             String packRelativePath,
-            long size,
-            long lastModifiedMillis
+            long size
     ) {
     }
 

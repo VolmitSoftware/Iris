@@ -7,9 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import java.util.Map;
 import java.util.List;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeTileReader;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.data.registries.VanillaRegistries;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -21,6 +19,7 @@ import java.io.DataOutputStream;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 
 public final class HeadlessNativeTileTest {
@@ -41,16 +40,34 @@ public final class HeadlessNativeTileTest {
         try (DataOutputStream output = new DataOutputStream(bytes)) {
             captured.toBinary(output);
         }
-        NativeTileReader reader = new NativeTileReader(VanillaRegistries::createWorldLookup);
         NativeTileData decoded;
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
-            decoded = reader.read(input);
+            decoded = NativeTileData.read(input);
         }
         CompoundTag payload = decoded.payload();
         assertEquals(captured.payload(), payload);
         assertArrayEquals(new int[]{1, 2, 3, 4}, payload.getCompoundOrEmpty("profile").getIntArray("id").orElseThrow());
         assertArrayEquals(new byte[]{5, 6}, payload.getByteArray("note").orElseThrow());
         assertEquals(captured, decoded);
+    }
+
+    @Test
+    public void recordForABlockThisMinecraftDoesNotHaveIsReadAndFitsNoBlock() throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream output = new DataOutputStream(bytes)) {
+            output.writeUTF("minecraft:not_yet_added");
+            output.writeUTF("{\"value\":1}");
+            output.writeUTF("next");
+        }
+
+        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            NativeTileData tile = NativeTileData.read(input);
+
+            assertEquals("minecraft:not_yet_added", tile.getMaterialKey());
+            assertEquals(1L, tile.getProperties().get("value"));
+            assertFalse(tile.isApplicable(Blocks.CHEST.defaultBlockState()));
+            assertEquals("next", input.readUTF());
+        }
     }
 
     @Test

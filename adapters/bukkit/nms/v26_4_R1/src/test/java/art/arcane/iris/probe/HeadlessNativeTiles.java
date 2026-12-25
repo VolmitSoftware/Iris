@@ -36,13 +36,13 @@ final class HeadlessNativeTiles {
             throw new IllegalStateException("Native tile export requires native block and tile data");
         }
         NativeTileData data = tile.nativeData();
-        BlockState state = data.adjustBlockState(original.handle());
+        BlockState state = original.handle();
         BlockPos position = placement.origin().offset(placement.x(), placement.y(), placement.z());
         if (!(state.getBlock() instanceof EntityBlock block)) {
             throw new IllegalStateException("Tile data has no native block entity at " + position);
         }
         BlockEntity entity = block.newBlockEntity(position, state);
-        if (entity == null || !data.isApplicable(state, entity)) {
+        if (entity == null || !data.isApplicable(state)) {
             throw new IllegalStateException("Tile data does not match native block at " + position);
         }
         try {

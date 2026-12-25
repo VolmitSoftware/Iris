@@ -61,17 +61,6 @@ final class CaveTestPacks {
         return dimension;
     }
 
-    static JsonObject band(String id, String biome, int min, int max) {
-        JsonObject range = new JsonObject();
-        range.addProperty("min", min);
-        range.addProperty("max", max);
-        JsonObject entry = new JsonObject();
-        entry.addProperty("id", id);
-        entry.addProperty("biome", biome);
-        entry.add("worldYRange", range);
-        return entry;
-    }
-
     static JsonObject region(List<String> caveBiomes, IrisCaveProfile profile) {
         JsonArray surface = new JsonArray();
         surface.add(SURFACE_BIOME);
@@ -219,6 +208,7 @@ final class CaveTestPacks {
             case Field.Grid grid -> children.add(grid.expr());
             case Field.Shared shared -> children.add(shared.expr());
             case Field.Slice slice -> children.add(slice.expr());
+            case Field.Warp warp -> children.addAll(List.of(warp.expr(), warp.offsetX(), warp.offsetZ()));
             case Field.TopSurface topSurface -> children.add(topSurface.density());
         }
         return children;

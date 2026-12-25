@@ -10,8 +10,8 @@ public final class GenerationHistoryPaths {
     public static final String EPOCHS_DIRECTORY_NAME = "epochs";
     public static final String ACTIVATIONS_DIRECTORY_NAME = "activations";
     public static final String OWNERSHIP_DIRECTORY_NAME = "ownership";
-    public static final String LEGACY_PACK_DIRECTORY_NAME = "pack";
-    public static final String LEGACY_MANTLE_DIRECTORY_NAME = "mantle-hydrology";
+    public static final String PACK_DIRECTORY_NAME = "pack";
+    public static final String MANTLE_DIRECTORY_NAME = "mantle-hydrology";
     public static final String REGION_DIRECTORY_NAME = "region";
 
     private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
@@ -23,9 +23,6 @@ public final class GenerationHistoryPaths {
     private final Path activationsRoot;
     private final Path ownershipRoot;
     private final Path manifest;
-    private final Path legacyPackRoot;
-    private final Path legacyMantleRoot;
-    private final Path regionRoot;
     private volatile PackRoot lastPackRoot;
 
     private GenerationHistoryPaths(Path dimensionRoot) {
@@ -38,9 +35,6 @@ public final class GenerationHistoryPaths {
         activationsRoot = generationRoot.resolve(ACTIVATIONS_DIRECTORY_NAME);
         ownershipRoot = generationRoot.resolve(OWNERSHIP_DIRECTORY_NAME);
         manifest = generationRoot.resolve(GenerationHistoryStore.MANIFEST_FILE_NAME);
-        legacyPackRoot = irisRoot.resolve(LEGACY_PACK_DIRECTORY_NAME);
-        legacyMantleRoot = this.dimensionRoot.resolve(LEGACY_MANTLE_DIRECTORY_NAME);
-        regionRoot = this.dimensionRoot.resolve(REGION_DIRECTORY_NAME);
     }
 
     public static GenerationHistoryPaths forDimension(Path dimensionRoot) {
@@ -76,7 +70,7 @@ public final class GenerationHistoryPaths {
         if (cached != null && cached.epochId().equals(epochId)) {
             return cached.path();
         }
-        Path resolved = epochRoot(epochId).resolve(LEGACY_PACK_DIRECTORY_NAME);
+        Path resolved = epochRoot(epochId).resolve(PACK_DIRECTORY_NAME);
         lastPackRoot = new PackRoot(epochId, resolved);
         return resolved;
     }
@@ -93,7 +87,7 @@ public final class GenerationHistoryPaths {
     }
 
     public Path activationMantleRoot(long activationId) {
-        return activationRoot(activationId).resolve(LEGACY_MANTLE_DIRECTORY_NAME);
+        return activationRoot(activationId).resolve(MANTLE_DIRECTORY_NAME);
     }
 
     public Path ownershipRoot() {
@@ -102,18 +96,6 @@ public final class GenerationHistoryPaths {
 
     public Path manifest() {
         return manifest;
-    }
-
-    public Path legacyPackRoot() {
-        return legacyPackRoot;
-    }
-
-    public Path legacyMantleRoot() {
-        return legacyMantleRoot;
-    }
-
-    public Path regionRoot() {
-        return regionRoot;
     }
 
     private record PackRoot(String epochId, Path path) {

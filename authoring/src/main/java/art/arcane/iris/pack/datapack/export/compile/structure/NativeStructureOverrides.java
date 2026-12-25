@@ -98,7 +98,7 @@ final class NativeStructureOverrides {
         for (Map.Entry<String, SortedSet<String>> entry : dropped.entrySet()) {
             SortedSet<String> keys = entry.getValue();
             String listed = String.join(", ", keys.stream().limit(LISTED_KEYS).toList()) + (keys.size() > LISTED_KEYS ? ", ..." : "");
-            context.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.STRUCTURE_ADJUSTMENT, keys.first(),
+            context.diagnostics().add(new ExportDiagnostic(ExportLimit.STRUCTURE_ADJUSTMENT, keys.first(),
                     "The structure adjustment '" + entry.getKey() + "' has no vanilla equivalent and is not exported for "
                             + keys.size() + " structure(s): " + listed));
         }

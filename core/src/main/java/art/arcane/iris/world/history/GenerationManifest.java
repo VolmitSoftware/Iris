@@ -57,10 +57,6 @@ public final class GenerationManifest {
         return new GenerationManifest(state);
     }
 
-    public int schemaVersion() {
-        return schemaVersion;
-    }
-
     public Collection<GenerationEpoch> epochs() {
         return epochs.values();
     }

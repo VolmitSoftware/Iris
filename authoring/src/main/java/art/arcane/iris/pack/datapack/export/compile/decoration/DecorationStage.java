@@ -16,7 +16,7 @@ public final class DecorationStage implements CompileStage {
     @Override
     public void apply(PackCompileContext context) {
         ExportedBiomes biomes = ExportedBiomes.load(context);
-        BlockStateResolver blocks = BlockStateResolver.forContext(context);
+        BlockStateResolver blocks = context.blocks();
         FeatureCatalog catalog = new FeatureCatalog(context.namespace(), WorldgenSyntax.forTarget(context.capabilities().target()));
         new RepaintFeatureCompiler(context, biomes, blocks, catalog).compile();
         new DecoratorCompiler(context, biomes, blocks, catalog).compile();

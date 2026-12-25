@@ -64,10 +64,11 @@ public class BandTreeCompilerTest {
     @Test
     public void starcastBlendsAverageThreeLadderLattices() {
         assertEquals(List.of(23, 32, 45), BandTreeCompiler.lattices(interpolator(InterpolationMethod.BILINEAR_STARCAST_9, 12.0)));
-        assertEquals(List.of(362, 512, 724), BandTreeCompiler.lattices(interpolator(InterpolationMethod.BILINEAR_STARCAST_12, 200.0)));
-        assertEquals(List.of(64, 91, 128), BandTreeCompiler.lattices(interpolator(InterpolationMethod.STARCAST_12, 42.0)));
+        assertEquals(List.of(360, 512, 720), BandTreeCompiler.lattices(interpolator(InterpolationMethod.BILINEAR_STARCAST_12, 200.0)));
+        assertEquals(List.of(64, 92, 128), BandTreeCompiler.lattices(interpolator(InterpolationMethod.STARCAST_12, 42.0)));
         assertEquals(List.of(23, 32, 45), BandTreeCompiler.lattices(interpolator(InterpolationMethod.ROUND, 12.0)));
         assertEquals(List.of(30), BandTreeCompiler.lattices(interpolator(InterpolationMethod.BILINEAR, 30.0)));
+        assertEquals(List.of(128), BandTreeCompiler.lattices(interpolator(InterpolationMethod.BILINEAR, 127.0)));
         assertEquals(List.of(), BandTreeCompiler.lattices(interpolator(InterpolationMethod.NONE, 30.0)));
     }
 
@@ -91,8 +92,8 @@ public class BandTreeCompilerTest {
                 lattices.add(name);
             }
         }
-        assertEquals(Set.of("terrain/test/blend/lattice/362", "terrain/test/blend/lattice/512", "terrain/test/blend/lattice/724",
-                "terrain/test/blend/lattice/45", "terrain/test/blend/lattice/64", "terrain/test/blend/lattice/91"), lattices);
+        assertEquals(Set.of("terrain/test/blend/lattice/360", "terrain/test/blend/lattice/512", "terrain/test/blend/lattice/720",
+                "terrain/test/blend/lattice/45", "terrain/test/blend/lattice/64", "terrain/test/blend/lattice/92"), lattices);
     }
 
     @Test

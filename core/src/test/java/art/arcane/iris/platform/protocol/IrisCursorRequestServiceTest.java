@@ -111,7 +111,7 @@ public class IrisCursorRequestServiceTest {
     private static CountingTransport registerReady(IrisSessionRegistry registry, String sessionId) {
         CountingTransport transport = new CountingTransport();
         IrisSession session = new IrisSession(sessionId, transport);
-        session.markReady(IrisProtocol.PROTOCOL_VERSION, IrisProtocol.CAPABILITY_CURSOR);
+        session.markReady(IrisProtocol.CAPABILITY_CURSOR);
         registry.register(session);
         return transport;
     }

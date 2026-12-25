@@ -3,7 +3,9 @@ package art.arcane.iris.pack.datapack.export;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.datapack.DataVersion;
+import art.arcane.iris.pack.datapack.export.compile.BlockStateResolver;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
+import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.lower.ExportCapabilities;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.testsupport.CompatTestPlatform;
@@ -17,7 +19,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
+
+import static org.mockito.Mockito.mock;
 
 public final class ExportTestPacks {
     public static final String DIMENSION = "main";
@@ -79,17 +85,28 @@ public final class ExportTestPacks {
                 .mode(WorldgenExportMode.PRESET);
     }
 
+    /** Every name of Minecraft counts as one of its blocks. */
+    public static BlockStateResolver blocks(List<ExportDiagnostic> diagnostics) {
+        return new BlockStateResolver(mock(IrisData.class), new TargetBlocks("26.3", Set.of(), Map.of(), Map.of()), null, diagnostics);
+    }
+
     public static final class BoundPlatform extends ExternalResource {
         private IrisSettings previousSettings;
+        private final List<String> blocks;
         private CompatTestPlatform platform;
         private Path folder;
+
+        /** @param more blocks the server has beside those of the test packs */
+        public BoundPlatform(String... more) {
+            blocks = Stream.concat(BLOCKS.stream(), Stream.of(more)).toList();
+        }
 
         @Override
         protected void before() throws IOException {
             previousSettings = IrisSettings.settings;
             IrisSettings.settings = new IrisSettings();
             folder = Files.createTempDirectory("iris-export-platform");
-            platform = CompatTestPlatform.bind(folder.toFile(), BLOCKS);
+            platform = CompatTestPlatform.bind(folder.toFile(), blocks);
         }
 
         @Override

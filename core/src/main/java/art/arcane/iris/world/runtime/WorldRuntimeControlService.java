@@ -128,30 +128,6 @@ public final class WorldRuntimeControlService {
         return true;
     }
 
-    public boolean applyObjectStudioWorldRules(World world) {
-        if (world == null) {
-            return false;
-        }
-
-        applyStudioWorldRules(world);
-
-        setBooleanGameRule(world, false, "DO_FIRE_TICK", "doFireTick");
-        setBooleanGameRule(world, false, "DO_MOB_LOOT", "doMobLoot");
-        setBooleanGameRule(world, true, "DO_IMMEDIATE_RESPAWN", "doImmediateRespawn");
-        setBooleanGameRule(world, false, "FALL_DAMAGE", "fallDamage");
-        setBooleanGameRule(world, false, "FIRE_DAMAGE", "fireDamage");
-        setBooleanGameRule(world, false, "DROWNING_DAMAGE", "drowningDamage");
-        setBooleanGameRule(world, false, "FREEZE_DAMAGE", "freezeDamage");
-        setBooleanGameRule(world, false, "MOB_GRIEFING", "mobGriefing");
-        setBooleanGameRule(world, false, "DO_TILE_DROPS", "doTileDrops");
-        setBooleanGameRule(world, true, "KEEP_INVENTORY", "keepInventory");
-        setIntGameRule(world, 0, "RANDOM_TICK_SPEED", "randomTickSpeed");
-        setIntGameRule(world, 0, "SPAWN_RADIUS", "spawnRadius");
-        setIntGameRule(world, 0, "MAX_ENTITY_CRAMMING", "maxEntityCramming");
-        applyNoonTimeLock(world);
-        return true;
-    }
-
     static void enableStudioEntitySpawning(World world) {
         setBooleanGameRule(world, true, "DO_MOB_SPAWNING", "doMobSpawning");
         setBooleanGameRule(world, true, "DO_TRADER_SPAWNING", "doTraderSpawning");

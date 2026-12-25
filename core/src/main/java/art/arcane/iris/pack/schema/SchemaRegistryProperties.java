@@ -22,7 +22,6 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.structure.StructureSchemaKeys;
 import art.arcane.iris.generation.runtime.ListFunction;
 import art.arcane.iris.pack.schema.annotation.RegistryListBiome;
 import art.arcane.iris.pack.schema.annotation.RegistryListBlockFilter;
@@ -43,7 +42,6 @@ import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 
 import java.lang.reflect.Field;
-import java.util.Arrays;
 
 final class SchemaRegistryProperties {
     private static final String IRIS_STRUCTURE_DEFINITION = "enum-iris-structure-placement";
@@ -279,9 +277,7 @@ final class SchemaRegistryProperties {
     private void putIrisStructureDefinition() {
         if (!builder.definitions.containsKey(IRIS_STRUCTURE_DEFINITION)) {
             JSONObject j = new JSONObject();
-            j.put("enum", new JSONArray(StructureSchemaKeys.collect(
-                    Arrays.asList(builder.data.getStructureLoader().getPossibleKeys()),
-                    Arrays.asList(builder.data.getJigsawPieceLoader().getPossibleKeys())).toArray(new String[0])));
+            j.put("enum", new JSONArray(builder.data.getStructureLoader().getPossibleKeys()));
             builder.definitions.put(IRIS_STRUCTURE_DEFINITION, j);
         }
     }

@@ -7,65 +7,15 @@ import org.junit.Test;
 import java.io.File;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class StudioOpenCoordinatorOpenKindTest {
     @Test
-    public void standardStudioOwnsWorkspaceAndEntryTeleport() {
-        StudioOpenCoordinator.StudioOpenKind kind = StudioOpenCoordinator.StudioOpenKind.STANDARD;
-
-        assertTrue(kind.openWorkspace());
-        assertTrue(kind.teleportThroughStandardEntry());
-        assertTrue(kind.prepareGeneratorState());
-        assertEquals(
-                IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY,
-                kind.datapackPreparation());
-    }
-
-    @Test
-    public void ordinaryStudioKindsReuseOnlyAnUnchangedLoadedRuntime() {
-        for (StudioOpenCoordinator.StudioOpenKind kind : StudioOpenCoordinator.StudioOpenKind.values()) {
-            if (kind == StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD) {
-                continue;
-            }
-            assertEquals(
-                    IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY,
-                    kind.datapackPreparation());
-        }
-    }
-
-    @Test
-    public void forcedStandardStudioAttemptsTheLoadedRuntime() {
-        StudioOpenCoordinator.StudioOpenKind kind = StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD;
-
-        assertTrue(kind.openWorkspace());
-        assertTrue(kind.teleportThroughStandardEntry());
-        assertTrue(kind.prepareGeneratorState());
-        assertEquals(
-                IrisCreator.DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME,
-                kind.datapackPreparation());
-    }
-
-    @Test
-    public void objectStudioOwnsWorkspaceWithoutUsingTheStandardEntry() {
-        StudioOpenCoordinator.StudioOpenKind kind = StudioOpenCoordinator.StudioOpenKind.OBJECT;
-
-        assertTrue(kind.openWorkspace());
-        assertFalse(kind.teleportThroughStandardEntry());
-        assertFalse(kind.prepareGeneratorState());
-    }
-
-    @Test
-    public void jigsawStudioLeavesWorkspaceClosedAndUsesItsDestinationTeleport() {
-        StudioOpenCoordinator.StudioOpenKind kind = StudioOpenCoordinator.StudioOpenKind.JIGSAW;
-
-        assertFalse(kind.openWorkspace());
-        assertFalse(kind.teleportThroughStandardEntry());
-        assertFalse(kind.prepareGeneratorState());
-        assertEquals(
-                IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY,
-                kind.datapackPreparation());
+    public void onlyAForcedStudioReusesAChangedRuntime() {
+        assertEquals(IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY,
+                StudioOpenCoordinator.StudioOpenKind.STANDARD.datapackPreparation());
+        assertEquals(IrisCreator.DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME,
+                StudioOpenCoordinator.StudioOpenKind.FORCED.datapackPreparation());
     }
 
     @Test
@@ -76,11 +26,11 @@ public class StudioOpenCoordinatorOpenKindTest {
                         project,
                         null,
                         1337L,
-                        StudioOpenCoordinator.StudioOpenKind.JIGSAW,
+                        StudioOpenCoordinator.StudioOpenKind.FORCED,
                         null,
                         null);
 
-        assertEquals(StudioOpenCoordinator.StudioOpenKind.JIGSAW, request.openKind());
+        assertEquals(StudioOpenCoordinator.StudioOpenKind.FORCED, request.openKind());
         assertTrue(request.requestedAtNanos() > 0L);
     }
 }

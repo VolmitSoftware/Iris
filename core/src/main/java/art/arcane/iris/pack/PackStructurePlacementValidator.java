@@ -108,11 +108,6 @@ final class PackStructurePlacementValidator {
                         continue;
                     }
                     if (hasNativeStructures) {
-                        Object anchor = placement.opt("anchor");
-                        if (anchor != null && anchor != JSONObject.NULL && !"LEGACY".equals(anchor)) {
-                            blockingErrors.add(placementPath
-                                    + ".anchor must be omitted, null, or LEGACY for nativeStructures.");
-                        }
                         validateNativeStructures(
                                 placementPath, nativeStructures,
                                 registries.structures(), registries.jigsaws(),
@@ -120,8 +115,8 @@ final class PackStructurePlacementValidator {
                                 registries.hooks(), blockingErrors);
                         continue;
                     }
-                    validateEditableStructureTerrain(placementPath, placement, blockingErrors);
-                    Set<String> editableStructureKeys = new HashSet<>();
+                    validateIrisStructureTerrain(placementPath, placement, blockingErrors);
+                    Set<String> declaredStructureKeys = new HashSet<>();
                     for (int referenceIndex = 0; referenceIndex < references.length(); referenceIndex++) {
                         Object rawReference = references.opt(referenceIndex);
                         if (!(rawReference instanceof String structureKey) || structureKey.isBlank()) {
@@ -130,7 +125,7 @@ final class PackStructurePlacementValidator {
                             continue;
                         }
                         String normalizedStructureKey = structureKey.trim().toLowerCase(Locale.ROOT);
-                        if (!editableStructureKeys.add(normalizedStructureKey)) {
+                        if (!declaredStructureKeys.add(normalizedStructureKey)) {
                             blockingErrors.add(placementPath + ".structures[" + referenceIndex
                                     + "] duplicates Iris structure '" + structureKey + "'.");
                             continue;
@@ -140,20 +135,10 @@ final class PackStructurePlacementValidator {
                                     + placementIndex + "].structures[" + referenceIndex
                                     + "] references missing structure '" + structureKey + "'.");
                         }
-                        if (placement.optString("anchor").startsWith("CAVE_") && hasLayout(packFolder, structureKey)) {
-                            blockingErrors.add(placementPath + ".anchor " + placement.optString("anchor") + " cannot start '" + structureKey
-                                    + "', which has a layout; use SURFACE or HEIGHT_BAND.");
-                        }
                     }
                 }
             }
         }
-    }
-
-    /** Layouts are planned before the caves around them are carved, so they can not look for a place in one. */
-    private static boolean hasLayout(File packFolder, String structureKey) {
-        JSONObject structure = PackValidationIo.readJson(new File(packFolder, PackValidator.STRUCTURES_FOLDER + "/" + structureKey + ".json"));
-        return structure != null && structure.optJSONObject("layout") != null;
     }
 
     private static RegistrySnapshot registrySnapshot(boolean validateLiveRegistries,
@@ -231,7 +216,8 @@ final class PackStructurePlacementValidator {
                 path, placement, "minHeight", Integer.MIN_VALUE, Integer.MAX_VALUE, blockingErrors);
         PackJsonFieldChecks.validateOptionalIntegerRange(
                 path, placement, "maxHeight", Integer.MIN_VALUE, Integer.MAX_VALUE, blockingErrors);
-        PackJsonFieldChecks.validateOptionalBoolean(path, placement, "underground", blockingErrors);
+        PackJsonFieldChecks.validateOptionalEnum(path, placement, "anchor",
+                Set.of("SURFACE", "HEIGHT_BAND"), blockingErrors);
         PackJsonFieldChecks.validateOptionalBoolean(path, placement, "underwater", blockingErrors);
         PackJsonFieldChecks.validateOptionalBoolean(path, placement, "allowWater", blockingErrors);
         PackJsonFieldChecks.validateOptionalEnum(path, placement, "nativeSuppression",
@@ -321,7 +307,7 @@ final class PackStructurePlacementValidator {
         StringBuilder identity = new StringBuilder(gridSettings(placement));
         appendIdentity(identity, integerValue(placement, "minHeight", PackLimits.DEFAULT_STRUCTURE_MIN_HEIGHT));
         appendIdentity(identity, integerValue(placement, "maxHeight", PackLimits.DEFAULT_STRUCTURE_MAX_HEIGHT));
-        appendIdentity(identity, placement.opt("underground") instanceof Boolean underground && underground);
+        appendIdentity(identity, "HEIGHT_BAND".equals(placement.optString("anchor")));
         appendIdentity(identity, placement.opt("underwater") instanceof Boolean underwater && underwater);
         if (placement.opt("allowWater") instanceof Boolean allowWater && allowWater) {
             appendIdentity(identity, "allowWater");
@@ -690,7 +676,7 @@ final class PackStructurePlacementValidator {
         }
     }
 
-    private static void validateEditableStructureTerrain(
+    private static void validateIrisStructureTerrain(
             String path, JSONObject placement, List<String> blockingErrors) {
         JSONObject terrain = placement.optJSONObject("terrain");
         if (terrain == null) {
@@ -699,14 +685,12 @@ final class PackStructurePlacementValidator {
         String mode = terrain.optString("mode", "SOURCE");
         if ("VACUUM".equals(mode) || "FLATTEN".equals(mode) || "ENCASE".equals(mode)) {
             blockingErrors.add(path + ".terrain.mode " + mode
-                    + " cannot target editable Iris structures; use nativeStructures or "
+                    + " cannot be used with Iris structures; use nativeStructures or "
                     + "importedStructures.adjustments for native terrain preparation.");
         }
     }
 
-    /** A structure starts from a pool or is generated from a layout, never both. */
-    static void validateStructureStarts(File packFolder, File structuresFolder, Set<String> poolKeys,
-                                        Set<String> objectKeys, List<String> blockingErrors) {
+    static void validateLayouts(File packFolder, File structuresFolder, Set<String> objectKeys, List<String> blockingErrors) {
         if (!structuresFolder.isDirectory()) {
             return;
         }
@@ -715,104 +699,23 @@ final class PackStructurePlacementValidator {
         PackLayoutValidator layouts = new PackLayoutValidator(packFolder, objectKeys, blockingErrors);
         for (File structureFile : structureFiles) {
             String structureKey = PackValidationIo.deriveKey(structuresFolder, structureFile);
-            JSONObject structure = readGraphJson(structureFile, "Structure", structureKey, blockingErrors);
-            if (structure == null || isLegacyStructureIndex(structureKey, structure)) {
+            JSONObject structure = readJsonOrReport(structureFile, "Structure", structureKey, blockingErrors);
+            if (structure == null) {
                 continue;
             }
-            String startPool = structure.optString("startPool", "").trim();
+            String path = "Structure '" + structureKey + "'";
+            PackJsonFieldChecks.validateOptionalIntegerRange(path, structure, "maxSizeChunks",
+                    PackLimits.MIN_STRUCTURE_SIZE_CHUNKS, PackLimits.MAX_STRUCTURE_SIZE_CHUNKS, blockingErrors);
             JSONObject layout = structure.optJSONObject("layout");
-            if (layout != null) {
-                if (!startPool.isEmpty()) {
-                    blockingErrors.add("Structure '" + structureKey + "' sets both startPool and layout; set one of them.");
-                }
-                layouts.validate("Structure '" + structureKey + "' layout", layout);
-            } else if (startPool.isEmpty()) {
-                blockingErrors.add("Structure '" + structureKey + "' sets neither startPool nor layout.");
-            } else if (!poolKeys.contains(startPool)) {
-                blockingErrors.add("Structure '" + structureKey + "' references missing start pool '"
-                        + startPool + "'.");
+            if (layout == null) {
+                blockingErrors.add(path + " has no layout.");
+                continue;
             }
+            layouts.validate(path + " layout", layout);
         }
     }
 
-    static void validateJigsawPools(File poolsFolder,
-                                    Set<String> poolKeys,
-                                    Set<String> pieceKeys,
-                                    List<String> blockingErrors) {
-        if (!poolsFolder.isDirectory()) {
-            return;
-        }
-        List<File> poolFiles = PackValidationIo.listJsonRecursive(poolsFolder);
-        poolFiles.sort(Comparator.comparing(File::getPath));
-        for (File poolFile : poolFiles) {
-            String poolKey = PackValidationIo.deriveKey(poolsFolder, poolFile);
-            JSONObject pool = readGraphJson(poolFile, "Jigsaw pool", poolKey, blockingErrors);
-            if (pool == null) {
-                continue;
-            }
-            JSONArray entries = pool.optJSONArray("pieces");
-            if (entries != null) {
-                for (int entryIndex = 0; entryIndex < entries.length(); entryIndex++) {
-                    JSONObject entry = entries.optJSONObject(entryIndex);
-                    if (entry == null) {
-                        continue;
-                    }
-                    String pieceKey = entry.optString("piece", "").trim();
-                    if (!pieceKey.isEmpty() && !pieceKeys.contains(pieceKey)) {
-                        blockingErrors.add("Jigsaw pool '" + poolKey + "' pieces[" + entryIndex
-                                + "] references missing piece '" + pieceKey + "'.");
-                    }
-                }
-            }
-            String fallback = pool.optString("fallback", "").trim();
-            if (!fallback.isEmpty() && !poolKeys.contains(fallback)) {
-                blockingErrors.add("Jigsaw pool '" + poolKey + "' references missing fallback pool '"
-                        + fallback + "'.");
-            }
-        }
-    }
-
-    static void validateJigsawPieces(File piecesFolder,
-                                     Set<String> poolKeys,
-                                     Set<String> objectKeys,
-                                     List<String> blockingErrors) {
-        if (!piecesFolder.isDirectory()) {
-            return;
-        }
-        List<File> pieceFiles = PackValidationIo.listJsonRecursive(piecesFolder);
-        pieceFiles.sort(Comparator.comparing(File::getPath));
-        for (File pieceFile : pieceFiles) {
-            String pieceKey = PackValidationIo.deriveKey(piecesFolder, pieceFile);
-            JSONObject piece = readGraphJson(pieceFile, "Jigsaw piece", pieceKey, blockingErrors);
-            if (piece == null) {
-                continue;
-            }
-            String objectKey = piece.optString("object", "").trim();
-            if (objectKey.isEmpty()) {
-                blockingErrors.add("Jigsaw piece '" + pieceKey + "' does not declare an object.");
-            } else if (!objectKeys.contains(objectKey)) {
-                blockingErrors.add("Jigsaw piece '" + pieceKey + "' references missing object '"
-                        + objectKey + "'.");
-            }
-            JSONArray connectors = piece.optJSONArray("connectors");
-            if (connectors == null) {
-                continue;
-            }
-            for (int connectorIndex = 0; connectorIndex < connectors.length(); connectorIndex++) {
-                JSONObject connector = connectors.optJSONObject(connectorIndex);
-                if (connector == null) {
-                    continue;
-                }
-                String poolKey = connector.optString("pool", "").trim();
-                if (!poolKey.isEmpty() && !poolKeys.contains(poolKey)) {
-                    blockingErrors.add("Jigsaw piece '" + pieceKey + "' connectors[" + connectorIndex
-                            + "] references missing pool '" + poolKey + "'.");
-                }
-            }
-        }
-    }
-
-    static JSONObject readGraphJson(File file,
+    static JSONObject readJsonOrReport(File file,
                                     String resourceType,
                                     String resourceKey,
                                     List<String> blockingErrors) {
@@ -826,13 +729,6 @@ final class PackStructurePlacementValidator {
             blockingErrors.add(resourceType + " '" + resourceKey + "' has invalid JSON: " + reason);
             return null;
         }
-    }
-
-    private static boolean isLegacyStructureIndex(String structureKey, JSONObject structure) {
-        return "structure-index".equals(structureKey)
-                && structure.has("counts")
-                && structure.has("structureSets")
-                && structure.has("iris");
     }
 
     static String structureHostType(String folderName) {

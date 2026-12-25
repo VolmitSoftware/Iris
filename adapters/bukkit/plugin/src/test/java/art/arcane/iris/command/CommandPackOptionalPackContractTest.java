@@ -1,6 +1,5 @@
 package art.arcane.iris.command;
 
-import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.util.director.compat.DirectorAnnotationCompatibility;
 import art.arcane.volmlib.util.director.runtime.DirectorNodeDescriptor;
 import art.arcane.volmlib.util.director.runtime.DirectorParameterDescriptor;
@@ -52,21 +51,6 @@ public class CommandPackOptionalPackContractTest {
         assertTrue(CommandPack.wantsAllPacks(" "));
         assertTrue(CommandPack.wantsAllPacks("*"));
         assertFalse(CommandPack.wantsAllPacks("overworld"));
-    }
-
-    @Test
-    public void packageCommandIsOwnedByPackNamespace() throws Exception {
-        Method method = CommandPack.class.getDeclaredMethod(
-                "pkg",
-                IrisDimension.class,
-                boolean.class,
-                boolean.class
-        );
-        DirectorNodeDescriptor descriptor = DirectorAnnotationCompatibility.fromMethod(method).orElseThrow();
-        assertTrue(descriptor.getAliases().contains("package"));
-        for (Method studioMethod : CommandStudio.class.getDeclaredMethods()) {
-            assertFalse("Studio must not retain the package command", studioMethod.getName().equals("pkg"));
-        }
     }
 
     private static Method findMethod(String name) {

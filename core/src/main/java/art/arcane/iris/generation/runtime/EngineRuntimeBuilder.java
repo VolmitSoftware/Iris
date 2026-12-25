@@ -76,7 +76,7 @@ final class EngineRuntimeBuilder {
                 active.transitionPlan(),
                 active.mantle(),
                 PreparedHydrologyCacheIdentity.capture(runtimeTarget, selectRuntimeKernel(active.kernelVersion()),
-                        active.transitionPlan(), engine.isStudio()));
+                        active.transitionPlan()));
     }
 
     private EngineRuntime buildRuntime(
@@ -140,7 +140,7 @@ final class EngineRuntimeBuilder {
             }
             IrisLogging.debug("[IrisEngine timing] IrisWorldManager=" + (M.ms() - started) + "ms");
             BiomeMaxes biomeMaxes = computeBiomeMaxes();
-            enablePreparedCache(assembly, cacheIdentity, engine.isStudio());
+            enablePreparedCache(assembly, cacheIdentity);
             return assembly.freezeRuntime(biomeMaxes);
         } catch (Throwable e) {
             Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, e);
@@ -175,7 +175,7 @@ final class EngineRuntimeBuilder {
                 selectRuntimeKernel(kernelVersion),
                 transitionPlan);
         PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
-                runtimeTarget, assembly.runtimeKernel, transitionPlan, engine.isStudio());
+                runtimeTarget, assembly.runtimeKernel, transitionPlan);
         engine.threadState.setAssembly(assembly);
         try (IrisContext.Scope ignored = IrisContext.open(engine, engine.getGenerationSessions().currentSessionId(), null)) {
             IrisLogging.debug("Setup Detached Generation Runtime " + assembly.cacheId);
@@ -194,7 +194,7 @@ final class EngineRuntimeBuilder {
                     assembly.dimensionStackContext
             );
             BiomeMaxes biomeMaxes = computeBiomeMaxes();
-            enablePreparedCache(assembly, cacheIdentity, engine.isStudio());
+            enablePreparedCache(assembly, cacheIdentity);
             return assembly.freezeGeneration(biomeMaxes);
         } catch (Throwable e) {
             Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, e);
@@ -207,9 +207,9 @@ final class EngineRuntimeBuilder {
         }
     }
 
-    static void enablePreparedCache(RuntimeAssembly assembly, PreparedHydrologyCacheIdentity identity, boolean studio) {
+    static void enablePreparedCache(RuntimeAssembly assembly, PreparedHydrologyCacheIdentity identity) {
         if (identity != null) {
-            identity.enableIfUnchanged(assembly.target, assembly.runtimeKernel, assembly.transitionPlan, assembly.complex, studio);
+            identity.enableIfUnchanged(assembly.target, assembly.runtimeKernel, assembly.transitionPlan, assembly.complex);
         }
     }
 

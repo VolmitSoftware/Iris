@@ -8,7 +8,6 @@ import java.util.List;
 public final class RuntimeUiMessages {
     public static final TextKey REGION_SAMPLE = TextKey.of("iris.runtime.region_sample", "Active generator sample for {pack} in a {size} × {size} chunk area around you, including unexplored terrain. Saved chunks are ignored.");
     public static final TextKey EDIT_RESOURCE = TextKey.of("iris.runtime.edit_resource", "Selected {type} '{key}'.");
-    public static final TextKey IMPORT_MORE = TextKey.of("iris.runtime.import_more", "+{count} more in the server log.");
     public static final TextKey PACK_WAIT = TextKey.of("iris.runtime.pack_wait", "Waiting up to {seconds}s for custom blocks in pack '{pack}' before opening Studio.");
     public static final TextKey PACK_TIMEOUT = TextKey.of("iris.runtime.pack_timeout", "Timed out waiting for custom blocks in pack '{pack}'. Check provider startup and validate the pack again.");
     public static final TextKey COMMAND_USAGE = TextKey.of("iris.runtime.command_usage", "Try {usage}");
@@ -150,7 +149,6 @@ public final class RuntimeUiMessages {
     private static final List<MessageKey> KEYS = List.of(
             REGION_SAMPLE,
             EDIT_RESOURCE,
-            IMPORT_MORE,
             PACK_WAIT,
             PACK_TIMEOUT,
             COMMAND_USAGE,

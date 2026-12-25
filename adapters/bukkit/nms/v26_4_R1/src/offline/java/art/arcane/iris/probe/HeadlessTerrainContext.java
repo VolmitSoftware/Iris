@@ -73,7 +73,7 @@ final class HeadlessTerrainContext implements AutoCloseable {
                         bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()),
                 IrisStructureWater.world(engine));
         NativeBiomeRegistryImpl registry = new NativeBiomeRegistryImpl(runtime.registries().lookupOrThrow(Registries.BIOME));
-        biomes = new BukkitBiomePolicy<>(new BukkitBiomePolicy.RuntimeOptions<>(seed, engine, null, () -> registry), registry);
+        biomes = new BukkitBiomePolicy<>(new BukkitBiomePolicy.RuntimeOptions<>(seed, engine, () -> registry), registry);
         serialization = new HeadlessChunkSerialization.Context(new StructurePieceSerializationContext(
                 runtime.registries(), templates), PalettedContainerFactory.create(runtime.registries()), 0L);
         NativeStructureVolumeSource<Engine, NativeStructureStartPlan> volumes = new NativeStructureVolumeSource<>(

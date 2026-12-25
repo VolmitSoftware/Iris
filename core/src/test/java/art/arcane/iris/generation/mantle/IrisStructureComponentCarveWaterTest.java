@@ -5,7 +5,6 @@ import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
@@ -113,7 +112,7 @@ public class IrisStructureComponentCarveWaterTest {
 
     @Test
     public void piecesPlaceInsideAWaterAwareObjectPlacement() {
-        IrisStructure structure = new IrisStructure().setPlaceMode(ObjectPlaceMode.STRUCTURE_PIECE);
+        IrisStructure structure = new IrisStructure();
         IrisStructurePlacement placement = new IrisStructurePlacement();
 
         component.placePieces(writer, placement, structure, slab(), new RNG(3L));
@@ -132,7 +131,7 @@ public class IrisStructureComponentCarveWaterTest {
     @Test
     public void aPieceAtWorldYMinusOneKeepsItsExplicitHeight() {
         KList<PlacedStructurePiece> pieces = slabAt(-1);
-        IrisStructure structure = new IrisStructure().setPlaceMode(ObjectPlaceMode.STRUCTURE_PIECE);
+        IrisStructure structure = new IrisStructure();
 
         component.placePieces(writer, new IrisStructurePlacement(), structure, pieces, new RNG(3L));
 
@@ -144,7 +143,7 @@ public class IrisStructureComponentCarveWaterTest {
     public void aFailureInsidePlacePiecesStillEndsTheObjectPlacement() {
         IllegalStateException failure = new IllegalStateException("piece failed");
         doThrow(failure).when(writer).set(anyInt(), anyInt(), anyInt(), any(NativeBlockState.class));
-        IrisStructure structure = new IrisStructure().setPlaceMode(ObjectPlaceMode.STRUCTURE_PIECE);
+        IrisStructure structure = new IrisStructure();
 
         assertEquals(1, component.placePieces(writer, new IrisStructurePlacement(), structure, slab(), new RNG(3L)));
 
@@ -178,7 +177,7 @@ public class IrisStructureComponentCarveWaterTest {
     }
 
     private static KList<PlacedStructurePiece> box() {
-        return new KList<>(new PlacedStructurePiece(null, null, 4, -4, 1, IrisObjectRotation.of(0, 0, 0),
+        return new KList<>(new PlacedStructurePiece(null, 4, -4, 1, IrisObjectRotation.of(0, 0, 0),
                 0, -4, 0, 8, 0, 2));
     }
 
@@ -197,7 +196,7 @@ public class IrisStructureComponentCarveWaterTest {
                 object.setUnsigned(x, 0, z, stone);
             }
         }
-        return new KList<>(new PlacedStructurePiece(null, object, 4, y, 1, IrisObjectRotation.of(0, 0, 0),
+        return new KList<>(new PlacedStructurePiece(object, 4, y, 1, IrisObjectRotation.of(0, 0, 0),
                 0, y, 0, 8, y, 2));
     }
 }

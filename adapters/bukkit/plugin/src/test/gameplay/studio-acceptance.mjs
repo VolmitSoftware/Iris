@@ -182,7 +182,7 @@ export default {
     if (phase === 'studio') return studio(context, fixture, cycles)
     if (phase === 'world' || phase === 'world-check') return context.step('Verify a production world through public commands and terrain', () => production(context, fixture, phase === 'world'))
     if (phase === 'replace-stage' || phase === 'replace-check') return context.step(phase, () => replacement(context, fixture, phase === 'replace-check'))
-    const tools = await import('./studio-tools.mjs')
-    return tools.runTools(context, fixture, phase)
+    const { objectTools } = await import('./studio-tools.mjs')
+    return objectTools(context, fixture)
   }
 }

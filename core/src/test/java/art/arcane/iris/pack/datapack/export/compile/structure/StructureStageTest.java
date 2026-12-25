@@ -148,11 +148,11 @@ public class StructureStageTest {
     }
 
     @Test
-    public void jigsawPlacementUsesIrisGrid() throws Exception {
+    public void layoutPlacementUsesIrisGrid() throws Exception {
         File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension("""
-                "structures": [{"structures": ["test_structure"], "spacing": 40, "separation": 10, "salt": 91834401}]
+                "structures": [{"structures": ["test_structure"], "allowWater": true, "spacing": 40, "separation": 10, "salt": 91834401}]
                 """), "[]");
-        writeJigsawStructure(pack);
+        writeStructure(pack);
         IrisData data = IrisData.openRuntime(pack);
         try {
             PackCompileContext context = StructureTestPacks.compiled(data);
@@ -166,19 +166,17 @@ public class StructureStageTest {
             JsonObject structure = json.get("data/iris_export/worldgen/structure/" + resourcePath + ".json").getAsJsonObject();
             assertEquals("minecraft:jigsaw", structure.get("type").getAsString());
             assertEquals("#iris_export:placement/dimension", structure.get("biomes").getAsString());
-            assertEquals("iris_export:" + resourcePath + "/pool/pools/start", structure.get("start_pool").getAsString());
+            assertEquals("iris_export:layout/test_structure", structure.get("start_pool").getAsString());
             assertEquals("WORLD_SURFACE_WG", structure.get("project_start_to_heightmap").getAsString());
             assertFalse(json.containsKey("data/iris_export/worldgen/structure_set/" + resourcePath + ".json"));
             assertFalse(json.containsKey("data/iris_export/tags/worldgen/biome/" + resourcePath + ".json"));
-            assertTrue(json.containsKey("data/iris_export/worldgen/template_pool/" + resourcePath + "/pool/pools/start.json"));
+            assertTrue(json.containsKey("data/iris_export/worldgen/template_pool/layout/test_structure.json"));
             assertEquals(StructureTestPacks.parse("{\"replace\": false, \"values\": [\"" + StructureTestPacks.DESERT + "\", \""
                     + StructureTestPacks.FOREST + "\", \"" + StructureTestPacks.MAPPED + "\", \"" + StructureTestPacks.OCEAN + "\"]}"),
                     json.get("data/iris_export/tags/worldgen/biome/placement/dimension.json"));
-            BinaryResource template = binary(context, "data/iris_export/structure/" + resourcePath + "/piece/pieces/start.nbt");
+            BinaryResource template = binary(context, "data/iris_export/structure/layout/test_structure/0.nbt");
             CompoundTag nbt = (CompoundTag) NBTUtil.read(new ByteArrayInputStream(template.bytes()), true).getTag();
             assertEquals(5023, nbt.getInt("DataVersion"));
-            assertTrue(StructureTestPacks.diagnostics(context, ExportLimit.JIGSAW_STRUCTURE).toString(),
-                    StructureTestPacks.diagnostics(context, ExportLimit.JIGSAW_STRUCTURE).isEmpty());
         } finally {
             data.close();
         }
@@ -186,14 +184,14 @@ public class StructureStageTest {
 
     @Test
     public void placementsSharingAnIdBecomeOneSetInWhichTheNearestWins() throws Exception {
-        String grid = "\"spacing\": 40, \"separation\": 10, \"salt\": 91834401";
+        String grid = "\"allowWater\": true, \"spacing\": 40, \"separation\": 10, \"salt\": 91834401";
         File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension("""
                 "structures": [{"placementId": "sites", "structures": ["test_structure"], %1$s},
-                               {"structures": ["test_structure"], "spacing": 20, "separation": 5, "salt": 7}]
+                               {"structures": ["test_structure"], "allowWater": true, "spacing": 20, "separation": 5, "salt": 7}]
                 """.formatted(grid)), "[{\"placementId\": \"sites\", \"structures\": [\"test_structure\"], " + grid + "}]");
         CompatTestPlatform.write(pack, "biomes/Forest Land.json", "{\"name\":\"Forest Land\",\"derivative\":\"minecraft:forest\","
                 + "\"structures\":[{\"placementId\": \"sites\", \"structures\": [\"test_structure\"], " + grid + "}]}");
-        writeJigsawStructure(pack);
+        writeStructure(pack);
         IrisData data = IrisData.openRuntime(pack);
         try {
             PackCompileContext context = StructureTestPacks.compiled(data);
@@ -230,12 +228,12 @@ public class StructureStageTest {
                 "data/minecraft/worldgen/structure/towers.json", TOWER));
         File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension("""
                 "importedStructures": {"disabled": ["minecraft:towers"]},
-                "structures": [{"structures": ["test_structure"], "distribution": "DENSITY", "density": 0.05, "underground": true,
+                "structures": [{"structures": ["test_structure"], "distribution": "DENSITY", "density": 0.05, "anchor": "HEIGHT_BAND",
                                 "minHeight": -40, "maxHeight": 10}]
                 """), """
                 [{"nativeStructures": [{"structure": "minecraft:tower"}], "distribution": "CONCENTRIC_RINGS"}]
                 """);
-        writeJigsawStructure(pack);
+        writeStructure(pack);
 
         List<String> first = snapshot(pack);
         List<String> second = snapshot(pack);
@@ -270,13 +268,10 @@ public class StructureStageTest {
         doReturn(FakeVanillaDataSource.of(files)).when(IrisPlatforms.get()).vanillaData();
     }
 
-    private static void writeJigsawStructure(File pack) throws Exception {
+    private static void writeStructure(File pack) throws Exception {
         CompatTestPlatform.write(pack, "structures/test_structure.json", """
-                {"startPool": "pools/start", "maxDepth": 4, "maxSizeChunks": 4,
-                 "compatibility": "VANILLA_PORTABLE", "branchFailurePolicy": "TERMINATE_BRANCH"}
+                {"maxSizeChunks": 2, "layout": {"site": {"center": [{"place": ["start"], "sink": 1}]}}}
                 """);
-        CompatTestPlatform.write(pack, "jigsaw-pools/pools/start.json", "{\"pieces\": [{\"piece\": \"pieces/start\", \"weight\": 1}]}");
-        CompatTestPlatform.write(pack, "jigsaw-pieces/pieces/start.json", "{\"object\": \"start\"}");
         CompatTestPlatform.writeObjectWithBlocks(pack, "start", "minecraft:stone");
     }
 

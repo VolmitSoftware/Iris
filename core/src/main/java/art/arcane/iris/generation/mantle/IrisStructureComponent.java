@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.structure.object.IrisObjectVacuum;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.volmlib.util.structure.StructureCarvingFootprint;
 
@@ -174,8 +173,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
         if (site == null) {
             return null;
         }
-        return site.bounds() == null ? StructureStartReach.Footprint.of(possible)
-                : new SiteFootprint(site.bounds(), site.minY(), blocksMoved(placement, site.structure()), cleared);
+        return new SiteFootprint(site.bounds(), site.minY(), blocksMoved(placement), cleared);
     }
 
     private int objectRadius(MantleFlag flag) {
@@ -218,7 +216,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
         boolean trace = IrisSettings.get().getGeneral().isDebug();
         if (trace) {
             IrisLogging.debug("[StructTrace] ORIGIN chunk=" + cx + "," + cz + " structures=" + placement.getStructures()
-                    + " anchor=" + placement.resolvedAnchor() + " band=" + placement.getMinHeight() + ".." + placement.getMaxHeight());
+                    + " anchor=" + placement.getAnchor() + " band=" + placement.getMinHeight() + ".." + placement.getMaxHeight());
         }
 
         String key = resolved.structureKey();
@@ -234,15 +232,13 @@ public class IrisStructureComponent extends IrisMantleComponent {
         RNG rng = resolved.rng();
         int baseY = resolved.baseY();
         if (trace) {
-            IrisLogging.debug("[StructTrace] ASSEMBLED chunk=" + cx + "," + cz + " key=" + key + " baseY=" + baseY + " pieces=" + pieces.size());
+            IrisLogging.debug("[StructTrace] PLANNED chunk=" + cx + "," + cz + " key=" + key + " baseY=" + baseY + " pieces=" + pieces.size());
         }
 
         try (MantleWriter.ObjectPlacementCapture capture = writer.captureObjectPlacement(
                 new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.STRUCTURE, cx, cz, ordinal))) {
-            if (resolved.site() != null) {
-                shapeGround(writer, resolved.site().ground());
-            }
-            if (!placement.isAnchoredUnderground()) {
+            shapeGround(writer, resolved.site().ground());
+            if (!placement.isUnderground()) {
                 clearIntersectingObjectTrees(writer, resolved);
             }
 
@@ -253,18 +249,14 @@ public class IrisStructureComponent extends IrisMantleComponent {
                 boreStructure(writer, pieces, terrain);
             } else if (terrainMode != StructureTerrainMode.PRESERVE
                     && terrainMode != StructureTerrainMode.SOURCE) {
-                throw new IllegalStateException("Iris assembly terrain mode " + terrainMode
+                throw new IllegalStateException("Terrain mode " + terrainMode
                         + " is not implemented for structure '" + key + "'");
             }
 
-            int failedPieces = placePieces(writer, placement, structure, pieces, rng);
-            if (resolved.site() != null) {
-                meetCaves(writer, resolved.site().caves());
-            }
-            // A planned site stands without the odd object that was rejected, so its later chunks need the rest of it.
-            if (failedPieces == 0 || resolved.site() != null) {
-                capture.commit();
-            }
+            placePieces(writer, placement, structure, pieces, rng);
+            meetCaves(writer, resolved.site().caves());
+            // A site stands without the odd object that was rejected, so its later chunks need the rest of it.
+            capture.commit();
         }
     }
 
@@ -302,20 +294,17 @@ public class IrisStructureComponent extends IrisMantleComponent {
         IrisStructureStiltSettings stilt = placement.getStilt();
         PieceRun run = new PieceRun(structure, rng, stilt == null ? null : new Long2IntOpenHashMap(),
                 stilt != null && stilt.isSupportNonOccluding(), placement.getNativeSuppression() == NativeStructureSuppression.REPLACE_SOURCE);
-        ObjectPlaceMode mode = placement.pieceMode(structure, pieces.size());
-        boolean forced = placement.forcesPieces(structure, pieces.size());
-        ObjectWaterRule rule = forced ? ObjectWaterRule.FORCED
-                : placement.isAllowWater() ? ObjectWaterRule.ENTERS_WATER : ObjectWaterRule.KEEP_OUT;
+        ObjectWaterRule rule = placement.isAllowWater() ? ObjectWaterRule.ENTERS_WATER : ObjectWaterRule.KEEP_OUT;
         int failedPieces = 0;
         writer.beginObjectPlacement(rule);
         try {
             for (PlacedStructurePiece p : pieces) {
-                if (placeObject(writer, run, p, mode, forced) == -1) {
+                if (placeObject(writer, run, p) == -1) {
                     failedPieces++;
                 }
             }
             if (failedPieces == 0 && stilt != null) {
-                placeFoundation(writer, run.foundationColumns(), stilt, rng, !placement.isAnchoredUnderground());
+                placeFoundation(writer, run.foundationColumns(), stilt, rng, !placement.isUnderground());
             }
         } finally {
             writer.endObjectPlacement();
@@ -388,7 +377,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
         KList<PlacedStructurePiece> pieces = resolved.pieces();
         if (!IrisStructureLocator.placementOutput(
                 resolved.placement(), resolved.structureKey(), chunkX, chunkZ,
-                pieces != null && !pieces.isEmpty(), "no assembled pieces", null)) {
+                pieces != null && !pieces.isEmpty(), "its layout holds no objects", null)) {
             return null;
         }
         return pieces;
@@ -584,11 +573,10 @@ public class IrisStructureComponent extends IrisMantleComponent {
         return new int[]{minX, minY, minZ, maxX, maxY, maxZ};
     }
 
-    private int placeObject(MantleWriter writer, PieceRun run, PlacedStructurePiece p, ObjectPlaceMode mode,
-                            boolean sampledHeight) {
+    private int placeObject(MantleWriter writer, PieceRun run, PlacedStructurePiece p) {
         IrisObject object = p.getObject();
         String objectKey = object.getLoadKey();
-        IrisObjectPlacement config = piecePlacement(run.structure(), p, mode);
+        IrisObjectPlacement config = piecePlacement(run.structure(), p);
         String marker = structurePlacementMarker(run.structure(), p, objectKey);
         BiConsumer<BlockPosition, NativeBlockState> listener = (position, state) -> {
             StructureFoundationPlanner.recordBaseCell(
@@ -599,9 +587,7 @@ public class IrisStructureComponent extends IrisMantleComponent {
             }
         };
         try {
-            int placed = sampledHeight
-                    ? object.place(p.getX(), p.getZ(), writer, config, run.rng(), listener, null, getData())
-                    : object.place(p.getX(), p.getY() - getEngineMantle().getEngine().getMinHeight(), p.getZ(), writer, config, run.rng(), listener, null, getData());
+            int placed = object.place(p.getX(), p.getY() - getEngineMantle().getEngine().getMinHeight(), p.getZ(), writer, config, run.rng(), listener, null, getData());
             if (placed == -1 && run.replacesSource()) {
                 GenerationFailures.skipStructureObject(run.structure().getLoadKey(), objectKey, "it can not be placed there", p.getX() >> 4, p.getZ() >> 4);
             }
@@ -612,15 +598,12 @@ public class IrisStructureComponent extends IrisMantleComponent {
         }
     }
 
-    static IrisObjectPlacement piecePlacement(IrisStructure structure, PlacedStructurePiece piece, ObjectPlaceMode mode) {
+    static IrisObjectPlacement piecePlacement(IrisStructure structure, PlacedStructurePiece piece) {
         IrisObjectPlacement config = structure.createLootPlacement(piece.getObject().getLoadKey());
-        config.setMode(mode);
+        config.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
         config.setRotation(piece.getRotation());
         if (!structure.getEdit().isEmpty()) {
             config.setEdit(structure.getEdit());
-        }
-        if (mode != ObjectPlaceMode.STRUCTURE_PIECE && mode != ObjectPlaceMode.FLOATING) {
-            config.setForcePlace(true);
         }
         return config;
     }
@@ -683,21 +666,17 @@ public class IrisStructureComponent extends IrisMantleComponent {
         for (String key : placement.getStructures()) {
             IrisStructure structure = getData().load(IrisStructure.class, key, false);
             if (structure != null) {
-                boolean clears = !placement.isAnchoredUnderground() || structure.getLayout() != null;
-                max = Math.max(max, Math.max(1, structure.getMaxSizeChunks()) * 16
-                        + Math.max(blocksMoved(placement, structure), clears ? treeBlocks : 0));
+                max = Math.max(max, Math.max(1, structure.getMaxSizeChunks()) * 16 + Math.max(blocksMoved(placement), treeBlocks));
             }
         }
         return max;
     }
 
     /** How far past its own columns the structure moves terrain. */
-    private static int blocksMoved(IrisStructurePlacement placement, IrisStructure structure) {
+    private static int blocksMoved(IrisStructurePlacement placement) {
         IrisStructureTerrain terrain = placement.resolvedTerrain();
         boolean carves = terrain.resolvedMode() == StructureTerrainMode.FORCE_CARVE || terrain.resolvedMode() == StructureTerrainMode.BORE;
-        boolean pulls = !placement.isAnchoredUnderground() && IrisObjectVacuum.isVacuumMode(structure.getPlaceMode());
-        return Math.max(carves ? Math.max(0, terrain.getHorizontalPadding()) : 0,
-                pulls ? IrisObjectVacuum.resolveRadius(structure.getPlaceMode(), null) : 0);
+        return carves ? Math.max(0, terrain.getHorizontalPadding()) : 0;
     }
 
     /** A planned site: its own columns, the terrain it moves around them, and the trees and objects it clears whole. */

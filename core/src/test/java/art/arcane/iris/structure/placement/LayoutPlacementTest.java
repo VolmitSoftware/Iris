@@ -32,9 +32,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPieceEntry;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPool;
 import art.arcane.iris.structure.layout.GroundWorks;
 import art.arcane.iris.structure.layout.IrisLayoutPiece;
 import art.arcane.iris.structure.layout.IrisSiteLayout;
@@ -51,7 +48,6 @@ import art.arcane.iris.structure.placement.IrisStructureLocator.ResolvedPlacemen
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.volmlib.nativelib.terrain.feature.NativeImportedFeaturePolicy;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
-import art.arcane.volmlib.util.structure.StructureTerrainMode;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
@@ -92,7 +88,6 @@ import static org.mockito.Mockito.withSettings;
 public class LayoutPlacementTest {
     private static final String CIRCLE = "circle";
     private static final String CAMP = "camp";
-    private static final String TOWER = "tower";
     private static final int AREA = 4;
     private static final int WIDE_AREA = 8;
     private static final IrisStructureLocator.CandidateFilter ANYWHERE = (chunkX, chunkZ) -> true;
@@ -444,50 +439,6 @@ public class LayoutPlacementTest {
                 .filter(Objects::nonNull).map(ResolvedPlacement::site).toList());
     }
 
-    @Test
-    public void aStructureOfPiecesLeavesTheGroundToAPlannedSite() {
-        assertLeavesTheGround(new IrisStructureTerrain(), 0);
-    }
-
-    /** What it carves around itself would open the site beside it. */
-    @Test
-    public void aStructureThatCarvesKeepsThatOffAPlannedSiteToo() {
-        for (StructureTerrainMode mode : List.of(StructureTerrainMode.FORCE_CARVE, StructureTerrainMode.BORE)) {
-            assertLeavesTheGround(new IrisStructureTerrain().setMode(mode).setHorizontalPadding(6), 6);
-        }
-    }
-
-    private static void assertLeavesTheGround(IrisStructureTerrain terrain, int padding) {
-        IrisStructurePlacement camps = everywhere(0.05).setStructures(new KList<>(CAMP));
-        IrisStructurePlacement towers = everywhere(1).setStructures(new KList<>(TOWER));
-        towers.setTerrain(terrain);
-        List<int[]> chunks = chunks();
-        Set<String> alone = new HashSet<>();
-        standing(engine(camps), chunks, alone);
-        Engine engine = engine(camps, towers);
-        addComplex(engine, new IrisRegion());
-
-        List<PlacedStructurePiece> built = new ArrayList<>();
-        for (int[] chunk : chunks) {
-            ResolvedPlacement tower = IrisStructureLocator.resolvePlacement(engine, towers, chunk[0], chunk[1]);
-            if (tower != null) {
-                built.addAll(tower.pieces());
-            }
-        }
-        Set<String> crowded = new HashSet<>();
-        List<LayoutSite> sites = standing(engine, chunks, crowded);
-
-        assertEquals("the sites stand as if there were no towers", alone, crowded);
-        assertFalse(sites.isEmpty());
-        assertFalse(built.isEmpty());
-        for (PlacedStructurePiece tower : built) {
-            LayoutBounds ground = new LayoutBounds(tower.getMinX(), tower.getMinZ(), tower.getMaxX(), tower.getMaxZ());
-            for (LayoutSite site : sites) {
-                assertFalse(ground + " and " + site.plan().bounds(), ground.intersects(site.plan().bounds(), padding));
-            }
-        }
-    }
-
     private static void assertApart(List<LayoutSite> standing) {
         assertTrue("sites " + standing.size(), standing.size() > 3);
         for (int index = 0; index < standing.size(); index++) {
@@ -763,7 +714,6 @@ public class LayoutPlacementTest {
         IrisStructure circle = ring(CIRCLE, 2, 6);
         IrisStructure camp = ring(CAMP, 3, 16);
         IrisData data = MockPackData.stubOnly();
-        addTower(data);
         when(data.load(IrisStructure.class, CIRCLE, false)).thenReturn(circle);
         when(data.load(IrisStructure.class, CAMP, false)).thenReturn(camp);
         when(data.load(IrisObject.class, "stone", false)).thenReturn(stone);
@@ -788,16 +738,6 @@ public class LayoutPlacementTest {
             return 134 + (int) Math.round(3 * Math.sin(x / 13D) + 2 * Math.cos(z / 17D));
         });
         return engine;
-    }
-
-    /** A structure of one piece from a start pool. */
-    private static void addTower(IrisData data) {
-        IrisStructure tower = new IrisStructure().setMaxSizeChunks(2).setStartPool(TOWER);
-        tower.setLoadKey(TOWER);
-        when(data.load(IrisStructure.class, TOWER, false)).thenReturn(tower);
-        when(data.load(IrisJigsawPool.class, TOWER, false)).thenReturn(new IrisJigsawPool().setPieces(new KList<>(new IrisJigsawPieceEntry().setPiece(TOWER))));
-        when(data.load(IrisJigsawPiece.class, TOWER, false)).thenReturn(new IrisJigsawPiece().setObject(TOWER));
-        when(data.load(IrisObject.class, TOWER, false)).thenReturn(new IrisObject(7, 9, 7));
     }
 
     private static IrisStructure ring(String key, int size, int stones) {

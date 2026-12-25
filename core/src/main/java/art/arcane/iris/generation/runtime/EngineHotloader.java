@@ -90,7 +90,7 @@ final class EngineHotloader {
                         previousGeneration.runtimeKernel(),
                         previousGeneration.transitionPlan());
                 PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
-                        assembly.target, assembly.runtimeKernel, assembly.transitionPlan, engine.isStudio());
+                        assembly.target, assembly.runtimeKernel, assembly.transitionPlan);
                 engine.threadState.setAssembly(assembly);
                 EngineRuntime next;
                 try (IrisContext.Scope ignored = IrisContext.open(engine, engine.getGenerationSessions().currentSessionId(), null)) {
@@ -98,7 +98,7 @@ final class EngineHotloader {
                     assembly.dimensionStackContext = assembly.runtimeKernel.createDimensionStackContext(engine);
                     assembly.upperContext = assembly.runtimeKernel.createUpperContext(engine);
                     BiomeMaxes biomeMaxes = engine.runtimeBuilder.computeBiomeMaxes();
-                    EngineRuntimeBuilder.enablePreparedCache(assembly, cacheIdentity, engine.isStudio());
+                    EngineRuntimeBuilder.enablePreparedCache(assembly, cacheIdentity);
                     GenerationRuntime nextGeneration = previousGeneration.withComplex(
                             assembly.cacheId,
                             assembly.complex,

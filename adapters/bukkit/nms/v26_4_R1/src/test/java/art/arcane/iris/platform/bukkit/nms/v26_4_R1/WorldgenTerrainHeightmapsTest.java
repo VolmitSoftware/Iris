@@ -1,6 +1,5 @@
 package art.arcane.iris.platform.bukkit.nms.v26_4_R1;
 
-import art.arcane.volmlib.nativelib.v26_4_R1.terrain.NativeTerrainPipeline;
 
 import art.arcane.iris.nativegen.v26_4_R1.NativeBlockTags;
 import art.arcane.volmlib.nativelib.v26_4_R1.terrain.WorldgenTerrainHeightmaps;
@@ -72,21 +71,6 @@ public class WorldgenTerrainHeightmapsTest {
     @AfterClass
     public static void restoreBlockTags() {
         NativeBlockTags.restoreTags();
-    }
-
-    @Test
-    public void authoringHeightmapsReadPlacedObjectsAndFluidsWithoutTerrainResolvers() {
-        ProtoChunk chunk = terrainChunk(new ChunkPos(0, 0));
-
-        NativeTerrainPipeline.primeAuthoringHeightmaps(chunk);
-
-        assertEquals(LAND_CANOPY_TOP, chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, LAND_X, LAND_Z));
-        assertEquals(LAND_CANOPY_TOP, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, LAND_X, LAND_Z));
-        assertEquals(LAND_CANOPY_TOP, chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, LAND_X, LAND_Z));
-        assertEquals(LAND_TERRAIN_TOP + 6,
-                chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, LAND_X, LAND_Z));
-        assertEquals(OCEAN_FLUID_TOP, chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, OCEAN_X, OCEAN_Z));
-        assertEquals(OCEAN_FLOOR_TOP, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, OCEAN_X, OCEAN_Z));
     }
 
     @Test

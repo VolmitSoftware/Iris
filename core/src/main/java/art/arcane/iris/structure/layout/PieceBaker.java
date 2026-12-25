@@ -197,7 +197,7 @@ final class PieceBaker {
         IrisBlockVector[] corners = corners(object);
         IrisBlockVector from = rotation.rotate(corners[0]);
         IrisBlockVector to = rotation.rotate(corners[1]);
-        return new PlacedStructurePiece(null, object, x, y, z, rotation,
+        return new PlacedStructurePiece(object, x, y, z, rotation,
                 x + Math.min(from.getBlockX(), to.getBlockX()), y + corners[0].getBlockY(), z + Math.min(from.getBlockZ(), to.getBlockZ()),
                 x + Math.max(from.getBlockX(), to.getBlockX()), y + corners[1].getBlockY(), z + Math.max(from.getBlockZ(), to.getBlockZ()));
     }

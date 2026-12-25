@@ -34,7 +34,6 @@
 # Aşağıda her yer tutucunun anlamı açıklanır. Genel değerlerin anlamını çevreleyen mesaj belirler.
 #   {MAXAUTOSELECTVOLUME}  Otomatik seçilen bir nesnede izin verilen en fazla blok sayısı.
 #   {MAXSAVEVOLUME}  Kaydedilen nesne seçiminde izin verilen en fazla blok sayısı.
-#   {MAXSPAN}  Yakalama sırasında yapının blok cinsinden en büyük genişliği, yüksekliği veya derinliği.
 #   {NATIVESTRUCTURELOCATERADIUS}  Yerel yapı aramasının chunk cinsinden en büyük yarıçapı.
 #   {ROOTPERMISSION}  Komutu kullanmak için gereken kök izin.
 #   {WORKSPACENAME}  Aranan Studio çalışma alanı klasörünün adı.
@@ -65,7 +64,6 @@
 #   {observed}  Örneklem (Bölge, %)
 #   {weight}  Ağırlık (Bölge)
 #   {blocking}  Pack yüklenmesini engelleyen doğrulama hatalarının sayısı.
-#   {blocks}  İçe aktarılan gruptaki blok varyantlarının sayısı.
 #   {bpp}  Vision içinde bir pikselin temsil ettiği dünya bloklarının sayısı.
 #   {branches}  Ağaç nesneleri onarılırken eklenen dalların sayısı.
 #   {broken}  Doğrulamadan geçemeyen pack sayısı.
@@ -89,7 +87,6 @@
 #   {derivative}  Yüzey biyomuyla ilişkili türetilmiş biyom veya varyant.
 #   {detail}  İncelenen nesne veya geçerli ilerleme aşaması hakkında ek açıklama.
 #   {diffs}  Üretim sonuçları arasında bulunan farkların sayısı.
-#   {dimKey}  Paketlenen boyutun kimliği.
 #   {dimension}  Mesajda belirtilen boyutun adı veya kimliği.
 #   {dimensionId}  Yüklenen veya istenen boyutun kayıtlı kimliği.
 #   {dimensionId2}  Önerilen silme komutunda tekrarlanan boyut kimliği.
@@ -101,7 +98,6 @@
 #   {downloadable}  İçe aktarılan pack veya indirilebilir proje.
 #   {dumpPath}  Kaydedilen temizleme veya geri yükleme verilerinin konumu.
 #   {duration}  İşlemin biçimlendirilmiş süresi.
-#   {e}  Başarısız yapı şablonu taramasındaki istisna metni.
 #   {elapsed}  İşlem başlangıcından beri geçen biçimlendirilmiş süre.
 #   {engines}  Etkin Iris üretim motorlarının veya boyutlarının sayısı.
 #   {entity}  İncelenen spawner tarafından seçilen varlık türü.
@@ -114,7 +110,6 @@
 #   {file}  İşlemle ilgili dosyanın adı veya yolu.
 #   {filter}  Iris boyutları listesini süzmek için kullanılan metin.
 #   {fps}  Önizlemenin saniyedeki geçerli kare sayısı.
-#   {g}  Önceki paketleme ilerleme raporundan beri yazılan nesne dosyaları.
 #   {generated}  Şimdiye kadar üretilmiş chunk sayısı.
 #   {generator}  Gezginde gösterilen gürültü üretecinin adı.
 #   {generatorKey}  İstenen gürültü üretecinin kimliği.
@@ -132,8 +127,6 @@
 #   {hours}  Biçimlendirilmiş sürenin saat bileşeni.
 #   {i}  Motorun görünen adı veya komut listesi şablonundaki bir girdi.
 #   {id}  İncelenen biyomun kayıt kimliği.
-#   {imported}  Başarıyla içe aktarılan yapı veya nesne sayısı.
-#   {includeNonJigsaw}  İçe aktarmaya jigsaw parçaları kullanmayan yapıların dahil edilip edilmediği.
 #   {iris}  Iris üretimini kullanan yüklü boyutların sayısı.
 #   {irisLevels}  Pack yükseklikleriyle karşılaştırılan yüklü Iris boyutlarının sayısı.
 #   {irisPlaced}  Yerel üretim yerine Iris tarafından yerleştirilen yapı sayısı.
@@ -142,7 +135,6 @@
 #   {kept}  Dil güncellemesinde korunan yerel düzenlemeler.
 #   {key}  Çevreleyen metinde belirtilen parametre, mesaj veya kaynak kimliği.
 #   {key2}  Önerilen konum bulma komutunda tekrarlanan yapı kimliği.
-#   {keyString}  İçe aktarılan veya geçersiz olarak bildirilen yapı ya da kaynak kimliği.
 #   {label}  Bulunan hedefin görünen adı.
 #   {line}  Dil düzenleyicisindeki satır numarası.
 #   {locale}  en_US veya de_DE gibi dil kimliği.
@@ -215,9 +207,7 @@
 #   {rx}  Hash değeri hesaplanan chunk X koordinatı.
 #   {rz}  Hash değeri hesaplanan chunk Z koordinatı.
 #   {s}  Yeni Studio projesinin adı.
-#   {safeName}  İçe aktarılan nesne için temizlenmiş dosya adı.
 #   {scale}  Bir önizleme pikselinin temsil ettiği dünya bloklarının sayısı.
-#   {scope}  Object Studio içinde açılan nesne veya nesne grubu.
 #   {searchRadius}  Yapı doğrulama aramasının chunk cinsinden yarıçapı.
 #   {seconds}  Sürenin saniye bileşeni veya son güncellemeden beri geçen süre.
 #   {section}  Kullanıcının istediği yardım bölümünün adı.
@@ -252,7 +242,6 @@
 #   {to}  Yeni hata ayıklama ayarı: true açık, false kapalı anlamına gelir.
 #   {token}  Ayrıştırılamayan menzil argümanı.
 #   {total}  Mesajda belirtilen iş öğeleri, chunk, boyut veya girdilerin toplam sayısı.
-#   {totalObjects}  Object Studio içinde açılan nesnelerin sayısı.
 #   {transferred}  Şimdiye kadar aktarılan verinin biçimlendirilmiş miktarı.
 #   {type}  Mesajda belirtilen beklenen parametre türü, kaynak türü veya nesne kategorisi.
 #   {typeKey}  Kayıtlı Minecraft boyut türü kimliği veya inline.
@@ -273,12 +262,10 @@
 #   {version}  Çevreleyen mesajda belirtilen eklenti veya Minecraft sürümü.
 #   {volume}  Nesne seçimindeki blokların sayısı.
 #   {w}  Nesnenin blok cinsinden genişliği.
-#   {wantVariants}  İçe aktarılan her vanilla ağaç veya nesne özelliği için istenen varyant sayısı.
 #   {warnings}  İşlemi engellemeyen doğrulama uyarılarının sayısı.
 #   {width}  Gösterilen dünya alanının blok cinsinden genişliği.
 #   {wood}  Ağaç nesnesi onarılırken eklenen odun bloklarının sayısı.
 #   {world}  Komutun veya ilerleme görünümünün hedeflediği dünyanın adı.
-#   {written}  Başarıyla yazılan içe aktarılmış varyant veya nesne dosyalarının sayısı.
 #   {x}  Mesajda belirtilen blok, chunk, bölge veya önizleme bağlamındaki X koordinatı.
 #   {y}  Dünyanın veya bloğun dikey koordinatı.
 #   {z}  Mesajda belirtilen blok, chunk, bölge veya önizleme bağlamındaki Z koordinatı.
@@ -386,7 +373,7 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.group.object" = "Nesne asası, kaydetme, yapıştırma, analiz ve geri alma araçları"
 "entry.group.edit" = "Masaüstü düzenleyicinizde paket biyom, bölge ve boyut JSON dosyalarını açın"
 "entry.command.create" = "Kalıcı bir Iris boyutu oluşturup ekleyin; belirli bir paket boyutunu seçmek için pack:dimensionKey değerini tırnak içine alın"
-"entry.group.studio" = "Paket projesi oluşturma, paketleme ve raporlar"
+"entry.group.studio" = "Paket projesi oluşturma ve raporlar"
 "entry.group.pack" = "Paket doğrulama ve bakım"
 "entry.group.world" = "Çalışma zamanında Iris boyutu oluşturma, kaldırma ve durum"
 "entry.group.datapack" = "Dünya datapack kurulumu ve durum yardımcıları"
@@ -421,7 +408,6 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.plausibilize" = "Ağaç yaprakları vanilla çürümesinden korunsun diye dallar büyüt"
 "entry.command.undo" = "Yapıştırılan nesneleri geri al"
 "entry.command.create_2" = "Yeni bir paket projesi oluşturun"
-"entry.command.package" = "Bir boyutu sıkıştırılmış bir biçimde paketle"
 "entry.command.version_2" = "Bir paket sürümünü yazdır"
 "entry.command.regions" = "Yakındaki bölge dağılımını hesapla"
 "entry.command.open" = "Bir paket için geçici bir stüdyo boyutu açın"
@@ -432,7 +418,6 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.map" = "Sunucu ekranında Vision harita GUI'sini aç"
 "entry.command.vscode" = "Bir paket için .code-workspace dosyasını yeniden oluşturup masaüstü düzenleyicinizde açın"
 "entry.command.update" = "Bir paket için .code-workspace dosyasını yeniden oluştur"
-"entry.command.importvanilla" = "Vanilla içe aktarma iş akışını açıkla"
 "entry.command.validate" = "Bir paketi veya tüm paketleri doğrula"
 "entry.command.cleanup" = "Kullanılmayan kaynak adaylarını önizleyin veya karantinaya alın"
 "entry.command.restore" = "En son karantinayı önizleyin veya geri yükleyin"
@@ -447,10 +432,8 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.install" = "Yüklü Iris boyutları için boyut türü geçersiz kılmalarını kur"
 "entry.command.export_datapack" = "Bir boyutu vanilla dünya üretimi datapack'i olarak dışa aktar"
 "entry.command.list_structures" = "structure-index.json dosyasını yeniden oluştur"
-"entry.command.info_2" = "Bir Iris yapı grafiğini çözümle ve sınırları raporla"
+"entry.command.info_2" = "Bir Iris yapısının kaç parçası olduğunu ve ne kadar büyük olduğunu göster"
 "entry.command.place" = "Konumunuzda bir Iris yapısı birleştirip yerleştirin"
-"entry.command.import" = "Bukkit yapı içe aktarma iş akışını açıkla"
-"entry.command.capture" = "Bukkit yapı yakalama iş akışını açıkla"
 "entry.command.verify" = "Mevcut boyuttaki yerel ve Iris yapı erişilebilirliğini raporla"
 "entry.command.network" = "Ağ arabirimlerini ve adreslerini listele"
 "entry.command.what.here" = "Bulunduğunuz konumdaki Iris biyomunu, bölgeyi, mağara biyomunu, yüzeyi ve chunk'ı incele"
@@ -463,7 +446,6 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.worlds" = "Yüklü boyutları listele ve Iris tarafından oluşturulan boyutları belirle"
 "entry.command.mainworld" = "Yeniden başlatmada kullanılan Iris ana dünya ön ayarını yapılandır veya temizle"
 "entry.command.object.we" = "WorldEdit seçimi içe aktarmanın neden Bukkit eklentisi gerektirdiğini açıkla"
-"entry.command.object.studio" = "Object Studio dünyasının neden Bukkit araç zincirini gerektirdiğini açıkla"
 "entry.command.object.convert" = "Şematik dönüştürmenin neden Bukkit eklentisi gerektirdiğini açıkla"
 "entry.command.studio.loot" = "Bukkit ganimet simülasyonu GUI'sinin neden kullanılamadığını açıkla"
 "entry.command.studio.profile" = "Bukkit paket profillemenin neden kullanılamadığını açıkla"
@@ -532,7 +514,6 @@ not_iris_world_5 = "§6Bir Iris dünyasında değilsiniz!"
 not_iris_world_2 = "§6Bir Iris dünyasında değilsiniz!"
 not_iris_world_3 = "§6Bir Iris dünyasında değilsiniz!"
 not_iris_world_4 = "§6Bir Iris dünyasında değilsiniz!"
-object_studio_teleporting = "§aObject Studio: {object} konumuna ışınlanılıyor"
 is_not_configured_any_region_biome_object_placements = "§c{object} hiçbir bölge/biyom nesne yerleşiminde yapılandırılmamış."
 
 [iris.bukkit.commandiris]
@@ -568,10 +549,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cBu bir Iris dünyası değil. Iris d�
 evacuating_world = "§aDünya tahliye ediliyor{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cBu sunucuda nesne içeren paket bulunamadı."
-no_objects_place_across_selected_pack_s = "§cSeçilen paket(ler) genelinde yerleştirilecek nesne yok."
-opening_object_studio_objects = "§a{scope} için Object Studio açılıyor ({totalObjects} nesne)"
-failed_open_object_studio = "§cObject Studio açılamadı: {value}"
 object_size = "Nesne boyutu: {value} * {value2} * {value3}"
 blocks_used = "Kullanılan Bloklar: {value}"
 blocks_object = "== Nesnedeki bloklar =="
@@ -618,17 +595,10 @@ more = "§7  ... ve {value} tane daha."
 verifying_structures_from_within_chunks = "§a§f{value}§a içindeki yapılar {value2},{value3} noktasından {searchRadius} chunk içinde doğrulanıyor..."
 could_not_resolve_pack_dimension = "§c{value} boyutu için paket çözümlenemedi"
 wrote_structure_index = "§aYapı dizini yazıldı: §f{value}"
-could_not_resolve_pack_dimension_2 = "§c{value} boyutu için paket çözümlenemedi"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aTüm vanilla ve datapack yapıları §f{value}§a içine aktarılıyor (üzerine yazılarak)..."
-import_complete_structures_objects_written_failed = "§aİçe aktarma tamamlandı: §f{imported}§a structures/objects yazıldı, §f{failed}§a başarısız oldu."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7Bunlara bir biyom/bölge/boyut 'structures' listesinden başvurun veya dizini yenilemek için /iris structure list {value} komutunu çalıştırın. Değişikliklerin etkili olması için chunk'ları yeniden oluşturun."
-could_not_resolve_pack_dimension_3 = "§c{value} boyutu için paket çözümlenemedi"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7{value} yapı yakalandı. Bunları bir 'structures' listesinden yerleştirin ve chunk'ları yeniden oluşturun. Yeniden yakalamak için bir structures/*.json dosyasını silin."
 no_loaded_iris_world_found_join_create_one_first_search = "§c{value} için yüklü bir Iris dünyası bulunamadı. Önce birine katılın veya bir tane oluşturun (arama canlı bir dünya üzerinde çalışır)."
 selected_iris_world_has_no_active_generator_engine = "§cSeçilen Iris dünyasında etkin bir oluşturucu motoru yok."
 could_not_resolve_pack_dimension_4 = "§c{value} boyutu için paket çözümlenemedi"
 no_iris_structure_this_pack = "§cBu pakette '{structure}' adlı iris yapısı yok"
-structure_assembled_0_pieces_check_startpool = "§c'{structure}' yapısı 0 parça birleştirdi (startPool '{value}' değerini kontrol edin)"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a'{structure}' yapısı: §f{value}§a parça, kaplama alanı §f{value2}x{value3}§a blok (örnek tohum 1234)"
 could_not_resolve_pack_dimension_5 = "§c{value} boyutu için paket çözümlenemedi"
 no_iris_structure_this_pack_2 = "§cBu pakette '{structure}' adlı iris yapısı yok"
@@ -644,9 +614,6 @@ placement_changed_no_blocks = "§c'{structure}' yapısı {value} parça birleşt
 hotloading = "§eStudio yeniden yükleniyor..."
 hotloaded = "§aStudio yeniden yüklendi."
 hotload_failed = "§cStudio yeniden yüklenemedi: {value}"
-importing_vanilla_content_into = "§aVanilla içeriği §f{value}§a içine aktarılıyor..."
-importvanilla_complete_objects_structures_written_failed = "§aimportvanilla tamamlandı: §f{imported}§a objects/structures yazıldı, §f{failed}§a başarısız oldu."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7Ağaçlar/nesneler objects/vanilla/... altındadır; bunlara biyom nesne yerleşimlerinden başvurun."
 no_open_studio_projects = "§cAçık Studio projesi yok."
 closing_studio = "§eStudio kapatılıyor..."
 studio_close_failed = "§cStudio kapatılamadı: {value}"
@@ -663,8 +630,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cYarıçap 1 ile 2048 chunk arasında olmalıdır."
 regions_scan_failed = "§cBölge taraması başarısız oldu: {value}"
 opening_studio_pack_seed = "§a\"{value}\" paketi için Studio açılıyor (tohum: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cBir boyut paketi sağlayın: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§c{value} boyutu için paket çözümlenemedi"
 opening_vscode_pack = "§a\"{value}\" paketi için VSCode açılıyor"
 pack_has_version = "§a\"{value}\" paketinin sürümü: {value2}"
 opening_noise_explorer = "§aNoise Explorer açılıyor!"
@@ -990,7 +955,6 @@ regen_is_already_running = "Bir regen zaten çalışıyor."
 this_dimension_is_not_generated_by_iris_run_this_from = "Bu boyut Iris tarafından oluşturulmuyor. Paketin çözümlenebilmesi için bunu bir Iris boyutundan çalıştırın."
 wrote_structure_index = "Yapı dizini yazıldı: {value}"
 no_iris_structure_this_pack = "Bu pakette '{key}' adlı iris yapısı yok"
-structure_assembled_0_pieces_check_startpool = "'{key}' yapısı 0 parça birleştirdi (startPool '{value}' değerini kontrol edin)"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "'{key}' yapısı: {value} parça, kaplama alanı {value2}x{value3} blok (örnek tohum 1234)"
 this_command_can_only_be_used_by_players_structure_is = "Bu komutu yalnızca oyuncular kullanabilir (yapı bulunduğunuz konumda birleştirilir)."
 no_iris_structure_this_pack_2 = "Bu pakette '{key}' adlı iris yapısı yok"
@@ -1046,9 +1010,6 @@ required_pack_is_not_installed_install_then_restart = "Gerekli '{pack}' paketi k
 created_project_at = "'{name}' projesi {value} konumunda oluşturuldu"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "dimensions/{name}.json dosyasını ve paketin geri kalanını düzenleyin. JSON şema otomatik tamamlamasına sahip bir VSCode çalışma alanı oluşturuldu; onu açın veya /iris studio vscode komutunu yeniden çalıştırın."
 project_creation_failed = "Proje oluşturma başarısız oldu: {value}{errorMessage}"
-packaging_dimension = "'{dimKey}' boyutu paketleniyor..."
-package_compiled = "Paket derlendi: {value}"
-packaging_failed = "Paketleme başarısız oldu: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Bu komutu yalnızca oyuncular kullanabilir (örnekleme bulunduğunuz konumu merkez alır)."
 this_dimension_is_not_generated_by_iris = "Bu boyut Iris tarafından oluşturulmadı."
 sampling_region_distribution_x_chunks_around_you = "Etrafınızdaki {value}x{value2} chunk içinde bölge dağılımı örnekleniyor..."
@@ -1183,9 +1144,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Iris nesne manipülasyonu"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "Bir Object Studio dünyası aç (her nesnenin ızgarası; boyut isteğe bağlıdır, varsayılan olarak tüm paketler)"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "Nesne paketi yerleştirilecek isteğe bağlı boyut; her paketten nesneleri toplamak için boş bırakın"
-"param.seed_generate_studio_with" = "Studio'nun oluşturulacağı tohum"
 "director.check_composition_object" = "Bir nesnenin kompozisyonunu kontrol edin"
 "param.object_analyze" = "Analiz edilecek nesne"
 "director.shrink_object_its_minimum_size" = "Bir nesneyi en küçük boyutuna küçült"
@@ -1250,17 +1208,13 @@ replace_installed_types = "Yüklü paketler: {value}"
 "director.show_active_pregeneration_status" = "Etkin ön oluşturma durumunu göster"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Iris yapı araçları (dizin, içe aktarma, bilgi)"
+"director.iris_structure_tools_index_info_place" = "Iris yapı araçları (dizin, bilgi, yerleştirme)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "Tüm vanilla, datapack ve iris yapılarını listeleyen structure-index.json dosyasını yeniden oluştur"
 "param.dimension_whose_pack_index" = "Paketi dizinlenecek boyut"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "HER yapıyı - vanilla VE aktarılmış datapack'ler - bu pakete düzenlenebilir Iris kaynakları olarak içe aktarır, her zaman üzerine yazar. Jigsaw yapılarını (köyler, karakollar, datapack jigsaw'ları) düzenlenebilir havuz/parça grafikleri olarak yeniden oluşturur, her yapı şablonu NBT'sini bir nesne olarak içe aktarır ve çok şablonlu yapıları (gemi enkazları, yıkık portallar, okyanus kalıntıları, nether fosilleri) birleştirir. Bir datapack aktarıp sunucuyu yeniden başlattıktan sonra çalıştırın. İçe aktarılan kopyaların yerleşmesi için chunk'ları yeniden oluşturun veya yeni bir dünya kullanın."
-"param.dimension_whose_pack_import_into" = "Paketine içe aktarılacak boyut"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "NBT şablonu olmayan kodla oluşturulan yapıları (bataklık kulübeleri, igloolar vb.) her birini geçici bir dünyada oluşturup bloklarını geri okuyarak düzenlenebilir Iris nesnelerine yakalar. Zaten yapı olarak içe aktarılan yapıları, yakalama sınırından geniş/yüksek yapıları (kaleler, malikaneler, anıtlar vanilla kalır) ve düz bir overworld'de oluşmayacak her şeyi atlar. Yakalanan her yapı, bir biyom/bölge/boyut 'structures' listesinden yerleştirebileceğiniz tek parçalı bir Iris yapısı olur. /iris structure import komutunun son geçişi olarak otomatik çalışır."
-"param.dimension_whose_pack_capture_into" = "Yakalanan yapıların paketine kaydedileceği boyut"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "Yerel yapı uygunluğunu doğrula ve engelleyici yerel aramalar çalıştırmadan Iris tarafından yerleştirilen yapıları bul."
 "param.dimension_verify" = "Doğrulanacak boyut"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "Başlangıç noktası etrafındaki chunk cinsinden arama yarıçapı (büyük değerler çok daha yavaştır)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Bir iris yapısının jigsaw grafiğini çözümle ve parça sayısını ve sınırları raporla"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Bir Iris yapısının kaç parçası olduğunu ve ne kadar büyük olduğunu göster"
 "param.dimension_whose_pack_holds_structure" = "Paketi yapıyı içeren boyut"
 "param.iris_structure_key_inspect" = "İncelenecek iris yapı anahtarı"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "Konumunuzda bir iris yapısı birleştirip yerleştirin (Studio testi)"
@@ -1273,10 +1227,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "director.open_new_studio_world" = "Yeni bir stüdyo dünyası açın"
 "param.dimension_pack_open_studio" = "Studio açılacak boyut paketi"
 "param.seed_generate_studio_with" = "Studio'nun oluşturulacağı tohum"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "Sunucudaki vanilla ağaçlarını, mantarları ve nesneleri (ve structures/jigsaw yapılarını) bir paketin objects/vanilla klasörüne aktar"
-"param.dimension_pack_import_vanilla_content_into" = "Vanilla içeriğinin aktarılacağı boyut paketi"
-"param.how_many_variants_capture_per_tree_object_feature" = "Ağaç/nesne özelliği başına yakalanacak varyant sayısı"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "Vanilla ve datapack structures/jigsaw yapılarını da pakete aktar"
 "director.open_vscode_dimension" = "Bir boyut için VSCode'u aç"
 "param.dimension_open_vscode" = "VSCode'un açılacağı boyut"
 "director.close_open_studio_project" = "Açık bir stüdyo projesi kapat"
@@ -1296,10 +1246,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.radius_chunks" = "Chunk cinsinden yarıçap"
 "director.render_world_map_external_gui" = "Bir dünya haritası oluştur (Harici GUI)"
 "param.world_open_generator" = "Oluşturucunun açılacağı dünya"
-"director.package_dimension_into_compressed_format" = "Bir boyutu sıkıştırılmış bir biçimde paketle"
-"param.dimension_pack_compress" = "Sıkıştırılacak boyut paketi"
-"param.whether_not_obfuscate_pack" = "Paketin kodunun gizlenip gizlenmeyeceği"
-"param.whether_not_minify_pack" = "Paketin küçültülüp küçültülmeyeceği"
 "director.profiles_performance_dimension" = "Bir boyutun performansını profiller"
 "param.dimension_profile" = "Profillenecek boyut"
 "director.spawn_iris_entity" = "Bir Iris varlığı spawnla"
@@ -1328,7 +1274,6 @@ weighted_region = "{key}  Ağırlık {weight}  Aralık {band}%  Örneklem {obser
 [iris.runtime]
 command_usage = "{usage} komutunu deneyin"
 edit_resource = "Seçilen {type}: {key}"
-import_more = "Sunucu günlüğünde {count} kayıt daha var."
 pack_wait = "Studio, pack {pack} paketinin özel bloklarını en fazla {seconds} saniye bekler."
 pack_timeout = "pack {pack} blokları için bekleme süresi doldu. Sağlayıcının başlatılmasını kontrol edip paketi yeniden doğrulayın."
 region_sample = "pack {pack} üretecinden çevrenizdeki {size} × {size} chunks alanında alınan örneklem keşfedilmemiş araziyi içerir. Kayıtlı parçalar yok sayılır."
@@ -1506,58 +1451,6 @@ failed_fragment = "  başarısız {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { one = "§7  ... ve {count} uyarı daha.", other = "§7  ... ve {count} uyarı daha." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cBu güncellemeyi hazırlamadan önce tüm dünyayı yedekleyin.", "§eMevcut chunklar yeniden üretilmez veya üzerlerine yazılmaz.", "§eYeniden başlatmadan sonra yeni chunklar hazırlanan paketi kullanır ve kaydedilen sınırda araziye kademeli olarak bağlanır.", "§eDünyanın tohumu, yüksekliği, ortamı ve boyut türü değiştirilemez.", "§eHer yedek, iris/generation dizininin tamamını içermelidir.", "§cGüncellemeyi hazırlamak ve düzgün bir yeniden başlatma istemek için:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§a§f{total}§a vanilla ve datapack yapısı içe aktarılıyor (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[hata] {keyString}: geçersiz anahtar"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[atlandı] {keyString}: tek şablonlu NBT yok - vanilla bunu kodda veya ayrı parça şablonlarından oluşturur (şablon geçişiyle içe aktarılır); tek bir yapı olarak içe aktarılacak bir şey yok."
-"bulkstructureimporter.fail" = "§c[hata]  {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[hata]  {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[hata]  {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§aToplu içe aktarma tamamlandı: §f{imported}§a içe aktarıldı, §f{skipped}§a atlandı, §f{failed}§a başarısız (§f{total}§a toplam)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aİçe aktarılan parçalardan tek şablonlu yapılar oluşturuluyor (her oluşturmada bir varyant yerleştirilir)..."
-"bulkstructureimporter.group_variants" = "§7[group]  {value}  ->  {value2} ({blocks} varyantlar)"
-"bulkstructureimporter.skip" = "§e[atlandı]  {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[hata]  {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§aTek şablonlu yapılar: §f{imported}§a oluşturuldu, §f{skipped}§a atlandı, §f{failed}§a başarısız oldu."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cYapı şablonları sunucunun ResourceManager'ı üzerinden listelenemedi: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§e'structure' kaynak yolu altında yapı şablonu bulunamadı."
-"bulkstructureimporter.importing_structure_templates_mode" = "§a§f{total}§a yapı şablonu içe aktarılıyor (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[hata] {keyString}: geçersiz anahtar"
-"bulkstructureimporter.fail_5" = "§c[hata]  {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[hata]  {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} içe aktarıldı, {skipped} atlandı, {failed} başarısız oldu)"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aŞablon içe aktarımı tamamlandı: §f{imported}§a içe aktarıldı, §f{skipped}§a atlandı, §f{failed}§a başarısız (§f{total}§a toplam)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eKayıtlı datapack (minecraft dışı) yapısı yok. Önce bir datapack aktarıp sunucuyu yeniden başlatın, ardından bunu tekrar çalıştırın."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§a§f{total}§a datapack yapısı içe aktarılıyor (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[hata] {keyString}: geçersiz anahtar"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single_2" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.fail_7" = "§c[hata]  {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[hata]  {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[hata]  {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§a§f{size}§a datapack yapı şablonu içe aktarılıyor..."
-"bulkstructureimporter.fail_10" = "§c[hata]  {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[hata]  {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eDatapack şablonları sunucunun ResourceManager'ı üzerinden listelenemedi: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aDatapack yapı içe aktarımı tamamlandı: §f{imported}§a içe aktarıldı, §f{skipped}§a atlandı, §f{failed}§a başarısız oldu."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§eYapı yakalama etkin NMS bağlaması tarafından desteklenmiyor; yakalama geçişi atlanıyor."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7Yakalanacak kodla oluşturulan yapı kalmadı (her şey zaten yapı olarak içe aktarılmış)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§a§f{total}§a kodla oluşturulan yapı (NBT şablonu olmayan) geçici bir dünyaya yakalanıyor ({MAXSPAN} bloktan geniş/yüksek olanlar atlanıyor)..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[atlandı] {key}: burada yakalanabilir bir yapı yerleştirilmedi (çok büyük, yanlış boyut veya düz bir dünyada geçerli yerleşim yok). Vanilla tarafından oluşturulmaya devam eder."
-"structurecaptureimporter.fail" = "§c[hata]  {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[capture]  {key}  ->  objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[hata]  {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} ({imported} Yakalandı, {skipped} atladı, {failed} başarısız oldu)"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§aYapı yakalama tamamlandı: §f{imported}§a Yakalandı, §f{skipped}§a atladı, §f{failed}§a başarısız (§f{total}§a Toplam)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§eEtkin NMS bağlaması hiçbir vanilla ağaç/nesne özelliği sunmuyor (yalnızca yapılar içe aktarılıyor)."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§a§f{total}§a vanilla ağaç/nesne özelliği (her biri §f{wantVariants}§a varyant) geçici bir dünyaya aktarılıyor..."
-"featureimporter.obj_objects_vanilla" = "§7[obj]  {key}  ->  objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[atlandı] {key}: özellik yeniden denemelerden sonra hiçbir şey yerleştirmedi."
-"featureimporter.fail" = "§c[hata]  {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} içe aktarıldı, {skipped} atlandı, {failed} başarısız oldu)"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aÖzellik içe aktarımı tamamlandı: §f{imported}§a özellik yazıldı, §f{skipped}§a atlandı, §f{failed}§a başarısız (§f{total}§a toplam)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cÖzellik içe aktarımı için geçici dünya oluşturulamadı ({error}); ağaç/nesne geçişi atlanıyor."
 "irisconverter.no_schematic_files_convert_found" = "{path} içinde dönüştürülecek şematik dosya bulunamadı"
 "irisconverter.converted" = "§a{name} -> {value}, {value2} sürede dönüştürüldü"
 "irisconverter.converted_2" = "§aDönüştürüldü {name}  ->  {value}"
@@ -1578,20 +1471,9 @@ failed_fragment = "  başarısız {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Yeni bir boyut oluşturmak için kullanılacak paket bulunamadı."
 "studiosvc.missing_imported_dimension_file" = "İçe aktarılan boyut dosyası eksik"
 "studiosvc.importing_into_new_project" = "{downloadable}, yeni {s} projesine aktarılıyor"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: tıklanan yerde hücre yok (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: kaydediliyor §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: {pack}/{key} için değişiklik yok."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: boş hücre {pack}/{key} (yazılacak bir şey yok)."
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: {pack}/{key} için hedef dosya yok."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: kaydedildi §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: {pack}/{key} kaydedilemedi ({error})"
 "irisproject.studio_open_failed" = "§cStudio açılamadı: {error}"
 "irisproject.studio_open_failed_2" = "§cStudio açılamadı."
 "irisproject.studio_ready" = "§aStudio hazır §7({value})"
-"irisproject.serializing_objects" = "Nesneler serileştiriliyor"
-"irisproject.wrote_another_objects" = "{g} nesne daha yazıldı"
-"irisproject.package_compiled" = "Paket derlendi!"
-"irisproject.failed" = "Başarısız!"
 "irisengine.total" = "Toplam: §l§f{value}"
 "irisengine.engine" = "  Motor §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Detaylar: "

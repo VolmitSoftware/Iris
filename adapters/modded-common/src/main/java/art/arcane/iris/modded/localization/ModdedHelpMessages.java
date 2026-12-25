@@ -74,9 +74,9 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.create",
             "Create and inject a persistent Iris dimension; quote pack:dimensionKey to pick a specific pack dimension"
     );
-    public static final TextKey GROUP_STUDIO_PACK_PROJECT_CREATION_PACKAGING_AND_REPORTS = TextKey.of(
+    public static final TextKey GROUP_STUDIO_PACK_PROJECT_CREATION_AND_REPORTS = TextKey.of(
             "iris.modded.help.entry.group.studio",
-            "Pack project creation, packaging and reports"
+            "Pack project creation and reports"
     );
     public static final TextKey GROUP_PACK_PACK_VALIDATION_AND_MAINTENANCE = TextKey.of(
             "iris.modded.help.entry.group.pack",
@@ -214,10 +214,6 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.create_2",
             "Create a new pack project"
     );
-    public static final TextKey COMMAND_PACKAGE_PACKAGE_A_DIMENSION_INTO_A_COMPRESSED_FORMAT = TextKey.of(
-            "iris.modded.help.entry.command.package",
-            "Package a dimension into a compressed format"
-    );
     public static final TextKey COMMAND_VERSION_PRINT_A_PACK_VERSION = TextKey.of(
             "iris.modded.help.entry.command.version_2",
             "Print a pack version"
@@ -261,10 +257,6 @@ public final class ModdedHelpMessages {
     public static final TextKey COMMAND_UPDATE_REGENERATE_THE_CODE_WORKSPACE_FOR_A_PACK = TextKey.of(
             "iris.modded.help.entry.command.update",
             "Regenerate the .code-workspace for a pack"
-    );
-    public static final TextKey COMMAND_IMPORTVANILLA_EXPLAIN_VANILLA_IMPORT_WORKFLOW = TextKey.of(
-            "iris.modded.help.entry.command.importvanilla",
-            "Explain vanilla import workflow"
     );
     public static final TextKey COMMAND_VALIDATE_VALIDATE_A_PACK_OR_EVERY_PACK = TextKey.of(
             "iris.modded.help.entry.command.validate",
@@ -326,21 +318,13 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.list_structures",
             "Regenerate structure-index.json"
     );
-    public static final TextKey COMMAND_INFO_RESOLVE_AN_IRIS_STRUCTURE_GRAPH_AND_REPORT_BOUNDS = TextKey.of(
+    public static final TextKey COMMAND_INFO_SHOW_HOW_MANY_PIECES_AN_IRIS_STRUCTURE_HAS_AND_HOW_LARGE_IT_IS = TextKey.of(
             "iris.modded.help.entry.command.info_2",
-            "Resolve an Iris structure graph and report bounds"
+            "Show how many pieces an Iris structure has and how large it is"
     );
     public static final TextKey COMMAND_PLACE_ASSEMBLE_AND_PLACE_AN_IRIS_STRUCTURE_AT_YOUR_LOCATION = TextKey.of(
             "iris.modded.help.entry.command.place",
             "Assemble and place an Iris structure at your location"
-    );
-    public static final TextKey COMMAND_IMPORT_EXPLAIN_BUKKIT_STRUCTURE_IMPORT_WORKFLOW = TextKey.of(
-            "iris.modded.help.entry.command.import",
-            "Explain Bukkit structure import workflow"
-    );
-    public static final TextKey COMMAND_CAPTURE_EXPLAIN_BUKKIT_STRUCTURE_CAPTURE_WORKFLOW = TextKey.of(
-            "iris.modded.help.entry.command.capture",
-            "Explain Bukkit structure capture workflow"
     );
     public static final TextKey COMMAND_VERIFY_REPORT_NATIVE_AND_IRIS_STRUCTURE_REACHABILITY_IN_THE_CURRENT_DIMENSION = TextKey.of(
             "iris.modded.help.entry.command.verify",
@@ -390,10 +374,6 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.object.we",
             "Explain why WorldEdit selection import requires the Bukkit plugin"
     );
-    public static final TextKey COMMAND_OBJECT_STUDIO_BUKKIT_ONLY = TextKey.of(
-            "iris.modded.help.entry.command.object.studio",
-            "Explain why the object studio world requires the Bukkit toolchain"
-    );
     public static final TextKey COMMAND_OBJECT_CONVERT_BUKKIT_ONLY = TextKey.of(
             "iris.modded.help.entry.command.object.convert",
             "Explain why schematic conversion requires the Bukkit plugin"
@@ -433,7 +413,7 @@ public final class ModdedHelpMessages {
             GROUP_OBJECT_OBJECT_WAND_SAVE_PASTE_ANALYZE_AND_UNDO_TOOLS,
             GROUP_EDIT_OPEN_PACK_BIOME_REGION_AND_DIMENSION_JSON_FILES_IN_YOUR_DESKTOP_EDITOR,
             COMMAND_CREATE_CREATE_AND_INJECT_A_PERSISTENT_IRIS_DIMENSION_QUOTE_PACK_DIMENSIONKEY_TO_PICK,
-            GROUP_STUDIO_PACK_PROJECT_CREATION_PACKAGING_AND_REPORTS,
+            GROUP_STUDIO_PACK_PROJECT_CREATION_AND_REPORTS,
             GROUP_PACK_PACK_VALIDATION_AND_MAINTENANCE,
             GROUP_WORLD_RUNTIME_IRIS_DIMENSION_CREATION_REMOVAL_AND_STATUS,
             GROUP_DATAPACK_WORLD_DATAPACK_INSTALL_AND_STATUS_HELPERS,
@@ -468,7 +448,6 @@ public final class ModdedHelpMessages {
             COMMAND_PLAUSIBILIZE_GROW_BRANCHES_SO_TREE_LEAVES_SURVIVE_VANILLA_DECAY,
             COMMAND_UNDO_UNDO_PASTED_OBJECTS,
             COMMAND_CREATE_CREATE_A_NEW_PACK_PROJECT,
-            COMMAND_PACKAGE_PACKAGE_A_DIMENSION_INTO_A_COMPRESSED_FORMAT,
             COMMAND_VERSION_PRINT_A_PACK_VERSION,
             COMMAND_REGIONS_CALCULATE_NEARBY_REGION_DISTRIBUTION,
             COMMAND_OPEN_OPEN_A_TEMPORARY_STUDIO_DIMENSION_FOR_A_PACK,
@@ -480,7 +459,6 @@ public final class ModdedHelpMessages {
             COMMAND_MAP_OPEN_THE_VISION_MAP_GUI_ON_THE_SERVER_DISPLAY,
             COMMAND_VSCODE_REGENERATE_THE_CODE_WORKSPACE_FOR_A_PACK_AND_OPEN_IT_IN_YOUR,
             COMMAND_UPDATE_REGENERATE_THE_CODE_WORKSPACE_FOR_A_PACK,
-            COMMAND_IMPORTVANILLA_EXPLAIN_VANILLA_IMPORT_WORKFLOW,
             COMMAND_VALIDATE_VALIDATE_A_PACK_OR_EVERY_PACK,
             COMMAND_CLEANUP_PREVIEW_OR_QUARANTINE_UNUSED_RESOURCE_CANDIDATES,
             COMMAND_RESTORE_PREVIEW_OR_RESTORE_THE_LATEST_QUARANTINE,
@@ -496,10 +474,8 @@ public final class ModdedHelpMessages {
             COMMAND_INSTALL_INSTALL_DIMENSION_TYPE_OVERRIDES_FOR_LOADED_IRIS_DIMENSIONS,
             COMMAND_EXPORT_EXPORT_A_DIMENSION_AS_A_VANILLA_WORLDGEN_DATAPACK,
             COMMAND_LIST_REGENERATE_STRUCTURE_INDEX_JSON,
-            COMMAND_INFO_RESOLVE_AN_IRIS_STRUCTURE_GRAPH_AND_REPORT_BOUNDS,
+            COMMAND_INFO_SHOW_HOW_MANY_PIECES_AN_IRIS_STRUCTURE_HAS_AND_HOW_LARGE_IT_IS,
             COMMAND_PLACE_ASSEMBLE_AND_PLACE_AN_IRIS_STRUCTURE_AT_YOUR_LOCATION,
-            COMMAND_IMPORT_EXPLAIN_BUKKIT_STRUCTURE_IMPORT_WORKFLOW,
-            COMMAND_CAPTURE_EXPLAIN_BUKKIT_STRUCTURE_CAPTURE_WORKFLOW,
             COMMAND_VERIFY_REPORT_NATIVE_AND_IRIS_STRUCTURE_REACHABILITY_IN_THE_CURRENT_DIMENSION,
             COMMAND_NETWORK_LIST_NETWORK_INTERFACES_AND_THEIR_ADDRESSES,
             COMMAND_WHAT_HERE_INSPECT_CURRENT_IRIS_CONTEXT,
@@ -512,7 +488,6 @@ public final class ModdedHelpMessages {
             COMMAND_WORLDS_LIST_WORLD_ACCESS,
             COMMAND_MAINWORLD_CONFIGURE_PRIMARY_WORLD_PRESET,
             COMMAND_OBJECT_WE_BUKKIT_ONLY,
-            COMMAND_OBJECT_STUDIO_BUKKIT_ONLY,
             COMMAND_OBJECT_CONVERT_BUKKIT_ONLY,
             COMMAND_STUDIO_LOOT_BUKKIT_ONLY,
             COMMAND_STUDIO_PROFILE_BUKKIT_ONLY,

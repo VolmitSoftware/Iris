@@ -6,20 +6,10 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedPlatformWorld;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.level.levelgen.feature.FallenTreeFeature;
-import net.minecraft.world.level.levelgen.feature.HugeBrownMushroomFeature;
-import net.minecraft.world.level.levelgen.feature.HugeRedMushroomFeature;
-import net.minecraft.world.level.levelgen.feature.OreFeature;
-import net.minecraft.world.level.levelgen.feature.TreeFeature;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.junit.BeforeClass;
 import org.junit.Test;
-import java.util.function.Supplier;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -35,49 +25,6 @@ public class NativeStructureOperationsTest {
     }
 
     @Test
-    public void objectFeaturesMatchPaperGroups() {
-        assertEquals("trees", NativeStructureOperations.classifyFeature(mock(TreeFeature.class)));
-        assertEquals("fallen_trees", NativeStructureOperations.classifyFeature(mock(FallenTreeFeature.class)));
-        assertEquals("mushrooms", NativeStructureOperations.classifyFeature(mock(HugeBrownMushroomFeature.class)));
-        assertEquals("mushrooms", NativeStructureOperations.classifyFeature(mock(HugeRedMushroomFeature.class)));
-        assertNull(NativeStructureOperations.classifyFeature(mock(OreFeature.class)));
-    }
-
-    @Test
-    public void structureSpanGuardUsesInclusiveBoundingBoxDimensions() {
-        BoundingBox box = new BoundingBox(-16, -64, 32, 15, 63, 47);
-
-        assertTrue(NativeStructureOperations.isWithinSpan(box, 128));
-        assertFalse(NativeStructureOperations.isWithinSpan(box, 127));
-        assertTrue(NativeStructureOperations.isWithinSpan(box, 0));
-        assertTrue(NativeStructureOperations.isWithinSpan(box, -1));
-    }
-
-    @Test
-    public void chunkGridSizeCountsEveryChunkPlacementWouldLoad() {
-        assertEquals(1, NativeStructureOperations.chunkGridSize(new BoundingBox(0, 0, 0, 15, 15, 15)));
-        assertEquals(4, NativeStructureOperations.chunkGridSize(new BoundingBox(0, 0, 0, 16, 15, 16)));
-        assertEquals(9, NativeStructureOperations.chunkGridSize(new BoundingBox(-16, 0, -16, 16, 15, 16)));
-    }
-
-    @Test
-    public void chunkGridSizeSaturatesInsteadOfOverflowing() {
-        BoundingBox box = new BoundingBox(
-                Integer.MIN_VALUE / 2, 0, Integer.MIN_VALUE / 2,
-                Integer.MAX_VALUE / 2, 15, Integer.MAX_VALUE / 2);
-
-        assertEquals(Integer.MAX_VALUE, NativeStructureOperations.chunkGridSize(box));
-        assertTrue(NativeStructureOperations.chunkGridSize(box) > 1024);
-    }
-
-    @Test
-    public void structurePlacementReturnsPaperOrderedBounds() {
-        BoundingBox box = new BoundingBox(-16, -64, 32, 15, 63, 47);
-
-        assertArrayEquals(new int[]{-16, -64, 32, 15, 63, 47}, NativeStructureOperations.bounds(box));
-    }
-
-    @Test
     public void platformWorldMaximumHeightIsExclusive() {
         ServerLevel level = mock(ServerLevel.class);
         when(level.getMinY()).thenReturn(-64);
@@ -90,7 +37,7 @@ public class NativeStructureOperationsTest {
 
     @Test
     public void structureRegistryHooksRejectUnavailableServer() {
-        NativeStructureOperations hooks = hooks(() -> null);
+        NativeStructureOperations hooks = new NativeStructureOperations(() -> null);
 
         IllegalStateException structureKeys = assertThrows(
                 IllegalStateException.class, hooks::structureKeys);
@@ -119,7 +66,7 @@ public class NativeStructureOperationsTest {
 
     @Test
     public void structureReachabilityHooksRejectUnavailableLevel() {
-        NativeStructureOperations hooks = hooks(() -> null);
+        NativeStructureOperations hooks = new NativeStructureOperations(() -> null);
 
         IllegalStateException reachable = assertThrows(
                 IllegalStateException.class, () -> hooks.reachableStructureKeys(null));
@@ -133,7 +80,7 @@ public class NativeStructureOperationsTest {
     @Test
     public void structureRegistryHooksPreserveServerSupplierFailure() {
         IllegalStateException cause = new IllegalStateException("server supplier failed");
-        NativeStructureOperations hooks = hooks(() -> {
+        NativeStructureOperations hooks = new NativeStructureOperations(() -> {
             throw cause;
         });
 
@@ -143,9 +90,4 @@ public class NativeStructureOperationsTest {
         assertTrue(failure.getMessage().contains("access the Minecraft server"));
         assertEquals(cause, failure.getCause());
     }
-    private static NativeStructureOperations hooks(Supplier<NativeModdedServer> server) {
-        return new NativeStructureOperations(new NativeStructureOperations.Options(server, 1024,
-                failure -> { throw new AssertionError(failure); }, warning -> { }));
-    }
-
 }

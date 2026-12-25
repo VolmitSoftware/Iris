@@ -2,6 +2,7 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
+import art.arcane.iris.structure.layout.LayoutSite;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
@@ -73,7 +74,8 @@ public class IrisStructureComponentMarkerTest {
         placement.getStructures().add("test:city");
         IrisStructure structure = new IrisStructure();
         structure.setLoadKey("test:city");
-        return new IrisStructureLocator.ResolvedPlacement(
-                placement, "test:city", structure, pieces, new RNG(1L), 0, 64, 0, false);
+        LayoutSite site = mock(LayoutSite.class);
+        when(site.pieces()).thenReturn(pieces);
+        return new IrisStructureLocator.ResolvedPlacement(placement, "test:city", structure, site, new RNG(1L), 0, 64, 0);
     }
 }

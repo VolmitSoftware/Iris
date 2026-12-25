@@ -32,7 +32,6 @@
 # 변수 이름을 바꾸지 말고 각 메시지에 원래 있는 변수만 사용하세요. 아래는 각 값의 의미입니다.
 #   {MAXAUTOSELECTVOLUME}  오브젝트 자동 선택에 허용되는 최대 블록 수.
 #   {MAXSAVEVOLUME}  저장할 오브젝트 선택 영역의 최대 블록 수.
-#   {MAXSPAN}  구조물 캡처 시 허용되는 너비·높이·깊이의 상한(블록).
 #   {NATIVESTRUCTURELOCATERADIUS}  네이티브 구조물의 최대 검색 반경(청크).
 #   {ROOTPERMISSION}  명령어 사용에 필요한 최상위 권한.
 #   {WORKSPACENAME}  검색할 Studio 작업 공간 폴더 이름.
@@ -63,7 +62,6 @@
 #   {observed}  표본 (지역, %)
 #   {weight}  가중치 (지역)
 #   {blocking}  팩을 불러오지 못하게 하는 검증 오류 수.
-#   {blocks}  가져온 그룹에 포함된 블록 변형 수.
 #   {bpp}  Vision에서 한 픽셀이 나타내는 월드 블록 수.
 #   {branches}  나무 오브젝트 수리 중 추가된 가지 수.
 #   {broken}  검증에 실패한 팩 수.
@@ -87,7 +85,6 @@
 #   {derivative}  지표 생물 군계와 관련된 파생 생물 군계 또는 변형.
 #   {detail}  조사 대상 또는 현재 진행 단계의 추가 설명.
 #   {diffs}  생성 결과 사이에서 발견한 차이 수.
-#   {dimKey}  패키징할 차원의 식별자.
 #   {dimension}  메시지에서 다루는 차원의 이름 또는 식별자.
 #   {dimensionId}  불러왔거나 요청한 차원의 등록 식별자.
 #   {dimensionId2}  제안된 삭제 명령어에 다시 쓰이는 차원 식별자.
@@ -99,7 +96,6 @@
 #   {downloadable}  가져올 팩 또는 다운로드 가능한 프로젝트.
 #   {dumpPath}  저장된 정리 또는 복원 데이터 위치.
 #   {duration}  서식이 적용된 작업 소요 시간.
-#   {e}  구조물 템플릿 검사 실패 시의 예외 텍스트.
 #   {elapsed}  작업 시작 이후의 경과 시간(서식 적용).
 #   {engines}  활성 Iris 생성 엔진 또는 차원 수.
 #   {entity}  조사 중인 생성기에 설정된 개체 종류.
@@ -112,7 +108,6 @@
 #   {file}  작업 대상 파일의 이름 또는 경로.
 #   {filter}  Iris 차원 목록을 거르는 검색어.
 #   {fps}  현재 미리보기 렌더링 속도(초당 프레임).
-#   {g}  이전 패키징 진행 보고 이후 기록한 오브젝트 파일 수.
 #   {generated}  지금까지 생성한 청크 수.
 #   {generator}  탐색기에 표시할 노이즈 생성기 이름.
 #   {generatorKey}  요청한 노이즈 생성기 식별자.
@@ -130,8 +125,6 @@
 #   {hours}  서식 지정 시간의 시간 단위 부분.
 #   {i}  엔진 표시 이름 또는 명령어 목록 템플릿의 항목.
 #   {id}  조사 중인 생물 군계의 레지스트리 ID.
-#   {imported}  가져오기에 성공한 구조물 또는 오브젝트 수.
-#   {includeNonJigsaw}  직소 조각을 쓰지 않는 구조물도 가져올지 여부.
 #   {iris}  Iris 생성을 사용하는 불러온 차원 수.
 #   {irisLevels}  팩 높이와 대조한 불러온 Iris 차원 수.
 #   {irisPlaced}  네이티브 생성 대신 Iris가 배치한 구조물 수.
@@ -140,7 +133,6 @@
 #   {kept}  언어 업데이트에서 유지된 로컬 편집.
 #   {key}  주변 문장이 가리키는 매개변수·메시지·리소스 식별자.
 #   {key2}  제안된 위치 찾기 명령어에 다시 쓰이는 구조물 식별자.
-#   {keyString}  가져올 구조물·리소스의 식별자 또는 잘못되었다고 보고된 식별자.
 #   {label}  찾은 대상의 표시 이름.
 #   {line}  언어 편집기의 줄 번호.
 #   {locale}  en_US 또는 de_DE 같은 언어 식별자.
@@ -213,9 +205,7 @@
 #   {rx}  해시를 계산할 청크의 X 좌표.
 #   {rz}  해시를 계산할 청크의 Z 좌표.
 #   {s}  새 Studio 프로젝트 이름.
-#   {safeName}  가져올 오브젝트에 사용하는 정제된 파일 이름.
 #   {scale}  미리보기 한 픽셀이 나타내는 월드 블록 수.
-#   {scope}  Object Studio에서 연 오브젝트 또는 오브젝트 그룹.
 #   {searchRadius}  구조물 검증의 검색 반경(청크).
 #   {seconds}  시간의 초 단위 부분 또는 마지막 갱신 이후의 초.
 #   {section}  사용자가 요청한 도움말 섹션 이름.
@@ -250,7 +240,6 @@
 #   {to}  새 디버그 설정. true는 켜짐, false는 꺼짐.
 #   {token}  해석할 수 없었던 reach 인수.
 #   {total}  문장에서 지정한 작업 항목·청크·차원 등의 총수.
-#   {totalObjects}  Object Studio에서 연 오브젝트 수.
 #   {transferred}  지금까지 전송한 데이터 양(서식 적용).
 #   {type}  문장에서 지정한 예상 매개변수 형식·리소스 종류·오브젝트 분류.
 #   {typeKey}  등록된 Minecraft 차원 유형 식별자 또는 inline.
@@ -271,12 +260,10 @@
 #   {version}  주변 문장이 가리키는 플러그인 또는 Minecraft 버전.
 #   {volume}  오브젝트 선택 영역에 포함된 블록 수.
 #   {w}  오브젝트 너비(블록).
-#   {wantVariants}  가져올 바닐라 나무 또는 오브젝트 기능마다 요청한 변형 수.
 #   {warnings}  작업을 막지 않는 검증 경고 수.
 #   {width}  표시 중인 월드 영역 너비(블록).
 #   {wood}  나무 오브젝트 수리 중 추가된 나무 블록 수.
 #   {world}  명령어 또는 진행 표시 대상 월드 이름.
-#   {written}  기록에 성공한 가져온 변형 또는 오브젝트 파일 수.
 #   {x}  문장에서 지정한 블록·청크·지역·미리보기의 X 좌표.
 #   {y}  월드 또는 블록의 수직 좌표.
 #   {z}  문장에서 지정한 블록·청크·지역·미리보기의 Z 좌표.
@@ -384,7 +371,7 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.group.object" = "오브젝트 지팡이, 저장, 붙여넣기, 분석, 되돌리기 도구입니다"
 "entry.group.edit" = "팩의 바이옴, 리전, 차원 JSON 파일을 데스크톱 편집기에서 엽니다"
 "entry.command.create" = "영구 Iris 차원을 만들고 주입합니다. 특정 팩 차원을 선택하려면 pack:dimensionKey를 따옴표로 감싸세요"
-"entry.group.studio" = "팩 프로젝트 생성, 패키징, 보고서 기능입니다"
+"entry.group.studio" = "팩 프로젝트 생성 및 보고서"
 "entry.group.pack" = "팩 검증과 유지 관리 기능입니다"
 "entry.group.world" = "실행 중 Iris 차원 생성, 제거, 상태 기능입니다"
 "entry.group.datapack" = "월드 데이터 팩 설치와 상태 확인 도구입니다"
@@ -419,7 +406,6 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.command.plausibilize" = "바닐라 잎 소멸을 견디도록 가지를 자라게 합니다"
 "entry.command.undo" = "붙여넣은 오브젝트를 되돌립니다"
 "entry.command.create_2" = "새 팩 프로젝트를 만듭니다"
-"entry.command.package" = "차원을 압축 형식으로 패키징합니다"
 "entry.command.version_2" = "팩 버전을 표시합니다"
 "entry.command.regions" = "주변 리전 분포를 계산합니다"
 "entry.command.open" = "팩의 임시 Studio 차원을 엽니다"
@@ -430,7 +416,6 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.command.map" = "서버 화면에서 Vision 지도 GUI를 엽니다"
 "entry.command.vscode" = "팩의 .code-workspace를 다시 생성하고 데스크톱 편집기에서 엽니다"
 "entry.command.update" = "팩의 .code-workspace를 다시 생성합니다"
-"entry.command.importvanilla" = "바닐라 콘텐츠 가져오기 절차를 설명합니다"
 "entry.command.validate" = "지정한 팩 또는 모든 팩을 검증합니다"
 "entry.command.cleanup" = "미사용 리소스 후보를 미리 보거나 격리합니다"
 "entry.command.restore" = "최근 격리 항목을 미리 보거나 복원합니다"
@@ -445,10 +430,8 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.command.install" = "로드된 Iris 차원의 유형 덮어쓰기를 설치합니다"
 "entry.command.export_datapack" = "차원을 바닐라 월드 생성 데이터 팩으로 내보냅니다"
 "entry.command.list_structures" = "structure-index.json 다시 생성"
-"entry.command.info_2" = "Iris 구조물 그래프를 해석하고 경계를 보고합니다"
+"entry.command.info_2" = "Iris 구조물의 조각 수와 크기를 표시합니다"
 "entry.command.place" = "현재 위치에 Iris 구조물을 조립해 배치합니다"
-"entry.command.import" = "Bukkit 구조물 가져오기 절차를 설명합니다"
-"entry.command.capture" = "Bukkit 구조물 캡처 절차를 설명합니다"
 "entry.command.verify" = "현재 차원의 네이티브 및 Iris 구조물 도달 가능성을 보고합니다"
 "entry.command.network" = "네트워크 인터페이스와 주소를 나열합니다"
 "entry.command.what.here" = "현재 위치의 Iris 바이옴, 리전, 동굴 바이옴, 지표, 청크를 확인합니다"
@@ -461,7 +444,6 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.command.worlds" = "로드된 차원을 나열하고 Iris가 생성한 차원을 구분합니다"
 "entry.command.mainworld" = "재시작 시 사용할 Iris 기본 월드 프리셋을 설정하거나 지웁니다"
 "entry.command.object.we" = "WorldEdit 선택 영역 가져오기에 Bukkit 플러그인이 필요한 이유를 설명합니다"
-"entry.command.object.studio" = "오브젝트 Studio 월드에 Bukkit 도구 체인이 필요한 이유를 설명합니다"
 "entry.command.object.convert" = "설계도 변환에 Bukkit 플러그인이 필요한 이유를 설명합니다"
 "entry.command.studio.loot" = "Bukkit 전리품 시뮬레이션 GUI를 사용할 수 없는 이유를 설명합니다"
 "entry.command.studio.profile" = "Bukkit 팩 프로파일링을 사용할 수 없는 이유를 설명합니다"
@@ -530,7 +512,6 @@ not_iris_world_5 = "§6Iris 월드에 있지 않습니다!"
 not_iris_world_2 = "§6Iris 월드에 있지 않습니다!"
 not_iris_world_3 = "§6Iris 월드에 있지 않습니다!"
 not_iris_world_4 = "§6Iris 월드에 있지 않습니다!"
-object_studio_teleporting = "§aObject Studio: {object}(으)로 순간이동 중"
 is_not_configured_any_region_biome_object_placements = "§c{object}은(는) 어떤 리전/바이옴 오브젝트 배치에도 구성되어 있지 않습니다."
 
 [iris.bukkit.commandiris]
@@ -566,10 +547,6 @@ this_is_not_iris_world_iris_worlds_3 = "§c이곳은 Iris 월드가 아닙니다
 evacuating_world = "§a월드에서 대피 중{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§c이 서버에서 오브젝트가 포함된 팩을 찾지 못했습니다."
-no_objects_place_across_selected_pack_s = "§c선택한 팩에 배치할 오브젝트가 없습니다."
-opening_object_studio_objects = "§a{scope}에 대해 Object Studio 여는 중 (오브젝트 {totalObjects}개)"
-failed_open_object_studio = "§cObject Studio를 열지 못했습니다: {value}"
 object_size = "오브젝트 크기: {value} * {value2} * {value3}"
 blocks_used = "사용된 블록: {value}"
 blocks_object = "== 오브젝트의 블록 =="
@@ -616,17 +593,10 @@ more = "§7  ...외 {value}개."
 verifying_structures_from_within_chunks = "§a§f{value}§a의 구조물을 {value2},{value3}에서 {searchRadius}청크 이내로 검증 중..."
 could_not_resolve_pack_dimension = "§c차원 {value}의 팩을 확인할 수 없습니다"
 wrote_structure_index = "§a구조물 인덱스를 기록했습니다: §f{value}"
-could_not_resolve_pack_dimension_2 = "§c차원 {value}의 팩을 확인할 수 없습니다"
-importing_all_vanilla_datapack_structures_into_overwrite = "§a모든 바닐라 및 데이터 팩 구조물을 §f{value}§a(으)로 가져오는 중 (덮어쓰기)..."
-import_complete_structures_objects_written_failed = "§a가져오기 완료: structures/objects §f{imported}§a개 기록, §f{failed}§a개 실패."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7biome/region/dimension의 'structures' 목록에서 참조하거나 /iris structure list {value} 명령을 실행하여 인덱스를 새로 고치세요. 변경 사항을 적용하려면 청크를 다시 생성하세요."
-could_not_resolve_pack_dimension_3 = "§c차원 {value}의 팩을 확인할 수 없습니다"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7구조물 {value}개를 캡처했습니다. 'structures' 목록에서 배치하고 청크를 재생성하세요. 다시 캡처하려면 structures/*.json 파일을 삭제하세요."
 no_loaded_iris_world_found_join_create_one_first_search = "§c{value}에 대해 로드된 Iris 월드를 찾을 수 없습니다. 먼저 월드에 접속하거나 생성하세요(검색은 실행 중인 월드에서 수행됩니다)."
 selected_iris_world_has_no_active_generator_engine = "§c선택한 Iris 월드에 활성 생성기 엔진이 없습니다."
 could_not_resolve_pack_dimension_4 = "§c차원 {value}의 팩을 확인할 수 없습니다"
 no_iris_structure_this_pack = "§c이 팩에 Iris 구조물 '{structure}'이(가) 없습니다"
-structure_assembled_0_pieces_check_startpool = "§c구조물 '{structure}' 조립 결과 조각 0개 (startPool '{value}' 확인)"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a구조물 '{structure}': 조각 §f{value}§a개, 점유 면적 §f{value2}x{value3}§a 블록 (샘플 시드 1234)"
 could_not_resolve_pack_dimension_5 = "§c차원 {value}의 팩을 확인할 수 없습니다"
 no_iris_structure_this_pack_2 = "§c이 팩에 Iris 구조물 '{structure}'이(가) 없습니다"
@@ -642,9 +612,6 @@ placement_changed_no_blocks = "§c구조물 '{structure}'이(가) 조각 {value}
 hotloading = "§eStudio 핫 리로드 중..."
 hotloaded = "§aStudio 핫 리로드가 완료되었습니다."
 hotload_failed = "§cStudio 핫 리로드 실패: {value}"
-importing_vanilla_content_into = "§a§f{value}§a(으)로 바닐라 콘텐츠를 가져오는 중..."
-importvanilla_complete_objects_structures_written_failed = "§aimportvanilla 완료: objects/structures §f{imported}§a개 기록, §f{failed}§a개 실패."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7나무/오브젝트는 objects/vanilla/... 아래에 있습니다. 바이옴 오브젝트 배치에서 참조하세요."
 no_open_studio_projects = "§c열려 있는 Studio 프로젝트가 없습니다."
 closing_studio = "§eStudio를 닫는 중..."
 studio_close_failed = "§cStudio 닫기 실패: {value}"
@@ -661,8 +628,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§c반경은 1~2048 청크 사이여야 합니다."
 regions_scan_failed = "§c리전 스캔에 실패했습니다: {value}"
 opening_studio_pack_seed = "§a\"{value}\" 팩의 Studio를 여는 중 (시드: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§c차원 팩을 지정하세요: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§c차원 {value}의 팩을 확인할 수 없습니다"
 opening_vscode_pack = "§a\"{value}\" 팩을 VSCode에서 여는 중"
 pack_has_version = "§a\"{value}\" 팩 버전: {value2}"
 opening_noise_explorer = "§aNoise Explorer를 여는 중!"
@@ -988,7 +953,6 @@ regen_is_already_running = "regen이 이미 실행 중입니다."
 this_dimension_is_not_generated_by_iris_run_this_from = "이 차원은 Iris로 생성되지 않았습니다. 팩을 확인할 수 있도록 Iris 차원에서 실행하세요."
 wrote_structure_index = "구조물 인덱스를 기록했습니다: {value}"
 no_iris_structure_this_pack = "이 팩에 Iris 구조물 '{key}'이(가) 없습니다"
-structure_assembled_0_pieces_check_startpool = "구조물 '{key}' 조립 결과 조각 0개 (startPool '{value}' 확인)"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "구조물 '{key}': 조각 {value}개, 점유 면적 {value2}x{value3} 블록 (샘플 시드 1234)"
 this_command_can_only_be_used_by_players_structure_is = "이 명령어는 플레이어만 사용할 수 있습니다 (구조물은 현재 위치에 조립됩니다)."
 no_iris_structure_this_pack_2 = "이 팩에 Iris 구조물 '{key}'이(가) 없습니다"
@@ -1044,9 +1008,6 @@ required_pack_is_not_installed_install_then_restart = "필수 팩 '{pack}'이(�
 created_project_at = "프로젝트 '{name}'을(를) {value}에 만들었습니다"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "dimensions/{name}.json과 팩의 나머지 파일을 편집하세요. JSON 스키마 자동 완성이 포함된 VSCode 워크스페이스를 생성했습니다. 이를 열거나 /iris studio vscode를 다시 실행하세요."
 project_creation_failed = "프로젝트 생성 실패: {value}{errorMessage}"
-packaging_dimension = "차원 '{dimKey}' 패키징 중..."
-package_compiled = "패키지 컴파일 완료: {value}"
-packaging_failed = "패키징 실패: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "이 명령어는 플레이어만 사용할 수 있습니다 (샘플링은 현재 위치를 중심으로 합니다)."
 this_dimension_is_not_generated_by_iris = "이 차원은 Iris가 생성하지 않았습니다."
 sampling_region_distribution_x_chunks_around_you = "주변 {value}x{value2} 청크에서 리전 분포를 샘플링하는 중..."
@@ -1181,9 +1142,6 @@ replace_installed_types = "설치된 팩: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Iris 오브젝트 조작"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "오브젝트 Studio 월드를 엽니다(모든 오브젝트의 격자. 차원은 선택 사항이며 기본값은 모든 팩)"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "배치할 오브젝트 팩의 차원. 생략하면 모든 팩의 오브젝트를 모읍니다"
-"param.seed_generate_studio_with" = "Studio 생성에 사용할 시드"
 "director.check_composition_object" = "오브젝트 구성을 확인합니다"
 "param.object_analyze" = "분석할 오브젝트"
 "director.shrink_object_its_minimum_size" = "오브젝트를 최소 크기로 줄입니다"
@@ -1248,17 +1206,13 @@ replace_installed_types = "설치된 팩: {value}"
 "director.show_active_pregeneration_status" = "실행 중인 사전 생성 상태를 표시합니다"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Iris 구조물 도구(인덱스, 가져오기, 정보)"
+"director.iris_structure_tools_index_info_place" = "Iris 구조물 도구(인덱스, 정보, 배치)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "모든 바닐라, 데이터 팩 및 Iris 구조물이 나열된 structure-index.json을 다시 생성합니다"
 "param.dimension_whose_pack_index" = "인덱싱할 팩의 차원"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "모든 구조물(바닐라와 수집된 데이터 팩)을 편집 가능한 Iris 리소스로 이 팩에 항상 덮어써 가져옵니다. 직소 구조물(마을, 전초기지, 데이터 팩 직소)을 편집 가능한 pool/piece 그래프로 다시 만들고, 모든 구조물 템플릿 NBT를 오브젝트로 가져오며, 여러 템플릿 구조물(난파선, 무너진 포털, 해저 폐허, 네더 화석)을 조립합니다. 데이터 팩을 수집하고 재시작한 뒤 실행하세요. 가져온 구조물이 배치되도록 청크를 다시 생성하거나 새 월드를 사용하세요."
-"param.dimension_whose_pack_import_into" = "가져올 대상 팩의 차원"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "NBT 템플릿이 없는 코드 생성 구조물(늪지 오두막, 이글루 등)을 일회용 임시 월드에 각각 생성하고 블록을 다시 읽어 편집 가능한 Iris 오브젝트로 캡처합니다. 이미 구조물로 가져온 항목, 캡처 한도보다 너비/높이가 큰 구조물(요새, 대저택, 기념물은 바닐라 상태로 유지), 평평한 오버월드에서 생성되지 않는 항목은 건너뜁니다. 캡처한 각 구조물은 바이옴/리전/차원의 'structures' 목록에서 배치할 수 있는 단일 조각 Iris 구조물이 됩니다. /iris structure import의 마지막 단계로 자동 실행됩니다."
-"param.dimension_whose_pack_capture_into" = "캡처할 대상 팩의 차원"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "차단되는 네이티브 검색을 실행하지 않고 네이티브 구조물 생성 가능성을 검증하고 Iris 배치 구조물을 찾습니다."
 "param.dimension_verify" = "검증할 차원"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "원점 기준 검색 반경(청크 단위. 클수록 훨씬 느림)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Iris 구조물의 직소 그래프를 해석하고 조각 수와 경계를 보고합니다"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Iris 구조물의 조각 수와 크기를 표시합니다"
 "param.dimension_whose_pack_holds_structure" = "구조물이 든 팩의 차원"
 "param.iris_structure_key_inspect" = "검사할 Iris 구조물 키"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "현재 위치에 Iris 구조물을 조립해 배치합니다(Studio 테스트)"
@@ -1271,10 +1225,6 @@ replace_installed_types = "설치된 팩: {value}"
 "director.open_new_studio_world" = "새 Studio 월드를 엽니다"
 "param.dimension_pack_open_studio" = "Studio를 열 차원 팩"
 "param.seed_generate_studio_with" = "Studio 생성에 사용할 시드"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "서버의 바닐라 나무, 버섯, 오브젝트와 structures/jigsaw를 팩의 objects/vanilla 폴더로 가져옵니다"
-"param.dimension_pack_import_vanilla_content_into" = "바닐라 콘텐츠를 가져올 차원 팩"
-"param.how_many_variants_capture_per_tree_object_feature" = "나무 또는 오브젝트 기능마다 캡처할 변형 수"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "바닐라 및 데이터 팩의 structures/jigsaw도 팩으로 가져옵니다"
 "director.open_vscode_dimension" = "차원을 VSCode로 엽니다"
 "param.dimension_open_vscode" = "VSCode로 열 차원"
 "director.close_open_studio_project" = "열린 Studio 프로젝트를 닫습니다"
@@ -1294,10 +1244,6 @@ replace_installed_types = "설치된 팩: {value}"
 "param.radius_chunks" = "반경(청크 단위)"
 "director.render_world_map_external_gui" = "월드 지도를 렌더링합니다(외부 GUI)"
 "param.world_open_generator" = "생성기를 열 월드"
-"director.package_dimension_into_compressed_format" = "차원을 압축 형식으로 패키징합니다"
-"param.dimension_pack_compress" = "압축할 차원 팩"
-"param.whether_not_obfuscate_pack" = "팩을 난독화할지 여부"
-"param.whether_not_minify_pack" = "팩을 최소화할지 여부"
 "director.profiles_performance_dimension" = "차원 성능을 프로파일링합니다"
 "param.dimension_profile" = "프로파일링할 차원"
 "director.spawn_iris_entity" = "Iris 엔티티 스폰"
@@ -1326,7 +1272,6 @@ weighted_region = "{key}  가중치 {weight}  범위 {band}%  표본 {observed}%
 [iris.runtime]
 command_usage = "{usage} 명령을 사용하세요"
 edit_resource = "선택한 {type}: {key}"
-import_more = "서버 로그에 {count}개 더 있습니다."
 pack_wait = "Studio 시작 전 pack {pack}의 사용자 지정 블록을 최대 {seconds}초 기다립니다."
 pack_timeout = "pack {pack}의 블록 대기 시간이 초과되었습니다. 공급자 시작 상태를 확인하고 팩을 다시 검사하세요."
 region_sample = "미탐험 지형을 포함하여 주변 {size} × {size} chunks 에서 pack {pack} 생성기를 표본 조사합니다. 저장된 청크는 무시합니다."
@@ -1504,58 +1449,6 @@ failed_fragment = "  실패 {failed}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 외 경고 {count}개.", one = "§7  ... 외 경고 {count}개." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§c이 업데이트를 준비하기 전에 월드 전체를 백업하세요.", "§e기존 청크는 다시 생성하거나 덮어쓰지 않습니다.", "§e재시작 후 새 청크는 준비된 팩을 사용하며 저장된 경계에서 지형을 점진적으로 연결합니다.", "§e월드의 시드, 높이, 환경, 차원 유형은 변경할 수 없습니다.", "§e모든 백업에는 iris/generation 디렉터리 전체가 포함되어야 합니다.", "§c업데이트를 준비하고 정상 재시작을 요청하려면 다음 명령을 사용하세요:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§a바닐라 및 데이터 팩 구조물 §f{total}§a개를 가져오는 중 (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[실패] {keyString}: 잘못된 키"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw] {keyString} -> {name}"
-"bulkstructureimporter.single" = "§7[single] {keyString} -> {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[건너뜀] {keyString}: 단일 템플릿 NBT가 없습니다. 바닐라는 이 구조물을 코드로 만들거나 별도의 조각 템플릿으로 만듭니다(템플릿 단계에서 가져옴). 하나의 구조물로 가져올 항목이 없습니다."
-"bulkstructureimporter.fail" = "§c[실패] {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[실패] {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[실패] {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§a일괄 가져오기 완료: §f{imported}§a개 가져옴, §f{skipped}§a개 건너뜀, §f{failed}§a개 실패(전체 §f{total}§a개)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§a가져온 조각으로 단일 템플릿 구조물을 만드는 중(생성마다 변형 하나 배치)..."
-"bulkstructureimporter.group_variants" = "§7[group] {value} -> {value2} (변형 {blocks}개)"
-"bulkstructureimporter.skip" = "§e[건너뜀] {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[실패] {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§a단일 템플릿 구조물: §f{imported}§a개 생성, §f{skipped}§a개 건너뜀, §f{failed}§a개 실패."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§c서버 ResourceManager를 통해 구조물 템플릿을 열거하지 못했습니다: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§e'structure' 리소스 경로에서 구조물 템플릿을 찾을 수 없습니다."
-"bulkstructureimporter.importing_structure_templates_mode" = "§a구조물 템플릿 §f{total}§a개를 가져오는 중 (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[실패] {keyString}: 잘못된 키"
-"bulkstructureimporter.fail_5" = "§c[실패] {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[실패] {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} (가져옴 {imported}, 건너뜀 {skipped}, 실패 {failed})"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§a템플릿 가져오기 완료: §f{imported}§a개 가져옴, §f{skipped}§a개 건너뜀, §f{failed}§a개 실패(전체 §f{total}§a개)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§e등록된 데이터 팩(non-minecraft) 구조물이 없습니다. 먼저 데이터 팩을 수집하고 재시작한 다음 이 명령을 다시 실행하세요."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§a데이터 팩 구조물 §f{total}§a개를 가져오는 중 (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[실패] {keyString}: 잘못된 키"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw] {keyString} -> {name}"
-"bulkstructureimporter.single_2" = "§7[single] {keyString} -> {name}"
-"bulkstructureimporter.fail_7" = "§c[실패] {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[실패] {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[실패] {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§a데이터 팩 구조물 템플릿 §f{size}§a개를 가져오는 중..."
-"bulkstructureimporter.fail_10" = "§c[실패] {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[실패] {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§e서버 ResourceManager를 통해 데이터 팩 템플릿을 열거할 수 없습니다: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§a데이터 팩 구조물 가져오기 완료: §f{imported}§a개 가져옴, §f{skipped}§a개 건너뜀, §f{failed}§a개 실패."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§e활성 NMS 바인딩이 구조물 캡처를 지원하지 않습니다. 캡처 단계를 건너뜁니다."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7캡처할 코드 생성 구조물이 없습니다(모두 이미 구조물로 가져왔습니다)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§a코드 생성 구조물 §f{total}§a개(NBT 템플릿 없음)를 임시 월드에 캡처하는 중({MAXSPAN}블록보다 너비/높이가 큰 항목은 건너뜀)..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[건너뜀] {key}: 여기에 캡처 가능한 구조물을 배치하지 못했습니다(너무 크거나, 차원이 잘못되었거나, 평지 월드에 유효한 배치 위치가 없음). 바닐라 생성 상태로 유지됩니다."
-"structurecaptureimporter.fail" = "§c[실패] {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[캡처] {key} -> objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[실패] {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} (캡처 {imported}, 건너뜀 {skipped}, 실패 {failed})"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§a구조물 캡처 완료: §f{imported}§a개 캡처, §f{skipped}§a개 건너뜀, §f{failed}§a개 실패(전체 §f{total}§a개)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§e활성 NMS 바인딩이 노출하는 바닐라 나무/오브젝트 기능이 없습니다(구조물만 가져옵니다)."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§a바닐라 나무/오브젝트 기능 §f{total}§a개(각 §f{wantVariants}§a개 변형)를 임시 월드로 가져오는 중..."
-"featureimporter.obj_objects_vanilla" = "§7[obj] {key} -> objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[건너뜀] {key}: 재시도 후에도 기능이 아무것도 배치하지 않았습니다."
-"featureimporter.fail" = "§c[실패] {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} (가져옴 {imported}, 건너뜀 {skipped}, 실패 {failed})"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§a기능 가져오기 완료: §f{imported}§a개 기록, §f{skipped}§a개 건너뜀, §f{failed}§a개 실패(전체 §f{total}§a개)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§c기능 가져오기용 임시 월드를 만들지 못했습니다({error}). 나무/오브젝트 단계를 건너뜁니다."
 "irisconverter.no_schematic_files_convert_found" = "{path}에서 변환할 설계도 파일을 찾을 수 없습니다"
 "irisconverter.converted" = "§a{name} 변환 완료 -> {value}, 소요 시간 {value2}"
 "irisconverter.converted_2" = "§a{name} 변환 완료 -> {value}"
@@ -1576,20 +1469,9 @@ failed_fragment = "  실패 {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "새 차원을 만들 팩을 찾을 수 없습니다."
 "studiosvc.missing_imported_dimension_file" = "가져온 차원 파일이 없습니다"
 "studiosvc.importing_into_new_project" = "{downloadable}을(를) 새 프로젝트 {s}(으)로 가져오는 중"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: 클릭한 위치에 셀이 없습니다 (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: 저장 중 §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: {pack}/{key}의 변경 사항 없음."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: 빈 셀 {pack}/{key} (기록할 항목 없음)."
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: {pack}/{key}의 대상 파일이 없습니다."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: 저장됨 §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: {pack}/{key} 저장 실패 ({error})"
 "irisproject.studio_open_failed" = "§cStudio 열기 실패: {error}"
 "irisproject.studio_open_failed_2" = "§cStudio 열기 실패."
 "irisproject.studio_ready" = "§aStudio 준비 완료 §7({value})"
-"irisproject.serializing_objects" = "오브젝트 직렬화 중"
-"irisproject.wrote_another_objects" = "오브젝트 {g}개를 추가로 기록했습니다"
-"irisproject.package_compiled" = "패키지 컴파일 완료!"
-"irisproject.failed" = "실패!"
 "irisengine.total" = "총: §l§f{value}"
 "irisengine.engine" = "  엔진 §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "상세 정보: "

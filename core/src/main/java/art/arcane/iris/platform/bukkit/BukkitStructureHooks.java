@@ -24,7 +24,6 @@ import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,11 +72,6 @@ public final class BukkitStructureHooks implements PlatformStructureHooks {
     }
 
     @Override
-    public List<String> objectFeatureKeys() {
-        return new ArrayList<>(INMS.get().getObjectFeatureKeys());
-    }
-
-    @Override
     public List<String> reachableStructureKeys(NativeWorld world) {
         return new ArrayList<>(INMS.get().getReachableStructureKeys(BukkitPlatform.unwrapWorld(world)));
     }
@@ -85,29 +79,5 @@ public final class BukkitStructureHooks implements PlatformStructureHooks {
     @Override
     public List<String> possibleBiomeKeys(NativeWorld world) {
         return new ArrayList<>(INMS.get().getPossibleBiomeKeys(BukkitPlatform.unwrapWorld(world)));
-    }
-
-    @Override
-    public boolean placeFeature(NativeWorld world, int x, int y, int z, String featureKey, long seed) {
-        return INMS.get().placeFeature(BukkitPlatform.unwrapWorld(world), x, y, z, featureKey, seed);
-    }
-
-    @Override
-    public int[] placeStructure(NativeWorld world, int chunkX, int chunkZ, String structureKey, long seed, int maxSpan) {
-        return INMS.get().placeStructure(BukkitPlatform.unwrapWorld(world), chunkX, chunkZ, structureKey, seed, maxSpan);
-    }
-
-    @Override
-    public boolean supportsStructurePlacement() {
-        Class<?> type = INMS.get().getClass();
-        while (type != null && type != Object.class) {
-            for (Method method : type.getDeclaredMethods()) {
-                if ("placeStructure".equals(method.getName())) {
-                    return true;
-                }
-            }
-            type = type.getSuperclass();
-        }
-        return false;
     }
 }

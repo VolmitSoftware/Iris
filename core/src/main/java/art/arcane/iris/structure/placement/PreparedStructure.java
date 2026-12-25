@@ -34,11 +34,7 @@ import art.arcane.iris.structure.layout.LayoutSite;
 import art.arcane.iris.structure.layout.LoadedGround;
 import art.arcane.iris.structure.layout.PackPieceCatalog;
 import art.arcane.iris.structure.object.IObjectPlacer;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.volmlib.util.math.RNG;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
@@ -53,16 +49,15 @@ public final class PreparedStructure {
 
     private final IrisData data;
     private final IrisStructure structure;
-    private final @Nullable LoadedGround ground;
+    private final LoadedGround ground;
     private final LayoutAttempt attempt;
     private final List<PlacedStructurePiece> pieces;
     private final IrisPosition position;
     private final long seed;
-    private final RNG rng;
     private RecordedObjects inTheWay;
 
-    private PreparedStructure(IrisData data, IrisStructure structure, @Nullable LoadedGround ground, @Nullable LayoutAttempt attempt,
-                              List<PlacedStructurePiece> pieces, IrisPosition position, long seed, RNG rng) {
+    private PreparedStructure(IrisData data, IrisStructure structure, LoadedGround ground, LayoutAttempt attempt,
+                              List<PlacedStructurePiece> pieces, IrisPosition position, long seed) {
         this.data = data;
         this.structure = structure;
         this.ground = ground;
@@ -70,7 +65,6 @@ public final class PreparedStructure {
         this.pieces = pieces;
         this.position = position;
         this.seed = seed;
-        this.rng = rng;
     }
 
     /**
@@ -83,9 +77,9 @@ public final class PreparedStructure {
     public static CompletableFuture<PreparedStructure> prepare(IrisData data, IrisStructure structure, IrisPosition origin,
                                                                IObjectPlacer world, int minY, int maxY, LoadedGround.ChunkThreads threads,
                                                                RecordedObjects.Chunks chunks) {
-        CompletableFuture<LoadedGround> ground = structure.getLayout() == null ? CompletableFuture.completedFuture(null)
-                : LoadedGround.read(world, world.getEngine(), data, origin.getX() >> 4, origin.getZ() >> 4, structure.getMaxSizeChunks(), minY, maxY, threads);
-        return ground.thenApplyAsync(read -> prepare(data, structure, read, origin), MultiBurst.burst)
+        return LoadedGround.read(world, world.getEngine(), data, origin.getX() >> 4, origin.getZ() >> 4,
+                        structure.getMaxSizeChunks(), minY, maxY, threads)
+                .thenApplyAsync(read -> prepare(data, structure, read, origin), MultiBurst.burst)
                 .thenComposeAsync(prepared -> prepared.findObjects(world.getEngine(), chunks), MultiBurst.burst);
     }
 
@@ -93,9 +87,7 @@ public final class PreparedStructure {
         if (refusal() != null) {
             return CompletableFuture.completedFuture(this);
         }
-        if (ground != null) {
-            ground.looseWood().cut(this::forEachCleared, ground);
-        }
+        ground.looseWood().cut(this::forEachCleared, ground);
         if (engine == null) {
             return CompletableFuture.completedFuture(this);
         }
@@ -107,29 +99,22 @@ public final class PreparedStructure {
     }
 
     private void forEachCleared(GroundWorks.ClearedVisitor visitor) {
-        if (attempt != null) {
-            attempt.site().ground().forEachCleared(ground, visitor);
-        }
+        attempt.site().ground().forEachCleared(ground, visitor);
         pieces.forEach(piece -> piece.forEachBlock((x, y, z) -> visitor.visit(x, z, y, y)));
     }
 
-    private static PreparedStructure prepare(IrisData data, IrisStructure structure, @Nullable LoadedGround ground, IrisPosition origin) {
+    private static PreparedStructure prepare(IrisData data, IrisStructure structure, LoadedGround ground, IrisPosition origin) {
         long seed = (long) origin.getX() * 341873128712L + origin.getZ();
-        RNG rng = new RNG(seed);
-        if (structure.getLayout() == null) {
-            List<PlacedStructurePiece> pieces = StructureAssembler.forData(data, structure, origin).assemble(rng).pieces();
-            return new PreparedStructure(data, structure, ground, null, pieces, origin, seed, rng);
-        }
         LayoutAttempt attempt = LayoutSite.plan(data, structure, new PackPieceCatalog(data), ground,
                 origin.getX(), origin.getY(), origin.getZ(), seed, false);
         LayoutSite site = attempt.site();
-        return site == null ? new PreparedStructure(data, structure, ground, attempt, List.of(), origin, seed, rng)
-                : new PreparedStructure(data, structure, ground, attempt, site.pieces(), site.plan().known(), seed, rng);
+        return site == null ? new PreparedStructure(data, structure, ground, attempt, List.of(), origin, seed)
+                : new PreparedStructure(data, structure, ground, attempt, site.pieces(), site.plan().known(), seed);
     }
 
     /** Why the structure does not fit here, or null when it does. */
     public LayoutRefusal refusal() {
-        return attempt == null ? null : attempt.refusal();
+        return attempt.refusal();
     }
 
     public List<PlacedStructurePiece> pieces() {
@@ -145,27 +130,12 @@ public final class PreparedStructure {
         if (inTheWay != null) {
             inTheWay.remove(placer);
         }
-        if (ground != null) {
-            ground.looseWood().remove(placer);
-        }
+        ground.looseWood().remove(placer);
         forEachCleared((x, z, from, to) -> {
             removeStalk(placer, x, to, z, 1);
             removeStalk(placer, x, from, z, -1);
         });
-        if (attempt != null) {
-            LayoutPlacer.write(data, structure, attempt.site(), ground, placer, seed);
-            return;
-        }
-        for (PlacedStructurePiece piece : pieces) {
-            IrisObjectPlacement config = new IrisObjectPlacement();
-            config.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
-            config.setRotation(piece.getRotation());
-            config.getPlace().add(piece.getObject().getLoadKey());
-            if (!structure.getEdit().isEmpty()) {
-                config.setEdit(structure.getEdit());
-            }
-            piece.getObject().place(piece.getX(), piece.getY(), piece.getZ(), placer, config, rng, null, null, data);
-        }
+        LayoutPlacer.write(data, structure, attempt.site(), ground, placer, seed);
     }
 
     /** Generation does not record what stands on itself, so the rest of a stalk is taken out from where the structure cuts it. */

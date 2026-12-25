@@ -56,16 +56,16 @@ public class IrisDatapackCompilerInputFingerprintTest {
     }
 
     @Test
-    public void compilerInputsExcludeObjectsAndJigsawResources() throws Exception {
+    public void compilerInputsExcludeObjectsAndStructures() throws Exception {
         Path pack = activePack("non-compiler-inputs");
         Path object = write(pack.resolve("objects/house.iob"), "object-a");
         Path structure = write(pack.resolve("structures/village.json"), "structure-a");
-        Path piece = write(pack.resolve("jigsaw-pieces/road.json"), "piece-a");
+        Path model = write(pack.resolve("procedural/tent.json"), "model-a");
         String initial = fingerprint(pack, false, "compiler-a");
 
         Files.writeString(object, "object-b", StandardCharsets.UTF_8);
         Files.writeString(structure, "structure-b", StandardCharsets.UTF_8);
-        Files.writeString(piece, "piece-b", StandardCharsets.UTF_8);
+        Files.writeString(model, "model-b", StandardCharsets.UTF_8);
 
         assertEquals(initial, fingerprint(pack, false, "compiler-a"));
     }

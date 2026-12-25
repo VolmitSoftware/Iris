@@ -49,12 +49,10 @@ public class StructurePlacementScopeTest {
     }
 
     @Test
-    public void caveBiomeContributesOnlyCaveAnchoredPlacements() {
+    public void biomeRegionAndDimensionContributeButCaveBiomesDoNot() {
         IrisStructurePlacement surfacePlacement = new IrisStructurePlacement();
         IrisStructurePlacement cavePlacement = new IrisStructurePlacement()
-                .setAnchor(IrisStructureAnchorMode.CAVE_FLOOR);
-        IrisStructurePlacement invalidCaveScopePlacement = new IrisStructurePlacement()
-                .setAnchor(IrisStructureAnchorMode.SURFACE);
+                .setAnchor(IrisStructureAnchorMode.HEIGHT_BAND);
         IrisStructurePlacement regionPlacement = new IrisStructurePlacement();
         IrisStructurePlacement dimensionPlacement = new IrisStructurePlacement();
 
@@ -62,7 +60,6 @@ public class StructurePlacementScopeTest {
         surfaceBiome.getStructures().add(surfacePlacement);
         IrisBiome caveBiome = new IrisBiome();
         caveBiome.getStructures().add(cavePlacement);
-        caveBiome.getStructures().add(invalidCaveScopePlacement);
         IrisRegion region = new IrisRegion();
         region.getStructures().add(regionPlacement);
         Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
@@ -70,7 +67,6 @@ public class StructurePlacementScopeTest {
         IrisDimension dimension = mock(IrisDimension.class);
         KList<IrisStructurePlacement> dimensionStructures = new KList<>();
         dimensionStructures.add(dimensionPlacement);
-        dimensionStructures.add(cavePlacement);
         KList<IrisRegion> allRegions = new KList<>();
         allRegions.add(region);
         KList<IrisBiome> allBiomes = new KList<>();
@@ -86,12 +82,11 @@ public class StructurePlacementScopeTest {
 
         KList<IrisStructurePlacement> placements = StructurePlacementScope.placementsAt(engine, 0, 0);
 
-        assertEquals(4, placements.size());
+        assertEquals(3, placements.size());
         assertTrue(placements.contains(surfacePlacement));
-        assertTrue(placements.contains(cavePlacement));
         assertTrue(placements.contains(regionPlacement));
         assertTrue(placements.contains(dimensionPlacement));
-        assertFalse(placements.contains(invalidCaveScopePlacement));
+        assertFalse(placements.contains(cavePlacement));
     }
 
     @Test

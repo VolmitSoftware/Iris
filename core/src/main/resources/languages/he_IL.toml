@@ -34,7 +34,6 @@
 # בהמשך מוסברת משמעות כל משתנה. הטקסט הסמוך קובע את המשמעות של ערכים כלליים.
 #   {MAXAUTOSELECTVOLUME}  מספר הבלוקים המרבי באובייקט שנבחר אוטומטית.
 #   {MAXSAVEVOLUME}  מספר הבלוקים המרבי בבחירת אובייקט לשמירה.
-#   {MAXSPAN}  הרוחב, הגובה או העומק המרביים של מבנה בעת לכידה, בבלוקים.
 #   {NATIVESTRUCTURELOCATERADIUS}  רדיוס החיפוש המרבי למבנים מובנים, בצ'אנקים.
 #   {ROOTPERMISSION}  הרשאת הבסיס הנדרשת להפעלת הפקודה.
 #   {WORKSPACENAME}  שם תיקיית סביבת העבודה של Studio שבה מחפשים.
@@ -65,7 +64,6 @@
 #   {observed}  דגימה (אזור, %)
 #   {weight}  משקל (אזור)
 #   {blocking}  מספר שגיאות האימות שמונעות טעינת pack.
-#   {blocks}  מספר גרסאות הבלוקים בקבוצה שיובאה.
 #   {bpp}  מספר בלוקי העולם שמייצג פיקסל אחד ב-Vision.
 #   {branches}  מספר הענפים שנוספו בתיקון אובייקטי עצים.
 #   {broken}  מספר ה-packs שנכשלו באימות.
@@ -89,7 +87,6 @@
 #   {derivative}  ביומה נגזרת או גרסה הקשורה לביומת פני השטח.
 #   {detail}  תיאור נוסף לאובייקט הנבדק או לשלב ההתקדמות.
 #   {diffs}  מספר ההבדלים שנמצאו בין תוצאות היצירה.
-#   {dimKey}  מזהה הממד שנארז.
 #   {dimension}  שם הממד או המזהה שלו בהודעה.
 #   {dimensionId}  המזהה הרשום של הממד הטעון או המבוקש.
 #   {dimensionId2}  מזהה הממד החוזר בפקודת המחיקה המוצעת.
@@ -101,7 +98,6 @@
 #   {downloadable}  ה-pack או הפרויקט להורדה שמיובא.
 #   {dumpPath}  מיקום נתוני הניקוי או השחזור שנשמרו.
 #   {duration}  משך הפעולה בתבנית תצוגה.
-#   {e}  טקסט החריגה מסריקת תבניות מבנים שנכשלה.
 #   {elapsed}  הזמן שחלף מתחילת הפעולה, בתבנית תצוגה.
 #   {engines}  מספר מנועי יצירת Iris או הממדים הפעילים.
 #   {entity}  סוג הישות שבחר ה-spawner הנבדק.
@@ -114,7 +110,6 @@
 #   {file}  שם הקובץ או הנתיב המעורב בפעולה.
 #   {filter}  הטקסט לסינון רשימת ממדי Iris.
 #   {fps}  קצב הצגת התצוגה המקדימה בפריימים לשנייה.
-#   {g}  קובצי אובייקטים שנכתבו מאז דוח התקדמות האריזה הקודם.
 #   {generated}  מספר הצ'אנקים שנוצרו עד כה.
 #   {generator}  שם מחולל הרעש המוצג בסייר.
 #   {generatorKey}  מזהה מחולל הרעש המבוקש.
@@ -132,8 +127,6 @@
 #   {hours}  רכיב השעות במשך הזמן המוצג.
 #   {i}  שם התצוגה של המנוע, או פריט בתבנית רשימת הפקודות.
 #   {id}  מזהה הרישום של הביומה הנבדקת.
-#   {imported}  מספר המבנים או האובייקטים שיובאו בהצלחה.
-#   {includeNonJigsaw}  האם לייבא גם מבנים שאינם משתמשים בחלקי jigsaw.
 #   {iris}  מספר הממדים הטעונים המשתמשים ביצירת Iris.
 #   {irisLevels}  מספר ממדי Iris הטעונים שנבדקו מול גובה ה-pack.
 #   {irisPlaced}  מספר המבנים שהציב Iris במקום היצירה המובנית.
@@ -142,7 +135,6 @@
 #   {kept}  עריכות מקומיות שנשמרו בעדכון שפה.
 #   {key}  מזהה הפרמטר, ההודעה או המשאב הנקוב בטקסט הסמוך.
 #   {key2}  מזהה המבנה החוזר בפקודת האיתור המוצעת.
-#   {keyString}  מזהה המבנה או המשאב שמיובא או מדווח כלא תקין.
 #   {label}  שם התצוגה של היעד שאותר.
 #   {line}  מספר השורה בעורך השפה.
 #   {locale}  מזהה השפה, כגון en_US או de_DE.
@@ -215,9 +207,7 @@
 #   {rx}  קואורדינטת X של הצ'אנק שעבורו מחושב גיבוב.
 #   {rz}  קואורדינטת Z של הצ'אנק שעבורו מחושב גיבוב.
 #   {s}  שם פרויקט Studio החדש.
-#   {safeName}  שם הקובץ המנוקה עבור האובייקט המיובא.
 #   {scale}  מספר בלוקי העולם שמייצג פיקסל בתצוגה המקדימה.
-#   {scope}  האובייקט או קבוצת האובייקטים שנפתחו ב-Object Studio.
 #   {searchRadius}  רדיוס חיפוש אימות המבנים בצ'אנקים.
 #   {seconds}  רכיב השניות במשך הזמן, או הזמן מאז העדכון האחרון.
 #   {section}  שם מדור העזרה שביקש המשתמש.
@@ -252,7 +242,6 @@
 #   {to}  הגדרת האבחון החדשה: true להפעלה, false להשבתה.
 #   {token}  ארגומנט טווח החיפוש שלא ניתן לפענח.
 #   {total}  מספר כולל של משימות, צ'אנקים, ממדים או רשומות שצוינו בהודעה.
-#   {totalObjects}  מספר האובייקטים שנפתחו ב-Object Studio.
 #   {transferred}  כמות הנתונים שהועברה עד כה, בתבנית תצוגה.
 #   {type}  סוג הפרמטר הצפוי, סוג המשאב או קטגוריית האובייקט שצוינו בהודעה.
 #   {typeKey}  מזהה רשום של סוג ממד Minecraft, או inline.
@@ -273,12 +262,10 @@
 #   {version}  גרסת התוסף או Minecraft שצוינה בהודעה הסמוכה.
 #   {volume}  מספר הבלוקים בבחירת האובייקט.
 #   {w}  רוחב האובייקט בבלוקים.
-#   {wantVariants}  מספר הגרסאות המבוקש לכל עץ vanilla או מאפיין אובייקט מיובא.
 #   {warnings}  מספר אזהרות האימות שאינן חוסמות טעינה.
 #   {width}  רוחב אזור העולם המוצג בבלוקים.
 #   {wood}  מספר בלוקי העץ שנוספו בתיקון אובייקט עץ.
 #   {world}  שם העולם שאליו מכוונת הפקודה או תצוגת ההתקדמות.
-#   {written}  מספר הגרסאות המיובאות או קובצי האובייקטים שנכתבו בהצלחה.
 #   {x}  קואורדינטת X בהקשר הבלוק, הצ'אנק, האזור או התצוגה המקדימה שצוינו בהודעה.
 #   {y}  קואורדינטה אנכית של העולם או הבלוק.
 #   {z}  קואורדינטת Z בהקשר הבלוק, הצ'אנק, האזור או התצוגה המקדימה שצוינו בהודעה.
@@ -386,7 +373,7 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.group.object" = "כלי שרביט אובייקטים, שמירה, הדבקה, ניתוח וביטול"
 "entry.group.edit" = "פתיחת קובצי json של ביום, אזור וממד מהחבילה בעורך שולחן העבודה"
 "entry.command.create" = "יצירה והזרקה של ממד Iris קבוע; יש להקיף את pack:dimensionKey במירכאות כדי לבחור ממד מסוים של חבילה"
-"entry.group.studio" = "יצירת פרויקטי חבילות, אריזה ודוחות"
+"entry.group.studio" = "יצירת פרויקטי חבילות ודוחות"
 "entry.group.pack" = "אימות חבילה ותחזוקה"
 "entry.group.world" = "יצירה, הסרה ומצב של ממדי Iris בזמן ריצה"
 "entry.group.datapack" = "כלי עזר להתקנת חבילות נתונים בעולם ולבדיקת מצבן"
@@ -421,7 +408,6 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.plausibilize" = "גידול ענפים כך שעלי העצים ישרדו את הדעיכה של vanilla"
 "entry.command.undo" = "בטל אובייקטים שהודבקו"
 "entry.command.create_2" = "יצירת פרויקט חבילה חדש"
-"entry.command.package" = "אריזת ממד לפורמט דחוס"
 "entry.command.version_2" = "הדפסת גרסת חבילה"
 "entry.command.regions" = "חישוב התפלגות האזורים בסביבה"
 "entry.command.open" = "פתיחת ממד Studio זמני עבור חבילה"
@@ -432,7 +418,6 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.map" = "פתיחת ה-GUI של מפת Vision בתצוגת השרת"
 "entry.command.vscode" = "יצירה מחדש של קובץ ה-.code-workspace עבור חבילה ופתיחתו בעורך שולחן העבודה"
 "entry.command.update" = "יצירה מחדש של קובץ ה-.code-workspace עבור חבילה"
-"entry.command.importvanilla" = "הסבר על תהליך ייבוא vanilla"
 "entry.command.validate" = "אימות חבילה או כל החבילות"
 "entry.command.cleanup" = "תצוגה מקדימה או העברה להסגר של מועמדים שהם משאבים שאינם בשימוש"
 "entry.command.restore" = "תצוגה מקדימה או שחזור של ההסגר האחרון"
@@ -447,10 +432,8 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.install" = "התקנת דריסות של סוג הממד עבור ממדי Iris טעונים"
 "entry.command.export_datapack" = "ייצוא ממד כ-datapack של יצירת עולם vanilla"
 "entry.command.list_structures" = "יצירה מחדש של structure-index.json"
-"entry.command.info_2" = "פענוח גרף מבנה Iris ודיווח על הגבולות"
+"entry.command.info_2" = "הצגת מספר החלקים של מבנה Iris וגודלו"
 "entry.command.place" = "הרכבה והצבה של מבנה Iris במיקום שלך"
-"entry.command.import" = "הסבר על תהליך ייבוא המבנים ב-Bukkit"
-"entry.command.capture" = "הסבר על תהליך לכידת המבנים ב-Bukkit"
 "entry.command.verify" = "דיווח על נגישות מבנים מקוריים ומבני Iris בממד הנוכחי"
 "entry.command.network" = "רשימת ממשקי הרשת והכתובות שלהם"
 "entry.command.what.here" = "בדיקת הביום של Iris, האזור, ביום המערות, פני השטח והצ'אנק במיקום שלך"
@@ -463,7 +446,6 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.worlds" = "רשימת הממדים הטעונים וזיהוי הממדים שנוצרו על ידי Iris"
 "entry.command.mainworld" = "הגדרה או ניקוי של ההגדרה הקבועה של Iris לעולם הראשי, שבה נעשה שימוש בהפעלה מחדש"
 "entry.command.object.we" = "הסבר מדוע ייבוא בחירת WorldEdit דורש את התוסף של Bukkit"
-"entry.command.object.studio" = "הסבר מדוע עולם Object Studio דורש את ערכת הכלים של Bukkit"
 "entry.command.object.convert" = "הסבר מדוע המרת schematic דורשת את התוסף של Bukkit"
 "entry.command.studio.loot" = "הסבר מדוע ה-GUI של סימולציית השלל של Bukkit אינו זמין"
 "entry.command.studio.profile" = "הסבר מדוע בדיקת פרופיל החבילות של Bukkit אינה זמינה"
@@ -532,7 +514,6 @@ not_iris_world_5 = "§6לא בעולם Iris!"
 not_iris_world_2 = "§6לא בעולם Iris!"
 not_iris_world_3 = "§6לא בעולם Iris!"
 not_iris_world_4 = "§6לא בעולם Iris!"
-object_studio_teleporting = "§aObject Studio: משתגר אל {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} אינו מוגדר באף מיקום אובייקטים של אזור/ביום."
 
 [iris.bukkit.commandiris]
@@ -568,10 +549,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cזה אינו עולם Iris. עולמ
 evacuating_world = "§aמפנה את העולם{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cלא נמצאו בשרת זה חבילות עם אובייקטים."
-no_objects_place_across_selected_pack_s = "§cאין אובייקטים להצבה בחבילות שנבחרו."
-opening_object_studio_objects = "§aפותח את Object Studio עבור {scope} ({totalObjects} אובייקטים)"
-failed_open_object_studio = "§cפתיחת Object Studio נכשלה: {value}"
 object_size = "גודל אובייקטים: {value} * {value2} * {value3}"
 blocks_used = "בלוקים בשימוש: {value}"
 blocks_object = "== בלוקים באובייקט=="
@@ -618,17 +595,10 @@ more = "§7  ... ועוד {value}."
 verifying_structures_from_within_chunks = "§aמאמת מבנים ב-§f{value}§a מ-{value2},{value3} בטווח {searchRadius} צ'אנקים..."
 could_not_resolve_pack_dimension = "§cלא ניתן לזהות את החבילה עבור הממד {value}"
 wrote_structure_index = "§aאינדקס המבנים נכתב: §f{value}"
-could_not_resolve_pack_dimension_2 = "§cלא ניתן לזהות את החבילה עבור הממד {value}"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aמייבא את כל המבנים מ-vanilla & מחבילות הנתונים אל §f{value}§a (דריסה)..."
-import_complete_structures_objects_written_failed = "§aהייבוא הושלם: §f{imported}§a structures/objects נכתבו, §f{failed}§a נכשלו."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7יש להפנות אליהם מרשימת 'structures' של ביום/אזור/ממד, או להריץ /iris structure list {value} כדי לרענן את האינדקס. יש ליצור מחדש צ'אנקים כדי שהשינויים ייכנסו לתוקף."
-could_not_resolve_pack_dimension_3 = "§cלא ניתן לזהות את החבילה עבור הממד {value}"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7נלכדו {value} מבנים. יש להציב אותם מרשימת 'structures' וליצור מחדש את הצ'אנקים. יש למחוק קובץ structures/*.json כדי ללכוד אותו מחדש."
 no_loaded_iris_world_found_join_create_one_first_search = "§cלא נמצא עולם Iris טעון עבור {value}. יש להצטרף לעולם או ליצור אחד קודם (החיפוש פועל על עולם פעיל)."
 selected_iris_world_has_no_active_generator_engine = "§cלעולם Iris שנבחר אין מנוע יצירה פעיל."
 could_not_resolve_pack_dimension_4 = "§cלא ניתן לזהות את החבילה עבור הממד {value}"
 no_iris_structure_this_pack = "§cאין מבנה Iris '{structure}' בחבילה הזו"
-structure_assembled_0_pieces_check_startpool = "§cהמבנה '{structure}' הרכיב 0 חלקים (יש לבדוק את startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aמבנה '{structure}': §f{value}§a חלקים, טביעת רגל §f{value2}x{value3}§a בלוקים (זרע לדוגמה 1234)"
 could_not_resolve_pack_dimension_5 = "§cלא ניתן לזהות את החבילה עבור הממד {value}"
 no_iris_structure_this_pack_2 = "§cאין מבנה Iris '{structure}' בחבילה הזו"
@@ -644,9 +614,6 @@ placement_changed_no_blocks = "§cהמבנה '{structure}' הרכיב {value} ח
 hotloading = "§eטוען מחדש את Studio..."
 hotloaded = "§aStudio נטען מחדש."
 hotload_failed = "§cהטעינה מחדש של Studio נכשלה: {value}"
-importing_vanilla_content_into = "§aייבוא תוכן vanilla §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§aייבוא: §f{imported}§a  objects/structures כתוב, §f{failed}§a נכשל."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7עצים/אובייקטים נמצאים תחת objects/vanilla/...; יש להפנות אליהם ממיקומי אובייקטים של ביום."
 no_open_studio_projects = "§cאין פרויקטי Studio פתוחים."
 closing_studio = "§eסוגר את Studio..."
 studio_close_failed = "§cסגירת Studio נכשלה: {value}"
@@ -663,8 +630,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cהרדיוס חייב להיות בין 1 ל-2048 צ'אנקים."
 regions_scan_failed = "§cסריקת האזורים נכשלה: {value}"
 opening_studio_pack_seed = "§aפותח את Studio עבור החבילה \"{value}\" (זרע: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cיש לציין חבילת ממד: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§cלא ניתן לזהות את החבילה עבור הממד {value}"
 opening_vscode_pack = "§aפותח את VSCode עבור החבילה \"{value}\""
 pack_has_version = "§aלחבילה \"{value}\" יש גרסה: {value2}"
 opening_noise_explorer = "§aפותח את Noise Explorer!"
@@ -990,7 +955,6 @@ regen_is_already_running = "יצירה מחדש כבר פועלת."
 this_dimension_is_not_generated_by_iris_run_this_from = "ממד זה לא נוצר על ידי Iris. יש להריץ זאת מתוך ממד Iris כדי שניתן יהיה לזהות את החבילה."
 wrote_structure_index = "אינדקס המבנים נכתב: {value}"
 no_iris_structure_this_pack = "אין מבנה Iris '{key}' בחבילה הזו"
-structure_assembled_0_pieces_check_startpool = "המבנה '{key}' הרכיב 0 חלקים (יש לבדוק את startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "מבנה '{key}': {value} חלקים, טביעת רגל {value2}x{value3} בלוקים (זרע לדוגמה 1234)"
 this_command_can_only_be_used_by_players_structure_is = "רק שחקנים יכולים להשתמש בפקודה זו (המבנה מורכב במיקום שלך)."
 no_iris_structure_this_pack_2 = "אין מבנה Iris '{key}' בחבילה הזו"
@@ -1046,9 +1010,6 @@ required_pack_is_not_installed_install_then_restart = "החבילה הנדרשת
 created_project_at = "הפרויקט '{name}' נוצר ב-{value}"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "יש לערוך את dimensions/{name}.json ואת שאר החבילה. נוצרה סביבת עבודה של VSCode עם השלמה אוטומטית לפי JSON schema; יש לפתוח אותה או להריץ מחדש /iris studio vscode."
 project_creation_failed = "יצירת הפרויקט נכשלה: {value}{errorMessage}"
-packaging_dimension = "אורז את הממד '{dimKey}'..."
-package_compiled = "החבילה הודרה: {value}"
-packaging_failed = "אריזה נכשלה: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "רק שחקנים יכולים להשתמש בפקודה זו (הדגימה ממורכזת במיקום שלך)."
 this_dimension_is_not_generated_by_iris = "ממד זה לא נוצר על ידי Iris."
 sampling_region_distribution_x_chunks_around_you = "דוגם את התפלגות האזורים ב-{value}x{value2} צ'אנקים סביבך..."
@@ -1183,9 +1144,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "מניפולציה של אובייקטי Iris"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "פתיחת עולם Object Studio (רשת של כל האובייקטים; הממד אופציונלי, ברירת המחדל היא כל החבילות)"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "ממד אופציונלי שאת חבילת האובייקטים שלו יש לפרוס; ניתן להשמיט כדי לאסוף אובייקטים מכל החבילות"
-"param.seed_generate_studio_with" = "הזרע שבאמצעותו ייווצר ה-Studio"
 "director.check_composition_object" = "בדוק את ההרכב של אובייקט"
 "param.object_analyze" = "האובייקט לניתוח"
 "director.shrink_object_its_minimum_size" = "כיווץ אובייקט לגודלו המינימלי"
@@ -1250,17 +1208,13 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "director.show_active_pregeneration_status" = "הצגת מצב הקדם-יצירה הפעיל"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "כלי מבנים של Iris (אינדקס, ייבוא, מידע)"
+"director.iris_structure_tools_index_info_place" = "כלי מבנים של Iris (אינדקס, מידע, הצבה)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "יצירה מחדש של structure-index.json עם רשימת כל המבנים של vanilla, חבילות נתונים ו-Iris"
 "param.dimension_whose_pack_index" = "הממד שחבילתו לאינדקס"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "ייבוא של כל מבנה - vanilla וגם חבילות נתונים שנקלטו - לחבילה הזו כמשאבי Iris הניתנים לעריכה, תוך דריסה תמידית. בונה מחדש מבני jigsaw (כפרים, מאחזים, jigsaw של חבילות נתונים) כגרפי pool/piece הניתנים לעריכה, מייבא כל תבנית מבנה NBT כאובייקט, ומרכיב את המבנים מרובי התבניות (ספינות טרופות, פורטלים הרוסים, חורבות אוקיינוס, מאובני Nether). יש להריץ לאחר קליטת חבילת נתונים והפעלה מחדש. יש ליצור מחדש צ'אנקים או להשתמש בעולם חדש כדי שהעותקים המיובאים יוצבו."
-"param.dimension_whose_pack_import_into" = "הממד שאל החבילה שלו יש לייבא"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "לכידת מבנים שנוצרים בקוד ואין להם תבנית NBT (בקתות ביצה, איגלו וכו') לאובייקטי Iris הניתנים לעריכה, על ידי יצירת כל אחד מהם בעולם זמני וקריאת הבלוקים שלו. מדלג על מבנים שכבר מיובאים כמבנה, על מבנים רחבים או גבוהים ממגבלת הלכידה (מבצרים, אחוזות ומונומנטים נשארים vanilla), ועל כל מה שלא נוצר ב-overworld שטוח. כל מבנה שנלכד הופך למבנה Iris בן חלק אחד שאפשר להציב מרשימת 'structures' של ביום/אזור/ממד. רץ אוטומטית כמעבר האחרון של /iris structure import."
-"param.dimension_whose_pack_capture_into" = "הממד שאל החבילה שלו יש ללכוד"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "אימות הזכאות של מבנים מקוריים ואיתור מבנים שהוצבו על ידי Iris בלי להריץ חיפושים מקוריים חוסמים."
 "param.dimension_verify" = "הממד לאימות"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "רדיוס החיפוש בצ'אנקים סביב נקודת המוצא (ערך גדול יותר איטי בהרבה)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "פענוח גרף ה-jigsaw של מבנה Iris ודיווח על מספר החלקים והגבולות"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "הצגת מספר החלקים של מבנה Iris וגודלו"
 "param.dimension_whose_pack_holds_structure" = "הממד שהחבילה שלו מכילה את המבנה"
 "param.iris_structure_key_inspect" = "מפתח מבנה ה-Iris לבדיקה"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "הרכבה והצבה של מבנה Iris במיקום שלך (בדיקות Studio)"
@@ -1273,10 +1227,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "director.open_new_studio_world" = "פתיחת עולם Studio חדש"
 "param.dimension_pack_open_studio" = "חבילת הממד שעבורה ייפתח Studio"
 "param.seed_generate_studio_with" = "הזרע שבאמצעותו ייווצר ה-Studio"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "ייבוא עצים, פטריות ואובייקטים של vanilla (וגם structures/jigsaw) מהשרת לתיקייה objects/vanilla של חבילה"
-"param.dimension_pack_import_vanilla_content_into" = "חבילת הממד שאליה ייובא תוכן vanilla"
-"param.how_many_variants_capture_per_tree_object_feature" = "כמה וריאנטים ללכוד לכל תכונת עץ/אובייקט"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "ייבוא גם של structures/jigsaw של vanilla & חבילות נתונים לתוך החבילה"
 "director.open_vscode_dimension" = "פתיחת VSCode עבור ממד"
 "param.dimension_open_vscode" = "הממד שעבורו ייפתח VSCode"
 "director.close_open_studio_project" = "סגירת פרויקט Studio פתוח"
@@ -1296,10 +1246,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.radius_chunks" = "הרדיוס בצ'אנקים"
 "director.render_world_map_external_gui" = "רינדור מפת עולם (GUI חיצוני)"
 "param.world_open_generator" = "העולם שעבורו ייפתח הגנרטור"
-"director.package_dimension_into_compressed_format" = "אריזת ממד לפורמט דחוס"
-"param.dimension_pack_compress" = "חבילת הממד לדחיסה"
-"param.whether_not_obfuscate_pack" = "האם לערפל את החבילה"
-"param.whether_not_minify_pack" = "האם לבצע minify לחבילה"
 "director.profiles_performance_dimension" = "בדיקת פרופיל הביצועים של ממד"
 "param.dimension_profile" = "הממד לפרופיל"
 "director.spawn_iris_entity" = "צור ישות Iris"
@@ -1328,7 +1274,6 @@ weighted_region = "{key}  משקל {weight}  טווח {band}%  דגימה {obser
 [iris.runtime]
 command_usage = "אפשר לנסות {usage}"
 edit_resource = "נבחר {type} ״{key}״"
-import_more = "עוד {count} ביומן השרת."
 pack_wait = "Studio ממתין עד {seconds} שניות לבלוקים מותאמים של pack {pack}."
 pack_timeout = "תם זמן ההמתנה לבלוקים של pack {pack}. יש לבדוק את הפעלת הספק ולאמת שוב את החבילה."
 region_sample = "דגימת המחולל של pack {pack} בשטח של {size} × {size} chunks סביבך, כולל שטח שלא נחקר. צ׳אנקים שמורים אינם נכללים."
@@ -1506,58 +1451,6 @@ failed_fragment = "  נכשל {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ועוד {count} אזהרות.", one = "§7  ... ועוד {count} אזהרה." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cיש לגבות את העולם כולו לפני הכנת העדכון.", "§eצ'אנקים קיימים לא ייווצרו מחדש ולא יידרסו.", "§eלאחר הפעלה מחדש, צ'אנקים חדשים ישתמשו בחבילה שהוכנה וישתלבו בהדרגה בגבול שנשמר.", "§eאי אפשר לשנות את הזרע, הגובה, הסביבה או סוג הממד של העולם.", "§eכל גיבוי חייב לכלול את כל התיקייה iris/generation.", "§cלהכנת העדכון ולבקשת הפעלה מחדש מסודרת:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§aמייבא §f{total}§a מבנים של vanilla & חבילות נתונים (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[כשל] {keyString}: מפתח לא חוקי"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[דילוג] {keyString}: אין NBT של תבנית יחידה - vanilla בונה זאת בקוד או מתבניות חלקים נפרדות (שיובאו במעבר התבניות); אין מה לייבא כמבנה אחד."
-"bulkstructureimporter.fail" = "§c[כשל]  {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[כשל]  {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[כשל]  {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§aהייבוא המרוכז הושלם: §f{imported}§a יובאו, §f{skipped}§a דולגו, §f{failed}§a נכשלו (§f{total}§a בסך הכול)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aבונה מבנים מתבנית יחידה מחלקים מיובאים (וריאנט אחד מוצב בכל יצירה)..."
-"bulkstructureimporter.group_variants" = "§7[קבוצה]  {value}  ->  {value2} ({blocks} גרסאות)"
-"bulkstructureimporter.skip" = "§e[דילוג]  {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[כשל]  {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§aמבנים מתבנית יחידה: §f{imported}§a נבנו, §f{skipped}§a דולגו, §f{failed}§a נכשלו."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cמניית תבניות המבנים דרך ResourceManager של השרת נכשלה: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§eלא נמצאו תבניות מבנים תחת נתיב המשאבים 'structure'."
-"bulkstructureimporter.importing_structure_templates_mode" = "§aמייבא §f{total}§a תבניות מבנים (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[כשל] {keyString}: מפתח לא חוקי"
-"bulkstructureimporter.fail_5" = "§c[כשל]  {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[כשל]  {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} יובאו, {skipped} דולגו, {failed} נכשלו)"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aייבוא התבניות הושלם: §f{imported}§a יובאו, §f{skipped}§a דולגו, §f{failed}§a נכשלו (§f{total}§a בסך הכול)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eלא רשומים מבני datapack (non-minecraft). יש לטעון datapack ולהפעיל מחדש תחילה, ואז להריץ זאת שוב."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§aמייבא §f{total}§a מבנים של חבילות נתונים (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[כשל] {keyString}: מפתח לא חוקי"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single_2" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.fail_7" = "§c[כשל]  {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[כשל]  {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[כשל]  {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§aמייבא §f{size}§a תבניות מבנים של חבילות נתונים..."
-"bulkstructureimporter.fail_10" = "§c[כשל]  {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[כשל]  {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eלא ניתן למנות תבניות של חבילות נתונים דרך ResourceManager של השרת: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aייבוא מבני חבילות הנתונים הושלם: §f{imported}§a יובאו, §f{skipped}§a דולגו, §f{failed}§a נכשלו."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§eלכידת מבנים אינה נתמכת על ידי ה-binding הפעיל של NMS; מדלג על מעבר הלכידה."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7לא נותרו מבנים שנוצרים בקוד ללכידה (הכול כבר יובא כמבנה)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§aלוכד §f{total}§a מבנים שנוצרים בקוד (ללא תבנית NBT) לעולם זמני (מדלג על כל מבנה רחב או גבוה מ-{MAXSPAN} בלוקים)..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[דילוג] {key}: לא הוצב כאן מבנה שניתן ללכוד (גדול מדי, ממד שגוי או אין מיקום חוקי בעולם שטוח). נשאר עם יצירת vanilla."
-"structurecaptureimporter.fail" = "§c[כשל]  {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[לכוד]  {key}  ->  objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[כשל]  {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} ({imported} נלכדו, {skipped} דולגו, {failed} נכשלו)"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§aלכידת המבנים הושלמה: §f{imported}§a נלכדו, §f{skipped}§a דולגו, §f{failed}§a נכשלו (§f{total}§a בסך הכול)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§eה-binding הפעיל של NMS אינו חושף תכונות עצים/אובייקטים של vanilla (מייבא מבנים בלבד)."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§aמייבא §f{total}§a תכונות עצים/אובייקטים של vanilla (§f{wantVariants}§a וריאנטים לכל אחת) לעולם זמני..."
-"featureimporter.obj_objects_vanilla" = "§7[obj]  {key}  ->  objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[דילוג] {key}: התכונה לא הציבה דבר לאחר ניסיונות חוזרים."
-"featureimporter.fail" = "§c[כשל]  {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} יובאו, {skipped} דולגו, {failed} נכשלו)"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aייבוא התכונות הושלם: §f{imported}§a תכונות נכתבו, §f{skipped}§a דולגו, §f{failed}§a נכשלו (§f{total}§a בסך הכול)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cלא ניתן ליצור את העולם הזמני לייבוא התכונות ({error}); מדלג על מעבר העצים/האובייקטים."
 "irisconverter.no_schematic_files_convert_found" = "לא נמצאו ב-{path} קובצי schematic להמרה"
 "irisconverter.converted" = "§aהומר {name} -> {value} תוך {value2}"
 "irisconverter.converted_2" = "§aהומר {name} -> {value}"
@@ -1578,20 +1471,9 @@ failed_fragment = "  נכשל {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "לא נמצאה החבילה שממנה ייווצר ממד חדש."
 "studiosvc.missing_imported_dimension_file" = "קובץ הממד המיובא חסר"
 "studiosvc.importing_into_new_project" = "מייבא את {downloadable} לפרויקט חדש {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: אין תא תחת נקודת הלחיצה (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: שומר §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: אין שינויים עבור {pack}/{key}."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: תא ריק {pack}/{key} (אין מה לכתוב)."
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: אין קובץ יעד עבור {pack}/{key}."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: נשמר §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: השמירה נכשלה עבור {pack}/{key} ({error})"
 "irisproject.studio_open_failed" = "§cפתיחת Studio נכשלה: {error}"
 "irisproject.studio_open_failed_2" = "§cפתיחת Studio נכשלה."
 "irisproject.studio_ready" = "§aStudio מוכן §7({value})"
-"irisproject.serializing_objects" = "מבצע סריאליזציה לאובייקטים"
-"irisproject.wrote_another_objects" = "נכתבו עוד {g} אובייקטים"
-"irisproject.package_compiled" = "החבילה הודרה!"
-"irisproject.failed" = "נכשל!"
 "irisengine.total" = "סך הכול: §l§f{value}"
 "irisengine.engine" = "  מנוע §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "פרטים: "

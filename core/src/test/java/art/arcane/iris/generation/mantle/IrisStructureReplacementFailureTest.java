@@ -12,7 +12,6 @@ import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
@@ -181,7 +180,7 @@ public class IrisStructureReplacementFailureTest {
     }
 
     private static IrisStructure structure(String key) {
-        IrisStructure structure = new IrisStructure().setPlaceMode(ObjectPlaceMode.STRUCTURE_PIECE);
+        IrisStructure structure = new IrisStructure();
         structure.setLoadKey(key);
         return structure;
     }
@@ -195,7 +194,7 @@ public class IrisStructureReplacementFailureTest {
     private static KList<PlacedStructurePiece> pieces(IrisObject object, int count) {
         KList<PlacedStructurePiece> pieces = new KList<>();
         for (int index = 0; index < count; index++) {
-            pieces.add(new PlacedStructurePiece(null, object, index * 16, 64, 0, IrisObjectRotation.of(0, 0, 0),
+            pieces.add(new PlacedStructurePiece(object, index * 16, 64, 0, IrisObjectRotation.of(0, 0, 0),
                     index * 16, 64, 0, index * 16 + 8, 70, 8));
         }
         return pieces;

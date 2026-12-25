@@ -53,14 +53,12 @@
         "buried"
       ],
       "placementId": "buried",
-      "distribution": "DENSITY",
-      "density": 1,
+      "distribution": "RANDOM_SPREAD",
       "anchor": "HEIGHT_BAND",
       "minHeight": 24,
       "maxHeight": 24,
-      "terrain": {
-        "mode": "BORE"
-      }
+      "spacing": 4,
+      "separation": 3
     }
   ]
 }

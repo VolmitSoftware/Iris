@@ -1,5 +1,15 @@
 {
-  "startPool": "boundary",
-  "maxDepth": 1,
-  "maxSizeChunks": 2
+  "maxSizeChunks": 3,
+  "layout": {
+    "site": {
+      "center": [
+        {
+          "place": [
+            "buildings/boundary"
+          ],
+          "sink": 3
+        }
+      ]
+    }
+  }
 }

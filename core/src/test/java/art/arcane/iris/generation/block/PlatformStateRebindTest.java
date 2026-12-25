@@ -34,7 +34,6 @@ public class PlatformStateRebindTest {
             "art.arcane.iris.generation.stage.IrisPerfectionModifier",
             "art.arcane.iris.generation.stage.IrisPostModifier",
             "art.arcane.iris.generation.biome.IrisBiomeLayerGenerator",
-            "art.arcane.iris.studio.generation.BiomeBuffetGenerator",
             "art.arcane.iris.generation.mantle.EngineMantle",
             "art.arcane.iris.generation.chunk.SectionBuffer");
 

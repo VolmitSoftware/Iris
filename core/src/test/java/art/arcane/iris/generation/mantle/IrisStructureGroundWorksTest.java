@@ -637,7 +637,7 @@ public class IrisStructureGroundWorksTest {
         try (MantleWriter.ObjectPlacementCapture ignored = writer.captureObjectPlacement(
                 new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.STRUCTURE, 0, 0, 0))) {
             assertEquals(0, component.placePieces(writer, new IrisStructurePlacement(), town,
-                    new KList<>(new PlacedStructurePiece(null, piece, x, y, z, new IrisObjectRotation(), x, y, z, x, y, z)), new RNG(1L)));
+                    new KList<>(new PlacedStructurePiece(piece, x, y, z, new IrisObjectRotation(), x, y, z, x, y, z)), new RNG(1L)));
         }
     }
 

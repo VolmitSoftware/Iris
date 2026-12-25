@@ -51,13 +51,9 @@ import art.arcane.iris.generation.runtime.IrisEngineStreamType;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.world.loot.IrisBlockDrops;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.structure.placement.IrisStructureLocator;
-import art.arcane.iris.structure.graph.StructureGraphCatalog;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.history.GenerationRegistryContractFactory;
-import art.arcane.iris.structure.authoring.StructureRecoveryResult;
-import art.arcane.iris.structure.authoring.StructureTransactionWriter;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
@@ -70,8 +66,6 @@ import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
 import art.arcane.iris.generation.image.IrisImage;
 import art.arcane.iris.generation.image.IrisImageMap;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPool;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.pack.mod.IrisMod;
@@ -158,8 +152,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private ResourceLoader<IrisImage> imageLoader;
     private ResourceLoader<IrisImageMap> imageMapLoader;
     private ResourceLoader<IrisStructure> structureLoader;
-    private ResourceLoader<IrisJigsawPool> jigsawPoolLoader;
-    private ResourceLoader<IrisJigsawPiece> jigsawPieceLoader;
     private ResourceLoader<IrisCave> caveLoader;
     private ResourceLoader<ProceduralObject> proceduralObjectLoader;
     private KMap<String, KList<String>> possibleSnippets;
@@ -440,22 +432,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         }
     }
 
-    public static boolean invalidateLoadedStructureResources(File dataFolder) {
-        Path requested = dataFolderIdentity(Objects.requireNonNull(
-                dataFolder,
-                "Iris data folder to invalidate"));
-        boolean invalidated = false;
-        for (Map.Entry<File, IrisData> entry : dataLoaders.entrySet()) {
-            Path loaded = dataFolderIdentity(entry.getKey());
-            if (!loaded.equals(requested)) {
-                continue;
-            }
-            entry.getValue().invalidateStructureResources();
-            invalidated = true;
-        }
-        return invalidated;
-    }
-
     public static void dereference() {
         dataLoaders.values().forEach(IrisData::cleanupEngine);
     }
@@ -529,14 +505,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
 
     public static IrisGenerator loadAnyGenerator(String key, @Nullable IrisData nearest) {
         return loadAny(IrisGenerator.class, key, nearest);
-    }
-
-    public static IrisJigsawPool loadAnyJigsawPool(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisJigsawPool.class, key, nearest);
-    }
-
-    public static IrisJigsawPiece loadAnyJigsawPiece(String key, @Nullable IrisData nearest) {
-        return loadAny(IrisJigsawPiece.class, key, nearest);
     }
 
     public static <T extends IrisRegistrant> T loadAny(Class<T> type, String key, @Nullable IrisData nearest) {
@@ -844,7 +812,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         // Studio hotload reopens or rebuilds the pack through here without ever calling clearLists().
         IrisLogging.forgetOnceKeys(onceKeyPrefix());
         blockDropMaterials = null;
-        StructureGraphCatalog.invalidate(this);
         IrisObjectScale.invalidate(this);
         contentGate = null;
         generationPackFingerprint = null;
@@ -865,7 +832,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         KMap<Class<? extends IrisRegistrant>, ResourceLoader<? extends IrisRegistrant>> replacement = new KMap<>();
         File packs = dataFolder;
         packs.mkdirs();
-        recoverStructureTransactions();
         this.lootLoader = registerLoader(IrisLootTable.class, replacement);
         this.spawnerLoader = registerLoader(IrisSpawner.class, replacement);
         this.entityLoader = registerLoader(IrisEntity.class, replacement);
@@ -882,8 +848,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         this.imageMapLoader = registerLoader(IrisImageMap.class, replacement);
         this.matterLoader = registerLoader(IrisMatterObject.class, replacement);
         this.structureLoader = registerLoader(IrisStructure.class, replacement);
-        this.jigsawPoolLoader = registerLoader(IrisJigsawPool.class, replacement);
-        this.jigsawPieceLoader = registerLoader(IrisJigsawPiece.class, replacement);
         this.caveLoader = registerLoader(IrisCave.class, replacement);
         this.proceduralObjectLoader = registerLoader(ProceduralObject.class, replacement);
         builder.registerTypeAdapterFactory(KeyedType::createTypeAdapter);
@@ -929,46 +893,10 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     public void dump() {
         blockDropMaterials = null;
         standalonePackRuntime = null;
-        StructureGraphCatalog.invalidate(this);
         IrisObjectScale.invalidate(this);
         for (ResourceLoader<?> i : loaders.values()) {
             i.clearCache();
         }
-    }
-
-    public synchronized void invalidateStructureResources() {
-        StructureGraphCatalog.invalidate(this);
-        invalidateLoader(caveLoader);
-        invalidateLoader(proceduralObjectLoader);
-        invalidateLoader(objectLoader);
-        invalidateLoader(structureLoader);
-        invalidateLoader(jigsawPoolLoader);
-        invalidateLoader(jigsawPieceLoader);
-        for (Engine engine : getEngines()) {
-            IrisStructureLocator.invalidate(engine);
-        }
-    }
-
-    private void recoverStructureTransactions() {
-        StructureRecoveryResult recovery = new StructureTransactionWriter(dataFolder.toPath())
-                .recoverIncompleteTransactions();
-        if (recovery.successful()) {
-            if (recovery.recoveredTransactions() > 0) {
-                IrisLogging.warn("Recovered " + recovery.recoveredTransactions()
-                        + " interrupted structure authoring transaction(s) in " + dataFolder);
-            }
-            return;
-        }
-        IllegalStateException failure = new IllegalStateException(
-                "Unable to recover interrupted structure authoring transactions in " + dataFolder);
-        for (StructureRecoveryResult.Failure recoveryFailure : recovery.failures()) {
-            failure.addSuppressed(new IOException(
-                    "Recovery failed for " + recoveryFailure.transactionRoot(),
-                    recoveryFailure.cause()
-            ));
-        }
-        IrisLogging.reportError(failure);
-        throw failure;
     }
 
     /**
@@ -1028,14 +956,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                 }
             }
         }
-    }
-
-    private void invalidateLoader(ResourceLoader<?> loader) {
-        if (loader == null) {
-            return;
-        }
-        loader.clearCache();
-        loader.clearList();
     }
 
     private static Path dataFolderIdentity(File dataFolder) {

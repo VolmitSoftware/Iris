@@ -56,7 +56,7 @@ final class PackLootValidator {
             lootFiles.sort(Comparator.comparing(File::getPath));
             for (File lootFile : lootFiles) {
                 String lootKey = PackValidationIo.deriveKey(lootFolder, lootFile);
-                JSONObject table = PackStructurePlacementValidator.readGraphJson(
+                JSONObject table = PackStructurePlacementValidator.readJsonOrReport(
                         lootFile, "Loot table", lootKey, blockingErrors);
                 if (table != null) {
                     validateLootTable(lootKey, table, blockingErrors);

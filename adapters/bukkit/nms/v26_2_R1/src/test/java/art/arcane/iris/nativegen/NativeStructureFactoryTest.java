@@ -14,7 +14,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.terrain.ForcedStructureChunkGe
 
 import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeStructureTemplatePoolBounds;
 
-import art.arcane.iris.structure.jigsaw.IrisJigsawConfiguration;
+import art.arcane.iris.structure.nativegen.IrisJigsawConfiguration;
 import art.arcane.iris.structure.placement.IrisStructureTerrain;
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;

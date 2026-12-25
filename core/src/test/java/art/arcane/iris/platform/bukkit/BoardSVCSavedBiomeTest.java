@@ -1,11 +1,8 @@
 package art.arcane.iris.platform.bukkit;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioBoardContext;
-import art.arcane.iris.studio.jigsaw.JigsawStudioBoardState;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.studio.jigsaw.JigsawStudioMode;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.BiomeEnvironment;
@@ -181,28 +178,6 @@ public class BoardSVCSavedBiomeTest {
             assertTrue(fixture.lines().contains("Loading"));
             assertFalse(fixture.lines().contains("Previous region"));
             assertFalse(fixture.lines().contains("Previous biome"));
-            assertEquals(1, fixture.ticks.size());
-        }
-    }
-
-    @Test
-    public void jigsawViewDoesNotQueryBiomesAndOrdinaryViewStillRetries() throws Exception {
-        try (Fixture fixture = new Fixture()) {
-            fixture.biomeFailure = new SavedBiomeUnavailableException("Saved biome is loading", true);
-            JigsawStudioBoardContext context = new JigsawStudioBoardContext(
-                    fixture.world.getUID(), UUID.randomUUID(), "village", JigsawStudioMode.PLANAR_JIGSAW,
-                    "Corner", "Corner", "mossy", JigsawStudioBoardState.SAVED, "Open the chest");
-
-            fixture.service.applyJigsawContext(fixture.player, context);
-
-            assertEquals(BoardSVC.jigsawLines(context), fixture.service.getLines(fixture.player));
-            verify(fixture.engine, never()).getBiomeOrMantleEnvironment(anyInt(), anyInt(), anyInt());
-            assertTrue(fixture.ticks.isEmpty());
-
-            fixture.service.clearJigsawContext(fixture.player);
-
-            assertTrue(fixture.lines().contains("Loading"));
-            assertFalse(fixture.lines().contains("Jigsaw Studio"));
             assertEquals(1, fixture.ticks.size());
         }
     }

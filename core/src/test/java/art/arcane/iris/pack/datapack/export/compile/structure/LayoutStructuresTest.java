@@ -117,7 +117,7 @@ public class LayoutStructuresTest {
 
     @Test
     public void anUndergroundLayoutKeepsItsFloorInTheBand() throws Exception {
-        File pack = pack("\"structures\":[{\"structures\":[\"camp\"],\"underground\":true,\"minHeight\":-30,\"maxHeight\":10}]", 4);
+        File pack = pack("\"structures\":[{\"structures\":[\"camp\"],\"anchor\":\"HEIGHT_BAND\",\"minHeight\":-30,\"maxHeight\":10}]", 4);
         IrisData data = IrisData.openRuntime(pack);
         try {
             PackCompileContext context = StructureTestPacks.compiled(data);
@@ -139,7 +139,7 @@ public class LayoutStructuresTest {
     public void aDungeonIsReportedAsCutOffFromTheCaves() throws Exception {
         for (String way : List.of("STAIRS", "NONE")) {
             File pack = StructureTestPacks.pack(temporaryFolder.newFolder(way), StructureTestPacks.dimension(
-                    "\"structures\":[{\"structures\":[\"crypt\"],\"underground\":" + way.equals("NONE") + ",\"minHeight\":-30,\"maxHeight\":100}]"), "[]");
+                    "\"structures\":[{\"structures\":[\"crypt\"],\"anchor\":\"" + (way.equals("NONE") ? "HEIGHT_BAND" : "SURFACE") + "\",\"minHeight\":-30,\"maxHeight\":100}]"), "[]");
             CompatTestPlatform.write(pack, "structures/crypt.json", """
                     {"maxSizeChunks":6,"layout":{"decay":0,"themes":[{"materials":[
                         {"role":"wall","block":"minecraft:stone"},{"role":"door","block":"minecraft:dirt"},{"role":"frame","block":"minecraft:dirt"},

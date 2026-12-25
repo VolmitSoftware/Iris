@@ -539,8 +539,8 @@ public class IrisObject extends IrisRegistrant {
 
     /**
      * Objects are never gated on their own: whether a palette key that is missing on this server matters depends on
-     * the placement that stamps it (its {@code edit} rules may rewrite it), so the verdict is made per placement and
-     * per jigsaw piece. Overridden to keep the generic walker out of the block map as well.
+     * the placement that stamps it (its {@code edit} rules may rewrite it), so the verdict is made per placement.
+     * Overridden to keep the generic walker out of the block map as well.
      */
     @Override
     public CompatStatus evaluateCompat(ContentGate gate) {

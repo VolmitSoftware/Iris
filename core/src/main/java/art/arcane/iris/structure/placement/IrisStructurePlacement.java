@@ -18,19 +18,14 @@
 
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.structure.object.ObjectPlaceMode;
-import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.pack.validation.CompatPools;
 import art.arcane.iris.structure.nativegen.IrisNativeStructure;
 import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
 
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
-import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.RegistryListStructure;
 import art.arcane.volmlib.util.collection.KList;
 import lombok.AllArgsConstructor;
@@ -46,7 +41,7 @@ import lombok.experimental.Accessors;
 public class IrisStructurePlacement {
     @ArrayType(type = String.class, min = 1)
     @RegistryListStructure
-    @Description("Editable Iris assembly resources offered by this placement. Leave empty when nativeStructures supplies the source.")
+    @Description("Iris structures offered by this placement. Leave empty when nativeStructures supplies the source.")
     private KList<String> structures = new KList<>();
 
     @ArrayType(type = IrisNativeStructure.class, min = 1)
@@ -92,48 +87,25 @@ public class IrisStructurePlacement {
     @Description("CONCENTRIC_RINGS only: how many placements share each ring before moving outward.")
     private int ringSpread = 3;
 
-    @Description("Minimum world Y. SURFACE uses it as a terrain-height gate; HEIGHT_BAND and cave anchors use it as the lower candidate bound. LEGACY follows underground.")
+    @Description("Minimum world Y. With SURFACE the terrain has to be at least this high; with HEIGHT_BAND the structure starts no lower.")
     private int minHeight = -2032;
 
-    @Description("Maximum world Y. SURFACE uses it as a terrain-height gate; HEIGHT_BAND and cave anchors use it as the upper candidate bound. LEGACY follows underground.")
+    @Description("Maximum world Y. With SURFACE the terrain may be at most this high; with HEIGHT_BAND the structure starts no higher.")
     private int maxHeight = 2032;
 
-    @Description("LEGACY anchor only: if true, choose a deterministic world Y inside [minHeight, maxHeight]; otherwise gate the terrain surface. Explicit anchor modes override this field.")
-    private boolean underground = false;
+    @Description("Where the structure starts: on the surface, or underground at a height between minHeight and maxHeight.")
+    private IrisStructureAnchorMode anchor = IrisStructureAnchorMode.SURFACE;
 
-    @Description("Vertical anchor policy. LEGACY preserves the underground boolean. Cave modes search existing carved-space data and implicitly behave as underground placements. A structure with a layout needs SURFACE or HEIGHT_BAND, since it is planned before caves are carved.")
-    private IrisStructureAnchorMode anchor = IrisStructureAnchorMode.LEGACY;
-
-    @RegistryListResource(IrisBiome.class)
-    @ArrayType(type = String.class, min = 1)
-    @Description("Optional cave-biome allowlist for cave anchor modes. Empty accepts the cave biome resolved at the selected anchor. Entries match by load key, including prefix matches.")
-    private KList<String> caveBiomes = new KList<>();
-
-    @MinNumber(1)
-    @MaxNumber(64)
-    @Description("Cave anchor modes only: deterministic X/Z columns tested inside the start chunk before the placement is skipped.")
-    private int caveAnchorAttempts = 8;
-
-    @MinNumber(1)
-    @MaxNumber(16)
-    @Description("Cave anchor modes only: vertical scan step in blocks. One is exact; larger values trade precision for speed.")
-    private int caveAnchorScanStep = 1;
-
-    @MinNumber(1)
-    @MaxNumber(64)
-    @Description("Cave anchor modes only: minimum contiguous carved-space height required at the selected anchor.")
-    private int caveMinimumClearance = 3;
-
-    @Description("Terrain integration for this placement. The editable structures backend supports SOURCE, PRESERVE, BORE, and FORCE_CARVE. The nativeStructures backend supports every terrain mode.")
+    @Description("Terrain integration for this placement. Iris structures support SOURCE, PRESERVE, BORE and FORCE_CARVE; nativeStructures support every mode.")
     private IrisStructureTerrain terrain = new IrisStructureTerrain();
 
-    @Description("Optional foundation columns placed beneath the assembled structure's occupied bottom cells. Columns pass through air and fluids until they reach solid ground, up to maxDepth.")
+    @Description("Optional foundation columns placed beneath the structure's lowest blocks. Columns pass through air and fluids until they reach solid ground, up to maxDepth.")
     private IrisStructureStiltSettings stilt = null;
 
-    @Description("If false, the placement is skipped when its selected surface or cave column is submerged. A force placed surface structure, as described on the structure's placeMode, ignores this.")
+    @Description("If false, the placement is skipped where its start lies under water.")
     private boolean underwater = false;
 
-    @Description("If true, a surface structure may cover river, stream, pond and lake water, and its pieces and stilts may fill it. If false, a surface placement is skipped when more than 10% of its footprint columns are channel, pond, cascade or waterfall water, and its pieces keep their solid blocks out of the water they touch. A force placed surface structure, as described on the structure's placeMode, ignores the limit and writes through the water whatever this is set to.")
+    @Description("If true, a surface structure may cover river, stream, pond and lake water, and its blocks and stilts may fill it. If false, the objects of a layout keep out of water, and a native structure is skipped when more than 10% of its footprint is channel, pond, cascade or waterfall water.")
     private boolean allowWater = false;
 
     public IrisStructureTerrain resolvedTerrain() {
@@ -148,51 +120,8 @@ public class IrisStructurePlacement {
         return nativeStructures != null && !nativeStructures.isEmpty();
     }
 
-    public IrisStructureAnchorMode resolvedAnchor() {
-        if (anchor == null || anchor == IrisStructureAnchorMode.LEGACY) {
-            return underground ? IrisStructureAnchorMode.HEIGHT_BAND : IrisStructureAnchorMode.SURFACE;
-        }
-        return anchor;
-    }
-
-    public ObjectPlaceMode pieceMode(IrisStructure structure, int pieces) {
-        if (structure.getLayout() != null) {
-            return ObjectPlaceMode.STRUCTURE_PIECE;
-        }
-        ObjectPlaceMode mode = structure.getPlaceMode();
-        if (isAnchoredUnderground()) {
-            return mode == ObjectPlaceMode.ORGANIC_STILT || mode == ObjectPlaceMode.CEILING_HANG
-                    ? mode : ObjectPlaceMode.STRUCTURE_PIECE;
-        }
-        return pieces == 1 && mode != ObjectPlaceMode.FLOATING ? mode : ObjectPlaceMode.STRUCTURE_PIECE;
-    }
-
-    public boolean forcesPieces(IrisStructure structure, int pieces) {
-        return !isAnchoredUnderground() && pieceMode(structure, pieces) != ObjectPlaceMode.STRUCTURE_PIECE;
-    }
-
-    public boolean isAnchoredUnderground() {
-        IrisStructureAnchorMode activeAnchor = resolvedAnchor();
-        return activeAnchor == IrisStructureAnchorMode.HEIGHT_BAND || activeAnchor.isCave();
-    }
-
-    /**
-     * Reports cave biome references the version-content gate excluded. The list is deliberately not filtered: it is an
-     * allowlist whose emptiness means "any cave biome", and it feeds the placement determinism signature. An excluded
-     * biome never generates, so the entry is inert - this only makes it visible in the pack compat report.
-     */
-    public void reportExcludedCaveBiomes(IrisData data, String subjectType, String subjectKey, String field) {
-        if (data == null || data.getBiomeLoader() == null || caveBiomes == null) {
-            return;
-        }
-
-        for (int index = 0; index < caveBiomes.size(); index++) {
-            String key = caveBiomes.get(index);
-            IrisBiome biome = data.getBiomeLoader().load(key);
-
-            if (biome != null && biome.isCompatExcluded()) {
-                CompatPools.drop(data, biome, subjectType, subjectKey, field + "[" + index + "] " + key, null);
-            }
-        }
+    /** Whether the structure starts below the surface, at a height of its own. */
+    public boolean isUnderground() {
+        return anchor == IrisStructureAnchorMode.HEIGHT_BAND;
     }
 }

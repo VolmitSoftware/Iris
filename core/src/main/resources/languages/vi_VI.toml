@@ -32,7 +32,6 @@
 # Giữ nguyên tên biến và chỉ dùng các biến vốn có trong từng thông báo. Dưới đây là ý nghĩa của từng giá trị.
 #   {MAXAUTOSELECTVOLUME}  Số khối tối đa được phép trong vùng tự chọn của đối tượng.
 #   {MAXSAVEVOLUME}  Số khối tối đa trong vùng chọn đối tượng được lưu.
-#   {MAXSPAN}  Giới hạn chiều rộng, cao hoặc sâu của cấu trúc khi thu thập, tính bằng khối.
 #   {NATIVESTRUCTURELOCATERADIUS}  Bán kính tìm cấu trúc gốc tối đa, tính bằng chunk.
 #   {ROOTPERMISSION}  Quyền gốc cần có để dùng lệnh.
 #   {WORKSPACENAME}  Tên thư mục không gian làm việc Studio đang được tìm kiếm.
@@ -63,7 +62,6 @@
 #   {observed}  Mẫu (Vùng, %)
 #   {weight}  Trọng số (Vùng)
 #   {blocking}  Số lỗi kiểm tra khiến gói không thể tải.
-#   {blocks}  Số biến thể khối trong nhóm đã nhập.
 #   {bpp}  Số khối thế giới tương ứng với một điểm ảnh trong Vision.
 #   {branches}  Số cành được thêm khi sửa đối tượng cây.
 #   {broken}  Số gói không vượt qua kiểm tra.
@@ -87,7 +85,6 @@
 #   {derivative}  Quần xã dẫn xuất hoặc biến thể gắn với quần xã bề mặt.
 #   {detail}  Mô tả bổ sung về đối tượng đang kiểm tra hoặc giai đoạn hiện tại.
 #   {diffs}  Số khác biệt phát hiện giữa các kết quả sinh.
-#   {dimKey}  Mã định danh chiều không gian đang đóng gói.
 #   {dimension}  Tên hoặc mã chiều không gian được nêu trong thông báo.
 #   {dimensionId}  Mã đã đăng ký của chiều không gian đã tải hoặc được yêu cầu.
 #   {dimensionId2}  Mã chiều không gian được lặp lại trong lệnh xóa gợi ý.
@@ -99,7 +96,6 @@
 #   {downloadable}  Gói hoặc dự án có thể tải xuống đang được nhập.
 #   {dumpPath}  Vị trí lưu dữ liệu dọn dẹp hoặc khôi phục.
 #   {duration}  Thời lượng thao tác đã được định dạng.
-#   {e}  Nội dung ngoại lệ khi quét mẫu cấu trúc thất bại.
 #   {elapsed}  Thời gian đã trôi qua từ lúc bắt đầu, có định dạng.
 #   {engines}  Số bộ máy sinh hoặc chiều không gian Iris đang hoạt động.
 #   {entity}  Loại thực thể được chọn trong lồng sinh đang kiểm tra.
@@ -112,7 +108,6 @@
 #   {file}  Tên hoặc đường dẫn tệp liên quan đến thao tác.
 #   {filter}  Văn bản dùng để lọc danh sách chiều không gian Iris.
 #   {fps}  Tốc độ dựng hình xem trước hiện tại, tính bằng khung hình/giây.
-#   {g}  Số tệp đối tượng đã ghi từ lần báo tiến độ đóng gói trước.
 #   {generated}  Số chunk đã sinh đến hiện tại.
 #   {generator}  Tên bộ sinh nhiễu hiển thị trong trình khám phá.
 #   {generatorKey}  Mã bộ sinh nhiễu được yêu cầu.
@@ -130,8 +125,6 @@
 #   {hours}  Phần giờ trong thời lượng đã định dạng.
 #   {i}  Tên hiển thị bộ máy hoặc một mục trong mẫu danh sách lệnh.
 #   {id}  ID đăng ký của quần xã đang kiểm tra.
-#   {imported}  Số cấu trúc hoặc đối tượng đã nhập thành công.
-#   {includeNonJigsaw}  Có nhập cả cấu trúc không dùng mảnh jigsaw hay không.
 #   {iris}  Số chiều không gian đã tải sử dụng sinh thế giới Iris.
 #   {irisLevels}  Số chiều không gian Iris đã tải được đối chiếu độ cao với gói.
 #   {irisPlaced}  Số cấu trúc do Iris đặt thay vì bộ sinh gốc.
@@ -140,7 +133,6 @@
 #   {kept}  Chỉnh sửa cục bộ được giữ bởi bản cập nhật ngôn ngữ.
 #   {key}  Mã tham số, thông báo hoặc tài nguyên được nêu trong câu.
 #   {key2}  Mã cấu trúc lặp lại trong lệnh tìm vị trí gợi ý.
-#   {keyString}  Mã cấu trúc hoặc tài nguyên đang nhập hay được báo là không hợp lệ.
 #   {label}  Tên hiển thị của mục tiêu đã tìm thấy.
 #   {line}  Số dòng trong trình sửa ngôn ngữ.
 #   {locale}  Mã ngôn ngữ, chẳng hạn en_US hoặc de_DE.
@@ -213,9 +205,7 @@
 #   {rx}  Tọa độ X của chunk đang tính mã băm.
 #   {rz}  Tọa độ Z của chunk đang tính mã băm.
 #   {s}  Tên dự án Studio mới.
-#   {safeName}  Tên tệp đã loại ký tự không an toàn cho đối tượng nhập.
 #   {scale}  Số khối thế giới tương ứng với một điểm ảnh xem trước.
-#   {scope}  Đối tượng hoặc nhóm đối tượng mở trong Object Studio.
 #   {searchRadius}  Bán kính tìm kiếm để kiểm chứng cấu trúc, tính bằng chunk.
 #   {seconds}  Phần giây của thời lượng hoặc số giây từ lần cập nhật cuối.
 #   {section}  Tên mục trợ giúp người dùng yêu cầu.
@@ -250,7 +240,6 @@
 #   {to}  Thiết lập gỡ lỗi mới: true là bật, false là tắt.
 #   {token}  Đối số reach không phân tích được.
 #   {total}  Tổng số hạng mục, chunk, chiều không gian hoặc mục được nêu trong câu.
-#   {totalObjects}  Số đối tượng mở trong Object Studio.
 #   {transferred}  Lượng dữ liệu đã truyền đến hiện tại, có định dạng.
 #   {type}  Kiểu tham số cần có, loại tài nguyên hoặc loại đối tượng được nêu trong câu.
 #   {typeKey}  Mã loại chiều không gian Minecraft đã đăng ký, hoặc inline.
@@ -271,12 +260,10 @@
 #   {version}  Phiên bản plugin hoặc Minecraft được nêu trong câu.
 #   {volume}  Số khối trong vùng chọn đối tượng.
 #   {w}  Chiều rộng đối tượng, tính bằng khối.
-#   {wantVariants}  Số biến thể yêu cầu cho mỗi cây hoặc đặc trưng đối tượng vanilla được nhập.
 #   {warnings}  Số cảnh báo kiểm tra không chặn hoạt động.
 #   {width}  Chiều rộng vùng thế giới hiển thị, tính bằng khối.
 #   {wood}  Số khối gỗ được thêm khi sửa đối tượng cây.
 #   {world}  Tên thế giới mà lệnh hoặc tiến độ hiển thị nhắm đến.
-#   {written}  Số biến thể nhập hoặc tệp đối tượng đã ghi thành công.
 #   {x}  Tọa độ X theo ngữ cảnh khối, chunk, vùng hoặc xem trước trong câu.
 #   {y}  Tọa độ thẳng đứng của thế giới hoặc khối.
 #   {z}  Tọa độ Z theo ngữ cảnh khối, chunk, vùng hoặc xem trước trong câu.
@@ -384,7 +371,7 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.group.object" = "Các công cụ đũa phép đối tượng, lưu, dán, phân tích và hoàn tác"
 "entry.group.edit" = "Mở các tập tin json quần xã, vùng và chiều không gian của gói trong trình soạn thảo trên máy tính"
 "entry.command.create" = "Tạo và chèn một chiều không gian Iris lâu dài; đặt pack:dimensionKey trong dấu ngoặc kép để chọn một chiều không gian cụ thể của gói"
-"entry.group.studio" = "Tạo dự án gói, đóng gói và báo cáo"
+"entry.group.studio" = "Tạo dự án pack và báo cáo"
 "entry.group.pack" = "Kiểm tra và bảo trì gói"
 "entry.group.world" = "Tạo, xóa và xem trạng thái chiều không gian Iris khi đang chạy"
 "entry.group.datapack" = "Công cụ cài đặt và trạng thái datapack của thế giới"
@@ -419,7 +406,6 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.plausibilize" = "Mọc nhánh để lá cây không bị phân rã theo cơ chế vanilla"
 "entry.command.undo" = "Hoàn tác các đối tượng đã dán"
 "entry.command.create_2" = "Tạo một dự án gói mới"
-"entry.command.package" = "Đóng gói một chiều không gian thành định dạng nén"
 "entry.command.version_2" = "In một phiên bản gói"
 "entry.command.regions" = "Tính phân bố vùng lân cận"
 "entry.command.open" = "Mở một chiều không gian Studio tạm thời cho một gói"
@@ -430,7 +416,6 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.map" = "Mở GUI bản đồ Vision trên màn hình của máy chủ"
 "entry.command.vscode" = "Tạo lại .code-workspace cho một gói và mở nó trong trình soạn thảo trên máy tính"
 "entry.command.update" = "Tạo lại .code-workspace cho một gói"
-"entry.command.importvanilla" = "Giải thích quy trình nhập vanilla"
 "entry.command.validate" = "Kiểm tra một gói hoặc mọi gói"
 "entry.command.cleanup" = "Xem trước hoặc cách ly các mục ứng viên tài nguyên không dùng"
 "entry.command.restore" = "Xem trước hoặc khôi phục lần cách ly mới nhất"
@@ -445,10 +430,8 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.install" = "Cài đặt ghi đè loại chiều không gian cho các chiều không gian Iris đã tải"
 "entry.command.export_datapack" = "Xuất một chiều không gian thành datapack tạo thế giới vanilla"
 "entry.command.list_structures" = "Tái tạo structure-index.json"
-"entry.command.info_2" = "Phân giải đồ thị cấu trúc Iris và báo cáo giới hạn"
+"entry.command.info_2" = "Hiển thị số mảnh và kích thước của một cấu trúc Iris"
 "entry.command.place" = "Lắp ráp và đặt một cấu trúc Iris tại vị trí của bạn"
-"entry.command.import" = "Giải thích quy trình nhập cấu trúc của Bukkit"
-"entry.command.capture" = "Giải thích quy trình thu thập cấu trúc của Bukkit"
 "entry.command.verify" = "Báo cáo khả năng tiếp cận của cấu trúc gốc và cấu trúc Iris trong chiều không gian hiện tại"
 "entry.command.network" = "Liệt kê các giao diện mạng và địa chỉ của chúng"
 "entry.command.what.here" = "Kiểm tra quần xã Iris, vùng, quần xã hang động, bề mặt và chunk tại vị trí của bạn"
@@ -461,7 +444,6 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.worlds" = "Liệt kê các chiều không gian đã tải và xác định chiều không gian do Iris tạo"
 "entry.command.mainworld" = "Cấu hình hoặc xóa preset thế giới chính của Iris được dùng khi khởi động lại"
 "entry.command.object.we" = "Giải thích vì sao nhập vùng chọn WorldEdit cần plugin Bukkit"
-"entry.command.object.studio" = "Giải thích vì sao thế giới Object Studio cần bộ công cụ Bukkit"
 "entry.command.object.convert" = "Giải thích vì sao chuyển đổi schematic cần plugin Bukkit"
 "entry.command.studio.loot" = "Giải thích vì sao GUI mô phỏng loot của Bukkit không khả dụng"
 "entry.command.studio.profile" = "Giải thích vì sao phân tích hiệu năng gói của Bukkit không khả dụng"
@@ -530,7 +512,6 @@ not_iris_world_5 = "§6Không ở trong thế giới Iris!"
 not_iris_world_2 = "§6Không ở trong thế giới Iris!"
 not_iris_world_3 = "§6Không ở trong thế giới Iris!"
 not_iris_world_4 = "§6Không ở trong thế giới Iris!"
-object_studio_teleporting = "§aObject Studio: đang dịch chuyển tới {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} chưa được cấu hình trong vị trí đặt đối tượng của bất kỳ vùng/quần xã nào."
 
 [iris.bukkit.commandiris]
@@ -566,10 +547,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cĐây không phải là thế giới 
 evacuating_world = "§aĐang sơ tán thế giới{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cKhông tìm thấy gói có đối tượng nào trên máy chủ này."
-no_objects_place_across_selected_pack_s = "§cKhông có đối tượng nào để đặt trên các gói được chọn."
-opening_object_studio_objects = "§aĐang mở Object Studio cho {scope} ({totalObjects} đối tượng)"
-failed_open_object_studio = "§cKhông thể mở Object Studio: {value}"
 object_size = "Kích thước đối tượng: {value} * {value2} * {value3}"
 blocks_used = "Số khối đã dùng: {value}"
 blocks_object = "== Các khối trong đối tượng =="
@@ -616,17 +593,10 @@ more = "§7  ... và {value} mục khác."
 verifying_structures_from_within_chunks = "§aĐang kiểm tra cấu trúc trong §f{value}§a từ {value2},{value3} trong phạm vi {searchRadius} chunk..."
 could_not_resolve_pack_dimension = "§cKhông thể xác định gói cho chiều không gian {value}"
 wrote_structure_index = "§aĐã ghi chỉ mục cấu trúc: §f{value}"
-could_not_resolve_pack_dimension_2 = "§cKhông thể xác định gói cho chiều không gian {value}"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aĐang nhập tất cả cấu trúc vanilla & datapack vào §f{value}§a (ghi đè)..."
-import_complete_structures_objects_written_failed = "§aNhập xong: §f{imported}§a structures/objects đã ghi, §f{failed}§a thất bại."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7Hãy tham chiếu chúng từ danh sách 'structures' của quần xã/vùng/chiều không gian, hoặc chạy /iris structure list {value} để làm mới chỉ mục. Tái tạo các chunk để thay đổi có hiệu lực."
-could_not_resolve_pack_dimension_3 = "§cKhông thể xác định gói cho chiều không gian {value}"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7Đã thu thập {value} cấu trúc. Hãy đặt chúng từ danh sách 'structures' và tái tạo các chunk. Xóa một tệp structures/*.json để thu thập lại."
 no_loaded_iris_world_found_join_create_one_first_search = "§cKhông tìm thấy thế giới Iris đã tải cho {value}. Hãy tham gia hoặc tạo một thế giới trước (việc tìm kiếm chạy trên một thế giới đang hoạt động)."
 selected_iris_world_has_no_active_generator_engine = "§cThế giới Iris được chọn không có engine tạo thế giới nào đang hoạt động."
 could_not_resolve_pack_dimension_4 = "§cKhông thể xác định gói cho chiều không gian {value}"
 no_iris_structure_this_pack = "§cKhông có cấu trúc iris '{structure}' trong gói này"
-structure_assembled_0_pieces_check_startpool = "§cCấu trúc '{structure}' đã lắp ráp 0 mảnh (kiểm tra startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aCấu trúc '{structure}': §f{value}§a mảnh, diện tích chiếm §f{value2}x{value3}§a khối (seed mẫu 1234)"
 could_not_resolve_pack_dimension_5 = "§cKhông thể xác định gói cho chiều không gian {value}"
 no_iris_structure_this_pack_2 = "§cKhông có cấu trúc iris '{structure}' trong gói này"
@@ -642,9 +612,6 @@ placement_changed_no_blocks = "§cCấu trúc '{structure}' đã lắp ráp {val
 hotloading = "§eĐang tải lại Studio..."
 hotloaded = "§aĐã tải lại Studio."
 hotload_failed = "§cTải lại Studio thất bại: {value}"
-importing_vanilla_content_into = "§aNhập nội dung vanilla vào §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§aimportvanilla hoàn tất: §f{imported}§a objects/structures đã ghi, §f{failed}§a thất bại."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7Cây/đối tượng nằm trong objects/vanilla/...; hãy tham chiếu chúng từ vị trí đặt đối tượng của quần xã."
 no_open_studio_projects = "§cKhông có dự án Studio nào đang mở."
 closing_studio = "§eĐang đóng Studio..."
 studio_close_failed = "§cĐóng Studio thất bại: {value}"
@@ -661,8 +628,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cBán kính phải nằm trong khoảng từ 1 đến 2048 chunk."
 regions_scan_failed = "§cQuét khu vực thất bại: {value}"
 opening_studio_pack_seed = "§aĐang mở Studio cho gói \"{value}\" (seed: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cHãy cung cấp một gói chiều không gian: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§cKhông thể xác định gói cho chiều không gian {value}"
 opening_vscode_pack = "§aĐang mở VSCode cho gói \"{value}\""
 pack_has_version = "§aGói \"{value}\" có phiên bản: {value2}"
 opening_noise_explorer = "§aĐang mở Noise Explorer!"
@@ -988,7 +953,6 @@ regen_is_already_running = "Một lượt regen đang chạy."
 this_dimension_is_not_generated_by_iris_run_this_from = "Chiều không gian này không do Iris tạo. Hãy chạy lệnh này từ một chiều không gian Iris để có thể xác định gói."
 wrote_structure_index = "Đã ghi chỉ mục cấu trúc: {value}"
 no_iris_structure_this_pack = "Không có cấu trúc iris '{key}' trong gói này"
-structure_assembled_0_pieces_check_startpool = "Cấu trúc '{key}' đã lắp ráp 0 mảnh (kiểm tra startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "Cấu trúc '{key}': {value} mảnh, diện tích chiếm {value2}x{value3} khối (seed mẫu 1234)"
 this_command_can_only_be_used_by_players_structure_is = "Lệnh này chỉ có thể được sử dụng bởi người chơi (các cấu trúc được lắp ráp tại vị trí của bạn)."
 no_iris_structure_this_pack_2 = "Không có cấu trúc iris '{key}' trong gói này"
@@ -1044,9 +1008,6 @@ required_pack_is_not_installed_install_then_restart = "Gói bắt buộc '{pack}
 created_project_at = "Đã tạo dự án '{name}' tại {value}"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Chỉnh sửa dimensions/{name}.json và phần còn lại của gói. Một workspace VSCode có tự hoàn thành JSON schema đã được tạo; hãy mở nó hoặc chạy lại /iris studio vscode."
 project_creation_failed = "Lỗi tạo dự án: {value}{errorMessage}"
-packaging_dimension = "Đang đóng gói chiều không gian '{dimKey}'..."
-package_compiled = "Đã biên dịch gói: {value}"
-packaging_failed = "Đóng gói thất bại: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Lệnh này chỉ có thể được dùng bởi người chơi (việc lấy mẫu lấy vị trí của bạn làm tâm)."
 this_dimension_is_not_generated_by_iris = "Chiều không gian này không được Iris tạo ra."
 sampling_region_distribution_x_chunks_around_you = "Đang lấy mẫu phân bố vùng trong {value}x{value2} chunk quanh bạn..."
@@ -1181,9 +1142,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Thao tác đối tượng Iris"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "Mở một thế giới Object Studio (lưới chứa mọi đối tượng; chiều không gian là tùy chọn, mặc định là tất cả các gói)"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "Chiều không gian tùy chọn có gói đối tượng cần bố trí; bỏ qua để gộp đối tượng từ mọi gói"
-"param.seed_generate_studio_with" = "Seed dùng để tạo Studio"
 "director.check_composition_object" = "Kiểm tra thành phần của một đối tượng"
 "param.object_analyze" = "Đối tượng cần phân tích"
 "director.shrink_object_its_minimum_size" = "Thu nhỏ đối tượng về kích cỡ tối thiểu"
@@ -1248,17 +1206,13 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "director.show_active_pregeneration_status" = "Hiển thị trạng thái tiền tạo đang chạy"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Công cụ cấu trúc Iris (index, import, info)"
+"director.iris_structure_tools_index_info_place" = "Công cụ cấu trúc Iris (index, info, place)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "Tạo lại structure-index.json liệt kê tất cả cấu trúc vanilla, datapack & iris"
 "param.dimension_whose_pack_index" = "Chiều không gian có gói cần lập chỉ mục"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "Nhập MỌI cấu trúc - vanilla VÀ các datapack đã nạp - vào gói này dưới dạng tài nguyên Iris có thể chỉnh sửa, luôn ghi đè. Dựng lại các cấu trúc jigsaw (làng, tiền đồn, jigsaw của datapack) thành đồ thị pool/mảnh có thể chỉnh sửa, nhập mọi mẫu cấu trúc NBT thành một đối tượng và lắp ráp các cấu trúc nhiều mẫu (tàu đắm, cổng bị phá hủy, tàn tích đại dương, hóa thạch nether). Chạy sau khi nạp một datapack và khởi động lại. Tái tạo các chunk hoặc dùng một thế giới mới để các bản sao đã nhập được đặt."
-"param.dimension_whose_pack_import_into" = "Chiều không gian có gói cần nhập vào"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "Thu thập các cấu trúc được tạo bằng mã không có mẫu NBT (lều đầm lầy, lều tuyết, v.v.) thành các đối tượng Iris có thể chỉnh sửa bằng cách tạo từng cấu trúc trong một thế giới nháp dùng một lần rồi đọc lại các khối của nó. Bỏ qua các cấu trúc đã được nhập dưới dạng cấu trúc, các cấu trúc rộng/cao hơn giới hạn thu thập (pháo đài, dinh thự, đền dưới biển vẫn giữ vanilla) và mọi thứ không thể tạo trong một overworld phẳng. Mỗi cấu trúc thu thập được sẽ trở thành một cấu trúc Iris một mảnh mà bạn có thể đặt từ danh sách 'structures' của quần xã/vùng/chiều không gian. Tự động chạy ở lượt cuối của /iris structure import."
-"param.dimension_whose_pack_capture_into" = "Chiều không gian có gói cần thu thập vào"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "Kiểm tra điều kiện của cấu trúc gốc và định vị các cấu trúc do Iris đặt mà không chạy các tìm kiếm gốc gây chặn."
 "param.dimension_verify" = "Chiều không gian cần kiểm tra"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "Bán kính tìm kiếm tính bằng chunk quanh gốc tọa độ (càng lớn càng chậm hơn nhiều)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Phân giải đồ thị jigsaw của một cấu trúc iris và báo cáo số mảnh & giới hạn"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Hiển thị số mảnh và kích thước của một cấu trúc Iris"
 "param.dimension_whose_pack_holds_structure" = "Chiều không gian có gói chứa cấu trúc"
 "param.iris_structure_key_inspect" = "Khóa cấu trúc iris cần kiểm tra"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "Lắp ráp và đặt một cấu trúc iris tại vị trí của bạn (thử nghiệm trong Studio)"
@@ -1271,10 +1225,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "director.open_new_studio_world" = "Mở một thế giới Studio mới"
 "param.dimension_pack_open_studio" = "Gói chiều không gian cần mở Studio"
 "param.seed_generate_studio_with" = "Seed dùng để tạo Studio"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "Nhập cây, nấm & đối tượng vanilla (cùng structures/jigsaw) từ máy chủ vào thư mục objects/vanilla của một gói"
-"param.dimension_pack_import_vanilla_content_into" = "Gói chiều không gian cần nhập nội dung vanilla vào"
-"param.how_many_variants_capture_per_tree_object_feature" = "Số biến thể cần thu thập cho mỗi feature cây/đối tượng"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "Đồng thời nhập structures/jigsaw của vanilla & datapack vào gói"
 "director.open_vscode_dimension" = "Mở VSCode cho một chiều không gian"
 "param.dimension_open_vscode" = "Chiều không gian cần mở VSCode"
 "director.close_open_studio_project" = "Đóng một dự án Studio đang mở"
@@ -1294,10 +1244,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.radius_chunks" = "Bán kính tính bằng chunk"
 "director.render_world_map_external_gui" = "Kết xuất bản đồ thế giới (GUI bên ngoài)"
 "param.world_open_generator" = "Thế giới cần mở bộ tạo"
-"director.package_dimension_into_compressed_format" = "Đóng gói một chiều không gian thành định dạng nén"
-"param.dimension_pack_compress" = "Gói chiều không gian cần nén"
-"param.whether_not_obfuscate_pack" = "Có làm rối mã gói hay không"
-"param.whether_not_minify_pack" = "Có thu gọn gói hay không"
 "director.profiles_performance_dimension" = "Phân tích hiệu suất của một chiều không gian"
 "param.dimension_profile" = "Chiều không gian cần phân tích hiệu năng"
 "director.spawn_iris_entity" = "Tạo một thực thể Iris"
@@ -1326,7 +1272,6 @@ weighted_region = "{key}  Trọng số {weight}  Khoảng {band}%  Mẫu {observ
 [iris.runtime]
 command_usage = "Thử {usage}"
 edit_resource = "Đã chọn {type} “{key}”"
-import_more = "Thêm {count} mục trong nhật ký máy chủ."
 pack_wait = "Studio đợi tối đa {seconds} giây để tải các khối tùy chỉnh của pack {pack}."
 pack_timeout = "Hết thời gian đợi khối của pack {pack}. Hãy kiểm tra lúc khởi động nhà cung cấp rồi xác thực lại gói."
 region_sample = "Mẫu từ trình tạo của pack {pack} trong vùng {size} × {size} chunk quanh bạn, gồm cả địa hình chưa khám phá. Bỏ qua chunk đã lưu."
@@ -1504,58 +1449,6 @@ failed_fragment = "  lỗi {failed}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... và {count} cảnh báo khác.", one = "§7  ... và {count} cảnh báo khác." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cSao lưu toàn bộ thế giới trước khi chuẩn bị bản cập nhật này.", "§eCác chunk hiện có sẽ không được tạo lại hoặc ghi đè.", "§eSau khi khởi động lại, chunk mới dùng gói đã chuẩn bị và chuyển tiếp dần tại ranh giới đã lưu.", "§eKhông thể thay đổi seed, chiều cao, môi trường hoặc loại chiều không gian của thế giới.", "§eMỗi bản sao lưu phải giữ toàn bộ thư mục iris/generation.", "§cĐể chuẩn bị bản cập nhật và yêu cầu khởi động lại đúng cách:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§aĐang nhập §f{total}§a cấu trúc vanilla & datapack (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[lỗi] {keyString}: khóa không hợp lệ"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw] {keyString} -> {name}"
-"bulkstructureimporter.single" = "§7[single] {keyString} -> {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[bỏ qua] {keyString}: không có NBT một mẫu - vanilla dựng cấu trúc này bằng mã hoặc từ các mẫu mảnh riêng (đã nhập qua lượt mẫu); không có gì để nhập thành một cấu trúc."
-"bulkstructureimporter.fail" = "§c[lỗi] {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[lỗi] {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[lỗi] {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§aNhập hàng loạt hoàn tất: §f{imported}§a đã nhập, §f{skipped}§a bỏ qua, §f{failed}§a lỗi (§f{total}§a tổng cộng)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aĐang dựng các cấu trúc một mẫu từ các mảnh đã nhập (mỗi lần tạo đặt một biến thể)..."
-"bulkstructureimporter.group_variants" = "§7[group] {value} -> {value2} ({blocks} biến thể)"
-"bulkstructureimporter.skip" = "§e[bỏ qua] {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[lỗi] {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§aCấu trúc một mẫu: §f{imported}§a đã dựng, §f{skipped}§a bỏ qua, §f{failed}§a lỗi."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cLỗi liệt kê các mẫu cấu trúc thông qua máy chủ ResourceManager: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§eKhông tìm thấy mẫu cấu trúc nào trong đường dẫn tài nguyên 'structure'."
-"bulkstructureimporter.importing_structure_templates_mode" = "§aĐang nhập §f{total}§a mẫu cấu trúc (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[lỗi] {keyString}: khóa không hợp lệ"
-"bulkstructureimporter.fail_5" = "§c[lỗi] {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[lỗi] {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} đã nhập, {skipped} bỏ qua, {failed} lỗi)"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aNhập mẫu hoàn tất: §f{imported}§a đã nhập, §f{skipped}§a bỏ qua, §f{failed}§a lỗi (§f{total}§a tổng cộng)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eChưa có cấu trúc datapack (không thuộc minecraft) nào được đăng ký. Hãy nạp một datapack và khởi động lại trước, rồi chạy lại lệnh này."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§aĐang nhập §f{total}§a cấu trúc datapack (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[lỗi] {keyString}: khóa không hợp lệ"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw] {keyString} -> {name}"
-"bulkstructureimporter.single_2" = "§7[single] {keyString} -> {name}"
-"bulkstructureimporter.fail_7" = "§c[lỗi] {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[lỗi] {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[lỗi] {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§aĐang nhập §f{size}§a mẫu cấu trúc datapack..."
-"bulkstructureimporter.fail_10" = "§c[lỗi] {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[lỗi] {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eKhông thể liệt kê các mẫu datapack qua ResourceManager của máy chủ: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aNhập cấu trúc datapack hoàn tất: §f{imported}§a đã nhập, §f{skipped}§a bỏ qua, §f{failed}§a lỗi."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§eLiên kết NMS hiện tại không hỗ trợ thu thập cấu trúc; bỏ qua lượt thu thập."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7Không còn cấu trúc được tạo bằng mã nào để thu thập (mọi thứ đã được nhập thành cấu trúc)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§aĐang thu thập §f{total}§a cấu trúc được tạo bằng mã (không có mẫu NBT) vào một thế giới nháp (bỏ qua mọi cấu trúc rộng/cao hơn {MAXSPAN} khối)..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[bỏ qua] {key}: không đặt được cấu trúc có thể thu thập tại đây (quá lớn, sai chiều không gian hoặc không có vị trí hợp lệ trong thế giới phẳng). Vẫn để vanilla tạo."
-"structurecaptureimporter.fail" = "§c[lỗi] {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[capture] {key} -> objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[lỗi] {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} ({imported} đã thu thập, {skipped} bỏ qua, {failed} lỗi)"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§aThu thập cấu trúc hoàn tất: §f{imported}§a đã thu thập, §f{skipped}§a bỏ qua, §f{failed}§a lỗi (§f{total}§a tổng cộng)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§eLiên kết NMS hiện tại không cung cấp feature cây/đối tượng vanilla nào (chỉ nhập cấu trúc)."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§aĐang nhập §f{total}§a feature cây/đối tượng vanilla (mỗi cái §f{wantVariants}§a biến thể) vào một thế giới nháp..."
-"featureimporter.obj_objects_vanilla" = "§7[obj] {key} -> objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[bỏ qua] {key}: feature không đặt được gì sau nhiều lần thử lại."
-"featureimporter.fail" = "§c[lỗi] {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} đã nhập, {skipped} bỏ qua, {failed} lỗi)"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aNhập feature hoàn tất: §f{imported}§a feature đã ghi, §f{skipped}§a bỏ qua, §f{failed}§a lỗi (§f{total}§a tổng cộng)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cKhông thể tạo thế giới nháp để nhập feature ({error}); bỏ qua lượt cây/đối tượng."
 "irisconverter.no_schematic_files_convert_found" = "Không tìm thấy tập tin schematic nào cần chuyển đổi trong {path}"
 "irisconverter.converted" = "§aĐã chuyển đổi {name} -> {value} trong {value2}"
 "irisconverter.converted_2" = "§aĐã chuyển đổi {name} -> {value}"
@@ -1576,20 +1469,9 @@ failed_fragment = "  lỗi {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Không tìm thấy gói để tạo chiều không gian mới."
 "studiosvc.missing_imported_dimension_file" = "Thiếu tập tin chiều không gian đã nhập"
 "studiosvc.importing_into_new_project" = "Nhập {downloadable} vào dự án mới {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: không có ô nào tại vị trí nhấp (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: đang lưu §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: không có thay đổi cho {pack}/{key}."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: ô trống {pack}/{key} (không có gì để ghi)."
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: không có tập tin đích cho {pack}/{key}."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: đã lưu §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: lưu thất bại cho {pack}/{key} ({error})"
 "irisproject.studio_open_failed" = "§cMở Studio thất bại: {error}"
 "irisproject.studio_open_failed_2" = "§cMở Studio thất bại."
 "irisproject.studio_ready" = "§aStudio đã sẵn sàng §7({value})"
-"irisproject.serializing_objects" = "Đang tuần tự hóa đối tượng"
-"irisproject.wrote_another_objects" = "Đã ghi thêm {g} đối tượng"
-"irisproject.package_compiled" = "Gói đã được biên dịch!"
-"irisproject.failed" = "Thất bại!"
 "irisengine.total" = "Tổng: §l§f{value}"
 "irisengine.engine" = "  Engine §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Chi tiết: "

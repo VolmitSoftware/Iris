@@ -243,7 +243,7 @@ public class NativeStructureObjectVetoTest {
     }
 
     /**
-     * Iris authored structure pieces are arbitrated by the jigsaw placement scope, not by this veto: rejecting them
+     * Iris authored structure pieces are arbitrated by the structure placement scope, not by this veto: rejecting them
      * one piece at a time would publish a partial structure. The sibling placement pins the test to the exemption
      * rather than to geometry that simply misses every volume.
      */

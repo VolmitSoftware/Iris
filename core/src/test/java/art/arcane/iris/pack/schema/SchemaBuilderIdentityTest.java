@@ -34,7 +34,6 @@ import art.arcane.iris.generation.noise.IrisExpression;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.image.IrisImageMap;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -86,7 +85,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "7ccc4f2dc911ddc88376e8406fed2eef3206446254a6f4ef7c33a1a56b58c349";
+    private static final String EXPECTED_SCHEMA_DIGEST = "a54efa195adfd6a9c39b44d556a45c60f635c045f92da45f36b4c6d2dc32f646";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -99,7 +98,6 @@ public class SchemaBuilderIdentityTest {
             ProceduralObject.class,
             IrisStructure.class,
             IrisStructurePlacement.class,
-            IrisJigsawPiece.class,
             IrisVanillaStructureAdjustment.class,
             IrisEntity.class,
             IrisLootTable.class,
@@ -270,18 +268,15 @@ public class SchemaBuilderIdentityTest {
     private static IrisData schemaData() {
         IrisData data = mock(IrisData.class);
         ResourceLoader<IrisStructure> structureLoader = mock(ResourceLoader.class);
-        ResourceLoader<IrisJigsawPiece> pieceLoader = mock(ResourceLoader.class);
         ResourceLoader<IrisExpression> expressionLoader = mock(ResourceLoader.class);
         ResourceLoader<IrisBlockData> blockLoader = mock(ResourceLoader.class);
         KMap<Class<? extends IrisRegistrant>, ResourceLoader<? extends IrisRegistrant>> loaders = new KMap<>();
         loaders.put(IrisExpression.class, expressionLoader);
         when(data.getStructureLoader()).thenReturn(structureLoader);
-        when(data.getJigsawPieceLoader()).thenReturn(pieceLoader);
         when(data.getBlockLoader()).thenReturn(blockLoader);
         when(data.getLoaders()).thenReturn(loaders);
         when(data.getPossibleSnippets(anyString())).thenReturn(new KList<String>().qadd("alpha").qadd("beta"));
         when(structureLoader.getPossibleKeys()).thenReturn(new String[]{"pack/tower", "pack/keep"});
-        when(pieceLoader.getPossibleKeys()).thenReturn(new String[]{"pack/tower-base"});
         when(blockLoader.getPossibleKeys()).thenReturn(new String[]{"pack/mossy_stone"});
         when(expressionLoader.getPossibleKeys()).thenReturn(new String[]{"pack/height"});
         when(expressionLoader.getFolderName()).thenReturn("expressions");

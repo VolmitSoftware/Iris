@@ -46,22 +46,6 @@ public final class BukkitCommandMessages {
             "iris.bukkit.commandfind.teleported",
             C.GREEN + "Teleported to " + "{structure}" + " @ " + "{value}" + ", " + "{y}" + ", " + "{value2}"
     );
-    public static final TextKey COMMAND_OBJECT_NO_PACKS_WITH_OBJECTS_WERE_FOUND_ON_THIS_SERVER = TextKey.of(
-            "iris.bukkit.commandobject.no_packs_with_objects_were_found_on_this_server",
-            C.RED + "No packs with objects were found on this server."
-    );
-    public static final TextKey COMMAND_OBJECT_NO_OBJECTS_PLACE_ACROSS_SELECTED_PACK_S = TextKey.of(
-            "iris.bukkit.commandobject.no_objects_place_across_selected_pack_s",
-            C.RED + "No objects to place across the selected pack(s)."
-    );
-    public static final TextKey COMMAND_OBJECT_OPENING_OBJECT_STUDIO_OBJECTS = TextKey.of(
-            "iris.bukkit.commandobject.opening_object_studio_objects",
-            C.GREEN + "Opening Object Studio for " + "{scope}" + " (" + "{totalObjects}" + " objects)"
-    );
-    public static final TextKey COMMAND_OBJECT_FAILED_OPEN_OBJECT_STUDIO = TextKey.of(
-            "iris.bukkit.commandobject.failed_open_object_studio",
-            C.RED + "Failed to open object studio: " + "{value}"
-    );
     public static final TextKey COMMAND_PACK_YOU_MUST_SPECIFY_PACK_NAME = TextKey.of(
             "iris.bukkit.commandpack.you_must_specify_pack_name",
             C.RED + "You must specify a pack name."
@@ -81,18 +65,6 @@ public final class BukkitCommandMessages {
     public static final TextKey COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS = TextKey.of(
             "iris.bukkit.commandstructure.verifying_structures_from_within_chunks",
             C.GREEN + "Verifying structures in " + C.WHITE + "{value}" + C.GREEN + " from " + "{value2}" + "," + "{value3}" + " within " + "{searchRadius}" + " chunks..."
-    );
-    public static final TextKey COMMAND_STUDIO_IMPORTING_VANILLA_CONTENT_INTO = TextKey.of(
-            "iris.bukkit.commandstudio.importing_vanilla_content_into",
-            C.GREEN + "Importing vanilla content into " + C.WHITE + "{value}" + C.GREEN + "..."
-    );
-    public static final TextKey COMMAND_STUDIO_IMPORTVANILLA_COMPLETE_OBJECTS_STRUCTURES_WRITTEN_FAILED = TextKey.of(
-            "iris.bukkit.commandstudio.importvanilla_complete_objects_structures_written_failed",
-            C.GREEN + "importvanilla complete: " + C.WHITE + "{imported}" + C.GREEN + " objects/structures written, " + C.WHITE + "{failed}" + C.GREEN + " failed."
-    );
-    public static final TextKey COMMAND_STUDIO_TREES_OBJECTS_ARE_UNDER_OBJECTS_VANILLA_REFERENCE_THEM_FROM_BIOME = TextKey.of(
-            "iris.bukkit.commandstudio.trees_objects_are_under_objects_vanilla_reference_them_from_biome",
-            C.GRAY + "Trees/objects are under objects/vanilla/...; reference them from biome object placements."
     );
     public static final TextKey COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS = TextKey.of(
             "iris.bukkit.commandstudio.no_open_studio_projects",
@@ -270,18 +242,11 @@ public final class BukkitCommandMessages {
             COMMAND_FIND_RUN_THIS_GAME_TELEPORT_STRUCTURE_2,
             COMMAND_FIND_LOCATING_2,
             COMMAND_FIND_TELEPORTED,
-            COMMAND_OBJECT_NO_PACKS_WITH_OBJECTS_WERE_FOUND_ON_THIS_SERVER,
-            COMMAND_OBJECT_NO_OBJECTS_PLACE_ACROSS_SELECTED_PACK_S,
-            COMMAND_OBJECT_OPENING_OBJECT_STUDIO_OBJECTS,
-            COMMAND_OBJECT_FAILED_OPEN_OBJECT_STUDIO,
             COMMAND_PACK_YOU_MUST_SPECIFY_PACK_NAME,
             COMMAND_PACK_PACK_NOT_FOUND_UNDER_PACKS,
             COMMAND_PACK_MESSAGE,
             COMMAND_PACK_MORE,
             COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS,
-            COMMAND_STUDIO_IMPORTING_VANILLA_CONTENT_INTO,
-            COMMAND_STUDIO_IMPORTVANILLA_COMPLETE_OBJECTS_STRUCTURES_WRITTEN_FAILED,
-            COMMAND_STUDIO_TREES_OBJECTS_ARE_UNDER_OBJECTS_VANILLA_REFERENCE_THEM_FROM_BIOME,
             COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS,
             COMMAND_STUDIO_CLOSING_STUDIO,
             COMMAND_STUDIO_HOTLOADING,

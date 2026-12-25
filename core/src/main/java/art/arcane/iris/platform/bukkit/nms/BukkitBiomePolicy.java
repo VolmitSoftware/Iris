@@ -19,7 +19,6 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.locator.BiomeSearchFilter;
 import art.arcane.volmlib.util.collection.KMap;
@@ -50,7 +49,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
 
     private final RNG biomeRng;
     private final Engine engine;
-    private final BukkitChunkGenerator platformGenerator;
     private final NativeBiomeRegistry<H, V> biomeCustomRegistry;
     private final NativeBiomeRegistry<H, V> biomeRegistry;
     private final Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry;
@@ -64,7 +62,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     public BukkitBiomePolicy(RuntimeOptions<H, V> options, NativeBiomeRegistry<H, V> registry) {
         Engine engine = options.engine();
         this.engine = engine;
-        this.platformGenerator = options.platformGenerator();
         this.possibleBiomeRegistry = options.possibleBiomeRegistry();
         this.biomeRng = new RNG(options.seed());
         this.biomeCustomRegistry = registry;
@@ -284,9 +281,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             if (!isRuntimeAvailable()) {
                 return null;
             }
-            if (platformGenerator != null && platformGenerator.usesFlatStudioTerrain()) {
-                return fallbackBiome;
-            }
             runtimeBiomeState();
             int quartX = ((blockX) >> 2);
             int quartZ = ((blockZ) >> 2);
@@ -324,9 +318,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     }
 
     private H getStructureNoiseBiomeWithActiveGenerationLease(int x, int y, int z) {
-        if (platformGenerator != null && platformGenerator.usesFlatStudioTerrain()) {
-            return fallbackBiome;
-        }
         if (isGuaranteedSurfaceBiome(y)) {
             return getSurfaceStructureBiomeHolder(x, z);
         }
@@ -404,10 +395,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             }
             if (candidates.isEmpty()) {
                 return null;
-            }
-            if (platformGenerator != null && platformGenerator.usesFlatStudioTerrain()) {
-                H flat = getFallbackBiome();
-                return query.search().search(candidates, (blockX, blockZ) -> blockY -> flat);
             }
             DimensionStackContext stackContext = engine.getDimensionStackContext();
             if (stackContext != null) {
@@ -677,9 +664,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             IrisDimensionCarvingResolver.State resolverState,
             boolean cacheable
     ) {
-        if (platformGenerator != null && platformGenerator.usesFlatStudioTerrain()) {
-            return fallbackBiome;
-        }
         RuntimeNoiseKey cacheKey = new RuntimeNoiseKey(
                 engine.getCacheID(), packNoiseKey(x, y, z));
         if (cacheable) {
@@ -1144,15 +1128,11 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     }
 
     private final class ChunkVisibleResolver implements VisibleResolver<H> {
-        private final boolean flat = platformGenerator != null && platformGenerator.usesFlatStudioTerrain();
         private ChunkResolution chunk;
         private IrisDimensionCarvingResolver.State resolverState;
 
         @Override
         public H biome(int quartX, int quartY, int quartZ) {
-            if (flat) {
-                return fallbackBiome;
-            }
             int chunkX = quartX >> 2;
             int chunkZ = quartZ >> 2;
             ChunkResolution current = chunk;
@@ -1253,7 +1233,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             Map<V, H> vanillaSpawnBiomes
     ) {
     }
-    public record RuntimeOptions<H, V>(long seed, Engine engine, BukkitChunkGenerator platformGenerator,
+    public record RuntimeOptions<H, V>(long seed, Engine engine,
                                       Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry) {
         public RuntimeOptions {
             Objects.requireNonNull(engine, "engine");

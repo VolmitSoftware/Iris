@@ -1,8 +1,8 @@
 package art.arcane.iris.pack.datapack.export.compile.structure;
 
-import art.arcane.iris.structure.jigsaw.IrisJigsawConfiguration;
-import art.arcane.iris.structure.jigsaw.IrisJigsawHeightmap;
-import art.arcane.iris.structure.jigsaw.IrisJigsawLiquidSettings;
+import art.arcane.iris.structure.nativegen.IrisJigsawConfiguration;
+import art.arcane.iris.structure.nativegen.IrisJigsawHeightmap;
+import art.arcane.iris.structure.nativegen.IrisJigsawLiquidSettings;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 

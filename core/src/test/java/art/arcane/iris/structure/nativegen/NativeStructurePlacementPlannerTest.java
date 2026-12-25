@@ -55,7 +55,7 @@ public class NativeStructurePlacementPlannerTest {
     public void undergroundPlanIsDeterministicAndUsesConfiguredBand() {
         Engine engine = engine(982374L, -64, 384, 90);
         IrisStructurePlacement placement = nativePlacement()
-                .setUnderground(true)
+                .setAnchor(IrisStructureAnchorMode.HEIGHT_BAND)
                 .setMinHeight(-45)
                 .setMaxHeight(-20);
 
@@ -74,7 +74,7 @@ public class NativeStructurePlacementPlannerTest {
     public void undergroundBandOutsideWorldBoundsSkipsTheCandidate() {
         Engine engine = engine(982374L, -64, 384, 90);
         IrisStructurePlacement placement = nativePlacement()
-                .setUnderground(true)
+                .setAnchor(IrisStructureAnchorMode.HEIGHT_BAND)
                 .setMinHeight(500)
                 .setMaxHeight(600);
 
@@ -103,7 +103,7 @@ public class NativeStructurePlacementPlannerTest {
                 .setMode(StructureTerrainMode.FORCE_CARVE)
                 .setHorizontalPadding(24);
         IrisStructurePlacement placement = nativePlacement()
-                .setUnderground(true)
+                .setAnchor(IrisStructureAnchorMode.HEIGHT_BAND)
                 .setTerrain(terrain);
         NativeStructureStartPlan plan = new NativeStructureStartPlan(
                 placement, placement.getNativeStructures().getFirst(), 3, 5, -30);
@@ -121,7 +121,7 @@ public class NativeStructurePlacementPlannerTest {
 
         assertNull(NativeStructurePlacementPlanner.planAt(engine, placement, 0, 0));
 
-        placement.setUnderground(true).setMinHeight(-40).setMaxHeight(-20);
+        placement.setAnchor(IrisStructureAnchorMode.HEIGHT_BAND).setMinHeight(-40).setMaxHeight(-20);
         assertNull(NativeStructurePlacementPlanner.planAt(engine, placement, 0, 0));
 
         placement.setUnderwater(true);
@@ -136,7 +136,7 @@ public class NativeStructurePlacementPlannerTest {
         assertTrue(!NativeStructurePlacementPlanner.isSubmerged(engine, 8, 8));
         assertNotNull(NativeStructurePlacementPlanner.planAt(engine, placement, 0, 0));
 
-        placement.setUnderground(true).setMinHeight(-40).setMaxHeight(-20);
+        placement.setAnchor(IrisStructureAnchorMode.HEIGHT_BAND).setMinHeight(-40).setMaxHeight(-20);
         assertNotNull(NativeStructurePlacementPlanner.planAt(engine, placement, 0, 0));
     }
 
@@ -228,7 +228,7 @@ public class NativeStructurePlacementPlannerTest {
         waterComplex(engine, roles, false);
         flood(roles);
         IrisStructurePlacement placement = nativePlacement()
-                .setUnderground(true)
+                .setAnchor(IrisStructureAnchorMode.HEIGHT_BAND)
                 .setMinHeight(-45)
                 .setMaxHeight(-20);
         NativeStructureStartPlan plan = NativeStructurePlacementPlanner.planAt(engine, placement, 12, -7);
@@ -347,13 +347,6 @@ public class NativeStructurePlacementPlannerTest {
         assertInvalid(mixed);
     }
 
-    @Test
-    public void nativeBackendRejectsEveryExplicitIrisAnchorMode() {
-        assertUnsupportedAnchor(nativePlacement().setAnchor(IrisStructureAnchorMode.SURFACE));
-        assertUnsupportedAnchor(nativePlacement().setAnchor(IrisStructureAnchorMode.HEIGHT_BAND));
-        assertUnsupportedAnchor(nativePlacement().setAnchor(IrisStructureAnchorMode.CAVE_FLOOR));
-    }
-
     private IrisStructurePlacement nativePlacement() {
         IrisStructurePlacement placement = new IrisStructurePlacement()
                 .setDistribution(StructureDistribution.DENSITY)
@@ -436,15 +429,6 @@ public class NativeStructurePlacementPlannerTest {
             fail("Expected an invalid structure backend");
         } catch (IllegalStateException expected) {
             assertTrue(expected.getMessage().contains("exactly one backend"));
-        }
-    }
-
-    private void assertUnsupportedAnchor(IrisStructurePlacement placement) {
-        try {
-            NativeStructurePlacementPlanner.validateBackend(placement);
-            fail("Expected native structure anchor rejection");
-        } catch (IllegalStateException expected) {
-            assertTrue(expected.getMessage().contains("do not support the Iris anchor field"));
         }
     }
 }

@@ -18,7 +18,6 @@
 
 package art.arcane.iris.platform.bukkit;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioBoardContext;
 
 import art.arcane.iris.localization.BukkitUiMessages;
 import art.arcane.iris.localization.IrisLanguage;
@@ -69,7 +68,6 @@ public class BoardSVC implements IrisService, BoardProvider {
     private static final Pattern LEGACY_COLOR = Pattern.compile("(?i)\\u00a7[0-9A-FK-ORX]");
 
     private final Map<Player, PlayerBoard> boards = new ConcurrentHashMap<>();
-    private final Map<UUID, JigsawStudioBoardContext> jigsawContexts = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> yieldedWorlds = new ConcurrentHashMap<>();
     private final Set<UUID> hiddenPlayers = ConcurrentHashMap.newKeySet();
     private volatile BoardSettings settings;
@@ -122,7 +120,6 @@ public class BoardSVC implements IrisService, BoardProvider {
             board.cancel();
         }
         boards.clear();
-        jigsawContexts.clear();
         yieldedWorlds.clear();
         hiddenPlayers.clear();
         settings = null;
@@ -141,7 +138,6 @@ public class BoardSVC implements IrisService, BoardProvider {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void on(PlayerQuitEvent e) {
         remove(e.getPlayer());
-        jigsawContexts.remove(e.getPlayer().getUniqueId());
         yieldedWorlds.remove(e.getPlayer().getUniqueId());
         clearPlayerPreference(e.getPlayer().getUniqueId());
     }
@@ -168,60 +164,11 @@ public class BoardSVC implements IrisService, BoardProvider {
         }
 
         if (!isEligibleWorld(p)) {
-            jigsawContexts.remove(playerId);
             remove(p);
             return;
         }
 
-        PlayerBoard playerBoard = boards.computeIfAbsent(p, PlayerBoard::new);
-        JigsawStudioBoardContext jigsawContext = currentJigsawContext(p);
-        if (jigsawContext != null) {
-            playerBoard.showJigsaw(jigsawContext);
-        } else {
-            playerBoard.showOrdinary();
-        }
-    }
-
-    public void applyJigsawContext(Player player, JigsawStudioBoardContext context) {
-        Objects.requireNonNull(player, "Jigsaw Studio board player");
-        Objects.requireNonNull(context, "Jigsaw Studio board context");
-        if (!J.isOwnedByCurrentRegion(player)) {
-            J.runEntity(player, () -> applyJigsawContext(player, context));
-            return;
-        }
-        if (!player.isOnline()) {
-            return;
-        }
-        jigsawContexts.put(player.getUniqueId(), context);
-        if (context.worldId().equals(player.getWorld().getUID())) {
-            updatePlayer(player);
-        }
-    }
-
-    public void clearJigsawContext(Player player) {
-        Objects.requireNonNull(player, "Jigsaw Studio board player");
-        if (!J.isOwnedByCurrentRegion(player)) {
-            J.runEntity(player, () -> clearJigsawContext(player));
-            return;
-        }
-        jigsawContexts.remove(player.getUniqueId());
-        updatePlayer(player);
-    }
-
-    public void refreshOrdinaryContext(Player player) {
-        Objects.requireNonNull(player, "Studio board player");
-        if (!J.isOwnedByCurrentRegion(player)) {
-            J.runEntity(player, () -> refreshOrdinaryContext(player));
-            return;
-        }
-        PlayerBoard previousBoard = boards.get(player);
-        boolean alreadyOrdinary = previousBoard != null && previousBoard.isOrdinary();
-        jigsawContexts.remove(player.getUniqueId());
-        updatePlayer(player);
-        PlayerBoard playerBoard = boards.get(player);
-        if (alreadyOrdinary && playerBoard == previousBoard) {
-            playerBoard.refreshOrdinary();
-        }
+        boards.computeIfAbsent(p, PlayerBoard::new).show();
     }
 
     private void remove(Player player) {
@@ -280,45 +227,6 @@ public class BoardSVC implements IrisService, BoardProvider {
                 && generator.getEngine() != null;
     }
 
-    static List<String> jigsawLines(JigsawStudioBoardContext context) {
-        Objects.requireNonNull(context, "Jigsaw Studio board context");
-        List<String> lines = new ArrayList<>(11);
-        lines.add(SEPARATOR);
-        lines.add("&dJigsaw Studio");
-        lines.add("&bStructure&7: " + untrustedBoardValue(context.structureKey()));
-        if (!context.insideWorkcell()) {
-            lines.add("&bMode&7: " + context.modeDisplayName());
-            lines.add(SEPARATOR);
-            lines.add("&eWalk into a workcell");
-            if (!context.controlHint().isEmpty()) {
-                lines.add("&7" + untrustedBoardValue(context.controlHint()));
-            }
-            lines.add(SEPARATOR);
-            return List.copyOf(lines);
-        }
-
-        lines.add("&bWorkcell&7: " + untrustedBoardValue(context.workcellName()));
-        if (!context.workcellRole().isEmpty() && !context.workcellRole().equals(context.workcellName())) {
-            lines.add("&bRole&7: " + untrustedBoardValue(context.workcellRole()));
-        }
-        lines.add("&bVariant&7: " + untrustedBoardValue(
-                context.variantName().isEmpty() ? "None" : context.variantName()));
-        lines.add("&bState&7: " + context.state().displayName());
-        lines.add(SEPARATOR);
-        if (!context.controlHint().isEmpty()) {
-            lines.add("&e" + untrustedBoardValue(context.controlHint()));
-        }
-        lines.add(SEPARATOR);
-        return List.copyOf(lines);
-    }
-
-    static boolean shouldRenderJigsaw(
-            JigsawStudioBoardContext previous,
-            JigsawStudioBoardContext next
-    ) {
-        return !Objects.equals(previous, next);
-    }
-
     public static String untrustedBoardValue(String value) {
         String normalized = value == null ? "" : value.replace('\n', ' ').replace('\r', ' ');
         return LEGACY_COLOR.matcher(normalized).replaceAll("")
@@ -347,36 +255,24 @@ public class BoardSVC implements IrisService, BoardProvider {
         }
     }
 
-    private JigsawStudioBoardContext currentJigsawContext(Player player) {
-        JigsawStudioBoardContext context = jigsawContexts.get(player.getUniqueId());
-        if (context == null || !context.worldId().equals(player.getWorld().getUID())) {
-            return null;
-        }
-        return context;
-    }
-
     public class PlayerBoard {
         private final Player player;
         private final Board board;
         private volatile List<String> lines;
-        private volatile JigsawStudioBoardContext jigsawContext;
-        private volatile BoardView view;
         private volatile boolean cancelled;
-        private volatile boolean ordinaryTickScheduled;
-        private UUID ordinaryWorldId;
+        private volatile boolean tickScheduled;
+        private UUID shownWorldId;
         private BiomeFailureContext reportedBiomeFailure;
 
         public PlayerBoard(Player player) {
             this.player = player;
             this.board = new Board(player, settings);
             this.lines = List.of();
-            this.jigsawContext = null;
-            this.view = BoardView.NONE;
             this.cancelled = false;
-            this.ordinaryTickScheduled = false;
+            this.tickScheduled = false;
         }
 
-        private void showOrdinary() {
+        private void show() {
             if (cancelled) {
                 return;
             }
@@ -385,67 +281,34 @@ public class BoardSVC implements IrisService, BoardProvider {
                 return;
             }
             UUID worldId = player.getWorld().getUID();
-            boolean switched = view != BoardView.ORDINARY || !worldId.equals(ordinaryWorldId);
-            view = BoardView.ORDINARY;
-            jigsawContext = null;
-            if (switched) {
-                ordinaryWorldId = worldId;
-                updateOrdinary();
+            if (!worldId.equals(shownWorldId)) {
+                shownWorldId = worldId;
+                updateLines();
                 board.update();
             }
-            scheduleOrdinaryTick();
+            scheduleTick();
         }
 
-        private void refreshOrdinary() {
-            if (cancelled || view != BoardView.ORDINARY || !board.ownsScoreboardAssignment()) {
+        private void scheduleTick() {
+            if (tickScheduled || cancelled || !boardEnabled || !player.isOnline()) {
                 return;
             }
-            updateOrdinary();
-            board.update();
-        }
-
-        private boolean isOrdinary() {
-            return !cancelled && view == BoardView.ORDINARY;
-        }
-
-        private void showJigsaw(JigsawStudioBoardContext context) {
-            if (cancelled) {
-                return;
-            }
-            if (!board.ownsScoreboardAssignment()) {
-                yieldBoard(player, this);
-                return;
-            }
-            if (view == BoardView.JIGSAW && !shouldRenderJigsaw(jigsawContext, context)) {
-                return;
-            }
-            view = BoardView.JIGSAW;
-            jigsawContext = context;
-            lines = jigsawLines(context);
-            board.update();
-        }
-
-        private void scheduleOrdinaryTick() {
-            if (ordinaryTickScheduled || cancelled || view != BoardView.ORDINARY
-                    || !boardEnabled || !player.isOnline()) {
-                return;
-            }
-            ordinaryTickScheduled = true;
+            tickScheduled = true;
             boolean scheduled = J.runEntity(
                     player,
                     () -> {
-                        ordinaryTickScheduled = false;
-                        ordinaryTick();
+                        tickScheduled = false;
+                        tick();
                     },
                     20,
-                    () -> ordinaryTickScheduled = false);
+                    () -> tickScheduled = false);
             if (!scheduled) {
-                ordinaryTickScheduled = false;
+                tickScheduled = false;
             }
         }
 
-        private void ordinaryTick() {
-            if (cancelled || view != BoardView.ORDINARY || !boardEnabled || !player.isOnline()) {
+        private void tick() {
+            if (cancelled || !boardEnabled || !player.isOnline()) {
                 return;
             }
             if (!isEligibleWorld(player)) {
@@ -453,18 +316,13 @@ public class BoardSVC implements IrisService, BoardProvider {
                 cancel();
                 return;
             }
-            JigsawStudioBoardContext context = currentJigsawContext(player);
-            if (context != null) {
-                showJigsaw(context);
-                return;
-            }
             if (!board.ownsScoreboardAssignment()) {
                 yieldBoard(player, this);
                 return;
             }
-            updateOrdinary();
+            updateLines();
             board.update();
-            scheduleOrdinaryTick();
+            scheduleTick();
         }
 
         public void cancel() {
@@ -487,7 +345,7 @@ public class BoardSVC implements IrisService, BoardProvider {
             }
         }
 
-        private void updateOrdinary() {
+        private void updateLines() {
             World world = player.getWorld();
             Location loc = player.getLocation();
 
@@ -502,10 +360,10 @@ public class BoardSVC implements IrisService, BoardProvider {
             }
 
             EngineLifecycleTasks.run(engine, "bukkit_studio_scoreboard",
-                    () -> updateOrdinary(engine, loc, world.getMinHeight()));
+                    () -> updateLines(engine, loc, world.getMinHeight()));
         }
 
-        private void updateOrdinary(Engine engine, Location loc, int minimumY) {
+        private void updateLines(Engine engine, Location loc, int minimumY) {
             int x = loc.getBlockX();
             int y = loc.getBlockY() - minimumY;
             int z = loc.getBlockZ();
@@ -571,12 +429,6 @@ public class BoardSVC implements IrisService, BoardProvider {
         yieldedWorlds.put(player.getUniqueId(), player.getWorld().getUID());
         boards.remove(player, playerBoard);
         playerBoard.cancel();
-    }
-
-    private enum BoardView {
-        NONE,
-        ORDINARY,
-        JIGSAW
     }
 
     private record BiomeFailureContext(UUID worldId, Engine engine, int chunkX, int chunkZ, String reason) {

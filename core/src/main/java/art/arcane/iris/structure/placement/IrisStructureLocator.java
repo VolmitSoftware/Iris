@@ -19,15 +19,11 @@
 package art.arcane.iris.structure.placement;
 
 import art.arcane.volmlib.nativelib.terrain.structure.StructureLocateCandidate;
-import art.arcane.volmlib.nativelib.terrain.structure.StructureStagePolicy;
-import art.arcane.volmlib.nativelib.terrain.structure.StructureWaterRules;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPositionPredicate;
 import art.arcane.volmlib.nativelib.terrain.StructureLocateLimitException;
 
-import art.arcane.volmlib.util.structure.StructureTerrainMode;
 
-import art.arcane.volmlib.util.structure.StructureCarveShape;
 
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.Engine;
@@ -42,22 +38,16 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.layout.LayoutBounds;
 import art.arcane.iris.structure.layout.LayoutPlan;
 import art.arcane.iris.structure.layout.LayoutSite;
-import art.arcane.iris.structure.graph.StructureGraphCatalog;
-import art.arcane.iris.structure.graph.StructureGraphCompilation;
-import art.arcane.iris.structure.graph.StructureAssemblyResult;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.structure.nativegen.IrisNativeStructure;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
-import art.arcane.iris.structure.object.IrisObjectVacuum;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.math.RNG;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -73,7 +63,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * Finds where Iris assembly and native jigsaw placements generate. A structure key matches
+ * Finds where Iris structures and placed native structures generate. A structure key matches
  * an Iris structure load key, its {@code vanillaSource}, or a configured native registry key.
  *
  * A per-engine index of placed keys is cached so {@code /locate} and {@code /iris goto} skip
@@ -87,9 +77,6 @@ import java.util.regex.Pattern;
  */
 public final class IrisStructureLocator {
     private static final int CANDIDATE_BUDGET = 4_096;
-    private static final int MAX_BURIAL_COLUMNS = 2_000_000;
-    private static final int UNDERGROUND_SURFACE_CLEARANCE = 1;
-    private static final long CAVE_ANCHOR_DOMAIN = 0x43415645414E4348L;
     private static final Pattern NAMESPACED_RESOURCE_KEY = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
 
     /** Indexes of live engines; each engine invalidates its own entries when it closes. */
@@ -111,7 +98,7 @@ public final class IrisStructureLocator {
     private IrisStructureLocator() {
     }
 
-    /** Structure keys referenced by any Iris assembly or native jigsaw placement. */
+    /** Structure keys referenced by any placement of an Iris or a native structure. */
     public static Set<String> placedKeys(Engine engine) {
         if (engine == null) {
             return Collections.emptySet();
@@ -215,7 +202,7 @@ public final class IrisStructureLocator {
      * which takes a look at the world.
      */
     private static boolean mayDraw(Engine engine, IrisStructurePlacement placement, String key, int chunkX, int chunkZ) {
-        if (placement.hasNativeStructures() || placement.resolvedAnchor() != IrisStructureAnchorMode.SURFACE) {
+        if (placement.hasNativeStructures() || placement.isUnderground()) {
             return true;
         }
         RNG rng = StructurePlacementGrid.placementRng(placement, chunkX, chunkZ, engine.getSeedManager().getMantle());
@@ -527,7 +514,7 @@ public final class IrisStructureLocator {
     private static void addUpTo(Engine engine, String key, long distanceSquared, PriorityQueue<int[]> ahead, NearestStart nearest, StartLooks looks) {
         while (!ahead.isEmpty() && nearest.distanceLowerBound(ahead.peek()) <= distanceSquared) {
             int[] next = ahead.poll();
-            boolean isRefused = hasLayout(engine, key) && LayoutSiteIndex.of(engine).isRefused(key, next[0], next[1]);
+            boolean isRefused = LayoutSiteIndex.of(engine).isRefused(key, next[0], next[1]);
             if (nearest.isOpen(next[0], next[1]) && !isRefused && mayStartInChunk(engine, key, next[0], next[1])) {
                 looks.add(next);
             }
@@ -540,10 +527,11 @@ public final class IrisStructureLocator {
      */
     private static StartLooks looks(Engine engine, String key, NearestStart nearest) {
         IrisData data = engine.getData();
-        boolean layout = hasLayout(engine, key);
+        IrisStructure structure = data.load(IrisStructure.class, key, false);
+        boolean layout = structure != null;
         boolean guesses = layout && engine.getComplex() != null && engine.getComplex().hasRivers() && placements(engine).stream()
                 .filter(placement -> matches(placement, key, data))
-                .allMatch(placement -> !placement.hasNativeStructures() && placement.resolvedAnchor() == IrisStructureAnchorMode.SURFACE);
+                .allMatch(placement -> !placement.hasNativeStructures() && !placement.isUnderground());
         IrisContext context = IrisContext.get();
         return new StartLooks(chunk -> nearest.isOpen(chunk[0], chunk[1]), chunk -> {
             try (IrisContext.Scope ignored = context == null ? null : IrisContext.open(engine, context.getGenerationSessionId(), null)) {
@@ -581,8 +569,11 @@ public final class IrisStructureLocator {
         if (start == null) {
             return null;
         }
-        return start.structure().getLayout() == null
-                ? resolveAssembly(engine, placement, cx, cz, start) : resolveLayout(engine, placement, cx, cz, start);
+        LayoutSite site = LayoutSiteIndex.of(engine).site(placement, cx, cz, start);
+        if (!placementOutput(placement, start.key(), cx, cz, site != null, "its layout found no room", null)) {
+            return null;
+        }
+        return new ResolvedPlacement(placement, start.key(), start.structure(), site, start.rng(), site.plan().known());
     }
 
     /**
@@ -590,32 +581,17 @@ public final class IrisStructureLocator {
      * first and never less than what is generated there. Null when the start finds no room.
      */
     public static SiteGround siteGround(Engine engine, IrisStructurePlacement placement, int cx, int cz) {
-        if (!placesLayouts(engine, placement)) {
-            return new SiteGround(null, null, Integer.MIN_VALUE);
-        }
         Start start = start(engine, placement, cx, cz);
         if (start == null) {
             return null;
-        }
-        if (start.structure().getLayout() == null) {
-            return new SiteGround(start.structure(), null, Integer.MIN_VALUE);
         }
         LayoutPlan plan = LayoutSiteIndex.of(engine).undisturbed(placement, cx, cz, start);
         return plan == null ? null : new SiteGround(start.structure(), plan.bounds(), plan.minY());
     }
 
-    private static boolean placesLayouts(Engine engine, IrisStructurePlacement placement) {
-        return placement.getStructures().stream().anyMatch(key -> hasLayout(engine, key));
-    }
-
     /** The blocks of the planned sites that stand in the chunk or one right beside it, for whatever is generated after them; null when none does. */
     public static NativeBlockPositionPredicate siteBlocksNear(Engine engine, int chunkX, int chunkZ) {
         return LayoutSiteIndex.of(engine).blocksNear(chunkX, chunkZ);
-    }
-
-    private static boolean hasLayout(Engine engine, String key) {
-        IrisStructure structure = engine.getData().load(IrisStructure.class, key, false);
-        return structure != null && structure.getLayout() != null;
     }
 
     /**
@@ -624,16 +600,8 @@ public final class IrisStructureLocator {
      */
     static boolean standsBeforeRivers(Engine engine, IrisStructurePlacement placement, int chunkX, int chunkZ) {
         IrisComplex complex = engine.getComplex();
-        return placement.resolvedAnchor() != IrisStructureAnchorMode.SURFACE || complex == null || !complex.hasRivers()
-                || !placesLayouts(engine, placement) || LayoutSiteIndex.of(engine).standsBeforeRivers(placement, chunkX, chunkZ);
-    }
-
-    private static ResolvedPlacement resolveLayout(Engine engine, IrisStructurePlacement placement, int cx, int cz, Start start) {
-        LayoutSite site = LayoutSiteIndex.of(engine).site(placement, cx, cz, start);
-        if (!placementOutput(placement, start.key(), cx, cz, site != null, "its layout found no room", null)) {
-            return null;
-        }
-        return new ResolvedPlacement(placement, start.key(), start.structure(), site, start.rng(), site.plan().known());
+        return !placement.hasIrisStructures() || placement.isUnderground() || complex == null || !complex.hasRivers()
+                || LayoutSiteIndex.of(engine).standsBeforeRivers(placement, chunkX, chunkZ);
     }
 
     private static Position2 drawOrigin(RNG rng, int chunkX, int chunkZ) {
@@ -650,28 +618,19 @@ public final class IrisStructureLocator {
 
         RNG rng = StructurePlacementGrid.placementRng(placement, cx, cz, seed);
         Position2 origin = drawOrigin(rng, cx, cz);
-        PlacementAnchor anchor = resolveAnchor(engine, placement, cx, cz, origin.getX(), origin.getZ(), rng);
-        if (anchor == null) {
+        Integer baseY = resolveBaseY(engine, placement, origin.getX(), origin.getZ(), rng);
+        if (baseY == null) {
             return null;
         }
-        int originX = anchor.x();
-        int originZ = anchor.z();
-        int baseY = anchor.y();
-
-        boolean submerged = !placement.resolvedAnchor().isCave() && !placement.isUnderwater()
-                && NativeStructurePlacementPlanner.isSubmerged(engine, originX, originZ);
+        if (!placement.isUnderwater() && NativeStructurePlacementPlanner.isSubmerged(engine, origin.getX(), origin.getZ())) {
+            return null;
+        }
         String selectedKey = selectStructureKey(placement, rng);
         if (selectedKey == null || selectedKey.isBlank()) {
-            if (submerged) {
-                return null;
-            }
             throw new IllegalStateException("Iris structure placement selected a blank structure key");
         }
         IrisStructure structure = engine.getData().load(IrisStructure.class, selectedKey, false);
         if (structure == null) {
-            if (submerged) {
-                return null;
-            }
             throw new IllegalStateException("Iris structure placement references missing structure '"
                     + selectedKey + "'");
         }
@@ -679,11 +638,8 @@ public final class IrisStructureLocator {
             // Gated out on this Minecraft version; the pack report already says why.
             return null;
         }
-        if (submerged && !placement.forcesPieces(structure, 1)) {
-            return null;
-        }
-        long layoutSeed = structure.getLayout() == null ? 0 : rng.nextLong();
-        return new Start(selectedKey, structure, rng, layoutSeed, originX, baseY, originZ, submerged);
+        structure.requireLayout();
+        return new Start(selectedKey, structure, rng, rng.nextLong(), origin.getX(), baseY, origin.getZ());
     }
 
     /** The layout a surface placement draws in the chunk, on the ground as it is before rivers; null when it draws none. */
@@ -696,8 +652,12 @@ public final class IrisStructureLocator {
             return null;
         }
         int ground = engine.getComplex().naturalTrueHeight(origin.getX(), origin.getZ());
-        boolean submerged = !placement.isUnderwater() && ground < engine.getDimension().getFluidHeight();
-        return new Start(key, structure, rng, rng.nextLong(), origin.getX(), engine.getMinHeight() + ground, origin.getZ(), submerged);
+        return new Start(key, structure, rng, rng.nextLong(), origin.getX(), engine.getMinHeight() + ground, origin.getZ());
+    }
+
+    /** Whether the start of {@link #naturalStart} lies under the sea and the placement keeps out of it. */
+    static boolean isNaturallySubmerged(Engine engine, IrisStructurePlacement placement, Start start) {
+        return !placement.isUnderwater() && start.y() - engine.getMinHeight() < engine.getDimension().getFluidHeight();
     }
 
     /**
@@ -705,106 +665,18 @@ public final class IrisStructureLocator {
      *
      * @param layoutSeed what a layout plans its site from
      */
-    record Start(String key, IrisStructure structure, RNG rng, long layoutSeed, int x, int y, int z, boolean submerged) {
+    record Start(String key, IrisStructure structure, RNG rng, long layoutSeed, int x, int y, int z) {
     }
 
     /**
-     * @param bounds the columns the structure stays inside; null when only its assembly tells
-     * @param minY   the lowest world height it builds at; {@link Integer#MIN_VALUE} when only its assembly tells
+     * @param bounds the columns the structure stays inside
+     * @param minY   the lowest world height it builds at
      */
     public record SiteGround(IrisStructure structure, LayoutBounds bounds, int minY) {
     }
 
-    private static ResolvedPlacement resolveAssembly(Engine engine, IrisStructurePlacement placement, int cx, int cz, Start start) {
-        String selectedKey = start.key();
-        IrisStructure structure = start.structure();
-        RNG rng = start.rng();
-        int originX = start.x();
-        int baseY = start.y();
-        int originZ = start.z();
-        boolean submerged = start.submerged();
-        StructureAssemblyResult assembly = assemble(engine, structure, selectedKey, new IrisPosition(originX, baseY, originZ), rng);
-        if (submerged && !placement.forcesPieces(structure, assembly.pieces().size())) {
-            return null;
-        }
-        if (!placementOutput(placement, selectedKey, cx, cz,
-                assembly.hasOutput(), "assembly " + assembly.status(), assembly.detail())) {
-            return null;
-        }
-        KList<PlacedStructurePiece> pieces = new KList<>(assembly.pieces());
-        pieces = alignCavePieces(pieces, placement, baseY);
-        pieces = alignSurfacePieces(pieces, placement, structure, baseY);
-        if (!placementOutput(placement, selectedKey, cx, cz,
-                pieces != null && !pieces.isEmpty(), "surface alignment left no pieces", null)) {
-            return null;
-        }
-        boolean exactY = hasExactY(placement, structure, pieces);
-
-        int worldMin = engine.getMinHeight() + 1;
-        int worldMax = engine.getMinHeight() + engine.getHeight() - 1;
-        if (exactY) {
-            Integer verticalShift = resolveVerticalShift(pieces, placement, baseY, worldMin, worldMax);
-            if (!placementOutput(placement, selectedKey, cx, cz, verticalShift != null,
-                    "pieces do not fit the vertical bounds", null)) {
-                return null;
-            }
-            if (verticalShift != 0) {
-                pieces = shiftPieces(pieces, verticalShift);
-                baseY += verticalShift;
-            }
-        }
-        if (placement.isAnchoredUnderground() && !placement.resolvedAnchor().isCave()) {
-            Integer burialShift = resolveUndergroundBurialShift(
-                    engine, pieces, placement, baseY, worldMin, worldMax);
-            if (!placementOutput(placement, selectedKey, cx, cz, burialShift != null,
-                    "pieces cannot stay buried", null)) {
-                return null;
-            }
-            if (burialShift != 0) {
-                pieces = shiftPieces(pieces, burialShift);
-                baseY += burialShift;
-            }
-        }
-
-        long configuredRadius = (long) Math.max(1, structure.getMaxSizeChunks()) * 16L;
-        int structureRadius = (int) Math.min(Integer.MAX_VALUE, configuredRadius);
-        boolean withinBounds = fitsHorizontalBounds(pieces, originX, originZ, structureRadius)
-                && (!exactY || fitsVerticalBounds(pieces, worldMin, worldMax));
-        if (!placementOutput(placement, selectedKey, cx, cz, withinBounds,
-                "pieces exceed the structure or world bounds", null)) {
-            return null;
-        }
-        if (!placement.isAnchoredUnderground() && !placement.isAllowWater()
-                && !placement.forcesPieces(structure, pieces.size())
-                && !StructureWaterRules.admitsFootprint(IrisStructureWater.mantle(engine.getComplex()), pieceFootprints(pieces))) {
-            return null;
-        }
-        if (!allowsResolvedFootprint(engine, placement, structure, pieces)) {
-            return null;
-        }
-        int[] bounds = writtenBounds(placement, structure, pieces);
-        if (!placementOutput(placement, selectedKey, cx, cz,
-                !LayoutSiteIndex.of(engine).covers(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]),
-                "a planned site has its ground", null)) {
-            return null;
-        }
-        return new ResolvedPlacement(placement, selectedKey, structure, pieces, rng, originX, baseY, originZ, exactY);
-    }
-
-    private static StructureAssemblyResult assemble(Engine engine, IrisStructure structure, String key, IrisPosition origin, RNG rng) {
-        StructureGraphCompilation compilation = StructureGraphCatalog.compile(engine.getData(), structure);
-        if (!compilation.isAssemblyViable()) {
-            throw new IllegalStateException("Iris structure '" + key + "' has no runtime-viable assembly graph");
-        }
-        return StructureAssembler.forData(engine.getData(), structure, origin).assemble(rng);
-    }
-
     public static boolean allowsResolvedFootprint(Engine engine, ResolvedPlacement resolved) {
-        Objects.requireNonNull(resolved, "resolved placement");
-        if (resolved.site() != null) {
-            return allowsFootprint(engine, resolved.site().plan().bounds());
-        }
-        return allowsResolvedFootprint(engine, resolved.placement(), resolved.structure(), resolved.pieces());
+        return allowsFootprint(engine, resolved.site().plan().bounds());
     }
 
     static boolean allowsFootprint(Engine engine, LayoutBounds bounds) {
@@ -823,16 +695,6 @@ public final class IrisStructureLocator {
             GenerationFailures.skipStructure(key, cause, detail, chunkX, chunkZ);
         }
         return false;
-    }
-
-    static boolean fitsWorldBounds(KList<PlacedStructurePiece> pieces, int worldMin, int worldMax,
-                                  int originX, int originZ, int structureRadius) {
-        int[] bounds = computeBounds(pieces);
-        if (bounds == null) {
-            return false;
-        }
-        return fitsVerticalBounds(bounds, worldMin, worldMax)
-                && fitsHorizontalBounds(bounds, originX, originZ, structureRadius);
     }
 
     private static ResolvedStart resolveInChunk(Engine engine, String key, int cx, int cz) {
@@ -861,31 +723,13 @@ public final class IrisStructureLocator {
                 placement -> !placement.hasNativeStructures() && matches(placement, key, data) && mayDraw(engine, placement, key, cx, cz));
     }
 
-    private static PlacementAnchor resolveAnchor(
-            Engine engine,
-            IrisStructurePlacement placement,
-            int chunkX,
-            int chunkZ,
-            int originX,
-            int originZ,
-            RNG rng
-    ) {
-        if (placement.resolvedAnchor().isCave()) {
-            StructureCaveAnchorResolver.Anchor caveAnchor = StructureCaveAnchorResolver.resolve(
-                    engine, placement, chunkX, chunkZ, rng.nextParallelRNG(CAVE_ANCHOR_DOMAIN));
-            return caveAnchor == null ? null : new PlacementAnchor(caveAnchor.x(), caveAnchor.y(), caveAnchor.z());
-        }
-        Integer baseY = resolveBaseY(engine, placement, originX, originZ, rng);
-        return baseY == null ? null : new PlacementAnchor(originX, baseY, originZ);
-    }
-
     private static Integer resolveBaseY(Engine engine, IrisStructurePlacement placement, int originX, int originZ, RNG rng) {
         int worldMin = engine.getMinHeight() + 1;
         int worldMax = engine.getMinHeight() + engine.getHeight() - 1;
         if (worldMin > worldMax) {
             return null;
         }
-        if (placement.resolvedAnchor() == IrisStructureAnchorMode.SURFACE) {
+        if (!placement.isUnderground()) {
             int surfaceY = Engine.hostHeight(engine, originX, originZ, true) + engine.getMinHeight();
             return surfaceY < placement.getMinHeight() || surfaceY > placement.getMaxHeight() ? null : surfaceY;
         }
@@ -897,279 +741,11 @@ public final class IrisStructureLocator {
         return randomInclusive(rng, bandMin, bandMax);
     }
 
-    static Integer resolveVerticalShift(KList<PlacedStructurePiece> pieces, IrisStructurePlacement placement,
-                                        int baseY, int worldMin, int worldMax) {
-        int[] bounds = computeBounds(pieces);
-        if (bounds == null) {
-            return null;
-        }
-        if (!placement.isAnchoredUnderground() || placement.resolvedAnchor().isCave()) {
-            return bounds[1] >= worldMin && bounds[4] <= worldMax ? 0 : null;
-        }
-        int bandMin = Math.max(worldMin, Math.min(placement.getMinHeight(), placement.getMaxHeight()));
-        int bandMax = Math.min(worldMax, Math.max(placement.getMinHeight(), placement.getMaxHeight()));
-        int minimumShift = Math.max(worldMin - bounds[1], bandMin - baseY);
-        int maximumShift = Math.min(worldMax - bounds[4], bandMax - baseY);
-        if (minimumShift > maximumShift) {
-            return null;
-        }
-        if (minimumShift > 0) {
-            return minimumShift;
-        }
-        if (maximumShift < 0) {
-            return maximumShift;
-        }
-        return 0;
-    }
-
-    static Integer resolveUndergroundBurialShift(Engine engine, KList<PlacedStructurePiece> pieces,
-                                                  IrisStructurePlacement placement, int baseY,
-                                                  int worldMin, int worldMax) {
-        int[] bounds = computeBounds(pieces);
-        if (engine == null || bounds == null || placement == null || !placement.isAnchoredUnderground()
-                || placement.resolvedAnchor().isCave()) {
-            return null;
-        }
-
-        IrisStructureTerrain terrain = placement.resolvedTerrain();
-        StructureTerrainMode terrainMode = terrain.resolvedMode();
-        boolean forceCarve = terrainMode == StructureTerrainMode.FORCE_CARVE;
-        boolean bore = terrainMode == StructureTerrainMode.BORE;
-        int sideExtension = forceCarve || bore ? Math.max(0, terrain.getHorizontalPadding()) : 0;
-        StructureCarveShape carveShape = terrain.resolvedShape();
-        int topExtension = forceCarve
-                ? carveShape.maximumCeilingExtension(
-                        terrain.getCeilingPadding(), terrain.resolvedErosionStrength())
-                : bore ? Math.max(0, terrain.getCeilingPadding()) : 0;
-        int bottomExtension = forceCarve || bore ? Math.max(0, terrain.getFloorPadding()) : 0;
-        int bandMin = Math.max(worldMin, Math.min(placement.getMinHeight(), placement.getMaxHeight()));
-        int bandMax = Math.min(worldMax, Math.max(placement.getMinHeight(), placement.getMaxHeight()));
-        int minimumShift = Math.max(worldMin - (bounds[1] - bottomExtension), bandMin - baseY);
-        int maximumShift = Math.min(0, Math.min(worldMax - (bounds[4] + topExtension), bandMax - baseY));
-        if (minimumShift > maximumShift) {
-            return null;
-        }
-
-        Long2IntOpenHashMap surfaceHeights = new Long2IntOpenHashMap();
-        surfaceHeights.defaultReturnValue(Integer.MIN_VALUE);
-        if (bore || forceCarve && carveShape == StructureCarveShape.BOX) {
-            maximumShift = resolveBurialEnvelopeShift(
-                    engine,
-                    bounds[0] - sideExtension,
-                    bounds[3] + sideExtension,
-                    bounds[2] - sideExtension,
-                    bounds[5] + sideExtension,
-                    bounds[4] + topExtension,
-                    maximumShift,
-                    surfaceHeights
-            );
-            if (maximumShift == Integer.MIN_VALUE) {
-                return null;
-            }
-        } else {
-            for (PlacedStructurePiece piece : pieces) {
-                maximumShift = resolveBurialEnvelopeShift(
-                        engine,
-                        piece.getMinX() - sideExtension,
-                        piece.getMaxX() + sideExtension,
-                        piece.getMinZ() - sideExtension,
-                        piece.getMaxZ() + sideExtension,
-                        piece.getMaxY() + topExtension,
-                        maximumShift,
-                        surfaceHeights
-                );
-                if (maximumShift == Integer.MIN_VALUE) {
-                    return null;
-                }
-            }
-        }
-        return minimumShift > maximumShift ? null : maximumShift;
-    }
-
-    private static int resolveBurialEnvelopeShift(Engine engine, int minX, int maxX, int minZ, int maxZ,
-                                                   int envelopeTopY, int maximumShift,
-                                                   Long2IntOpenHashMap surfaceHeights) {
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                long columnKey = ((long) x << 32) ^ (z & 0xffffffffL);
-                int surfaceY = surfaceHeights.get(columnKey);
-                if (surfaceY == Integer.MIN_VALUE) {
-                    if (surfaceHeights.size() >= MAX_BURIAL_COLUMNS) {
-                        return Integer.MIN_VALUE;
-                    }
-                    surfaceY = Engine.hostHeight(engine, x, z, true) + engine.getMinHeight();
-                    surfaceHeights.put(columnKey, surfaceY);
-                }
-                int allowedTopY = surfaceY - UNDERGROUND_SURFACE_CLEARANCE;
-                maximumShift = Math.min(maximumShift, allowedTopY - envelopeTopY);
-            }
-        }
-        return maximumShift;
-    }
-
     static String selectStructureKey(IrisStructurePlacement placement, RNG rng) {
         if (placement == null || placement.getStructures() == null || placement.getStructures().isEmpty()) {
             return null;
         }
         return placement.getStructures().get(rng.nextInt(placement.getStructures().size()));
-    }
-
-    static KList<PlacedStructurePiece> alignCavePieces(
-            KList<PlacedStructurePiece> pieces,
-            IrisStructurePlacement placement,
-            int anchorY
-    ) {
-        IrisStructureAnchorMode mode = placement.resolvedAnchor();
-        if (!mode.isCave()) {
-            return pieces;
-        }
-        int[] bounds = computeBounds(pieces);
-        if (bounds == null) {
-            return pieces;
-        }
-        int targetY = switch (mode) {
-            case CAVE_FLOOR -> bounds[1];
-            case CAVE_CEILING -> bounds[4];
-            case CAVE_CENTER, CAVE_ANY -> bounds[1] + Math.floorDiv(bounds[4] - bounds[1], 2);
-            default -> anchorY;
-        };
-        return shiftPieces(pieces, anchorY - targetY);
-    }
-
-    private static KList<PlacedStructurePiece> alignSurfacePieces(KList<PlacedStructurePiece> pieces,
-                                                                  IrisStructurePlacement placement,
-                                                                  IrisStructure structure, int baseY) {
-        if (placement.isAnchoredUnderground() || pieces.size() <= 1
-                || structure.getPlaceMode() == ObjectPlaceMode.STRUCTURE_PIECE
-                || structure.getPlaceMode() == ObjectPlaceMode.FLOATING) {
-            return pieces;
-        }
-        int[] bounds = computeBounds(pieces);
-        return bounds == null ? pieces : shiftPieces(pieces, baseY - bounds[1]);
-    }
-
-    static boolean hasExactY(IrisStructurePlacement placement, IrisStructure structure,
-                             KList<PlacedStructurePiece> pieces) {
-        return placement.isAnchoredUnderground() || pieces.size() > 1
-                || structure.getPlaceMode() == ObjectPlaceMode.STRUCTURE_PIECE
-                || structure.getPlaceMode() == ObjectPlaceMode.FLOATING;
-    }
-
-    private static boolean fitsVerticalBounds(KList<PlacedStructurePiece> pieces, int worldMin, int worldMax) {
-        int[] bounds = computeBounds(pieces);
-        return bounds != null && fitsVerticalBounds(bounds, worldMin, worldMax);
-    }
-
-    private static boolean fitsVerticalBounds(int[] bounds, int worldMin, int worldMax) {
-        return bounds[1] >= worldMin && bounds[4] <= worldMax;
-    }
-
-    private static boolean fitsHorizontalBounds(KList<PlacedStructurePiece> pieces, int originX, int originZ,
-                                                int structureRadius) {
-        int[] bounds = computeBounds(pieces);
-        return bounds != null && fitsHorizontalBounds(bounds, originX, originZ, structureRadius);
-    }
-
-    private static boolean fitsHorizontalBounds(int[] bounds, int originX, int originZ, int structureRadius) {
-        return bounds[0] >= originX - structureRadius && bounds[3] <= originX + structureRadius
-                && bounds[2] >= originZ - structureRadius && bounds[5] <= originZ + structureRadius;
-    }
-
-    private static KList<PlacedStructurePiece> shiftPieces(KList<PlacedStructurePiece> pieces, int shiftY) {
-        KList<PlacedStructurePiece> shifted = new KList<>();
-        for (PlacedStructurePiece piece : pieces) {
-            shifted.add(new PlacedStructurePiece(
-                    piece.getPiece(), piece.getObject(), piece.getX(), piece.getY() + shiftY, piece.getZ(), piece.getRotation(),
-                    piece.getMinX(), piece.getMinY() + shiftY, piece.getMinZ(),
-                    piece.getMaxX(), piece.getMaxY() + shiftY, piece.getMaxZ()));
-        }
-        return shifted;
-    }
-
-    private static int[] computeBounds(KList<PlacedStructurePiece> pieces) {
-        if (pieces == null || pieces.isEmpty()) {
-            return null;
-        }
-        int minX = Integer.MAX_VALUE;
-        int minY = Integer.MAX_VALUE;
-        int minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int maxY = Integer.MIN_VALUE;
-        int maxZ = Integer.MIN_VALUE;
-        for (PlacedStructurePiece piece : pieces) {
-            minX = Math.min(minX, piece.getMinX());
-            minY = Math.min(minY, piece.getMinY());
-            minZ = Math.min(minZ, piece.getMinZ());
-            maxX = Math.max(maxX, piece.getMaxX());
-            maxY = Math.max(maxY, piece.getMaxY());
-            maxZ = Math.max(maxZ, piece.getMaxZ());
-        }
-        return new int[]{minX, minY, minZ, maxX, maxY, maxZ};
-    }
-
-    private static boolean allowsResolvedFootprint(
-            Engine engine,
-            IrisStructurePlacement placement,
-            IrisStructure structure,
-            KList<PlacedStructurePiece> pieces
-    ) {
-        int[] bounds = computeBounds(pieces);
-        if (bounds == null) {
-            return false;
-        }
-        int padding = horizontalPadding(placement, structure, pieces);
-        return engine.getComplex().allowsNewGenerationFootprint(
-                saturatedOffset(bounds[0], -padding),
-                saturatedOffset(bounds[2], -padding),
-                saturatedOffset(bounds[3], padding),
-                saturatedOffset(bounds[5], padding)
-        );
-    }
-
-    private static int horizontalPadding(IrisStructurePlacement placement, IrisStructure structure, KList<PlacedStructurePiece> pieces) {
-        IrisStructureTerrain terrain = placement.resolvedTerrain();
-        int padding = carvesAround(terrain) ? Math.max(0, terrain.getHorizontalPadding()) : 0;
-        if (pieces.size() == 1 && !placement.isAnchoredUnderground()
-                && IrisObjectVacuum.isVacuumMode(structure.getPlaceMode())) {
-            padding = Math.max(padding, IrisObjectVacuum.resolveRadius(structure.getPlaceMode(), null));
-        }
-        return padding;
-    }
-
-    /** The pieces and what is carved around them. */
-    private static int[] writtenBounds(IrisStructurePlacement placement, IrisStructure structure, KList<PlacedStructurePiece> pieces) {
-        int[] bounds = computeBounds(pieces);
-        int padding = horizontalPadding(placement, structure, pieces);
-        bounds[0] = saturatedOffset(bounds[0], -padding);
-        bounds[2] = saturatedOffset(bounds[2], -padding);
-        bounds[3] = saturatedOffset(bounds[3], padding);
-        bounds[5] = saturatedOffset(bounds[5], padding);
-        IrisStructureTerrain terrain = placement.resolvedTerrain();
-        if (carvesAround(terrain)) {
-            int head = Math.max(0, terrain.getCeilingPadding());
-            bounds[1] = saturatedOffset(bounds[1], -Math.max(0, terrain.getFloorPadding()));
-            bounds[4] = saturatedOffset(bounds[4], terrain.resolvedMode() == StructureTerrainMode.BORE ? head
-                    : terrain.resolvedShape().maximumCeilingExtension(head, terrain.resolvedErosionStrength()));
-        }
-        return bounds;
-    }
-
-    private static boolean carvesAround(IrisStructureTerrain terrain) {
-        StructureTerrainMode mode = terrain.resolvedMode();
-        return mode == StructureTerrainMode.FORCE_CARVE || mode == StructureTerrainMode.BORE;
-    }
-
-    private static List<StructureStagePolicy.Footprint> pieceFootprints(KList<PlacedStructurePiece> pieces) {
-        List<StructureStagePolicy.Footprint> footprints = new ArrayList<>(pieces.size());
-        for (PlacedStructurePiece piece : pieces) {
-            footprints.add(new StructureStagePolicy.Footprint(piece.getMinX(), piece.getMinZ(), piece.getMaxX(), piece.getMaxZ()));
-        }
-        return footprints;
-    }
-
-    private static int saturatedOffset(int coordinate, int offset) {
-        long result = (long) coordinate + offset;
-        return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, result));
     }
 
     private static int randomInclusive(RNG rng, int minimum, int maximum) {
@@ -1216,16 +792,16 @@ public final class IrisStructureLocator {
                 && !(placement.getDensity() > 0.0)) {
             return false;
         }
-        long worldMin = (long) engine.getMinHeight() + (placement.isAnchoredUnderground() ? 1L : 0L);
+        long worldMin = (long) engine.getMinHeight() + (placement.isUnderground() ? 1L : 0L);
         long worldMax = (long) engine.getMinHeight() + engine.getHeight()
-                - (placement.resolvedAnchor().isCave() ? 2L : 1L);
+                - 1L;
         if (worldMin > worldMax) {
             return false;
         }
-        long configuredMin = placement.isAnchoredUnderground()
+        long configuredMin = placement.isUnderground()
                 ? Math.min(placement.getMinHeight(), placement.getMaxHeight())
                 : placement.getMinHeight();
-        long configuredMax = placement.isAnchoredUnderground()
+        long configuredMax = placement.isUnderground()
                 ? Math.max(placement.getMinHeight(), placement.getMaxHeight())
                 : placement.getMaxHeight();
         return configuredMin <= configuredMax && configuredMin <= worldMax && configuredMax >= worldMin;
@@ -1300,9 +876,6 @@ public final class IrisStructureLocator {
 
     private static long chunkKey(int cx, int cz) {
         return ((long) cx << 32) ^ (cz & 0xffffffffL);
-    }
-
-    private record PlacementAnchor(int x, int y, int z) {
     }
 
     private static boolean matches(IrisStructurePlacement placement, String key, IrisData data) {
@@ -1545,10 +1118,6 @@ public final class IrisStructureLocator {
                         throw new IllegalStateException("REPLACE_SOURCE structure '" + structureKey
                                 + "' must declare a valid namespaced vanillaSource");
                     }
-                    if (structure.getLayout() == null && !StructureGraphCatalog.guaranteesRuntimeOutput(data, structure)) {
-                        throw new IllegalStateException("REPLACE_SOURCE structure '" + structureKey
-                                + "' is not runtime-viable; native generation will not be used as a fallback");
-                    }
                     suppressedVanillaSources.add(normalize(vanillaSource));
                 }
             }
@@ -1559,27 +1128,18 @@ public final class IrisStructureLocator {
     /**
      * A structure a placement generates in a chunk.
      *
-     * @param pieces what it is assembled from; a planned site has none here
-     * @param site   the site its layout planned; null for one assembled from a start pool
+     * @param site the site its layout planned
      */
     public record ResolvedPlacement(IrisStructurePlacement placement, String structureKey, IrisStructure structure,
-                                    KList<PlacedStructurePiece> pieces, LayoutSite site, RNG rng,
-                                    int originX, int baseY, int originZ, boolean exactY) {
+                                    LayoutSite site, RNG rng, int originX, int baseY, int originZ) {
         ResolvedPlacement(IrisStructurePlacement placement, String structureKey, IrisStructure structure,
                           LayoutSite site, RNG rng, IrisPosition known) {
-            this(placement, structureKey, structure, new KList<>(), site, rng, known.getX(), known.getY(), known.getZ(), true);
+            this(placement, structureKey, structure, site, rng, known.getX(), known.getY(), known.getZ());
         }
 
-        public ResolvedPlacement(IrisStructurePlacement placement, String structureKey, IrisStructure structure,
-                                 KList<PlacedStructurePiece> pieces, RNG rng,
-                                 int originX, int baseY, int originZ, boolean exactY) {
-            this(placement, structureKey, structure, pieces, null, rng, originX, baseY, originZ, exactY);
-        }
-
-        /** Every object at its place. A planned site bakes its objects now, so ask only when they are about to be written. */
-        @Override
+        /** Every object at its place. The site bakes its objects now, so ask only when they are about to be written. */
         public KList<PlacedStructurePiece> pieces() {
-            return site == null ? pieces : site.pieces();
+            return site.pieces();
         }
     }
 

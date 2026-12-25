@@ -37,6 +37,8 @@ public final class PackLimits {
     public static final double MAX_STRUCTURE_FREQUENCY = 16D;
     public static final int MAX_STRUCTURE_Y_BAND = 4064;
 
+    public static final int MIN_STRUCTURE_SIZE_CHUNKS = 1;
+    public static final int MAX_STRUCTURE_SIZE_CHUNKS = 32;
     public static final int MIN_STRUCTURE_SPACING = 1;
     public static final int MAX_STRUCTURE_SPACING = 4096;
     public static final int MIN_STRUCTURE_SEPARATION = 0;

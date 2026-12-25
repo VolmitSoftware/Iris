@@ -7,6 +7,7 @@ import art.arcane.iris.structure.nativegen.IrisNativeStructureDecision;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationStatus;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipRecord;
 import art.arcane.iris.structure.nativegen.NativeStructureStartPlan;
+import art.arcane.iris.structure.placement.IrisStructureAnchorMode;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.IrisStructureTerrain;
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationScope;
@@ -219,7 +220,7 @@ public class HeadlessStructurePlannerTest {
                 generator.getOrigin(random), generator.getBiomeSource(), sets, configuration(sets));
         IrisStructureTerrain terrain = new IrisStructureTerrain().setMode(StructureTerrainMode.BORE).setHorizontalPadding(24);
         NativeStructureStartPlan plan = new NativeStructureStartPlan(
-                new IrisStructurePlacement().setUnderground(true).setTerrain(terrain),
+                new IrisStructurePlacement().setAnchor(IrisStructureAnchorMode.HEIGHT_BAND).setTerrain(terrain),
                 new IrisNativeStructure().setStructure("probe:hut"), -1, 0, 30);
         TestPolicy policy = new TestPolicy(plan);
         HeadlessStructurePlanner.Policies<NativeStructureStartPlan, NativeStructureOwnershipRecord> policies =

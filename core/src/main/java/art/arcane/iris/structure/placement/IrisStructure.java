@@ -18,19 +18,11 @@
 
 package art.arcane.iris.structure.placement;
 
-import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.layout.IrisStructureLayout;
-import art.arcane.iris.structure.graph.StructureGraphCompiler;
-import art.arcane.iris.structure.jigsaw.IrisJigsawBranchFailurePolicy;
-import art.arcane.iris.structure.jigsaw.IrisJigsawCompatibility;
-import art.arcane.iris.structure.jigsaw.IrisJigsawMode;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPool;
-import art.arcane.iris.structure.jigsaw.IrisJigsawThemeSet;
-import art.arcane.iris.structure.jigsaw.IrisJigsawWorkcell;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.structure.object.IrisObjectLoot;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectReplace;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.world.loot.IrisLootTable;
 
 import art.arcane.iris.pack.validation.CompatAction;
@@ -42,7 +34,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
-import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -58,56 +49,18 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@Description("A jigsaw structure. Starting from a pool, the assembler places a start piece and recursively attaches more pieces through matching connectors until it reaches the max depth or size. Pieces are Iris objects, so they carry the full object placement and block-control feature set.")
+@Description("A structure Iris generates from a layout: a dungeon, a town, a compound or a single site. The layout decides which objects it places and where, and shapes the ground around them.")
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class IrisStructure extends IrisRegistrant {
-    @RegistryListResource(IrisJigsawPool.class)
-    @Description("The pool the assembler draws the start piece from. Leave it empty when layout is set.")
-    private String startPool = "";
-
-    @Description("Generates the structure from rules instead of assembling it from a start pool.")
+    @Required
+    @Description("The rules the structure is built from.")
     private IrisStructureLayout layout;
 
-    @MinNumber(StructureGraphCompiler.MIN_DEPTH)
-    @MaxNumber(StructureGraphCompiler.MAX_DEPTH)
-    @Description("The maximum jigsaw recursion depth. Larger values allow larger structures (e.g. villages) at the cost of generation time.")
-    private int maxDepth = 7;
-
-    @MinNumber(StructureGraphCompiler.MIN_SIZE_CHUNKS)
-    @MaxNumber(StructureGraphCompiler.MAX_SIZE_CHUNKS)
-    @Description("The maximum radius of the structure in chunks from its start piece. Acts as a hard bound on assembly size and collision checks.")
+    @MinNumber(PackLimits.MIN_STRUCTURE_SIZE_CHUNKS)
+    @MaxNumber(PackLimits.MAX_STRUCTURE_SIZE_CHUNKS)
+    @Description("How far the structure may reach from its start, in chunks.")
     private int maxSizeChunks = 8;
-
-    @Description("Assembly topology. SPATIAL_JIGSAW preserves the existing freeform connector graph; PLANAR_JIGSAW declares a cell-aligned planar graph.")
-    private IrisJigsawMode mode = IrisJigsawMode.SPATIAL_JIGSAW;
-
-    @Description("Target compatibility contract for this structure. IRIS_EXTENDED permits Iris-only metadata; VANILLA_PORTABLE requires a graph that can be represented by vanilla jigsaw resources.")
-    private IrisJigsawCompatibility compatibility = IrisJigsawCompatibility.IRIS_EXTENDED;
-
-    @Description("How unresolved optional connector branches affect assembly. FAIL_ASSEMBLY preserves strict Iris behavior; TERMINATE_BRANCH matches vanilla jigsaw branch termination.")
-    private IrisJigsawBranchFailurePolicy branchFailurePolicy = IrisJigsawBranchFailurePolicy.FAIL_ASSEMBLY;
-
-    @Description("Default Studio cell dimensions. Legacy planar structures use this value for every workcell when planarWorkcells is empty.")
-    private IrisPosition cellSize = new IrisPosition(15, 15, 15);
-
-    @FreeText
-    @Description("Optional author-facing name for the single spatial Jigsaw Studio workcell. Spatial is shown when this is blank.")
-    private String spatialWorkcellDisplayName = "";
-
-    @ArrayType(type = IrisJigsawWorkcell.class)
-    @Description("The six persistent planar Studio workcells. Leave empty only for the legacy cellSize fallback.")
-    private KList<IrisJigsawWorkcell> planarWorkcells = new KList<>();
-
-    @ArrayType(type = IrisJigsawThemeSet.class, min = 1)
-    @Description("Weighted themes available to an assembly. Leave empty for one implicit unthemed assembly path.")
-    private KList<IrisJigsawThemeSet> themeSets = new KList<>();
-
-    @Description("Whether every open connector must close with a real terminal piece through a mandatory direct fallback.")
-    private boolean requireCaps = false;
-
-    @Description("The place mode used when stamping each piece object into the world. A surface structure with a mode other than STRUCTURE_PIECE or FLOATING that assembles to one piece is force placed: it ignores the river limit and the submerged start check and writes through river, pond and sea water.")
-    private ObjectPlaceMode placeMode = ObjectPlaceMode.STRUCTURE_PIECE;
 
     @ArrayType(min = 1, type = IrisObjectReplace.class)
     @Description("Find-and-replace block edits applied to every piece of this structure, using the exact same syntax as an object's 'edit'. For example, replace stone bricks with obsidian.")
@@ -119,22 +72,8 @@ public class IrisStructure extends IrisRegistrant {
     private KList<String> loot = new KList<>();
 
     @RegistryListVanillaStructure
-    @Description("If this structure was generated by importing a vanilla or datapack structure, this is that structure's key (provenance). Empty for hand-authored structures.")
+    @Description("The vanilla or datapack structure this one stands in for. A dimension placement with nativeSuppression REPLACE_SOURCE turns that structure off.")
     private String vanillaSource = "";
-
-    public IrisJigsawMode resolvedMode() {
-        return mode == null ? IrisJigsawMode.SPATIAL_JIGSAW : mode;
-    }
-
-    public IrisJigsawCompatibility resolvedCompatibility() {
-        return compatibility == null ? IrisJigsawCompatibility.IRIS_EXTENDED : compatibility;
-    }
-
-    public IrisJigsawBranchFailurePolicy resolvedBranchFailurePolicy() {
-        return branchFailurePolicy == null
-                ? IrisJigsawBranchFailurePolicy.FAIL_ASSEMBLY
-                : branchFailurePolicy;
-    }
 
     public IrisObjectPlacement createLootPlacement(String objectKey) {
         IrisObjectPlacement placement = new IrisObjectPlacement();
@@ -152,14 +91,14 @@ public class IrisStructure extends IrisRegistrant {
     }
 
     /**
-     * The start pool is the only mandatory entry point into an assembly, and a layout needs its objects: when nothing is
-     * left to place, the structure cannot generate on this server and every placement that lists it skips it.
+     * When no object of its layout is left to place, the structure cannot generate on this server and every placement that
+     * lists it skips it.
      */
     @Override
     public CompatStatus evaluateCompat(ContentGate gate) {
         CompatStatus base = super.evaluateCompat(gate);
 
-        if (base.excluded() || gate == null || !gate.ready()) {
+        if (base.excluded() || gate == null || !gate.ready() || layout == null) {
             return base;
         }
 
@@ -169,25 +108,9 @@ public class IrisStructure extends IrisRegistrant {
             return base;
         }
 
-        if (layout != null) {
-            CompatFinding missing = layout.missingObject(data);
-            return missing == null ? base : excluded(gate, base, missing.registry(), missing.key(),
-                    "no object of its layout is available");
-        }
-
-        if (startPool == null || startPool.isBlank()) {
-            return base;
-        }
-
-        IrisJigsawPool pool = data.load(IrisJigsawPool.class, startPool.trim(), false);
-
-        if (pool == null || !pool.isCompatExcluded()) {
-            return base;
-        }
-
-        CompatFinding reason = pool.getCompat().reasons().isEmpty() ? null : pool.getCompat().reasons().getLast();
-        return excluded(gate, base, reason == null ? CompatRegistry.BLOCK : reason.registry(),
-                reason == null ? startPool.trim() : reason.key(), "start pool " + startPool.trim() + " is unavailable");
+        CompatFinding missing = layout.missingObject(data);
+        return missing == null ? base : excluded(gate, base, missing.registry(), missing.key(),
+                "no object of its layout is available");
     }
 
     private CompatStatus excluded(ContentGate gate, CompatStatus base, CompatRegistry registry, String key, String cause) {
@@ -206,5 +129,12 @@ public class IrisStructure extends IrisRegistrant {
     @Override
     public String getTypeName() {
         return "Structure";
+    }
+
+    public IrisStructureLayout requireLayout() {
+        if (layout == null) {
+            throw new IllegalStateException("Iris structure '" + getLoadKey() + "' has no layout");
+        }
+        return layout;
     }
 }

@@ -28,7 +28,6 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.locator.SubterrainLocator;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFamily;
@@ -727,18 +726,6 @@ public class CommandFind implements DirectorExecutor {
         if (e == null) {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_FIND_NOT_IRIS_WORLD_4));
             return;
-        }
-
-        Player studioPlayer = player();
-        if (studioPlayer != null) {
-            try {
-                if (ObjectStudioSaveService.get().teleportTo(studioPlayer, object)) {
-                    sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_FIND_OBJECT_STUDIO_TELEPORTING, MessageArgument.untrusted("object", object)));
-                    return;
-                }
-            } catch (Throwable t) {
-                Iris.reportError(t);
-            }
         }
 
         if (GenerationFindCatalog.hasObjectPlacement(e, object)) {

@@ -48,10 +48,8 @@ public class PackLayoutValidatorTest {
     }
 
     @Test
-    public void aStructureStartsFromExactlyOneThing() throws IOException {
-        assertError("sets both startPool and layout", "{\"startPool\":\"start\",\"layout\":{\"site\":{%s}}}".formatted(STONES));
-        assertError("sets neither startPool nor layout", "{\"maxDepth\":3}");
-        assertEquals(List.of(), validate("{\"startPool\":\"start\"}"));
+    public void aStructureHasALayoutOfExactlyOneKind() throws IOException {
+        assertError("has no layout.", "{\"maxSizeChunks\":3}");
         assertError("must set exactly one of town, compound, site, dungeon.", "{\"layout\":{}}");
         assertError("but sets compound and site", "{\"layout\":{\"compound\":{},\"site\":{%s}}}".formatted(STONES));
     }
@@ -162,8 +160,7 @@ public class PackLayoutValidatorTest {
     private List<String> validate(String structure) throws IOException {
         write("structures/circle.json", structure);
         List<String> errors = new ArrayList<>();
-        PackStructurePlacementValidator.validateStructureStarts(pack.getRoot(), pack.getRoot().toPath().resolve("structures").toFile(),
-                Set.of("start"), Set.of("stone"), errors);
+        PackStructurePlacementValidator.validateLayouts(pack.getRoot(), pack.getRoot().toPath().resolve("structures").toFile(), Set.of("stone"), errors);
         return errors;
     }
 

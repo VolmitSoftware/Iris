@@ -3,37 +3,25 @@ package art.arcane.iris.pack.datapack.export.compile.structure;
 import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
 import art.arcane.iris.pack.datapack.export.compile.ExportedBiomes;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
-import art.arcane.iris.pack.datapack.export.ir.BinaryResource;
 import art.arcane.iris.pack.datapack.export.ir.DimensionDef;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.JsonResource;
-import art.arcane.iris.structure.export.VanillaJigsawExportCompiler;
-import art.arcane.iris.structure.export.VanillaJigsawExportDiagnostic;
-import art.arcane.iris.structure.export.VanillaJigsawExportSettings;
-import art.arcane.iris.structure.export.VanillaJigsawExportSource;
-import art.arcane.iris.structure.export.VanillaJigsawExportUnit;
 import art.arcane.iris.structure.nativegen.IrisNativeStructure;
 import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
 import art.arcane.iris.structure.placement.IrisStructure;
-import art.arcane.iris.structure.placement.IrisStructureAnchorMode;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.StructureDistribution;
 import art.arcane.volmlib.util.structure.StructureTerrainMode;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
-import java.util.TreeMap;
 import java.util.TreeSet;
 
 final class PlacementCompiler {
@@ -44,12 +32,10 @@ final class PlacementCompiler {
     private static final int MAX_RING_DISTANCE = 1023;
     private static final int MAX_RING_SPREAD = 1023;
     private static final int MAX_RING_COUNT = 4095;
-    private static final int LISTED_ISSUES = 3;
 
     private final PackCompileContext context;
     private final StructureDefinitions definitions;
     private final ExportedBiomes biomes;
-    private final VanillaJigsawExportCompiler jigsaw;
     private final LayoutStructures layouts;
     private final SortedSet<String> seaBiomes;
     private final Map<String, StructureSet> sets = new LinkedHashMap<>();
@@ -58,7 +44,6 @@ final class PlacementCompiler {
         this.context = context;
         this.definitions = definitions;
         this.biomes = biomes;
-        jigsaw = new VanillaJigsawExportCompiler(context.capabilities().target());
         layouts = new LayoutStructures(context);
         seaBiomes = PlacementScopes.seaBiomes(context, biomes);
     }
@@ -81,7 +66,7 @@ final class PlacementCompiler {
             }
             if (placement.hasIrisStructures()) {
                 for (String key : placement.getStructures()) {
-                    IrisStructure structure = key == null ? null : VanillaJigsawExportSource.forData(context.data(), key).loadStructure();
+                    IrisStructure structure = key == null ? null : context.data().load(IrisStructure.class, key, false);
                     if (structure != null && structure.getVanillaSource() != null && !structure.getVanillaSource().isBlank()) {
                         sources.add(StructureJson.identifier(structure.getVanillaSource()));
                     }
@@ -124,12 +109,12 @@ final class PlacementCompiler {
         JsonObject json = new JsonObject();
         json.add("structures", set.structures);
         json.add("placement", set.spread);
-        context.jsonResources().add(new JsonResource(VanillaJigsawExportCompiler.structureSetPath(context.namespace(), set.name), json));
+        context.jsonResources().add(new JsonResource("data/" + context.namespace() + "/worldgen/structure_set/" + set.name + JSON_SUFFIX, json));
     }
 
     private boolean compile(Build build) {
         IrisStructurePlacement placement = build.placement;
-        if (placement.isAnchoredUnderground() && build.band == null) {
+        if (placement.isUnderground() && build.band == null) {
             diagnose(ExportDiagnostic.Severity.WARNING, ExportLimit.STRUCTURE_PLACEMENT, build.resource,
                     "The placement's height band lies outside the dimension, so it is not exported");
             return false;
@@ -153,7 +138,7 @@ final class PlacementCompiler {
             }
             for (String key : placement.getStructures()) {
                 if (key != null && !key.isBlank()) {
-                    jigsawEntry(build, key.trim());
+                    layoutEntry(build, key.trim());
                 }
             }
         }
@@ -227,49 +212,16 @@ final class PlacementCompiler {
         build.entries.put(id, Math.max(1, source.getWeight()));
     }
 
-    private void jigsawEntry(Build build, String key) {
-        String resourcePath = build.name + "/" + VanillaResourceIdentifier.sanitizePath(key);
-        String id = context.namespace() + ":" + resourcePath;
+    private void layoutEntry(Build build, String key) {
+        String id = context.namespace() + ":" + build.name + "/" + VanillaResourceIdentifier.sanitizePath(key);
         if (build.entries.containsKey(id)) {
             build.entries.merge(id, 1, Integer::sum);
             return;
         }
-        VanillaJigsawExportSource source = VanillaJigsawExportSource.forData(context.data(), key);
-        IrisStructure structure = source.loadStructure();
-        if (structure != null && structure.getLayout() != null) {
-            layoutEntry(build, id, structure);
+        IrisStructure structure = context.data().load(IrisStructure.class, key, false);
+        if (structure == null) {
             return;
         }
-        VanillaJigsawExportCompiler.Compilation compilation = jigsaw.compile(new VanillaJigsawExportUnit(
-                source, context.namespace(), resourcePath, settings(build)));
-        if (!reportJigsaw(build, key, compilation)) {
-            return;
-        }
-        String structurePath = VanillaJigsawExportCompiler.structurePath(context.namespace(), resourcePath);
-        String skippedSet = VanillaJigsawExportCompiler.structureSetPath(context.namespace(), resourcePath);
-        String skippedTag = VanillaJigsawExportCompiler.biomeTagPath(context.namespace(), resourcePath);
-        for (Map.Entry<String, byte[]> resource : new TreeMap<>(compilation.resources()).entrySet()) {
-            String path = resource.getKey();
-            if (path.equals(skippedSet) || path.equals(skippedTag)) {
-                continue;
-            }
-            if (!path.endsWith(JSON_SUFFIX)) {
-                context.binaryResources().add(new BinaryResource(path, resource.getValue()));
-                continue;
-            }
-            JsonObject json = JsonParser.parseString(new String(resource.getValue(), StandardCharsets.UTF_8)).getAsJsonObject();
-            if (path.equals(structurePath)) {
-                StructureJson.scope(json, context.namespace() + ":" + build.tag);
-                if (build.band != null) {
-                    StructureJson.band(json, build.band.minimum(), build.band.maximum());
-                }
-            }
-            context.jsonResources().add(new JsonResource(path, json));
-        }
-        build.entries.put(id, 1);
-    }
-
-    private void layoutEntry(Build build, String id, IrisStructure structure) {
         boolean underground = build.band != null;
         SortedSet<String> ids = new TreeSet<>(build.biomeIds);
         if (!underground && !build.placement.isAllowWater() && !build.placement.isUnderwater()) {
@@ -285,37 +237,6 @@ final class PlacementCompiler {
                     PlacementTags.write(context, tag, ids);
                     build.entries.put(id, 1);
                 });
-    }
-
-    private VanillaJigsawExportSettings settings(Build build) {
-        VanillaJigsawExportSettings.Builder settings = VanillaJigsawExportSettings.builder()
-                .biomes(List.copyOf(build.biomeIds))
-                .terrainAdaptation(VanillaJigsawExportSettings.TerrainAdaptation.NONE);
-        if (build.band == null) {
-            return settings.build();
-        }
-        return settings.startHeight(build.band.minimum() + (build.band.maximum() - build.band.minimum()) / 2)
-                .projectHeightmap(VanillaJigsawExportSettings.ProjectHeightmap.NONE)
-                .generationStep(VanillaJigsawExportSettings.GenerationStep.UNDERGROUND_STRUCTURES)
-                .build();
-    }
-
-    private boolean reportJigsaw(Build build, String key, VanillaJigsawExportCompiler.Compilation compilation) {
-        List<String> errors = new ArrayList<>();
-        for (VanillaJigsawExportDiagnostic diagnostic : compilation.diagnostics()) {
-            if (diagnostic.isBlocking()) {
-                errors.add(diagnostic.message());
-            } else {
-                diagnose(ExportDiagnostic.Severity.INFO, ExportLimit.JIGSAW_STRUCTURE, "structures/" + key, diagnostic.message());
-            }
-        }
-        if (!compilation.hasErrors()) {
-            return true;
-        }
-        String listed = String.join(" ", errors.stream().limit(LISTED_ISSUES).toList()) + (errors.size() > LISTED_ISSUES ? " ..." : "");
-        diagnose(ExportDiagnostic.Severity.WARNING, ExportLimit.JIGSAW_STRUCTURE, "structures/" + key,
-                "Iris structure '" + key + "' placed by " + build.resource + " cannot be exported as a vanilla jigsaw: " + listed);
-        return false;
     }
 
     private JsonObject spread(Build build) {
@@ -415,15 +336,11 @@ final class PlacementCompiler {
             int top = dimension.minY() + dimension.height() - 1;
             int minimum = Math.max(source.getMinHeight(), bottom);
             int maximum = Math.min(source.getMaxHeight(), top);
-            IrisStructureAnchorMode anchor = source.resolvedAnchor();
-            if (!source.isAnchoredUnderground()) {
+            if (!source.isUnderground()) {
                 if (minimum > bottom || maximum < top) {
                     dropped.add("surface height gate " + source.getMinHeight() + ".." + source.getMaxHeight());
                 }
                 return null;
-            }
-            if (anchor.isCave()) {
-                dropped.add("cave anchor " + anchor.name() + " (exported as a height band)");
             }
             return minimum > maximum ? null : new Band(minimum, maximum);
         }

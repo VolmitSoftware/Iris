@@ -27,7 +27,6 @@ import art.arcane.iris.generation.hydrology.underground.CaveWaterParts;
 import art.arcane.iris.generation.mantle.MantleObjectComponent;
 import art.arcane.iris.generation.mantle.NamedCaveFluid;
 import art.arcane.iris.generation.stage.IrisCarveModifier;
-import art.arcane.iris.structure.graph.IrisObjectFrameReader;
 import art.arcane.iris.structure.object.IrisObjectIO;
 import art.arcane.iris.structure.object.PlacementModuleStilt;
 import com.google.gson.JsonObject;
@@ -72,7 +71,6 @@ final class StudioEngine {
         parts.add(StudioDart.constants(IrisCarveModifier.class, "CAVE_LAYERS"));
         parts.add(StudioDart.constants(MantleObjectComponent.class, "ANCHOR_REACH"));
         parts.add(StudioDart.constants(PlacementModuleStilt.class, "CAVE_SEAT_REACH", "CAVE_FILL_REACH"));
-        parts.add(StudioDart.constants(IrisObjectFrameReader.class, "MAX_FILE_BYTES", "MAX_TILE_COUNT"));
         parts.add(StudioDart.constants(IrisObjectIO.class, "MAX_PALETTE_ENTRIES"));
         return String.join("\n", parts);
     }

@@ -78,9 +78,7 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.edit.EditSVC;
-import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 import art.arcane.iris.studio.object.ObjectSVC;
-import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.studio.view.BukkitGuiHost;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.studio.view.PregeneratorJob;
@@ -676,8 +674,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new BlockRulesSVC(),
                 new EditSVC(),
                 new ObjectSVC(),
-                new ObjectStudioSaveService(),
-                new JigsawStudioService(),
                 new StudioSVC(),
                 new WorldStructureSVC(),
                 new IrisEngineSVC(),
@@ -1213,14 +1209,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
 
     private void quiesceRuntimeForServerShutdown(String reason) {
         serverStopTeardownDeferred.set(true);
-        JigsawStudioService jigsawStudioService = IrisServices.getOrNull(JigsawStudioService.class);
-        if (jigsawStudioService != null) {
-            try {
-                jigsawStudioService.quiesceForServerShutdown();
-            } catch (Throwable e) {
-                Iris.reportError("Failed to quiesce Jigsaw Studio before server shutdown.", e);
-            }
-        }
         StudioSVC studioService = IrisServices.getOrNull(StudioSVC.class);
         if (studioService != null) {
             studioService.quiesceDownloadsForShutdown();

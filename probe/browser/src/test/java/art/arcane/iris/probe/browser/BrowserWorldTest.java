@@ -61,7 +61,7 @@ public final class BrowserWorldTest {
         }
     }
 
-    /** The pack folder comes from the environment, as in IrisPackageCompilerTest. */
+    /** The pack folder comes from the environment. */
     @Test
     public void aFullPackMatchesTheEngine() throws Exception {
         String folder = System.getenv("IRIS_TEST_PACK");

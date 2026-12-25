@@ -81,6 +81,10 @@ public class IrisComplexBoundsBiomeCacheTest {
                     .thenReturn(mock(PreservationRegistry.class));
             CachedStream2D<IrisBiome> stream = spy(new CachedStream2D<>("bounds", mock(Engine.class), source));
             Fixture fixture = new Fixture(stream, first, second);
+            // Outside the shared memory budget, which empties the cache when the heap is full.
+            SharedBoundsBiomes shared = new SharedBoundsBiomes(stream);
+            shared.limit(1L << 20);
+            fixture.set("sharedBoundsBiomes", shared);
             for (int z = -2; z <= 2; z++) {
                 for (int x = -2; x <= 2; x++) {
                     fixture.sample(x, z);

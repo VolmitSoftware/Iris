@@ -16,7 +16,7 @@ import art.arcane.volmlib.nativelib.v26_4_R1.terrain.NativeStructureTemplatePool
 
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import java.util.Set;
-import art.arcane.iris.structure.jigsaw.IrisJigsawConfiguration;
+import art.arcane.iris.structure.nativegen.IrisJigsawConfiguration;
 import art.arcane.iris.structure.placement.IrisStructureTerrain;
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;

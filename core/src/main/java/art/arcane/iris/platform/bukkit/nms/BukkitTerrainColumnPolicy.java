@@ -5,8 +5,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.platform.generation.BukkitChunkGenerator;
-import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.world.history.TerrainNativeBlockKeys;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockColumn;
@@ -17,28 +15,9 @@ import java.util.Optional;
 
 public final class BukkitTerrainColumnPolicy implements NativeTerrainColumnPolicy {
     private final Engine engine;
-    private final BukkitChunkGenerator generator;
 
-    public BukkitTerrainColumnPolicy(Engine engine, BukkitChunkGenerator generator) {
+    public BukkitTerrainColumnPolicy(Engine engine) {
         this.engine = engine;
-        this.generator = generator;
-    }
-
-    @Override
-    public boolean usesFlatTerrain() {
-        return generator != null && generator.usesFlatStudioTerrain();
-    }
-
-    @Override
-    public int flatBaseHeight() {
-        return generator.getAuthoringBaseHeight();
-    }
-
-    @Override
-    public FlatColumn flatColumn(int blockX, int blockZ) {
-        String block = generator.isJigsawStudioActive() && JigsawStudioGenerator.isLightFloor(blockX, blockZ)
-                ? "minecraft:smooth_stone" : "minecraft:polished_deepslate";
-        return new FlatColumn(generator.getAuthoringFloorY(), block);
     }
 
     @Override

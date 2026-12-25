@@ -10,7 +10,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
-import art.arcane.iris.studio.StudioMode;
 import art.arcane.iris.world.IrisWorld;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
@@ -117,7 +116,6 @@ public class BukkitChunkGeneratorEntryMulticoreTest {
             doCallRealMethod().when(engine).shouldGenerateMulticore();
             IrisDimension dimension = mock(IrisDimension.class);
             when(dimension.getLoadKey()).thenReturn("entry-multicore-test");
-            when(dimension.getStudioMode()).thenReturn(StudioMode.NORMAL);
             when(engine.getDimension()).thenReturn(dimension);
             EngineTarget target = mock(EngineTarget.class);
             when(target.getDimension()).thenReturn(dimension);
@@ -130,7 +128,6 @@ public class BukkitChunkGeneratorEntryMulticoreTest {
             field(generator, "setup", new AtomicBoolean(true));
             field(generator, "studio", studio);
             field(generator, "studioEntryBootstrapActive", new AtomicBoolean(studio));
-            generator.setLastMode(StudioMode.NORMAL);
             if (!studio) {
                 generator.beginInitialEntry(false);
             }

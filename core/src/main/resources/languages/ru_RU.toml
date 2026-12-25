@@ -34,7 +34,6 @@
 # Ниже описано значение каждой переменной. Значение универсальных подстановок определяется окружающим текстом.
 #   {MAXAUTOSELECTVOLUME}  Максимальное число блоков в автоматически выбранном объекте.
 #   {MAXSAVEVOLUME}  Максимальное число блоков в сохраняемом выделении объекта.
-#   {MAXSPAN}  Максимальная ширина, высота или глубина захватываемой структуры в блоках.
 #   {NATIVESTRUCTURELOCATERADIUS}  Максимальный радиус поиска нативных структур в чанках.
 #   {ROOTPERMISSION}  Корневое разрешение, необходимое для команды.
 #   {WORKSPACENAME}  Имя папки рабочей области Studio, в которой выполняется поиск.
@@ -65,7 +64,6 @@
 #   {observed}  Выборка (Регион, %)
 #   {weight}  Вес (Регион)
 #   {blocking}  Число ошибок проверки, препятствующих загрузке пака.
-#   {blocks}  Число вариантов блоков в импортированной группе.
 #   {bpp}  Число блоков мира, представленных одним пикселем Vision.
 #   {branches}  Число ветвей, добавленных при исправлении объектов деревьев.
 #   {broken}  Число паков, не прошедших проверку.
@@ -89,7 +87,6 @@
 #   {derivative}  Производный биом или вариант, связанный с биомом поверхности.
 #   {detail}  Дополнительное описание проверяемого объекта или текущего этапа.
 #   {diffs}  Число найденных различий между результатами генерации.
-#   {dimKey}  Идентификатор упаковываемого измерения.
 #   {dimension}  Имя или идентификатор измерения, указанного в сообщении.
 #   {dimensionId}  Зарегистрированный идентификатор загруженного или запрошенного измерения.
 #   {dimensionId2}  Идентификатор измерения, повторённый в предложенной команде удаления.
@@ -101,7 +98,6 @@
 #   {downloadable}  Импортируемый пак или скачиваемый проект.
 #   {dumpPath}  Расположение сохранённых данных очистки или восстановления.
 #   {duration}  Длительность операции в готовом для отображения виде.
-#   {e}  Текст исключения при неудачном поиске шаблонов структур.
 #   {elapsed}  Время с начала операции в готовом для отображения виде.
 #   {engines}  Число активных движков генерации Iris или измерений.
 #   {entity}  Тип сущности, выбранный проверяемым спавнером.
@@ -114,7 +110,6 @@
 #   {file}  Имя или путь файла, участвующего в операции.
 #   {filter}  Текст для фильтрации списка измерений Iris.
 #   {fps}  Текущая частота кадров предварительного просмотра в секунду.
-#   {g}  Файлы объектов, записанные после предыдущего отчёта об упаковке.
 #   {generated}  Число чанков, сгенерированных к текущему моменту.
 #   {generator}  Название генератора шума, показанного в обозревателе.
 #   {generatorKey}  Идентификатор запрошенного генератора шума.
@@ -132,8 +127,6 @@
 #   {hours}  Часовая часть отображаемой длительности.
 #   {i}  Отображаемое имя движка либо запись в шаблоне списка команд.
 #   {id}  Идентификатор реестра проверяемого биома.
-#   {imported}  Число успешно импортированных структур или объектов.
-#   {includeNonJigsaw}  Включает ли импорт структуры, не использующие элементы jigsaw.
 #   {iris}  Число загруженных измерений с генерацией Iris.
 #   {irisLevels}  Число загруженных измерений Iris, проверенных по высотам пака.
 #   {irisPlaced}  Число структур, размещённых Iris вместо нативной генерации.
@@ -142,7 +135,6 @@
 #   {kept}  Локальные правки, сохранённые обновлением языка.
 #   {key}  Идентификатор параметра, сообщения или ресурса, указанный окружающим текстом.
 #   {key2}  Идентификатор структуры, повторённый в предложенной команде поиска.
-#   {keyString}  Идентификатор импортируемой или некорректной структуры либо ресурса.
 #   {label}  Отображаемое имя найденной цели.
 #   {line}  Номер строки в языковом редакторе.
 #   {locale}  Идентификатор языка, например en_US или de_DE.
@@ -215,9 +207,7 @@
 #   {rx}  Координата X чанка, для которого вычисляется хеш.
 #   {rz}  Координата Z чанка, для которого вычисляется хеш.
 #   {s}  Имя нового проекта Studio.
-#   {safeName}  Очищенное имя файла импортированного объекта.
 #   {scale}  Число блоков мира, представленных пикселем предварительного просмотра.
-#   {scope}  Объект или группа объектов, открытых в Object Studio.
 #   {searchRadius}  Радиус поиска при проверке структур в чанках.
 #   {seconds}  Секундная часть длительности или время с последнего обновления.
 #   {section}  Название раздела справки, запрошенного пользователем.
@@ -252,7 +242,6 @@
 #   {to}  Новая настройка отладки: true включает, false выключает.
 #   {token}  Аргумент дальности, который не удалось разобрать.
 #   {total}  Общее число работ, чанков, измерений или записей, указанных в сообщении.
-#   {totalObjects}  Число объектов, открытых в Object Studio.
 #   {transferred}  Оформленный объём данных, переданных к текущему моменту.
 #   {type}  Указанный в сообщении ожидаемый тип параметра, тип ресурса или категория объекта.
 #   {typeKey}  Зарегистрированный идентификатор типа измерения Minecraft либо inline.
@@ -273,12 +262,10 @@
 #   {version}  Версия плагина или Minecraft, указанная в окружающем сообщении.
 #   {volume}  Число блоков в выделении объекта.
 #   {w}  Ширина объекта в блоках.
-#   {wantVariants}  Запрошенное число вариантов для импортируемого дерева vanilla или элемента объекта.
 #   {warnings}  Число предупреждений проверки, не блокирующих загрузку.
 #   {width}  Ширина отображаемой области мира в блоках.
 #   {wood}  Число блоков древесины, добавленных при исправлении объекта дерева.
 #   {world}  Имя мира, на который направлена команда или индикатор прогресса.
-#   {written}  Число успешно записанных импортированных вариантов или файлов объектов.
 #   {x}  Координата X в контексте блока, чанка, региона или просмотра, указанном в сообщении.
 #   {y}  Вертикальная координата мира или блока.
 #   {z}  Координата Z в контексте блока, чанка, региона или просмотра, указанном в сообщении.
@@ -386,7 +373,7 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.group.object" = "Инструменты палочки объектов, сохранения, вставки, анализа и отмены"
 "entry.group.edit" = "Открыть JSON-файлы биомов, регионов и измерений пакета в настольном редакторе"
 "entry.command.create" = "Создать и подключить постоянное измерение Iris; укажите pack:dimensionKey в кавычках, чтобы выбрать конкретное измерение пакета"
-"entry.group.studio" = "Создание проектов пакетов, упаковка и отчёты"
+"entry.group.studio" = "Создание проектов паков и отчёты"
 "entry.group.pack" = "Проверка и обслуживание пакетов"
 "entry.group.world" = "Создание, удаление и статус измерений Iris во время работы"
 "entry.group.datapack" = "Установка пакетов данных мира и вспомогательные команды статуса"
@@ -421,7 +408,6 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.command.plausibilize" = "Вырастить ветви, чтобы листья деревьев не исчезали при опадании листвы vanilla"
 "entry.command.undo" = "Отменить вставленные объекты"
 "entry.command.create_2" = "Создать новый проект пакета"
-"entry.command.package" = "Упаковать измерение в сжатый формат"
 "entry.command.version_2" = "Вывести версию пакета"
 "entry.command.regions" = "Рассчитать распределение ближайших регионов"
 "entry.command.open" = "Откройте временное студийное измерение для пакета"
@@ -432,7 +418,6 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.command.map" = "Открыть GUI карты Vision на дисплее сервера"
 "entry.command.vscode" = "Перегенерировать .code-workspace для пакета и открыть его в настольном редакторе"
 "entry.command.update" = "Перегенерировать .code-workspace для пакета"
-"entry.command.importvanilla" = "Объясните рабочий процесс импорта vanilla"
 "entry.command.validate" = "Проверить пакет или все пакеты"
 "entry.command.cleanup" = "Предпросмотр или помещение в карантин кандидатов из неиспользуемых ресурсов"
 "entry.command.restore" = "Просмотр или восстановление последнего карантина"
@@ -447,10 +432,8 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.command.install" = "Установить переопределения типов измерений для загруженных измерений Iris"
 "entry.command.export_datapack" = "Экспортировать измерение как датапак генерации мира vanilla"
 "entry.command.list_structures" = "Перегенерировать structure-index.json"
-"entry.command.info_2" = "Разрешить граф структуры Iris и вывести границы"
+"entry.command.info_2" = "Показать, сколько частей в структуре Iris и какого она размера"
 "entry.command.place" = "Собрать и разместить структуру Iris в вашем местоположении"
-"entry.command.import" = "Объяснить процесс импорта структур в Bukkit"
-"entry.command.capture" = "Объяснить процесс захвата структур в Bukkit"
 "entry.command.verify" = "Сообщить о достижимости нативных структур и структур Iris в текущем измерении"
 "entry.command.network" = "Список сетевых интерфейсов и их адреса"
 "entry.command.what.here" = "Проверить биом Iris, регион, пещерный биом, поверхность и чанк в вашей позиции"
@@ -463,7 +446,6 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.command.worlds" = "Показать загруженные измерения и определить измерения, созданные Iris"
 "entry.command.mainworld" = "Настроить или сбросить пресет основного мира Iris, используемый при перезапуске"
 "entry.command.object.we" = "Объяснить, почему импорт выделения WorldEdit требует плагина Bukkit"
-"entry.command.object.studio" = "Объяснить, почему мир Object Studio требует инструментов Bukkit"
 "entry.command.object.convert" = "Объяснить, почему преобразование схематик требует плагина Bukkit"
 "entry.command.studio.loot" = "Объяснить, почему GUI симуляции добычи Bukkit недоступен"
 "entry.command.studio.profile" = "Объяснить, почему профилирование пакетов Bukkit недоступно"
@@ -532,7 +514,6 @@ not_iris_world_5 = "§6Вы не в мире Iris!"
 not_iris_world_2 = "§6Вы не в мире Iris!"
 not_iris_world_3 = "§6Вы не в мире Iris!"
 not_iris_world_4 = "§6Вы не в мире Iris!"
-object_studio_teleporting = "§aObject Studio: телепортация к {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} не настроен ни в одном размещении объектов региона/биома."
 
 [iris.bukkit.commandiris]
@@ -568,10 +549,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cЭто не мир Iris. Миры Iri
 evacuating_world = "§aЭвакуация мира{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cНа этом сервере не было найдено пакетов с объектами."
-no_objects_place_across_selected_pack_s = "§cНет объектов для размещения в выбранных пакетах."
-opening_object_studio_objects = "§aОткрытие Object Studio для {scope} ({totalObjects} объектов)"
-failed_open_object_studio = "§cНе удалось открыть Object Studio: {value}"
 object_size = "Размер объекта: {value} * {value2} * {value3}"
 blocks_used = "Используемые блоки: {value}"
 blocks_object = "== Блоки в объекте =="
@@ -618,17 +595,10 @@ more = "§7  ... и ещё {value}."
 verifying_structures_from_within_chunks = "§aПроверка структур в §f{value}§a от {value2},{value3} в радиусе {searchRadius} чанков..."
 could_not_resolve_pack_dimension = "§cНе удалось определить пакет для измерения {value}"
 wrote_structure_index = "§aИндекс структур записан: §f{value}"
-could_not_resolve_pack_dimension_2 = "§cНе удалось определить пакет для измерения {value}"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aИмпорт всех структур vanilla & пакетов данных в §f{value}§a (с перезаписью)..."
-import_complete_structures_objects_written_failed = "§aИмпорт завершён: записано structures/objects: §f{imported}§a, с ошибкой: §f{failed}§a."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7Укажите их в списке 'structures' биома/региона/измерения или выполните /iris structure list {value}, чтобы обновить индекс. Перегенерируйте чанки, чтобы изменения вступили в силу."
-could_not_resolve_pack_dimension_3 = "§cНе удалось определить пакет для измерения {value}"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7Захвачено структур: {value}. Разместите их из списка 'structures' и перегенерируйте чанки. Удалите structures/*.json, чтобы захватить её заново."
 no_loaded_iris_world_found_join_create_one_first_search = "§cНе найден загруженный мир Iris для {value}. Сначала зайдите в него или создайте его (поиск выполняется в работающем мире)."
 selected_iris_world_has_no_active_generator_engine = "§cУ выбранного мира Iris нет активного движка генератора."
 could_not_resolve_pack_dimension_4 = "§cНе удалось определить пакет для измерения {value}"
 no_iris_structure_this_pack = "§cВ этом пакете нет структуры Iris '{structure}'"
-structure_assembled_0_pieces_check_startpool = "§cСтруктура '{structure}' собрана из 0 частей (проверьте startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aСтруктура '{structure}': §f{value}§a частей, площадь §f{value2}x{value3}§a блоков (пробный сид 1234)"
 could_not_resolve_pack_dimension_5 = "§cНе удалось определить пакет для измерения {value}"
 no_iris_structure_this_pack_2 = "§cВ этом пакете нет структуры Iris '{structure}'"
@@ -644,9 +614,6 @@ placement_changed_no_blocks = "§cСтруктура '{structure}' собран�
 hotloading = "§eГорячая перезагрузка Studio..."
 hotloaded = "§aГорячая перезагрузка Studio завершена."
 hotload_failed = "§cОшибка горячей перезагрузки Studio: {value}"
-importing_vanilla_content_into = "§aИмпорт vanilla контента §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§aИмпорт vanilla завершён: §f{imported}§a  objects/structures записано, §f{failed}§a ошибок."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7Деревья и объекты находятся под objects/vanilla/...; ссылаться на них из размещения объектов биома."
 no_open_studio_projects = "§cНикаких открытых студийных проектов."
 closing_studio = "§eЗакрытие студии..."
 studio_close_failed = "§cНе удалось закрыть Studio: {value}"
@@ -663,8 +630,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cРадиус должен быть от 1 до 2048 чанков."
 regions_scan_failed = "§cНе удалось просканировать регионы: {value}"
 opening_studio_pack_seed = "§aОткрытие Studio для пакета \"{value}\" (сид: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cУкажите пакет измерения: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§cНе удалось определить пакет для измерения {value}"
 opening_vscode_pack = "§aОткрытие VSCode для пакета \"{value}\""
 pack_has_version = "§aПакет \"{value}\" имеет версию: {value2}"
 opening_noise_explorer = "§aОткрытие Noise Explorer!"
@@ -990,7 +955,6 @@ regen_is_already_running = "Регенерация уже выполняется
 this_dimension_is_not_generated_by_iris_run_this_from = "Это измерение не сгенерировано Iris. Выполните это из измерения Iris, чтобы можно было определить пакет."
 wrote_structure_index = "Индекс структур записан: {value}"
 no_iris_structure_this_pack = "В этом пакете нет структуры Iris '{key}'"
-structure_assembled_0_pieces_check_startpool = "Структура '{key}' собрана из 0 частей (проверьте startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "Структура '{key}': {value} частей, площадь {value2}x{value3} блоков (пробный сид 1234)"
 this_command_can_only_be_used_by_players_structure_is = "Эта команда может использоваться только игроками (структура собрана на вашей позиции)."
 no_iris_structure_this_pack_2 = "В этом пакете нет структуры Iris '{key}'"
@@ -1046,9 +1010,6 @@ required_pack_is_not_installed_install_then_restart = "Необходимый п
 created_project_at = "Проект '{name}' создан в {value}"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Отредактируйте dimensions/{name}.json и остальную часть пакета. Создано рабочее пространство VSCode с автодополнением по JSON-схеме; откройте его или снова выполните /iris studio vscode."
 project_creation_failed = "Не удалось создать проект: {value}{errorMessage}"
-packaging_dimension = "Упаковка измерения '{dimKey}'..."
-package_compiled = "Пакет скомпилирован: {value}"
-packaging_failed = "Упаковка не удалась: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Эта команда может использоваться только игроками (выборка центрируется на вашей позиции)."
 this_dimension_is_not_generated_by_iris = "Это измерение не было создано Iris."
 sampling_region_distribution_x_chunks_around_you = "Выборка распределения регионов в {value}x{value2} чанках вокруг вас..."
@@ -1183,9 +1144,6 @@ replace_installed_types = "Установленные пакеты: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Работа с объектами Iris"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "Открыть мир Object Studio (сетка всех объектов; измерение необязательно, по умолчанию все пакеты)"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "Необязательное измерение, пакет объектов которого нужно разложить; не указывайте, чтобы собрать объекты из всех пакетов"
-"param.seed_generate_studio_with" = "Сид для генерации студии"
 "director.check_composition_object" = "Проверьте состав объекта"
 "param.object_analyze" = "Объект для анализа"
 "director.shrink_object_its_minimum_size" = "Сократите объект до минимального размера"
@@ -1250,17 +1208,13 @@ replace_installed_types = "Установленные пакеты: {value}"
 "director.show_active_pregeneration_status" = "Показать статус активной прегенерации"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Инструменты структур Iris (индекс, импорт, информация)"
+"director.iris_structure_tools_index_info_place" = "Инструменты структур Iris (индекс, информация, размещение)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "Перегенерировать structure-index.json со списком всех структур vanilla, пакетов данных & Iris"
 "param.dimension_whose_pack_index" = "Измерение, пакет которого нужно индексировать"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "Импортирует ВСЕ структуры — vanilla И импортированных пакетов данных — в этот пакет как редактируемые ресурсы Iris, всегда с перезаписью. Перестраивает jigsaw-структуры (деревни, аванпосты, jigsaw из пакетов данных) как редактируемые графы пулов/частей, импортирует каждый шаблон структуры NBT как объект и собирает многошаблонные структуры (затонувшие корабли, разрушенные порталы, руины океана, окаменелости Нижнего мира). Выполняйте после импорта пакета данных и перезапуска. Перегенерируйте чанки или используйте новый мир, чтобы импортированные копии разместились."
-"param.dimension_whose_pack_import_into" = "Измерение, в пакет которого выполнять импорт"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "Захватывает генерируемые кодом структуры без шаблона NBT (болотные хижины, иглу и т. д.) в редактируемые объекты Iris: каждая генерируется во временном мире, после чего считываются её блоки. Пропускает структуры, которые уже импортируются как структуры, структуры шире/выше лимита захвата (крепости, особняки, монументы остаются vanilla) и всё, что не генерируется в плоском верхнем мире. Каждая захваченная структура становится одночастной структурой Iris, которую можно разместить из списка 'structures' биома/региона/измерения. Выполняется автоматически как последний проход /iris structure import."
-"param.dimension_whose_pack_capture_into" = "Измерение, в пакет которого выполнять захват"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "Проверить пригодность нативных структур и найти структуры, размещённые Iris, без блокирующих нативных поисков."
 "param.dimension_verify" = "Измерение для проверки"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "Радиус поиска в чанках вокруг начальной точки (чем больше, тем намного медленнее)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Разрешить jigsaw-граф структуры Iris и вывести количество частей & границы"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Показать, сколько частей в структуре Iris и какого она размера"
 "param.dimension_whose_pack_holds_structure" = "Измерение, пакет которого содержит структуру"
 "param.iris_structure_key_inspect" = "Ключ структуры Iris для проверки"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "Собрать и разместить структуру Iris в вашем местоположении (тестирование в студии)"
@@ -1273,10 +1227,6 @@ replace_installed_types = "Установленные пакеты: {value}"
 "director.open_new_studio_world" = "Откройте новый студийный мир"
 "param.dimension_pack_open_studio" = "Пакет измерения, для которого открыть студию"
 "param.seed_generate_studio_with" = "Сид для генерации студии"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "Импортировать деревья, грибы & объекты vanilla (и structures/jigsaw) с сервера в папку objects/vanilla пакета"
-"param.dimension_pack_import_vanilla_content_into" = "Пакет измерения, в который импортировать контент vanilla"
-"param.how_many_variants_capture_per_tree_object_feature" = "Сколько вариантов захватывать для каждого элемента генерации дерева/объекта"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "Также импортировать structures/jigsaw vanilla & пакетов данных в пакет"
 "director.open_vscode_dimension" = "Открыть VSCode для измерения"
 "param.dimension_open_vscode" = "Измерение, для которого открыть VSCode"
 "director.close_open_studio_project" = "Закрыть открытый студийный проект"
@@ -1296,10 +1246,6 @@ replace_installed_types = "Установленные пакеты: {value}"
 "param.radius_chunks" = "Радиус в чанках"
 "director.render_world_map_external_gui" = "Отрисовать карту мира (External GUI)"
 "param.world_open_generator" = "Мир, для которого открыть генератор"
-"director.package_dimension_into_compressed_format" = "Упаковать измерение в сжатый формат"
-"param.dimension_pack_compress" = "Пакет измерения для сжатия"
-"param.whether_not_obfuscate_pack" = "Обфусцировать ли пакет"
-"param.whether_not_minify_pack" = "Минифицировать ли пакет"
 "director.profiles_performance_dimension" = "Профилирует производительность измерения"
 "param.dimension_profile" = "Измерение для профилирования"
 "director.spawn_iris_entity" = "Создать сущность Iris"
@@ -1328,7 +1274,6 @@ weighted_region = "{key}  Вес {weight}  Диапазон {band}%  Выбор�
 [iris.runtime]
 command_usage = "Попробуйте {usage}"
 edit_resource = "Выбрано: {type} «{key}»"
-import_more = "Ещё {count} в журнале сервера."
 pack_wait = "Studio ждёт пользовательские блоки pack {pack} до {seconds} с."
 pack_timeout = "Истекло время ожидания блоков pack {pack}. Проверьте запуск поставщика и повторите проверку пакета."
 region_sample = "Выборка генератора pack {pack} на участке {size} × {size} chunks вокруг вас, включая неизученную территорию. Сохранённые чанки не учитываются."
@@ -1506,58 +1451,6 @@ failed_fragment = "  ошибок {failed}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { one = "§7  ... и ещё {count} предупреждение.", other = "§7  ... и ещё предупреждений: {count}." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cПеред подготовкой обновления создайте резервную копию всего мира.", "§eСуществующие чанки не будут сгенерированы заново или перезаписаны.", "§eПосле перезапуска новые чанки будут использовать подготовленный пакет с плавным переходом у сохранённой границы.", "§eНельзя менять сид, высоту, окружение или тип измерения мира.", "§eКаждая резервная копия должна содержать весь каталог iris/generation.", "§cЧтобы подготовить обновление и запросить корректный перезапуск:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§aИмпорт §f{total}§a структур vanilla & пакетов данных (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[ошибка] {keyString}: недействительный ключ"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw] {keyString} -> {name}"
-"bulkstructureimporter.single" = "§7[single] {keyString} -> {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[пропуск] {keyString}: нет одношаблонного NBT - vanilla строит это в коде или из отдельных шаблонов частей (импортируются при проходе шаблонов); нечего импортировать как одну структуру."
-"bulkstructureimporter.fail" = "§c[ошибка] {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[ошибка] {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[ошибка] {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§aМассовый импорт завершён: импортировано §f{imported}§a, пропущено §f{skipped}§a, с ошибкой §f{failed}§a (всего §f{total}§a)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aСоздание одношаблонных структур из импортированных частей (на каждую генерацию размещается один вариант)..."
-"bulkstructureimporter.group_variants" = "§7[группа] {value} -> {value2} ({blocks} вариантов)"
-"bulkstructureimporter.skip" = "§e[пропуск] {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[ошибка] {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§aОдношаблонные структуры: построено §f{imported}§a, пропущено §f{skipped}§a, с ошибкой §f{failed}§a."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cНе удалось перечислить шаблоны структуры через сервер ResourceManager: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§eПо пути ресурсов 'structure' не найдено шаблонов структур."
-"bulkstructureimporter.importing_structure_templates_mode" = "§aИмпорт §f{total}§a шаблонов структур (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[ошибка] {keyString}: недействительный ключ"
-"bulkstructureimporter.fail_5" = "§c[ошибка] {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[ошибка] {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} (импортировано: {imported}, пропущено: {skipped}, с ошибкой: {failed})"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aИмпорт шаблонов завершён: импортировано §f{imported}§a, пропущено §f{skipped}§a, с ошибкой §f{failed}§a (всего §f{total}§a)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eНе зарегистрировано ни одной структуры из пакетов данных (не minecraft). Сначала импортируйте пакет данных и перезапустите сервер, затем выполните команду снова."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§aИмпорт §f{total}§a структур пакетов данных (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[ошибка] {keyString}: недействительный ключ"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw] {keyString} -> {name}"
-"bulkstructureimporter.single_2" = "§7[single] {keyString} -> {name}"
-"bulkstructureimporter.fail_7" = "§c[ошибка] {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[ошибка] {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[ошибка] {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§aИмпорт §f{size}§a шаблонов структур пакетов данных..."
-"bulkstructureimporter.fail_10" = "§c[ошибка] {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[ошибка] {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eНевозможно перечислить шаблоны пакетов данных через сервер ResourceManager: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aИмпорт структур пакетов данных завершён: импортировано §f{imported}§a, пропущено §f{skipped}§a, с ошибкой §f{failed}§a."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§eЗахват структур не поддерживается активной привязкой NMS; проход захвата пропускается."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7Не осталось структур, генерируемых кодом, для захвата (всё уже импортировано как структуры)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§aЗахват §f{total}§a структур, генерируемых кодом (без шаблона NBT), во временный мир (пропускаются структуры шире/выше {MAXSPAN} блоков)..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[пропуск] {key}: здесь не удалось разместить захватываемую структуру (слишком большая, неверное измерение или нет допустимого места в плоском мире). Остаётся генерацией vanilla."
-"structurecaptureimporter.fail" = "§c[ошибка] {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[захват] {key} -> objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[ошибка] {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} (захвачено: {imported}, пропущено: {skipped}, с ошибкой: {failed})"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§aЗахват структур завершён: захвачено §f{imported}§a, пропущено §f{skipped}§a, с ошибкой §f{failed}§a (всего §f{total}§a)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§eАктивная привязка NMS не предоставляет элементов генерации vanilla для деревьев/объектов (импортируются только структуры)."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§aИмпорт §f{total}§a элементов генерации vanilla для деревьев/объектов (по §f{wantVariants}§a вариантов каждого) во временный мир..."
-"featureimporter.obj_objects_vanilla" = "§7[obj] {key} -> objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[пропуск] {key}: элемент генерации ничего не разместил после повторных попыток."
-"featureimporter.fail" = "§c[ошибка] {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} (импортировано: {imported}, пропущено: {skipped}, с ошибкой: {failed})"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aИмпорт элементов генерации завершён: записано §f{imported}§a, пропущено §f{skipped}§a, с ошибкой §f{failed}§a (всего §f{total}§a)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cНе удалось создать временный мир для импорта элементов генерации ({error}); проход деревьев/объектов пропускается."
 "irisconverter.no_schematic_files_convert_found" = "Не найдено файлов схематик для преобразования в {path}"
 "irisconverter.converted" = "§aПреобразовано {name} -> {value} за {value2}"
 "irisconverter.converted_2" = "§aПреобразовано {name} -> {value}"
@@ -1578,20 +1471,9 @@ failed_fragment = "  ошибок {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Не удалось найти пакет для создания нового измерения."
 "studiosvc.missing_imported_dimension_file" = "Отсутствует файл импортированного измерения"
 "studiosvc.importing_into_new_project" = "Импорт {downloadable} в новый проект {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: под кликом нет ячейки (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: сохранение §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: нет изменений для {pack}/{key}."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: пустая ячейка {pack}/{key} (нечего записывать)."
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: нет целевого файла для {pack}/{key}."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: сохранено §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: не удалось сохранить {pack}/{key} ({error})"
 "irisproject.studio_open_failed" = "§cНе удалось открыть Studio: {error}"
 "irisproject.studio_open_failed_2" = "§cНе удалось открыть Studio."
 "irisproject.studio_ready" = "§aСтудия готова §7({value})"
-"irisproject.serializing_objects" = "Сериализация объектов"
-"irisproject.wrote_another_objects" = "Записано ещё объектов: {g}"
-"irisproject.package_compiled" = "Пакет скомпилирован!"
-"irisproject.failed" = "Провал!"
 "irisengine.total" = "Всего: §l§f{value}"
 "irisengine.engine" = "  Движок §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Подробности: "

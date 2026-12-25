@@ -77,7 +77,6 @@ public final class PackValidationCache {
             updateSorted(digest, hooks.jigsawStructureKeys());
             updateSorted(digest, hooks.templatePoolKeys());
             updateSorted(digest, hooks.structureSetKeys());
-            updateSorted(digest, hooks.objectFeatureKeys());
             return HexFormat.of().formatHex(digest.digest());
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is unavailable", exception);

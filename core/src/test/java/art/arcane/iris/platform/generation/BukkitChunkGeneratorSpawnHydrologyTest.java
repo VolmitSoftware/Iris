@@ -5,7 +5,6 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.studio.StudioMode;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.junit.Test;
@@ -29,7 +28,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -337,12 +335,10 @@ public class BukkitChunkGeneratorSpawnHydrologyTest {
         private Fixture() throws ReflectiveOperationException {
             setField(generator, "loadLock", gate);
             generator.setEngine(engine);
-            doReturn(false).when(generator).usesFlatStudioTerrain();
             when(engine.getComplex()).thenReturn(complex);
             when(complex.getHydrologyRuntime()).thenReturn(hydrology);
             IrisDimension dimension = mock(IrisDimension.class);
             when(engine.getDimension()).thenReturn(dimension);
-            when(dimension.getStudioMode()).thenReturn(StudioMode.NORMAL);
             when(world.getMinHeight()).thenReturn(-64);
             when(world.getMaxHeight()).thenReturn(320);
             when(world.getChunkAtAsync(0, 0, false)).thenReturn(lookup);

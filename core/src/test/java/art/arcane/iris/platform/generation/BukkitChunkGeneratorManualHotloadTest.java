@@ -37,7 +37,7 @@ public class BukkitChunkGeneratorManualHotloadTest {
 
     @Test
     public void manualHotloadRejectsUnavailableStudios() throws Exception {
-        for (String state : new String[]{"initialEntryPending", "studioUpdatesPaused", "closing", "jigsawStudioActive"}) {
+        for (String state : new String[]{"initialEntryPending", "studioUpdatesPaused", "closing"}) {
             Fixture fixture = new Fixture();
             setField(fixture.generator, state, true);
             assertTrue(state, fixture.generator.hotloadAsync().isCompletedExceptionally());

@@ -128,7 +128,7 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
     @Description("Recipes from the procedural folder that iris scatters across this region, after the objects list")
     private IrisProceduralObjects proceduralObjects = new IrisProceduralObjects();
     @ArrayType(min = 1, type = IrisStructurePlacement.class)
-    @Description("Structures define jigsaw or vanilla/datapack structures iris will place in this region")
+    @Description("The structures Iris places in this region")
     private KList<IrisStructurePlacement> structures = new KList<>();
     @MinNumber(0)
     @Description("The min shore height")
@@ -564,11 +564,6 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
 
         if (data == null) {
             return base;
-        }
-
-        for (int index = 0; index < structures.size(); index++) {
-            structures.get(index).reportExcludedCaveBiomes(data, "region", getLoadKey(),
-                    "structures[" + index + "].caveBiomes");
         }
 
         base = evaluateSurfacePoolCompat(data, base, getLandBiomeKeys(), "land");

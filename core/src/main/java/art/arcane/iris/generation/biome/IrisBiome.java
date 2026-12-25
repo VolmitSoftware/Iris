@@ -244,7 +244,7 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
     @Description("Recipes from the procedural folder that iris scatters in this biome, after the objects list")
     private IrisProceduralObjects proceduralObjects = new IrisProceduralObjects();
     @ArrayType(min = 1, type = IrisStructurePlacement.class)
-    @Description("Structures define jigsaw or vanilla/datapack structures iris will place in this biome")
+    @Description("The structures Iris places in this biome")
     private KList<IrisStructurePlacement> structures = new KList<>();
     @ArrayType(min = 1, type = IrisFloatingChildBiomes.class)
     @Description("Floating child biomes that procedurally generate above this biome's terrain. Each entry references a target biome whose layers, decorators, and objects drive the floating island's visual design, while the config here drives size, shape, altitude, rarity, and water level. Multiple entries are supported and selected by rarity per column unless mergeFloatingChildBiomes is enabled.")

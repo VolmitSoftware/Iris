@@ -156,11 +156,11 @@ public final class StudioGenerationUpdateTest {
     }
 
     @Test
-    public void invalidNativeAnchorCannotStageOrPromoteStudioUpdate() throws Exception {
+    public void invalidAnchorCannotStageOrPromoteStudioUpdate() throws Exception {
         Path source = temporary.newFolder("invalid-anchor-pack").toPath();
         Files.createDirectories(source.resolve("dimensions"));
         Files.writeString(source.resolve("dimensions/test.json"), """
-                {"structures":[{"placementId":"village","anchor":"SURFACE",
+                {"structures":[{"placementId":"village","anchor":"CAVE_FLOOR",
                   "nativeStructures":[{"structure":"minecraft:village_plains"}]}]}
                 """);
         GenerationHistoryPaths paths = GenerationHistoryPaths.forDimension(
@@ -179,7 +179,7 @@ public final class StudioGenerationUpdateTest {
         IOException failure = assertThrows(IOException.class, () -> StudioGenerationUpdate.prepare(engine, history));
 
         assertTrue(failure.getMessage(), failure.getMessage().contains(
-                "Dimension 'test' structures[0].anchor must be omitted, null, or LEGACY for nativeStructures."));
+                "Dimension 'test' structures[0].anchor must be one of"));
         assertEquals("unchanged manifest", Files.readString(paths.manifest()));
         try (Stream<Path> entries = Files.list(paths.generationRoot())) {
             assertEquals(1L, entries.count());

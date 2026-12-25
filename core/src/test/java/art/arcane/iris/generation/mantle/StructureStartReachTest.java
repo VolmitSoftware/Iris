@@ -11,10 +11,10 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.layout.IrisStructureLayout;
 import art.arcane.iris.structure.placement.IrisStructure;
+import art.arcane.iris.structure.placement.IrisStructureAnchorMode;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.StructureDistribution;
 import art.arcane.iris.structure.placement.StructurePlacementGrid;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
@@ -68,7 +68,7 @@ public class StructureStartReachTest {
     public static final PlatformBinding PLATFORM = PlatformBinding.mockPlatform();
 
     @Test
-    public void aStartReachesExactlyAsFarAsItsStructureWrites() {
+    public void aStartWithoutAKnownSiteReachesAsFarAsItsStructureMay() {
         for (int cell : new int[]{-3, 0, 2}) {
             IrisStructurePlacement town = town("town", 64);
             int[] start = start(town, cell, -cell);
@@ -193,25 +193,6 @@ public class StructureStartReachTest {
 
         assertTrue(component.touches(start[0] + 5, start[1]));
         assertFalse(component.touches(start[0] + 6, start[1]));
-
-        hut.setUnderground(true);
-        int[] buried = start(hut, 1, -1);
-        IrisStructureComponent underground = component(engine(hut, fortress), Map.of("hut", structure(2), "fortress", structure(8)),
-                Map.of(ReservedFlag.OBJECT, pass(ReservedFlag.OBJECT, 20)));
-        assertTrue(underground.touches(buried[0] + 2, buried[1]));
-        assertFalse(underground.touches(buried[0] + 3, buried[1]));
-    }
-
-    @Test
-    public void aStartReachesTheTerrainItsVacuumPulls() {
-        IrisStructurePlacement hut = town("hut", 64);
-        IrisStructurePlacement fortress = elsewhere("fortress");
-        int[] start = start(hut, 0, 1);
-        IrisStructureComponent component = component(engine(hut, fortress),
-                Map.of("hut", structure(2).setPlaceMode(ObjectPlaceMode.VACUUM_HIGH), "fortress", structure(8)), Map.of());
-
-        assertTrue(component.touches(start[0], start[1] - 4));
-        assertFalse(component.touches(start[0], start[1] - 5));
     }
 
     @Test
@@ -228,7 +209,7 @@ public class StructureStartReachTest {
 
     @Test
     public void aBuriedLayoutReachesTheTreesItsGroundWorksClear() {
-        IrisStructurePlacement vault = town("vault", 64).setUnderground(true);
+        IrisStructurePlacement vault = town("vault", 64).setAnchor(IrisStructureAnchorMode.HEIGHT_BAND);
         int[] start = start(vault, 0, 0);
         IrisStructureComponent component = component(engine(vault),
                 Map.of("vault", structure(2).setLayout(new IrisStructureLayout())),
@@ -534,7 +515,8 @@ public class StructureStartReachTest {
 
     private static IrisStructurePlacement town(String key, int spacing) {
         IrisStructurePlacement placement = new IrisStructurePlacement()
-                .setDistribution(StructureDistribution.RANDOM_SPREAD).setSpacing(spacing).setSeparation(spacing / 2);
+                .setDistribution(StructureDistribution.RANDOM_SPREAD).setSpacing(spacing).setSeparation(spacing / 2)
+                .setUnderwater(true);
         placement.setStructures(new KList<>(key));
         return placement;
     }
@@ -558,6 +540,8 @@ public class StructureStartReachTest {
         SeedManager seeds = mock(SeedManager.class);
         when(seeds.getMantle()).thenReturn(SEED);
         when(engine.getSeedManager()).thenReturn(seeds);
+        when(engine.getMinHeight()).thenReturn(-64);
+        when(engine.getHeight()).thenReturn(384);
         IrisDimension dimension = new IrisDimension();
         dimension.setStructures(new KList<>(placements));
         when(engine.getDimension()).thenReturn(dimension);

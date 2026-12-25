@@ -29,7 +29,6 @@
 # PC, SC en TC zijn geen Iris-themavariabelen. Deze woordenlijst staat niet toe om extra variabelen aan andere berichten toe te voegen.
 #   {MAXAUTOSELECTVOLUME}  Maximaal aantal blokken in een automatisch geselecteerd object.
 #   {MAXSAVEVOLUME}  Maximaal aantal blokken in een opgeslagen objectselectie.
-#   {MAXSPAN}  Maximale breedte, hoogte of diepte van een structuur bij het vastleggen, in blokken.
 #   {NATIVESTRUCTURELOCATERADIUS}  Maximale zoekstraal voor native structuren, in chunks.
 #   {ROOTPERMISSION}  Hoofdmachtiging die nodig is om het commando te gebruiken.
 #   {WORKSPACENAME}  Naam van de Studio-werkmap waarnaar wordt gezocht.
@@ -60,7 +59,6 @@
 #   {observed}  Steekproef (Regio, %)
 #   {weight}  Gewicht (Regio)
 #   {blocking}  Aantal validatiefouten dat het laden van het pakket verhindert.
-#   {blocks}  Aantal blokvarianten in de geïmporteerde groep.
 #   {bpp}  Aantal wereldblokken dat één pixel in Vision weergeeft.
 #   {branches}  Aantal takken dat bij het repareren van boomobjecten is toegevoegd.
 #   {broken}  Aantal pakketten waarvoor de validatie is mislukt.
@@ -84,7 +82,6 @@
 #   {derivative}  Afgeleid bioom of variant van het oppervlaktebioom.
 #   {detail}  Aanvullende beschrijving van het onderzochte object of de huidige voortgangsfase.
 #   {diffs}  Aantal gevonden verschillen tussen de gegenereerde resultaten.
-#   {dimKey}  Identificatie van de dimensie die wordt verpakt.
 #   {dimension}  Naam of identificatie van de dimensie waarover het bericht gaat.
 #   {dimensionId}  Geregistreerde identificatie van de geladen of aangevraagde dimensie.
 #   {dimensionId2}  Dimensie-identificatie die in het voorgestelde verwijdercommando wordt herhaald.
@@ -96,7 +93,6 @@
 #   {downloadable}  Pakket of downloadbaar project dat wordt geïmporteerd.
 #   {dumpPath}  Locatie van opgeslagen opruim- of herstelgegevens.
 #   {duration}  Opgemaakte duur van de bewerking.
-#   {e}  Exceptietekst van een mislukte zoekactie naar structuursjablonen.
 #   {elapsed}  Opgemaakte verstreken tijd sinds het begin van de bewerking.
 #   {engines}  Aantal actieve Iris-generatiemotoren of dimensies.
 #   {entity}  Entiteittype dat de onderzochte spawner heeft geselecteerd.
@@ -109,7 +105,6 @@
 #   {file}  Naam of pad van het bestand bij de bewerking.
 #   {filter}  Tekst waarmee de lijst met Iris-dimensies wordt gefilterd.
 #   {fps}  Huidige beeldsnelheid van de voorvertoning, in beelden per seconde.
-#   {g}  Objectbestanden die sinds het vorige verpakkingsvoortgangsbericht zijn geschreven.
 #   {generated}  Aantal tot nu toe gegenereerde chunks.
 #   {generator}  Naam van de ruisgenerator in de verkenner.
 #   {generatorKey}  Aangevraagde identificatie van de ruisgenerator.
@@ -127,8 +122,6 @@
 #   {hours}  Urenonderdeel van de opgemaakte duur.
 #   {i}  Weergavenaam van de motor of een vermelding in het commandolijstsjabloon.
 #   {id}  Register-ID van het onderzochte bioom.
-#   {imported}  Aantal succesvol geïmporteerde structuren of objecten.
-#   {includeNonJigsaw}  Of de import ook structuren zonder jigsaw-onderdelen bevat.
 #   {iris}  Aantal geladen dimensies dat Iris-generatie gebruikt.
 #   {irisLevels}  Aantal geladen Iris-dimensies waarvan de hoogten met het pakket worden vergeleken.
 #   {irisPlaced}  Aantal structuren dat door Iris in plaats van native generatie is geplaatst.
@@ -137,7 +130,6 @@
 #   {kept}  Lokale bewerkingen behouden door een taalupdate.
 #   {key}  Identificatie van de parameter, het bericht of de bron in de omringende tekst.
 #   {key2}  Structuuridentificatie die in het voorgestelde zoekcommando wordt herhaald.
-#   {keyString}  Identificatie van de geïmporteerde of ongeldig gemelde structuur of bron.
 #   {label}  Weergavenaam van het gevonden doel.
 #   {line}  Regelnummer in de taaleditor.
 #   {locale}  Taalidentificatie, zoals en_US of de_DE.
@@ -210,9 +202,7 @@
 #   {rx}  X-coördinaat van de chunk waarvan de hash wordt berekend.
 #   {rz}  Z-coördinaat van de chunk waarvan de hash wordt berekend.
 #   {s}  Naam van het nieuwe Studio-project.
-#   {safeName}  Opgeschoonde bestandsnaam van het geïmporteerde object.
 #   {scale}  Aantal wereldblokken dat één voorvertoningspixel weergeeft.
-#   {scope}  Object of objectgroep die in Object Studio is geopend.
 #   {searchRadius}  Zoekstraal voor structuurcontrole, in chunks.
 #   {seconds}  Secondenonderdeel van een duur of tijd sinds de laatste update.
 #   {section}  Naam van de helpsectie die de gebruiker heeft aangevraagd.
@@ -247,7 +237,6 @@
 #   {to}  Nieuwe debuginstelling: true voor ingeschakeld, false voor uitgeschakeld.
 #   {token}  Bereikargument dat niet kon worden verwerkt.
 #   {total}  Totaal aantal werkeenheden, chunks, dimensies of vermeldingen in het bericht.
-#   {totalObjects}  Aantal objecten dat in Object Studio is geopend.
 #   {transferred}  Opgemaakte hoeveelheid tot nu toe overgedragen gegevens.
 #   {type}  Verwacht parametertype, brontype of objectcategorie die in het bericht wordt genoemd.
 #   {typeKey}  Geregistreerde Minecraft-dimensietype-identificatie, of inline.
@@ -268,12 +257,10 @@
 #   {version}  Plugin- of Minecraft-versie die in het omringende bericht wordt genoemd.
 #   {volume}  Aantal blokken in de objectselectie.
 #   {w}  Breedte van het object in blokken.
-#   {wantVariants}  Aangevraagde varianten per geïmporteerd vanilla-boom- of objectonderdeel.
 #   {warnings}  Aantal niet-blokkerende validatiewaarschuwingen.
 #   {width}  Breedte van het getoonde wereldgebied in blokken.
 #   {wood}  Aantal houtblokken dat bij het repareren van een boomobject is toegevoegd.
 #   {world}  Naam van de wereld waarop het commando of de voortgangsweergave betrekking heeft.
-#   {written}  Aantal succesvol geschreven geïmporteerde varianten of objectbestanden.
 #   {x}  X-coördinaat in de blok-, chunk-, regio- of voorvertoningscontext van het bericht.
 #   {y}  Verticale wereld- of blokcoördinaat.
 #   {z}  Z-coördinaat in de blok-, chunk-, regio- of voorvertoningscontext van het bericht.
@@ -381,7 +368,7 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.group.object" = "Gereedschap voor objecttoverstok, opslaan, plakken, analyseren en ongedaan maken"
 "entry.group.edit" = "Open biome-, regio- en dimensie-JSON-bestanden van het pakket in je desktopeditor"
 "entry.command.create" = "Maak en injecteer een persistente Iris-dimensie; zet pack:dimensionKey tussen aanhalingstekens om een specifieke pakketdimensie te kiezen"
-"entry.group.studio" = "Aanmaak, verpakking en rapporten van pakketprojecten"
+"entry.group.studio" = "Packprojecten maken en rapporten bekijken"
 "entry.group.pack" = "Validatie en onderhoud van pakketten"
 "entry.group.world" = "Iris-dimensies tijdens runtime aanmaken, verwijderen en status bekijken"
 "entry.group.datapack" = "Hulpmiddelen voor installatie en status van werelddatapacks"
@@ -416,7 +403,6 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.plausibilize" = "Laat takken groeien zodat boombladeren vanilla-verval overleven"
 "entry.command.undo" = "Geplakte objecten ongedaan maken"
 "entry.command.create_2" = "Een nieuw pakketproject aanmaken"
-"entry.command.package" = "Een dimensie verpakken in een gecomprimeerd formaat"
 "entry.command.version_2" = "Een pakketversie afdrukken"
 "entry.command.regions" = "Bereken regiodistributie in de buurt"
 "entry.command.open" = "Open een tijdelijke studiodimensie voor een pakket"
@@ -427,7 +413,6 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.map" = "Open de Vision-kaart GUI op het serverscherm"
 "entry.command.vscode" = "Het .code-workspace-bestand voor een pakket opnieuw genereren en openen in je desktopeditor"
 "entry.command.update" = "Het .code-workspace-bestand voor een pakket opnieuw genereren"
-"entry.command.importvanilla" = "Leg vanilla import workflow uit"
 "entry.command.validate" = "Valideer een pakket of elk pakket"
 "entry.command.cleanup" = "Kandidaten voor ongebruikte resources bekijken of in quarantaine plaatsen"
 "entry.command.restore" = "De nieuwste quarantaine bekijken of herstellen"
@@ -442,10 +427,8 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.install" = "Dimensietype-overrides installeren voor geladen Iris-dimensies"
 "entry.command.export_datapack" = "Een dimensie exporteren als vanilla wereldgeneratie-datapack"
 "entry.command.list_structures" = "structure-index.json opnieuw genereren"
-"entry.command.info_2" = "Bepaal de graaf van een Iris-structuur en rapporteer de grenzen"
+"entry.command.info_2" = "Toon uit hoeveel stukken een Iris-structuur bestaat en hoe groot die is"
 "entry.command.place" = "Stel een Iris-structuur samen en plaats die op je locatie"
-"entry.command.import" = "Leg de Bukkit-workflow voor het importeren van structuren uit"
-"entry.command.capture" = "Leg de Bukkit-workflow voor het vastleggen van structuren uit"
 "entry.command.verify" = "Rapporteer de bereikbaarheid van native en Iris-structuren in de huidige dimensie"
 "entry.command.network" = "Netwerkinterfaces en hun adressen weergeven"
 "entry.command.what.here" = "Inspecteer de Iris-biome, regio, grotbiome, oppervlakte en chunk op je positie"
@@ -458,7 +441,6 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.worlds" = "Geladen dimensies weergeven en de door Iris gegenereerde dimensies aanwijzen"
 "entry.command.mainworld" = "De Iris-preset voor de primaire wereld die bij herstart wordt gebruikt instellen of wissen"
 "entry.command.object.we" = "Uitleggen waarom het importeren van een WorldEdit-selectie de Bukkit-plugin vereist"
-"entry.command.object.studio" = "Uitleggen waarom de Object Studio-wereld de Bukkit-toolchain vereist"
 "entry.command.object.convert" = "Uitleggen waarom schematic-conversie de Bukkit-plugin vereist"
 "entry.command.studio.loot" = "Uitleggen waarom de Bukkit-GUI voor lootsimulatie niet beschikbaar is"
 "entry.command.studio.profile" = "Uitleggen waarom Bukkit-pakketprofilering niet beschikbaar is"
@@ -527,7 +509,6 @@ not_iris_world_5 = "§6Niet in een Iris-wereld!"
 not_iris_world_2 = "§6Niet in een Iris-wereld!"
 not_iris_world_3 = "§6Niet in een Iris-wereld!"
 not_iris_world_4 = "§6Niet in een Iris-wereld!"
-object_studio_teleporting = "§aObject Studio: teleporteren naar {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} is in geen enkele objectplaatsing van een regio/biome geconfigureerd."
 
 [iris.bukkit.commandiris]
@@ -563,10 +544,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cDit is geen Iris-wereld.  Iris-wereld
 evacuating_world = "§aWereld wordt geëvacueerd{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cEr zijn geen pakketten met objecten gevonden op deze server."
-no_objects_place_across_selected_pack_s = "§cGeen objecten om te plaatsen in de geselecteerde pakket(ten)."
-opening_object_studio_objects = "§aObject Studio openen voor {scope} ({totalObjects} objecten)"
-failed_open_object_studio = "§cOpenen van objectstudio mislukt: {value}"
 object_size = "Objectgrootte: {value} * {value2} * {value3}"
 blocks_used = "Gebruikte blokken: {value}"
 blocks_object = "== Blokken in object =="
@@ -613,17 +590,10 @@ more = "§7  ... en nog {value}."
 verifying_structures_from_within_chunks = "§aControleren van structuren in §f{value}§a van {value2},{value3} binnen {searchRadius} chunks..."
 could_not_resolve_pack_dimension = "§cKon het pakket voor dimensie {value} niet bepalen"
 wrote_structure_index = "§aSchreef structuurindex: §f{value}"
-could_not_resolve_pack_dimension_2 = "§cKon het pakket voor dimensie {value} niet bepalen"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aAlle vanilla- & datapackstructuren importeren in §f{value}§a (overschrijven)..."
-import_complete_structures_objects_written_failed = "§aImporteren voltooid: §f{imported}§a structures/objects geschreven, §f{failed}§a mislukt."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7Verwijs ernaar vanuit een 'structures'-lijst van een biome/regio/dimensie, of voer /iris structure list {value} uit om de index te vernieuwen. Regenereer chunks om de wijzigingen door te voeren."
-could_not_resolve_pack_dimension_3 = "§cKon het pakket voor dimensie {value} niet bepalen"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7{value} structuren vastgelegd. Plaats ze via een 'structures'-lijst en regenereer chunks. Verwijder een structures/*.json om die opnieuw vast te leggen."
 no_loaded_iris_world_found_join_create_one_first_search = "§cGeen geladen Iris-wereld gevonden voor {value}. Join of maak er eerst een (de zoekopdracht draait op een actieve wereld)."
 selected_iris_world_has_no_active_generator_engine = "§cDe geselecteerde Iris-wereld heeft geen actieve generator-engine."
 could_not_resolve_pack_dimension_4 = "§cKon het pakket voor dimensie {value} niet bepalen"
 no_iris_structure_this_pack = "§cGeen Iris-structuur '{structure}' in dit pakket"
-structure_assembled_0_pieces_check_startpool = "§cStructuur '{structure}' heeft 0 stukken samengesteld (controleer startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aStructuur '{structure}': §f{value}§a stukken, footprint §f{value2}x{value3}§a blokken (voorbeeld-seed 1234)"
 could_not_resolve_pack_dimension_5 = "§cKon het pakket voor dimensie {value} niet bepalen"
 no_iris_structure_this_pack_2 = "§cGeen Iris-structuur '{structure}' in dit pakket"
@@ -639,9 +609,6 @@ placement_changed_no_blocks = "§cStructuur '{structure}' heeft {value} stukken 
 hotloading = "§eStudio wordt opnieuw geladen..."
 hotloaded = "§aStudio is opnieuw geladen."
 hotload_failed = "§cOpnieuw laden van Studio mislukt: {value}"
-importing_vanilla_content_into = "§aVanilla-inhoud importeren in §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§aimportvanilla voltooid: §f{imported}§a objects/structures geschreven, §f{failed}§a mislukt."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7Bomen/objecten staan onder objects/vanilla/...; verwijs ernaar vanuit objectplaatsingen in biomes."
 no_open_studio_projects = "§cGeen open studio projecten."
 closing_studio = "§eStudio sluiten..."
 studio_close_failed = "§cStudio sluiten mislukt: {value}"
@@ -658,8 +625,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cDe radius moet tussen 1 en 2048 chunks liggen."
 regions_scan_failed = "§cRegioscan mislukt: {value}"
 opening_studio_pack_seed = "§aStudio openen voor het pakket \"{value}\" (seed: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cGeef een dimensiepakket op: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§cKon het pakket voor dimensie {value} niet bepalen"
 opening_vscode_pack = "§aVSCode openen voor het pakket \"{value}\""
 pack_has_version = "§aHet pakket \"{value}\" heeft versie: {value2}"
 opening_noise_explorer = "§aOpenen van Noise Explorer!"
@@ -985,7 +950,6 @@ regen_is_already_running = "Er loopt al een regeneratie."
 this_dimension_is_not_generated_by_iris_run_this_from = "Deze dimensie wordt niet gegenereerd door Iris. Voer dit uit vanuit een Iris-dimensie zodat het pakket kan worden bepaald."
 wrote_structure_index = "Structuurindex geschreven: {value}"
 no_iris_structure_this_pack = "Geen Iris-structuur '{key}' in dit pakket"
-structure_assembled_0_pieces_check_startpool = "Structuur '{key}' heeft 0 stukken samengesteld (controleer startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "Structuur '{key}': {value} stukken, footprint {value2}x{value3} blokken (voorbeeld-seed 1234)"
 this_command_can_only_be_used_by_players_structure_is = "Deze opdracht kan alleen door spelers worden gebruikt (de structuur wordt op je positie samengesteld)."
 no_iris_structure_this_pack_2 = "Geen Iris-structuur '{key}' in dit pakket"
@@ -1041,9 +1005,6 @@ required_pack_is_not_installed_install_then_restart = "Het vereiste pakket '{pac
 created_project_at = "Project '{name}' aangemaakt op {value}"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Bewerk dimensions/{name}.json en de rest van het pakket. Er is een VSCode-werkruimte met JSON-schema-autocomplete gegenereerd; open die of voer /iris studio vscode opnieuw uit."
 project_creation_failed = "Aanmaken van project mislukt: {value}{errorMessage}"
-packaging_dimension = "Dimensie '{dimKey}' wordt verpakt..."
-package_compiled = "Pakket gecompileerd: {value}"
-packaging_failed = "Verpakking mislukt: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Deze opdracht kan alleen door spelers worden gebruikt (sampling is gecentreerd op je positie)."
 this_dimension_is_not_generated_by_iris = "Deze dimensie is niet door Iris gegenereerd."
 sampling_region_distribution_x_chunks_around_you = "Regioverdeling samplen in {value}x{value2} chunks om je heen..."
@@ -1178,9 +1139,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Iris objectmanipulatie"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "Open een Object Studio-wereld (raster van elk object; dimensie optioneel, standaard alle pakketten)"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "Optionele dimensie waarvan het objectpakket moet worden uitgelegd; weglaten om objecten uit elk pakket samen te voegen"
-"param.seed_generate_studio_with" = "De seed waarmee de studio wordt gegenereerd"
 "director.check_composition_object" = "Controleer de samenstelling van een object"
 "param.object_analyze" = "Het te analyseren object"
 "director.shrink_object_its_minimum_size" = "Een object verkleinen tot zijn minimale grootte"
@@ -1245,17 +1203,13 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "director.show_active_pregeneration_status" = "De status van actieve pregeneratie tonen"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Iris structuurgereedschappen (index, import, info)"
+"director.iris_structure_tools_index_info_place" = "Iris structuurgereedschappen (index, info, plaatsen)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "structure-index.json opnieuw genereren met een lijst van alle vanilla-, datapack- & Iris-structuren"
 "param.dimension_whose_pack_index" = "De dimensie met het pakket dat geïndexeerd moet worden"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "Importeer ELKE structuur - vanilla EN verwerkte datapacks - in dit pakket als bewerkbare Iris-resources, altijd met overschrijven. Bouwt jigsaw-structuren (dorpen, buitenposten, datapack-jigsaws) opnieuw op als bewerkbare pool/stuk-grafen, importeert elk NBT-structuursjabloon als object en stelt de structuren met meerdere sjablonen samen (scheepswrakken, verwoeste portalen, oceaanruïnes, Nether-fossielen). Voer dit uit nadat je een datapack hebt verwerkt en de server hebt herstart. Regenereer chunks of gebruik een nieuwe wereld zodat de geïmporteerde kopieën geplaatst worden."
-"param.dimension_whose_pack_import_into" = "De dimensie met het pakket waarin wordt geïmporteerd"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "Leg door code gegenereerde structuren zonder NBT-sjabloon (moerashutten, iglo's, enz.) vast als bewerkbare Iris-objecten door elke structuur in een tijdelijke wegwerpwereld te genereren en de blokken terug te lezen. Slaat structuren over die al als structuur worden geïmporteerd, structuren die breder/hoger zijn dan de vastleglimiet (vestingen, landhuizen en monumenten blijven vanilla) en alles wat niet in een vlakke overworld genereert. Elke vastgelegde structuur wordt een Iris-structuur uit één stuk die je kunt plaatsen vanuit een 'structures'-lijst van een biome/regio/dimensie. Wordt automatisch uitgevoerd als laatste ronde van /iris structure import."
-"param.dimension_whose_pack_capture_into" = "De dimensie met het pakket waarin wordt vastgelegd"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "Controleer of native structuren in aanmerking komen en lokaliseer door Iris geplaatste structuren zonder blokkerende native zoekopdrachten uit te voeren."
 "param.dimension_verify" = "De te verifiëren dimensie"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "Zoekradius in chunks rond de oorsprong (groter is veel trager)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Bepaal de jigsaw-graaf van een Iris-structuur en rapporteer het aantal stukken & de grenzen"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Toon uit hoeveel stukken een Iris-structuur bestaat en hoe groot die is"
 "param.dimension_whose_pack_holds_structure" = "De dimensie met het pakket dat de structuur bevat"
 "param.iris_structure_key_inspect" = "De Iris-structuursleutel om te inspecteren"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "Stel een Iris-structuur samen en plaats die op je locatie (studio-tests)"
@@ -1268,10 +1222,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "director.open_new_studio_world" = "Open een nieuwe studio wereld"
 "param.dimension_pack_open_studio" = "Het dimensiepakket om een studio te openen voor"
 "param.seed_generate_studio_with" = "De seed waarmee de studio wordt gegenereerd"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "Vanilla bomen, paddenstoelen & objecten (en structures/jigsaw) van de server importeren naar de map objects/vanilla van een pakket"
-"param.dimension_pack_import_vanilla_content_into" = "Het dimensiepakket om vanilla-inhoud in te importeren"
-"param.how_many_variants_capture_per_tree_object_feature" = "Hoeveel varianten per boom/object-feature vast te leggen"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "Importeer ook vanilla & datapack structures/jigsaw in het pakket"
 "director.open_vscode_dimension" = "Open VSCode voor een dimensie"
 "param.dimension_open_vscode" = "De dimensie waarvoor VSCode wordt geopend"
 "director.close_open_studio_project" = "Sluit een open studioproject"
@@ -1291,10 +1241,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.radius_chunks" = "De straal in chunks"
 "director.render_world_map_external_gui" = "Een wereldkaart renderen (extern GUI)"
 "param.world_open_generator" = "De wereld om de generator te openen voor"
-"director.package_dimension_into_compressed_format" = "Een dimensie verpakken in een gecomprimeerd formaat"
-"param.dimension_pack_compress" = "Het dimensiepakket om te comprimeren"
-"param.whether_not_obfuscate_pack" = "Of het pakket al dan niet geobfusceerd moet worden"
-"param.whether_not_minify_pack" = "Of het pakket al dan niet geminificeerd moet worden"
 "director.profiles_performance_dimension" = "Profileert de prestaties van een dimensie"
 "param.dimension_profile" = "De te profileren dimensie"
 "director.spawn_iris_entity" = "Een Iris-entiteit spawnen"
@@ -1323,7 +1269,6 @@ weighted_region = "{key}  Gewicht {weight}  Bereik {band}%  Steekproef {observed
 [iris.runtime]
 command_usage = "Probeer {usage}"
 edit_resource = "Geselecteerd: {type} ‘{key}’"
-import_more = "Nog {count} in het serverlogboek."
 pack_wait = "Studio wacht maximaal {seconds} s op aangepaste blokken voor pack {pack}."
 pack_timeout = "Wachttijd voor blokken van {pack} verstreken. Controleer of de provider is gestart en valideer het pack opnieuw."
 region_sample = "Steekproef van de generator van pack {pack} in {size} × {size} chunks om je heen, inclusief onverkend terrein. Opgeslagen chunks worden genegeerd."
@@ -1501,58 +1446,6 @@ failed_fragment = "  mislukt {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... en nog {count} waarschuwingen.", one = "§7  ... en nog {count} waarschuwing." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cMaak een back-up van de volledige wereld voordat je deze update klaarzet.", "§eBestaande chunks worden niet opnieuw gegenereerd of overschreven.", "§eNa de herstart gebruiken nieuwe chunks het klaargezette pakket, met een geleidelijke overgang aan de opgeslagen grens.", "§eDe seed, hoogte, omgeving en het dimensietype van de wereld mogen niet veranderen.", "§eElke back-up moet de volledige map iris/generation bevatten.", "§cOm de update klaar te zetten en een nette herstart aan te vragen:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§aImporteren §f{total}§a vanilla & datapack structuren (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[fout]  {keyString}: ongeldige sleutel"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[overgeslagen]  {keyString}: geen NBT met één sjabloon - vanilla bouwt dit in code of uit afzonderlijke stuksjablonen (geïmporteerd via de sjablonenronde); niets om als één structuur te importeren."
-"bulkstructureimporter.fail" = "§c[fout]  {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[fout]  {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[fout]  {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§aBulkimport voltooid: §f{imported}§a geïmporteerd, §f{skipped}§a overgeslagen, §f{failed}§a mislukt (§f{total}§a totaal)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aStructuren met één sjabloon bouwen uit geïmporteerde stukken (één variant geplaatst per generatie)..."
-"bulkstructureimporter.group_variants" = "§7[group]  {value}  ->  {value2} ({blocks} varianten)"
-"bulkstructureimporter.skip" = "§e[overgeslagen]  {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[fout]  {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§aStructuren met één sjabloon: §f{imported}§a gebouwd, §f{skipped}§a overgeslagen, §f{failed}§a mislukt."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cOpsommen van structuursjablonen via de server-ResourceManager mislukt: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§eEr werden geen structuursjablonen gevonden onder het 'structure' resource pad."
-"bulkstructureimporter.importing_structure_templates_mode" = "§aImporteren van §f{total}§a structuursjablonen (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[fout]  {keyString}: ongeldige sleutel"
-"bulkstructureimporter.fail_5" = "§c[fout]  {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[fout]  {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} geïmporteerd, {skipped} overgeslagen, {failed} mislukt)"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aSjabloonimport voltooid: §f{imported}§a geïmporteerd, §f{skipped}§a overgeslagen, §f{failed}§a mislukt (§f{total}§a totaal)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eEr zijn geen datapack-structuren (niet-minecraft) geregistreerd. Verwerk eerst een datapack en herstart, en voer dit daarna opnieuw uit."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§aImporteren §f{total}§a datapack structuren (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[fout]  {keyString}: ongeldige sleutel"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single_2" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.fail_7" = "§c[fout]  {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[fout]  {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[fout]  {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§aImporteren van §f{size}§a datapack-structuursjablonen..."
-"bulkstructureimporter.fail_10" = "§c[fout]  {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[fout]  {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eKon datapack-sjablonen niet opsommen via de server-ResourceManager: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aImport van datapack-structuren voltooid: §f{imported}§a geïmporteerd, §f{skipped}§a overgeslagen, §f{failed}§a mislukt."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§eStructuurvastlegging wordt niet ondersteund door de actieve NMS-binding; de vastlegronde wordt overgeslagen."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7Geen door code gegenereerde structuren meer om vast te leggen (alles is al als structuur geïmporteerd)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§aVastleggen van §f{total}§a door code gegenereerde structuren (geen NBT-sjabloon) in een tijdelijke wereld (structuren breder/hoger dan {MAXSPAN} blokken worden overgeslagen)..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[overgeslagen]  {key}: heeft hier geen vastlegbare structuur geplaatst (te groot, verkeerde dimensie of geen geldige plaatsing in een platte wereld). Blijft door vanilla gegenereerd."
-"structurecaptureimporter.fail" = "§c[fout]  {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[capture]  {key}  ->  objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[fout]  {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} ({imported} vastgelegd, {skipped} overgeslagen, {failed} mislukt)"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§aStructuurvastlegging voltooid: §f{imported}§a vastgelegd, §f{skipped}§a overgeslagen, §f{failed}§a mislukt (§f{total}§a totaal)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§eDe actieve NMS-binding biedt geen vanilla boom/object-features aan (alleen structuren worden geïmporteerd)."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§aImporteren van §f{total}§a vanilla boom/object-features (§f{wantVariants}§a varianten elk) in een tijdelijke wereld..."
-"featureimporter.obj_objects_vanilla" = "§7[obj]  {key}  ->  objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[overgeslagen]  {key}: feature heeft na herhaalde pogingen niets geplaatst."
-"featureimporter.fail" = "§c[fout]  {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} geïmporteerd, {skipped} overgeslagen, {failed} mislukt)"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aFeature-import voltooid: §f{imported}§a features geschreven, §f{skipped}§a overgeslagen, §f{failed}§a mislukt (§f{total}§a totaal)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cKon de tijdelijke wereld voor feature-import niet aanmaken ({error}); de boom/object-ronde wordt overgeslagen."
 "irisconverter.no_schematic_files_convert_found" = "Geen schematische bestanden om te converteren gevonden in {path}"
 "irisconverter.converted" = "§a{name} omgezet -> {value} in {value2}"
 "irisconverter.converted_2" = "§aOmgezet {name}  ->  {value}"
@@ -1573,20 +1466,9 @@ failed_fragment = "  mislukt {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Kon het pakket niet vinden om een nieuwe dimensie van te maken."
 "studiosvc.missing_imported_dimension_file" = "Ontbrekend geïmporteerd dimensiebestand"
 "studiosvc.importing_into_new_project" = "Importeren {downloadable} in nieuw project {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: geen cel onder klik (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: opslaan §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: geen wijzigingen voor {pack}/{key}."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: lege cel {pack}/{key} (niets te schrijven)."
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: geen doelbestand voor {pack}/{key}."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: opgeslagen §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: opslaan mislukt voor {pack}/{key} ({error})"
 "irisproject.studio_open_failed" = "§cStudio openen mislukt: {error}"
 "irisproject.studio_open_failed_2" = "§cStudio openen mislukt."
 "irisproject.studio_ready" = "§aStudio klaar §7({value})"
-"irisproject.serializing_objects" = "Objecten serialiseren"
-"irisproject.wrote_another_objects" = "Nog {g} objecten geschreven"
-"irisproject.package_compiled" = "Pakket gecompileerd!"
-"irisproject.failed" = "Mislukt!"
 "irisengine.total" = "Totaal: §l§f{value}"
 "irisengine.engine" = "  Engine §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Bijzonderheden: "

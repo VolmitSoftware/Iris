@@ -52,7 +52,7 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
 
     @Override
     public <H, V> NativeBiomeSourcePolicy<H> biomes(NativeBiomeRegistry<H, V> registry) {
-        return new BukkitBiomePolicy<>(new BukkitBiomePolicy.RuntimeOptions<>(options.seed(), current(), generator,
+        return new BukkitBiomePolicy<>(new BukkitBiomePolicy.RuntimeOptions<>(options.seed(), current(),
                 () -> worldBiomeRegistry(registry)), registry);
     }
 
@@ -71,7 +71,7 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
     public NativeStructureBootstrapPolicy bootstrap() { return new BukkitStructureBootstrapPolicy(current(), options.world().getName()); }
 
     @Override
-    public NativeTerrainColumnPolicy columns() { return new BukkitTerrainColumnPolicy(current(), generator); }
+    public NativeTerrainColumnPolicy columns() { return new BukkitTerrainColumnPolicy(current()); }
 
     @Override
     public BukkitStructureStagePolicy structures() { return structures; }

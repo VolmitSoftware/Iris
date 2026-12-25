@@ -43,7 +43,7 @@ public abstract class IrisRegistrant {
     /**
      * Version-content gate hook, called once per load from {@code IrisData.preprocessObject} before the registrant is
      * cached. The default runs the gate's annotated-field walker; subclasses whose exclusion also depends on their pools
-     * (spawners, loot tables, regions, the dimension, jigsaw pieces) override, call {@code super}, and combine.
+     * (spawners, loot tables, regions, the dimension) override, call {@code super}, and combine.
      */
     public CompatStatus evaluateCompat(ContentGate gate) {
         return gate.evaluate(this);

@@ -47,7 +47,7 @@ import java.util.function.Supplier;
  * The planned sites of one engine. A site is planned from the seed and the terrain alone, whoever asks first, and kept
  * while it is likely to be asked for again: its start chunk, neighbours checking for overlaps and /iris goto all read the
  * same plan. Of two sites that want the same space or stand too close the larger one stays, between equals the one with
- * the higher placement priority. A native structure wins over both, and both win over a structure assembled from pieces.
+ * the higher placement priority. A native structure wins over both.
  */
 final class LayoutSiteIndex {
     private static final int CHUNK = 16;
@@ -120,7 +120,7 @@ final class LayoutSiteIndex {
     boolean standsBeforeRivers(IrisStructurePlacement placement, int chunkX, int chunkZ) {
         return natural.get(SiteKey.of(placement, chunkX, chunkZ), true, () -> {
             IrisStructureLocator.Start start = IrisStructureLocator.naturalStart(engine, placement, chunkX, chunkZ);
-            return start == null || (!start.submerged() || placement.forcesPieces(start.structure(), 1))
+            return start == null || !IrisStructureLocator.isNaturallySubmerged(engine, placement, start)
                     && plan(placement, chunkX, chunkZ, start, new NaturalGround(engine, start.key())) != null;
         });
     }
@@ -131,8 +131,7 @@ final class LayoutSiteIndex {
             try (HydrologyRuntime.OutlineScope ignored = engine.getComplex().outlineWater(chunkX * CHUNK + CHUNK / 2, chunkZ * CHUNK + CHUNK / 2)) {
                 for (IrisStructurePlacement placement : starts.get()) {
                     IrisStructureLocator.Start start = IrisStructureLocator.start(engine, placement, chunkX, chunkZ);
-                    if (start != null && (start.structure().getLayout() == null
-                            || plan(placement, chunkX, chunkZ, start, EngineLayoutTerrain.outlined(engine, start.key())) != null)) {
+                    if (start != null && plan(placement, chunkX, chunkZ, start, EngineLayoutTerrain.outlined(engine, start.key())) != null) {
                         return true;
                     }
                 }
@@ -323,8 +322,7 @@ final class LayoutSiteIndex {
                 || engine.getComplex() != null && !engine.getComplex().allowsNewGenerationChunk(chunkX, chunkZ)) {
             return null;
         }
-        IrisStructureLocator.Start start = IrisStructureLocator.start(engine, layout.placement(), chunkX, chunkZ);
-        return start == null || start.structure().getLayout() == null ? null : start;
+        return IrisStructureLocator.start(engine, layout.placement(), chunkX, chunkZ);
     }
 
     /** Compared by their settings, since a region or biome that is loaded again brings its placements as new objects. */
@@ -338,7 +336,7 @@ final class LayoutSiteIndex {
         if (placement.hasIrisStructures()) {
             for (String key : placement.getStructures()) {
                 IrisStructure structure = engine.getData().load(IrisStructure.class, key, false);
-                if (structure != null && structure.getLayout() != null) {
+                if (structure != null) {
                     radius = Math.max(radius, radius(structure));
                 }
             }

@@ -42,7 +42,6 @@ public class IrisProject {
     private File path;
     private String name;
     private PlatformChunkGenerator activeProvider;
-    private StudioOpenCoordinator.StudioOpenKind activeOpenKind;
 
     public IrisProject(File path) {
         this.path = path;

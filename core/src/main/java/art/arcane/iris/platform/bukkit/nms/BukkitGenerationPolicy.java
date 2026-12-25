@@ -74,11 +74,6 @@ public class BukkitGenerationPolicy
     }
 
     @Override
-    public boolean usesFlatTerrain() {
-        return generator != null && generator.usesFlatStudioTerrain();
-    }
-
-    @Override
     public int minimumY() {
         return engine.getMinHeight();
     }

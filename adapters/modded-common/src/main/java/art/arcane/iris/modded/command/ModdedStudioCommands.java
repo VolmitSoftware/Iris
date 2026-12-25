@@ -27,26 +27,13 @@ import art.arcane.iris.studio.map.MapWindow;
 import art.arcane.iris.studio.map.PaletteExplorerStart;
 import art.arcane.iris.studio.view.GuiHost;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.pack.StructurePackageClosure;
-import art.arcane.iris.pack.ImageMapPackageClosure;
-import art.arcane.iris.pack.PackValidationResult;
-import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.studio.workspace.IrisProjectCopier;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.pack.PackExportClosure;
-import art.arcane.iris.world.entity.IrisEntity;
-import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.studio.RegionSamples;
-import art.arcane.iris.world.entity.IrisSpawner;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.modded.ModdedDimensionManager;
 import art.arcane.iris.modded.ModdedEngineBootstrap;
 import art.arcane.iris.modded.ModdedScheduler;
@@ -55,9 +42,6 @@ import art.arcane.iris.modded.service.ModdedStudioHotloadService;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.volmlib.util.format.Form;
-import art.arcane.volmlib.util.io.IO;
-import art.arcane.volmlib.util.json.JSONObject;
-import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.math.Spiraler;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -70,13 +54,11 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldTeleport;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
-import org.zeroturnaround.zip.ZipUtil;
 
 import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -87,7 +69,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
@@ -132,9 +113,6 @@ public final class ModdedStudioCommands {
         root.then(createTree("create"));
         root.then(createTree("+"));
 
-        root.then(packageTree("package"));
-        root.then(packageTree("pkg"));
-
         root.then(NativeCommandRegistration.literal("version")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> version(context.getSource(), null)))
                 .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
@@ -164,9 +142,6 @@ public final class ModdedStudioCommands {
         root.then(workspaceTree("vscode", true));
         root.then(workspaceTree("vsc", true));
         root.then(workspaceTree("update", false));
-        root.then(message("importvanilla", "Vanilla tree/object/structure capture generates features in throwaway Bukkit worlds via NMS; run /iris studio importvanilla on a Bukkit server against this pack, then copy the pack folder over."));
-        root.then(message("importv", "Vanilla tree/object/structure capture generates features in throwaway Bukkit worlds via NMS; run /iris studio importvanilla on a Bukkit server against this pack, then copy the pack folder over."));
-        root.then(message("iv", "Vanilla tree/object/structure capture generates features in throwaway Bukkit worlds via NMS; run /iris studio importvanilla on a Bukkit server against this pack, then copy the pack folder over."));
         root.then(noiseTree("noise"));
         root.then(noiseTree("nmap"));
         root.then(mapTree("ui"));
@@ -197,15 +172,6 @@ public final class ModdedStudioCommands {
                                         create(context.getSource(),
                                                 NativeCommandRegistration.getString(context, "name"),
                                                 NativeCommandRegistration.getString(context, "template"))))));
-    }
-
-    private static LiteralArgumentBuilder<NativeCommandSource> packageTree(String name) {
-        return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> pkg(context.getSource(), null)))
-                .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word())
-                        .suggests(IrisModdedCommands.PACK_NAMES)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                                pkg(context.getSource(), NativeCommandRegistration.getString(context, "pack")))));
     }
 
     public static void clear() {
@@ -937,222 +903,6 @@ public final class ModdedStudioCommands {
         thread.setDaemon(true);
         thread.start();
         return 1;
-    }
-
-    private static int pkg(NativeCommandSource source, String pack) {
-        File folder = resolvePack(source, pack);
-        if (folder == null) {
-            return 0;
-        }
-        NativeModdedServer server = source.server();
-        String dimKey = folder.getName();
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PACKAGING_DIMENSION, MessageArgument.untrusted("dimKey", dimKey)));
-        Thread thread = new Thread(() -> {
-            try {
-                File result = compilePackage(folder, dimKey);
-                server.execute(() -> IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PACKAGE_COMPILED, MessageArgument.untrusted("value", result.getAbsolutePath()))));
-            } catch (Throwable e) {
-                ModdedIrisLog.error("Iris package failed for {}", dimKey, e);
-                server.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PACKAGING_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName()), MessageArgument.trusted("errorMessage", IrisLanguage.errorDetail(e)))));
-            }
-        }, "Iris Studio Package");
-        thread.setDaemon(true);
-        thread.start();
-        return 1;
-    }
-
-    private static File compilePackage(File packFolder, String dimKey) throws IOException {
-        PackValidationResult validation = PackValidator.validateForPackaging(packFolder);
-        if (!validation.isLoadable()) {
-            throw new IOException("Pack validation failed before packaging: "
-                    + String.join("; ", validation.getBlockingErrors()));
-        }
-        IrisData dm = IrisData.get(packFolder);
-        IrisDimension dimension = dm.getDimensionLoader().load(dimKey);
-        if (dimension == null) {
-            throw new IOException("Pack '" + dimKey + "' has no dimensions/" + dimKey + ".json");
-        }
-        File exports = ModdedEngineBootstrap.loader().configDir().resolve("irisworldgen").resolve("exports").toFile();
-        File folder = new File(exports, dimension.getLoadKey());
-        IO.delete(folder);
-        folder.mkdirs();
-
-        LinkedHashSet<String> regionKeys = new LinkedHashSet<>();
-        LinkedHashSet<String> biomeKeys = new LinkedHashSet<>();
-        LinkedHashSet<String> entityKeys = new LinkedHashSet<>();
-        LinkedHashSet<String> spawnerKeys = new LinkedHashSet<>();
-        LinkedHashSet<String> generatorKeys = new LinkedHashSet<>();
-        LinkedHashSet<String> lootKeys = new LinkedHashSet<>();
-        LinkedHashSet<String> objectKeys = new LinkedHashSet<>();
-        LinkedHashSet<String> markerKeys = new LinkedHashSet<>();
-        LinkedHashSet<String> structureKeys = new LinkedHashSet<>();
-        List<IrisDimension> dimensions = new ArrayList<>();
-
-        for (String dimensionKey : PackExportClosure.collectDimensionKeys(dimension).stream().sorted().toList()) {
-            IrisDimension exportedDimension = dm.getDimensionLoader().load(dimensionKey);
-            if (exportedDimension != null) {
-                dimensions.add(exportedDimension);
-            }
-        }
-        for (IrisDimension exportedDimension : dimensions) {
-            exportedDimension.getAllRegions(() -> dm).forEach((IrisRegion region) -> {
-                if (region != null && region.getLoadKey() != null) {
-                    regionKeys.add(region.getLoadKey());
-                }
-            });
-            exportedDimension.getReachableBiomes(() -> dm).forEach((IrisBiome biome) -> {
-                if (biome != null && biome.getLoadKey() != null) {
-                    biomeKeys.add(biome.getLoadKey());
-                }
-            });
-            lootKeys.addAll(exportedDimension.getLoot().getTables());
-            spawnerKeys.addAll(exportedDimension.getEntitySpawners());
-            collectStructureKeys(structureKeys, exportedDimension.getStructures());
-            objectKeys.addAll(PackExportClosure.collectStaticObjectKeys(exportedDimension.getStaticObjects()));
-        }
-
-        for (String regionKey : regionKeys) {
-            IrisRegion region = dm.getRegionLoader().load(regionKey);
-            if (region == null) {
-                continue;
-            }
-            lootKeys.addAll(region.getLoot().getTables());
-            spawnerKeys.addAll(region.getEntitySpawners());
-            collectStructureKeys(structureKeys, region.getStructures());
-            List<IrisObjectPlacement> placements = PackExportClosure.placements(region);
-            objectKeys.addAll(PackExportClosure.collectObjectKeys(placements));
-            markerKeys.addAll(PackExportClosure.collectMarkerKeys(placements));
-            lootKeys.addAll(PackExportClosure.collectLootKeys(placements));
-        }
-        for (String biomeKey : biomeKeys) {
-            IrisBiome biome = dm.getBiomeLoader().load(biomeKey);
-            if (biome == null) {
-                continue;
-            }
-            biome.getGenerators().forEach((IrisBiomeGeneratorLink link) -> generatorKeys.add(link.getGenerator()));
-            lootKeys.addAll(biome.getLoot().getTables());
-            spawnerKeys.addAll(biome.getEntitySpawners());
-            collectStructureKeys(structureKeys, biome.getStructures());
-            List<IrisObjectPlacement> placements = PackExportClosure.placements(biome);
-            objectKeys.addAll(PackExportClosure.collectObjectKeys(placements));
-            markerKeys.addAll(PackExportClosure.collectMarkerKeys(placements));
-            lootKeys.addAll(PackExportClosure.collectLootKeys(placements));
-        }
-        List<String> recipes = PackExportClosure.recipeKeys(packFolder, objectKeys);
-        StructurePackageClosure structureClosure = StructurePackageClosure.collect(packFolder, structureKeys, recipes, null);
-        if (!structureClosure.isValid()) {
-            throw new IOException("Structure package closure is invalid: " + String.join("; ", structureClosure.errors()));
-        }
-        recipes.forEach(objectKeys::remove);
-        markerKeys.addAll(structureClosure.markers());
-        for (String markerKey : markerKeys) {
-            IrisMarker marker = dm.getMarkerLoader().load(markerKey);
-            if (marker == null) {
-                continue;
-            }
-            spawnerKeys.addAll(marker.getSpawners());
-        }
-        for (String spawnerKey : spawnerKeys) {
-            IrisSpawner spawner = dm.getSpawnerLoader().load(spawnerKey);
-            if (spawner == null) {
-                continue;
-            }
-            spawner.getSpawns().forEach((IrisEntitySpawn spawn) -> entityKeys.add(spawn.getEntity()));
-            spawner.getInitialSpawns().forEach((IrisEntitySpawn spawn) -> entityKeys.add(spawn.getEntity()));
-        }
-        for (String entityKey : entityKeys) {
-            IrisEntity entity = dm.getEntityLoader().load(entityKey);
-            if (entity == null) {
-                continue;
-            }
-            lootKeys.addAll(entity.getLoot().getTables());
-        }
-
-        StringBuilder hashes = new StringBuilder();
-        hashes.append(structureClosure.writeTo(folder, true));
-        hashes.append(ImageMapPackageClosure.writeAll(dm, folder, true));
-        for (String objectKey : objectKeys) {
-            try {
-                File objectFile = dm.getObjectLoader().findFile(objectKey);
-                IO.copyFile(objectFile, new File(folder, "objects/" + objectKey + ".iob"));
-                hashes.append(IO.hash(objectFile));
-            } catch (Throwable e) {
-                ModdedIrisLog.error("Iris package failed to copy object {}", objectKey, e);
-            }
-        }
-
-        for (IrisDimension exportedDimension : dimensions) {
-            String key = exportedDimension.getLoadKey();
-            hashes.append(copyJson(folder, "dimensions", key, dm.getDimensionLoader().findFile(key)));
-        }
-        for (String key : generatorKeys) {
-            hashes.append(copyJson(folder, "generators", key, dm.getGeneratorLoader().findFile(key)));
-        }
-        for (String key : Stream.of(dm.getExpressionLoader().getPossibleKeys()).sorted().toList()) {
-            hashes.append(copyJson(folder, "expressions", key, dm.getExpressionLoader().findFile(key)));
-        }
-        hashes.append(PackExportClosure.copySnippets(packFolder, folder));
-        hashes.append(PackExportClosure.copyCaves(packFolder, folder));
-        for (String key : regionKeys) {
-            hashes.append(copyJson(folder, "regions", key, dm.getRegionLoader().findFile(key)));
-        }
-        for (String key : dm.getBlockLoader().getPossibleKeys()) {
-            hashes.append(copyJson(folder, "blocks", key, dm.getBlockLoader().findFile(key)));
-        }
-        for (String key : biomeKeys) {
-            hashes.append(copyJson(folder, "biomes", key, dm.getBiomeLoader().findFile(key)));
-        }
-        for (String key : entityKeys) {
-            hashes.append(copyJson(folder, "entities", key, dm.getEntityLoader().findFile(key)));
-        }
-        for (String key : lootKeys) {
-            hashes.append(copyJson(folder, "loot", key, dm.getLootLoader().findFile(key)));
-        }
-        for (String key : spawnerKeys) {
-            hashes.append(copyJson(folder, "spawners", key, dm.getSpawnerLoader().findFile(key)));
-        }
-        for (String key : markerKeys) {
-            hashes.append(copyJson(folder, "markers", key, dm.getMarkerLoader().findFile(key)));
-        }
-
-        JSONObject meta = new JSONObject();
-        meta.put("hash", IO.hash(hashes.toString()));
-        meta.put("time", M.ms());
-        meta.put("version", dimension.getVersion());
-        IO.writeAll(new File(folder, "package.json"), meta.toString(0));
-
-        File output = new File(exports, dimension.getLoadKey() + ".iris");
-        ZipUtil.pack(folder, output, 9);
-        IO.delete(folder);
-        return output;
-    }
-
-    private static void collectStructureKeys(LinkedHashSet<String> keys, List<IrisStructurePlacement> placements) {
-        if (placements == null) {
-            return;
-        }
-        for (IrisStructurePlacement placement : placements) {
-            if (placement == null || placement.getStructures() == null) {
-                continue;
-            }
-            for (String structureKey : placement.getStructures()) {
-                keys.add(structureKey);
-            }
-        }
-    }
-
-    private static String copyJson(File folder, String category, String key, File file) {
-        if (file == null || !file.isFile()) {
-            return "";
-        }
-        try {
-            String json = new JSONObject(IO.readAll(file)).toString(0);
-            IO.writeAll(new File(folder, category + "/" + key + ".json"), json);
-            return IO.hash(json);
-        } catch (Throwable e) {
-            ModdedIrisLog.error("Iris package failed to write {}/{}", category, key, e);
-            return "";
-        }
     }
 
     private static int regions(NativeCommandSource source, int radius) {

@@ -50,7 +50,7 @@ public final class LayoutSite {
      */
     public static LayoutAttempt plan(IrisData data, IrisStructure structure, PieceCatalog pieces, LayoutTerrain terrain,
                                      int x, int y, int z, long seed, boolean entersWater) {
-        return plan(data, structure, pieces, terrain, x, y, z, seed, entersWater, structure.getLayout().style(seed));
+        return plan(data, structure, pieces, terrain, x, y, z, seed, entersWater, structure.requireLayout().style(seed));
     }
 
     /** Like the other one, with {@code style} instead of the theme and decay the layout would roll. */
@@ -66,7 +66,7 @@ public final class LayoutSite {
 
     static LayoutAttempt plan(IrisData data, IrisStructure structure, PieceCatalog pieces, LayoutTerrain terrain,
                            int x, int y, int z, int radius, long seed, boolean entersWater, ProceduralInputs style) {
-        LayoutPlanner planner = structure.getLayout().planner();
+        LayoutPlanner planner = structure.requireLayout().planner();
         if (planner == null) {
             throw new IllegalStateException("The layout sets none of town, compound, site or dungeon");
         }

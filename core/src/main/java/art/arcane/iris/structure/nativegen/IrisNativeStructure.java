@@ -1,6 +1,5 @@
 package art.arcane.iris.structure.nativegen;
 
-import art.arcane.iris.structure.jigsaw.IrisJigsawConfiguration;
 
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MinNumber;

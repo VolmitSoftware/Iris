@@ -19,8 +19,7 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
     static PreparedHydrologyCacheIdentity capture(
             EngineTarget target,
             GenerationKernelRegistry.RuntimeKernel kernel,
-            TransitionGenerationPlan transition,
-            boolean studio
+            TransitionGenerationPlan transition
     ) {
         if (!IrisPlatforms.isBound()) {
             return null;
@@ -40,10 +39,8 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
             if (dependencies.isBlank()) {
                 return null;
             }
-            int buffetSize = studio && "bukkit".equals(IrisPlatforms.get().platformName())
-                    ? target.getDimension().getStudioMode().biomeSizeChunks() : 0;
             return fromInputs(content, dependencies, context, kernel, transition == null ? null : transition.specification(),
-                    target.getWorld().minHeight(), target.getWorld().maxHeight(), buffetSize);
+                    target.getWorld().minHeight(), target.getWorld().maxHeight());
         } catch (IOException | RuntimeException failure) {
             IrisLogging.reportError("Prepared hydrology cache identity could not be captured.", failure);
             return null;
@@ -57,8 +54,7 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
             GenerationKernelRegistry.RuntimeKernel kernel,
             TransitionGenerationPlan.Specification transition,
             int minimumHeight,
-            int maximumHeight,
-            int biomeBuffetSize
+            int maximumHeight
     ) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -69,7 +65,6 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
             update(digest, kernel.implementationFingerprint());
             update(digest, Integer.toString(minimumHeight));
             update(digest, Integer.toString(maximumHeight));
-            update(digest, Integer.toString(biomeBuffetSize));
             update(digest, Boolean.toString(transition != null));
             if (transition != null) {
                 update(digest, Long.toString(transition.activationId()));
@@ -99,8 +94,8 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
     }
 
     void enableIfUnchanged(EngineTarget target, GenerationKernelRegistry.RuntimeKernel kernel,
-                           TransitionGenerationPlan transition, IrisComplex complex, boolean studio) {
-        if (!equals(capture(target, kernel, transition, studio))) {
+                           TransitionGenerationPlan transition, IrisComplex complex) {
+        if (!equals(capture(target, kernel, transition))) {
             IrisLogging.warn("Generation inputs changed during compilation; prepared hydrology caching is disabled.");
             return;
         }

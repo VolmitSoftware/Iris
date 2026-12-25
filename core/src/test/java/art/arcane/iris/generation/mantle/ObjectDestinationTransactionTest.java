@@ -20,12 +20,7 @@ import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.iris.structure.object.DecayControlPlacer;
-import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
-import art.arcane.iris.structure.placement.IrisStructure;
-import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
@@ -326,9 +321,6 @@ public class ObjectDestinationTransactionTest {
         when(plank.isSolid()).thenReturn(true);
         IrisObjectPlacement raft = new IrisObjectPlacement().setOnwater(true);
         IrisObjectPlacement forced = new IrisObjectPlacement().setForcePlace(true);
-        IrisObjectPlacement piece = IrisStructureComponent.piecePlacement(new IrisStructure(), new PlacedStructurePiece(null,
-                new IrisObject(1, 1, 1), 4, 14, 3, IrisObjectRotation.of(0, 0, 0), 4, 14, 3, 4, 14, 3), ObjectPlaceMode.CENTER_HEIGHT);
-        assertTrue(piece.isForcePlace());
         ObjectDestinationTransaction transaction = new ObjectDestinationTransaction(writer, 0, 0);
 
         int raftStart = transaction.beginObjectPlacement(raft.waterRule());
@@ -337,22 +329,17 @@ public class ObjectDestinationTransactionTest {
         }
         assertEquals("a one-block onwater raft keeps its layer on the river surface", raftStart + 3, transaction.mutationCheckpoint());
         assertEquals(ObjectWaterRule.FORCED, forced.waterRule());
-        assertEquals(ObjectWaterRule.FORCED, piece.waterRule());
         int forcedStart = transaction.beginObjectPlacement(forced.waterRule());
         transaction.set(3, 13, 3, plank);
         transaction.set(3, 12, 3, mock(NativeBlockState.class));
         transaction.setData(3, 11, 3, new MatterCavern(true, "", (byte) 3));
         assertEquals("a forced object writes solid blocks, open blocks and carves through the river", forcedStart + 3, transaction.mutationCheckpoint());
-        int pieceStart = transaction.beginObjectPlacement(piece.waterRule());
-        transaction.set(4, 13, 3, plank);
-        transaction.set(5, 11, 3, plank);
-        assertEquals("a forced structure piece writes through the river", pieceStart + 2, transaction.mutationCheckpoint());
         int landStart = transaction.beginObjectPlacement(ObjectWaterRule.KEEP_OUT);
         transaction.set(4, 12, 3, plank);
         assertEquals("an unforced object stays out of the river", landStart, transaction.mutationCheckpoint());
         ObjectDestinationTransaction destination = new ObjectDestinationTransaction(writer, 0, 0);
         destination.apply(transaction.sourcePlanSince(raftStart));
-        assertEquals("the destination replay keeps the forced writes beside the raft", 8, destination.mutationCheckpoint());
+        assertEquals("the destination replay keeps the forced writes beside the raft", 6, destination.mutationCheckpoint());
     }
 
     @Test

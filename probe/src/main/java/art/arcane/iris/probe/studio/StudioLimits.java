@@ -47,8 +47,6 @@ import art.arcane.iris.pack.StudioValidationCases;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.value.Weighted;
-import art.arcane.iris.structure.graph.PlanarJigsawWorkcellResolver;
-import art.arcane.iris.structure.graph.StructureGraphCompiler;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectReplace;
 import art.arcane.iris.structure.object.IrisObjectScale;
@@ -76,7 +74,7 @@ final class StudioLimits {
             IrisHydrologyWetness.class, IrisCavePoolPolicy.class, IrisCrevasses.class, IrisCrevasseBottom.class, SubterrainPlanner.class,
             IrisGenerator.class, IrisGeneratorStyle.class, IrisImageMap.class,
             IrisImageMapCompiler.class, IrisLandmark.class, IrisObjectPlacement.class, IrisObjectReplace.class, IrisObjectScale.class,
-            IrisStaticObject.class, IrisStaticObjectRotation.class, StructureGraphCompiler.class, PlanarJigsawWorkcellResolver.class,
+            IrisStaticObject.class, IrisStaticObjectRotation.class,
             IrisLootTable.class, IrisLoot.class, IrisLootReference.class, LootResolver.class, IrisEnchantment.class,
             Weighted.class, IrisBiome.class);
     // CaveBounds reads its limits from the annotations of these settings.

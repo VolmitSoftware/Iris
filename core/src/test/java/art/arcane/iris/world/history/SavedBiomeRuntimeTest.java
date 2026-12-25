@@ -278,33 +278,26 @@ public class SavedBiomeRuntimeTest {
 
     @Test
     public void archivedFocusedChildResolvesSurfaceCaveAndFloodedRulesWithItsAuthoredRegion() throws Exception {
-        assertFocusedEnvironments(true, false, false);
+        assertFocusedEnvironments(true, false);
     }
 
     @Test
     public void archivedUnownedFocusReconstructsItsRegionWithoutUsingCurrentFocusOrRemappingMissingRegions() throws Exception {
-        assertFocusedEnvironments(false, false, false);
+        assertFocusedEnvironments(false, false);
     }
 
     @Test
     public void archivedStackFocusReconstructsTheReferencedDimensionsRegion() throws Exception {
-        assertFocusedEnvironments(false, true, false);
+        assertFocusedEnvironments(false, true);
     }
 
-    @Test
-    public void archivedBuffetResolvesUnownedCellsWithoutAnAuthoredFocusOrNewGeneration() throws Exception {
-        assertFocusedEnvironments(false, false, true);
-    }
-
-    private void assertFocusedEnvironments(boolean authoredOwner, boolean stacked, boolean buffet) throws Exception {
+    private void assertFocusedEnvironments(boolean authoredOwner, boolean stacked) throws Exception {
         String epochId = "a".repeat(64);
         Path pack = history.paths().packRoot(epochId);
         Files.createDirectories(pack.resolve("dimensions"));
         Files.createDirectories(pack.resolve("biomes"));
         Files.createDirectories(pack.resolve("regions"));
-        String focusedDimension = buffet
-                ? "{\"regions\":[\"tropical\"],\"studioMode\":\"BIOME_BUFFET_3x3\"}"
-                : "{\"regions\":[\"tropical\"],\"focus\":\"highlands\"}";
+        String focusedDimension = "{\"regions\":[\"tropical\"],\"focus\":\"highlands\"}";
         Files.writeString(pack.resolve("dimensions/main.json"), stacked
                 ? "{\"regions\":[\"tropical\"],\"dimensionStack\":{\"dimensions\":[\"lower\",\"main\"]}}"
                 : focusedDimension);

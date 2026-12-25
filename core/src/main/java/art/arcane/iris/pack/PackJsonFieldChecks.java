@@ -23,6 +23,7 @@ import art.arcane.volmlib.util.json.JSONObject;
 
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 final class PackJsonFieldChecks {
     private PackJsonFieldChecks() {
@@ -96,7 +97,7 @@ final class PackJsonFieldChecks {
         }
         Object rawValue = object.opt(field);
         if (!(rawValue instanceof String value) || !values.contains(value)) {
-            blockingErrors.add(path + "." + field + " must be one of " + values + ".");
+            blockingErrors.add(path + "." + field + " must be one of " + new TreeSet<>(values) + ".");
         }
     }
 

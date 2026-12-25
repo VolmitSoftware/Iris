@@ -638,11 +638,6 @@ public final class StubPlatform implements IrisPlatform {
         }
 
         @Override
-        public List<String> objectFeatureKeys() {
-            return List.of();
-        }
-
-        @Override
         public List<String> reachableStructureKeys(NativeWorld world) {
             return List.of();
         }
@@ -650,21 +645,6 @@ public final class StubPlatform implements IrisPlatform {
         @Override
         public List<String> possibleBiomeKeys(NativeWorld world) {
             return List.of();
-        }
-
-        @Override
-        public boolean placeFeature(NativeWorld world, int x, int y, int z, String featureKey, long seed) {
-            return false;
-        }
-
-        @Override
-        public int[] placeStructure(NativeWorld world, int chunkX, int chunkZ, String structureKey, long seed, int maxSpan) {
-            return null;
-        }
-
-        @Override
-        public boolean supportsStructurePlacement() {
-            return false;
         }
     }
 

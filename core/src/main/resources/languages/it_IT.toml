@@ -29,7 +29,6 @@
 # PC, SC e TC non sono variabili dei temi Iris. Questo glossario non consente di aggiungere segnaposto ad altri messaggi.
 #   {MAXAUTOSELECTVOLUME}  Numero massimo di blocchi di un oggetto selezionato automaticamente.
 #   {MAXSAVEVOLUME}  Numero massimo di blocchi di una selezione di oggetto salvata.
-#   {MAXSPAN}  Larghezza, altezza o profondità massima di una struttura durante l’acquisizione, in blocchi.
 #   {NATIVESTRUCTURELOCATERADIUS}  Raggio massimo di ricerca delle strutture native, in chunk.
 #   {ROOTPERMISSION}  Permesso principale necessario per usare il comando.
 #   {WORKSPACENAME}  Nome della cartella di lavoro di Studio cercata.
@@ -60,7 +59,6 @@
 #   {observed}  Campione (Regione, %)
 #   {weight}  Peso (Regione)
 #   {blocking}  Numero di errori di convalida che impediscono il caricamento del pacchetto.
-#   {blocks}  Numero di varianti di blocco nel gruppo importato.
 #   {bpp}  Blocchi del mondo rappresentati da un pixel in Vision.
 #   {branches}  Numero di rami aggiunti durante la riparazione degli oggetti albero.
 #   {broken}  Numero di pacchetti che non hanno superato la convalida.
@@ -84,7 +82,6 @@
 #   {derivative}  Derivazione o variante associata al bioma di superficie.
 #   {detail}  Descrizione aggiuntiva dell’oggetto esaminato o della fase corrente.
 #   {diffs}  Numero di differenze rilevate tra i risultati generati.
-#   {dimKey}  Identificatore della dimensione in corso di impacchettamento.
 #   {dimension}  Nome o identificatore della dimensione indicata nel messaggio.
 #   {dimensionId}  Identificatore registrato della dimensione caricata o richiesta.
 #   {dimensionId2}  Identificatore della dimensione ripetuto nel comando di eliminazione suggerito.
@@ -96,7 +93,6 @@
 #   {downloadable}  Pacchetto o progetto scaricabile in corso di importazione.
 #   {dumpPath}  Posizione dei dati salvati di pulizia o ripristino.
 #   {duration}  Durata formattata dell’operazione.
-#   {e}  Testo dell’eccezione di una ricerca non riuscita di modelli di strutture.
 #   {elapsed}  Tempo trascorso dall’inizio dell’operazione, formattato.
 #   {engines}  Numero di motori di generazione o dimensioni Iris attivi.
 #   {entity}  Tipo di entità selezionato dal generatore di entità esaminato.
@@ -109,7 +105,6 @@
 #   {file}  Nome o percorso del file coinvolto nell’operazione.
 #   {filter}  Testo usato per filtrare l’elenco delle dimensioni Iris.
 #   {fps}  Velocità attuale di rendering dell’anteprima, in fotogrammi al secondo.
-#   {g}  File di oggetti scritti dall’ultimo rapporto di avanzamento dell’impacchettamento.
 #   {generated}  Numero di chunk generati finora.
 #   {generator}  Nome del generatore di rumore mostrato nell’esploratore.
 #   {generatorKey}  Identificatore del generatore di rumore richiesto.
@@ -127,8 +122,6 @@
 #   {hours}  Componente in ore della durata formattata.
 #   {i}  Nome visualizzato del motore o voce del modello di elenco dei comandi.
 #   {id}  ID di registro del bioma esaminato.
-#   {imported}  Numero di strutture o oggetti importati correttamente.
-#   {includeNonJigsaw}  Indica se l’importazione include strutture che non usano pezzi jigsaw.
 #   {iris}  Numero di dimensioni caricate che usano la generazione Iris.
 #   {irisLevels}  Numero di dimensioni Iris caricate confrontate con le altezze del pacchetto.
 #   {irisPlaced}  Numero di strutture posizionate da Iris al posto della generazione nativa.
@@ -137,7 +130,6 @@
 #   {kept}  Modifiche locali conservate da un aggiornamento della lingua.
 #   {key}  Identificatore del parametro, messaggio o risorsa indicato dal testo circostante.
 #   {key2}  Identificatore della struttura ripetuto nel comando di localizzazione suggerito.
-#   {keyString}  Identificatore della struttura o risorsa importata o segnalata come non valida.
 #   {label}  Nome visualizzato della destinazione trovata.
 #   {line}  Numero di riga nell’editor delle lingue.
 #   {locale}  Identificatore della lingua, come en_US o de_DE.
@@ -210,9 +202,7 @@
 #   {rx}  Coordinata X del chunk di cui viene calcolato l’hash.
 #   {rz}  Coordinata Z del chunk di cui viene calcolato l’hash.
 #   {s}  Nome del nuovo progetto di Studio.
-#   {safeName}  Nome di file ripulito usato per l’oggetto importato.
 #   {scale}  Blocchi del mondo rappresentati da un pixel dell’anteprima.
-#   {scope}  Oggetto o gruppo di oggetti aperto in Object Studio.
 #   {searchRadius}  Raggio di ricerca per la verifica delle strutture, in chunk.
 #   {seconds}  Componente in secondi di una durata o tempo dall’ultimo aggiornamento.
 #   {section}  Nome della sezione di aiuto richiesta dall’utente.
@@ -247,7 +237,6 @@
 #   {to}  Nuova impostazione di debug: true per attivo, false per disattivo.
 #   {token}  Argomento di portata che non è stato possibile interpretare.
 #   {total}  Numero totale di elementi di lavoro, chunk, dimensioni o voci indicati nel messaggio.
-#   {totalObjects}  Numero di oggetti aperti in Object Studio.
 #   {transferred}  Quantità formattata dei dati trasferiti finora.
 #   {type}  Tipo di parametro previsto, tipo di risorsa o categoria di oggetto indicato nel messaggio.
 #   {typeKey}  Identificatore registrato del tipo di dimensione Minecraft, oppure inline.
@@ -268,12 +257,10 @@
 #   {version}  Versione del plugin o di Minecraft indicata dal messaggio circostante.
 #   {volume}  Numero di blocchi contenuti nella selezione dell’oggetto.
 #   {w}  Larghezza dell’oggetto in blocchi.
-#   {wantVariants}  Varianti richieste per ogni elemento di albero o oggetto vanilla importato.
 #   {warnings}  Numero di avvisi di convalida non bloccanti.
 #   {width}  Larghezza dell’area del mondo visualizzata, in blocchi.
 #   {wood}  Numero di blocchi di legno aggiunti durante la riparazione di un oggetto albero.
 #   {world}  Nome del mondo a cui si riferisce il comando o la visualizzazione dell’avanzamento.
-#   {written}  Numero di varianti importate o file di oggetti scritti correttamente.
 #   {x}  Coordinata X nel contesto di blocchi, chunk, regioni o anteprima indicato dal messaggio.
 #   {y}  Coordinata verticale del mondo o del blocco.
 #   {z}  Coordinata Z nel contesto di blocchi, chunk, regioni o anteprima indicato dal messaggio.
@@ -381,7 +368,7 @@ operator_instruction = "Esegui {command} dalla console oppure abilita i trucchi 
 "entry.group.object" = "Strumenti per bacchetta oggetto, salvataggio, incollamento, analisi e annullamento"
 "entry.group.edit" = "Apri i file JSON di bioma, regione e dimensione di un Pack nell'editor desktop"
 "entry.command.create" = "Crea e inietta una dimensione Iris persistente; racchiudi pack:dimensionKey tra virgolette per scegliere una dimensione specifica del Pack"
-"entry.group.studio" = "Creazione, impacchettamento e report dei progetti Pack"
+"entry.group.studio" = "Creazione di progetti di pacchetti e report"
 "entry.group.pack" = "Convalida e manutenzione dei Pack"
 "entry.group.world" = "Creazione, rimozione e stato delle dimensioni Iris durante l'esecuzione"
 "entry.group.datapack" = "Installazione e stato dei datapack del mondo"
@@ -416,7 +403,6 @@ operator_instruction = "Esegui {command} dalla console oppure abilita i trucchi 
 "entry.command.plausibilize" = "Fai crescere i rami affinché le foglie sopravvivano al decadimento di vanilla"
 "entry.command.undo" = "Annulla gli oggetti incollati"
 "entry.command.create_2" = "Creare un nuovo progetto pack"
-"entry.command.package" = "Impacchetta una dimensione in formato compresso"
 "entry.command.version_2" = "Mostra la versione di un Pack"
 "entry.command.regions" = "Calcola la distribuzione delle regioni vicine"
 "entry.command.open" = "Apri una dimensione studio temporanea per un Pack"
@@ -427,7 +413,6 @@ operator_instruction = "Esegui {command} dalla console oppure abilita i trucchi 
 "entry.command.map" = "Apri la GUI della mappa Vision sullo schermo del server"
 "entry.command.vscode" = "Rigenera il file .code-workspace di un Pack e aprilo nell'editor desktop"
 "entry.command.update" = "Rigenera il file .code-workspace di un Pack"
-"entry.command.importvanilla" = "Spiega il flusso di importazione da vanilla"
 "entry.command.validate" = "Convalida un Pack oppure tutti i Pack"
 "entry.command.cleanup" = "Mostra l'anteprima o metti in quarantena le risorse candidate non utilizzate"
 "entry.command.restore" = "Mostra l'anteprima o ripristina l'ultima quarantena"
@@ -442,10 +427,8 @@ operator_instruction = "Esegui {command} dalla console oppure abilita i trucchi 
 "entry.command.install" = "Installa gli override dei tipi di dimensione per le dimensioni Iris caricate"
 "entry.command.export_datapack" = "Esporta una dimensione come datapack di generazione vanilla"
 "entry.command.list_structures" = "Rigenera structure-index.json"
-"entry.command.info_2" = "Risolvi il grafo di una struttura Iris e mostrane i limiti"
+"entry.command.info_2" = "Mostra quanti pezzi ha una struttura Iris e quanto è grande"
 "entry.command.place" = "Assembla e posiziona una struttura Iris nella tua posizione"
-"entry.command.import" = "Spiega il flusso Bukkit per l'importazione delle strutture"
-"entry.command.capture" = "Spiega il flusso Bukkit per l'acquisizione delle strutture"
 "entry.command.verify" = "Mostra la raggiungibilità delle strutture native e Iris nella dimensione corrente"
 "entry.command.network" = "Elenca le interfacce di rete e i loro indirizzi"
 "entry.command.what.here" = "Esamina il bioma Iris, la regione, il bioma della grotta, la superficie e il chunk nella tua posizione"
@@ -458,7 +441,6 @@ operator_instruction = "Esegui {command} dalla console oppure abilita i trucchi 
 "entry.command.worlds" = "Elenca le dimensioni caricate e identifica quelle generate da Iris"
 "entry.command.mainworld" = "Configura o cancella il preset del mondo principale di Iris usato al riavvio"
 "entry.command.object.we" = "Spiega perché l'importazione della selezione WorldEdit richiede il plugin Bukkit"
-"entry.command.object.studio" = "Spiega perché il mondo Object Studio richiede la toolchain Bukkit"
 "entry.command.object.convert" = "Spiega perché la conversione degli schematic richiede il plugin Bukkit"
 "entry.command.studio.loot" = "Spiega perché la GUI di simulazione del bottino di Bukkit non è disponibile"
 "entry.command.studio.profile" = "Spiega perché la profilazione dei pack di Bukkit non è disponibile"
@@ -527,7 +509,6 @@ not_iris_world_5 = "§6Non sei in un mondo Iris!"
 not_iris_world_2 = "§6Non sei in un mondo Iris!"
 not_iris_world_3 = "§6Non sei in un mondo Iris!"
 not_iris_world_4 = "§6Non sei in un mondo Iris!"
-object_studio_teleporting = "§aObject Studio: teletrasporto a {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} non è configurato in alcun posizionamento di oggetti di una regione o di un bioma."
 
 [iris.bukkit.commandiris]
@@ -563,10 +544,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cQuesto non è un mondo Iris. Mondi Ir
 evacuating_world = "§aEvacuazione del mondo{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cSu questo server non sono stati trovati pack contenenti oggetti."
-no_objects_place_across_selected_pack_s = "§cNessun oggetto da posizionare nei pack selezionati."
-opening_object_studio_objects = "§aApertura di Object Studio per {scope} ({totalObjects} oggetti)"
-failed_open_object_studio = "§cImpossibile aprire Object Studio: {value}"
 object_size = "Dimensioni oggetto: {value} * {value2} * {value3}"
 blocks_used = "Blocchi utilizzati: {value}"
 blocks_object = "== Blocchi nell'oggetto =="
@@ -613,17 +590,10 @@ more = "§7  ... e altri {value}."
 verifying_structures_from_within_chunks = "§aVerifica delle strutture in §f{value}§a da {value2},{value3} entro {searchRadius} chunk..."
 could_not_resolve_pack_dimension = "§cImpossibile risolvere il pack della dimensione {value}"
 wrote_structure_index = "§aIndice delle strutture scritto in: §f{value}"
-could_not_resolve_pack_dimension_2 = "§cImpossibile risolvere il pack della dimensione {value}"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aImportazione di tutte le strutture vanilla e datapack in §f{value}§a (sovrascrittura)..."
-import_complete_structures_objects_written_failed = "§aImportazione completata: §f{imported}§a structures/objects scritti, §f{failed}§a non riusciti."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7Aggiungile all'elenco 'structures' di un bioma, una regione o una dimensione, oppure esegui /iris structure list {value} per aggiornare l'indice. Rigenera i chunk per applicare le modifiche."
-could_not_resolve_pack_dimension_3 = "§cImpossibile risolvere il pack della dimensione {value}"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7Acquisite {value} strutture. Posizionale tramite un elenco 'structures' e rigenera i chunk. Elimina un file in structures/*.json per acquisirlo nuovamente."
 no_loaded_iris_world_found_join_create_one_first_search = "§cNessun mondo Iris caricato per {value}. Entra in un mondo o creane uno (la ricerca viene eseguita in un mondo attivo)."
 selected_iris_world_has_no_active_generator_engine = "§cIl mondo Iris selezionato non dispone di un engine di generazione attivo."
 could_not_resolve_pack_dimension_4 = "§cImpossibile risolvere il pack della dimensione {value}"
 no_iris_structure_this_pack = "§cNessuna struttura Iris '{structure}' in questo pack"
-structure_assembled_0_pieces_check_startpool = "§cLa struttura '{structure}' è stata assemblata con 0 pezzi (controlla startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aStruttura '{structure}': §f{value}§a pezzi, ingombro §f{value2}x{value3}§a blocchi (seed di esempio 1234)"
 could_not_resolve_pack_dimension_5 = "§cImpossibile risolvere il pack della dimensione {value}"
 no_iris_structure_this_pack_2 = "§cNessuna struttura Iris '{structure}' in questo pack"
@@ -639,9 +609,6 @@ placement_changed_no_blocks = "§cLa struttura '{structure}' ha assemblato {valu
 hotloading = "§eRicaricamento a caldo di Studio..."
 hotloaded = "§aStudio ricaricato a caldo."
 hotload_failed = "§cRicaricamento a caldo di Studio non riuscito: {value}"
-importing_vanilla_content_into = "§aImportazione dei contenuti vanilla in §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§aimportvanilla completato: §f{imported}§a objects/structures scritti, §f{failed}§a non riusciti."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7Gli alberi e gli oggetti si trovano in objects/vanilla/...; aggiungili ai posizionamenti degli oggetti del bioma."
 no_open_studio_projects = "§cNessun progetto Studio aperto."
 closing_studio = "§eChiusura di Studio..."
 studio_close_failed = "§cChiusura di Studio non riuscita: {value}"
@@ -658,8 +625,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cIl raggio deve essere compreso tra 1 e 2048 chunk."
 regions_scan_failed = "§cScansione delle regioni non riuscita: {value}"
 opening_studio_pack_seed = "§aApertura di Studio per il pack \"{value}\" (seed: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cSpecifica un pack di dimensione: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§cImpossibile risolvere il pack della dimensione {value}"
 opening_vscode_pack = "§aApertura di VSCode per il pack \"{value}\""
 pack_has_version = "§aIl pack \"{value}\" ha la versione: {value2}"
 opening_noise_explorer = "§aApertura di Noise Explorer!"
@@ -985,7 +950,6 @@ regen_is_already_running = "È già in corso una rigenerazione."
 this_dimension_is_not_generated_by_iris_run_this_from = "Questa dimensione non è generata da Iris. Esegui il comando da una dimensione Iris affinché il Pack possa essere individuato."
 wrote_structure_index = "Indice delle strutture scritto: {value}"
 no_iris_structure_this_pack = "Nessuna struttura Iris '{key}' in questo Pack."
-structure_assembled_0_pieces_check_startpool = "La struttura '{key}' ha assemblato 0 pezzi (controlla startPool '{value}')."
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "Struttura '{key}': {value} pezzi, area {value2}x{value3} blocchi (seed di esempio 1234)"
 this_command_can_only_be_used_by_players_structure_is = "Questo comando può essere utilizzato solo dai giocatori (la struttura è assemblata nella tua posizione)."
 no_iris_structure_this_pack_2 = "Nessuna struttura Iris '{key}' in questo Pack."
@@ -1041,9 +1005,6 @@ required_pack_is_not_installed_install_then_restart = "Il pack richiesto '{pack}
 created_project_at = "Progetto '{name}' creato in {value}"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Modifica dimensions/{name}.json e il resto del Pack. È stata generata un'area di lavoro VSCode con completamento automatico basato su schema JSON; aprila o riesegui /iris studio vscode."
 project_creation_failed = "Creazione del progetto non riuscita: {value}{errorMessage}"
-packaging_dimension = "Creazione del pacchetto per la dimensione '{dimKey}'..."
-package_compiled = "Pacchetto compilato: {value}"
-packaging_failed = "Creazione del pacchetto non riuscita: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Questo comando può essere utilizzato solo dai giocatori (il campionamento è incentrato sulla tua posizione)."
 this_dimension_is_not_generated_by_iris = "Questa dimensione non è stata generata da Iris."
 sampling_region_distribution_x_chunks_around_you = "Campionamento della distribuzione delle regioni in {value}x{value2} chunk intorno a te..."
@@ -1178,9 +1139,6 @@ replace_installed_types = "Pack installati: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Manipolazione degli oggetti di Iris"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "Apri un mondo Object Studio con la griglia di ogni oggetto; dimensione facoltativa, predefinita su tutti i Pack"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "Dimensione facoltativa di cui disporre l'Object Pack; ometti per aggregare gli oggetti di ogni Pack"
-"param.seed_generate_studio_with" = "Il seed con cui generare lo studio"
 "director.check_composition_object" = "Controllare la composizione di un oggetto"
 "param.object_analyze" = "L'oggetto da analizzare"
 "director.shrink_object_its_minimum_size" = "Restringere un oggetto alla sua dimensione minima"
@@ -1245,17 +1203,13 @@ replace_installed_types = "Pack installati: {value}"
 "director.show_active_pregeneration_status" = "Mostra lo stato di pregenerazione attiva"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Strumenti per le strutture di Iris (indice, importazione, info)"
+"director.iris_structure_tools_index_info_place" = "Strumenti per le strutture di Iris (indice, info, posizionamento)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "Rigenera structure-index.json elencando tutte le strutture vanilla, datapack e Iris"
 "param.dimension_whose_pack_index" = "La dimensione il cui Pack deve essere indicizzato"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "Importa OGNI struttura, di vanilla E dei datapack acquisiti, in questo pack come risorsa Iris modificabile, sovrascrivendo sempre. Ricostruisce le strutture jigsaw (villaggi, avamposti, jigsaw dei datapack) come grafi modificabili di pool e pezzi, importa ogni modello NBT di struttura come oggetto e assembla le strutture a più modelli (relitti, portali in rovina, rovine oceaniche, fossili del Nether). Esegui dopo aver acquisito un datapack e riavviato. Rigenera i chunk o usa un mondo nuovo affinché le copie importate vengano collocate."
-"param.dimension_whose_pack_import_into" = "La dimensione nel cui Pack eseguire l'importazione"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "Acquisisce le strutture generate dal codice prive di modello NBT (capanne nella palude, igloo, ecc.) come oggetti Iris modificabili, generandole una alla volta in un mondo temporaneo usa e getta e rileggendone i blocchi. Salta le strutture già importabili come struttura, quelle più larghe o alte del limite di acquisizione (roccaforti, magioni e monumenti restano vanilla) e tutto ciò che non si genera in un Overworld piatto. Ogni struttura acquisita diventa una struttura Iris a pezzo singolo che puoi posizionare da un elenco 'structures' di un bioma, una regione o una dimensione. Viene eseguito automaticamente come ultimo passaggio di /iris structure import."
-"param.dimension_whose_pack_capture_into" = "La dimensione nel cui Pack eseguire l'acquisizione"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "Verifica l'idoneità delle strutture native e individua le strutture posizionate da Iris senza eseguire ricerche native bloccanti."
 "param.dimension_verify" = "La dimensione da verificare"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "Raggio di ricerca in chunk intorno all'origine (valori più grandi sono molto più lenti)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Risolvi il grafo jigsaw di una struttura Iris e mostra numero di pezzi e limiti"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Mostra quanti pezzi ha una struttura Iris e quanto è grande"
 "param.dimension_whose_pack_holds_structure" = "La dimensione il cui Pack contiene la struttura"
 "param.iris_structure_key_inspect" = "La chiave della struttura Iris da ispezionare"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "Assembla e posiziona una struttura Iris nella tua posizione (test in Studio)"
@@ -1268,10 +1222,6 @@ replace_installed_types = "Pack installati: {value}"
 "director.open_new_studio_world" = "Apri un nuovo mondo Studio"
 "param.dimension_pack_open_studio" = "Il Pack di dimensione per cui aprire uno studio"
 "param.seed_generate_studio_with" = "Il seed con cui generare lo studio"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "Importa dal server alberi, funghi e oggetti, inclusi structures/jigsaw vanilla, nella cartella objects/vanilla di un Pack"
-"param.dimension_pack_import_vanilla_content_into" = "Il Pack di dimensione in cui importare contenuti vanilla"
-"param.how_many_variants_capture_per_tree_object_feature" = "Quante varianti acquisire per ogni feature albero/oggetto"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "Importa nel Pack anche structures/jigsaw vanilla e datapack"
 "director.open_vscode_dimension" = "Apri VSCode per una dimensione"
 "param.dimension_open_vscode" = "La dimensione per cui aprire VSCode"
 "director.close_open_studio_project" = "Chiudi un progetto Studio aperto"
@@ -1291,10 +1241,6 @@ replace_installed_types = "Pack installati: {value}"
 "param.radius_chunks" = "Il raggio in chunk"
 "director.render_world_map_external_gui" = "Esegui il rendering di una mappa del mondo (GUI esterna)"
 "param.world_open_generator" = "Il mondo per cui aprire il generatore"
-"director.package_dimension_into_compressed_format" = "Impacchetta una dimensione in un formato compresso"
-"param.dimension_pack_compress" = "Il Pack di dimensione da comprimere"
-"param.whether_not_obfuscate_pack" = "Se offuscare il Pack"
-"param.whether_not_minify_pack" = "Se minimizzare il Pack"
 "director.profiles_performance_dimension" = "Profila le prestazioni di una dimensione"
 "param.dimension_profile" = "La dimensione da profilare"
 "director.spawn_iris_entity" = "Genera un'entità Iris"
@@ -1323,7 +1269,6 @@ weighted_region = "{key}  Peso {weight}  Intervallo {band}%  Campione {observed}
 [iris.runtime]
 command_usage = "Prova {usage}"
 edit_resource = "Selezione: {type} «{key}»"
-import_more = "+{count} altri nel registro del server."
 pack_wait = "Studio attende fino a {seconds} s i blocchi personalizzati di pack {pack}."
 pack_timeout = "Tempo scaduto per i blocchi di {pack}. Verifica l’avvio del fornitore e convalida di nuovo il pack."
 region_sample = "Campione del generatore di pack {pack} su {size} × {size} chunk intorno a te, compreso il terreno inesplorato. I chunk salvati sono ignorati."
@@ -1501,58 +1446,6 @@ failed_fragment = "  non riusciti {failed}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... e altri {count} avvisi.", one = "§7  ... e {count} altro avviso." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cEsegui un backup dell'intero mondo prima di preparare questo aggiornamento.", "§eI chunk esistenti non saranno rigenerati né riscritti.", "§eDopo il riavvio, i nuovi chunk useranno il pack preparato con una transizione graduale al confine salvato.", "§eIl seed, l'altezza, l'ambiente e il tipo di dimensione del mondo non possono cambiare.", "§eOgni backup deve conservare l'intera cartella iris/generation.", "§cPer preparare l'aggiornamento e richiedere un riavvio regolare:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§aImportazione di §f{total}§a strutture vanilla e datapack (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[errore] {keyString}: chiave non valida"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw] {keyString} -> {name}"
-"bulkstructureimporter.single" = "§7[single] {keyString} -> {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[ignorato] {keyString}: nessun NBT con modello singolo; vanilla crea questa struttura nel codice o da modelli di parti separate, importati durante il passaggio dei modelli. Non esiste una singola struttura da importare."
-"bulkstructureimporter.fail" = "§c[errore] {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[errore] {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[errore] {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§aImportazione in blocco completata: §f{imported}§a importate, §f{skipped}§a ignorate, §f{failed}§a non riuscite (§f{total}§a totali)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aCreazione di strutture con modello singolo dalle parti importate (una variante collocata per ogni generazione)..."
-"bulkstructureimporter.group_variants" = "§7[gruppo] {value} -> {value2} ({blocks} varianti)"
-"bulkstructureimporter.skip" = "§e[ignorato] {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[errore] {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§aStrutture con modello singolo: §f{imported}§a create, §f{skipped}§a ignorate, §f{failed}§a non riuscite."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cImpossibile enumerare i modelli di struttura tramite il ResourceManager del server: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§eNessun modello di struttura trovato nel percorso di risorse 'structure'."
-"bulkstructureimporter.importing_structure_templates_mode" = "§aImportazione di §f{total}§a modelli di struttura (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[errore] {keyString}: chiave non valida"
-"bulkstructureimporter.fail_5" = "§c[errore] {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[errore] {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} importate, {skipped} ignorate, {failed} non riuscite)"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aImportazione dei modelli completata: §f{imported}§a importati, §f{skipped}§a ignorati, §f{failed}§a non riusciti (§f{total}§a totali)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eNon sono registrate strutture datapack esterne a Minecraft. Importa prima un datapack, riavvia il server e poi ripeti l'operazione."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§aImportazione di §f{total}§a strutture datapack (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[errore] {keyString}: chiave non valida"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw] {keyString} -> {name}"
-"bulkstructureimporter.single_2" = "§7[single] {keyString} -> {name}"
-"bulkstructureimporter.fail_7" = "§c[errore] {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[errore] {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[errore] {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§aImportazione di §f{size}§a modelli di struttura datapack..."
-"bulkstructureimporter.fail_10" = "§c[errore] {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[errore] {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eImpossibile enumerare i modelli datapack tramite il ResourceManager del server: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aImportazione delle strutture datapack completata: §f{imported}§a importate, §f{skipped}§a ignorate, §f{failed}§a non riuscite."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§eIl collegamento NMS attivo non supporta l'acquisizione delle strutture; il relativo passaggio verrà ignorato."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7Non restano strutture generate dal codice da acquisire (sono già state tutte importate come strutture)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§aAcquisizione di §f{total}§a strutture generate dal codice senza modello NBT in un mondo di lavoro temporaneo; verranno ignorate quelle più larghe o alte di {MAXSPAN} blocchi..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[ignorato] {key}: qui non è stata collocata una struttura acquisibile (troppo grande, dimensione errata o nessun posizionamento valido in un mondo piatto). Continuerà a essere generata da vanilla."
-"structurecaptureimporter.fail" = "§c[errore] {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[acquisizione] {key} -> objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[errore] {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} ({imported} acquisite, {skipped} ignorate, {failed} non riuscite)"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§aAcquisizione delle strutture completata: §f{imported}§a acquisite, §f{skipped}§a ignorate, §f{failed}§a non riuscite (§f{total}§a totali)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§eIl collegamento NMS attivo non espone feature albero/oggetto di vanilla; verranno importate solo le strutture."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§aImportazione di §f{total}§a feature albero/oggetto di vanilla, con §f{wantVariants}§a varianti ciascuna, in un mondo di lavoro temporaneo..."
-"featureimporter.obj_objects_vanilla" = "§7[oggetto] {key} -> objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[ignorato] {key}: la feature non ha collocato nulla dopo diversi tentativi."
-"featureimporter.fail" = "§c[errore] {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} importate, {skipped} ignorate, {failed} non riuscite)"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aImportazione delle feature completata: §f{imported}§a scritte, §f{skipped}§a ignorate, §f{failed}§a non riuscite (§f{total}§a totali)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cImpossibile creare il mondo di lavoro temporaneo per l'importazione delle feature ({error}); il passaggio albero/oggetto verrà ignorato."
 "irisconverter.no_schematic_files_convert_found" = "Nessun file schematic da convertire trovato in {path}."
 "irisconverter.converted" = "§aConvertito {name} -> {value} in {value2}"
 "irisconverter.converted_2" = "§aConvertito {name} -> {value}"
@@ -1573,20 +1466,9 @@ failed_fragment = "  non riusciti {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Impossibile trovare il Pack da cui creare una nuova dimensione."
 "studiosvc.missing_imported_dimension_file" = "File di dimensione importato mancante"
 "studiosvc.importing_into_new_project" = "Importazione di {downloadable} nel nuovo progetto {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: nessuna cella nel punto selezionato (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: salvataggio di §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: nessuna modifica per {pack}/{key}."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: cella vuota {pack}/{key} (niente da scrivere)."
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: nessun file di destinazione per {pack}/{key}."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: salvato §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: salvataggio di {pack}/{key} non riuscito ({error})"
 "irisproject.studio_open_failed" = "§cApertura di Studio non riuscita: {error}"
 "irisproject.studio_open_failed_2" = "§cApertura di Studio non riuscita."
 "irisproject.studio_ready" = "§aStudio pronto §7({value})"
-"irisproject.serializing_objects" = "Serializzazione degli oggetti"
-"irisproject.wrote_another_objects" = "Scritti altri {g} oggetti"
-"irisproject.package_compiled" = "Pacchetto compilato!"
-"irisproject.failed" = "Fallito!"
 "irisengine.total" = "Totale: §l§f{value}"
 "irisengine.engine" = "  Engine §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Dettagli: "

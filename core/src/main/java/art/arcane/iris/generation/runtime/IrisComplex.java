@@ -36,7 +36,6 @@ import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
-import art.arcane.iris.studio.generation.BiomeBuffetLayout;
 import art.arcane.iris.world.history.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.BoundaryGeometryInfluence;
 import art.arcane.iris.world.history.GenerationBlend;
@@ -213,7 +212,6 @@ public class IrisComplex implements DataProvider {
     private final IrisHydrologyMaterials pondMaterials;
     @Getter(AccessLevel.NONE)
     private final transient HydrologyVegetationSource waterVegetation;
-    private final BiomeBuffetLayout biomeBuffet;
     private IrisBiome focusBiome;
     private IrisRegion focusRegion;
     @Getter(AccessLevel.NONE)
@@ -298,12 +296,8 @@ public class IrisComplex implements DataProvider {
         fluidHeight = engine.getDimension().getFluidHeight();
         generatorBiomes = Collections.newSetFromMap(new IdentityHashMap<>());
         // A registrant the version-content gate excluded never enters a pool, focus included.
-        biomeBuffet = engine.isStudio() && "bukkit".equals(IrisPlatforms.get().platformName())
-                && engine.getDimension().getStudioMode().biomeSizeChunks() > 0
-                ? new BiomeBuffetLayout(engine.getDimension(), engine) : null;
-        boolean buffetActive = biomeBuffet != null && !biomeBuffet.cells().isEmpty();
-        focusBiome = buffetActive ? null : compatUsable(engine.getFocus());
-        focusRegion = buffetActive ? null : compatUsable(engine.getFocusRegion());
+        focusBiome = compatUsable(engine.getFocus());
+        focusRegion = compatUsable(engine.getFocusRegion());
         Map<InferredType, ProceduralStream<IrisBiome>> inferredStreams = new EnumMap<>(InferredType.class);
         inferredByType = inferredStreams;
         KList<IrisRegion> preparedRegions = new KList<>();
@@ -313,25 +307,13 @@ public class IrisComplex implements DataProvider {
             focusRegion = engine.getDimension().resolveFocusRegion(focusBiome, engine);
         }
 
-        ProceduralStream<IrisBiome> focusedBiomes = buffetActive
-                ? ProceduralStream.of((x, z) -> biomeBuffet.terrain(x, z).biome(),
-                        Interpolated.of(value -> 0D, value -> biomeBuffet.cells().getFirst().biome()))
-                : focusBiome == null ? null : ProceduralStream.of((x, z) -> focusBiome,
-                        Interpolated.of(value -> 0D, value -> focusBiome));
-        ProceduralStream<IrisRegion> focusedRegions = buffetActive
-                ? ProceduralStream.of((x, z) -> biomeBuffet.terrain(x, z).region(),
-                        Interpolated.of(value -> 0D, value -> biomeBuffet.cells().getFirst().region()))
-                : focusRegion == null ? null : ProceduralStream.of((x, z) -> focusRegion,
-                        Interpolated.of(value -> 0D, value -> focusRegion));
+        ProceduralStream<IrisBiome> focusedBiomes = focusBiome == null ? null
+                : ProceduralStream.of((x, z) -> focusBiome, Interpolated.of(value -> 0D, value -> focusBiome));
+        ProceduralStream<IrisRegion> focusedRegions = focusRegion == null ? null
+                : ProceduralStream.of((x, z) -> focusRegion, Interpolated.of(value -> 0D, value -> focusRegion));
 
         //@builder
-        if (buffetActive) {
-            for (BiomeBuffetLayout.Cell cell : biomeBuffet.cells()) {
-                prepareInferredBiomes(cell.region(), preparedRegions);
-                generatorBiomes.addAll(cell.region().getNaturalBiomes(this));
-                generatorBiomes.add(cell.biome());
-            }
-        } else if (focusRegion != null) {
+        if (focusRegion != null) {
             prepareInferredBiomes(focusRegion, preparedRegions);
             generatorBiomes.addAll(focusRegion.getNaturalBiomes(this));
         } else {
@@ -353,13 +335,13 @@ public class IrisComplex implements DataProvider {
         biomeLayout = new BiomeLayout(new BiomeLayout.Source(terrainFiles, packRuntime, rng,
                 new BiomePickFields(engine.getDimension(), packRuntime, rng)), preparedRegions, INFERRED_BIOME_PREPARATION_ORDER);
         terrainGenerators = TerrainGenerators.compile(baseBiomes(preparedRegions), terrainFiles::generator);
-        chunkHeightBatch = engine.getDimension().getTerrainSamplingStep() == 1 && !buffetActive;
+        chunkHeightBatch = engine.getDimension().getTerrainSamplingStep() == 1;
         heightBatch = heightBatchSupported(engine.getDimension());
         overlayStream = BaseHeights.overlay(engine.getDimension(), rng, packRuntime);
         baseHeights = new BaseHeights(terrainGenerators, generator -> packRuntime, new BaseHeights.Ground(
                 engine.getSeedManager().getHeight(), engine.getDimension().getBiomeBoundsSamplingStep(),
                 engine.getDimension().getTerrainSamplingStep(), fluidHeight, engine.getHeight(), overlayStream,
-                buffetActive ? focusedBiomes : null), this::sampleBounds);
+                null), this::sampleBounds);
         bakeCache = new ChunkBakeCache(new BakeSource());
         budgeted(bakeCache.participant());
         rockSource = engine.getDimension().getRockPalette().getLayerGenerator(rng.nextParallelRNG(45), packRuntime).stream()
@@ -520,15 +502,9 @@ public class IrisComplex implements DataProvider {
         return terrain3D.height(blockCoordinate(x), blockCoordinate(z));
     }
 
-    private IrisBiome focusedBiomeAt(double x, double z) {
-        BiomeBuffetLayout.Cell cell = biomeBuffet == null ? null : biomeBuffet.terrain(x, z);
-        return cell == null ? focusBiome : cell.biome();
-    }
-
     private IrisBiome sampleTerrain3DBiome(int x, int z) {
-        IrisBiome focused = focusedBiomeAt(x, z);
-        if (focused != null) {
-            return focused;
+        if (focusBiome != null) {
+            return focusBiome;
         }
         IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
         return mapped == null
@@ -1016,8 +992,8 @@ public class IrisComplex implements DataProvider {
     }
 
     /**
-     * The noise that picks one of the region's biomes of this type, before rarity splits it. Image maps and the
-     * studio biome buffet bypass it.
+     * The noise that picks one of the region's biomes of this type, before rarity splits it. Image maps bypass
+     * it.
      */
     public ProceduralStream<Double> biomePickNoiseStream(IrisRegion region, InferredType inferredType) {
         return biomeLayout.pickNoise(region, inferredType);
@@ -1662,7 +1638,7 @@ public class IrisComplex implements DataProvider {
     /** Every biome {@link #getTrueBiomeStream} may answer with here, whatever rivers come by; none of them are planned for it. */
     public KList<IrisBiome> possibleTrueBiomes(int x, int z) {
         IrisBiome base = baseBiomeStream.get(x, z);
-        if (focusedBiomeAt(x, z) != null) {
+        if (focusBiome != null) {
             return new KList<>(base);
         }
         KList<IrisBiome> possible = new KList<>();
@@ -1745,7 +1721,7 @@ public class IrisComplex implements DataProvider {
     }
 
     public boolean belowSurfaceFloor(int x, int z) {
-        if (focusedBiomeAt(x, z) != null) {
+        if (focusBiome != null) {
             return false;
         }
         return SurfaceBiomes.belowSurfaceFloor(heightStream.getDouble(x, z), trueBiomeStream.get(x, z),
@@ -1811,9 +1787,6 @@ public class IrisComplex implements DataProvider {
     }
 
     private Collection<IrisBiome> baseBiomes(KList<IrisRegion> regions) {
-        if (biomeBuffet != null && !biomeBuffet.cells().isEmpty()) {
-            return biomeBuffet.cells().stream().map(BiomeBuffetLayout.Cell::biome).toList();
-        }
         return focusBiome == null ? baseCapableBiomes(regions) : List.of(focusBiome);
     }
 

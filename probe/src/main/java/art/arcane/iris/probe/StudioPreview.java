@@ -31,16 +31,8 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.pack.value.IrisDirection;
-import art.arcane.iris.pack.value.IrisPosition;
-import art.arcane.iris.structure.graph.StructureAssemblyResult;
-import art.arcane.iris.structure.graph.StructureGraphCatalog;
-import art.arcane.iris.structure.graph.StructureGraphCompilation;
-import art.arcane.iris.structure.placement.AssemblyReplay;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
-import art.arcane.iris.structure.placement.PlacedStructurePiece;
-import art.arcane.iris.structure.placement.StructureAssembler;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 import art.arcane.iris.studio.map.PackGeneratorSampler;
 import art.arcane.iris.studio.map.StudioPicks;
@@ -54,7 +46,6 @@ import art.arcane.iris.studio.map.components.StudioPoolOverlay;
 import art.arcane.iris.studio.map.components.TileType;
 import art.arcane.iris.studio.render.IrisRenderer;
 import art.arcane.volmlib.util.function.NoiseProvider;
-import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 import com.google.gson.Gson;
 
@@ -165,31 +156,13 @@ public final class StudioPreview {
             if (structure == null) {
                 throw new IllegalArgumentException("Missing structure " + key);
             }
-            if (structure.getLayout() != null) {
-                job.progress("Planning " + key);
-                publish(job, JSON.toJson(StudioLayout.sample(data, structure, assemblySeed, decay)));
-                return;
-            }
-            StructureGraphCompilation graph = StructureGraphCatalog.compile(data, structure);
-            job.progress("Assembling " + key);
-            AssemblyReplay replay = StructureAssembler.replay(graph, assemblySeed);
-            // The replay has bounds but no rotations, so the same seed is placed again for the model transforms.
-            StructureAssemblyResult layout = StructureAssembler.forCompilation(graph, new IrisPosition(0, 0, 0))
-                    .assemble(new RNG(assemblySeed));
-            publish(job, JSON.toJson(Map.of("replay", replay,
-                    "transforms", transforms(layout.pieces()), "diagnostics", graph.getDiagnostics())));
+            job.progress("Planning " + key);
+            publish(job, JSON.toJson(StudioLayout.sample(data, structure, assemblySeed, decay)));
         }
     }
 
     private void publish(StudioJob job, String text) throws IOException {
         job.publish(out -> out.write(text.getBytes(StandardCharsets.UTF_8)));
-    }
-
-    private static List<Map<String, Object>> transforms(List<PlacedStructurePiece> pieces) {
-        return pieces.stream().map(piece -> Map.<String, Object>of(
-                "x", piece.getX(), "y", piece.getY(), "z", piece.getZ(),
-                "north", piece.getRotation().rotate(IrisDirection.NORTH_NEGATIVE_Z).name(),
-                "object", piece.getPiece().getObject())).toList();
     }
 
     private void cave(int x, int z, String[] args, StudioJob job) throws Exception {

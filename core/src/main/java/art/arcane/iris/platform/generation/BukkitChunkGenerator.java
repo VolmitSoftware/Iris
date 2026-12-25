@@ -34,17 +34,12 @@ import art.arcane.iris.studio.view.PregeneratorJob;
 import art.arcane.iris.world.IrisWorlds;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
-import art.arcane.iris.studio.object.ObjectStudioActivation;
-import art.arcane.iris.studio.object.ObjectStudioLayout;
-import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
-import art.arcane.iris.studio.jigsaw.JigsawStudioSession;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.IrisWorldManager;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
@@ -62,9 +57,6 @@ import art.arcane.iris.generation.terrain.IrisDimensionContractException;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
 import art.arcane.iris.world.IrisWorld;
-import art.arcane.iris.studio.StudioMode;
-import art.arcane.iris.studio.generation.StudioGenerator;
-import art.arcane.iris.studio.generation.JigsawStudioGenerator;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -88,7 +80,6 @@ import art.arcane.volmlib.util.scheduling.Looper;
 import io.papermc.lib.PaperLib;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.Setter;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -112,7 +103,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Random;
-import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
@@ -152,10 +142,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
     private volatile Engine engine;
     private volatile Looper hotloader;
     private volatile boolean studioUpdatesPaused;
-    private volatile StudioMode lastMode;
-    private volatile UUID lastJigsawStudioRequestId;
-    private volatile boolean jigsawStudioActive;
-    private volatile boolean objectStudioActive;
     private volatile DummyBiomeProvider dummyBiomeProvider;
     private volatile Throwable initializationFailure;
     private volatile IrisDimension validatedDimension;
@@ -166,8 +152,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
     private volatile boolean closing;
     private volatile boolean initialEntryPending;
     private volatile boolean initialPlayerEntryPending;
-    @Setter
-    private volatile StudioGenerator studioGenerator;
 
     public BukkitChunkGenerator(
             IrisWorld world,
@@ -177,7 +161,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             @Nullable GenerationHistory generationHistory
     ) {
         setup = new AtomicBoolean(false);
-        studioGenerator = null;
         dummyBiomeProvider = new DummyBiomeProvider();
         populators = new KList<>();
         loadLock = new GenerationStageGate(LOAD_LOCKS, () -> closing);
@@ -189,7 +172,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         this.generationHistory = generationHistory;
         this.folder = new StudioPackWatcher(dataLocation, this::hotloadFromWatcher);
         this.initializationFailure = null;
-        this.jigsawStudioActive = false;
         this.validatedDimension = null;
         this.validatedWorldContract = null;
         this.closing = false;
@@ -353,9 +335,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
 
     /** Starts nearest-first hydrology planning around a new world's initial spawn. */
     private CompletableFuture<Void> prefetchSpawnHydrology(Engine engine, World world) {
-        if (usesFlatStudioTerrain()) {
-            return CompletableFuture.completedFuture(null);
-        }
         IrisComplex complex = engine.getComplex();
         HydrologyRuntime hydrology = complex == null ? null : complex.getHydrologyRuntime();
         if (hydrology == null || !hydrology.enabled()) {
@@ -395,7 +374,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             throw failure;
         }
         try (permit) {
-            if (engine != expectedEngine || expectedEngine.isClosing() || expectedEngine.isClosed() || usesFlatStudioTerrain()) {
+            if (engine != expectedEngine || expectedEngine.isClosing() || expectedEngine.isClosed()) {
                 return;
             }
             IrisComplex complex = expectedEngine.getComplex();
@@ -404,8 +383,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             }
             int spawnX = spawn.getBlockX();
             int spawnZ = spawn.getBlockZ();
-            if ((initialEntryPending || studio && expectedEngine.getDimension().getStudioMode() == StudioMode.NORMAL)
-                    && expectedEngine instanceof IrisEngine irisEngine) {
+            if ((initialEntryPending || studio) && expectedEngine instanceof IrisEngine irisEngine) {
                 irisEngine.startEntryHydrology(spawnX, spawnZ);
                 return;
             }
@@ -594,20 +572,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         try (GenerationAdmission.RuntimeLease startupAdmission = generationHistory == null ? null : generationHistory.retainRuntime();
              GenerationHistory.StartupPreparation preparation = generationHistory == null ? null
                      : prepareGenerationHistoryTarget(IrisSettings.get().getGenerator().getGenerationTransitionWidthBlocks())) {
-            lastMode = StudioMode.NORMAL;
-            lastJigsawStudioRequestId = null;
             EngineTarget engineTarget = getTarget();
-            String packKey = engineTarget.getDimension().getLoadKey();
-            JigsawStudioActivation.Request request = studio
-                    ? JigsawStudioActivation.getGeneratorRequest(packKey)
-                    : null;
-            JigsawStudioSession session = request == null
-                    ? null
-                    : JigsawStudioActivation.getGeneratorSession(packKey);
-            jigsawStudioActive = request != null
-                    && session != null
-                    && session.sessionId().equals(request.requestId());
-            objectStudioActive = studio && ObjectStudioActivation.isActive(packKey);
             IrisEngine createdEngine = createEngine(engineTarget);
             if (generationHistory != null) {
                 try {
@@ -625,7 +590,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
                 }
             }
             createdEngine.setNativeStructureVolumeQueriesEnabled(shouldGenerateNativeStructures(
-                    isAuthoringStudio(),
                     studioEntryBootstrapActive.get(),
                     initializationFailure != null));
             publishInitializedEngine(createdEngine);
@@ -698,8 +662,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
     }
 
     private IrisEngine createEngine(EngineTarget engineTarget) {
-        IrisEngine.InitializationMode mode = selectInitializationMode(studio, jigsawStudioActive, objectStudioActive,
-                initialEntryPending);
+        IrisEngine.InitializationMode mode = selectInitializationMode(studio, initialEntryPending);
         if (generationHistory == null) {
             return new IrisEngine(engineTarget, mode);
         }
@@ -734,16 +697,11 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         return new IllegalStateException("Unable to attach Iris generation history.", failure);
     }
 
-    static IrisEngine.InitializationMode selectInitializationMode(boolean studio, boolean jigsawStudioActive,
-                                                                 boolean objectStudioActive, boolean initialEntry) {
-        if (!studio) {
-            return initialEntry ? IrisEngine.InitializationMode.WORLD_CREATION : IrisEngine.InitializationMode.RUNTIME;
+    static IrisEngine.InitializationMode selectInitializationMode(boolean studio, boolean initialEntry) {
+        if (studio) {
+            return IrisEngine.InitializationMode.STUDIO;
         }
-        return jigsawStudioActive
-                ? IrisEngine.InitializationMode.JIGSAW_STUDIO
-                : objectStudioActive
-                ? IrisEngine.InitializationMode.OBJECT_STUDIO
-                : IrisEngine.InitializationMode.STUDIO;
+        return initialEntry ? IrisEngine.InitializationMode.WORLD_CREATION : IrisEngine.InitializationMode.RUNTIME;
     }
 
     static boolean shouldPersistWorldRegistration(boolean studio) {
@@ -817,21 +775,8 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
 
             getWorld().setRawWorldSeed(world.getSeed());
             setupEngine();
-            try {
-                computeStudioGenerator();
-            } catch (Throwable failure) {
-                initializationFailure = failure;
-                try {
-                    engine.close();
-                } catch (Throwable closeFailure) {
-                    if (failure != closeFailure) {
-                        failure.addSuppressed(closeFailure);
-                    }
-                }
-                throw propagateEngineSetupFailure(failure);
-            }
             setup.set(true);
-            this.hotloader = shouldRunStudioHotload(studio, closing, jigsawStudioActive) ? new Looper() {
+            this.hotloader = shouldRunStudioHotload(studio, closing) ? new Looper() {
                 @Override
                 protected long loop() {
                     Engine activeEngine = engine;
@@ -1039,7 +984,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         Engine activeEngine = engine;
         if (activeEngine instanceof IrisEngine irisEngine) {
             irisEngine.setNativeStructureVolumeQueriesEnabled(shouldGenerateNativeStructures(
-                    isAuthoringStudio(),
                     false,
                     initializationFailure != null));
         }
@@ -1050,40 +994,9 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         return studioEntryBootstrapActive.get();
     }
 
-    public boolean isJigsawStudioActive() {
-        return jigsawStudioActive;
-    }
-
-    public boolean isAuthoringStudio() {
-        return jigsawStudioActive || objectStudioActive;
-    }
-
-    public boolean usesFlatStudioTerrain() {
-        Engine activeEngine = engine;
-        return usesFlatStudioTerrain(studio, isAuthoringStudio(),
-                activeEngine == null ? null : activeEngine.getDimension().getStudioMode());
-    }
-
-    static boolean usesFlatStudioTerrain(boolean studio, boolean authoringStudio, StudioMode mode) {
-        return studio && (authoringStudio || mode == StudioMode.OBJECT_BUFFET);
-    }
-
-    public int getAuthoringFloorY() {
-        return Math.max(engine.getMinHeight(), ObjectStudioLayout.FLOOR_Y);
-    }
-
-    public int getAuthoringBaseHeight() {
-        return authoringBaseHeight(engine.getMinHeight(), engine.getMaxHeight());
-    }
-
-    static int authoringBaseHeight(int minimumY, int maximumY) {
-        int floorY = Math.max(minimumY, ObjectStudioLayout.FLOOR_Y);
-        return floorY < maximumY ? floorY + 1 : minimumY;
-    }
-
     @Override
     public void hotload() {
-        if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)) {
+        if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing)) {
             return;
         }
 
@@ -1109,23 +1022,23 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
 
     private boolean canHotloadStudio() {
         return !initialEntryPending && !studioUpdatesPaused
-                && shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive) && getEngine() != null;
+                && shouldRunStudioHotload(isStudio(), closing) && getEngine() != null;
     }
 
     private void hotloadFromWatcher() {
-        if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)) {
+        if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing)) {
             return;
         }
         CompletableFuture<Void> pending = new CompletableFuture<>();
         long queuedAt = System.nanoTime();
         watcherHotload.set(pending);
         try {
-            if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)
+            if (initialEntryPending || studioUpdatesPaused || !shouldRunStudioHotload(isStudio(), closing)
                     || Thread.currentThread().isInterrupted()) {
                 pending.cancel(true);
             } else {
                 J.a(() -> completeExclusiveControlFuture(loadLock, () -> {
-                    if (!initialEntryPending && !studioUpdatesPaused && shouldRunStudioHotload(isStudio(), closing, jigsawStudioActive)) {
+                    if (!initialEntryPending && !studioUpdatesPaused && shouldRunStudioHotload(isStudio(), closing)) {
                         IrisLogging.debug("Studio update admission: world=%s wait=%dms",
                                 getTarget().getWorld().name(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - queuedAt));
                         getEngine().hotload();
@@ -1160,8 +1073,8 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         return withExclusiveControlFuture(activeEngine::hotloadComplex, acquisitionTimeout, unit);
     }
 
-    static boolean shouldRunStudioHotload(boolean studio, boolean closing, boolean jigsawStudioActive) {
-        return studio && !closing && !jigsawStudioActive;
+    static boolean shouldRunStudioHotload(boolean studio, boolean closing) {
+        return studio && !closing;
     }
 
     public GenerationStagePermit acquireGenerationStage(String operation) {
@@ -1346,22 +1259,17 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
 
         try {
             Engine engine = getEngine(world);
-            StudioGenerator selected = computeStudioGenerator();
-            if (selected != null) {
-                selected.generateChunk(engine, TerrainChunk.create(d), x, z);
-            } else {
-                SectionBuffer blocks = new SectionBuffer(d.getMaxHeight() - d.getMinHeight());
-                Hunk<NativeBiome> biomes = new ColumnBiomeHunk(d.getMaxHeight() - d.getMinHeight(), () -> BukkitBiome.of(Biome.PLAINS));
-                try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
-                             openGenerationHistoryCoordinateScope(engine, x << 4, z << 4);
-                     GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_terrain_stage");
-                    IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
-                    engine.generate(x << 4, z << 4, blocks, biomes,
-                            initialEntryPending || studioEntryBootstrapActive.get() || engine.shouldGenerateMulticore());
-                    ChunkDataOutput.apply(d, blocks);
-                    if (historyScope != null) {
-                        historyScope.claimGeneratedSemantics();
-                    }
+            SectionBuffer blocks = new SectionBuffer(d.getMaxHeight() - d.getMinHeight());
+            Hunk<NativeBiome> biomes = new ColumnBiomeHunk(d.getMaxHeight() - d.getMinHeight(), () -> BukkitBiome.of(Biome.PLAINS));
+            try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
+                         openGenerationHistoryCoordinateScope(engine, x << 4, z << 4);
+                 GenerationSessionLease lease = engine.acquireGenerationLease("bukkit_terrain_stage");
+                IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                engine.generate(x << 4, z << 4, blocks, biomes,
+                        initialEntryPending || studioEntryBootstrapActive.get() || engine.shouldGenerateMulticore());
+                ChunkDataOutput.apply(d, blocks);
+                if (historyScope != null) {
+                    historyScope.claimGeneratedSemantics();
                 }
             }
 
@@ -1440,10 +1348,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
     @Override
     public int getBaseHeight(@NotNull WorldInfo worldInfo, @NotNull Random random, int x, int z, @NotNull HeightMap heightMap) {
         Engine currentEngine = getEngine(worldInfo);
-        if (usesFlatStudioTerrain()) {
-            return getAuthoringBaseHeight();
-        }
-
         boolean ignoreFluid = switch (heightMap) {
             case OCEAN_FLOOR, OCEAN_FLOOR_WG -> true;
             default -> false;
@@ -1458,49 +1362,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             throw new IllegalStateException("Iris base height query was rejected for world '"
                     + worldInfo.getName() + "'.", e);
         }
-    }
-
-    private StudioGenerator computeStudioGenerator() {
-        if (!studio) {
-            return studioGenerator;
-        }
-        return computeStudioGeneratorForStudio();
-    }
-
-    private synchronized StudioGenerator computeStudioGeneratorForStudio() {
-        String packKey = getEngine().getDimension().getLoadKey();
-        JigsawStudioActivation.Request jigsawRequest = studio
-                ? JigsawStudioActivation.getGeneratorRequest(packKey)
-                : null;
-        if (jigsawRequest != null) {
-            JigsawStudioSession session = JigsawStudioActivation.getGeneratorSession(packKey);
-            if (session != null && session.sessionId().equals(jigsawRequest.requestId())) {
-                if (!jigsawRequest.requestId().equals(lastJigsawStudioRequestId)) {
-                    setStudioGenerator(new JigsawStudioGenerator(getEngine(), jigsawRequest, session));
-                    lastJigsawStudioRequestId = jigsawRequest.requestId();
-                    lastMode = null;
-                }
-                return studioGenerator;
-            }
-        }
-        if (lastJigsawStudioRequestId != null) {
-            lastJigsawStudioRequestId = null;
-            lastMode = null;
-        }
-        // Gson nulls unknown enum names, so a pack carrying a removed or typo'd studioMode must not NPE the generator.
-        // Pack-declared studio modes are studio-only: a shipped pack that forgot to reset
-        // studioMode must never replace production terrain with a debug generator.
-        StudioMode desired = studio
-                ? java.util.Optional.ofNullable(getEngine().getDimension().getStudioMode()).orElse(StudioMode.NORMAL)
-                : StudioMode.NORMAL;
-        if (studio && ObjectStudioActivation.isActive(getEngine().getDimension().getLoadKey())) {
-            desired = StudioMode.OBJECT_BUFFET;
-        }
-        if (!desired.equals(lastMode)) {
-            desired.inject(this);
-            lastMode = desired;
-        }
-        return studioGenerator;
     }
 
     @NotNull
@@ -1527,17 +1388,15 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
     @Override
     public boolean shouldGenerateStructures() {
         return shouldGenerateNativeStructures(
-                isAuthoringStudio(),
                 studioEntryBootstrapActive.get(),
                 initializationFailure != null || startupTarget != null);
     }
 
     static boolean shouldGenerateNativeStructures(
-            boolean authoringStudio,
             boolean studioEntryBootstrapActive,
             boolean initializationFailed
     ) {
-        return !authoringStudio && !studioEntryBootstrapActive && !initializationFailed;
+        return !studioEntryBootstrapActive && !initializationFailed;
     }
 
     @Override

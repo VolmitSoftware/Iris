@@ -278,13 +278,18 @@ public final class ObjectContinuationProbeTest {
                 try (RealPackProbeSupport.EngineSession session = workspace.openEngine(seed, true, "control")) {
                     Control control = new Control(seed, generatedObjects(session.engine(), 0, fixture),
                             generatedObjects(session.engine(), 1, fixture));
-                    if (!fixture.tree() || distinguishesTrees(control)) {
+                    if (fixture.tree() ? distinguishesTrees(control) : crossesTheBorder(control)) {
                         return control;
                     }
                 }
             }
         }
         throw new AssertionError("No world distinguishes two placements from the same new source chunk");
+    }
+
+    /** Whether the structure stands in both chunks. Its site picks which way it faces. */
+    private static boolean crossesTheBorder(Control control) {
+        return !control.source().objects().isEmpty() && !control.destination().objects().isEmpty();
     }
 
     /**

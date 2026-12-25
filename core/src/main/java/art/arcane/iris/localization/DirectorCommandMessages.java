@@ -414,18 +414,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandobject.director.iris_object_manipulation",
             "Iris object manipulation"
     );
-    public static final TextKey COMMAND_OBJECT_DIRECTOR_OPEN_OBJECT_STUDIO_WORLD_GRID_EVERY_OBJECT_DIMENSION_OPTIONAL_DEFAULTS_ALL_PACKS = TextKey.of(
-            "iris.director.commandobject.director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs",
-            "Open an object studio world (grid of every object; dimension optional, defaults to all packs)"
-    );
-    public static final TextKey COMMAND_OBJECT_PARAM_OPTIONAL_DIMENSION_WHOSE_OBJECT_PACK_LAY_OUT_OMIT_AGGREGATE_OBJECTS_FROM_EVERY = TextKey.of(
-            "iris.director.commandobject.param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every",
-            "Optional dimension whose object pack to lay out; omit to aggregate objects from every pack"
-    );
-    public static final TextKey COMMAND_OBJECT_PARAM_SEED_GENERATE_STUDIO_WITH = TextKey.of(
-            "iris.director.commandobject.param.seed_generate_studio_with",
-            "The seed to generate the studio with"
-    );
     public static final TextKey COMMAND_OBJECT_DIRECTOR_CHECK_COMPOSITION_OBJECT = TextKey.of(
             "iris.director.commandobject.director.check_composition_object",
             "Check the composition of an object"
@@ -658,9 +646,9 @@ public final class DirectorCommandMessages {
             "iris.director.commandpregen.director.show_active_pregeneration_status",
             "Show the active pregeneration status"
     );
-    public static final TextKey COMMAND_STRUCTURE_DIRECTOR_IRIS_STRUCTURE_TOOLS_INDEX_IMPORT_INFO = TextKey.of(
-            "iris.director.commandstructure.director.iris_structure_tools_index_import_info",
-            "Iris structure tools (index, import, info)"
+    public static final TextKey COMMAND_STRUCTURE_DIRECTOR_IRIS_STRUCTURE_TOOLS_INDEX_INFO_PLACE = TextKey.of(
+            "iris.director.commandstructure.director.iris_structure_tools_index_info_place",
+            "Iris structure tools (index, info, place)"
     );
     public static final TextKey COMMAND_STRUCTURE_DIRECTOR_REGENERATE_STRUCTURE_INDEX_JSON_LISTING_ALL_VANILLA_DATAPACK_IRIS_STRUCTURES = TextKey.of(
             "iris.director.commandstructure.director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures",
@@ -669,22 +657,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_STRUCTURE_PARAM_DIMENSION_WHOSE_PACK_INDEX = TextKey.of(
             "iris.director.commandstructure.param.dimension_whose_pack_index",
             "The dimension whose pack to index"
-    );
-    public static final TextKey COMMAND_STRUCTURE_DIRECTOR_IMPORT_EVERY_STRUCTURE_VANILLA_INGESTED_DATAPACKS_INTO_THIS_PACK_AS_EDITABLE_IRIS = TextKey.of(
-            "iris.director.commandstructure.director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris",
-            "Import EVERY structure - vanilla AND ingested datapacks - into this pack as editable Iris resources, always overwriting. Rebuilds jigsaw structures (villages, outposts, datapack jigsaws) as editable pool/piece graphs, imports every structure template NBT as an object, and assembles the multi-template structures (shipwrecks, ruined portals, ocean ruins, nether fossils). Run after ingesting a datapack and restarting. Regenerate chunks or use a fresh world for the imported copies to place."
-    );
-    public static final TextKey COMMAND_STRUCTURE_PARAM_DIMENSION_WHOSE_PACK_IMPORT_INTO = TextKey.of(
-            "iris.director.commandstructure.param.dimension_whose_pack_import_into",
-            "The dimension whose pack to import into"
-    );
-    public static final TextKey COMMAND_STRUCTURE_DIRECTOR_CAPTURE_CODE_GENERATED_STRUCTURES_THAT_HAVE_NO_NBT_TEMPLATE_SWAMP_HUTS_IGLOOS = TextKey.of(
-            "iris.director.commandstructure.director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos",
-            "Capture code-generated structures that have no NBT template (swamp huts, igloos, etc.) into editable Iris objects by generating each one in a throwaway scratch world and reading back its blocks. Skips structures that already import as a structure, structures wider/taller than the capture cap (strongholds, mansions, monuments stay vanilla), and anything that will not generate in a flat overworld. Each captured structure becomes a single-piece Iris structure you can place from a biome/region/dimension 'structures' list. Runs automatically as the last pass of /iris structure import."
-    );
-    public static final TextKey COMMAND_STRUCTURE_PARAM_DIMENSION_WHOSE_PACK_CAPTURE_INTO = TextKey.of(
-            "iris.director.commandstructure.param.dimension_whose_pack_capture_into",
-            "The dimension whose pack to capture into"
     );
     public static final TextKey COMMAND_STRUCTURE_DIRECTOR_VERIFY_NATIVE_STRUCTURE_ELIGIBILITY_LOCATE_IRIS_PLACED_STRUCTURES_WITHOUT_RUNNING_BLOCKING_NATIVE = TextKey.of(
             "iris.director.commandstructure.director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native",
@@ -698,9 +670,9 @@ public final class DirectorCommandMessages {
             "iris.director.commandstructure.param.search_radius_chunks_around_origin_larger_is_much_slower",
             "Search radius in chunks around the origin (larger is much slower)"
     );
-    public static final TextKey COMMAND_STRUCTURE_DIRECTOR_RESOLVE_IRIS_STRUCTURE_S_JIGSAW_GRAPH_REPORT_PIECE_COUNT_BOUNDS = TextKey.of(
-            "iris.director.commandstructure.director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds",
-            "Resolve an iris structure's jigsaw graph and report piece count & bounds"
+    public static final TextKey COMMAND_STRUCTURE_DIRECTOR_SHOW_HOW_MANY_PIECES_IRIS_STRUCTURE_HAS_HOW_LARGE_IT_IS = TextKey.of(
+            "iris.director.commandstructure.director.show_how_many_pieces_iris_structure_has_how_large_it_is",
+            "Show how many pieces an Iris structure has and how large it is"
     );
     public static final TextKey COMMAND_STRUCTURE_PARAM_DIMENSION_WHOSE_PACK_HOLDS_STRUCTURE = TextKey.of(
             "iris.director.commandstructure.param.dimension_whose_pack_holds_structure",
@@ -737,22 +709,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_STUDIO_PARAM_SEED_GENERATE_STUDIO_WITH = TextKey.of(
             "iris.director.commandstudio.param.seed_generate_studio_with",
             "The seed to generate the studio with"
-    );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_IMPORT_VANILLA_TREES_MUSHROOMS_OBJECTS_STRUCTURES_JIGSAW_FROM_SERVER_INTO_PACK_S = TextKey.of(
-            "iris.director.commandstudio.director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s",
-            "Import vanilla trees, mushrooms & objects (and structures/jigsaw) from the server into a pack's objects/vanilla folder"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_DIMENSION_PACK_IMPORT_VANILLA_CONTENT_INTO = TextKey.of(
-            "iris.director.commandstudio.param.dimension_pack_import_vanilla_content_into",
-            "The dimension pack to import vanilla content into"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_HOW_MANY_VARIANTS_CAPTURE_PER_TREE_OBJECT_FEATURE = TextKey.of(
-            "iris.director.commandstudio.param.how_many_variants_capture_per_tree_object_feature",
-            "How many variants to capture per tree/object feature"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_ALSO_IMPORT_VANILLA_DATAPACK_STRUCTURES_JIGSAW_INTO_PACK = TextKey.of(
-            "iris.director.commandstudio.param.also_import_vanilla_datapack_structures_jigsaw_into_pack",
-            "Also import vanilla & datapack structures/jigsaw into the pack"
     );
     public static final TextKey COMMAND_STUDIO_DIRECTOR_OPEN_VSCODE_DIMENSION = TextKey.of(
             "iris.director.commandstudio.director.open_vscode_dimension",
@@ -833,22 +789,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_STUDIO_PARAM_WORLD_OPEN_GENERATOR = TextKey.of(
             "iris.director.commandstudio.param.world_open_generator",
             "The world to open the generator for"
-    );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_PACKAGE_DIMENSION_INTO_COMPRESSED_FORMAT = TextKey.of(
-            "iris.director.commandstudio.director.package_dimension_into_compressed_format",
-            "Package a dimension into a compressed format"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_DIMENSION_PACK_COMPRESS = TextKey.of(
-            "iris.director.commandstudio.param.dimension_pack_compress",
-            "The dimension pack to compress"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_WHETHER_NOT_OBFUSCATE_PACK = TextKey.of(
-            "iris.director.commandstudio.param.whether_not_obfuscate_pack",
-            "Whether or not to obfuscate the pack"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_WHETHER_NOT_MINIFY_PACK = TextKey.of(
-            "iris.director.commandstudio.param.whether_not_minify_pack",
-            "Whether or not to minify the pack"
     );
     public static final TextKey COMMAND_STUDIO_DIRECTOR_PROFILES_PERFORMANCE_DIMENSION = TextKey.of(
             "iris.director.commandstudio.director.profiles_performance_dimension",
@@ -1021,9 +961,6 @@ public final class DirectorCommandMessages {
             COMMAND_IRIS_DIRECTOR_EVACUATE_IRIS_WORLD,
             COMMAND_IRIS_PARAM_EVACUATE_WORLD,
             COMMAND_OBJECT_DIRECTOR_IRIS_OBJECT_MANIPULATION,
-            COMMAND_OBJECT_DIRECTOR_OPEN_OBJECT_STUDIO_WORLD_GRID_EVERY_OBJECT_DIMENSION_OPTIONAL_DEFAULTS_ALL_PACKS,
-            COMMAND_OBJECT_PARAM_OPTIONAL_DIMENSION_WHOSE_OBJECT_PACK_LAY_OUT_OMIT_AGGREGATE_OBJECTS_FROM_EVERY,
-            COMMAND_OBJECT_PARAM_SEED_GENERATE_STUDIO_WITH,
             COMMAND_OBJECT_DIRECTOR_CHECK_COMPOSITION_OBJECT,
             COMMAND_OBJECT_PARAM_OBJECT_ANALYZE,
             COMMAND_OBJECT_DIRECTOR_SHRINK_OBJECT_ITS_MINIMUM_SIZE,
@@ -1082,17 +1019,13 @@ public final class DirectorCommandMessages {
             COMMAND_PREGEN_DIRECTOR_STOP_ACTIVE_PREGENERATION_TASK,
             COMMAND_PREGEN_DIRECTOR_PAUSE_CONTINUE_ACTIVE_PREGENERATION_TASK,
             COMMAND_PREGEN_DIRECTOR_SHOW_ACTIVE_PREGENERATION_STATUS,
-            COMMAND_STRUCTURE_DIRECTOR_IRIS_STRUCTURE_TOOLS_INDEX_IMPORT_INFO,
+            COMMAND_STRUCTURE_DIRECTOR_IRIS_STRUCTURE_TOOLS_INDEX_INFO_PLACE,
             COMMAND_STRUCTURE_DIRECTOR_REGENERATE_STRUCTURE_INDEX_JSON_LISTING_ALL_VANILLA_DATAPACK_IRIS_STRUCTURES,
             COMMAND_STRUCTURE_PARAM_DIMENSION_WHOSE_PACK_INDEX,
-            COMMAND_STRUCTURE_DIRECTOR_IMPORT_EVERY_STRUCTURE_VANILLA_INGESTED_DATAPACKS_INTO_THIS_PACK_AS_EDITABLE_IRIS,
-            COMMAND_STRUCTURE_PARAM_DIMENSION_WHOSE_PACK_IMPORT_INTO,
-            COMMAND_STRUCTURE_DIRECTOR_CAPTURE_CODE_GENERATED_STRUCTURES_THAT_HAVE_NO_NBT_TEMPLATE_SWAMP_HUTS_IGLOOS,
-            COMMAND_STRUCTURE_PARAM_DIMENSION_WHOSE_PACK_CAPTURE_INTO,
             COMMAND_STRUCTURE_DIRECTOR_VERIFY_NATIVE_STRUCTURE_ELIGIBILITY_LOCATE_IRIS_PLACED_STRUCTURES_WITHOUT_RUNNING_BLOCKING_NATIVE,
             COMMAND_STRUCTURE_PARAM_DIMENSION_VERIFY,
             COMMAND_STRUCTURE_PARAM_SEARCH_RADIUS_CHUNKS_AROUND_ORIGIN_LARGER_IS_MUCH_SLOWER,
-            COMMAND_STRUCTURE_DIRECTOR_RESOLVE_IRIS_STRUCTURE_S_JIGSAW_GRAPH_REPORT_PIECE_COUNT_BOUNDS,
+            COMMAND_STRUCTURE_DIRECTOR_SHOW_HOW_MANY_PIECES_IRIS_STRUCTURE_HAS_HOW_LARGE_IT_IS,
             COMMAND_STRUCTURE_PARAM_DIMENSION_WHOSE_PACK_HOLDS_STRUCTURE,
             COMMAND_STRUCTURE_PARAM_IRIS_STRUCTURE_KEY_INSPECT,
             COMMAND_STRUCTURE_DIRECTOR_ASSEMBLE_PLACE_IRIS_STRUCTURE_AT_YOUR_LOCATION_STUDIO_TESTING,
@@ -1102,10 +1035,6 @@ public final class DirectorCommandMessages {
             COMMAND_STUDIO_DIRECTOR_OPEN_NEW_STUDIO_WORLD,
             COMMAND_STUDIO_PARAM_DIMENSION_PACK_OPEN_STUDIO,
             COMMAND_STUDIO_PARAM_SEED_GENERATE_STUDIO_WITH,
-            COMMAND_STUDIO_DIRECTOR_IMPORT_VANILLA_TREES_MUSHROOMS_OBJECTS_STRUCTURES_JIGSAW_FROM_SERVER_INTO_PACK_S,
-            COMMAND_STUDIO_PARAM_DIMENSION_PACK_IMPORT_VANILLA_CONTENT_INTO,
-            COMMAND_STUDIO_PARAM_HOW_MANY_VARIANTS_CAPTURE_PER_TREE_OBJECT_FEATURE,
-            COMMAND_STUDIO_PARAM_ALSO_IMPORT_VANILLA_DATAPACK_STRUCTURES_JIGSAW_INTO_PACK,
             COMMAND_STUDIO_DIRECTOR_OPEN_VSCODE_DIMENSION,
             COMMAND_STUDIO_PARAM_DIMENSION_OPEN_VSCODE,
             COMMAND_STUDIO_DIRECTOR_CLOSE_OPEN_STUDIO_PROJECT,
@@ -1126,10 +1055,6 @@ public final class DirectorCommandMessages {
             COMMAND_STUDIO_PARAM_RADIUS_CHUNKS,
             COMMAND_STUDIO_DIRECTOR_RENDER_WORLD_MAP_EXTERNAL_GUI,
             COMMAND_STUDIO_PARAM_WORLD_OPEN_GENERATOR,
-            COMMAND_STUDIO_DIRECTOR_PACKAGE_DIMENSION_INTO_COMPRESSED_FORMAT,
-            COMMAND_STUDIO_PARAM_DIMENSION_PACK_COMPRESS,
-            COMMAND_STUDIO_PARAM_WHETHER_NOT_OBFUSCATE_PACK,
-            COMMAND_STUDIO_PARAM_WHETHER_NOT_MINIFY_PACK,
             COMMAND_STUDIO_DIRECTOR_PROFILES_PERFORMANCE_DIMENSION,
             COMMAND_STUDIO_PARAM_DIMENSION_PROFILE,
             COMMAND_STUDIO_DIRECTOR_SPAWN_IRIS_ENTITY,

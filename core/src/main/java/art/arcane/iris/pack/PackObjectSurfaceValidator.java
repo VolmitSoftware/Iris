@@ -25,52 +25,11 @@ import art.arcane.volmlib.util.json.JSONObject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 final class PackObjectSurfaceValidator {
     private PackObjectSurfaceValidator() {
-    }
-
-    static Set<String> collectPlacedStructureKeys(File packFolder) {
-        Set<String> structureKeys = new LinkedHashSet<>();
-        if (packFolder == null || !packFolder.isDirectory()) {
-            return structureKeys;
-        }
-        for (String folderName : PackValidator.STRUCTURE_HOST_FOLDERS) {
-            File resourceFolder = new File(packFolder, folderName);
-            if (!resourceFolder.isDirectory()) {
-                continue;
-            }
-            for (File resourceFile : PackValidationIo.listJsonRecursive(resourceFolder)) {
-                JSONObject resource = PackValidationIo.readJson(resourceFile);
-                if (resource == null) {
-                    continue;
-                }
-                JSONArray placements = resource.optJSONArray("structures");
-                if (placements == null) {
-                    continue;
-                }
-                for (int placementIndex = 0; placementIndex < placements.length(); placementIndex++) {
-                    JSONObject placement = placements.optJSONObject(placementIndex);
-                    if (placement == null) {
-                        continue;
-                    }
-                    JSONArray references = placement.optJSONArray("structures");
-                    if (references == null) {
-                        continue;
-                    }
-                    for (int referenceIndex = 0; referenceIndex < references.length(); referenceIndex++) {
-                        Object rawReference = references.opt(referenceIndex);
-                        if (rawReference instanceof String structureKey && !structureKey.isBlank()) {
-                            structureKeys.add(structureKey);
-                        }
-                    }
-                }
-            }
-        }
-        return Set.copyOf(structureKeys);
     }
 
     static List<String> validateUnsupportedStructureTransforms(File packFolder) {
@@ -89,7 +48,7 @@ final class PackObjectSurfaceValidator {
             String resourceType = PackStructurePlacementValidator.structureHostType(folderName);
             for (File resourceFile : resourceFiles) {
                 String resourceKey = PackValidationIo.deriveKey(resourceFolder, resourceFile);
-                JSONObject resource = PackStructurePlacementValidator.readGraphJson(
+                JSONObject resource = PackStructurePlacementValidator.readJsonOrReport(
                         resourceFile, resourceType, resourceKey, blockingErrors);
                 if (resource == null) {
                     continue;
@@ -117,30 +76,22 @@ final class PackObjectSurfaceValidator {
         return blockingErrors;
     }
 
-    static List<String> validateStructureGraph(File packFolder) {
-        return validateStructureGraph(packFolder, true);
+    static List<String> validateStructures(File packFolder) {
+        return validateStructures(packFolder, true);
     }
 
-    static List<String> validateStructureGraph(File packFolder, boolean validateLiveRegistries) {
+    static List<String> validateStructures(File packFolder, boolean validateLiveRegistries) {
         List<String> blockingErrors = new ArrayList<>();
         if (packFolder == null || !packFolder.isDirectory()) {
             return blockingErrors;
         }
 
         File structuresFolder = new File(packFolder, PackValidator.STRUCTURES_FOLDER);
-        File poolsFolder = new File(packFolder, PackValidator.JIGSAW_POOLS_FOLDER);
-        File piecesFolder = new File(packFolder, PackValidator.JIGSAW_PIECES_FOLDER);
-        File objectsFolder = new File(packFolder, PackValidator.OBJECTS_FOLDER);
         Set<String> structureKeys = ContentKeyValidator.deriveRegistrantKeysExact(structuresFolder);
-        Set<String> poolKeys = ContentKeyValidator.deriveRegistrantKeysExact(poolsFolder);
-        Set<String> pieceKeys = ContentKeyValidator.deriveRegistrantKeysExact(piecesFolder);
-        Set<String> objectKeys = ContentKeyValidator.deriveObjectKeysExact(objectsFolder);
-
+        Set<String> objectKeys = ContentKeyValidator.deriveObjectKeysExact(new File(packFolder, PackValidator.OBJECTS_FOLDER));
         PackStructurePlacementValidator.validateStructurePlacements(
                 packFolder, structureKeys, validateLiveRegistries, blockingErrors);
-        PackStructurePlacementValidator.validateStructureStarts(packFolder, structuresFolder, poolKeys, objectKeys, blockingErrors);
-        PackStructurePlacementValidator.validateJigsawPools(poolsFolder, poolKeys, pieceKeys, blockingErrors);
-        PackStructurePlacementValidator.validateJigsawPieces(piecesFolder, poolKeys, objectKeys, blockingErrors);
+        PackStructurePlacementValidator.validateLayouts(packFolder, structuresFolder, objectKeys, blockingErrors);
         return blockingErrors;
     }
 

@@ -145,10 +145,6 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandfind.not_iris_world_4",
             C.GOLD + "Not in an Iris World!"
     );
-    public static final TextKey COMMAND_FIND_OBJECT_STUDIO_TELEPORTING = TextKey.of(
-            "iris.bukkit.commandfind.object_studio_teleporting",
-            C.GREEN + "Object Studio: teleporting to " + "{object}"
-    );
     public static final TextKey COMMAND_FIND_IS_NOT_CONFIGURED_ANY_REGION_BIOME_OBJECT_PLACEMENTS = TextKey.of(
             "iris.bukkit.commandfind.is_not_configured_any_region_biome_object_placements",
             C.RED + "{object}" + " is not configured in any region/biome object placements."
@@ -467,30 +463,6 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandstructure.wrote_structure_index",
             C.GREEN + "Wrote structure index: " + C.WHITE + "{value}"
     );
-    public static final TextKey COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_2 = TextKey.of(
-            "iris.bukkit.commandstructure.could_not_resolve_pack_dimension_2",
-            C.RED + "Could not resolve the pack for dimension " + "{value}"
-    );
-    public static final TextKey COMMAND_STRUCTURE_IMPORTING_ALL_VANILLA_DATAPACK_STRUCTURES_INTO_OVERWRITE = TextKey.of(
-            "iris.bukkit.commandstructure.importing_all_vanilla_datapack_structures_into_overwrite",
-            C.GREEN + "Importing all vanilla & datapack structures into " + C.WHITE + "{value}" + C.GREEN + " (overwrite)..."
-    );
-    public static final TextKey COMMAND_STRUCTURE_IMPORT_COMPLETE_STRUCTURES_OBJECTS_WRITTEN_FAILED = TextKey.of(
-            "iris.bukkit.commandstructure.import_complete_structures_objects_written_failed",
-            C.GREEN + "Import complete: " + C.WHITE + "{imported}" + C.GREEN + " structures/objects written, " + C.WHITE + "{failed}" + C.GREEN + " failed."
-    );
-    public static final TextKey COMMAND_STRUCTURE_REFERENCE_THEM_FROM_BIOME_REGION_DIMENSION_STRUCTURES_LIST_RUN_IRIS = TextKey.of(
-            "iris.bukkit.commandstructure.reference_them_from_biome_region_dimension_structures_list_run_iris",
-            C.GRAY + "Reference them from a biome/region/dimension 'structures' list, or run /iris structure list " + "{value}" + " to refresh the index. Regenerate chunks for changes to take effect."
-    );
-    public static final TextKey COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_3 = TextKey.of(
-            "iris.bukkit.commandstructure.could_not_resolve_pack_dimension_3",
-            C.RED + "Could not resolve the pack for dimension " + "{value}"
-    );
-    public static final TextKey COMMAND_STRUCTURE_CAPTURED_STRUCTURES_PLACE_THEM_FROM_STRUCTURES_LIST_REGENERATE_CHUNKS_DELETE = TextKey.of(
-            "iris.bukkit.commandstructure.captured_structures_place_them_from_structures_list_regenerate_chunks_delete",
-            C.GRAY + "Captured " + "{value}" + " structures. Place them from a 'structures' list and regenerate chunks. Delete a structures/*.json to re-capture it."
-    );
     public static final TextKey COMMAND_STRUCTURE_NO_LOADED_IRIS_WORLD_FOUND_JOIN_CREATE_ONE_FIRST_SEARCH = TextKey.of(
             "iris.bukkit.commandstructure.no_loaded_iris_world_found_join_create_one_first_search",
             C.RED + "No loaded Iris world found for " + "{value}" + ". Join or create one first (the search runs against a live world)."
@@ -506,10 +478,6 @@ public final class BukkitCommandMessagesExtended {
     public static final TextKey COMMAND_STRUCTURE_NO_IRIS_STRUCTURE_THIS_PACK = TextKey.of(
             "iris.bukkit.commandstructure.no_iris_structure_this_pack",
             C.RED + "No iris structure '" + "{structure}" + "' in this pack"
-    );
-    public static final TextKey COMMAND_STRUCTURE_STRUCTURE_ASSEMBLED_0_PIECES_CHECK_STARTPOOL = TextKey.of(
-            "iris.bukkit.commandstructure.structure_assembled_0_pieces_check_startpool",
-            C.RED + "Structure '" + "{structure}" + "' assembled 0 pieces (check startPool '" + "{value}" + "')"
     );
     public static final TextKey COMMAND_STRUCTURE_STRUCTURE_PIECES_FOOTPRINT_X_BLOCKS_SAMPLE_SEED_1234 = TextKey.of(
             "iris.bukkit.commandstructure.structure_pieces_footprint_x_blocks_sample_seed_1234",
@@ -557,14 +525,6 @@ public final class BukkitCommandMessagesExtended {
     public static final TextKey COMMAND_STUDIO_OPENING_STUDIO_PACK_SEED = TextKey.of(
             "iris.bukkit.commandstudio.opening_studio_pack_seed",
             C.GREEN + "Opening studio for the \"" + "{value}" + "\" pack (seed: " + "{seed}" + ")"
-    );
-    public static final TextKey COMMAND_STUDIO_PROVIDE_DIMENSION_PACK_IRIS_STD_IMPORTVANILLA_PACK_DIMENSION = TextKey.of(
-            "iris.bukkit.commandstudio.provide_dimension_pack_iris_std_importvanilla_pack_dimension",
-            C.RED + "Provide a dimension pack: /iris std importvanilla pack=<dimension>"
-    );
-    public static final TextKey COMMAND_STUDIO_COULD_NOT_RESOLVE_PACK_DIMENSION = TextKey.of(
-            "iris.bukkit.commandstudio.could_not_resolve_pack_dimension",
-            C.RED + "Could not resolve the pack for dimension " + "{value}"
     );
     public static final TextKey COMMAND_STUDIO_OPENING_VSCODE_PACK = TextKey.of(
             "iris.bukkit.commandstudio.opening_vscode_pack",
@@ -811,7 +771,6 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_FIND_NOT_IRIS_WORLD_2,
             COMMAND_FIND_NOT_IRIS_WORLD_3,
             COMMAND_FIND_NOT_IRIS_WORLD_4,
-            COMMAND_FIND_OBJECT_STUDIO_TELEPORTING,
             COMMAND_FIND_IS_NOT_CONFIGURED_ANY_REGION_BIOME_OBJECT_PLACEMENTS,
             COMMAND_IRIS_YOU_CANNOT_USE_WORLD_NAME_IRIS_CREATING_WORLDS_AS_IRIS,
             COMMAND_IRIS_MAY_WE_SUGGEST_NAME_IRISWORLD_INSTEAD,
@@ -891,17 +850,10 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_PREGEN_SPEED_S_ETA_ELAPSED_METHOD,
             COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION,
             COMMAND_STRUCTURE_WROTE_STRUCTURE_INDEX,
-            COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_2,
-            COMMAND_STRUCTURE_IMPORTING_ALL_VANILLA_DATAPACK_STRUCTURES_INTO_OVERWRITE,
-            COMMAND_STRUCTURE_IMPORT_COMPLETE_STRUCTURES_OBJECTS_WRITTEN_FAILED,
-            COMMAND_STRUCTURE_REFERENCE_THEM_FROM_BIOME_REGION_DIMENSION_STRUCTURES_LIST_RUN_IRIS,
-            COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_3,
-            COMMAND_STRUCTURE_CAPTURED_STRUCTURES_PLACE_THEM_FROM_STRUCTURES_LIST_REGENERATE_CHUNKS_DELETE,
             COMMAND_STRUCTURE_NO_LOADED_IRIS_WORLD_FOUND_JOIN_CREATE_ONE_FIRST_SEARCH,
             COMMAND_STRUCTURE_SELECTED_IRIS_WORLD_HAS_NO_ACTIVE_GENERATOR_ENGINE,
             COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_4,
             COMMAND_STRUCTURE_NO_IRIS_STRUCTURE_THIS_PACK,
-            COMMAND_STRUCTURE_STRUCTURE_ASSEMBLED_0_PIECES_CHECK_STARTPOOL,
             COMMAND_STRUCTURE_STRUCTURE_PIECES_FOOTPRINT_X_BLOCKS_SAMPLE_SEED_1234,
             COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_5,
             COMMAND_STRUCTURE_NO_IRIS_STRUCTURE_THIS_PACK_2,
@@ -913,8 +865,6 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_STRUCTURE_PLACED_PIECES,
             COMMAND_STRUCTURE_PLACEMENT_CHANGED_NO_BLOCKS,
             COMMAND_STUDIO_OPENING_STUDIO_PACK_SEED,
-            COMMAND_STUDIO_PROVIDE_DIMENSION_PACK_IRIS_STD_IMPORTVANILLA_PACK_DIMENSION,
-            COMMAND_STUDIO_COULD_NOT_RESOLVE_PACK_DIMENSION,
             COMMAND_STUDIO_OPENING_VSCODE_PACK,
             COMMAND_STUDIO_PACK_HAS_VERSION,
             COMMAND_STUDIO_OPENING_NOISE_EXPLORER,

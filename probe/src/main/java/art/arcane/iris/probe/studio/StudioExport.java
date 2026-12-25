@@ -19,7 +19,7 @@
 package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.pack.PackExportClosure;
+import art.arcane.iris.generation.terrain.IrisDimensionStack;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.pack.datapack.export.WorldgenDatapackExporter;
@@ -36,10 +36,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -142,7 +146,6 @@ public final class StudioExport {
         }
     }
 
-    // The root layout and snippet references must match the modded packager.
     private void compile(Path source, String key, boolean minify) throws IOException {
         Path stage = Files.createDirectory(root.resolve("stage"));
         StringBuilder hashes = new StringBuilder();
@@ -151,7 +154,7 @@ public final class StudioExport {
         try (Stream<Path> files = Files.walk(source)) {
             for (Path input : files.filter(Files::isRegularFile).sorted().toList()) {
                 Path relative = source.relativize(input);
-                if (relative.getNameCount() < 2 || relative.startsWith("snippet") || relative.toString().startsWith(".")) {
+                if (relative.getNameCount() < 2 || relative.toString().startsWith(".")) {
                     continue;
                 }
                 Path target = stage.resolve(relative);
@@ -166,7 +169,6 @@ public final class StudioExport {
                 }
             }
         }
-        hashes.append(PackExportClosure.copySnippets(source.toFile(), stage.toFile()));
         metadata.put("hash", IO.hash(hashes.toString()));
         metadata.put("time", System.currentTimeMillis());
         Files.writeString(stage.resolve("package.json"), new Gson().toJson(metadata));
@@ -180,14 +182,28 @@ public final class StudioExport {
             if (dimension == null) {
                 throw new IOException("Could not load " + key);
             }
-            for (String id : PackExportClosure.collectDimensionKeys(dimension)) {
-                if (data.getDimensionLoader().load(id, false) == null) {
-                    throw new IOException("Missing dimension " + id);
-                }
-            }
+            requireStackedDimensions(data, dimension);
             return dimension.getVersion();
         } finally {
             data.close();
+        }
+    }
+
+    private static void requireStackedDimensions(IrisData data, IrisDimension main) throws IOException {
+        Set<String> checked = new HashSet<>();
+        Deque<IrisDimension> pending = new ArrayDeque<>(List.of(main));
+        while (!pending.isEmpty()) {
+            IrisDimensionStack stack = pending.remove().getDimensionStack();
+            for (String key : stack == null ? List.<String>of() : stack.getDimensions()) {
+                if (!checked.add(key)) {
+                    continue;
+                }
+                IrisDimension stacked = data.getDimensionLoader().load(key, false);
+                if (stacked == null) {
+                    throw new IOException("Missing dimension " + key);
+                }
+                pending.add(stacked);
+            }
         }
     }
 

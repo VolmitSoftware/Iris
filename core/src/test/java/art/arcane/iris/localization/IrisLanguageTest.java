@@ -58,7 +58,7 @@ public class IrisLanguageTest {
     );
     private static final Pattern IDENTIFIER = Pattern.compile(
             "\\b[a-z][a-z0-9_]*:[a-z0-9_./{}-]+\\b"
-                    + "|(?:\\*/)?(?:plugins|world|objects|dimensions|structures|jigsaw-pieces|jigsaw-pools|packs|dump|config|assets|data)(?:/[A-Za-z0-9_*{}.-]*[A-Za-z0-9_*{}-])+/?"
+                    + "|(?:\\*/)?(?:plugins|world|objects|dimensions|structures|packs|dump|config|assets|data)(?:/[A-Za-z0-9_*{}.-]*[A-Za-z0-9_*{}-])+/?"
                     + "|\\b[A-Za-z0-9_*{}.-]+\\.(?:json|toml|ya?ml|jar|nbt|iob|properties|log|zip)\\b"
     );
     private static final Pattern PROPER_NAME = Pattern.compile(

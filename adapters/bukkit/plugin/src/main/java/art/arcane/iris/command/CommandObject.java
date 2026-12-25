@@ -19,14 +19,10 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.Iris;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.integration.WorldEditLink;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.PackDirectoryResolver;
-import art.arcane.iris.studio.object.ObjectStudioActivation;
-import art.arcane.iris.studio.object.StudioOpenCoordinator;
-import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.studio.StudioSVC;
@@ -48,7 +44,6 @@ import art.arcane.iris.spi.IrisServices;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.data.Cuboid;
 import art.arcane.iris.generation.block.IrisCustomData;
-import art.arcane.iris.command.specialhandlers.NullableDimensionHandler;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.director.DirectorOrigin;
@@ -62,7 +57,6 @@ import art.arcane.volmlib.util.math.DirectionBasis;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.GameMode;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -81,14 +75,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.RuntimeUiMessages;
@@ -109,101 +101,6 @@ public class CommandObject implements DirectorExecutor {
 
     static boolean isPasteTarget(Material material) {
         return !PASTE_TRANSPARENT_BLOCKS.contains(material);
-    }
-
-    @Director(description = "Open an object studio world (grid of every object; dimension optional, defaults to all packs)", descriptionKey = "iris.director.commandobject.director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs", sync = true)
-    public void studio(
-            @Param(defaultValue = "null", description = "Optional dimension whose object pack to lay out; omit to aggregate objects from every pack", descriptionKey = "iris.director.commandobject.param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every", aliases = "dim", customHandler = NullableDimensionHandler.class)
-            IrisDimension dimension,
-            @Param(defaultValue = "1337", description = "The seed to generate the studio with", descriptionKey = "iris.director.commandobject.param.seed_generate_studio_with", aliases = "s")
-            long seed
-    ) {
-        VolmitSender commandSender = sender();
-        Map<String, IrisData> sources = new LinkedHashMap<>();
-        IrisDimension hostDimension = dimension;
-
-        if (dimension != null) {
-            IrisData data = dimension.getLoader();
-            if (data == null) {
-                data = IrisData.get(dimension.getLoadFile().getParentFile().getParentFile());
-            }
-            sources.put(data.getDataFolder().getName(), data);
-        } else {
-            File workspace = Iris.service(StudioSVC.class).getWorkspaceFolder();
-            for (File pack : PackDirectoryResolver.listVisiblePackDirectories(workspace)) {
-                File dimensionsDir = new File(pack, "dimensions");
-                if (!dimensionsDir.isDirectory()) continue;
-                IrisData data = IrisData.get(pack);
-                String[] keys = data.getObjectLoader().getPossibleKeys();
-                if (keys == null || keys.length == 0) continue;
-                sources.put(pack.getName(), data);
-                if (hostDimension == null) {
-                    File[] dimFiles = dimensionsDir.listFiles((f) -> f.isFile() && f.getName().endsWith(".json"));
-                    if (dimFiles != null && dimFiles.length > 0) {
-                        String loadKey = dimFiles[0].getName().replaceFirst("\\.json$", "");
-                        IrisDimension loaded = data.getDimensionLoader().load(loadKey);
-                        if (loaded != null) {
-                            hostDimension = loaded;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (hostDimension == null || sources.isEmpty()) {
-            commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_OBJECT_NO_PACKS_WITH_OBJECTS_WERE_FOUND_ON_THIS_SERVER));
-            return;
-        }
-
-        int totalObjects = 0;
-        for (IrisData d : sources.values()) {
-            String[] k = d.getObjectLoader().getPossibleKeys();
-            if (k != null) totalObjects += k.length;
-        }
-        if (totalObjects == 0) {
-            commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_OBJECT_NO_OBJECTS_PLACE_ACROSS_SELECTED_PACK_S));
-            return;
-        }
-
-        // ObjectStudioActivation carries the buffet state; mutating the shared cached
-        // IrisDimension here leaked OBJECT_BUFFET into later pack exports of this dimension.
-        ObjectStudioActivation.activate(hostDimension.getLoadKey());
-        ObjectStudioActivation.setSources(hostDimension.getLoadKey(), sources);
-
-        String scope = dimension == null
-                ? ("all packs [" + sources.size() + "]")
-                : ("\"" + hostDimension.getName() + "\"");
-        commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_OBJECT_OPENING_OBJECT_STUDIO_OBJECTS, MessageArgument.untrusted("scope", scope), MessageArgument.untrusted("totalObjects", totalObjects)));
-
-        IrisDimension finalHost = hostDimension;
-        try {
-            Iris.service(StudioSVC.class).open(
-                    commandSender,
-                    seed,
-                    hostDimension.getLoadKey(),
-                    StudioOpenCoordinator.StudioOpenKind.OBJECT,
-                    world -> {
-                        if (world == null) return;
-                        try {
-                            WorldRuntimeControlService.get().applyObjectStudioWorldRules(world);
-                        } catch (Throwable e) {
-                            Iris.reportError("Failed to apply object studio world rules for " + world.getName(), e);
-                        }
-
-                        if (commandSender.isPlayer()) {
-                            Player p = commandSender.player();
-                            if (p != null) {
-                                Location target = new Location(world, 0.5D, 66D, 0.5D);
-                                J.runEntity(p, () -> {
-                                    BukkitPlatform.teleportAsync(p, target).thenRun(() -> p.setGameMode(GameMode.CREATIVE));
-                                });
-                            }
-                        }
-                    });
-        } catch (Throwable e) {
-            Iris.reportError("Failed to open object studio world \"" + finalHost.getLoadKey() + "\".", e);
-            commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_OBJECT_FAILED_OPEN_OBJECT_STUDIO, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
-        }
     }
 
     public static IObjectPlacer createPlacer(World world, Map<Block, BlockData> futureBlockChanges, Engine targetEngine) {

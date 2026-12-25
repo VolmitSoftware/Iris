@@ -152,7 +152,7 @@ public final class SmoothNoiseFidelityTest {
         try (Stream<Path> files = Files.walk(root)) {
             for (Path file : files.filter(path -> path.toString().endsWith(".json")).sorted().toList()) {
                 String relative = root.relativize(file).toString();
-                if (relative.startsWith("jigsaw") || relative.startsWith("objects") || relative.equals("Schema.json")) {
+                if (relative.startsWith("objects") || relative.equals("Schema.json")) {
                     continue;
                 }
                 JsonElement json = parse(file);

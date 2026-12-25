@@ -34,7 +34,6 @@
 # Toliau paaiškinta kiekvieno kintamojo reikšmė. Bendrinių reikšmių prasmę nurodo aplinkinis tekstas.
 #   {MAXAUTOSELECTVOLUME}  Didžiausias blokų skaičius automatiškai pasirenkamame objekte.
 #   {MAXSAVEVOLUME}  Didžiausias blokų skaičius išsaugomo objekto atrankoje.
-#   {MAXSPAN}  Didžiausias fiksuojamos struktūros plotis, aukštis ar gylis blokais.
 #   {NATIVESTRUCTURELOCATERADIUS}  Didžiausias vietinių struktūrų paieškos spindulys chunk vienetais.
 #   {ROOTPERMISSION}  Pagrindinis leidimas, būtinas komandai naudoti.
 #   {WORKSPACENAME}  Ieškomo Studio darbo aplanko pavadinimas.
@@ -65,7 +64,6 @@
 #   {observed}  Imtis (Regionas, %)
 #   {weight}  Svoris (Regionas)
 #   {blocking}  Patikros klaidų, neleidžiančių įkelti pack, skaičius.
-#   {blocks}  Importuotos grupės blokų variantų skaičius.
 #   {bpp}  Pasaulio blokų kiekis, kurį Vision vaizduoja vienu pikseliu.
 #   {branches}  Taisant medžių objektus pridėtų šakų skaičius.
 #   {broken}  Patikros nepraėjusių pack skaičius.
@@ -89,7 +87,6 @@
 #   {derivative}  Su paviršiaus biomu susijęs išvestinis biomas arba variantas.
 #   {detail}  Papildomas tikrinamo objekto arba dabartinio eigos etapo aprašymas.
 #   {diffs}  Aptiktų generavimo rezultatų skirtumų skaičius.
-#   {dimKey}  Pakuojamos dimensijos identifikatorius.
 #   {dimension}  Pranešime minimos dimensijos pavadinimas arba identifikatorius.
 #   {dimensionId}  Įkeltos arba prašomos dimensijos registruotas identifikatorius.
 #   {dimensionId2}  Siūlomoje šalinimo komandoje pakartotas dimensijos identifikatorius.
@@ -101,7 +98,6 @@
 #   {downloadable}  Importuojamas pack arba atsisiunčiamas projektas.
 #   {dumpPath}  Išsaugotų valymo arba atkūrimo duomenų vieta.
 #   {duration}  Suformatuota operacijos trukmė.
-#   {e}  Nepavykusios struktūrų šablonų paieškos išimties tekstas.
 #   {elapsed}  Suformatuotas laikas nuo operacijos pradžios.
 #   {engines}  Aktyvių Iris generavimo variklių arba dimensijų skaičius.
 #   {entity}  Tikrinamo spawner pasirinktas esybės tipas.
@@ -114,7 +110,6 @@
 #   {file}  Operacijoje naudojamo failo pavadinimas arba kelias.
 #   {filter}  Tekstas Iris dimensijų sąrašui filtruoti.
 #   {fps}  Dabartinis peržiūros kadrų skaičius per sekundę.
-#   {g}  Nuo ankstesnės pakavimo ataskaitos įrašyti objektų failai.
 #   {generated}  Iki šiol sugeneruotų chunk skaičius.
 #   {generator}  Tyrinėjimo lange rodomo triukšmo generatoriaus pavadinimas.
 #   {generatorKey}  Prašomo triukšmo generatoriaus identifikatorius.
@@ -132,8 +127,6 @@
 #   {hours}  Suformatuotos trukmės valandų dalis.
 #   {i}  Variklio rodomas pavadinimas arba komandų sąrašo šablono įrašas.
 #   {id}  Tikrinamo biomo registro identifikatorius.
-#   {imported}  Sėkmingai importuotų struktūrų arba objektų skaičius.
-#   {includeNonJigsaw}  Ar importuojamos ir struktūros, nenaudojančios jigsaw dalių.
 #   {iris}  Įkeltų dimensijų, naudojančių Iris generavimą, skaičius.
 #   {irisLevels}  Įkeltų Iris dimensijų, patikrintų pagal pack aukščius, skaičius.
 #   {irisPlaced}  Iris, o ne vietinio generavimo, įdėtų struktūrų skaičius.
@@ -142,7 +135,6 @@
 #   {kept}  Kalbos atnaujinimo išsaugoti vietiniai pakeitimai.
 #   {key}  Aplinkiniame tekste minimo parametro, pranešimo arba ištekliaus identifikatorius.
 #   {key2}  Siūlomoje paieškos komandoje pakartotas struktūros identifikatorius.
-#   {keyString}  Importuojamos arba netinkama pažymėtos struktūros ar ištekliaus identifikatorius.
 #   {label}  Rasto tikslo rodomas pavadinimas.
 #   {line}  Eilutės numeris kalbos redaktoriuje.
 #   {locale}  Kalbos identifikatorius, pavyzdžiui, en_US arba de_DE.
@@ -215,9 +207,7 @@
 #   {rx}  Chunk, kuriam skaičiuojama maiša, X koordinatė.
 #   {rz}  Chunk, kuriam skaičiuojama maiša, Z koordinatė.
 #   {s}  Naujo Studio projekto pavadinimas.
-#   {safeName}  Išvalytas importuoto objekto failo pavadinimas.
 #   {scale}  Pasaulio blokų kiekis, kurį vaizduoja vienas peržiūros pikselis.
-#   {scope}  Object Studio atvertas objektas arba objektų grupė.
 #   {searchRadius}  Struktūrų patikros paieškos spindulys chunk vienetais.
 #   {seconds}  Trukmės sekundžių dalis arba laikas nuo paskutinio atnaujinimo.
 #   {section}  Naudotojo prašomo pagalbos skyriaus pavadinimas.
@@ -252,7 +242,6 @@
 #   {to}  Nauja diagnostikos nuostata: true įjungia, false išjungia.
 #   {token}  Paieškos nuotolio argumentas, kurio atpažinti nepavyko.
 #   {total}  Bendras pranešime minimų darbo elementų, chunk, dimensijų arba įrašų skaičius.
-#   {totalObjects}  Object Studio atvertų objektų skaičius.
 #   {transferred}  Suformatuotas iki šiol perduotų duomenų kiekis.
 #   {type}  Pranešime nurodytas laukiamas parametro tipas, ištekliaus tipas arba objekto kategorija.
 #   {typeKey}  Registruotas Minecraft dimensijos tipo identifikatorius arba inline.
@@ -273,12 +262,10 @@
 #   {version}  Aplinkiniame pranešime nurodyta papildinio arba Minecraft versija.
 #   {volume}  Objekto atrankoje esančių blokų skaičius.
 #   {w}  Objekto plotis blokais.
-#   {wantVariants}  Prašomi variantai kiekvienam importuotam vanilla medžiui arba objekto ypatybei.
 #   {warnings}  Įkėlimo neblokuojančių patikros įspėjimų skaičius.
 #   {width}  Rodomos pasaulio srities plotis blokais.
 #   {wood}  Taisant medžio objektą pridėtų medienos blokų skaičius.
 #   {world}  Komandos arba eigos rodinio tikslinio pasaulio pavadinimas.
-#   {written}  Sėkmingai įrašytų importuotų variantų arba objektų failų skaičius.
 #   {x}  Pranešime nurodyto bloko, chunk, regiono arba peržiūros X koordinatė.
 #   {y}  Vertikali pasaulio arba bloko koordinatė.
 #   {z}  Pranešime nurodyto bloko, chunk, regiono arba peržiūros Z koordinatė.
@@ -386,7 +373,7 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.group.object" = "Objektų lazdelės, išsaugojimo, įklijavimo, analizavimo ir atšaukimo įrankiai"
 "entry.group.edit" = "Atidaryti paketo biomų, regionų ir dimensijų json failus darbalaukio redaktoriuje"
 "entry.command.create" = "Sukurti ir įterpti nuolatinę Iris dimensiją; nurodykite pack:dimensionKey kabutėse, kad pasirinktumėte konkrečią paketo dimensiją"
-"entry.group.studio" = "Paketų projektų kūrimas, pakavimas ir ataskaitos"
+"entry.group.studio" = "Paketų projektų kūrimas ir ataskaitos"
 "entry.group.pack" = "Paketų tikrinimas ir priežiūra"
 "entry.group.world" = "Iris dimensijų kūrimas, šalinimas ir būsena vykdymo metu"
 "entry.group.datapack" = "Pasaulio datapack diegimo ir būsenos pagalbinės priemonės"
@@ -421,7 +408,6 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.plausibilize" = "Auginti šakas, kad medžių lapai išliktų per vanilla nykimą"
 "entry.command.undo" = "Atšaukti įklijuotus objektus"
 "entry.command.create_2" = "Sukurti naują paketo projektą"
-"entry.command.package" = "Pakuoti dimensiją į suspaustą formatą"
 "entry.command.version_2" = "Spausdinti paketo versiją"
 "entry.command.regions" = "Apskaičiuoti netoliese esančių regionų pasiskirstymą"
 "entry.command.open" = "Atidaryti laikiną Studio dimensiją paketui"
@@ -432,7 +418,6 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.map" = "Atidaryti Vision žemėlapio GUI serverio ekrane"
 "entry.command.vscode" = "Iš naujo sugeneruoti paketo .code-workspace ir atidaryti jį darbalaukio redaktoriuje"
 "entry.command.update" = "Iš naujo sugeneruoti paketo .code-workspace"
-"entry.command.importvanilla" = "Paaiškinti vanilla importo darbo eigą"
 "entry.command.validate" = "Patikrinti paketą arba kiekvieną paketą"
 "entry.command.cleanup" = "Peržiūrėti arba perkelti į karantiną nenaudojamų išteklių kandidatus"
 "entry.command.restore" = "Peržiūrėti arba atkurti naujausią karantiną"
@@ -447,10 +432,8 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.install" = "Įdiegti dimensijų tipų perrašymus įkeltoms Iris dimensijoms"
 "entry.command.export_datapack" = "Eksportuoti dimensiją kaip vanilla pasaulio generavimo datapack"
 "entry.command.list_structures" = "Iš naujo sugeneruoti structure-index.json"
-"entry.command.info_2" = "Nustatyti Iris struktūros grafą ir pateikti ribas"
+"entry.command.info_2" = "Parodyti, kiek dalių turi Iris struktūra ir kokio ji dydžio"
 "entry.command.place" = "Surinkti ir išdėstyti Iris struktūrą jūsų vietoje"
-"entry.command.import" = "Paaiškinti Bukkit struktūrų importo darbo eigą"
-"entry.command.capture" = "Paaiškinti Bukkit struktūrų fiksavimo darbo eigą"
 "entry.command.verify" = "Pateikti natyvių ir Iris struktūrų pasiekiamumą dabartinėje dimensijoje"
 "entry.command.network" = "Išvardyti tinklo sąsajas ir jų adresus"
 "entry.command.what.here" = "Apžiūrėti Iris biomą, regioną, urvo biomą, paviršių ir chunką jūsų vietoje"
@@ -463,7 +446,6 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.worlds" = "Išvardyti įkeltas dimensijas ir nurodyti Iris sugeneruotas dimensijas"
 "entry.command.mainworld" = "Konfigūruoti arba išvalyti Iris pagrindinio pasaulio šabloną, naudojamą paleidus iš naujo"
 "entry.command.object.we" = "Paaiškinti, kodėl WorldEdit pasirinkimo importui reikia Bukkit įskiepio"
-"entry.command.object.studio" = "Paaiškinti, kodėl Object Studio pasauliui reikia Bukkit įrankių grandinės"
 "entry.command.object.convert" = "Paaiškinti, kodėl schemų konvertavimui reikia Bukkit įskiepio"
 "entry.command.studio.loot" = "Paaiškinti, kodėl Bukkit grobio simuliacijos GUI nepasiekiamas"
 "entry.command.studio.profile" = "Paaiškinti, kodėl Bukkit paketų profiliavimas nepasiekiamas"
@@ -532,7 +514,6 @@ not_iris_world_5 = "§6Jūs nesate Iris pasaulyje!"
 not_iris_world_2 = "§6Jūs nesate Iris pasaulyje!"
 not_iris_world_3 = "§6Jūs nesate Iris pasaulyje!"
 not_iris_world_4 = "§6Jūs nesate Iris pasaulyje!"
-object_studio_teleporting = "§aObject Studio: teleportuojama į {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} nesukonfigūruotas jokiuose regionų / biomų objektų išdėstymuose."
 
 [iris.bukkit.commandiris]
@@ -568,10 +549,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cTai nėra Iris pasaulis. Iris pasauli
 evacuating_world = "§aEvakuojamas pasaulis{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cŠiame serveryje nerasta paketų su objektais."
-no_objects_place_across_selected_pack_s = "§cPasirinktame (-uose) pakete (-uose) nėra objektų, kuriuos būtų galima išdėstyti."
-opening_object_studio_objects = "§aAtidaroma Object Studio sričiai {scope} ({totalObjects} objektų)"
-failed_open_object_studio = "§cNepavyko atidaryti Object Studio: {value}"
 object_size = "Objekto dydis: {value} * {value2} * {value3}"
 blocks_used = "Naudojami blokai: {value}"
 blocks_object = "== Objekto blokai =="
@@ -618,17 +595,10 @@ more = "§7  ... ir dar {value}."
 verifying_structures_from_within_chunks = "§aTikrinamos struktūros §f{value}§a nuo {value2},{value3} {searchRadius} chunkų spinduliu..."
 could_not_resolve_pack_dimension = "§cNepavyko nustatyti dimensijos {value} paketo"
 wrote_structure_index = "§aĮrašytas struktūrų indeksas: §f{value}"
-could_not_resolve_pack_dimension_2 = "§cNepavyko nustatyti dimensijos {value} paketo"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aImportuojamos visos vanilla & datapack struktūros į §f{value}§a (perrašant)..."
-import_complete_structures_objects_written_failed = "§aImportas baigtas: įrašyta structures/objects: §f{imported}§a, nepavyko: §f{failed}§a."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7Nurodykite juos biomo / regiono / dimensijos 'structures' sąraše arba paleiskite /iris structure list {value}, kad atnaujintumėte indeksą. Regeneruokite chunkus, kad pakeitimai įsigaliotų."
-could_not_resolve_pack_dimension_3 = "§cNepavyko nustatyti dimensijos {value} paketo"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7Užfiksuota struktūrų: {value}. Išdėstykite jas iš 'structures' sąrašo ir regeneruokite chunkus. Ištrinkite structures/*.json, kad užfiksuotumėte iš naujo."
 no_loaded_iris_world_found_join_create_one_first_search = "§cNerastas įkeltas Iris pasaulis, skirtas {value}. Pirmiausia prisijunkite prie jo arba jį sukurkite (paieška vykdoma veikiančiame pasaulyje)."
 selected_iris_world_has_no_active_generator_engine = "§cPasirinktas Iris pasaulis neturi aktyvaus generatoriaus variklio."
 could_not_resolve_pack_dimension_4 = "§cNepavyko nustatyti dimensijos {value} paketo"
 no_iris_structure_this_pack = "§cŠiame pakete nėra Iris struktūros '{structure}'"
-structure_assembled_0_pieces_check_startpool = "§cStruktūra '{structure}' surinko 0 dalių (patikrinkite startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aStruktūra '{structure}': §f{value}§a dalių, plotas §f{value2}x{value3}§a blokų (pavyzdinė sėkla 1234)"
 could_not_resolve_pack_dimension_5 = "§cNepavyko nustatyti dimensijos {value} paketo"
 no_iris_structure_this_pack_2 = "§cŠiame pakete nėra Iris struktūros '{structure}'"
@@ -644,9 +614,6 @@ placement_changed_no_blocks = "§cStruktūra '{structure}' surinko {value} dali�
 hotloading = "§eStudio įkeliama iš naujo..."
 hotloaded = "§aStudio įkelta iš naujo."
 hotload_failed = "§cNepavyko iš naujo įkelti Studio: {value}"
-importing_vanilla_content_into = "§aImportuojamas vanilla turinys į §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§aimportvanilla baigtas: įrašyta objects/structures: §f{imported}§a, nepavyko: §f{failed}§a."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7Medžiai / objektai yra aplanke objects/vanilla/...; nurodykite juos biomų objektų išdėstymuose."
 no_open_studio_projects = "§cNėra atidarytų Studio projektų."
 closing_studio = "§eUždaromas Studio..."
 studio_close_failed = "§cNepavyko uždaryti Studio: {value}"
@@ -663,8 +630,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cSpindulys turi būti nuo 1 iki 2048 chunkų."
 regions_scan_failed = "§cRegionų nuskaitymas nepavyko: {value}"
 opening_studio_pack_seed = "§aAtidaromas Studio paketui \"{value}\" (sėkla: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cNurodykite dimensijos paketą: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§cNepavyko nustatyti dimensijos {value} paketo"
 opening_vscode_pack = "§aAtidaroma VSCode paketui \"{value}\""
 pack_has_version = "§aPaketo \"{value}\" versija: {value2}"
 opening_noise_explorer = "§aAtidaromas Noise Explorer!"
@@ -990,7 +955,6 @@ regen_is_already_running = "Regeneravimas jau vykdomas."
 this_dimension_is_not_generated_by_iris_run_this_from = "Šios dimensijos nesugeneravo Iris. Vykdykite tai iš Iris dimensijos, kad būtų galima nustatyti paketą."
 wrote_structure_index = "Įrašytas struktūrų indeksas: {value}"
 no_iris_structure_this_pack = "Šiame pakete nėra Iris struktūros '{key}'"
-structure_assembled_0_pieces_check_startpool = "Struktūra '{key}' surinko 0 dalių (patikrinkite startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "Struktūra '{key}': {value} dalių, plotas {value2}x{value3} blokų (pavyzdinė sėkla 1234)"
 this_command_can_only_be_used_by_players_structure_is = "Šią komandą gali naudoti tik žaidėjai (struktūra surenkama jūsų vietoje)."
 no_iris_structure_this_pack_2 = "Šiame pakete nėra Iris struktūros '{key}'"
@@ -1046,9 +1010,6 @@ required_pack_is_not_installed_install_then_restart = "Reikalingas paketas '{pac
 created_project_at = "Projektas '{name}' sukurtas adresu {value}"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Redaguokite dimensions/{name}.json ir likusią paketo dalį. Sugeneruota VSCode darbo sritis su JSON schemų automatiniu užbaigimu; atidarykite ją arba iš naujo paleiskite /iris studio vscode."
 project_creation_failed = "Projekto kūrimas nepavyko: {value}{errorMessage}"
-packaging_dimension = "Pakuojama dimensija '{dimKey}'..."
-package_compiled = "Paketas sukompiliuotas: {value}"
-packaging_failed = "Pakavimas nepavyko: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Šią komandą gali naudoti tik žaidėjai (atranka yra orientuota į jūsų poziciją)."
 this_dimension_is_not_generated_by_iris = "Šios dimensijos nesugeneravo Iris."
 sampling_region_distribution_x_chunks_around_you = "Imami regionų pasiskirstymo ėminiai {value}x{value2} chunkų srityje aplink jus..."
@@ -1183,9 +1144,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Iris objektų manipuliavimas"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "Atidaryti Object Studio pasaulį (visų objektų tinklelis; dimensija neprivaloma, numatytai visi paketai)"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "Neprivaloma dimensija, kurios objektų paketą išdėstyti; praleiskite, kad būtų sujungti visų paketų objektai"
-"param.seed_generate_studio_with" = "Sėkla, su kuria generuoti Studio"
 "director.check_composition_object" = "Tikrinti objekto sudėtį"
 "param.object_analyze" = "Objektas, kurį reikia analizuoti"
 "director.shrink_object_its_minimum_size" = "Sumažinti objektą iki mažiausio dydžio"
@@ -1250,17 +1208,13 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "director.show_active_pregeneration_status" = "Rodyti aktyvaus išankstinio generavimo būseną"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Iris struktūros įrankiai (indeksas, importas, informacija)"
+"director.iris_structure_tools_index_info_place" = "Iris struktūros įrankiai (indeksas, informacija, padėjimas)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "Iš naujo sugeneruoti structure-index.json su visų vanilla, datapack & Iris struktūrų sąrašu"
 "param.dimension_whose_pack_index" = "Dimensija, kurios paketą indeksuoti"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "Importuoti KIEKVIENĄ struktūrą - vanilla IR įtrauktus datapack - į šį paketą kaip redaguojamus Iris išteklius, visada perrašant. Atkuria jigsaw struktūras (kaimus, sargybos postus, datapack jigsaw) kaip redaguojamus telkinių / dalių grafus, importuoja kiekvieną struktūros šablono NBT kaip objektą ir surenka kelių šablonų struktūras (laivų nuolaužas, sugriautus portalus, vandenyno griuvėsius, Nether fosilijas). Vykdykite įtraukę datapack ir paleidę serverį iš naujo. Regeneruokite chunkus arba naudokite naują pasaulį, kad importuotos kopijos būtų išdėstytos."
-"param.dimension_whose_pack_import_into" = "Dimensija, į kurios paketą importuoti"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "Užfiksuoti kodu generuojamas struktūras, neturinčias NBT šablono (pelkių trobeles, iglus ir kt.), kaip redaguojamus Iris objektus: kiekviena sugeneruojama vienkartiniame laikinajame pasaulyje ir nuskaitomi jos blokai. Praleidžiamos struktūros, kurios jau importuojamos kaip struktūra, struktūros, platesnės / aukštesnės nei fiksavimo riba (tvirtovės, dvarai, monumentai lieka vanilla), ir viskas, kas nesigeneruoja plokščiame paviršiaus pasaulyje. Kiekviena užfiksuota struktūra tampa vienos dalies Iris struktūra, kurią galite išdėstyti iš biomo / regiono / dimensijos 'structures' sąrašo. Vykdoma automatiškai kaip paskutinis /iris structure import etapas."
-"param.dimension_whose_pack_capture_into" = "Dimensija, į kurios paketą fiksuoti"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "Patikrinti natyvių struktūrų tinkamumą ir rasti Iris išdėstytas struktūras nevykdant blokuojančių natyvių paieškų."
 "param.dimension_verify" = "Tikrinama dimensija"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "Paieškos spindulys chunkais aplink pradžios tašką (didesnis yra daug lėtesnis)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Nustatyti Iris struktūros jigsaw grafą ir pateikti dalių skaičių & ribas"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Parodyti, kiek dalių turi Iris struktūra ir kokio ji dydžio"
 "param.dimension_whose_pack_holds_structure" = "Dimensija, kurios pakete yra struktūra"
 "param.iris_structure_key_inspect" = "Tikrinamas Iris struktūros raktas"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "Surinkti ir padėti Iris struktūrą jūsų vietoje (Studio bandymams)"
@@ -1273,10 +1227,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "director.open_new_studio_world" = "Atidaryti naują Studio pasaulį"
 "param.dimension_pack_open_studio" = "Dimensijos paketas, kuriam atidaryti Studio"
 "param.seed_generate_studio_with" = "Sėkla, su kuria generuoti Studio"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "Importuoti vanilla medžius, grybus & objektus (ir structures/jigsaw) iš serverio į paketo aplanką objects/vanilla"
-"param.dimension_pack_import_vanilla_content_into" = "Dimensijos paketas, į kurį importuoti vanilla turinį"
-"param.how_many_variants_capture_per_tree_object_feature" = "Kiek variantų užfiksuoti kiekvienai medžio / objekto ypatybei"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "Taip pat importuoti vanilla & datapack structures/jigsaw į paketą"
 "director.open_vscode_dimension" = "Atverti VSCode dimensijai"
 "param.dimension_open_vscode" = "Dimensija, kuriai atidaryti VSCode"
 "director.close_open_studio_project" = "Uždaryti atidarytą Studio projektą"
@@ -1296,10 +1246,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.radius_chunks" = "Spindulys chunkais"
 "director.render_world_map_external_gui" = "Atvaizduoti pasaulio žemėlapį (išorinis GUI)"
 "param.world_open_generator" = "Pasaulis, kuriam atidaryti generatorių"
-"director.package_dimension_into_compressed_format" = "Pakuoti dimensiją į suspaustą formatą"
-"param.dimension_pack_compress" = "Suspaudžiamas dimensijos paketas"
-"param.whether_not_obfuscate_pack" = "Ar obfuskuoti paketą"
-"param.whether_not_minify_pack" = "Ar minifikuoti paketą"
 "director.profiles_performance_dimension" = "Profiliuoja dimensijos našumą"
 "param.dimension_profile" = "Profiliuojama dimensija"
 "director.spawn_iris_entity" = "Sukurti Iris esybę"
@@ -1328,7 +1274,6 @@ weighted_region = "{key}  Svoris {weight}  Intervalas {band}%  Imtis {observed}%
 [iris.runtime]
 command_usage = "Bandykite {usage}"
 edit_resource = "Pasirinkta: {type} „{key}“"
-import_more = "Dar {count} serverio žurnale."
 pack_wait = "Studio laukia pack {pack} pasirinktinių blokų iki {seconds} s."
 pack_timeout = "Baigėsi pack {pack} blokų laukimo laikas. Patikrinkite teikėjo paleidimą ir dar kartą patikrinkite paketą."
 region_sample = "Paketo pack {pack} generatoriaus imtis aplink jus {size} × {size} chunks plote, įskaitant neištirtas vietas. Įrašyti chunks praleidžiami."
@@ -1506,58 +1451,6 @@ failed_fragment = "  nepavyko {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ir dar įspėjimų: {count}.", one = "§7  ... ir dar {count} įspėjimas." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cPrieš ruošdami šį atnaujinimą, sukurkite viso pasaulio atsarginę kopiją.", "§eEsami chunkai nebus generuojami iš naujo ar perrašomi.", "§ePaleidus iš naujo, nauji chunkai naudos paruoštą paketą ir palaipsniui susijungs ties išsaugota riba.", "§eNegalima keisti pasaulio sėklos, aukščio, aplinkos ar dimensijos tipo.", "§eKiekvienoje atsarginėje kopijoje turi būti visas iris/generation katalogas.", "§cNorėdami paruošti atnaujinimą ir paprašyti tvarkingo paleidimo iš naujo:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§aImportuojama §f{total}§a vanilla & datapack struktūrų (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[klaida]  {keyString}: neteisingas raktas"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[praleista] {keyString}: nėra vieno šablono NBT - vanilla tai kuria kode arba iš atskirų dalių šablonų (importuojamų per šablonų etapą); nėra ko importuoti kaip vienos struktūros."
-"bulkstructureimporter.fail" = "§c[klaida]  {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[klaida]  {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[klaida]  {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§aMasinis importas baigtas: §f{imported}§a importuota, §f{skipped}§a praleista, §f{failed}§a nepavyko (§f{total}§a iš viso)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aKuriamos vieno šablono struktūros iš importuotų dalių (po vieną variantą kiekvienam generavimui)..."
-"bulkstructureimporter.group_variants" = "§7[group]  {value}  ->  {value2} ({blocks} variantai)"
-"bulkstructureimporter.skip" = "§e[praleista]  {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[klaida]  {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§aVieno šablono struktūros: §f{imported}§a sukurta, §f{skipped}§a praleista, §f{failed}§a nepavyko."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cNepavyko išvardyti struktūrų šablonų per serverio ResourceManager: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§eIšteklių kelyje 'structure' nerasta struktūrų šablonų."
-"bulkstructureimporter.importing_structure_templates_mode" = "§aImportuojama §f{total}§a struktūrų šablonų (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[klaida]  {keyString}: neteisingas raktas"
-"bulkstructureimporter.fail_5" = "§c[klaida]  {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[klaida]  {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} importuotos, {skipped} praleista, {failed} nepavyko)"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aŠablonų importas baigtas: §f{imported}§a importuota, §f{skipped}§a praleista, §f{failed}§a nepavyko (§f{total}§a iš viso)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eNėra užregistruotų datapack (ne minecraft) struktūrų. Pirmiausia įtraukite datapack ir paleiskite serverį iš naujo, tada vykdykite tai dar kartą."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§aImportuojama §f{total}§a datapack struktūrų (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[klaida]  {keyString}: neteisingas raktas"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single_2" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.fail_7" = "§c[klaida]  {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[klaida]  {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[klaida]  {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§aImportuojama §f{size}§a datapack struktūrų šablonų..."
-"bulkstructureimporter.fail_10" = "§c[klaida]  {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[klaida]  {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eNepavyko išvardyti datapack šablonų per serverio ResourceManager: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aDatapack struktūrų importas baigtas: §f{imported}§a importuota, §f{skipped}§a praleista, §f{failed}§a nepavyko."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§eAktyvus NMS susiejimas nepalaiko struktūrų fiksavimo; fiksavimo etapas praleidžiamas."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7Neliko kodu generuojamų struktūrų, kurias reikėtų užfiksuoti (viskas jau importuota kaip struktūra)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§aFiksuojama §f{total}§a kodu generuojamų struktūrų (be NBT šablono) laikinajame pasaulyje (praleidžiamos platesnės / aukštesnės nei {MAXSPAN} blokų)..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[praleista] {key}: čia nepavyko išdėstyti fiksuojamos struktūros (per didelė, netinkama dimensija arba nėra tinkamos vietos plokščiame pasaulyje). Lieka generuojama vanilla."
-"structurecaptureimporter.fail" = "§c[klaida]  {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[capture]  {key}  ->  objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[klaida]  {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} ({imported} užfiksuoti, {skipped} praleista, {failed} nepavyko)"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§aStruktūros fiksavimas baigtas: §f{imported}§a užfiksuoti, §f{skipped}§a praleista, §f{failed}§a nepavyko (§f{total}§a iš viso)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§eAktyvus NMS susiejimas neteikia jokių vanilla medžių / objektų ypatybių (importuojamos tik struktūros)."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§aImportuojama §f{total}§a vanilla medžių / objektų ypatybių (po §f{wantVariants}§a variantų) į laikinąjį pasaulį..."
-"featureimporter.obj_objects_vanilla" = "§7[obj]  {key}  ->  objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[praleista] {key}: ypatybė po pakartotinių bandymų nieko neišdėstė."
-"featureimporter.fail" = "§c[klaida]  {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} importuotos, {skipped} praleista, {failed} nepavyko)"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aYpatybių importas baigtas: §f{imported}§a ypatybių įrašyta, §f{skipped}§a praleista, §f{failed}§a nepavyko (§f{total}§a iš viso)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cNepavyko sukurti laikinojo pasaulio ypatybių importui ({error}); medžių / objektų etapas praleidžiamas."
 "irisconverter.no_schematic_files_convert_found" = "Kelyje {path} nerasta schemų failų konvertavimui"
 "irisconverter.converted" = "§aKonvertuota {name} -> {value} per {value2}"
 "irisconverter.converted_2" = "§aKonvertuotas {name}  ->  {value}"
@@ -1578,20 +1471,9 @@ failed_fragment = "  nepavyko {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Nepavyko rasti paketo, iš kurio būtų galima sukurti naują dimensiją."
 "studiosvc.missing_imported_dimension_file" = "Trūksta importuoto dimensijos failo"
 "studiosvc.importing_into_new_project" = "Importuojama {downloadable} į naują projektą {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: ties spustelėjimu nėra langelio (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: įrašoma §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: {pack}/{key} pakeitimų nėra."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: tuščias langelis {pack}/{key} (nėra ką įrašyti)."
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: nėra tikslinio failo {pack}/{key}."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: išsaugota §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: nepavyko įrašyti {pack}/{key} ({error})"
 "irisproject.studio_open_failed" = "§cNepavyko atidaryti Studio: {error}"
 "irisproject.studio_open_failed_2" = "§cNepavyko atidaryti Studio."
 "irisproject.studio_ready" = "§aStudio paruoštas §7({value})"
-"irisproject.serializing_objects" = "Serializuojami objektai"
-"irisproject.wrote_another_objects" = "Įrašyta dar {g} objektų"
-"irisproject.package_compiled" = "Paketas sukompiliuotas!"
-"irisproject.failed" = "Nepavyko!"
 "irisengine.total" = "Iš viso: §l§f{value}"
 "irisengine.engine" = "  Variklis §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Detalės: "

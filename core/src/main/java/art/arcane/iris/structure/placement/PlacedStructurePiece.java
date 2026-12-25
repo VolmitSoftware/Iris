@@ -20,7 +20,6 @@ package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import lombok.AllArgsConstructor;
@@ -29,7 +28,6 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public class PlacedStructurePiece {
-    private final IrisJigsawPiece piece;
     private final IrisObject object;
     private final int x;
     private final int y;

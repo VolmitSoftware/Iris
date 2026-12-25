@@ -145,22 +145,6 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     KList<String> getPossibleBiomeKeys(World world);
 
-    default KList<String> getObjectFeatureKeys() {
-        return new KList<>();
-    }
-
-    default boolean placeFeature(World world, int x, int y, int z, String featureKey, long seed) {
-        throw new UnsupportedOperationException("The active NMS binding does not support feature placement.");
-    }
-
-    default int[] placeStructure(World world, int chunkX, int chunkZ, String structureKey, long seed, int maxSpan) {
-        throw new UnsupportedOperationException("The active NMS binding does not support structure placement.");
-    }
-
-    default boolean supportsStructureCapture() {
-        return false;
-    }
-
     /**
      * World-space piece bounds of every native structure that will generate inside the given XZ rect. Bindings
      * without native structure support answer with no volumes, which leaves the object veto inert.

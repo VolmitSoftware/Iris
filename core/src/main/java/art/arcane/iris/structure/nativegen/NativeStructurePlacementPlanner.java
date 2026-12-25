@@ -6,7 +6,6 @@ import art.arcane.iris.structure.placement.StructurePlacementScope;
 
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.pack.PackLimits;
-import art.arcane.iris.structure.placement.IrisStructureAnchorMode;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
@@ -105,10 +104,6 @@ public final class NativeStructurePlacementPlanner {
         if (iris == nativeStructure) {
             throw new IllegalStateException("Structure placement must declare exactly one backend: "
                     + "structures or nativeStructures");
-        }
-        if (nativeStructure && placement.getAnchor() != null
-                && placement.getAnchor() != IrisStructureAnchorMode.LEGACY) {
-            throw new IllegalStateException("Native structure placements do not support the Iris anchor field");
         }
     }
 

@@ -32,7 +32,6 @@
 # 請勿變更變數名稱，只使用各訊息原有的變數。以下說明每個值的具體含義。
 #   {MAXAUTOSELECTVOLUME}  物件自動選取允許的最大方塊數。
 #   {MAXSAVEVOLUME}  儲存物件選取範圍允許的最大方塊數。
-#   {MAXSPAN}  擷取結構時允許的最大寬度、高度或深度，單位為方塊。
 #   {NATIVESTRUCTURELOCATERADIUS}  原生結構的最大搜尋半徑，單位為區塊。
 #   {ROOTPERMISSION}  使用指令所需的根權限。
 #   {WORKSPACENAME}  正在搜尋的 Studio 工作區資料夾名稱。
@@ -63,7 +62,6 @@
 #   {observed}  取樣比例 (區域, %)
 #   {weight}  權重 (區域)
 #   {blocking}  導致套件無法載入的驗證錯誤數。
-#   {blocks}  匯入群組中的方塊變體數。
 #   {bpp}  Vision 中每個像素表示的世界方塊數。
 #   {branches}  修復樹木物件時新增的樹枝數。
 #   {broken}  驗證失敗的套件數。
@@ -87,7 +85,6 @@
 #   {derivative}  與地表生態域關聯的衍生生態域或變種。
 #   {detail}  檢查物件或目前進度階段的補充說明。
 #   {diffs}  產生結果之間偵測到的差異數。
-#   {dimKey}  正在封裝的維度識別碼。
 #   {dimension}  訊息所指的維度名稱或識別碼。
 #   {dimensionId}  已載入或要求的維度的註冊識別碼。
 #   {dimensionId2}  建議的刪除指令中重複使用的維度識別碼。
@@ -99,7 +96,6 @@
 #   {downloadable}  正在匯入的套件或可下載專案。
 #   {dumpPath}  已儲存的清理或還原資料位置。
 #   {duration}  已格式化的操作耗時。
-#   {e}  掃描結構範本失敗時的例外文字。
 #   {elapsed}  已格式化的操作開始後經過時間。
 #   {engines}  正在執行的 Iris 生成引擎或維度數。
 #   {entity}  正在檢查的生怪磚所選的實體類型。
@@ -112,7 +108,6 @@
 #   {file}  操作所涉及的檔案名稱或路徑。
 #   {filter}  用於篩選 Iris 維度清單的文字。
 #   {fps}  目前預覽繪製影格率，單位為影格每秒。
-#   {g}  上次封裝進度報告後寫入的物件檔案數。
 #   {generated}  目前已產生的區塊數。
 #   {generator}  瀏覽器中顯示的雜訊產生器名稱。
 #   {generatorKey}  要求的雜訊產生器識別碼。
@@ -130,8 +125,6 @@
 #   {hours}  格式化時長中的小時部分。
 #   {i}  引擎顯示名稱，或指令清單範本中的項目。
 #   {id}  正在檢查的生態域的註冊 ID。
-#   {imported}  成功匯入的結構或物件數。
-#   {includeNonJigsaw}  是否也匯入不使用拼圖部件的結構。
 #   {iris}  使用 Iris 生成的已載入維度數。
 #   {irisLevels}  已與套件高度進行比較的已載入 Iris 維度數。
 #   {irisPlaced}  由 Iris 放置而非原生生成的結構數。
@@ -140,7 +133,6 @@
 #   {kept}  語言更新保留的本機修改。
 #   {key}  上下文所指的參數、訊息或資源識別碼。
 #   {key2}  建議的定位指令中重複使用的結構識別碼。
-#   {keyString}  正在匯入或被回報為無效的結構或資源識別碼。
 #   {label}  已找到目標的顯示名稱。
 #   {line}  語言編輯器中的行號。
 #   {locale}  語言識別碼，例如 en_US 或 de_DE。
@@ -213,9 +205,7 @@
 #   {rx}  正在計算雜湊的區塊 X 座標。
 #   {rz}  正在計算雜湊的區塊 Z 座標。
 #   {s}  新 Studio 專案名稱。
-#   {safeName}  匯入物件使用的已清理檔案名稱。
 #   {scale}  預覽中每個像素表示的世界方塊數。
-#   {scope}  Object Studio 中開啟的物件或物件群組。
 #   {searchRadius}  結構驗證的搜尋半徑，單位為區塊。
 #   {seconds}  時長中的秒部分，或距上次更新的秒數。
 #   {section}  使用者要求的說明章節名稱。
@@ -250,7 +240,6 @@
 #   {to}  新的偵錯設定：true 表示啟用，false 表示停用。
 #   {token}  無法解析的 reach 引數。
 #   {total}  訊息所指的工作項目、區塊、維度或項目總數。
-#   {totalObjects}  Object Studio 中開啟的物件數。
 #   {transferred}  已格式化的目前傳輸資料量。
 #   {type}  訊息所指的預期參數類型、資源類型或物件類別。
 #   {typeKey}  已註冊的 Minecraft 維度類型識別碼，或 inline。
@@ -271,12 +260,10 @@
 #   {version}  上下文所指的插件或 Minecraft 版本。
 #   {volume}  物件選取範圍所含的方塊數。
 #   {w}  物件寬度，單位為方塊。
-#   {wantVariants}  每個匯入的原版樹木或物件特徵所要求的變體數。
 #   {warnings}  不阻止操作的驗證警告數。
 #   {width}  顯示的世界區域寬度，單位為方塊。
 #   {wood}  修復樹木物件時新增的木材方塊數。
 #   {world}  指令或進度顯示所針對的世界名稱。
-#   {written}  成功寫入的匯入變體或物件檔案數。
 #   {x}  訊息所指的方塊、區塊、區域或預覽中的 X 座標。
 #   {y}  世界或方塊的垂直座標。
 #   {z}  訊息所指的方塊、區塊、區域或預覽中的 Z 座標。
@@ -384,7 +371,7 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.group.object" = "物件魔杖、儲存、貼上、分析和復原工具"
 "entry.group.edit" = "在桌面編輯器中開啟包的生態域、區域和維度 JSON 檔案"
 "entry.command.create" = "建立並注入持久 Iris 維度；用引號包住 pack:dimensionKey 可選擇特定包維度"
-"entry.group.studio" = "包專案建立、封裝和報告"
+"entry.group.studio" = "建立包專案和檢視報告"
 "entry.group.pack" = "包驗證和維護"
 "entry.group.world" = "執行階段 Iris 維度的建立、移除和狀態"
 "entry.group.datapack" = "世界資料包安裝和狀態工具"
@@ -419,7 +406,6 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.plausibilize" = "生成枝幹，使樹葉不會依原版規則腐爛"
 "entry.command.undo" = "復原已貼上的物件"
 "entry.command.create_2" = "建立新的包專案"
-"entry.command.package" = "將維度封裝為壓縮格式"
 "entry.command.version_2" = "顯示包版本"
 "entry.command.regions" = "計算附近區域的分布"
 "entry.command.open" = "為包開啟暫時的 Studio 維度"
@@ -430,7 +416,6 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.map" = "在伺服器顯示器上開啟 Vision 地圖 GUI"
 "entry.command.vscode" = "重新生成包的 .code-workspace，並在桌面編輯器中開啟"
 "entry.command.update" = "重新生成包的 .code-workspace"
-"entry.command.importvanilla" = "說明原版內容匯入流程"
 "entry.command.validate" = "驗證一個包或所有包"
 "entry.command.cleanup" = "預覽或隔離未使用的資源候選項目"
 "entry.command.restore" = "預覽或還原最近的隔離內容"
@@ -445,10 +430,8 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.install" = "為已載入的 Iris 維度安裝維度類型覆蓋"
 "entry.command.export_datapack" = "將維度匯出為原版世界生成資料包"
 "entry.command.list_structures" = "重新生成 structure-index.json"
-"entry.command.info_2" = "解析 Iris 結構圖並回報邊界"
+"entry.command.info_2" = "顯示 Iris 結構的部件數量和大小"
 "entry.command.place" = "在目前位置組裝並放置 Iris 結構"
-"entry.command.import" = "說明 Bukkit 結構匯入流程"
-"entry.command.capture" = "說明 Bukkit 結構擷取流程"
 "entry.command.verify" = "回報目前維度中原生結構和 Iris 結構的可達性"
 "entry.command.network" = "列出網路介面及其位址"
 "entry.command.what.here" = "檢查你所在位置的 Iris 生態域、區域、洞穴生態域、地表和區塊"
@@ -461,7 +444,6 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.worlds" = "列出已載入的維度並標示由 Iris 生成的維度"
 "entry.command.mainworld" = "設定或清除重新啟動時使用的 Iris 主要世界預設"
 "entry.command.object.we" = "說明為何匯入 WorldEdit 選取範圍需要 Bukkit 外掛"
-"entry.command.object.studio" = "說明為何 Object Studio 世界需要 Bukkit 工具鏈"
 "entry.command.object.convert" = "說明為何 schematic 轉換需要 Bukkit 外掛"
 "entry.command.studio.loot" = "說明為何無法使用 Bukkit 戰利品模擬 GUI"
 "entry.command.studio.profile" = "說明為何無法使用 Bukkit 包效能分析"
@@ -530,7 +512,6 @@ not_iris_world_5 = "§6你不在 Iris 世界中！"
 not_iris_world_2 = "§6你不在 Iris 世界中！"
 not_iris_world_3 = "§6你不在 Iris 世界中！"
 not_iris_world_4 = "§6你不在 Iris 世界中！"
-object_studio_teleporting = "§aObject Studio：正在傳送到 {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} 未設定於任何區域、生態域或物件放置中。"
 
 [iris.bukkit.commandiris]
@@ -566,10 +547,6 @@ this_is_not_iris_world_iris_worlds_3 = "§c這不是 Iris 世界。Iris 世界�
 evacuating_world = "§a正在疏散世界：{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§c此伺服器上找不到包含物件的包。"
-no_objects_place_across_selected_pack_s = "§c選取的包中沒有可放置的物件。"
-opening_object_studio_objects = "§a正在開啟 Object Studio：{scope}（{totalObjects} 個物件）"
-failed_open_object_studio = "§c無法開啟 Object Studio：{value}"
 object_size = "物件大小 : {value} * {value2} * {value3}"
 blocks_used = "使用的方塊：{value}"
 blocks_object = "== 物件中的方塊 =="
@@ -616,17 +593,10 @@ more = "§7    ...另有 {value} 項"
 verifying_structures_from_within_chunks = "§a正在驗證結構 §f{value}§a；起點 {value2},{value3}，範圍 {searchRadius} 個區塊..."
 could_not_resolve_pack_dimension = "§c無法解析維度 {value} 的包"
 wrote_structure_index = "§a已寫入結構索引：§f{value}"
-could_not_resolve_pack_dimension_2 = "§c無法解析維度 {value} 的包"
-importing_all_vanilla_datapack_structures_into_overwrite = "§a正在將所有原版 & 資料包結構匯入 §f{value}§a（覆蓋）..."
-import_complete_structures_objects_written_failed = "§a匯入完成：已寫入 §f{imported}§a 個 structures/objects，§f{failed}§a 個失敗。"
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7請從生態域/區域/維度的 'structures' 清單中引用它們，或執行 /iris structure list {value} 以重新整理索引。重新生成區塊後變更才會生效。"
-could_not_resolve_pack_dimension_3 = "§c無法解析維度 {value} 的包"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7已擷取 {value} 個結構。請從 'structures' 清單放置它們並重新生成區塊。刪除 structures/*.json 即可重新擷取。"
 no_loaded_iris_world_found_join_create_one_first_search = "§c找不到 {value} 已載入的 Iris 世界。請先加入或建立一個（搜尋會在執行中的世界上進行）。"
 selected_iris_world_has_no_active_generator_engine = "§c所選的 Iris 世界沒有運作中的生成器引擎。"
 could_not_resolve_pack_dimension_4 = "§c無法解析維度 {value} 的包"
 no_iris_structure_this_pack = "§c此包中沒有 Iris 結構 '{structure}'"
-structure_assembled_0_pieces_check_startpool = "§c結構 '{structure}' 組裝了 0 個部件（請檢查 startPool '{value}'）"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a結構 '{structure}'：§f{value}§a 個部件，占地 §f{value2}x{value3}§a 方塊（範例種子 1234）"
 could_not_resolve_pack_dimension_5 = "§c無法解析維度 {value} 的包"
 no_iris_structure_this_pack_2 = "§c此包中沒有 Iris 結構 '{structure}'"
@@ -642,9 +612,6 @@ placement_changed_no_blocks = "§c結構 '{structure}' 組裝了 {value} 個部�
 hotloading = "§e正在熱重載 Studio..."
 hotloaded = "§aStudio 熱重載完成。"
 hotload_failed = "§cStudio 熱重載失敗: {value}"
-importing_vanilla_content_into = "§a正在將原版內容匯入 §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§a原版內容匯入完成：已寫入 §f{imported}§a 個 objects/structures，§f{failed}§a 個失敗。"
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7樹木和物件位於 objects/vanilla/...；請從生態域的物件放置中引用它們。"
 no_open_studio_projects = "§c沒有開啟的 Studio 專案。"
 closing_studio = "§e正在關閉 Studio..."
 studio_close_failed = "§c關閉 Studio 失敗：{value}"
@@ -661,8 +628,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§c半徑必須介於 1 到 2048 區塊之間。"
 regions_scan_failed = "§c區域掃描失敗: {value}"
 opening_studio_pack_seed = "§a正在為 \"{value}\" 包開啟 Studio（種子：{seed}）"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§c請提供維度包：/iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§c無法解析維度 {value} 的包"
 opening_vscode_pack = "§a正在 VSCode 中開啟包 \"{value}\""
 pack_has_version = "§a\"{value}\" 包的版本為：{value2}"
 opening_noise_explorer = "§a正在開啟 Noise Explorer！"
@@ -988,7 +953,6 @@ regen_is_already_running = "已有重新生成正在執行。"
 this_dimension_is_not_generated_by_iris_run_this_from = "此維度不是由 Iris 生成的。請在 Iris 維度中執行此命令，以便解析包。"
 wrote_structure_index = "已寫入結構索引：{value}"
 no_iris_structure_this_pack = "此包中沒有 Iris 結構 '{key}'"
-structure_assembled_0_pieces_check_startpool = "結構 '{key}' 組裝了 0 個部件（請檢查 startPool '{value}'）"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "結構 '{key}'：{value} 個部件，占地 {value2}x{value3} 方塊（範例種子 1234）"
 this_command_can_only_be_used_by_players_structure_is = "此命令只能由玩家使用（結構會在你的位置組裝）。"
 no_iris_structure_this_pack_2 = "此包中沒有 Iris 結構 '{key}'"
@@ -1044,9 +1008,6 @@ required_pack_is_not_installed_install_then_restart = "所需的包「{pack}」�
 created_project_at = "已在 {value} 建立專案 '{name}'"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "編輯 dimensions/{name}.json 和包的其餘部分。已產生具有 JSON schema 自動完成功能的 VSCode 工作區；請開啟它或重新執行 /iris studio vscode。"
 project_creation_failed = "專案建立失敗：{value}{errorMessage}"
-packaging_dimension = "正在封裝維度 '{dimKey}'..."
-package_compiled = "包已編譯：{value}"
-packaging_failed = "封裝失敗：{value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "此命令只能由玩家使用（取樣會以你的位置為中心）。"
 this_dimension_is_not_generated_by_iris = "此維度不是由 Iris 生成的。"
 sampling_region_distribution_x_chunks_around_you = "正在取樣你周圍 {value}x{value2} 個區塊內的區域分布..."
@@ -1181,9 +1142,6 @@ replace_installed_types = "已安裝的包：{value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Iris 物件操縱"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "開啟 Object Studio 世界（所有物件的網格；維度可選，預設為所有包）"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "要排列其物件包的可選維度；省略則彙總所有包的物件"
-"param.seed_generate_studio_with" = "用於生成 Studio 的種子"
 "director.check_composition_object" = "檢查物件的構成"
 "param.object_analyze" = "要分析的物件"
 "director.shrink_object_its_minimum_size" = "縮小物件到最小大小"
@@ -1248,17 +1206,13 @@ replace_installed_types = "已安裝的包：{value}"
 "director.show_active_pregeneration_status" = "顯示目前的預先生成狀態"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Iris 結構工具(索引、匯入、資訊)"
+"director.iris_structure_tools_index_info_place" = "Iris 結構工具(索引、資訊、放置)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "重新生成 structure-index.json，列出所有原版、資料包 & Iris 結構"
 "param.dimension_whose_pack_index" = "要為其包建立索引的維度"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "將所有結構（原版與已匯入的資料包）匯入此包，成為可編輯的 Iris 資源，並一律覆蓋。將拼圖結構（村莊、前哨站、資料包拼圖）重建為可編輯的池/部件圖，將每個結構模板 NBT 匯入為物件，並組裝多模板結構（沉船、廢棄傳送門、海底遺跡、地獄化石）。請在匯入資料包並重新啟動後執行。重新生成區塊或使用新世界，以放置匯入的副本。"
-"param.dimension_whose_pack_import_into" = "要匯入到其包中的維度"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "將沒有 NBT 模板的程式碼生成結構（沼澤小屋、冰屋等）擷取為可編輯的 Iris 物件：在一次性的暫存世界中逐一生成，並讀回其方塊。會略過已能作為結構匯入的結構、寬度或高度超過擷取上限的結構（要塞、林地府邸、海底神殿保持原版），以及任何無法在平坦主世界中生成的結構。每個擷取的結構都會成為單一部件的 Iris 結構，可從生態域/區域/維度的 'structures' 清單中放置。會在 /iris structure import 的最後階段自動執行。"
-"param.dimension_whose_pack_capture_into" = "要擷取到其包中的維度"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "驗證原生結構的資格，並在不執行阻斷式原生搜尋的情況下定位 Iris 放置的結構。"
 "param.dimension_verify" = "要驗證的維度"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "以原點為中心的搜尋半徑（區塊；越大越慢）"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "解析 Iris 結構的拼圖圖並回報部件數量 & 邊界"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "顯示 Iris 結構的部件數量和大小"
 "param.dimension_whose_pack_holds_structure" = "其包含有該結構的維度"
 "param.iris_structure_key_inspect" = "要檢查的 Iris 結構鍵"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "在你的位置組裝並放置 Iris 結構（Studio 測試）"
@@ -1271,10 +1225,6 @@ replace_installed_types = "已安裝的包：{value}"
 "director.open_new_studio_world" = "開啟新的 Studio 世界"
 "param.dimension_pack_open_studio" = "要在 Studio 中開啟的維度包"
 "param.seed_generate_studio_with" = "用於生成 Studio 世界的種子"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "將伺服器中的原版樹木、蘑菇和物件，以及 structures/jigsaw，匯入包的 objects/vanilla 資料夾"
-"param.dimension_pack_import_vanilla_content_into" = "要匯入原版內容的維度包"
-"param.how_many_variants_capture_per_tree_object_feature" = "每個樹木或物件地物要擷取的變體數量"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "是否同時將原版和資料包的 structures/jigsaw 匯入包中"
 "director.open_vscode_dimension" = "在 VSCode 中開啟維度"
 "param.dimension_open_vscode" = "要在 VSCode 中開啟的維度"
 "director.close_open_studio_project" = "關閉已開啟的 Studio 專案"
@@ -1294,10 +1244,6 @@ replace_installed_types = "已安裝的包：{value}"
 "param.radius_chunks" = "半徑（區塊）"
 "director.render_world_map_external_gui" = "算繪世界地圖（外部 GUI）"
 "param.world_open_generator" = "要開啟生成器的世界"
-"director.package_dimension_into_compressed_format" = "將維度封裝為壓縮格式"
-"param.dimension_pack_compress" = "要壓縮的維度包"
-"param.whether_not_obfuscate_pack" = "是否混淆包內容"
-"param.whether_not_minify_pack" = "是否精簡包內容"
 "director.profiles_performance_dimension" = "分析維度的效能"
 "param.dimension_profile" = "要分析的維度"
 "director.spawn_iris_entity" = "生成 Iris 實體"
@@ -1326,7 +1272,6 @@ weighted_region = "{key}  權重 {weight}  區間 {band}%  取樣比例 {observe
 [iris.runtime]
 command_usage = "請嘗試 {usage}"
 edit_resource = "已選擇 {type}「{key}」"
-import_more = "伺服器記錄中還有 {count} 筆。"
 pack_wait = "開啟 Studio 前，最多等待 {seconds} 秒以載入 pack {pack} 的自訂方塊。"
 pack_timeout = "等待 pack {pack} 的方塊逾時。請檢查提供者的啟動情況並重新驗證資源包。"
 region_sample = "在周圍 {size} × {size} chunks 內對 pack {pack} 的生成器取樣，包括未探索的地形。忽略已儲存的區塊。"
@@ -1504,58 +1449,6 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 還有 {count} 則警告。", one = "§7  ... 還有 {count} 則警告。" }
 "commanddeveloper.stage_world_generation_update_warning" = ["§c準備此更新前，請備份整個世界。", "§e現有區塊不會重新生成或被覆寫。", "§e重新啟動後，新區塊將使用已準備的包，並在凍結的邊界處銜接過渡。", "§e世界的種子、高度、環境和維度類型不能變更。", "§e每份備份都必須包含完整的 iris/generation 目錄。", "§c要準備更新並要求正常重新啟動，請執行：", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§a匯入 §f{total}§a 原版 & 資料包結構(模式={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[失敗] {keyString}：無效的鍵"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[略過] {keyString}：沒有單一模板 NBT - 原版以程式碼或獨立的部件模板（已在模板階段匯入）建構此結構；沒有可作為單一結構匯入的內容。"
-"bulkstructureimporter.fail" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[失敗]  {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§a批次匯入完成：已匯入 §f{imported}§a 個，略過 §f{skipped}§a 個，失敗 §f{failed}§a 個（共 §f{total}§a 個）。"
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§a正在從匯入的部件建立單一模板結構（每次生成放置一個變體）..."
-"bulkstructureimporter.group_variants" = "§7[群組] {value} -> {value2}（{blocks} 個變體）"
-"bulkstructureimporter.skip" = "§e[略過]  {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[失敗]  {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§a單一模板結構：已建立 §f{imported}§a 個，略過 §f{skipped}§a 個，失敗 §f{failed}§a 個。"
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§c無法透過伺服器 ResourceManager 列出結構模板：{e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§e在 'structure' 資源路徑下找不到結構模板。"
-"bulkstructureimporter.importing_structure_templates_mode" = "§a匯入 §f{total}§a 結構模板(模式={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[失敗] {keyString}：無效的鍵"
-"bulkstructureimporter.fail_5" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[失敗]  {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total}（已匯入 {imported}，略過 {skipped}，失敗 {failed}）"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§a模板匯入完成：已匯入 §f{imported}§a 個，略過 §f{skipped}§a 個，失敗 §f{failed}§a 個（共 §f{total}§a 個）。"
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§e沒有已註冊的資料包（非 minecraft）結構。請先匯入資料包並重新啟動，然後再執行一次。"
-"bulkstructureimporter.importing_datapack_structures_mode" = "§a匯入 §f{total}§a 資料包結構(模式={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[失敗] {keyString}：無效的鍵"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single_2" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.fail_7" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[失敗]  {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§a匯入 §f{size}§a 資料包結構模板..."
-"bulkstructureimporter.fail_10" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[失敗]  {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§e無法透過伺服器 ResourceManager 列出資料包模板：{error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§a資料包結構匯入完成：已匯入 §f{imported}§a 個，略過 §f{skipped}§a 個，失敗 §f{failed}§a 個。"
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§e目前的 NMS 繫結不支援結構擷取；略過擷取階段。"
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7沒有程式碼生成的結構留待捕捉(所有東西已經作為結構匯入)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§a正在將 §f{total}§a 個程式碼生成的結構（無 NBT 模板）擷取到暫存世界中（略過寬度或高度超過 {MAXSPAN} 個方塊的結構）..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[略過] {key}：未在此處放置可擷取的結構（過大、維度錯誤，或在平坦世界中沒有有效的放置位置）。保留原版生成。"
-"structurecaptureimporter.fail" = "§c[失敗]  {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[擷取]  {key}  ->  objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[失敗]  {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total}（已擷取 {imported}，略過 {skipped}，失敗 {failed}）"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§a結構擷取完成：已擷取 §f{imported}§a 個，略過 §f{skipped}§a 個，失敗 §f{failed}§a 個（共 §f{total}§a 個）。"
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§e目前的 NMS 繫結未提供任何原版樹木/物件地物（僅匯入結構）。"
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§a正在將 §f{total}§a 個原版樹木/物件地物（每個 §f{wantVariants}§a 個變體）匯入暫存世界..."
-"featureimporter.obj_objects_vanilla" = "§7[obj]  {key}  ->  objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[略過] {key}：重試後地物仍未放置任何內容。"
-"featureimporter.fail" = "§c[失敗]  {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total}（已匯入 {imported}，略過 {skipped}，失敗 {failed}）"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§a地物匯入完成：已寫入 §f{imported}§a 個地物，略過 §f{skipped}§a 個，失敗 §f{failed}§a 個（共 §f{total}§a 個）。"
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§c無法為地物匯入建立暫存世界（{error}）；略過樹木/物件階段。"
 "irisconverter.no_schematic_files_convert_found" = "在 {path} 中找不到可轉換的 schematic 檔案"
 "irisconverter.converted" = "§a已轉換 {name} -> {value}，耗時 {value2}"
 "irisconverter.converted_2" = "§a已轉換 {name}  ->  {value}"
@@ -1576,20 +1469,9 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "找不到用來建立新維度的包。"
 "studiosvc.missing_imported_dimension_file" = "缺少匯入的維度檔案"
 "studiosvc.importing_into_new_project" = "正在將 {downloadable} 匯入新專案 {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio：點擊位置下方沒有儲存格 (x={x} z={z})。"
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio：正在儲存 §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio：{pack}/{key} 沒有變更。"
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio：儲存格 {pack}/{key} 為空，無需寫入。"
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio：{pack}/{key} 沒有目標檔案。"
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio：已儲存 §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio：無法儲存 {pack}/{key} ({error})"
 "irisproject.studio_open_failed" = "§cStudio 開啟失敗：{error}"
 "irisproject.studio_open_failed_2" = "§cStudio 開啟失敗。"
 "irisproject.studio_ready" = "§aStudio 已就緒 §7({value})"
-"irisproject.serializing_objects" = "正在序列化物件"
-"irisproject.wrote_another_objects" = "已再寫入 {g} 個物件"
-"irisproject.package_compiled" = "包已編譯！"
-"irisproject.failed" = "失敗了!"
 "irisengine.total" = "共計: §l§f{value}"
 "irisengine.engine" = "  引擎 §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "細節 : "

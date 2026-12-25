@@ -18,7 +18,6 @@
 
 package art.arcane.iris.modded;
 
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeStructureOperations;
@@ -29,18 +28,10 @@ import java.util.List;
 import java.util.function.Supplier;
 
 public final class ModdedStructureHooks implements PlatformStructureHooks {
-    /**
-     * Hard ceiling on the chunk grid a single capture placement may touch. placeChunks loads every chunk in
-     * the grid synchronously on the server thread, so a structure with a runaway bounding box (or maxSpan 0,
-     * which disables the span check entirely) would otherwise stall the server for thousands of chunk loads.
-     */
-    private static final int MAX_PLACEMENT_CHUNKS = 1024;
-
     private final NativeStructureOperations operations;
 
     public ModdedStructureHooks(Supplier<NativeModdedServer> server) {
-        operations = new NativeStructureOperations(new NativeStructureOperations.Options(
-                server, MAX_PLACEMENT_CHUNKS, IrisLogging::reportError, IrisLogging::warn));
+        operations = new NativeStructureOperations(server);
     }
 
     @Override
@@ -84,11 +75,6 @@ public final class ModdedStructureHooks implements PlatformStructureHooks {
     }
 
     @Override
-    public List<String> objectFeatureKeys() {
-        return operations.objectFeatureKeys();
-    }
-
-    @Override
     public List<String> reachableStructureKeys(NativeWorld world) {
         return operations.reachableStructureKeys(world);
     }
@@ -96,20 +82,5 @@ public final class ModdedStructureHooks implements PlatformStructureHooks {
     @Override
     public List<String> possibleBiomeKeys(NativeWorld world) {
         return operations.possibleBiomeKeys(world);
-    }
-
-    @Override
-    public boolean placeFeature(NativeWorld world, int x, int y, int z, String featureKey, long seed) {
-        return operations.placeFeature(world, x, y, z, featureKey, seed);
-    }
-
-    @Override
-    public int[] placeStructure(NativeWorld world, int chunkX, int chunkZ, String structureKey, long seed, int maxSpan) {
-        return operations.placeStructure(world, chunkX, chunkZ, structureKey, seed, maxSpan);
-    }
-
-    @Override
-    public boolean supportsStructurePlacement() {
-        return operations.supportsStructurePlacement();
     }
 }

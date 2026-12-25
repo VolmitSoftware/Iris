@@ -56,7 +56,6 @@ import art.arcane.iris.structure.object.IrisObjectScale;
 import art.arcane.iris.structure.object.IrisStaticObject;
 import art.arcane.iris.structure.object.IrisStaticObjectLayer;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
-import art.arcane.iris.studio.StudioMode;
 import art.arcane.iris.world.IrisEnvironment;
 import art.arcane.iris.world.IrisWorldBoundary;
 import art.arcane.iris.world.entity.IrisSpawner;
@@ -166,8 +165,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private boolean debugChunkCrossSections = false;
     @Description("Vertically split up the biome palettes with barrier blocks in between to visualize them. The gap size comes from explodeBiomePaletteSize.")
     private boolean explodeBiomePalettes = false;
-    @Description("Studio Mode for testing different parts of the world")
-    private StudioMode studioMode = StudioMode.NORMAL;
     @MinNumber(1)
     @MaxNumber(16)
     @Description("Customize the palette height explosion")
@@ -279,7 +276,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private int objectSurfaceSupportBuffer = 2;
     @MinNumber(IrisObjectScale.MINIMUM_FACTOR)
     @MaxNumber(IrisObjectScale.MAXIMUM_FACTOR)
-    @Description("Default size factor for objects in this dimension. 0.5 halves their size and 2 doubles it. Any explicit object or placement scale, including 1, overrides this factor. Jigsaw structures are excluded.")
+    @Description("Default size factor for objects in this dimension. 0.5 halves their size and 2 doubles it. Any explicit object or placement scale, including 1, overrides this factor. Structures are excluded.")
     private double allObjectScaleFactor = 1D;
     @Description("The world environment")
     private IrisEnvironment environment = IrisEnvironment.NORMAL;

@@ -12,7 +12,6 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.RegionSelection;
-import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.spi.IrisLogging;
@@ -575,8 +574,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                         new SeedManager(epoch.worldSeed()).getBodies(),
                         dimension.getMinHeight(), dimension.getMaxHeight(),
                         (x, z) -> regionSelection.aquire(() -> RegionSelection.restore(new RegionSelection.Snapshot(
-                                dimension, data, new SeedManager(epoch.worldSeed()).getComplex(),
-                                engine.isStudio() && "bukkit".equals(IrisPlatforms.get().platformName()))))
+                                dimension, data, new SeedManager(epoch.worldSeed()).getComplex())))
                                 .get(x, z).getLoadKey())));
                 data.prepareBlockDropRules();
                 definitions.put(epochId, loaded);
@@ -609,14 +607,6 @@ public final class SavedBiomeRuntime implements AutoCloseable {
             IrisDimension source = key.equals(dimension.getLoadKey()) ? dimension : data.getDimensionLoader().load(key);
             if (source == null || source.isCompatExcluded()) {
                 continue;
-            }
-            if (source.getStudioMode().biomeSizeChunks() > 0) {
-                for (IrisBiome biome : source.getAllBiomes(() -> data)) {
-                    if (!biome.isCompatExcluded()) {
-                        IrisRegion region = source.resolveFocusRegion(biome, () -> data);
-                        regions.put(region.getLoadKey(), region);
-                    }
-                }
             }
             if (source.getFocus() == null || source.getFocus().isBlank()) {
                 continue;

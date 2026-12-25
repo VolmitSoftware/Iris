@@ -67,7 +67,7 @@ public final class SourceGenerator {
     static final Map<Class<?>, List<String>> PARTS = Map.of(
             IrisDimension.class, List.of("regions", "regionStyle", "regionZoom", "continentalStyle", "continentZoom", "landChance",
                     "landBiomeStyle", "seaBiomeStyle", "biomeZoom", "landZoom", "seaZoom", "fluidHeight", "dimensionHeight",
-                    "biomeBoundsSamplingStep", "terrainSamplingStep", "overlayNoise", "focus", "focusRegion", "studioMode",
+                    "biomeBoundsSamplingStep", "terrainSamplingStep", "overlayNoise", "focus", "focusRegion",
                     "imageMaps", "landmarks", "hydrology", "terrainTransform", "shoreBiomeStyle", "caveBiomeStyle", "hydrologyPolicy"),
             IrisRegion.class, List.of("name", "rarity", "landBiomes", "seaBiomes", "shoreBiomes", "caveBiomes", "landBiomeZoom",
                     "seaBiomeZoom", "shoreBiomeZoom", "caveBiomeZoom", "shoreHeightMin", "shoreHeightMax", "shoreHeightZoom",

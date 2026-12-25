@@ -137,7 +137,7 @@ public final class PackReferences {
     public List<Link> users(String key) { return List.copyOf(incoming.getOrDefault(key, List.of())); }
     public String problem(String key) { return problems.get(key); }
 
-    /** Only report paths back to this particular file. Cycles can be intentional, e.g. a jigsaw pool. */
+    /** Only reports paths back to this file. Cycles can be intentional. */
     public List<String> cycle(String key) {
         Map<String, String> previous = new HashMap<>();
         Queue<String> queue = new ArrayDeque<>();

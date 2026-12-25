@@ -22,7 +22,6 @@ import art.arcane.iris.world.history.StudioBiomeRestarts;
 import art.arcane.iris.platform.bootstrap.ServerProperties;
 import art.arcane.iris.pack.PackFingerprints;
 
-import art.arcane.iris.studio.jigsaw.JigsawStudioService;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -49,13 +48,11 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.plugin.PackActions;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.studio.workspace.IrisProject;
-import art.arcane.iris.studio.workspace.IrisPackageCompiler;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
 import art.arcane.iris.studio.workspace.IrisProjectCopier;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
-import art.arcane.iris.studio.jigsaw.JigsawStudioActivation;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.world.history.GenerationActivation;
@@ -99,7 +96,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -784,7 +780,7 @@ public class StudioSVC implements IrisService {
     public void open(VolmitSender sender, long seed, String dimm, boolean force) {
         try {
             StudioOpenCoordinator.StudioOpenKind openKind = force
-                    ? StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD
+                    ? StudioOpenCoordinator.StudioOpenKind.FORCED
                     : StudioOpenCoordinator.StudioOpenKind.STANDARD;
             open(sender, seed, dimm, openKind, (w) -> {
             });
@@ -805,7 +801,7 @@ public class StudioSVC implements IrisService {
                                                      StudioOpenCoordinator.StudioOpenKind kind) {
         ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);
         if (external == null || ServerConfigurator.worldCreationDenialReason(
-                kind == StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD).isPresent()) {
+                kind == StudioOpenCoordinator.StudioOpenKind.FORCED).isPresent()) {
             return CompletableFuture.completedFuture(null);
         }
         String pack = packName(dimension);
@@ -839,7 +835,7 @@ public class StudioSVC implements IrisService {
             String dimm,
             StudioOpenCoordinator.StudioOpenKind openKind
     ) {
-        boolean force = openKind == StudioOpenCoordinator.StudioOpenKind.FORCED_STANDARD;
+        boolean force = openKind == StudioOpenCoordinator.StudioOpenKind.FORCED;
         Optional<String> unforcedStartupDenial = ServerConfigurator.worldCreationDenialReason(false);
         Optional<String> startupDenial = ServerConfigurator.worldCreationDenialReason(force);
         String packName = packName(dimm);
@@ -1036,7 +1032,7 @@ public class StudioSVC implements IrisService {
             Consumer<World> onDone,
             long requestedAtNanos
     ) {
-        return closeActiveProjectForReplacement(sender).handle((closeResult, closeThrowable) -> {
+        return closeActiveProject().handle((closeResult, closeThrowable) -> {
             if (closeThrowable != null) {
                 IrisLogging.reportError("Failed while closing an existing studio project before opening \"" + dimension + "\".", closeThrowable);
                 J.s(() -> sender.sendMessage(IrisLanguage.text(
@@ -1128,29 +1124,6 @@ public class StudioSVC implements IrisService {
         return studioTransitions.submit(this::closeActiveProject);
     }
 
-    CompletableFuture<StudioOpenCoordinator.StudioCloseResult> closeActiveProjectForReplacement(
-            VolmitSender sender
-    ) {
-        IrisProject project = activeProject;
-        if (project == null) {
-            return closeActiveProject();
-        }
-        JigsawStudioActivation.Request request = JigsawStudioActivation.getRequest(project.getName());
-        if (request == null || !sender.isPlayer()) {
-            return closeActiveProject();
-        }
-        UUID ownerId = sender.player().getUniqueId();
-        return JigsawStudioService.get()
-                .awaitCloseForReplacement(request.requestId(), ownerId)
-                .thenCompose(ignored -> {
-                    if (activeProject != project) {
-                        return CompletableFuture.failedFuture(new IllegalStateException(
-                                "The active Studio project changed while replacement was waiting to close."));
-                    }
-                    return closeActiveProject();
-                });
-    }
-
     private CompletableFuture<StudioOpenCoordinator.StudioCloseResult> closeActiveProject() {
         IrisProject project = activeProject;
         if (project == null) {
@@ -1161,15 +1134,6 @@ public class StudioSVC implements IrisService {
                     false,
                     null
             ));
-        }
-
-        JigsawStudioActivation.Request jigsawRequest = JigsawStudioActivation.getRequest(project.getName());
-        if (jigsawRequest != null) {
-            String protectionFailure = JigsawStudioService.get()
-                    .closeProtectionFailure(jigsawRequest.requestId());
-            if (protectionFailure != null) {
-                return CompletableFuture.failedFuture(new IllegalStateException(protectionFailure));
-            }
         }
 
         IrisLogging.debug("Closing Active Project");
@@ -1244,10 +1208,6 @@ public class StudioSVC implements IrisService {
         } catch (IOException e) {
             IrisLogging.reportError("Failed to queue studio world deletion on startup.", e);
         }
-    }
-
-    public File compilePackage(VolmitSender sender, String d, boolean obfuscate, boolean minify) {
-        return new IrisPackageCompiler(new IrisProject(new File(getWorkspaceFolder(), d))).compilePackage(sender, obfuscate, minify);
     }
 
     private void createFrom(File sourcePack, String sourceDimensionKey, String newName) throws IOException {

@@ -77,7 +77,6 @@ public final class StudioDartTest {
                 "final class IrisWallBandRule {", "final class IrisHeadroomRule {", "abstract final class PillarStands {", "abstract final class ChunkPillars {",
                 "abstract final class IrisCarveModifier {\n  static const int CAVE_LAYERS = ",
                 "abstract final class CavernShape {\n  static const double RISER_SHARE = ", "abstract final class AquiferPockets {",
-                "abstract final class IrisObjectFrameReader {\n  static const int MAX_FILE_BYTES = 67108864;\n  static const int MAX_TILE_COUNT = 65536;",
                 "abstract final class IrisObjectIO {\n  static const int MAX_PALETTE_ENTRIES = 32767;",
                 "abstract final class NamedCaveFluid {\n  static const int MAX_POOL_CELLS = 16;", "abstract final class CavePoolCutter {",
                 "abstract final class CavePoolDresser {", "abstract final class CaveCrevasses {",

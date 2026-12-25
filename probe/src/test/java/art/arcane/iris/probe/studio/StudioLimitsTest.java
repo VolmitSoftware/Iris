@@ -65,15 +65,12 @@ public final class StudioLimitsTest {
     public void limitsTheSchemaCannotStateAreExported() {
         assertLimits("IrisImageMapCompiler", Map.of("MINIMUM_DIMENSION", 1, "MAXIMUM_DIMENSION", 16384, "MAXIMUM_PIXELS", 16777216,
                 "MINIMUM_SMOOTHING_RADIUS", 0, "MAXIMUM_SMOOTHING_RADIUS", 32));
-        assertLimits("PlanarJigsawWorkcellResolver", Map.of("DEFAULT_SIZE", 16, "MIN_WIDTH", 3, "MAX_WIDTH", 128, "MIN_HEIGHT", 1,
-                "MAX_HEIGHT", 192, "MIN_DEPTH", 3, "MAX_DEPTH", 128, "MAX_VOLUME", 2097152));
         assertLimits("WaterHeads", Map.of("STANDING_STEP", 2));
         assertEquals(64D, limit("SubterrainPlanner", "MAX_FEATURES"), 0D);
         assertEquals(200D, limit("SubterrainPlanner", "MIN_FAULT_LENGTH"), 0D);
         assertEquals(8D, limit("SubterrainPlanner", "SPACING_CLEARANCE"), 0D);
         assertEquals(3D, limit("SubterrainPlanner", "MIN_HEIGHT_PER_FLUID_DEPTH"), 0D);
         assertEquals(8D, limit("IrisLandmark", "MAX_RADIUS_PER_SPACING"), 0D);
-        assertEquals(512D, limit("StructureGraphCompiler", "ASSEMBLY_PIECE_CAP"), 0D);
         assertEquals(64D, limit("PackLimits", "MAX_PROCEDURAL_VARIANTS"), 0D);
         assertEquals(16D, limit("PackLimits", "MAX_PROCEDURAL_ROOT_EXTENSION"), 0D);
         assertEquals(24D, limit("PackLimits", "MAX_PROCEDURAL_PART_DEPTH"), 0D);
@@ -215,17 +212,11 @@ public final class StudioLimitsTest {
                 procedural sink PackLimits.MIN_PROCEDURAL_SINK PackLimits.MAX_PROCEDURAL_SINK
                 procedural rootExtension PackLimits.MIN_PROCEDURAL_ROOT_EXTENSION PackLimits.MAX_PROCEDURAL_ROOT_EXTENSION
                 generation-procedural-part-proceduralpart density PackLimits.MIN_PROCEDURAL_DENSITY PackLimits.MAX_PROCEDURAL_DENSITY
-                structures maxDepth StructureGraphCompiler.MIN_DEPTH StructureGraphCompiler.MAX_DEPTH
-                structures maxSizeChunks StructureGraphCompiler.MIN_SIZE_CHUNKS StructureGraphCompiler.MAX_SIZE_CHUNKS
-                structure-jigsaw-irisjigsawthemeset weight StructureGraphCompiler.MIN_WEIGHT -
-                structure-jigsaw-irisjigsawpieceentry weight StructureGraphCompiler.MIN_WEIGHT -
-                structure-jigsaw-irisjigsawpieceentry chance StructureGraphCompiler.MIN_CHANCE StructureGraphCompiler.MAX_CHANCE
-                structure-jigsaw-irisjigsawpiecerules maximumDepth StructureGraphCompiler.MIN_PIECE_DEPTH StructureGraphCompiler.MAX_DEPTH
-                structure-jigsaw-irisjigsawworkcell height PlanarJigsawWorkcellResolver.MIN_HEIGHT PlanarJigsawWorkcellResolver.MAX_HEIGHT
-                structure-jigsaw-irisjigsawconfiguration maxDepth PackLimits.MIN_JIGSAW_DEPTH PackLimits.MAX_JIGSAW_DEPTH
-                structure-jigsaw-irisjigsawconfiguration maxDistanceHorizontal PackLimits.MIN_JIGSAW_DISTANCE PackLimits.MAX_JIGSAW_HORIZONTAL_DISTANCE
-                structure-jigsaw-irisjigsawconfiguration maxDistanceVertical PackLimits.MIN_JIGSAW_DISTANCE PackLimits.MAX_JIGSAW_VERTICAL_DISTANCE
-                structure-jigsaw-irisjigsawconfiguration dimensionPaddingBottom PackLimits.MIN_JIGSAW_DIMENSION_PADDING -
+                structures maxSizeChunks PackLimits.MIN_STRUCTURE_SIZE_CHUNKS PackLimits.MAX_STRUCTURE_SIZE_CHUNKS
+                structure-nativegen-irisjigsawconfiguration maxDepth PackLimits.MIN_JIGSAW_DEPTH PackLimits.MAX_JIGSAW_DEPTH
+                structure-nativegen-irisjigsawconfiguration maxDistanceHorizontal PackLimits.MIN_JIGSAW_DISTANCE PackLimits.MAX_JIGSAW_HORIZONTAL_DISTANCE
+                structure-nativegen-irisjigsawconfiguration maxDistanceVertical PackLimits.MIN_JIGSAW_DISTANCE PackLimits.MAX_JIGSAW_VERTICAL_DISTANCE
+                structure-nativegen-irisjigsawconfiguration dimensionPaddingBottom PackLimits.MIN_JIGSAW_DIMENSION_PADDING -
                 structure-nativegen-irisnativestructure weight PackLimits.MIN_NATIVE_STRUCTURE_WEIGHT -
                 structure-placement-irisstructureplacement spacing PackLimits.MIN_STRUCTURE_SPACING PackLimits.MAX_STRUCTURE_SPACING
                 structure-placement-irisstructureplacement separation PackLimits.MIN_STRUCTURE_SEPARATION -

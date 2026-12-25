@@ -38,7 +38,7 @@ final class HeadlessChunkGenerator extends ChunkGenerator {
     HeadlessChunkGenerator(Options options) {
         super(biomes(options));
         Engine engine = options.engine();
-        columns = new NativeTerrainColumns(new BukkitTerrainColumnPolicy(engine, null));
+        columns = new NativeTerrainColumns(new BukkitTerrainColumnPolicy(engine));
         minimumY = engine.getMinHeight();
         height = engine.getHeight();
         seaLevel = minimumY + engine.getDimension().getFluidHeight();
@@ -97,7 +97,7 @@ final class HeadlessChunkGenerator extends ChunkGenerator {
         NativeBiomeRegistryImpl registry = new NativeBiomeRegistryImpl(options.registries().lookupOrThrow(Registries.BIOME));
         BukkitBiomePolicy<Holder<Biome>, Biome> policy = new BukkitBiomePolicy<>(
                 new BukkitBiomePolicy.RuntimeOptions<>(options.engine().getSeedManager().getSeed(), options.engine(),
-                        null, () -> registry), registry);
+                        () -> registry), registry);
         return new NativeBiomeSourceImpl(policy);
     }
 

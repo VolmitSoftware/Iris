@@ -1,6 +1,22 @@
 {
-  "startPool": "buried",
-  "maxDepth": 1,
-  "maxSizeChunks": 1,
-  "placeMode": "STRUCTURE_PIECE"
+  "maxSizeChunks": 4,
+  "layout": {
+    "dungeon": {
+      "count": 3,
+      "rooms": [
+        {
+          "place": [
+            "buried"
+          ]
+        }
+      ],
+      "end": [
+        {
+          "place": [
+            "buried"
+          ]
+        }
+      ]
+    }
+  }
 }

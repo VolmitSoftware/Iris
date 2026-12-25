@@ -24,12 +24,7 @@ import java.util.List;
 import art.arcane.volmlib.nativelib.terrain.JigsawSourceMetadata;
 
 /**
- * Neutral access to the host platform's structure, structure-set and configured-feature registries plus placement entry points.
- * <p>
- * The key enumerations read registries and are safe from any thread. The two placement methods write blocks
- * into a live world and must run on the thread owning the target chunks - the region thread on regionized
- * platforms, the server thread elsewhere. They are used by the authoring tools that capture vanilla and
- * datapack structures into Iris objects, not by the generation path.
+ * Neutral access to the host platform's structure registries. Safe from any thread.
  * <p>
  * Internal to Iris; not a published integration surface.
  */
@@ -78,12 +73,6 @@ public interface PlatformStructureHooks {
     List<String> structureBiomeKeys(String structureKey);
 
     /**
-     * Configured-feature keys that Iris can place as objects - trees, patches and other single-shot features.
-     * Never null.
-     */
-    List<String> objectFeatureKeys();
-
-    /**
      * Structure keys actually reachable in {@code world}, after its dimension's structure sets and biome filter
      * are applied. Narrower than {@link #structureKeys()}. Never null.
      */
@@ -93,27 +82,6 @@ public interface PlatformStructureHooks {
      * Biome keys the world's biome source can emit. Never null.
      */
     List<String> possibleBiomeKeys(NativeWorld world);
-
-    /**
-     * Places a configured feature at world coordinates with the given seed. Returns false when the key is
-     * unknown or the feature declines to place. Mutates the world; see the threading note on this interface.
-     */
-    boolean placeFeature(NativeWorld world, int x, int y, int z, String featureKey, long seed);
-
-    /**
-     * Generates and places a structure anchored at the given chunk.
-     *
-     * @param maxSpan reject the placement if the structure's bounding box exceeds this span in blocks
-     * @return the placed bounding box as {@code {minX, minY, minZ, maxX, maxY, maxZ}}, or null when the key is
-     *         unknown, the structure produced no valid start, or the box exceeded {@code maxSpan}
-     */
-    int[] placeStructure(NativeWorld world, int chunkX, int chunkZ, String structureKey, long seed, int maxSpan);
-
-    /**
-     * Whether this adapter implements {@link #placeStructure(NativeWorld, int, int, String, long, int)}.
-     * Check before offering structure capture; adapters without the required host access return false.
-     */
-    boolean supportsStructurePlacement();
 
 
 }

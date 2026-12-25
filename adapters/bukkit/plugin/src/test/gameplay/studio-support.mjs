@@ -6,7 +6,7 @@ export const worldKey = 'qa-bot-world'
 export const seed = 78264193
 
 export function parsePhase(value = 'studio:3') {
-  const match = /^(prepare|studio|object|jigsaw|world|world-check|replace-stage|replace-check)(?::([1-9]\d?))?$/.exec(value)
+  const match = /^(prepare|studio|object|world|world-check|replace-stage|replace-check)(?::([1-9]\d?))?$/.exec(value)
   if (!match || (match[2] && match[1] !== 'studio')) throw new Error(`Invalid Iris acceptance phase: ${value}`)
   const cycles = Number(match[2] ?? 3)
   if (cycles > 20) throw new Error('Studio cycles must be between 1 and 20')
@@ -74,7 +74,7 @@ export async function setup(context, { prepare = false } = {}) {
     const startedAt = Date.now()
     let refusal
     const messages = message => {
-      if (/Cannot convert |Unknown parameter|Missing required|Jigsaw project was not created|Studio open failed|restart before opening|Could not resolve the requested Iris pack/.test(message)) refusal = message
+      if (/Cannot convert |Unknown parameter|Missing required|Studio open failed|restart before opening|Could not resolve the requested Iris pack/.test(message)) refusal = message
     }
     context.bot.on('messagestr', messages)
     try {
@@ -104,9 +104,8 @@ export async function openStudio(context, fixture, command = `/iris studio open 
   return { ...world, key: `iris:${name}` }
 }
 
-export async function closeStudio(context, fixture, world, jigsaw = false) {
-  await context.command(jigsaw ? '/iris jigsaw close' : '/iris studio close',
-    jigsaw ? /^Jigsaw Studio closed\.$/ : /^Studio closed\.$/, 180000)
+export async function closeStudio(context, fixture, world) {
+  await context.command('/iris studio close', /^Studio closed\.$/, 180000)
   await fixture.wait(async () => !(await context.observe()).worlds.some(entry => entry.id === world.id), 'Studio world remained loaded after close', 180000)
   await fixture.wait(async () => !(await exists(fixture.worldRoot(world.key))), 'Studio world directory survived cleanup', 180000)
   context.expect((await fixture.currentWorld()).id !== world.id, 'Studio close did not evacuate the bot')

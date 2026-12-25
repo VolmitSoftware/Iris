@@ -121,9 +121,8 @@ public final class StudioOpenCoordinator {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio entry point could not be resolved."));
         }
-        CompletableFuture<Boolean> teleport = project.getActiveOpenKind().teleportThroughStandardEntry()
-                ? WorldRuntimeControlService.get().teleportInMode(player, entry, GameMode.SPECTATOR)
-                : WorldRuntimeControlService.get().teleport(player, entry);
+        CompletableFuture<Boolean> teleport = 
+                WorldRuntimeControlService.get().teleportInMode(player, entry, GameMode.SPECTATOR);
         if (teleport == null) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     "Studio native teleport returned no completion future."));
@@ -177,9 +176,7 @@ public final class StudioOpenCoordinator {
             t = logStudioPhase(request, "apply_world_rules", t, openStart);
 
             updateStage(request, "prepare_generator", 0.78D);
-            if (request.openKind().prepareGeneratorState()) {
-                WorldRuntimeControlService.get().prepareGenerator(world);
-            }
+            WorldRuntimeControlService.get().prepareGenerator(world);
             t = logStudioPhase(request, "prepare_generator", t, openStart);
 
             Location entryAnchor = WorldRuntimeControlService.get().resolveEntryAnchor(world);
@@ -200,9 +197,7 @@ public final class StudioOpenCoordinator {
 
             Location entryLocation = entryAnchor;
 
-            if (request.openKind().teleportThroughStandardEntry()
-                    && request.playerName() != null
-                    && !request.playerName().isBlank()) {
+            if (request.playerName() != null && !request.playerName().isBlank()) {
                 updateStage(request, "teleport_player", 0.96D);
                 Player player = resolvePlayer(request.playerName());
                 if (player == null) {
@@ -236,10 +231,9 @@ public final class StudioOpenCoordinator {
 
             updateStage(request, "finalize_open", 1.00D);
             if (request.project() != null) {
-                request.project().setActiveOpenKind(request.openKind());
                 request.project().setActiveProvider(provider);
             }
-            if (request.openKind().openWorkspace() && request.project() != null) {
+            if (request.project() != null) {
                 new IrisCodeWorkspace(request.project()).openVSCode(request.sender());
             }
             runOpenFinalizer(request.onDone(), world);
@@ -495,7 +489,6 @@ public final class StudioOpenCoordinator {
         return sequence.thenApply(ignored -> {
                     if (project != null) {
                         project.setActiveProvider(null);
-                        project.setActiveOpenKind(null);
                     }
                     if (world != null) {
                         IrisToolbelt.endWorldMaintenance(world, "studio-close", true);
@@ -836,49 +829,13 @@ public final class StudioOpenCoordinator {
     }
 
     public enum StudioOpenKind {
-        STANDARD(
-                true,
-                true,
-                IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY),
-        FORCED_STANDARD(
-                true,
-                true,
-                IrisCreator.DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME),
-        OBJECT(
-                false,
-                true,
-                IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY),
-        JIGSAW(
-                false,
-                false,
-                IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY);
+        STANDARD(IrisCreator.DatapackPreparation.REUSE_LOADED_RUNTIME_IF_READY),
+        FORCED(IrisCreator.DatapackPreparation.FORCE_REUSE_LOADED_RUNTIME);
 
-        private final boolean teleportThroughStandardEntry;
-        private final boolean openWorkspace;
         private final IrisCreator.DatapackPreparation datapackPreparation;
 
-        StudioOpenKind(
-                boolean teleportThroughStandardEntry,
-                boolean openWorkspace,
-                IrisCreator.DatapackPreparation datapackPreparation
-        ) {
-            this.teleportThroughStandardEntry = teleportThroughStandardEntry;
-            this.openWorkspace = openWorkspace;
-            this.datapackPreparation = Objects.requireNonNull(
-                    datapackPreparation,
-                    "Studio datapack preparation");
-        }
-
-        public boolean teleportThroughStandardEntry() {
-            return teleportThroughStandardEntry;
-        }
-
-        public boolean openWorkspace() {
-            return openWorkspace;
-        }
-
-        public boolean prepareGeneratorState() {
-            return this == STANDARD || this == FORCED_STANDARD;
+        StudioOpenKind(IrisCreator.DatapackPreparation datapackPreparation) {
+            this.datapackPreparation = datapackPreparation;
         }
 
         public IrisCreator.DatapackPreparation datapackPreparation() {

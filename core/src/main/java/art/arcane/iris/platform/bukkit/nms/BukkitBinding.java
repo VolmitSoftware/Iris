@@ -87,9 +87,6 @@ public final class BukkitBinding implements INMSBinding {
     public boolean supportsIrisWorldGeneration() { return true; }
 
     @Override
-    public boolean supportsStructureCapture() { return true; }
-
-    @Override
     public boolean supportsDataPacks() { return true; }
 
     @Override
@@ -123,9 +120,7 @@ public final class BukkitBinding implements INMSBinding {
     public void prepareStructures(World world, IrisImportedStructureControl importedStructures)
             throws NoSuchFieldException, IllegalAccessException {
         BukkitChunkGenerator generator = world.getGenerator() instanceof BukkitChunkGenerator current ? current : null;
-        NativeWorldGeneration.StructureStateMode mode = generator != null && generator.isAuthoringStudio()
-                ? NativeWorldGeneration.StructureStateMode.AUTHORING
-                : generator != null && generator.isStudioEntryBootstrapActive()
+        NativeWorldGeneration.StructureStateMode mode = generator != null && generator.isStudioEntryBootstrapActive()
                 ? NativeWorldGeneration.StructureStateMode.RETAINED : NativeWorldGeneration.StructureStateMode.IMMEDIATE;
         generation.prepareStructures(new NativeWorldGeneration.StructureStateRequest(world, importedStructures, mode));
     }

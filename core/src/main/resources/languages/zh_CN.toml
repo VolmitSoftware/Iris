@@ -32,7 +32,6 @@
 # 请勿更改变量名称，只使用各消息原有的变量。以下说明每个值的具体含义。
 #   {MAXAUTOSELECTVOLUME}  对象自动选择允许的最大方块数。
 #   {MAXSAVEVOLUME}  保存对象选区允许的最大方块数。
-#   {MAXSPAN}  捕获结构时允许的最大宽度、高度或深度，单位为方块。
 #   {NATIVESTRUCTURELOCATERADIUS}  原生结构的最大搜索半径，单位为区块。
 #   {ROOTPERMISSION}  使用命令所需的根权限。
 #   {WORKSPACENAME}  正在搜索的 Studio 工作区文件夹名称。
@@ -63,7 +62,6 @@
 #   {observed}  采样比例 (区域, %)
 #   {weight}  权重 (区域)
 #   {blocking}  导致数据包无法加载的验证错误数。
-#   {blocks}  导入组中的方块变体数。
 #   {bpp}  Vision 中每个像素表示的世界方块数。
 #   {branches}  修复树木对象时添加的树枝数。
 #   {broken}  验证失败的数据包数。
@@ -87,7 +85,6 @@
 #   {derivative}  与地表生物群系关联的衍生群系或变种。
 #   {detail}  检查对象或当前进度阶段的补充说明。
 #   {diffs}  生成结果之间检测到的差异数。
-#   {dimKey}  正在打包的维度标识符。
 #   {dimension}  消息所指的维度名称或标识符。
 #   {dimensionId}  已加载或请求的维度的注册标识符。
 #   {dimensionId2}  建议的删除命令中重复使用的维度标识符。
@@ -99,7 +96,6 @@
 #   {downloadable}  正在导入的数据包或可下载项目。
 #   {dumpPath}  已保存的清理或恢复数据的位置。
 #   {duration}  已格式化的操作耗时。
-#   {e}  扫描结构模板失败时的异常文本。
 #   {elapsed}  已格式化的操作开始后经过时间。
 #   {engines}  正在运行的 Iris 生成引擎或维度数。
 #   {entity}  正在检查的刷怪笼所选的实体类型。
@@ -112,7 +108,6 @@
 #   {file}  操作所涉及的文件名或路径。
 #   {filter}  用于筛选 Iris 维度列表的文本。
 #   {fps}  当前预览渲染帧率，单位为帧每秒。
-#   {g}  上次打包进度报告后写入的对象文件数。
 #   {generated}  目前已生成的区块数。
 #   {generator}  浏览器中显示的噪声生成器名称。
 #   {generatorKey}  请求的噪声生成器标识符。
@@ -130,8 +125,6 @@
 #   {hours}  格式化时长中的小时部分。
 #   {i}  引擎显示名称，或命令列表模板中的条目。
 #   {id}  正在检查的生物群系的注册 ID。
-#   {imported}  成功导入的结构或对象数。
-#   {includeNonJigsaw}  是否也导入不使用拼图部件的结构。
 #   {iris}  使用 Iris 生成的已加载维度数。
 #   {irisLevels}  已与数据包高度进行比较的已加载 Iris 维度数。
 #   {irisPlaced}  由 Iris 放置而非原生生成的结构数。
@@ -140,7 +133,6 @@
 #   {kept}  语言更新中保留的本地修改数。
 #   {key}  上下文所指的参数、消息或资源标识符。
 #   {key2}  建议的定位命令中重复使用的结构标识符。
-#   {keyString}  正在导入或被报告为无效的结构或资源标识符。
 #   {label}  已找到目标的显示名称。
 #   {line}  语言编辑器中的行号。
 #   {locale}  语言标识符，例如 en_US 或 de_DE。
@@ -213,9 +205,7 @@
 #   {rx}  正在计算哈希的区块 X 坐标。
 #   {rz}  正在计算哈希的区块 Z 坐标。
 #   {s}  新 Studio 项目名称。
-#   {safeName}  导入对象使用的已清理文件名。
 #   {scale}  预览中每个像素表示的世界方块数。
-#   {scope}  Object Studio 中打开的对象或对象组。
 #   {searchRadius}  结构验证的搜索半径，单位为区块。
 #   {seconds}  时长中的秒部分，或距上次更新的秒数。
 #   {section}  用户请求的帮助章节名称。
@@ -250,7 +240,6 @@
 #   {to}  新的调试设置：true 表示启用，false 表示禁用。
 #   {token}  无法解析的 reach 参数。
 #   {total}  消息所指的工作项、区块、维度或条目总数。
-#   {totalObjects}  Object Studio 中打开的对象数。
 #   {transferred}  已格式化的目前传输数据量。
 #   {type}  消息所指的预期参数类型、资源类型或对象类别。
 #   {typeKey}  已注册的 Minecraft 维度类型标识符，或 inline。
@@ -271,12 +260,10 @@
 #   {version}  上下文所指的插件或 Minecraft 版本。
 #   {volume}  对象选区所含的方块数。
 #   {w}  对象宽度，单位为方块。
-#   {wantVariants}  每个导入的原版树木或对象特征所请求的变体数。
 #   {warnings}  不阻止操作的验证警告数。
 #   {width}  显示的世界区域宽度，单位为方块。
 #   {wood}  修复树木对象时添加的木材方块数。
 #   {world}  命令或进度显示所针对的世界名称。
-#   {written}  成功写入的导入变体或对象文件数。
 #   {x}  消息所指的方块、区块、区域或预览中的 X 坐标。
 #   {y}  世界或方块的垂直坐标。
 #   {z}  消息所指的方块、区块、区域或预览中的 Z 坐标。
@@ -384,7 +371,7 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.group.object" = "对象魔杖、保存、粘贴、分析和撤销工具"
 "entry.group.edit" = "在桌面编辑器中打开包的群系、区域和维度 JSON 文件"
 "entry.command.create" = "创建并注入持久 Iris 维度；用引号包住 pack:dimensionKey 可选择特定包维度"
-"entry.group.studio" = "包项目创建、打包和报告"
+"entry.group.studio" = "创建包项目和查看报告"
 "entry.group.pack" = "包验证和维护"
 "entry.group.world" = "运行时 Iris 维度的创建、移除和状态"
 "entry.group.datapack" = "世界数据包安装和状态工具"
@@ -419,7 +406,6 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.command.plausibilize" = "生成枝干，使树叶不会被原版规则腐烂"
 "entry.command.undo" = "撤销已粘贴的对象"
 "entry.command.create_2" = "创建新的包项目"
-"entry.command.package" = "将维度打包为压缩格式"
 "entry.command.version_2" = "显示包版本"
 "entry.command.regions" = "计算附近区域的分布"
 "entry.command.open" = "为包打开临时 Studio 维度"
@@ -430,7 +416,6 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.command.map" = "在服务器显示器上打开 Vision 地图 GUI"
 "entry.command.vscode" = "重新生成包的 .code-workspace，并在桌面编辑器中打开"
 "entry.command.update" = "重新生成包的 .code-workspace"
-"entry.command.importvanilla" = "说明原版内容导入流程"
 "entry.command.validate" = "验证一个包或所有包"
 "entry.command.cleanup" = "预览或隔离未使用的资源候选项"
 "entry.command.restore" = "预览或恢复最近的隔离内容"
@@ -445,10 +430,8 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.command.install" = "为已加载的 Iris 维度安装维度类型覆盖"
 "entry.command.export_datapack" = "将维度导出为原版世界生成数据包"
 "entry.command.list_structures" = "重新生成 structure-index.json"
-"entry.command.info_2" = "解析 Iris 结构图并报告边界"
+"entry.command.info_2" = "显示 Iris 结构的部件数量和大小"
 "entry.command.place" = "在当前位置组装并放置 Iris 结构"
-"entry.command.import" = "说明 Bukkit 结构导入流程"
-"entry.command.capture" = "说明 Bukkit 结构捕获流程"
 "entry.command.verify" = "报告当前维度中原生结构和 Iris 结构的可达性"
 "entry.command.network" = "列出网络接口及其地址"
 "entry.command.what.here" = "检查当前位置的 Iris 群系、区域、洞穴群系、地表和区块"
@@ -461,7 +444,6 @@ operator_instruction = "请从控制台执行 {command}（或在单人游戏中�
 "entry.command.worlds" = "列出已加载的维度并识别由 Iris 生成的维度"
 "entry.command.mainworld" = "配置或清除重启时使用的 Iris 主世界预设"
 "entry.command.object.we" = "说明为什么 WorldEdit 选区导入需要 Bukkit 插件"
-"entry.command.object.studio" = "说明为什么 Object Studio 世界需要 Bukkit 工具链"
 "entry.command.object.convert" = "说明为什么 schematic 转换需要 Bukkit 插件"
 "entry.command.studio.loot" = "说明为什么 Bukkit 战利品模拟 GUI 不可用"
 "entry.command.studio.profile" = "说明为什么 Bukkit 包性能分析不可用"
@@ -530,7 +512,6 @@ not_iris_world_5 = "§6你不在 Iris 世界中！"
 not_iris_world_2 = "§6你不在 Iris 世界中！"
 not_iris_world_3 = "§6你不在 Iris 世界中！"
 not_iris_world_4 = "§6你不在 Iris 世界中！"
-object_studio_teleporting = "§aObject Studio：正在传送到 {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} 未配置在任何区域、群系或对象放置中。"
 
 [iris.bukkit.commandiris]
@@ -566,10 +547,6 @@ this_is_not_iris_world_iris_worlds_3 = "§c这不是 Iris 世界。Iris 世界�
 evacuating_world = "§a正在疏散世界：{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§c此服务器上未找到包含对象的包。"
-no_objects_place_across_selected_pack_s = "§c选定的包中没有可放置的对象。"
-opening_object_studio_objects = "§a正在打开 Object Studio：{scope}（{totalObjects} 个对象）"
-failed_open_object_studio = "§c无法打开 Object Studio：{value}"
 object_size = "对象大小 : {value} * {value2} * {value3}"
 blocks_used = "已使用方块：{value}"
 blocks_object = "== 对象中的方块 =="
@@ -616,17 +593,10 @@ more = "§7    ...另有 {value} 项"
 verifying_structures_from_within_chunks = "§a正在验证结构 §f{value}§a；起点 {value2},{value3}，范围 {searchRadius} 个区块..."
 could_not_resolve_pack_dimension = "§c无法解析维度 {value} 对应的包"
 wrote_structure_index = "§a已写入结构索引：§f{value}"
-could_not_resolve_pack_dimension_2 = "§c无法解析维度 {value} 对应的包"
-importing_all_vanilla_datapack_structures_into_overwrite = "§a正在将所有原版和数据包结构导入 §f{value}§a（覆盖）..."
-import_complete_structures_objects_written_failed = "§a导入完成：已写入 §f{imported}§a 个 structures/objects，§f{failed}§a 个失败。"
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7请在群系/区域/维度的 'structures' 列表中引用它们，或运行 /iris structure list {value} 刷新索引。重新生成区块后更改才会生效。"
-could_not_resolve_pack_dimension_3 = "§c无法解析维度 {value} 对应的包"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7已捕获 {value} 个结构。请在 'structures' 列表中放置它们并重新生成区块。删除 structures/*.json 即可重新捕获。"
 no_loaded_iris_world_found_join_create_one_first_search = "§c未找到 {value} 已加载的 Iris 世界。请先加入或创建一个（搜索会在运行中的世界上进行）。"
 selected_iris_world_has_no_active_generator_engine = "§c选中的 Iris 世界没有活动生成器引擎。"
 could_not_resolve_pack_dimension_4 = "§c无法解析维度 {value} 对应的包"
 no_iris_structure_this_pack = "§c此包中没有 Iris 结构 '{structure}'"
-structure_assembled_0_pieces_check_startpool = "§c结构 '{structure}' 组装了 0 个部件（请检查 startPool '{value}'）"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a结构 '{structure}'：§f{value}§a 个部件，占地 §f{value2}x{value3}§a 方块（样本种子 1234）"
 could_not_resolve_pack_dimension_5 = "§c无法解析维度 {value} 对应的包"
 no_iris_structure_this_pack_2 = "§c此包中没有 Iris 结构 '{structure}'"
@@ -642,9 +612,6 @@ placement_changed_no_blocks = "§c结构 '{structure}' 已组装 {value} 个部�
 hotloading = "§e正在热重载 Studio..."
 hotloaded = "§aStudio 热重载完成。"
 hotload_failed = "§cStudio 热重载失败: {value}"
-importing_vanilla_content_into = "§a正在将原版内容导入 §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§a原版内容导入完成：已写入 §f{imported}§a 个 objects/structures，§f{failed}§a 个失败。"
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7树和对象位于 objects/vanilla/...；请从群系的对象放置中引用它们。"
 no_open_studio_projects = "§c没有打开的 Studio 项目。"
 closing_studio = "§e正在关闭 Studio..."
 studio_close_failed = "§c关闭 Studio 失败：{value}"
@@ -661,8 +628,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§c半径必须在 1 到 2048 区块之间。"
 regions_scan_failed = "§c区域扫描失败: {value}"
 opening_studio_pack_seed = "§a正在为 \"{value}\" 包打开 Studio（种子：{seed}）"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§c提供一个维度包: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§c无法解析维度 {value} 对应的包"
 opening_vscode_pack = "§a正在 VSCode 中打开包 \"{value}\""
 pack_has_version = "§a\"{value}\" 包的版本为：{value2}"
 opening_noise_explorer = "§a正在打开 Noise Explorer！"
@@ -988,7 +953,6 @@ regen_is_already_running = "已有重新生成任务正在运行。"
 this_dimension_is_not_generated_by_iris_run_this_from = "此维度不是由 Iris 生成的。请在 Iris 维度中运行此命令，以便解析包。"
 wrote_structure_index = "已写入结构索引：{value}"
 no_iris_structure_this_pack = "此包中没有 Iris 结构 '{key}'"
-structure_assembled_0_pieces_check_startpool = "结构 '{key}' 组装了 0 个部件（请检查 startPool '{value}'）"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "结构 '{key}'：{value} 个部件，占地 {value2}x{value3} 方块（样本种子 1234）"
 this_command_can_only_be_used_by_players_structure_is = "此命令只能由玩家使用（结构会在你的位置组装）。"
 no_iris_structure_this_pack_2 = "此包中没有 Iris 结构 '{key}'"
@@ -1044,9 +1008,6 @@ required_pack_is_not_installed_install_then_restart = "所需维度包“{pack}�
 created_project_at = "已在 {value} 创建项目 '{name}'"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "编辑 dimensions/{name}.json 和包的其余内容。已生成带有 JSON schema 自动补全的 VSCode 工作区；打开它或重新运行 /iris studio vscode。"
 project_creation_failed = "项目创建失败：{value}{errorMessage}"
-packaging_dimension = "正在打包维度 '{dimKey}'..."
-package_compiled = "包已编译：{value}"
-packaging_failed = "打包失败：{value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "此命令只能被玩家使用(样本以你的位置为中心)."
 this_dimension_is_not_generated_by_iris = "此维度不是由 Iris 生成的。"
 sampling_region_distribution_x_chunks_around_you = "正在对你周围 {value}x{value2} 个区块的区域分布进行采样..."
@@ -1181,9 +1142,6 @@ replace_installed_types = "已安装的包：{value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Iris 对象操纵"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "打开 Object Studio 世界（所有对象的网格；维度可选，默认为所有包）"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "可选，要布置其对象包的维度；省略则汇总所有包中的对象"
-"param.seed_generate_studio_with" = "用于生成 Studio 的种子"
 "director.check_composition_object" = "检查对象的构成"
 "param.object_analyze" = "要分析的对象"
 "director.shrink_object_its_minimum_size" = "缩小对象到最小大小"
@@ -1248,17 +1206,13 @@ replace_installed_types = "已安装的包：{value}"
 "director.show_active_pregeneration_status" = "显示当前预生成状态"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Iris 结构工具(索引、导入、信息)"
+"director.iris_structure_tools_index_info_place" = "Iris 结构工具(索引、信息、放置)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "重新生成 structure-index.json，列出所有原版、数据包和 Iris 结构"
 "param.dimension_whose_pack_index" = "要为其包建立索引的维度"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "将所有结构（原版和已导入的数据包）作为可编辑的 Iris 资源导入此包，并始终覆盖。将拼图结构（村庄、掠夺者前哨站、数据包拼图）重建为可编辑的池/部件图，将每个结构模板 NBT 导入为对象，并组装多模板结构（沉船、废弃传送门、海底废墟、下界化石）。请在导入数据包并重启后运行。重新生成区块或使用新世界以放置导入的副本。"
-"param.dimension_whose_pack_import_into" = "要导入到其包中的维度"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "将没有 NBT 模板的代码生成结构（沼泽小屋、雪屋等）捕获为可编辑的 Iris 对象：在一次性临时世界中逐个生成并读回其方块。会跳过已能作为结构导入的结构、宽度或高度超过捕获上限的结构（要塞、林地府邸、海底神殿保持原版），以及无法在平坦主世界中生成的结构。每个捕获的结构都会成为单部件 Iris 结构，可在群系/区域/维度的 'structures' 列表中放置。作为 /iris structure import 的最后阶段自动运行。"
-"param.dimension_whose_pack_capture_into" = "要捕获到其包中的维度"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "验证原生结构的生成资格，并在不运行阻塞式原生搜索的情况下定位由 Iris 放置的结构。"
 "param.dimension_verify" = "要验证的维度"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "以原点为中心的搜索半径（区块，越大越慢）"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "解析 Iris 结构的拼图图并报告部件数量和边界"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "显示 Iris 结构的部件数量和大小"
 "param.dimension_whose_pack_holds_structure" = "包含该结构的包所属的维度"
 "param.iris_structure_key_inspect" = "要检查的 Iris 结构键"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "在你的位置组装并放置 Iris 结构（Studio 测试）"
@@ -1271,10 +1225,6 @@ replace_installed_types = "已安装的包：{value}"
 "director.open_new_studio_world" = "打开新的 Studio 世界"
 "param.dimension_pack_open_studio" = "要在 Studio 中打开的维度包"
 "param.seed_generate_studio_with" = "用于生成 Studio 世界的种子"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "将服务器中的原版树木、蘑菇和对象，以及 structures/jigsaw，导入包的 objects/vanilla 文件夹"
-"param.dimension_pack_import_vanilla_content_into" = "要导入原版内容的维度包"
-"param.how_many_variants_capture_per_tree_object_feature" = "每个树木或对象特征要捕获的变体数量"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "是否同时将原版和数据包的 structures/jigsaw 导入包中"
 "director.open_vscode_dimension" = "在 VSCode 中打开维度"
 "param.dimension_open_vscode" = "要在 VSCode 中打开的维度"
 "director.close_open_studio_project" = "关闭已打开的 Studio 项目"
@@ -1294,10 +1244,6 @@ replace_installed_types = "已安装的包：{value}"
 "param.radius_chunks" = "半径（区块）"
 "director.render_world_map_external_gui" = "渲染世界地图（外部 GUI）"
 "param.world_open_generator" = "要打开生成器的世界"
-"director.package_dimension_into_compressed_format" = "将维度打包为压缩格式"
-"param.dimension_pack_compress" = "要压缩的维度包"
-"param.whether_not_obfuscate_pack" = "是否混淆包内容"
-"param.whether_not_minify_pack" = "是否精简包内容"
 "director.profiles_performance_dimension" = "分析维度的性能"
 "param.dimension_profile" = "要分析的维度"
 "director.spawn_iris_entity" = "生成 Iris 实体"
@@ -1326,7 +1272,6 @@ weighted_region = "{key}  权重 {weight}  区间 {band}%  采样比例 {observe
 [iris.runtime]
 command_usage = "请尝试 {usage}"
 edit_resource = "已选择 {type}“{key}”"
-import_more = "服务器日志中还有 {count} 条。"
 pack_wait = "打开 Studio 前，最多等待 {seconds} 秒以加载 pack {pack} 的自定义方块。"
 pack_timeout = "等待 pack {pack} 的方块超时。请检查提供程序的启动情况并重新验证资源包。"
 region_sample = "在周围 {size} × {size} chunks 内对 pack {pack} 的生成器采样，包括未探索的地形。忽略已保存的区块。"
@@ -1504,58 +1449,6 @@ failed_fragment = "  失败 {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 另有 {count} 条警告。", one = "§7  ... 另有 {count} 条警告。" }
 "commanddeveloper.stage_world_generation_update_warning" = ["§c准备此更新前，请备份整个世界。", "§e现有区块不会重新生成或被覆盖。", "§e重启后，新区块将使用已准备的包，并在冻结边界处与现有地形融合。", "§e世界的种子、高度、环境和维度类型不能更改。", "§e每份备份都必须包含完整的 iris/generation 目录。", "§c要准备更新并请求正常重启，请执行：", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§a正在导入 §f{total}§a 个原版和数据包结构（mode={mode}, includeNonJigsaw={includeNonJigsaw}）..."
-"bulkstructureimporter.fail_invalid_key" = "§c[失败] {keyString}：无效的键"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[跳过] {keyString}：没有单模板 NBT - 原版通过代码或单独的部件模板（已在模板阶段导入）构建此结构；没有可作为单个结构导入的内容。"
-"bulkstructureimporter.fail" = "§c[失败]  {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[失败]  {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[失败]  {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§a批量导入完成：已导入 §f{imported}§a 个，跳过 §f{skipped}§a 个，失败 §f{failed}§a 个（共 §f{total}§a 个）。"
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§a正在用导入的部件构建单模板结构（每次生成放置一个变体）..."
-"bulkstructureimporter.group_variants" = "§7[组] {value} -> {value2}（{blocks} 个变体）"
-"bulkstructureimporter.skip" = "§e[跳过]  {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[失败]  {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§a单模板结构：已构建 §f{imported}§a 个，跳过 §f{skipped}§a 个，失败 §f{failed}§a 个。"
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§c无法通过服务器 ResourceManager 列出结构模板：{e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§e在 'structure' 资源路径下找不到结构模板。"
-"bulkstructureimporter.importing_structure_templates_mode" = "§a正在导入 §f{total}§a 个结构模板（mode={mode}）..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[失败] {keyString}：无效的键"
-"bulkstructureimporter.fail_5" = "§c[失败]  {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[失败]  {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total}（已导入 {imported}，跳过 {skipped}，失败 {failed}）"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§a模板导入完成：已导入 §f{imported}§a 个，跳过 §f{skipped}§a 个，失败 §f{failed}§a 个（共 §f{total}§a 个）。"
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§e没有已注册的数据包（非 minecraft）结构。请先导入数据包并重启，然后再次运行此命令。"
-"bulkstructureimporter.importing_datapack_structures_mode" = "§a正在导入 §f{total}§a 个数据包结构（mode={mode}）..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[失败] {keyString}：无效的键"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single_2" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.fail_7" = "§c[失败]  {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[失败]  {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[失败]  {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§a导入 §f{size}§a 数据包结构模板..."
-"bulkstructureimporter.fail_10" = "§c[失败]  {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[失败]  {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§e无法通过服务器 ResourceManager 列出数据包模板：{error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§a数据包结构导入完成：已导入 §f{imported}§a 个，跳过 §f{skipped}§a 个，失败 §f{failed}§a 个。"
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§e当前 NMS 绑定不支持结构捕获；跳过捕获阶段。"
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7没有代码生成的结构留待捕捉(所有东西已经作为结构导入)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§a正在将 §f{total}§a 个代码生成的结构（无 NBT 模板）捕获到临时世界中（跳过宽度或高度超过 {MAXSPAN} 个方块的结构）..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[跳过] {key}：未能在此放置可捕获的结构（过大、维度错误或在平坦世界中没有有效位置）。保持原版生成。"
-"structurecaptureimporter.fail" = "§c[失败]  {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[捕获]  {key}  ->  objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[失败]  {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total}（已捕获 {imported}，跳过 {skipped}，失败 {failed}）"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§a结构捕获完成：已捕获 §f{imported}§a 个，跳过 §f{skipped}§a 个，失败 §f{failed}§a 个（共 §f{total}§a 个）。"
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§e当前 NMS 绑定未提供任何原版树木/对象地物（仅导入结构）。"
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§a正在将 §f{total}§a 个原版树木/对象地物（每个 §f{wantVariants}§a 个变体）导入临时世界..."
-"featureimporter.obj_objects_vanilla" = "§7[obj]  {key}  ->  objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[跳过]  {key}: 特性在重试后没有放置任何内容 。"
-"featureimporter.fail" = "§c[失败]  {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total}（已导入 {imported}，跳过 {skipped}，失败 {failed}）"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§a地物导入完成：已写入 §f{imported}§a 个地物，跳过 §f{skipped}§a 个，失败 §f{failed}§a 个（共 §f{total}§a 个）。"
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§c无法为地物导入创建临时世界（{error}）；跳过树木/对象阶段。"
 "irisconverter.no_schematic_files_convert_found" = "在 {path} 中找不到可转换的 schematic 文件"
 "irisconverter.converted" = "§a已转换 {name} -> {value}，耗时 {value2}"
 "irisconverter.converted_2" = "§a已转换 {name}  ->  {value}"
@@ -1576,20 +1469,9 @@ failed_fragment = "  失败 {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "找不到用于创建新维度的包。"
 "studiosvc.missing_imported_dimension_file" = "缺少导入的维度文件"
 "studiosvc.importing_into_new_project" = "正在将 {downloadable} 导入新项目 {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio：点击位置下方没有单元格 (x={x} z={z})。"
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio：正在保存 §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio：{pack}/{key} 没有更改。"
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio：单元格 {pack}/{key} 为空，无需写入。"
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio：{pack}/{key} 没有目标文件。"
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio：已保存 §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio：无法保存 {pack}/{key} ({error})"
 "irisproject.studio_open_failed" = "§cStudio 打开失败：{error}"
 "irisproject.studio_open_failed_2" = "§cStudio 打开失败。"
 "irisproject.studio_ready" = "§aStudio 已就绪 §7({value})"
-"irisproject.serializing_objects" = "正在序列化对象"
-"irisproject.wrote_another_objects" = "又写入了 {g} 个对象"
-"irisproject.package_compiled" = "包已编译！"
-"irisproject.failed" = "失败了!"
 "irisengine.total" = "共计: §l§f{value}"
 "irisengine.engine" = "  引擎 §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "细节 : "

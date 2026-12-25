@@ -104,7 +104,7 @@ public final class IrisChunkGeneratorHeightCacheTest {
         Engine engine = mock(Engine.class);
         when(engine.getCacheID()).thenReturn(1);
         when(engine.acquireGenerationLease(anyString())).thenReturn(GenerationSessionLease.noop());
-        return new Fixture(generator(new BukkitTerrainColumnPolicy(engine, null)), engine);
+        return new Fixture(generator(new BukkitTerrainColumnPolicy(engine)), engine);
     }
 
     private static NativeChunkGenerator<?, ?, ?, ?, ?> generator(NativeTerrainColumnPolicy policy) throws Exception {

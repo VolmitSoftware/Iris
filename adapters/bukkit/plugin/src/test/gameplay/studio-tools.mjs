@@ -1,8 +1,9 @@
-import { readFile, readdir } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { packKey, seed, exists, openStudio, closeStudio } from './studio-support.mjs'
+import { packKey, exists, openStudio, closeStudio } from './studio-support.mjs'
 
-async function objectTools(context, fixture) {
+export async function objectTools(context, fixture) {
+  context.expect(fixture.state.studioCompleted, 'Complete the Studio acceptance phase before saving objects')
   const objectKey = 'acceptance-marker'
   const objectFile = path.join(fixture.pack, 'objects', `${objectKey}.iob`)
   context.expect(!(await exists(objectFile)), 'Object acceptance requires an unused marker object')
@@ -49,71 +50,4 @@ async function objectTools(context, fixture) {
   } finally {
     if (active) await closeStudio(context, fixture, active)
   }
-}
-
-export async function jsonFiles(directory) {
-  if (!(await exists(directory))) return []
-  const files = []
-  for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const file = path.join(directory, entry.name)
-    if (entry.isDirectory()) files.push(...await jsonFiles(file))
-    else if (entry.isFile() && entry.name.endsWith('.json')) files.push(file)
-  }
-  return files
-}
-
-async function jigsawTools(context, fixture) {
-  const structure = 'acceptance/bot-graph'
-  context.expect(!(await exists(path.join(fixture.pack, 'structures', `${structure}.json`))), 'Jigsaw acceptance requires an unused structure key')
-  let active
-  try {
-    await context.step('Create and enter a Jigsaw project through the public command', async () => {
-      active = await openStudio(context, fixture,
-        `/iris jigsaw create ${packKey} ${structure} mode=spatial width=3 height=3 depth=3 seed=${seed}`)
-      await fixture.wait(() => context.bot.game.gameMode === 'creative', 'Jigsaw Studio did not enter creative mode')
-      context.expect(await exists(path.join(fixture.pack, 'structures', `${structure}.json`)), 'Jigsaw creation omitted the structure resource')
-      const status = await context.command('/iris jigsaw status', /mode=SPATIAL.*variants=7/, 10000)
-      context.report.iris.jigsaw = { structure, createdStatus: status }
-      const opened = context.waitForEvent('windowOpen', window => window.inventoryStart === 54, 10000)
-      await context.command('/iris jigsaw menu')
-      const [window] = await opened
-      context.expect(window.slots.slice(0, 54).some(Boolean), 'Jigsaw controls inventory was empty')
-      await context.bot.closeWindow(window)
-    })
-    await context.step('Rename the selected variant and persist its authored metadata', async () => {
-      await context.command('/iris jigsaw goto workcell/spatial', /Selected Jigsaw Studio workcell 'workcell\/spatial'\./, 10000)
-      const selection = await context.command('/iris jigsaw status', /selected=.*activeVariant=/, 10000)
-      const selected = /selected=([^,]+), activeVariant=([^,]+)/.exec(selection)
-      context.expect(selected && selected[1] !== 'none' && selected[2] !== 'none', 'Jigsaw did not select an owned variant', { selection })
-      const label = 'BotAcceptanceVariant'
-      await context.command(`/iris jigsaw variant label ${label}`, /Renamed the variant to 'BotAcceptanceVariant'\./, 60000)
-      const files = await jsonFiles(path.join(fixture.pack, 'jigsaw-pieces'))
-      const saved = await fixture.wait(async () => {
-        for (const file of files) {
-          const content = await readFile(file, 'utf8')
-          if (content.includes(label)) return { file, content }
-        }
-        return false
-      }, 'Variant rename did not persist through the public authoring command', 60000)
-      context.report.iris.jigsaw.variantFile = path.relative(fixture.pack, saved.file)
-      context.report.iris.jigsaw.label = label
-      await closeStudio(context, fixture, active, true)
-      active = undefined
-      const bytes = await readFile(saved.file, 'utf8')
-      active = await openStudio(context, fixture, `/iris jigsaw open ${packKey} ${structure} seed=${seed}`)
-      context.expect(await readFile(saved.file, 'utf8') === bytes, 'Jigsaw reopen rewrote authored variant metadata')
-      await context.command('/iris jigsaw status', /mode=SPATIAL.*variants=7/, 10000)
-      const ready = await context.command('/iris jigsaw preview assemble seed=1337', /Showing a [1-9]\d*-piece particle preview for 10 seconds\./, 60000)
-      context.report.iris.jigsaw.previewResponse = ready
-    })
-  } finally {
-    if (active) await closeStudio(context, fixture, active, true)
-  }
-}
-
-export async function runTools(context, fixture, phase) {
-  context.expect(fixture.state.studioCompleted, 'Complete the Studio acceptance phase before object or Jigsaw authoring')
-  if (phase === 'object') return objectTools(context, fixture)
-  if (phase === 'jigsaw') return jigsawTools(context, fixture)
-  throw new Error(`Unknown Studio tools phase: ${phase}`)
 }

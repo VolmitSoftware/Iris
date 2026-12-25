@@ -65,8 +65,6 @@ public final class PackValidator {
     static final String LOOT_FOLDER = "loot";
     static final String DIMENSIONS_FOLDER = "dimensions";
     static final String STRUCTURES_FOLDER = "structures";
-    static final String JIGSAW_POOLS_FOLDER = "jigsaw-pools";
-    static final String JIGSAW_PIECES_FOLDER = "jigsaw-pieces";
     static final List<String> STRUCTURE_HOST_FOLDERS = List.of(DIMENSIONS_FOLDER, "regions", "biomes");
     static final List<String> REMOVED_WORLDGEN_FIELDS = List.of("fluidBodies");
     static final List<String> UNSUPPORTED_STRUCTURE_TRANSFORM_FIELDS = List.of("rotation", "translate", "scale");
@@ -191,17 +189,8 @@ public final class PackValidator {
         blockingErrors.addAll(PackObjectSurfaceValidator.validateRemovedWorldgenFields(packFolder));
         blockingErrors.addAll(PackObjectSurfaceValidator.validateObjectSurfaceSupport(packFolder));
         blockingErrors.addAll(PackObjectSurfaceValidator.validateUnsupportedStructureTransforms(packFolder));
-        blockingErrors.addAll(PackObjectSurfaceValidator.validateStructureGraph(
-                packFolder, validateLiveRegistries));
-        StructureGraphPackValidator.Validation compiledStructures =
-                StructureGraphPackValidator.validate(
-                        packFolder.toPath(), PackObjectSurfaceValidator.collectPlacedStructureKeys(packFolder));
-        addDistinct(blockingErrors, compiledStructures.errors());
-        addDistinct(warnings, compiledStructures.warnings());
-        blockingErrors.addAll(PackNativeStructureValidator.validateNativeStructureReplacements(
-                packFolder,
-                compiledStructures.replacementOutputStructures(),
-                compiledStructures.sampledVerticalEnvelopes()));
+        blockingErrors.addAll(PackObjectSurfaceValidator.validateStructures(packFolder, validateLiveRegistries));
+        blockingErrors.addAll(PackNativeStructureValidator.validateNativeStructureReplacements(packFolder));
         blockingErrors.addAll(PackSpawnValidator.validateSpawnerEntityReferences(
                 new File(packFolder, "spawners"), new File(packFolder, "entities")));
         blockingErrors.addAll(PackSpawnValidator.validateCustomBiomeSpawns(

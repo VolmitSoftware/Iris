@@ -60,9 +60,6 @@ public class IrisModdedCommandParityTest {
         child(edit, "b");
         child(edit, "r");
         child(edit, "d");
-        CommandNode<CommandSourceStack> studio = child(iris, "studio");
-        child(studio, "package");
-        child(studio, "pkg");
         CommandNode<CommandSourceStack> datapackExport = child(child(iris, "datapack"), "export");
         assertNotNull(datapackExport.getCommand());
         assertNotNull(child(datapackExport, "args").getCommand());
@@ -176,7 +173,6 @@ public class IrisModdedCommandParityTest {
         assertTrue(ModdedCommandHelp.documents("", "teleport"));
         assertTrue(ModdedCommandHelp.documents("", "c"));
         assertTrue(ModdedCommandHelp.documents("edit", "b"));
-        assertTrue(ModdedCommandHelp.documents("studio", "pkg"));
         assertTrue(ModdedCommandHelp.documents("object", "we"));
         assertTrue(ModdedCommandHelp.documents("world", "mainworld"));
         assertTrue(ModdedCommandHelp.documents("", "replace"));

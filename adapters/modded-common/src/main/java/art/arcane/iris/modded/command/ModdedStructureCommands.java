@@ -24,15 +24,12 @@ import art.arcane.iris.structure.StructureIndexService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.structure.placement.PreparedStructure;
-import art.arcane.iris.structure.placement.StructureAssembler;
-import art.arcane.iris.structure.graph.StructureAssemblyResult;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.layout.LayoutAttempt;
 import art.arcane.iris.structure.layout.LayoutBounds;
 import art.arcane.iris.structure.layout.LayoutPlacer;
 import art.arcane.iris.structure.layout.LayoutRefusal;
 import art.arcane.iris.structure.placement.IrisStructure;
-import art.arcane.volmlib.util.math.RNG;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -85,13 +82,6 @@ public final class ModdedStructureCommands {
                 .then(NativeCommandRegistration.argument("key", NativeCommandRegistration.greedyString()).suggests(IRIS_STRUCTURE_KEYS)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> place(context.getSource(), NativeCommandRegistration.getString(context, "key"))))));
 
-        root.then(message("import", "Structure import rebuilds vanilla & datapack structures as editable Iris resources through Bukkit/NMS template managers; run /iris structure import on a Bukkit server against this pack, then copy the pack folder over."));
-        root.then(message("import-all", "Structure import rebuilds vanilla & datapack structures as editable Iris resources through Bukkit/NMS template managers; run /iris structure import on a Bukkit server against this pack, then copy the pack folder over."));
-        root.then(message("reimport", "Structure import rebuilds vanilla & datapack structures as editable Iris resources through Bukkit/NMS template managers; run /iris structure import on a Bukkit server against this pack, then copy the pack folder over."));
-        root.then(message("imp", "Structure import rebuilds vanilla & datapack structures as editable Iris resources through Bukkit/NMS template managers; run /iris structure import on a Bukkit server against this pack, then copy the pack folder over."));
-        root.then(message("all", "Structure import rebuilds vanilla & datapack structures as editable Iris resources through Bukkit/NMS template managers; run /iris structure import on a Bukkit server against this pack, then copy the pack folder over."));
-        root.then(message("capture", "Structure capture generates each structure in a throwaway Bukkit scratch world to read its blocks; it requires the Bukkit plugin (v26 NMS binding)."));
-        root.then(message("cap", "Structure capture generates each structure in a throwaway Bukkit scratch world to read its blocks; it requires the Bukkit plugin (v26 NMS binding)."));
         root.then(verifyTree("verify"));
         root.then(verifyTree("locateall"));
 
@@ -104,19 +94,6 @@ public final class ModdedStructureCommands {
                 .then(NativeCommandRegistration.argument("key", NativeCommandRegistration.greedyString()).suggests(ALL_STRUCTURE_KEYS)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> IrisModdedCommands.verifyStructures(
                                 context.getSource(), NativeCommandRegistration.getString(context, "key")))));
-    }
-
-    private static LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
-        return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
-                    IrisModdedCommands.fail(context.getSource(), text);
-                    return 0;
-                }))
-                .then(NativeCommandRegistration.argument("args", NativeCommandRegistration.greedyString())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
-                            IrisModdedCommands.fail(context.getSource(), text);
-                            return 0;
-                        })));
     }
 
     private static IrisData dataFor(NativeCommandSource source) {
@@ -149,33 +126,12 @@ public final class ModdedStructureCommands {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_NO_IRIS_STRUCTURE_THIS_PACK, MessageArgument.untrusted("key", key)));
             return 0;
         }
-        if (structure.getLayout() != null) {
-            LayoutAttempt attempt = LayoutPlacer.sample(data, structure, 1234);
-            if (attempt.site() == null) {
-                return refused(source, key, attempt.refusal());
-            }
-            LayoutBounds bounds = attempt.site().plan().bounds();
-            return footprint(source, key, attempt.site().plan().pieces().size(), bounds.width(), bounds.depth());
+        LayoutAttempt attempt = LayoutPlacer.sample(data, structure, 1234);
+        if (attempt.site() == null) {
+            return refused(source, key, attempt.refusal());
         }
-        StructureAssembler assembler = StructureAssembler.forData(
-                data, structure, new IrisPosition(0, 64, 0));
-        StructureAssemblyResult assembly = assembler.assemble(new RNG(1234));
-        List<PlacedStructurePiece> pieces = assembly.pieces();
-        if (!assembly.hasOutput()) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STRUCTURE_COMMANDS_STRUCTURE_ASSEMBLED_0_PIECES_CHECK_STARTPOOL, MessageArgument.untrusted("key", key), MessageArgument.untrusted("value", structure.getStartPool())));
-            return 0;
-        }
-        int minX = Integer.MAX_VALUE;
-        int minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int maxZ = Integer.MIN_VALUE;
-        for (PlacedStructurePiece piece : pieces) {
-            minX = Math.min(minX, piece.getMinX());
-            minZ = Math.min(minZ, piece.getMinZ());
-            maxX = Math.max(maxX, piece.getMaxX());
-            maxZ = Math.max(maxZ, piece.getMaxZ());
-        }
-        return footprint(source, key, pieces.size(), maxX - minX + 1, maxZ - minZ + 1);
+        LayoutBounds bounds = attempt.site().plan().bounds();
+        return footprint(source, key, attempt.site().plan().pieces().size(), bounds.width(), bounds.depth());
     }
 
     private static int refused(NativeCommandSource source, String key, LayoutRefusal refusal) {

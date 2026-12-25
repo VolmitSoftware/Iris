@@ -14,7 +14,6 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.studio.generation.BiomeBuffetLayout;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 
@@ -42,7 +41,6 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     private final int parallelism;
     private final ProceduralStream<IrisRegion> regions;
     private final ProceduralStream<InferredType> continents;
-    private final BiomeBuffetLayout buffet;
     private final IrisBiome focus;
     private final HydrologyBinding binding;
     private final CavePassages passages;
@@ -59,7 +57,6 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         this.parallelism = Math.max(1, parallelism);
         this.regions = Objects.requireNonNull(complex.getRegionStream(), "region stream");
         this.continents = Objects.requireNonNull(complex.getBridgeStream(), "continent stream");
-        this.buffet = complex.getBiomeBuffet();
         this.focus = complex.getFocusBiome();
         this.binding = Objects.requireNonNull(binding, "binding");
         this.passages = Objects.requireNonNull(passages, "passages");
@@ -191,9 +188,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     }
 
     private boolean oceanIntent(int x, int z) {
-        BiomeBuffetLayout.Cell cell = buffet == null ? null : buffet.terrain(x, z);
-        IrisBiome focused = cell == null ? focus : cell.biome();
-        InferredType type = focused == null ? continents.get(x, z) : focused.getInferredType();
+        InferredType type = focus == null ? continents.get(x, z) : focus.getInferredType();
         return type == InferredType.SEA;
     }
 

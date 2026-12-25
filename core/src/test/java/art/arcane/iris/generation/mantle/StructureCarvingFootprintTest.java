@@ -110,8 +110,7 @@ public class StructureCarvingFootprintTest {
 
         KList<PlacedStructurePiece> invalidPieces = new KList<>();
         invalidPieces.add((PlacedStructurePiece) null);
-        invalidPieces.add(new PlacedStructurePiece(
-                null, null, 0, 0, 0, null, 0, 0, 0, 0, 0, 0));
+        invalidPieces.add(new PlacedStructurePiece(null, 0, 0, 0, null, 0, 0, 0, 0, 0, 0));
         assertNull(StructurePieceColumns.from(invalidPieces, 0));
 
         PlacedStructurePiece piece = piece(0, 0, 0, IrisObjectRotation.of(0, 0, 0), block(0, 0, 0));
@@ -156,8 +155,7 @@ public class StructureCarvingFootprintTest {
         when(air.isAir()).thenReturn(true);
         object.getBlocks().put(new IrisBlockVector(0, 0, 0), solid);
         object.getBlocks().put(new IrisBlockVector(8, 4, 8), air);
-        PlacedStructurePiece piece = new PlacedStructurePiece(
-                null, object, 10, 20, 30, IrisObjectRotation.of(0, 0, 0),
+        PlacedStructurePiece piece = new PlacedStructurePiece(object, 10, 20, 30, IrisObjectRotation.of(0, 0, 0),
                 10, 20, 30, 18, 24, 38);
 
         StructureCarvingFootprint footprint = StructurePieceColumns.from(pieces(piece), 0);
@@ -190,9 +188,9 @@ public class StructureCarvingFootprintTest {
         for (int[] angles : new int[][]{{0, 0, 0}, {0, 90, 0}, {90, 0, 0},
                 {0, 0, 270}, {33, -45, 19}, {180, 270, 90}}) {
             KList<PlacedStructurePiece> pieces = pieces(
-                    new PlacedStructurePiece(null, object, -17, 60, -33,
+                    new PlacedStructurePiece(object, -17, 60, -33,
                             IrisObjectRotation.of(angles[0], angles[1], angles[2]), 0, 0, 0, 0, 0, 0),
-                    new PlacedStructurePiece(null, object, -9, 70, -28,
+                    new PlacedStructurePiece(object, -9, 70, -28,
                             IrisObjectRotation.of(0, 180, 0), 0, 0, 0, 0, 0, 0));
             StructureCarvingFootprint reference = StructureCarvingFootprint.fromColumns(sink -> {
                 for (PlacedStructurePiece piece : pieces) {
@@ -232,8 +230,7 @@ public class StructureCarvingFootprintTest {
         for (int[] block : blocks) {
             object.getBlocks().put(new IrisBlockVector(block[0], block[1], block[2]), state);
         }
-        return new PlacedStructurePiece(
-                null, object, x, y, z, rotation, x, y, z, x, y, z);
+        return new PlacedStructurePiece(object, x, y, z, rotation, x, y, z, x, y, z);
     }
 
     private static KList<PlacedStructurePiece> pieces(PlacedStructurePiece... pieces) {

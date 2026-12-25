@@ -32,7 +32,6 @@
 # 変数名は変更せず、各メッセージに元からある変数だけを使ってください。以下は値の意味です。
 #   {MAXAUTOSELECTVOLUME}  オブジェクトの自動選択で許可される最大ブロック数。
 #   {MAXSAVEVOLUME}  保存するオブジェクト選択範囲の最大ブロック数。
-#   {MAXSPAN}  構造物の取り込み時に許可される幅・高さ・奥行きの上限（ブロック）。
 #   {NATIVESTRUCTURELOCATERADIUS}  ネイティブ構造物の最大検索半径（チャンク）。
 #   {ROOTPERMISSION}  コマンドの使用に必要なルート権限。
 #   {WORKSPACENAME}  検索対象の Studio ワークスペースフォルダー名。
@@ -63,7 +62,6 @@
 #   {observed}  実測値 (リージョン, %)
 #   {weight}  重み (リージョン)
 #   {blocking}  パックの読み込みを妨げる検証エラーの数。
-#   {blocks}  インポートされたグループに含まれるブロックのバリエーション数。
 #   {bpp}  Vision の 1 ピクセルが表すワールドのブロック数。
 #   {branches}  木のオブジェクト修復時に追加された枝の数。
 #   {broken}  検証に失敗したパックの数。
@@ -87,7 +85,6 @@
 #   {derivative}  地表バイオームに関連する派生バイオームまたは変種。
 #   {detail}  調査対象または現在の進捗段階についての追加説明。
 #   {diffs}  生成結果の間で検出された差異の数。
-#   {dimKey}  パッケージ化するディメンションの識別子。
 #   {dimension}  メッセージが対象とするディメンションの名前または識別子。
 #   {dimensionId}  読み込まれた、または要求されたディメンションの登録識別子。
 #   {dimensionId2}  削除コマンドの提案で再び使われるディメンション識別子。
@@ -99,7 +96,6 @@
 #   {downloadable}  インポートするパックまたはダウンロード可能なプロジェクト。
 #   {dumpPath}  保存されたクリーンアップまたは復元データの場所。
 #   {duration}  書式設定済みの操作の所要時間。
-#   {e}  構造物テンプレートのスキャン失敗時の例外テキスト。
 #   {elapsed}  操作開始からの経過時間（書式設定済み）。
 #   {engines}  稼働中の Iris 生成エンジンまたはディメンションの数。
 #   {entity}  調べているスポナーで選択されているエンティティの種類。
@@ -112,7 +108,6 @@
 #   {file}  操作対象ファイルの名前またはパス。
 #   {filter}  Iris ディメンション一覧の絞り込みに使う文字列。
 #   {fps}  プレビューの現在の描画速度（フレーム毎秒）。
-#   {g}  前回のパッケージ進捗報告以降に書き込んだオブジェクトファイル数。
 #   {generated}  これまでに生成されたチャンク数。
 #   {generator}  エクスプローラーに表示するノイズ生成器の名前。
 #   {generatorKey}  要求されたノイズ生成器の識別子。
@@ -130,8 +125,6 @@
 #   {hours}  書式付き時間の「時間」部分。
 #   {i}  エンジンの表示名、またはコマンド一覧テンプレートの項目。
 #   {id}  調べているバイオームのレジストリ ID。
-#   {imported}  インポートに成功した構造物またはオブジェクトの数。
-#   {includeNonJigsaw}  ジグソーパーツを使わない構造物もインポートするかどうか。
 #   {iris}  Iris 生成を使用している読み込み済みディメンション数。
 #   {irisLevels}  パックの高さと照合した読み込み済み Iris ディメンション数。
 #   {irisPlaced}  ネイティブ生成の代わりに Iris が配置した構造物の数。
@@ -140,7 +133,6 @@
 #   {kept}  言語更新で保持されたローカル編集。
 #   {key}  前後の文が示すパラメーター、メッセージ、またはリソースの識別子。
 #   {key2}  検索コマンドの提案で再び使われる構造物識別子。
-#   {keyString}  インポートする、または無効と報告された構造物・リソースの識別子。
 #   {label}  見つかった対象の表示名。
 #   {line}  言語エディターの行番号。
 #   {locale}  en_US や de_DE などの言語識別子。
@@ -213,9 +205,7 @@
 #   {rx}  ハッシュを計算するチャンクの X 座標。
 #   {rz}  ハッシュを計算するチャンクの Z 座標。
 #   {s}  新しい Studio プロジェクトの名前。
-#   {safeName}  インポートするオブジェクトに使う安全化済みのファイル名。
 #   {scale}  プレビューの 1 ピクセルが表すワールドのブロック数。
-#   {scope}  Object Studio で開いたオブジェクトまたはそのグループ。
 #   {searchRadius}  構造物の検証で使う検索半径（チャンク）。
 #   {seconds}  時間の「秒」部分、または前回更新からの秒数。
 #   {section}  ユーザーが指定したヘルプセクションの名前。
@@ -250,7 +240,6 @@
 #   {to}  新しいデバッグ設定。true は有効、false は無効。
 #   {token}  解析できなかった reach 引数。
 #   {total}  文中に示された作業項目、チャンク、ディメンションなどの総数。
-#   {totalObjects}  Object Studio で開いたオブジェクトの数。
 #   {transferred}  これまでに転送したデータ量（書式付き）。
 #   {type}  文中に示された想定パラメーター型、リソース種別、またはオブジェクト分類。
 #   {typeKey}  登録された Minecraft ディメンションタイプ識別子、または inline。
@@ -271,12 +260,10 @@
 #   {version}  前後の文が示すプラグインまたは Minecraft のバージョン。
 #   {volume}  オブジェクト選択範囲に含まれるブロック数。
 #   {w}  オブジェクトの幅（ブロック）。
-#   {wantVariants}  インポートするバニラの木またはオブジェクト機能ごとに要求したバリエーション数。
 #   {warnings}  処理を妨げない検証警告の数。
 #   {width}  表示中のワールド領域の幅（ブロック）。
 #   {wood}  木のオブジェクト修復時に追加された木材ブロック数。
 #   {world}  コマンドまたは進捗表示の対象ワールドの名前。
-#   {written}  書き込みに成功したインポート済みバリエーションまたはオブジェクトファイル数。
 #   {x}  文中に示されたブロック、チャンク、リージョン、またはプレビューの X 座標。
 #   {y}  ワールドまたはブロックの垂直座標。
 #   {z}  文中に示されたブロック、チャンク、リージョン、またはプレビューの Z 座標。
@@ -384,7 +371,7 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.group.object" = "オブジェクト用の杖、保存、貼り付け、分析、元に戻すためのツールです"
 "entry.group.edit" = "パックのバイオーム、リージョン、ディメンションの JSON ファイルをデスクトップエディターで開きます"
 "entry.command.create" = "永続的な Iris ディメンションを作成して注入します。特定のパックディメンションを選ぶには pack:dimensionKey を引用符で囲んで指定します"
-"entry.group.studio" = "パックプロジェクトの作成、パッケージ化、レポートを扱います"
+"entry.group.studio" = "パックプロジェクトの作成とレポート"
 "entry.group.pack" = "パックの検証とメンテナンスを行います"
 "entry.group.world" = "実行中の Iris ディメンションの作成、削除、状態確認を行います"
 "entry.group.datapack" = "ワールドデータパックのインストールと状態確認を支援します"
@@ -419,7 +406,6 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.plausibilize" = "バニラの葉の消滅を防ぐよう枝を成長させます"
 "entry.command.undo" = "貼り付けたオブジェクトを元に戻します"
 "entry.command.create_2" = "新しいパックプロジェクトを作成します"
-"entry.command.package" = "ディメンションを圧縮形式にパッケージ化します"
 "entry.command.version_2" = "パックのバージョンを表示します"
 "entry.command.regions" = "周囲のリージョン分布を計算します"
 "entry.command.open" = "パック用の一時的なスタジオディメンションを開きます"
@@ -430,7 +416,6 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.map" = "サーバー画面で Vision マップの GUI を開きます"
 "entry.command.vscode" = "パックの .code-workspace を再生成し、デスクトップエディターで開きます"
 "entry.command.update" = "パックの .code-workspace を再生成します"
-"entry.command.importvanilla" = "バニラコンテンツのインポート手順を説明します"
 "entry.command.validate" = "指定したパックまたは全パックを検証します"
 "entry.command.cleanup" = "未使用リソース候補をプレビューまたは隔離します"
 "entry.command.restore" = "最新の隔離内容をプレビューまたは復元します"
@@ -445,10 +430,8 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.install" = "読み込み済み Iris ディメンションのタイプ上書きをインストールします"
 "entry.command.export_datapack" = "ディメンションをバニラのワールド生成データパックとしてエクスポートします"
 "entry.command.list_structures" = "structure-index.json を再生成します"
-"entry.command.info_2" = "Iris 構造物グラフを解決し、境界を表示します"
+"entry.command.info_2" = "Iris 構造物のピース数と大きさを表示します"
 "entry.command.place" = "現在位置に Iris 構造物を組み立てて配置します"
-"entry.command.import" = "Bukkit の構造物インポート手順を説明します"
-"entry.command.capture" = "Bukkit の構造物キャプチャ手順を説明します"
 "entry.command.verify" = "現在のディメンションでネイティブ構造物と Iris 構造物が到達可能か報告します"
 "entry.command.network" = "ネットワークインターフェースとアドレスを一覧表示します"
 "entry.command.what.here" = "現在位置の Iris バイオーム、リージョン、洞窟バイオーム、地表、チャンクを調べます"
@@ -461,7 +444,6 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.worlds" = "読み込み済みのディメンションを一覧表示し、Iris が生成したディメンションを識別します"
 "entry.command.mainworld" = "再起動時に使用する Iris プライマリーワールドのプリセットを設定または解除します"
 "entry.command.object.we" = "WorldEdit の選択範囲のインポートに Bukkit プラグインが必要な理由を説明します"
-"entry.command.object.studio" = "オブジェクトスタジオワールドに Bukkit ツールチェーンが必要な理由を説明します"
 "entry.command.object.convert" = "schematic の変換に Bukkit プラグインが必要な理由を説明します"
 "entry.command.studio.loot" = "Bukkit の戦利品シミュレーション GUI が利用できない理由を説明します"
 "entry.command.studio.profile" = "Bukkit のパックプロファイリングが利用できない理由を説明します"
@@ -530,7 +512,6 @@ not_iris_world_5 = "§6Iris ワールド内ではありません!"
 not_iris_world_2 = "§6Iris ワールド内ではありません!"
 not_iris_world_3 = "§6Iris ワールド内ではありません!"
 not_iris_world_4 = "§6Iris ワールド内ではありません!"
-object_studio_teleporting = "§aObject Studio: {object}へテレポート中"
 is_not_configured_any_region_biome_object_placements = "§c{object} は、どのリージョンまたはバイオームのオブジェクト配置にも設定されていません。"
 
 [iris.bukkit.commandiris]
@@ -566,10 +547,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cここは Iris ワールドではあ�
 evacuating_world = "§aワールドから退避しています{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cこのサーバーには、オブジェクトを含むパックがありません。"
-no_objects_place_across_selected_pack_s = "§c選択したパックには配置できるオブジェクトがありません。"
-opening_object_studio_objects = "§a{scope} の Object Studio を開いています（{totalObjects} オブジェクト）"
-failed_open_object_studio = "§cObject Studio を開けませんでした: {value}"
 object_size = "オブジェクトサイズ: {value} * {value2} * {value3}"
 blocks_used = "使用ブロック数: {value}"
 blocks_object = "== オブジェクト内のブロック =="
@@ -616,17 +593,10 @@ more = "§7  ...ほか {value} 件。"
 verifying_structures_from_within_chunks = "§a§f{value}§a の構造物を、{value2},{value3} から {searchRadius} チャンク以内で検証しています..."
 could_not_resolve_pack_dimension = "§cディメンション {value} のパックを解決できませんでした"
 wrote_structure_index = "§a構造物インデックスを書き込みました: §f{value}"
-could_not_resolve_pack_dimension_2 = "§cディメンション {value} のパックを解決できませんでした"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aすべてのバニラおよびデータパック構造物を §f{value}§a にインポートしています（上書き）..."
-import_complete_structures_objects_written_failed = "§aインポート完了: §f{imported}§a 件を structures/objects に書き込み、§f{failed}§a 件が失敗しました。"
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7biome/region/dimension の 'structures' リストから参照するか、/iris structure list {value} を実行してインデックスを更新してください。変更を反映するにはチャンクを再生成してください。"
-could_not_resolve_pack_dimension_3 = "§cディメンション {value} のパックを解決できませんでした"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7{value} 件の構造物をキャプチャしました。'structures' リストから配置してチャンクを再生成してください。再キャプチャするには structures/*.json を削除してください。"
 no_loaded_iris_world_found_join_create_one_first_search = "§c{value} 用に読み込まれた Iris ワールドがありません。検索は稼働中のワールドを対象にするため、先に参加または作成してください。"
 selected_iris_world_has_no_active_generator_engine = "§c選択した Iris ワールドには稼働中のジェネレーターエンジンがありません。"
 could_not_resolve_pack_dimension_4 = "§cディメンション {value} のパックを解決できませんでした"
 no_iris_structure_this_pack = "§cこのパックには Iris 構造物 '{structure}' がありません"
-structure_assembled_0_pieces_check_startpool = "§c構造物 '{structure}' は 0 ピースで組み立てられました（startPool '{value}' を確認してください）"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§a構造物 '{structure}': §f{value}§a ピース、範囲 §f{value2}x{value3}§a ブロック（サンプルシード 1234）"
 could_not_resolve_pack_dimension_5 = "§cディメンション {value} のパックを解決できませんでした"
 no_iris_structure_this_pack_2 = "§cこのパックには Iris 構造物 '{structure}' がありません"
@@ -642,9 +612,6 @@ placement_changed_no_blocks = "§c構造物 '{structure}' は {value} ピース�
 hotloading = "§eStudio をホットリロード中..."
 hotloaded = "§aStudio のホットリロードが完了しました。"
 hotload_failed = "§cStudio のホットリロードに失敗しました: {value}"
-importing_vanilla_content_into = "§aバニラコンテンツを §f{value}§a にインポートしています..."
-importvanilla_complete_objects_structures_written_failed = "§aimportvanilla 完了: §f{imported}§a 件を objects/structures に書き込み、§f{failed}§a 件が失敗しました。"
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7木やオブジェクトは objects/vanilla/... にあります。バイオームのオブジェクト配置から参照してください。"
 no_open_studio_projects = "§c開いているスタジオプロジェクトはありません。"
 closing_studio = "§eスタジオを閉じています..."
 studio_close_failed = "§cスタジオを閉じられませんでした: {value}"
@@ -661,8 +628,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§c半径は1から2048チャンクの範囲で指定してください。"
 regions_scan_failed = "§cリージョンスキャンに失敗しました: {value}"
 opening_studio_pack_seed = "§aパック \"{value}\" のスタジオを開いています（シード: {seed}）"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cディメンションパックを指定してください: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§cディメンション {value} のパックを解決できませんでした"
 opening_vscode_pack = "§aパック \"{value}\" を VSCode で開いています"
 pack_has_version = "§aパック \"{value}\" のバージョン: {value2}"
 opening_noise_explorer = "§aNoise Explorer を開いています!"
@@ -988,7 +953,6 @@ regen_is_already_running = "チャンク再生成はすでに実行中です。"
 this_dimension_is_not_generated_by_iris_run_this_from = "このディメンションは Iris によって生成されていません。パックを解決できるよう、Iris ディメンション内で実行してください。"
 wrote_structure_index = "構造物インデックスを書き込みました: {value}"
 no_iris_structure_this_pack = "このパックに Iris 構造物 '{key}' はありません"
-structure_assembled_0_pieces_check_startpool = "構造物 '{key}' は 0 ピースしか組み立てられませんでした（startPool '{value}' を確認してください）"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "構造物 '{key}': {value} ピース、占有範囲 {value2}x{value3} ブロック（サンプルシード 1234）"
 this_command_can_only_be_used_by_players_structure_is = "このコマンドはプレイヤーのみ使用できます（現在位置に構造物を組み立てます）。"
 no_iris_structure_this_pack_2 = "このパックに Iris 構造物 '{key}' はありません"
@@ -1044,9 +1008,6 @@ required_pack_is_not_installed_install_then_restart = "必要なパック '{pack
 created_project_at = "プロジェクト '{name}' を {value} に作成しました"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "dimensions/{name}.json とパックのほかのファイルを編集してください。JSON スキーマの自動補完に対応した VSCode ワークスペースを生成しました。開くか、/iris studio vscode を再実行してください。"
 project_creation_failed = "プロジェクトを作成できませんでした: {value}{errorMessage}"
-packaging_dimension = "ディメンション '{dimKey}' をパッケージ化しています..."
-package_compiled = "パッケージをコンパイルしました: {value}"
-packaging_failed = "パッケージ化に失敗しました: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "このコマンドはプレイヤーのみ使用できます（現在位置を中心にサンプリングします）。"
 this_dimension_is_not_generated_by_iris = "このディメンションは Iris によって生成されていません。"
 sampling_region_distribution_x_chunks_around_you = "周囲 {value}x{value2} チャンクのリージョン分布をサンプリングしています..."
@@ -1181,9 +1142,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Iris オブジェクト操作"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "オブジェクトスタジオワールドを開きます（全オブジェクトのグリッド。ディメンションは省略可能で、既定では全パック）"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "配置するオブジェクトパックのディメンション。省略すると全パックのオブジェクトを集約します"
-"param.seed_generate_studio_with" = "スタジオの生成に使用するシード"
 "director.check_composition_object" = "オブジェクトの構成を確認します"
 "param.object_analyze" = "分析するオブジェクト"
 "director.shrink_object_its_minimum_size" = "オブジェクトを最小サイズまで縮小します"
@@ -1248,17 +1206,13 @@ replace_installed_types = "インストール済みのパック: {value}"
 "director.show_active_pregeneration_status" = "実行中の事前生成状態を表示します"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Iris 構造物ツール（インデックス、インポート、情報）"
+"director.iris_structure_tools_index_info_place" = "Iris 構造物ツール（インデックス、情報、配置）"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "全バニラ、データパック、Iris 構造物を一覧にした structure-index.json を再生成します"
 "param.dimension_whose_pack_index" = "インデックスを作成するパックのディメンション"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "すべての構造物（バニラと取り込んだデータパックの両方）を編集可能な Iris リソースとしてこのパックへ常に上書きでインポートします。jigsaw 構造物（村、前哨基地、データパックの jigsaw）を編集可能な pool/piece グラフとして再構築し、各 NBT 構造テンプレートをオブジェクトとしてインポートして、複数テンプレートの構造物（難破船、荒廃したポータル、海底遺跡、ネザー化石）を組み立てます。データパックを取り込んで再起動した後に実行してください。インポートしたコピーを配置するにはチャンクを再生成するか、新しいワールドを使用してください。"
-"param.dimension_whose_pack_import_into" = "インポート先パックのディメンション"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "NBT テンプレートを持たないコード生成構造物（沼地の小屋、イグルーなど）を、使い捨ての一時ワールドにそれぞれ生成してブロックを読み戻し、編集可能な Iris オブジェクトとしてキャプチャします。すでに構造物としてインポートされるもの、キャプチャ上限より幅/高さが大きいもの（要塞、森の洋館、海底神殿はバニラのまま）、フラットなオーバーワールドで生成されないものはスキップします。キャプチャした各構造物は、biome/region/dimension の 'structures' リストから配置できる単一ピースの Iris 構造物になります。/iris structure import の最終段階として自動実行されます。"
-"param.dimension_whose_pack_capture_into" = "キャプチャ先パックのディメンション"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "ブロッキングするネイティブ検索を実行せずに、ネイティブ構造物の生成可否を検証し、Iris 配置構造物を検索します。"
 "param.dimension_verify" = "検証するディメンション"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "原点からの検索半径（チャンク単位。大きいほど大幅に遅くなります）"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Iris 構造物のジグソーグラフを解決し、ピース数と境界を報告します"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Iris 構造物のピース数と大きさを表示します"
 "param.dimension_whose_pack_holds_structure" = "構造物を含むパックのディメンション"
 "param.iris_structure_key_inspect" = "調査する Iris 構造物キー"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "現在位置に Iris 構造物を組み立てて配置します（スタジオテスト用）"
@@ -1271,10 +1225,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "director.open_new_studio_world" = "新しいスタジオワールドを開きます"
 "param.dimension_pack_open_studio" = "スタジオを開くディメンションパック"
 "param.seed_generate_studio_with" = "スタジオの生成に使用するシード"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "サーバーからバニラの木、キノコ、オブジェクト、structures/jigsaw をパックの objects/vanilla フォルダーへインポートします"
-"param.dimension_pack_import_vanilla_content_into" = "バニラコンテンツのインポート先ディメンションパック"
-"param.how_many_variants_capture_per_tree_object_feature" = "木またはオブジェクトのフィーチャーごとにキャプチャするバリアント数"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "バニラおよびデータパックの structures/jigsaw もパックへインポートします"
 "director.open_vscode_dimension" = "ディメンションを VSCode で開きます"
 "param.dimension_open_vscode" = "VSCode で開くディメンション"
 "director.close_open_studio_project" = "開いているスタジオプロジェクトを閉じます"
@@ -1294,10 +1244,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.radius_chunks" = "半径（チャンク単位）"
 "director.render_world_map_external_gui" = "ワールドマップを描画します（外部 GUI）"
 "param.world_open_generator" = "ジェネレーターを開くワールド"
-"director.package_dimension_into_compressed_format" = "ディメンションを圧縮形式にパッケージ化します"
-"param.dimension_pack_compress" = "圧縮するディメンションパック"
-"param.whether_not_obfuscate_pack" = "パックを難読化するかどうか"
-"param.whether_not_minify_pack" = "パックを最小化するかどうか"
 "director.profiles_performance_dimension" = "ディメンションの性能をプロファイルします"
 "param.dimension_profile" = "プロファイルするディメンション"
 "director.spawn_iris_entity" = "Iris エンティティをスポーン"
@@ -1326,7 +1272,6 @@ weighted_region = "{key}  重み {weight}  範囲 {band}%  実測値 {observed}%
 [iris.runtime]
 command_usage = "{usage} をお試しください"
 edit_resource = "選択した {type}：「{key}」"
-import_more = "残り {count} 件はサーバーログにあります。"
 pack_wait = "Studio を開く前に pack {pack} のカスタムブロックを最大 {seconds} 秒待ちます。"
 pack_timeout = "pack {pack} のブロック待機がタイムアウトしました。プロバイダーの起動を確認し、パックを再検証してください。"
 region_sample = "未探索の地形を含む周囲 {size} × {size} chunks で pack {pack} のジェネレーターをサンプリングします。保存済みチャンクは無視します。"
@@ -1504,58 +1449,6 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ...ほか {count} 件の警告。", one = "§7  ...ほか {count} 件の警告。" }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cこの更新を準備する前に、ワールド全体をバックアップしてください。", "§e既存のチャンクは再生成も上書きもしません。", "§e再起動後、新しいチャンクは準備したパックを使用し、保存した境界で地形を徐々につなぎます。", "§eワールドのシード、高さ、環境、ディメンションの種類は変更できません。", "§eすべてのバックアップに iris/generation ディレクトリ全体を含めてください。", "§c更新を準備し、正常な再起動を要求するには、次を実行してください。", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§aバニラおよびデータパック構造物 §f{total}§a 件をインポートしています（mode={mode}、includeNonJigsaw={includeNonJigsaw}）..."
-"bulkstructureimporter.fail_invalid_key" = "§c[失敗]  {keyString}: 無効なキー"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[スキップ] {keyString}: 単一テンプレートの NBT がありません。バニラはコードまたは個別のピーステンプレートから構築します（テンプレート処理でインポート済み）。単一構造物としてインポートする対象はありません。"
-"bulkstructureimporter.fail" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[失敗]  {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§a一括インポート完了: §f{imported}§a 件をインポート、§f{skipped}§a 件をスキップ、§f{failed}§a 件が失敗（合計 §f{total}§a 件）。"
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aインポートしたピースから単一テンプレート構造物を構築しています（生成ごとに 1 バリアントを配置）..."
-"bulkstructureimporter.group_variants" = "§7[group]  {value}  ->  {value2} ({blocks} バリアント)"
-"bulkstructureimporter.skip" = "§e[スキップ]  {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[失敗]  {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§a単一テンプレート構造物: §f{imported}§a 件を構築、§f{skipped}§a 件をスキップ、§f{failed}§a 件が失敗しました。"
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cサーバーの ResourceManager から構造物テンプレートを列挙できませんでした: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§e'structure' リソースパスに構造物テンプレートがありません。"
-"bulkstructureimporter.importing_structure_templates_mode" = "§a構造物テンプレート §f{total}§a 件をインポートしています（mode={mode}）..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[失敗]  {keyString}: 無効なキー"
-"bulkstructureimporter.fail_5" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[失敗]  {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total}（インポート {imported}、スキップ {skipped}、失敗 {failed}）"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aテンプレートのインポート完了: §f{imported}§a 件をインポート、§f{skipped}§a 件をスキップ、§f{failed}§a 件が失敗（合計 §f{total}§a 件）。"
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eデータパック（minecraft 以外）の構造物が登録されていません。先にデータパックを取り込んで再起動してから、もう一度実行してください。"
-"bulkstructureimporter.importing_datapack_structures_mode" = "§aデータパック構造物 §f{total}§a 件をインポートしています（mode={mode}）..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[失敗]  {keyString}: 無効なキー"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single_2" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.fail_7" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[失敗]  {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§aデータパック構造物テンプレート §f{size}§a 件をインポートしています..."
-"bulkstructureimporter.fail_10" = "§c[失敗]  {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[失敗]  {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eサーバーの ResourceManager からデータパックテンプレートを列挙できませんでした: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aデータパック構造物のインポート完了: §f{imported}§a 件をインポート、§f{skipped}§a 件をスキップ、§f{failed}§a 件が失敗しました。"
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§e現在の NMS バインディングは構造物キャプチャに対応していないため、キャプチャ処理をスキップします。"
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7キャプチャ対象のコード生成構造物は残っていません（すべて構造物としてインポート済みです）。"
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§aコード生成構造物（NBT テンプレートなし）§f{total}§a 件を作業用ワールドでキャプチャしています（幅または高さが {MAXSPAN} ブロックを超えるものはスキップ）..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[スキップ] {key}: キャプチャ可能な構造物を配置できませんでした（大きすぎる、ディメンションが違う、またはフラットワールドに有効な配置場所がない）。バニラ生成のままにします。"
-"structurecaptureimporter.fail" = "§c[失敗]  {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[キャプチャ]  {key}  ->  objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[失敗]  {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total}（キャプチャ {imported}、スキップ {skipped}、失敗 {failed}）"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§a構造物キャプチャ完了: §f{imported}§a 件をキャプチャ、§f{skipped}§a 件をスキップ、§f{failed}§a 件が失敗（合計 §f{total}§a 件）。"
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§e現在の NMS バインディングではバニラの木またはオブジェクトのフィーチャーを取得できません（構造物のみインポートします）。"
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§aバニラの木またはオブジェクトのフィーチャー §f{total}§a 件（各 §f{wantVariants}§a バリアント）を作業用ワールドにインポートしています..."
-"featureimporter.obj_objects_vanilla" = "§7[obj]  {key}  ->  objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[スキップ] {key}: 再試行してもフィーチャーが何も配置しませんでした。"
-"featureimporter.fail" = "§c[失敗]  {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total}（インポート {imported}、スキップ {skipped}、失敗 {failed}）"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aフィーチャーのインポート完了: §f{imported}§a 件を書き込み、§f{skipped}§a 件をスキップ、§f{failed}§a 件が失敗（合計 §f{total}§a 件）。"
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cフィーチャーのインポート用の作業ワールドを作成できませんでした（{error}）。木またはオブジェクトの処理をスキップします。"
 "irisconverter.no_schematic_files_convert_found" = "{path} に変換対象の schematic ファイルがありません"
 "irisconverter.converted" = "§a{name} -> {value} に変換しました（{value2}）"
 "irisconverter.converted_2" = "§a{name} -> {value} に変換しました"
@@ -1576,20 +1469,9 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "新しいディメンションの作成元となるパックが見つかりませんでした。"
 "studiosvc.missing_imported_dimension_file" = "インポートしたディメンションファイルがありません"
 "studiosvc.importing_into_new_project" = "{downloadable} を新しいプロジェクト {s} にインポートしています"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: クリック位置にセルがありません（x={x} z={z}）。"
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: §f{pack}/{key}§7 を保存しています（{w}x{h}x{d}）"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: {pack}/{key} に変更はありません。"
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: {pack}/{key} は空のセルです（書き込む内容がありません）。"
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: {pack}/{key} の保存先ファイルがありません。"
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: §f{pack}/{key} を保存しました"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: {pack}/{key} の保存に失敗しました（{error}）"
 "irisproject.studio_open_failed" = "§cスタジオを開けませんでした: {error}"
 "irisproject.studio_open_failed_2" = "§cスタジオを開けませんでした。"
 "irisproject.studio_ready" = "§aスタジオ準備完了 §7（{value}）"
-"irisproject.serializing_objects" = "オブジェクトのシリアライズ"
-"irisproject.wrote_another_objects" = "さらに {g} 個のオブジェクトを書き込みました"
-"irisproject.package_compiled" = "パッケージをコンパイルしました!"
-"irisproject.failed" = "失敗しました!"
 "irisengine.total" = "合計: §l§f{value}"
 "irisengine.engine" = "  エンジン §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "詳細: "

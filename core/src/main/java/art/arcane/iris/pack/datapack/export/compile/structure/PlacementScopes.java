@@ -156,7 +156,7 @@ final class PlacementScopes {
                          KList<IrisStructurePlacement> dimension) {
             Map<IrisStructurePlacement, Integer> wins = new IdentityHashMap<>();
             for (KList<IrisStructurePlacement> region : regions.isEmpty() ? List.of(new KList<IrisStructurePlacement>()) : regions) {
-                for (IrisStructurePlacement placement : StructurePlacementScope.nearest(biome, null, region, dimension)) {
+                for (IrisStructurePlacement placement : StructurePlacementScope.nearest(biome, region, dimension)) {
                     wins.merge(placement, 1, Integer::sum);
                 }
             }

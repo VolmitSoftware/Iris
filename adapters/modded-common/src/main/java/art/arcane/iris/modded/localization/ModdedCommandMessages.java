@@ -812,10 +812,6 @@ public final class ModdedCommandMessages {
             "iris.modded.moddedstructurecommands.no_iris_structure_this_pack",
             "No iris structure '" + "{key}" + "' in this pack"
     );
-    public static final TextKey MODDED_STRUCTURE_COMMANDS_STRUCTURE_ASSEMBLED_0_PIECES_CHECK_STARTPOOL = TextKey.of(
-            "iris.modded.moddedstructurecommands.structure_assembled_0_pieces_check_startpool",
-            "Structure '" + "{key}" + "' assembled 0 pieces (check startPool '" + "{value}" + "')"
-    );
     public static final TextKey MODDED_STRUCTURE_COMMANDS_STRUCTURE_PIECES_FOOTPRINT_X_BLOCKS_SAMPLE_SEED_1234 = TextKey.of(
             "iris.modded.moddedstructurecommands.structure_pieces_footprint_x_blocks_sample_seed_1234",
             "Structure '" + "{key}" + "': " + "{value}" + " pieces, footprint " + "{value2}" + "x" + "{value3}" + " blocks (sample seed 1234)"
@@ -1035,18 +1031,6 @@ public final class ModdedCommandMessages {
     public static final TextKey MODDED_STUDIO_COMMANDS_PROJECT_CREATION_FAILED = TextKey.of(
             "iris.modded.moddedstudiocommands.project_creation_failed",
             "Project creation failed: " + "{value}" + "{errorMessage}"
-    );
-    public static final TextKey MODDED_STUDIO_COMMANDS_PACKAGING_DIMENSION = TextKey.of(
-            "iris.modded.moddedstudiocommands.packaging_dimension",
-            "Packaging dimension '" + "{dimKey}" + "'..."
-    );
-    public static final TextKey MODDED_STUDIO_COMMANDS_PACKAGE_COMPILED = TextKey.of(
-            "iris.modded.moddedstudiocommands.package_compiled",
-            "Package compiled: " + "{value}"
-    );
-    public static final TextKey MODDED_STUDIO_COMMANDS_PACKAGING_FAILED = TextKey.of(
-            "iris.modded.moddedstudiocommands.packaging_failed",
-            "Packaging failed: " + "{value}" + "{errorMessage}"
     );
     public static final TextKey MODDED_STUDIO_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_SAMPLING_IS = TextKey.of(
             "iris.modded.moddedstudiocommands.this_command_can_only_be_used_by_players_sampling_is",
@@ -1435,7 +1419,6 @@ public final class ModdedCommandMessages {
             MODDED_STRUCTURE_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS_RUN_THIS_FROM,
             MODDED_STRUCTURE_COMMANDS_WROTE_STRUCTURE_INDEX,
             MODDED_STRUCTURE_COMMANDS_NO_IRIS_STRUCTURE_THIS_PACK,
-            MODDED_STRUCTURE_COMMANDS_STRUCTURE_ASSEMBLED_0_PIECES_CHECK_STARTPOOL,
             MODDED_STRUCTURE_COMMANDS_STRUCTURE_PIECES_FOOTPRINT_X_BLOCKS_SAMPLE_SEED_1234,
             MODDED_STRUCTURE_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_STRUCTURE_IS,
             MODDED_STRUCTURE_COMMANDS_NO_IRIS_STRUCTURE_THIS_PACK_2,
@@ -1491,9 +1474,6 @@ public final class ModdedCommandMessages {
             MODDED_STUDIO_COMMANDS_CREATED_PROJECT_AT,
             MODDED_STUDIO_COMMANDS_EDIT_DIMENSIONS_JSON_REST_PACK_VSCODE_WORKSPACE_WITH_JSON_SCHEMA,
             MODDED_STUDIO_COMMANDS_PROJECT_CREATION_FAILED,
-            MODDED_STUDIO_COMMANDS_PACKAGING_DIMENSION,
-            MODDED_STUDIO_COMMANDS_PACKAGE_COMPILED,
-            MODDED_STUDIO_COMMANDS_PACKAGING_FAILED,
             MODDED_STUDIO_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_SAMPLING_IS,
             MODDED_STUDIO_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS,
             MODDED_STUDIO_COMMANDS_SAMPLING_REGION_DISTRIBUTION_X_CHUNKS_AROUND_YOU,

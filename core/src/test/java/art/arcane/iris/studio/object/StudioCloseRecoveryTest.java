@@ -76,7 +76,6 @@ public class StudioCloseRecoveryTest {
             close.join();
 
             verify(project).setActiveProvider(null);
-            verify(project).setActiveOpenKind(null);
             verify(lease).close();
             configurator.verifyNoInteractions();
         }
@@ -107,7 +106,6 @@ public class StudioCloseRecoveryTest {
 
             assertTrue(result.isCancelled());
             verify(project).setActiveProvider(null);
-            verify(project).setActiveOpenKind(null);
             verify(lease).close();
             configurator.verifyNoInteractions();
         }

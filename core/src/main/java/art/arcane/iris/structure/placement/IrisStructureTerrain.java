@@ -21,14 +21,14 @@ import lombok.experimental.Accessors;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-@Description("Terrain integration applied after a structure graph is assembled and before its pieces are placed.")
+@Description("Terrain integration applied once a structure's pieces are known and before they are placed.")
 public class IrisStructureTerrain implements StructureTerrainSettings {
     private static final double AUTO_LOBE_FREQUENCY_RATIO = 0.3D;
     private static final double DEFAULT_EROSION_STRENGTH = 0.8D;
     private static final double DEFAULT_EROSION_FREQUENCY = 0.07D;
     private static final double DEFAULT_LOBE_STRENGTH = 0.85D;
 
-    @Description("Terrain operation. SOURCE applies the registered native structure's authored terrain adaptation and is a no-op for editable Iris structures. PRESERVE disables terrain integration. FLATTEN cuts and fills exposed native structure terrain within flattenRange, blending across horizontalPadding blocks, and never lowers dry ground outside a structure footprint below the dimension fluidHeight. SOURCE and FLATTEN surface cuts beneath water or lava, such as a riverbed, fill with that fluid, and other cuts at or below fluidHeight fill with the dimension sea fluid instead of air. A hydrology stream beside a SOURCE or FLATTEN cut goes down with the cut and holds the lowered level until its own head falls below it. Water joined to the sea and wide rivers stay at their level, a stream feeding them stops at that level, and a drop stops at 16 blocks; two blocks of bank keep whatever level the water ends at. VACUUM raises terrain from processed rigid-template foundations with a fixed 12-block falloff without lowering ground. BORE and FORCE_CARVE clear the requested envelope, while ENCASE fills it before placement.")
+    @Description("Terrain operation. SOURCE applies the registered native structure's authored terrain adaptation and does nothing for Iris structures. PRESERVE disables terrain integration. FLATTEN cuts and fills exposed native structure terrain within flattenRange, blending across horizontalPadding blocks, and never lowers dry ground outside a structure footprint below the dimension fluidHeight. SOURCE and FLATTEN surface cuts beneath water or lava, such as a riverbed, fill with that fluid, and other cuts at or below fluidHeight fill with the dimension sea fluid instead of air. A hydrology stream beside a SOURCE or FLATTEN cut goes down with the cut and holds the lowered level until its own head falls below it. Water joined to the sea and wide rivers stay at their level, a stream feeding them stops at that level, and a drop stops at 16 blocks; two blocks of bank keep whatever level the water ends at. VACUUM raises terrain from processed rigid-template foundations with a fixed 12-block falloff without lowering ground. BORE and FORCE_CARVE clear the requested envelope, while ENCASE fills it before placement.")
     private StructureTerrainMode mode = StructureTerrainMode.SOURCE;
 
     @MinNumber(0)
@@ -43,12 +43,12 @@ public class IrisStructureTerrain implements StructureTerrainSettings {
 
     @MinNumber(0)
     @MaxNumber(128)
-    @Description("Air clearance above the assembled pieces.")
+    @Description("Air clearance above the pieces.")
     private int ceilingPadding = 0;
 
     @MinNumber(0)
     @MaxNumber(64)
-    @Description("Terrain cleared below the assembled pieces. Zero preserves their supporting floor.")
+    @Description("Terrain cleared below the pieces. Zero preserves their supporting floor.")
     private int floorPadding = 0;
 
     @Description("Shape used by FORCE_CARVE.")

@@ -25,7 +25,6 @@ import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.decoration.IrisStiltSettings;
 import art.arcane.iris.generation.noise.IrisExpression;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.structure.jigsaw.IrisJigsawPiece;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
@@ -194,8 +193,7 @@ public class SchemaBuilderParityTest {
         assertTrue(properties.has("nativeStructures"));
         assertTrue(properties.has("distribution"));
         assertTrue(terrain.getString("description").contains(
-                "The editable structures backend supports SOURCE, PRESERVE, BORE, and FORCE_CARVE. "
-                        + "The nativeStructures backend supports every terrain mode."));
+                "Iris structures support SOURCE, PRESERVE, BORE and FORCE_CARVE; nativeStructures support every mode."));
         assertEquals(List.of("SOURCE", "PRESERVE", "BORE", "FORCE_CARVE", "VACUUM", "FLATTEN", "ENCASE"),
                 oneOfValues(schema.getJSONObject("definitions"), terrainModeDefinition));
         assertEquals("integer", flattenRange.getString("type"));
@@ -301,17 +299,6 @@ public class SchemaBuilderParityTest {
     }
 
     @Test
-    public void jigsawStructureSchemaExposesBranchFailurePolicy() {
-        JSONObject schema = new SchemaBuilder(IrisStructure.class, structureSchemaData()).construct();
-        JSONObject policy = rootProperties(schema).getJSONObject("branchFailurePolicy");
-        String policyDefinition = definitionKey(policy);
-
-        assertEquals(List.of("FAIL_ASSEMBLY", "TERMINATE_BRANCH"),
-                oneOfValues(schema.getJSONObject("definitions"), policyDefinition));
-        assertTrue(policy.getString("description").contains("Default Value is FAIL_ASSEMBLY"));
-    }
-
-    @Test
     public void structurePolicyArraysUseLiveRegistryKeys() {
         JSONObject schema = new SchemaBuilder(StructureArrayModel.class, (IrisData) null).construct();
         JSONObject disabled = schema.getJSONObject("properties").getJSONObject("disabled");
@@ -335,18 +322,15 @@ public class SchemaBuilderParityTest {
     private static IrisData structureSchemaData() {
         IrisData data = mock(IrisData.class);
         ResourceLoader<IrisStructure> structureLoader = mock(ResourceLoader.class);
-        ResourceLoader<IrisJigsawPiece> pieceLoader = mock(ResourceLoader.class);
         ResourceLoader<IrisExpression> expressionLoader = mock(ResourceLoader.class);
         ResourceLoader<IrisBlockData> blockLoader = mock(ResourceLoader.class);
         KMap<Class<? extends IrisRegistrant>, ResourceLoader<? extends IrisRegistrant>> loaders = new KMap<>();
         loaders.put(IrisExpression.class, expressionLoader);
         when(data.getStructureLoader()).thenReturn(structureLoader);
-        when(data.getJigsawPieceLoader()).thenReturn(pieceLoader);
         when(data.getBlockLoader()).thenReturn(blockLoader);
         when(data.getLoaders()).thenReturn(loaders);
         when(data.getPossibleSnippets(anyString())).thenReturn(new KList<>());
         when(structureLoader.getPossibleKeys()).thenReturn(new String[0]);
-        when(pieceLoader.getPossibleKeys()).thenReturn(new String[0]);
         when(blockLoader.getPossibleKeys()).thenReturn(new String[0]);
         when(expressionLoader.getPossibleKeys()).thenReturn(new String[0]);
         when(expressionLoader.getFolderName()).thenReturn("expressions");

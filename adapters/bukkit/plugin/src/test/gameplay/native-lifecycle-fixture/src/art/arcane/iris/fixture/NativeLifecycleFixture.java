@@ -27,7 +27,6 @@ import org.bukkit.map.MapView;
 import org.bukkit.generator.structure.Structure;
 import org.bukkit.util.StructureSearchResult;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainAccess;
-import art.arcane.volmlib.nativelib.terrain.NativeStructureReader;
 import art.arcane.volmlib.nativelib.terrain.NativeWorldRuntime;
 import art.arcane.volmlib.nativelib.terrain.WorldRuntimeExecution;
 import art.arcane.volmlib.nativelib.terrain.WorldRuntimeOptions;
@@ -100,7 +99,6 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
                 case "treasure-resources" -> treasureLootChecks.reportResourceReloads(sender);
                 case "create" -> create(sender);
                 case "unload" -> unload(sender);
-                case "structures" -> structures(sender);
                 case "terrain-create" -> createTerrain(sender);
                 case "terrain-check" -> checkTerrain(sender);
                 case "terrain-unload" -> unloadTerrain(sender);
@@ -427,47 +425,6 @@ public final class NativeLifecycleFixture extends JavaPlugin implements WorldRun
                 sender.sendMessage("NATIVE_TERRAIN_UNLOADED true");
             }
         }));
-    }
-
-    private void structures(CommandSender sender) throws Exception {
-        NativeStructureReader reader = NativeAdapters.require(NativeStructureReader.class);
-        List<String> templates = reader.templates();
-        if (!templates.contains("minecraft:village/plains/town_centers/plains_fountain_01")) {
-            throw new IllegalStateException("Vanilla village template was not enumerated");
-        }
-        NativeStructureReader.Session session = reader.open();
-        NativeStructureReader.Structure village = session.structure("minecraft:village_plains");
-        if (village == null || !village.jigsaw() || village.maxDepth() <= 0
-                || village.maxDistanceFromCenter() <= 0) {
-            throw new IllegalStateException("Vanilla village metadata is missing");
-        }
-        NativeStructureReader.Pool pool = session.pool(village.startPoolKey());
-        if (pool == null || !"minecraft:empty".equals(pool.fallbackKey()) || pool.entries().isEmpty()) {
-            throw new IllegalStateException("Vanilla village start pool is missing");
-        }
-        int connectorCount = 0;
-        for (NativeStructureReader.Entry entry : pool.entries()) {
-            NativeStructureReader.Element element = entry.element();
-            if (entry.weight() <= 0 || element == null || element.templateLocation() == null) {
-                throw new IllegalStateException("Vanilla village pool element is invalid");
-            }
-            NativeStructureReader.ConnectorSet connectors = element.connectors(() -> 91L);
-            if (connectors.status() != NativeStructureReader.ConnectorStatus.AVAILABLE) {
-                throw new IllegalStateException("Vanilla village connectors unavailable");
-            }
-            for (NativeStructureReader.Connector connector : connectors.connectors()) {
-                NativeStructureReader.ConnectorData data = connector.read();
-                if (data.front() == null || data.top() == null || data.pool() == null
-                        || data.metadata().finalState() == null) {
-                    throw new IllegalStateException("Vanilla village connector metadata is incomplete");
-                }
-                connectorCount++;
-            }
-        }
-        if (connectorCount == 0) {
-            throw new IllegalStateException("Vanilla village pool has no connectors");
-        }
-        sender.sendMessage("NATIVE_STRUCTURES templates=" + templates.size() + " village=true connectors=" + connectorCount);
     }
 
     private void unload(CommandSender sender) {

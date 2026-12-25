@@ -34,7 +34,6 @@
 # Alla kuvataan jokainen paikkamerkki. Ympäröivä viesti määrää yleiskäyttöisten arvojen merkityksen.
 #   {MAXAUTOSELECTVOLUME}  Automaattisesti valittavan objektin suurin sallittu lohkomäärä.
 #   {MAXSAVEVOLUME}  Tallennettavan objektivalinnan suurin sallittu lohkomäärä.
-#   {MAXSPAN}  Rakenteen suurin sallittu leveys, korkeus tai syvyys lohkoina tallennuksessa.
 #   {NATIVESTRUCTURELOCATERADIUS}  Natiivirakenteiden suurin hakusäde chunkeissa.
 #   {ROOTPERMISSION}  Komennon käyttämiseen vaadittu pääkäyttöoikeus.
 #   {WORKSPACENAME}  Haettavan Studio-työtilakansion nimi.
@@ -65,7 +64,6 @@
 #   {observed}  Otos (Alue, %)
 #   {weight}  Paino (Alue)
 #   {blocking}  Paketin lataamisen estävien tarkistusvirheiden määrä.
-#   {blocks}  Tuodun ryhmän lohkomuunnelmien määrä.
 #   {bpp}  Yhden Vision-pikselin esittämä maailman lohkomäärä.
 #   {branches}  Puuobjektien korjauksessa lisättyjen oksien määrä.
 #   {broken}  Tarkistuksessa hylättyjen pakettien määrä.
@@ -89,7 +87,6 @@
 #   {derivative}  Pintabiomiin liittyvä johdannaisbiomi tai muunnelma.
 #   {detail}  Tarkastellun objektin tai nykyisen edistymisvaiheen lisäkuvaus.
 #   {diffs}  Generointitulosten välillä havaittujen erojen määrä.
-#   {dimKey}  Paketoitavan ulottuvuuden tunniste.
 #   {dimension}  Viestissä käsiteltävän ulottuvuuden nimi tai tunniste.
 #   {dimensionId}  Ladatun tai pyydetyn ulottuvuuden rekisteröity tunniste.
 #   {dimensionId2}  Ehdotetussa poistokomennossa toistuva ulottuvuuden tunniste.
@@ -101,7 +98,6 @@
 #   {downloadable}  Tuotava paketti tai ladattava projekti.
 #   {dumpPath}  Tallennettujen siivous- tai palautustietojen sijainti.
 #   {duration}  Toiminnon muotoiltu kesto.
-#   {e}  Epäonnistuneen rakennemallien haun poikkeusteksti.
 #   {elapsed}  Toiminnon alusta kulunut aika muotoiltuna.
 #   {engines}  Aktiivisten Iris-generointimoottorien tai ulottuvuuksien määrä.
 #   {entity}  Tarkastellun spawnerin valitsema entiteettityyppi.
@@ -114,7 +110,6 @@
 #   {file}  Toiminnossa käsiteltävän tiedoston nimi tai polku.
 #   {filter}  Iris-ulottuvuusluettelon suodatusteksti.
 #   {fps}  Esikatselun nykyinen kuvataajuus sekunnissa.
-#   {g}  Edellisen paketointiraportin jälkeen kirjoitetut objektitiedostot.
 #   {generated}  Tähän mennessä generoitujen chunkien määrä.
 #   {generator}  Selaimessa näytettävän kohinageneraattorin nimi.
 #   {generatorKey}  Pyydetyn kohinageneraattorin tunniste.
@@ -132,8 +127,6 @@
 #   {hours}  Muotoillun keston tuntiosa.
 #   {i}  Moottorin näyttönimi tai komentoluettelomallin listakohde.
 #   {id}  Tarkastellun biomin rekisteritunniste.
-#   {imported}  Onnistuneesti tuotujen rakenteiden tai objektien määrä.
-#   {includeNonJigsaw}  Tuodaanko myös rakenteet, jotka eivät käytä jigsaw-paloja.
 #   {iris}  Iris-generointia käyttävien ladattujen ulottuvuuksien määrä.
 #   {irisLevels}  Paketin korkeuksia vasten tarkistettujen ladattujen Iris-ulottuvuuksien määrä.
 #   {irisPlaced}  Irisin natiivigeneroinnin sijaan sijoittamien rakenteiden määrä.
@@ -142,7 +135,6 @@
 #   {kept}  Kielipäivityksessä säilytetyt paikalliset muokkaukset.
 #   {key}  Ympäröivässä tekstissä nimetyn parametrin, viestin tai resurssin tunniste.
 #   {key2}  Ehdotetussa paikannuskomennossa toistuva rakenteen tunniste.
-#   {keyString}  Tuotavan tai virheelliseksi ilmoitetun rakenteen tai resurssin tunniste.
 #   {label}  Paikannetun kohteen näyttönimi.
 #   {line}  Rivinumero kielieditorissa.
 #   {locale}  Kielen tunniste, esimerkiksi en_US tai de_DE.
@@ -215,9 +207,7 @@
 #   {rx}  Hajautettavan chunkin X-koordinaatti.
 #   {rz}  Hajautettavan chunkin Z-koordinaatti.
 #   {s}  Uuden Studio-projektin nimi.
-#   {safeName}  Tuodun objektin puhdistettu tiedostonimi.
 #   {scale}  Yhden esikatselupikselin esittämä maailman lohkomäärä.
-#   {scope}  Object Studiossa avattu objekti tai objektiryhmä.
 #   {searchRadius}  Rakenteiden tarkistuksen hakusäde chunkeissa.
 #   {seconds}  Keston sekuntiosa tai edellisestä päivityksestä kulunut aika.
 #   {section}  Käyttäjän pyytämän ohjeosion nimi.
@@ -252,7 +242,6 @@
 #   {to}  Uusi debug-asetus: true ottaa käyttöön, false poistaa käytöstä.
 #   {token}  Ulottuvuusargumentti, jota ei voitu jäsentää.
 #   {total}  Viestissä nimettyjen työkohtien, chunkien, ulottuvuuksien tai merkintöjen kokonaismäärä.
-#   {totalObjects}  Object Studiossa avattujen objektien määrä.
 #   {transferred}  Tähän mennessä siirretyn datan määrä muotoiltuna.
 #   {type}  Viestissä nimetty odotettu parametrityyppi, resurssityyppi tai objektiluokka.
 #   {typeKey}  Rekisteröity Minecraft-ulottuvuustyypin tunniste tai inline.
@@ -273,12 +262,10 @@
 #   {version}  Ympäröivässä viestissä nimetty lisäosan tai Minecraftin versio.
 #   {volume}  Objektivalinnan sisältämien lohkojen määrä.
 #   {w}  Objektin leveys lohkoina.
-#   {wantVariants}  Tuotavan vanilla-puun tai objektipiirteen pyydetty muunnelmamäärä.
 #   {warnings}  Lataamista estämättömien tarkistusvaroitusten määrä.
 #   {width}  Näytetyn maailman alueen leveys lohkoina.
 #   {wood}  Puuobjektin korjauksessa lisättyjen puulohkojen määrä.
 #   {world}  Komennon tai edistymisnäytön kohteena olevan maailman nimi.
-#   {written}  Onnistuneesti kirjoitettujen tuotujen muunnelmien tai objektitiedostojen määrä.
 #   {x}  Viestin lohko-, chunki-, alue- tai esikatselukontekstin X-koordinaatti.
 #   {y}  Maailman tai lohkon pystysuuntainen koordinaatti.
 #   {z}  Viestin lohko-, chunki-, alue- tai esikatselukontekstin Z-koordinaatti.
@@ -386,7 +373,7 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.group.object" = "Objektisauvan, tallennuksen, liittämisen, analysoinnin ja kumoamisen työkalut"
 "entry.group.edit" = "Avaa paketin biomi-, alue- ja ulottuvuus-JSON-tiedostot työpöytäeditorissa"
 "entry.command.create" = "Luo ja liitä pysyvä Iris-ulottuvuus; valitse tietty paketin ulottuvuus kirjoittamalla pack:dimensionKey lainausmerkeissä"
-"entry.group.studio" = "Pakettiprojektien luonti, paketointi ja raportit"
+"entry.group.studio" = "Pakettiprojektien luonti ja raportit"
 "entry.group.pack" = "Pakettien validointi ja ylläpito"
 "entry.group.world" = "Iris-ulottuvuuksien luonti, poisto ja tila ajon aikana"
 "entry.group.datapack" = "Maailman datapakettien asennus- ja tilatyökalut"
@@ -421,7 +408,6 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.plausibilize" = "Kasvata oksia, jotta puiden lehdet säilyvät vanillan lahoamiselta"
 "entry.command.undo" = "Kumoa liitetyt objektit"
 "entry.command.create_2" = "Luo uusi pakettiprojekti"
-"entry.command.package" = "Pakkaa ulottuvuus pakattuun muotoon"
 "entry.command.version_2" = "Tulosta paketin versio"
 "entry.command.regions" = "Laske lähistön alueiden jakauma"
 "entry.command.open" = "Avaa paketille väliaikainen studioulottuvuus"
@@ -432,7 +418,6 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.map" = "Avaa Vision-kartta GUI palvelinnäytössä"
 "entry.command.vscode" = "Generoi paketin .code-workspace uudelleen ja avaa se työpöytäeditorissa"
 "entry.command.update" = "Generoi paketin .code-workspace uudelleen"
-"entry.command.importvanilla" = "Selitä vanilla-tuonnin työnkulku"
 "entry.command.validate" = "Validoi paketti tai kaikki paketit"
 "entry.command.cleanup" = "Esikatsele käyttämättömiä resurssiehdokkaita tai siirrä ne karanteeniin"
 "entry.command.restore" = "Esikatsele tai palauta viimeisin karanteeni"
@@ -447,10 +432,8 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.install" = "Asenna ulottuvuustyyppien ohitukset ladatuille Iris-ulottuvuuksille"
 "entry.command.export_datapack" = "Vie ulottuvuus vanilla-maailmangeneroinnin datapakettina"
 "entry.command.list_structures" = "Generoi structure-index.json uudelleen"
-"entry.command.info_2" = "Selvitä Iris-rakenteen graafi ja raportoi rajat"
+"entry.command.info_2" = "Näytä, montako osaa Iris-rakenteessa on ja kuinka suuri se on"
 "entry.command.place" = "Kokoa ja sijoita Iris-rakenne sijaintiisi"
-"entry.command.import" = "Selitä Bukkitin rakenteiden tuonnin työnkulku"
-"entry.command.capture" = "Selitä Bukkitin rakenteiden kaappauksen työnkulku"
 "entry.command.verify" = "Raportoi natiivien ja Iris-rakenteiden saavutettavuus nykyisessä ulottuvuudessa"
 "entry.command.network" = "Listaa verkkoliittymät ja niiden osoitteet"
 "entry.command.what.here" = "Tarkastele Iris-biomia, aluetta, luolabiomia, pintaa ja chunkia sijainnissasi"
@@ -463,7 +446,6 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.worlds" = "Listaa ladatut ulottuvuudet ja tunnista Irisin generoimat ulottuvuudet"
 "entry.command.mainworld" = "Määritä tai tyhjennä Irisin ensisijaisen maailman esiasetus, jota käytetään uudelleenkäynnistyksessä"
 "entry.command.object.we" = "Selitä, miksi WorldEdit-valinnan tuonti vaatii Bukkit-lisäosan"
-"entry.command.object.studio" = "Selitä, miksi object studio -maailma vaatii Bukkit-työkaluketjun"
 "entry.command.object.convert" = "Selitä, miksi schematic-muunnos vaatii Bukkit-lisäosan"
 "entry.command.studio.loot" = "Selitä, miksi Bukkitin saalissimulaation GUI ei ole käytettävissä"
 "entry.command.studio.profile" = "Selitä, miksi Bukkitin pakettien profilointi ei ole käytettävissä"
@@ -532,7 +514,6 @@ not_iris_world_5 = "§6Et ole Iris-maailmassa!"
 not_iris_world_2 = "§6Et ole Iris-maailmassa!"
 not_iris_world_3 = "§6Et ole Iris-maailmassa!"
 not_iris_world_4 = "§6Et ole Iris-maailmassa!"
-object_studio_teleporting = "§aObject Studio: teleportataan kohteeseen {object}"
 is_not_configured_any_region_biome_object_placements = "§c{object} ei ole määritetty minkään alueen/biomin objektisijoitteluihin."
 
 [iris.bukkit.commandiris]
@@ -568,10 +549,6 @@ this_is_not_iris_world_iris_worlds_3 = "§cTämä ei ole Iris-maailma. Iris-maai
 evacuating_world = "§aMaailman evakuointi{value}"
 
 [iris.bukkit.commandobject]
-no_packs_with_objects_were_found_on_this_server = "§cTällä palvelimella ei löytynyt paketteja, joissa on objekteja."
-no_objects_place_across_selected_pack_s = "§cValituissa paketeissa ei ole sijoitettavia objekteja."
-opening_object_studio_objects = "§aAvataan Object Studio kohteelle {scope} ({totalObjects} objektia)"
-failed_open_object_studio = "§cObjektistudion avaaminen epäonnistui: {value}"
 object_size = "Objektin koko: {value} * {value2} * {value3}"
 blocks_used = "Käytetyt lohkot: {value}"
 blocks_object = "== Objektin lohkot =="
@@ -618,17 +595,10 @@ more = "§7  ... ja {value} muuta."
 verifying_structures_from_within_chunks = "§aVarmistetaan rakenteet §f{value}§a alkaen {value2},{value3} sisällä {searchRadius} chunkia..."
 could_not_resolve_pack_dimension = "§cUlottuvuuden {value} pakettia ei voitu selvittää"
 wrote_structure_index = "§aRakennehakemisto kirjoitettu: §f{value}"
-could_not_resolve_pack_dimension_2 = "§cUlottuvuuden {value} pakettia ei voitu selvittää"
-importing_all_vanilla_datapack_structures_into_overwrite = "§aTuodaan kaikki vanilla- & datapakettirakenteet kohteeseen §f{value}§a (korvataan)..."
-import_complete_structures_objects_written_failed = "§aTuonti valmis: §f{imported}§a kohdetta (structures/objects) kirjoitettu, §f{failed}§a epäonnistui."
-reference_them_from_biome_region_dimension_structures_list_run_iris = "§7Viittaa niihin biomin/alueen/ulottuvuuden 'structures'-luettelosta tai päivitä hakemisto komennolla /iris structure list {value}. Generoi chunkit uudelleen, jotta muutokset tulevat voimaan."
-could_not_resolve_pack_dimension_3 = "§cUlottuvuuden {value} pakettia ei voitu selvittää"
-captured_structures_place_them_from_structures_list_regenerate_chunks_delete = "§7Kaapattu {value} rakennetta. Sijoita ne 'structures'-luettelosta ja generoi chunkit uudelleen. Poista structures/*.json kaapataksesi sen uudelleen."
 no_loaded_iris_world_found_join_create_one_first_search = "§cKohteelle {value} ei löytynyt ladattua Iris-maailmaa. Liity ensin maailmaan tai luo sellainen (haku suoritetaan käynnissä olevassa maailmassa)."
 selected_iris_world_has_no_active_generator_engine = "§cValitulla Iris-maailmalla ei ole aktiivista generaattorimoottoria."
 could_not_resolve_pack_dimension_4 = "§cUlottuvuuden {value} pakettia ei voitu selvittää"
 no_iris_structure_this_pack = "§cTässä paketissa ei ole Iris-rakennetta '{structure}'"
-structure_assembled_0_pieces_check_startpool = "§cRakenne '{structure}' koottiin 0 osasta (tarkista startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "§aRakenne '{structure}': §f{value}§a osaa, pohjan koko §f{value2}x{value3}§a lohkoa (esimerkkisiemen 1234)"
 could_not_resolve_pack_dimension_5 = "§cUlottuvuuden {value} pakettia ei voitu selvittää"
 no_iris_structure_this_pack_2 = "§cTässä paketissa ei ole Iris-rakennetta '{structure}'"
@@ -644,9 +614,6 @@ placement_changed_no_blocks = "§cRakenne '{structure}' koottiin {value} osasta,
 hotloading = "§eLadataan Studiota uudelleen..."
 hotloaded = "§aStudio ladattu uudelleen."
 hotload_failed = "§cStudion uudelleenlataus epäonnistui: {value}"
-importing_vanilla_content_into = "§aTuodaan vanilla-sisältöä kohteeseen §f{value}§a..."
-importvanilla_complete_objects_structures_written_failed = "§aimportvanilla valmis: §f{imported}§a kohdetta (objects/structures) kirjoitettu, §f{failed}§a epäonnistui."
-trees_objects_are_under_objects_vanilla_reference_them_from_biome = "§7Puut/objektit ovat kohteessa objects/vanilla/...; viittaa niihin biomien objektisijoitteluista."
 no_open_studio_projects = "§cEi avoimia studioprojekteja."
 closing_studio = "§eSuljetaan studiota..."
 studio_close_failed = "§cStudion sulkeminen epäonnistui: {value}"
@@ -663,8 +630,6 @@ message = "§a{k}: {value} / {value2}%"
 regions_radius_out_of_range = "§cSäteen on oltava 1 ja 2048 chunkin välillä."
 regions_scan_failed = "§cAlueskannaus epäonnistui: {value}"
 opening_studio_pack_seed = "§aAvataan studio paketille \"{value}\" (siemen: {seed})"
-provide_dimension_pack_iris_std_importvanilla_pack_dimension = "§cAnna ulottuvuuspaketti: /iris std importvanilla pack=<dimension>"
-could_not_resolve_pack_dimension = "§cUlottuvuuden {value} pakettia ei voitu selvittää"
 opening_vscode_pack = "§aAvataan VSCode paketille \"{value}\""
 pack_has_version = "§a\"{value}\" paketissa on versio: {value2}"
 opening_noise_explorer = "§aAvataan Noise Explorer!"
@@ -990,7 +955,6 @@ regen_is_already_running = "Regen on jo käynnissä."
 this_dimension_is_not_generated_by_iris_run_this_from = "Tämä ulottuvuus ei ole Irisin generoima. Suorita tämä Iris-ulottuvuudessa, jotta paketti voidaan selvittää."
 wrote_structure_index = "Rakennehakemisto kirjoitettu: {value}"
 no_iris_structure_this_pack = "Tässä paketissa ei ole Iris-rakennetta '{key}'"
-structure_assembled_0_pieces_check_startpool = "Rakenne '{key}' koottiin 0 osasta (tarkista startPool '{value}')"
 structure_pieces_footprint_x_blocks_sample_seed_1234 = "Rakenne '{key}': {value} osaa, pohjan koko {value2}x{value3} lohkoa (esimerkkisiemen 1234)"
 this_command_can_only_be_used_by_players_structure_is = "Tätä komentoa voivat käyttää vain pelaajat (rakenne kootaan sijaintiisi)."
 no_iris_structure_this_pack_2 = "Tässä paketissa ei ole Iris-rakennetta '{key}'"
@@ -1046,9 +1010,6 @@ required_pack_is_not_installed_install_then_restart = "Vaadittua pakettia '{pack
 created_project_at = "Luotu projekti '{name}' kohteeseen {value}"
 edit_dimensions_json_rest_pack_vscode_workspace_with_json_schema = "Muokkaa tiedostoa dimensions/{name}.json ja muuta pakettia. VSCode-työtila JSON-skeeman automaattitäydennyksellä luotiin; avaa se tai suorita uudelleen /iris studio vscode."
 project_creation_failed = "Projektin luominen epäonnistui: {value}{errorMessage}"
-packaging_dimension = "Paketoidaan ulottuvuutta '{dimKey}'..."
-package_compiled = "Paketti koottu: {value}"
-packaging_failed = "Paketointi epäonnistui: {value}{errorMessage}"
 this_command_can_only_be_used_by_players_sampling_is = "Tätä komentoa voivat käyttää vain pelaajat (näytteistys keskitetään sijaintiisi)."
 this_dimension_is_not_generated_by_iris = "Iris ei ole luonut tätä ulottuvuutta."
 sampling_region_distribution_x_chunks_around_you = "Näytteistetään alueiden jakaumaa {value}x{value2} chunkin alueella ympärilläsi..."
@@ -1183,9 +1144,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 
 [iris.director.commandobject]
 "director.iris_object_manipulation" = "Iris-objektien käsittely"
-"director.open_object_studio_world_grid_every_object_dimension_optional_defaults_all_packs" = "Avaa object studio -maailma (ruudukko kaikista objekteista; ulottuvuus valinnainen, oletuksena kaikki paketit)"
-"param.optional_dimension_whose_object_pack_lay_out_omit_aggregate_objects_from_every" = "Valinnainen ulottuvuus, jonka objektipaketti asetellaan; jätä pois, niin objektit kootaan kaikista paketeista"
-"param.seed_generate_studio_with" = "Siemen, jolla studio generoidaan"
 "director.check_composition_object" = "Tarkista objektin koostumus"
 "param.object_analyze" = "Analysoitava objekti"
 "director.shrink_object_its_minimum_size" = "Kutista objekti vähimmäiskokoonsa"
@@ -1250,17 +1208,13 @@ replace_installed_types = "Asennetut paketit: {value}"
 "director.show_active_pregeneration_status" = "Näytä aktiivisen esigeneroinnin tila"
 
 [iris.director.commandstructure]
-"director.iris_structure_tools_index_import_info" = "Iris-rakennetyökalut (indeksi, tuonti, tiedot)"
+"director.iris_structure_tools_index_info_place" = "Iris-rakennetyökalut (indeksi, tiedot, sijoitus)"
 "director.regenerate_structure_index_json_listing_all_vanilla_datapack_iris_structures" = "Generoi uudelleen structure-index.json, jossa luetellaan kaikki vanilla-, datapaketti- & Iris-rakenteet"
 "param.dimension_whose_pack_index" = "Ulottuvuus, jonka paketti indeksoidaan"
-"director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris" = "Tuo KAIKKI rakenteet – vanilla- JA tuodut datapaketit – tähän pakettiin muokattavina Iris-resursseina, aina korvaten. Rakentaa jigsaw-rakenteet (kylät, etuvartiot, datapakettien jigsaw-rakenteet) uudelleen muokattaviksi pool-/osagraafeiksi, tuo jokaisen rakennemallin NBT:n objektina ja kokoaa monimalliset rakenteet (laivanhylyt, raunioportaalit, valtameren rauniot, Netherin fossiilit). Suorita datapaketin tuonnin ja uudelleenkäynnistyksen jälkeen. Generoi chunkit uudelleen tai käytä uutta maailmaa, jotta tuodut kopiot sijoittuvat."
-"param.dimension_whose_pack_import_into" = "Ulottuvuus, jonka pakettiin tuodaan"
-"director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos" = "Kaappaa koodilla generoidut rakenteet, joilla ei ole NBT-mallia (suomajat, iglut jne.), muokattaviksi Iris-objekteiksi generoimalla kukin kertakäyttöisessä väliaikaisessa maailmassa ja lukemalla sen lohkot takaisin. Ohittaa rakenteet, jotka tuodaan jo rakenteina, kaappausrajaa leveämmät/korkeammat rakenteet (linnoitukset, kartanot ja monumentit jäävät vanillaksi) sekä kaiken, mikä ei generoidu tasaisessa ylämaailmassa. Jokaisesta kaapatusta rakenteesta tulee yksiosainen Iris-rakenne, jonka voit sijoittaa biomin/alueen/ulottuvuuden 'structures'-luettelosta. Suoritetaan automaattisesti komennon /iris structure import viimeisenä vaiheena."
-"param.dimension_whose_pack_capture_into" = "Ulottuvuus, jonka pakettiin kaapataan"
 "director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native" = "Tarkista natiivien rakenteiden kelpoisuus ja paikanna Irisin sijoittamat rakenteet suorittamatta estäviä natiivihakuja."
 "param.dimension_verify" = "Tarkastettava ulottuvuus"
 "param.search_radius_chunks_around_origin_larger_is_much_slower" = "Hakusäde chunkeina lähtöpisteen ympärillä (suurempi on paljon hitaampi)"
-"director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds" = "Selvitä Iris-rakenteen jigsaw-graafi ja raportoi osien määrä & rajat"
+"director.show_how_many_pieces_iris_structure_has_how_large_it_is" = "Näytä, montako osaa Iris-rakenteessa on ja kuinka suuri se on"
 "param.dimension_whose_pack_holds_structure" = "Ulottuvuus, jonka paketti sisältää rakenteen"
 "param.iris_structure_key_inspect" = "Tarkastettava Iris-rakenteen avain"
 "director.assemble_place_iris_structure_at_your_location_studio_testing" = "Kokoa ja sijoita Iris-rakenne sijaintiisi (studiotestaus)"
@@ -1273,10 +1227,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "director.open_new_studio_world" = "Avaa uusi studiomaailma"
 "param.dimension_pack_open_studio" = "Ulottuvuuspaketti, jolle studio avataan"
 "param.seed_generate_studio_with" = "Siemen, jolla studio generoidaan"
-"director.import_vanilla_trees_mushrooms_objects_structures_jigsaw_from_server_into_pack_s" = "Tuo vanilla-puut, -sienet & -objektit (sekä structures/jigsaw) palvelimelta paketin objects/vanilla-kansioon"
-"param.dimension_pack_import_vanilla_content_into" = "Ulottuvuuspaketti, johon vanilla-sisältö tuodaan"
-"param.how_many_variants_capture_per_tree_object_feature" = "Kuinka monta varianttia kaapataan kutakin puu-/objektiominaisuutta kohden"
-"param.also_import_vanilla_datapack_structures_jigsaw_into_pack" = "Tuo myös vanilla- & datapakettien structures/jigsaw-rakenteet pakettiin"
 "director.open_vscode_dimension" = "Avaa VSCode ulottuvuudelle"
 "param.dimension_open_vscode" = "Ulottuvuus, jolle VSCode avataan"
 "director.close_open_studio_project" = "Sulje avoin studioprojekti"
@@ -1296,10 +1246,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.radius_chunks" = "Säde chunkeina"
 "director.render_world_map_external_gui" = "Renderöi maailman kartta (ulkoinen GUI)"
 "param.world_open_generator" = "Maailma, jolle generaattori avataan"
-"director.package_dimension_into_compressed_format" = "Pakkaa ulottuvuus pakattuun muotoon"
-"param.dimension_pack_compress" = "Pakattava ulottuvuuspaketti"
-"param.whether_not_obfuscate_pack" = "Hämärretäänkö paketti"
-"param.whether_not_minify_pack" = "Minimoidaanko paketti"
 "director.profiles_performance_dimension" = "Profiloi ulottuvuuden suorituskyvyn"
 "param.dimension_profile" = "Profiloitava ulottuvuus"
 "director.spawn_iris_entity" = "Luo Iris-entiteetti"
@@ -1328,7 +1274,6 @@ weighted_region = "{key}  Paino {weight}  Osuus {band}%  Otos {observed}%"
 [iris.runtime]
 command_usage = "Kokeile {usage}"
 edit_resource = "Valittu {type} ”{key}”"
-import_more = "+{count} muuta palvelimen lokissa."
 pack_wait = "Studio odottaa Pack {pack}: mukautettuja palikoita enintään {seconds} s."
 pack_timeout = "Pack {pack}: palikoiden odotus aikakatkaistiin. Tarkista palveluntarjoajan käynnistys ja tarkista paketti uudelleen."
 region_sample = "Pack {pack}: generaattorin otos ympäriltäsi alueelta {size} × {size}, myös tutkimattomasta maastosta. Tallennetut chunks ohitetaan."
@@ -1506,58 +1451,6 @@ failed_fragment = "  epäonnistui {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ja {count} muuta varoitusta.", one = "§7  ... ja {count} muu varoitus." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cVarmuuskopioi koko maailma ennen tämän päivityksen valmistelua.", "§eOlemassa olevia chunkeja ei generoida uudelleen eikä korvata.", "§eUudelleenkäynnistyksen jälkeen uudet chunkit käyttävät valmisteltua pakettia ja liittyvät asteittain tallennettuun rajaan.", "§eMaailman siementä, korkeutta, ympäristöä tai ulottuvuustyyppiä ei voi muuttaa.", "§eJokaisen varmuuskopion on sisällettävä koko iris/generation-hakemisto.", "§cValmistele päivitys ja pyydä hallittua uudelleenkäynnistystä:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"bulkstructureimporter.importing_vanilla_datapack_structures_mode_includenonjigsaw" = "§aTuodaan §f{total}§a vanilla- & datapakettirakennetta (mode={mode}, includeNonJigsaw={includeNonJigsaw})..."
-"bulkstructureimporter.fail_invalid_key" = "§c[virhe]  {keyString}: virheellinen avain"
-"bulkstructureimporter.jigsaw" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.skip_no_single_template_nbt_vanilla_builds_this_code_from_separate_piece" = "§e[ohitettu] {keyString}: ei yhden mallin NBT:tä – vanilla rakentaa tämän koodissa tai erillisistä osamalleista (tuotu mallivaiheessa); mitään ei tuoda yhtenä rakenteena."
-"bulkstructureimporter.fail" = "§c[virhe]  {keyString}: {message}"
-"bulkstructureimporter.fail_2" = "§c[virhe]  {keyString}: {message}"
-"bulkstructureimporter.fail_3" = "§c[virhe]  {keyString}: {error}"
-"bulkstructureimporter.bulk_import_complete_imported_skipped_failed_total" = "§aJoukkotuonti valmis: §f{imported}§a tuotu, §f{skipped}§a ohitettu, §f{failed}§a epäonnistui (§f{total}§a yhteensä)."
-"bulkstructureimporter.building_single_template_structures_from_imported_pieces_one_variant_placed_per_generation" = "§aRakennetaan yhden mallin rakenteita tuoduista osista (yksi variantti sijoitetaan generointia kohden)..."
-"bulkstructureimporter.group_variants" = "§7[group] {value} -> {value2} ({blocks} varianttia)"
-"bulkstructureimporter.skip" = "§e[ohitettu]  {value}: {message}"
-"bulkstructureimporter.fail_4" = "§c[virhe]  {value}: {error}"
-"bulkstructureimporter.single_template_structures_built_skipped_failed" = "§aYhden mallin rakenteet: §f{imported}§a rakennettu, §f{skipped}§a ohitettu, §f{failed}§a epäonnistui."
-"bulkstructureimporter.failed_enumerate_structure_templates_via_server_resourcemanager" = "§cRakennemallien luettelointi palvelimen ResourceManagerin kautta epäonnistui: {e}"
-"bulkstructureimporter.no_structure_templates_were_found_under_structure_resource_path" = "§eResurssipolun 'structure' alta ei löytynyt rakennemalleja."
-"bulkstructureimporter.importing_structure_templates_mode" = "§aTuodaan §f{total}§a rakennemallia (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_2" = "§c[virhe]  {keyString}: virheellinen avain"
-"bulkstructureimporter.fail_5" = "§c[virhe]  {keyString}: {message}"
-"bulkstructureimporter.fail_6" = "§c[virhe]  {keyString}: {error}"
-"bulkstructureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} tuotu, {skipped} ohitettu, {failed} epäonnistui)"
-"bulkstructureimporter.template_import_complete_imported_skipped_failed_total" = "§aMallien tuonti valmis: §f{imported}§a tuotu, §f{skipped}§a ohitettu, §f{failed}§a epäonnistui (§f{total}§a yhteensä)."
-"bulkstructureimporter.no_datapack_non_minecraft_structures_are_registered_ingest_datapack_restart_first_then" = "§eYhtään datapaketin (muu kuin minecraft) rakennetta ei ole rekisteröity. Tuo datapaketti ja käynnistä palvelin uudelleen, ja suorita tämä sitten uudelleen."
-"bulkstructureimporter.importing_datapack_structures_mode" = "§aTuodaan §f{total}§a datapakettirakennetta (mode={mode})..."
-"bulkstructureimporter.fail_invalid_key_3" = "§c[virhe]  {keyString}: virheellinen avain"
-"bulkstructureimporter.jigsaw_2" = "§7[jigsaw]  {keyString}  ->  {name}"
-"bulkstructureimporter.single_2" = "§7[single]  {keyString}  ->  {name}"
-"bulkstructureimporter.fail_7" = "§c[virhe]  {keyString}: {message}"
-"bulkstructureimporter.fail_8" = "§c[virhe]  {keyString}: {message}"
-"bulkstructureimporter.fail_9" = "§c[virhe]  {keyString}: {error}"
-"bulkstructureimporter.importing_datapack_structure_templates" = "§aTuodaan §f{size}§a datapaketin rakennemallia..."
-"bulkstructureimporter.fail_10" = "§c[virhe]  {keyString}: {message}"
-"bulkstructureimporter.fail_11" = "§c[virhe]  {keyString}: {error}"
-"bulkstructureimporter.could_not_enumerate_datapack_templates_via_server_resourcemanager" = "§eDatapakettimalleja ei voitu luetella palvelimen ResourceManagerin kautta: {error}"
-"bulkstructureimporter.datapack_structure_import_complete_imported_skipped_failed" = "§aDatapakettirakenteiden tuonti valmis: §f{imported}§a tuotu, §f{skipped}§a ohitettu, §f{failed}§a epäonnistui."
-"structurecaptureimporter.structure_capture_is_not_supported_by_active_nms_binding_skipping_capture_pass" = "§eAktiivinen NMS-sidonta ei tue rakenteiden kaappausta; ohitetaan kaappausvaihe."
-"structurecaptureimporter.no_code_generated_structures_left_capture_everything_is_already_imported_as_structure" = "§7Kaapattavia koodilla generoituja rakenteita ei ole jäljellä (kaikki on jo tuotu rakenteena)."
-"structurecaptureimporter.capturing_code_generated_structures_no_nbt_template_into_scratch_world_skipping_any" = "§aKaapataan §f{total}§a koodilla generoitua rakennetta (ei NBT-mallia) väliaikaiseen maailmaan (ohitetaan rakenteet, jotka ovat leveämpiä/korkeampia kuin {MAXSPAN} lohkoa)..."
-"structurecaptureimporter.skip_did_not_place_capturable_structure_here_too_large_wrong_dimension_no" = "§e[ohitettu] {key}: kaapattavaa rakennetta ei sijoitettu tähän (liian suuri, väärä ulottuvuus tai ei kelvollista sijoitusta tasaisessa maailmassa). Jää vanilla-generoiduksi."
-"structurecaptureimporter.fail" = "§c[virhe]  {key}: {message}"
-"structurecaptureimporter.capture_objects_iob_x_x" = "§7[capture]  {key}  ->  objects/{name}.iob ({w}x{h}x{d})"
-"structurecaptureimporter.fail_2" = "§c[virhe]  {key}: {error}"
-"structurecaptureimporter.captured_skipped_failed" = "§7...{processed}/{total} ({imported} kaapattu, {skipped} ohitettu, {failed} epäonnistui)"
-"structurecaptureimporter.structure_capture_complete_captured_skipped_failed_total" = "§aRakenteiden kaappaus valmis: §f{imported}§a kaapattu, §f{skipped}§a ohitettu, §f{failed}§a epäonnistui (§f{total}§a yhteensä)."
-"featureimporter.no_vanilla_tree_object_features_are_exposed_by_active_nms_binding_importing" = "§eAktiivinen NMS-sidonta ei tarjoa vanilla-puu-/objektiominaisuuksia (tuodaan vain rakenteet)."
-"featureimporter.importing_vanilla_tree_object_features_variants_each_into_scratch_world" = "§aTuodaan §f{total}§a vanilla-puu-/objektiominaisuutta (§f{wantVariants}§a varianttia kustakin) väliaikaiseen maailmaan..."
-"featureimporter.obj_objects_vanilla" = "§7[obj]  {key}  ->  objects/vanilla/{group}/{safeName} ({written})"
-"featureimporter.skip_feature_placed_nothing_after_retries" = "§e[ohitettu] {key}: ominaisuus ei sijoittanut mitään uusintayritysten jälkeen."
-"featureimporter.fail" = "§c[virhe]  {key}: {error}"
-"featureimporter.imported_skipped_failed" = "§7...{processed}/{total} ({imported} tuotu, {skipped} ohitettu, {failed} epäonnistui)"
-"featureimporter.feature_import_complete_features_written_skipped_failed_total" = "§aOminaisuuksien tuonti valmis: §f{imported}§a ominaisuutta kirjoitettu, §f{skipped}§a ohitettu, §f{failed}§a epäonnistui (§f{total}§a yhteensä)."
-"featureimporter.could_not_create_scratch_world_feature_import_skipping_tree_object_pass" = "§cOminaisuustuonnin väliaikaista maailmaa ei voitu luoda ({error}); ohitetaan puu-/objektivaihe."
 "irisconverter.no_schematic_files_convert_found" = "Muunnettavia schematic-tiedostoja ei löytynyt kohteesta {path}"
 "irisconverter.converted" = "§aMuunnettu {name} -> {value} ajassa {value2}"
 "irisconverter.converted_2" = "§aMuunnettu {name}  ->  {value}"
@@ -1578,20 +1471,9 @@ failed_fragment = "  epäonnistui {failed}"
 "studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Pakettia, josta uusi ulottuvuus luodaan, ei löytynyt."
 "studiosvc.missing_imported_dimension_file" = "Tuotu ulottuvuustiedosto puuttuu"
 "studiosvc.importing_into_new_project" = "Tuodaan {downloadable} uuteen projektiin {s}"
-"objectstudiosaveservice.object_studio_no_cell_under_click_x_z" = "§7Object Studio: napsautuskohdassa ei ole solua (x={x} z={z})."
-"objectstudiosaveservice.object_studio_saving_x_x" = "§bObject Studio: tallennetaan §f{pack}/{key}§7 ({w}x{h}x{d})"
-"objectstudiosaveservice.object_studio_no_changes" = "§7Object Studio: ei muutoksia {pack}/{key}."
-"objectstudiosaveservice.object_studio_empty_cell_nothing_write" = "§7Object Studio: tyhjä solu {pack}/{key} (Ei mitään kirjoittamista)"
-"objectstudiosaveservice.object_studio_no_target_file" = "§cObject Studio: ei kohdetiedostoa {pack}/{key}."
-"objectstudiosaveservice.object_studio_saved" = "§aObject Studio: tallennettu §f{pack}/{key}"
-"objectstudiosaveservice.object_studio_save_failed" = "§cObject Studio: tallennus epäonnistui {pack}/{key} ({error})"
 "irisproject.studio_open_failed" = "§cStudion avaaminen epäonnistui: {error}"
 "irisproject.studio_open_failed_2" = "§cStudion avaaminen epäonnistui."
 "irisproject.studio_ready" = "§aStudio valmis §7({value})"
-"irisproject.serializing_objects" = "Serialisoidaan objekteja"
-"irisproject.wrote_another_objects" = "Kirjoitettiin vielä {g} objektia"
-"irisproject.package_compiled" = "Paketti valmis!"
-"irisproject.failed" = "Epäonnistui!"
 "irisengine.total" = "Yhteensä: §l§f{value}"
 "irisengine.engine" = "  Moottori §n§a{i}§r: §l§f{value}"
 "irisengine.details" = "Yksityiskohdat: "

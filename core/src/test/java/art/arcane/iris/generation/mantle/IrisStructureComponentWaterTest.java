@@ -7,15 +7,13 @@ import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.integration.Identifier;
-import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
 import art.arcane.iris.structure.object.HydrologyWaterFixture;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.iris.structure.placement.IrisStructure;
-import art.arcane.iris.structure.placement.IrisStructureLocator;
+import art.arcane.iris.structure.placement.IrisStructureAnchorMode;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.testsupport.PlatformBinding;
@@ -105,85 +103,6 @@ public class IrisStructureComponentWaterTest {
     }
 
     @Test
-    public void aForcedPieceFullyInsideARiverWritesEveryBlock() {
-        world.water(WaterRole.CHANNEL, 9, 13);
-
-        int failed = placeSinglePiece(new IrisStructurePlacement());
-
-        assertEquals(0, failed);
-        assertEquals("every block of the raft lands", 10, writes.size());
-        assertEquals(world.headAt(X, Z), lowestWriteAt(X, Z));
-        assertEquals(world.headAt(X - 1, Z - 1), lowestWriteAt(X - 1, Z - 1));
-    }
-
-    @Test
-    public void aForcedPieceTurnedTowardsTheSlopeWritesThroughTheRiver() {
-        world.water(WaterRole.CHANNEL, 9, 13);
-        @SuppressWarnings("unchecked")
-        ProceduralStream<Double> heights = mock(ProceduralStream.class);
-        when(heights.get(anyDouble(), anyDouble())).thenAnswer(invocation -> (double) world.floorAt(
-                block(invocation.getArgument(0)), block(invocation.getArgument(1))));
-        when(world.complex().getHeightStream()).thenReturn(heights);
-        IrisObject object = HydrologyWaterFixture.raft();
-        IrisObjectPlacement config = IrisStructureComponent.piecePlacement(new IrisStructure(), piece(object), ObjectPlaceMode.CENTER_HEIGHT);
-        config.setRotateTowardsSlope(true);
-
-        writer.beginObjectPlacement(config.waterRule());
-        int result = object.place(X, Z, writer, config, new RNG(7L), world.data());
-        writer.endObjectPlacement();
-
-        assertTrue(result >= 0);
-        assertEquals(10, writes.size());
-    }
-
-    @Test
-    public void aForcedPieceWritesAcrossWetSupportColumns() {
-        world.column(X + 1, Z, WaterRole.CHANNEL, 15, 19);
-        world.column(X - 1, Z, WaterRole.SHORE, 15, 19);
-        world.column(X, Z + 1, WaterRole.DAM, 15, 19);
-
-        int failed = placeSinglePiece(new IrisStructurePlacement());
-
-        assertEquals(0, failed);
-        int anchorLayer = lowestWriteAt(X, Z);
-        assertEquals(world.floorAt(X, Z), anchorLayer);
-        assertEquals("the river column keeps the piece's block", anchorLayer, lowestWriteAt(X + 1, Z));
-    }
-
-    @Test
-    public void replaceSourceKeepsAForcedPieceOverWaterWithoutFailingTheChunk() {
-        world.water(WaterRole.CHANNEL, 9, 13);
-        IrisStructurePlacement placement = new IrisStructurePlacement()
-                .setNativeSuppression(NativeStructureSuppression.REPLACE_SOURCE);
-
-        int failed = placeSinglePiece(placement);
-
-        assertEquals(0, failed);
-        assertEquals(10, writes.size());
-    }
-
-    @Test
-    public void aForcedPieceWritesAcrossAFallWhetherOrNotItAllowsWater() {
-        world.water(WaterRole.CHANNEL, 9, 13);
-        world.column(X + 1, Z, WaterRole.CHANNEL, 9, 16);
-
-        assertEquals(0, placeSinglePiece(new IrisStructurePlacement()));
-        assertEquals(10, writes.size());
-        writes.clear();
-
-        assertEquals(0, placeSinglePiece(new IrisStructurePlacement().setAllowWater(true)));
-        assertEquals(10, writes.size());
-    }
-
-    @Test
-    public void aForcedPiecePlacesOnDryLand() {
-        int failed = placeSinglePiece(new IrisStructurePlacement());
-
-        assertEquals(0, failed);
-        assertEquals(10, writes.size());
-    }
-
-    @Test
     public void objectsThatForcePlaceThemselvesWriteThroughUnevenWater() {
         world.water(WaterRole.CHANNEL, 9, 13);
         world.column(X + 1, Z, WaterRole.CHANNEL, 9, 16);
@@ -200,40 +119,22 @@ public class IrisStructureComponentWaterTest {
     }
 
     @Test
-    public void unforcedPiecesKeepTheVeto() {
+    public void piecesStayOutOfWaterUnlessThePlacementAllowsIt() {
         world.water(WaterRole.CHANNEL, 9, 13);
-        IrisObject object = HydrologyWaterFixture.raft();
-        IrisStructure structure = new IrisStructure().setPlaceMode(ObjectPlaceMode.STRUCTURE_PIECE);
+        IrisStructure structure = new IrisStructure();
         int head = world.headAt(X, Z);
-        PlacedStructurePiece explicit = new PlacedStructurePiece(null, object, X, head + 1, Z, IrisObjectRotation.of(0, 0, 0),
+        PlacedStructurePiece raft = new PlacedStructurePiece(HydrologyWaterFixture.raft(), X, head + 1, Z, IrisObjectRotation.of(0, 0, 0),
                 X - 1, head, Z - 1, X + 1, head + 2, Z + 1);
-
-        assertEquals(0, component.placePieces(writer, new IrisStructurePlacement(), structure, new KList<>(explicit), new RNG(7L)));
-
-        assertFalse("the block above the water places", writes.isEmpty());
-        assertNoWaterOverwritten();
-        writes.clear();
-
-        assertEquals(0, component.placePieces(writer, new IrisStructurePlacement().setAllowWater(true), structure, new KList<>(explicit), new RNG(7L)));
-        assertTrue("allowWater fills the water", writes.stream().anyMatch(write -> write.y() == head));
-    }
-
-    @Test
-    public void undergroundPiecesKeepTheVeto() {
-        world.water(WaterRole.CHANNEL, 9, 13);
-        IrisObject object = HydrologyWaterFixture.raft();
-        int head = world.headAt(X, Z);
-        PlacedStructurePiece explicit = new PlacedStructurePiece(null, object, X, head + 1, Z, IrisObjectRotation.of(0, 0, 0),
-                X - 1, head, Z - 1, X + 1, head + 2, Z + 1);
-        for (ObjectPlaceMode mode : List.of(ObjectPlaceMode.ORGANIC_STILT, ObjectPlaceMode.CEILING_HANG)) {
+        for (IrisStructureAnchorMode anchor : IrisStructureAnchorMode.values()) {
             writes.clear();
-            IrisStructure structure = new IrisStructure().setPlaceMode(mode);
-            IrisStructurePlacement placement = new IrisStructurePlacement().setUnderground(true);
+            assertEquals(0, component.placePieces(writer, new IrisStructurePlacement().setAnchor(anchor), structure, new KList<>(raft), new RNG(7L)));
 
-            assertEquals(mode.name(), 0, component.placePieces(writer, placement, structure, new KList<>(explicit), new RNG(7L)));
-
-            assertFalse(mode.name(), writes.isEmpty());
+            assertFalse("the block above the water places", writes.isEmpty());
             assertNoWaterOverwritten();
+            writes.clear();
+
+            assertEquals(0, component.placePieces(writer, new IrisStructurePlacement().setAnchor(anchor).setAllowWater(true), structure, new KList<>(raft), new RNG(7L)));
+            assertTrue("allowWater fills the water", writes.stream().anyMatch(write -> write.y() == head));
         }
     }
 
@@ -246,18 +147,6 @@ public class IrisStructureComponentWaterTest {
 
         assertEquals(-1, result);
         assertTrue(writes.isEmpty());
-    }
-
-    private int placeSinglePiece(IrisStructurePlacement placement) {
-        IrisObject object = HydrologyWaterFixture.raft();
-        IrisStructure structure = new IrisStructure().setPlaceMode(ObjectPlaceMode.CENTER_HEIGHT);
-        return component.placePieces(writer, placement, structure, new KList<>(piece(object)), new RNG(7L));
-    }
-
-    private IrisStructureLocator.ResolvedPlacement resolved(IrisStructurePlacement placement) {
-        IrisObject object = HydrologyWaterFixture.raft();
-        return new IrisStructureLocator.ResolvedPlacement(placement, "test/raft", new IrisStructure(),
-                new KList<>(piece(object)), new RNG(7L), X, 0, Z, false);
     }
 
     private void assertNoWaterOverwritten() {
@@ -294,10 +183,6 @@ public class IrisStructureComponentWaterTest {
             doReturn(mock(MatterSlice.class)).when(matter).getSlice(Identifier.class);
             return matter;
         });
-    }
-
-    private static PlacedStructurePiece piece(IrisObject object) {
-        return new PlacedStructurePiece(null, object, X, 0, Z, IrisObjectRotation.of(0, 0, 0), X - 1, 0, Z - 1, X + 1, 2, Z + 1);
     }
 
     private static int block(Object coordinate) {

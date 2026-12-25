@@ -21,8 +21,8 @@ import java.util.zip.ZipOutputStream;
 /** Only authoring resources cross the link. No world directory, workspace metadata or plugin settings. */
 record EditorSnapshot(Path root, String key) {
     private static final Set<String> JSON = Set.of("biomes", "caves", "expressions", "procedural", "loot",
-            "mods", "dimensions", "jigsaw-pools", "entities", "blocks", "structures", "generators",
-            "jigsaw-pieces", "image-maps", "spawners", "regions", "markers", "snippet");
+            "mods", "dimensions", "entities", "blocks", "structures", "generators",
+            "image-maps", "spawners", "regions", "markers", "snippet");
     private static final long MAX_SOURCE = 256L << 20;
     private static final int MAX_ARCHIVE = 48 << 20;
 

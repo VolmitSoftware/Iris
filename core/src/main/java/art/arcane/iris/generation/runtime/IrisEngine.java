@@ -319,7 +319,7 @@ public class IrisEngine implements Engine {
             _t0 = M.ms();
             long phaseStartedAt = System.nanoTime();
             PreparedHydrologyCacheIdentity cacheIdentity = PreparedHydrologyCacheIdentity.capture(
-                    getTarget(), EngineRuntimeBuilder.selectRuntimeKernel(initialKernelVersion), initialTransitionPlan, studio);
+                    getTarget(), EngineRuntimeBuilder.selectRuntimeKernel(initialKernelVersion), initialTransitionPlan);
             getData().loadPrefetch(this);
             IrisLogging.debug("[IrisEngine timing] loadPrefetch=" + (M.ms() - _t0) + "ms");
             diagnostics.logStudioInitializationPhase("load_prefetch", phaseStartedAt, false);
@@ -368,11 +368,6 @@ public class IrisEngine implements Engine {
     }
 
     void prepareGenerationCaches(InitializationMode mode, long phaseStartedAt) {
-        if (!mode.warmGenerationCaches()) {
-            generationCacheWarm.complete(null);
-            diagnostics.logStudioInitializationPhase("generation_cache_warm", phaseStartedAt, true);
-            return;
-        }
         if (mode == InitializationMode.RUNTIME) {
             warmGenerationCaches(phaseStartedAt);
         } else {
@@ -1934,26 +1929,18 @@ public class IrisEngine implements Engine {
     }
 
     public enum InitializationMode {
-        RUNTIME(false, true),
-        WORLD_CREATION(false, true),
-        STUDIO(true, true),
-        OBJECT_STUDIO(true, false),
-        JIGSAW_STUDIO(true, false);
+        RUNTIME(false),
+        WORLD_CREATION(false),
+        STUDIO(true);
 
         private final boolean studio;
-        private final boolean warmGenerationCaches;
 
-        InitializationMode(boolean studio, boolean warmGenerationCaches) {
+        InitializationMode(boolean studio) {
             this.studio = studio;
-            this.warmGenerationCaches = warmGenerationCaches;
         }
 
         public boolean studio() {
             return studio;
-        }
-
-        public boolean warmGenerationCaches() {
-            return warmGenerationCaches;
         }
     }
 

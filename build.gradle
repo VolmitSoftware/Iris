@@ -572,7 +572,7 @@ tasks.register('verifyBukkitArtifact') {
         BukkitArtifactVerifier.verify(
                 archive,
                 requiredBukkitArtifactEntries,
-                16,
+                13,
                 runtimeDownloadedPrefixes,
                 languageSourceManifest)
         NativeRuntimeArtifacts.verify(archive, nativeRuntimeModules, embeddedNatives())

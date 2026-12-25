@@ -21,9 +21,6 @@ package art.arcane.iris.command;
 import art.arcane.iris.command.specialhandlers.IrisStructureHandler;
 import art.arcane.iris.Iris;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.structure.BulkStructureImporter;
-import art.arcane.iris.structure.StructureCaptureImporter;
-import art.arcane.iris.structure.StructureImporter;
 import art.arcane.iris.structure.StructureIndexService;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.generation.runtime.Engine;
@@ -31,11 +28,9 @@ import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.nativegen.NativeStructureGenerationPolicy;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.structure.placement.PreparedStructure;
-import art.arcane.iris.structure.placement.StructureAssembler;
 import art.arcane.iris.IrisRuntime;
 import art.arcane.iris.platform.bukkit.chunk.LoadedArea;
 import art.arcane.iris.structure.placement.StructureReachability;
-import art.arcane.iris.structure.graph.StructureAssemblyResult;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.nativegen.IrisNativeStructureDecision;
 import art.arcane.iris.pack.value.IrisPosition;
@@ -53,7 +48,6 @@ import art.arcane.volmlib.util.director.annotations.Param;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.volmlib.util.math.RNG;
 import art.arcane.iris.world.task.J;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -79,7 +73,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
-@Director(name = "structure", aliases = {"struct", "str"}, description = "Iris structure tools (index, import, info)", descriptionKey = "iris.director.commandstructure.director.iris_structure_tools_index_import_info")
+@Director(name = "structure", aliases = {"struct", "str"}, description = "Iris structure tools (index, info, place)", descriptionKey = "iris.director.commandstructure.director.iris_structure_tools_index_info_place")
 public class CommandStructure implements DirectorExecutor {
     private static final long VERIFY_SEARCH_MILLIS = 10_000L;
     private static final int GROUND_CHUNKS_PER_TICK = 4;
@@ -96,42 +90,6 @@ public class CommandStructure implements DirectorExecutor {
         }
         File file = StructureIndexService.write(data);
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_WROTE_STRUCTURE_INDEX, MessageArgument.untrusted("value", file.getPath())));
-    }
-
-    @Director(name = "import", description = "Import EVERY structure - vanilla AND ingested datapacks - into this pack as editable Iris resources, always overwriting. Rebuilds jigsaw structures (villages, outposts, datapack jigsaws) as editable pool/piece graphs, imports every structure template NBT as an object, and assembles the multi-template structures (shipwrecks, ruined portals, ocean ruins, nether fossils). Run after ingesting a datapack and restarting. Regenerate chunks or use a fresh world for the imported copies to place.", descriptionKey = "iris.director.commandstructure.director.import_every_structure_vanilla_ingested_datapacks_into_this_pack_as_editable_iris", aliases = {"import-all", "reimport", "imp", "all"}, origin = DirectorOrigin.BOTH)
-    public void importAll(
-            @Param(description = "The dimension whose pack to import into", descriptionKey = "iris.director.commandstructure.param.dimension_whose_pack_import_into", aliases = "dim")
-            IrisDimension dimension
-    ) {
-        IrisData data = dimension.getLoader();
-        if (data == null) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_2, MessageArgument.untrusted("value", dimension.getLoadKey())));
-            return;
-        }
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_IMPORTING_ALL_VANILLA_DATAPACK_STRUCTURES_INTO_OVERWRITE, MessageArgument.untrusted("value", dimension.getLoadKey())));
-        BulkStructureImporter.Report jigsaws = BulkStructureImporter.importAllVanilla(data, StructureImporter.Mode.OVERWRITE, true, sender());
-        BulkStructureImporter.Report templates = BulkStructureImporter.importAllTemplates(data, StructureImporter.Mode.OVERWRITE, sender());
-        BulkStructureImporter.Report groups = BulkStructureImporter.importTemplateGroups(data, StructureImporter.Mode.OVERWRITE, sender());
-        StructureCaptureImporter.Report captured = StructureCaptureImporter.importStructures(
-                data, StructureImporter.Mode.OVERWRITE, sender(), jigsaws.captureCandidates());
-        int imported = jigsaws.imported() + templates.imported() + groups.imported() + captured.imported();
-        int failed = jigsaws.failed() + templates.failed() + groups.failed() + captured.failed();
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_IMPORT_COMPLETE_STRUCTURES_OBJECTS_WRITTEN_FAILED, MessageArgument.untrusted("imported", imported), MessageArgument.untrusted("failed", failed)));
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_REFERENCE_THEM_FROM_BIOME_REGION_DIMENSION_STRUCTURES_LIST_RUN_IRIS, MessageArgument.untrusted("value", dimension.getLoadKey())));
-    }
-
-    @Director(name = "capture", description = "Capture live registered structures into editable Iris objects by generating each one in a throwaway scratch world and reading back its blocks. This standalone command overwrites its owned outputs; structures wider/taller than the capture cap and anything that will not generate in a flat overworld are skipped. Each captured structure becomes a single-piece Iris structure you can place from a biome/region/dimension 'structures' list. /iris structure import runs a restricted final capture pass only for non-jigsaw structures that have no loadable NBT template.", descriptionKey = "iris.director.commandstructure.director.capture_code_generated_structures_that_have_no_nbt_template_swamp_huts_igloos", aliases = {"cap"}, origin = DirectorOrigin.BOTH)
-    public void capture(
-            @Param(description = "The dimension whose pack to capture into", descriptionKey = "iris.director.commandstructure.param.dimension_whose_pack_capture_into", aliases = "dim")
-            IrisDimension dimension
-    ) {
-        IrisData data = dimension.getLoader();
-        if (data == null) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_COULD_NOT_RESOLVE_PACK_DIMENSION_3, MessageArgument.untrusted("value", dimension.getLoadKey())));
-            return;
-        }
-        StructureCaptureImporter.Report report = StructureCaptureImporter.importAllStructures(data, StructureImporter.Mode.OVERWRITE, sender());
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_CAPTURED_STRUCTURES_PLACE_THEM_FROM_STRUCTURES_LIST_REGENERATE_CHUNKS_DELETE, MessageArgument.untrusted("value", report.imported())));
     }
 
     @Director(description = "Verify native structure eligibility and locate Iris-placed structures without running blocking native searches.", descriptionKey = "iris.director.commandstructure.director.verify_native_structure_eligibility_locate_iris_placed_structures_without_running_blocking_native", aliases = {"locateall"}, origin = DirectorOrigin.BOTH, sync = true)
@@ -301,7 +259,7 @@ public class CommandStructure implements DirectorExecutor {
                 && dimensionKey.equals(generator.getEngine().getDimension().getLoadKey());
     }
 
-    @Director(description = "Resolve an iris structure's jigsaw graph and report piece count & bounds", descriptionKey = "iris.director.commandstructure.director.resolve_iris_structure_s_jigsaw_graph_report_piece_count_bounds", origin = DirectorOrigin.BOTH)
+    @Director(description = "Show how many pieces an Iris structure has and how large it is", descriptionKey = "iris.director.commandstructure.director.show_how_many_pieces_iris_structure_has_how_large_it_is", origin = DirectorOrigin.BOTH)
     public void info(
             @Param(description = "The dimension whose pack holds the structure", descriptionKey = "iris.director.commandstructure.param.dimension_whose_pack_holds_structure", aliases = "dim")
             IrisDimension dimension,
@@ -318,35 +276,13 @@ public class CommandStructure implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_NO_IRIS_STRUCTURE_THIS_PACK, MessageArgument.untrusted("structure", structure)));
             return;
         }
-        if (s.getLayout() != null) {
-            LayoutAttempt attempt = LayoutPlacer.sample(data, s, 1234);
-            if (attempt.site() == null) {
-                sendRefusal(sender(), structure, attempt.refusal());
-                return;
-            }
-            LayoutBounds bounds = attempt.site().plan().bounds();
-            sendFootprint(structure, attempt.site().plan().pieces().size(), bounds.width(), bounds.depth());
+        LayoutAttempt attempt = LayoutPlacer.sample(data, s, 1234);
+        if (attempt.site() == null) {
+            sendRefusal(sender(), structure, attempt.refusal());
             return;
         }
-        StructureAssembler assembler = StructureAssembler.forData(
-                data, s, new IrisPosition(0, 64, 0));
-        StructureAssemblyResult assembly = assembler.assemble(new RNG(1234));
-        List<PlacedStructurePiece> pieces = assembly.pieces();
-        if (!assembly.hasOutput()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STRUCTURE_STRUCTURE_ASSEMBLED_0_PIECES_CHECK_STARTPOOL, MessageArgument.untrusted("structure", structure), MessageArgument.untrusted("value", s.getStartPool())));
-            return;
-        }
-        int minX = Integer.MAX_VALUE;
-        int minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int maxZ = Integer.MIN_VALUE;
-        for (PlacedStructurePiece p : pieces) {
-            minX = Math.min(minX, p.getMinX());
-            minZ = Math.min(minZ, p.getMinZ());
-            maxX = Math.max(maxX, p.getMaxX());
-            maxZ = Math.max(maxZ, p.getMaxZ());
-        }
-        sendFootprint(structure, pieces.size(), maxX - minX + 1, maxZ - minZ + 1);
+        LayoutBounds bounds = attempt.site().plan().bounds();
+        sendFootprint(structure, attempt.site().plan().pieces().size(), bounds.width(), bounds.depth());
     }
 
     private static void sendRefusal(VolmitSender commandSender, String structure, LayoutRefusal refusal) {

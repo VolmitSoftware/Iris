@@ -382,8 +382,6 @@ public final class MapWindow implements MapCanvas.Listener {
                 case CAVES -> new CaveInspector(canvas::engine, canvas::inspectionPoint);
                 case COMPARE -> new ObjectComparison(canvas::engine, start.worldId());
                 case DESIGNER -> new ObjectDesigner(canvas::engine);
-                case REPLAY -> new JigsawReplay(canvas::engine);
-                case JIGSAW -> new JigsawInspector(canvas::engine);
                 case REFERENCES -> new ReferenceInspector(canvas::engine);
                 default -> throw new IllegalArgumentException(view.name());
             };
@@ -746,7 +744,7 @@ public final class MapWindow implements MapCanvas.Listener {
             case WORLD_3D -> worldExplorer.resetCamera();
             case OBJECTS, PROCEDURAL -> objectExplorers.get(currentView).resetCamera();
             case NOISE -> noiseExplorer.resetViewport();
-            case CAVES, COMPARE, DESIGNER, REPLAY, JIGSAW, REFERENCES -> inspectors.get(currentView).refresh();
+            case CAVES, COMPARE, DESIGNER, REFERENCES -> inspectors.get(currentView).refresh();
             case PALETTES -> paletteExplorer.resetViewport();
             default -> {
             }

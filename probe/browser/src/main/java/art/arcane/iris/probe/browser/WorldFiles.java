@@ -32,7 +32,6 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.TerrainFiles;
 import art.arcane.iris.pack.value.Weighted;
 import art.arcane.iris.pack.value.WeightedReference;
-import art.arcane.iris.studio.StudioMode;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.util.ArrayDeque;
@@ -174,10 +173,6 @@ final class WorldFiles implements TerrainFiles {
 
     private static void requireDrawable(PreviewPack.Known<IrisDimension> known, PackProblem.Place file) {
         IrisDimension dimension = known.value;
-        StudioMode mode = dimension.getStudioMode();
-        if (mode != null && (mode.biomeSizeChunks() > 0 || mode == StudioMode.OBJECT_BUFFET)) {
-            throw file.of("studioMode").problem("The preview does not show the studio mode " + mode);
-        }
         if (!dimension.getLandmarks().isEmpty()) {
             throw file.of("landmarks").problem("The preview does not show a dimension with landmarks");
         }

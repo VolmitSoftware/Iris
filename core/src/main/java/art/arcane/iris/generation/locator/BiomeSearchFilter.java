@@ -41,8 +41,7 @@ public final class BiomeSearchFilter {
         this.biomes = Set.copyOf(biomes);
         IrisDimension dimension = engine.getDimension();
         unfiltered = engine.getDimensionStackContext() != null || complex.getFocusBiome() != null
-                || complex.getFocusRegion() != null
-                || complex.getBiomeBuffet() != null && !complex.getBiomeBuffet().cells().isEmpty();
+                || complex.getFocusRegion() != null;
         HydrologyRuntime runtime = complex.getHydrologyRuntime();
         hydrology = runtime != null && runtime.enabled() && HydrologyShoreTargets.placesAny(engine, this.biomes);
         surface = this.biomes.isEmpty() ? null : HintedLocator.surfaceCoarse(engine, this.biomes);

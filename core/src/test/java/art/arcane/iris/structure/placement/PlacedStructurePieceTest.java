@@ -51,7 +51,7 @@ public class PlacedStructurePieceTest {
         List<String> visited = new ArrayList<>();
 
         for (int turn : new int[]{0, 90}) {
-            new PlacedStructurePiece(null, wall, 10, 20, 30, IrisObjectRotation.of(0, turn, 0), 0, 0, 0, 0, 0, 0)
+            new PlacedStructurePiece(wall, 10, 20, 30, IrisObjectRotation.of(0, turn, 0), 0, 0, 0, 0, 0, 0)
                     .forEachBlock((x, y, z) -> visited.add(x + "," + y + "," + z));
         }
 

@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -24,12 +25,12 @@ public class PackValidatorStructureTerrainBackendTest {
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     @Test
-    public void rejectsNativeAnchorsInNestedResourcesAcrossEveryHost() throws Exception {
-        File pack = temporaryFolder.newFolder("native-anchors");
+    public void rejectsUnknownAnchorsInNestedResourcesAcrossEveryHost() throws Exception {
+        File pack = temporaryFolder.newFolder("unknown-anchors");
         List<String> expected = new ArrayList<>();
         for (String folder : List.of("dimensions", "regions", "biomes")) {
             JSONArray placements = new JSONArray();
-            for (String anchor : List.of("SURFACE", "HEIGHT_BAND", "CAVE_FLOOR", "CAVE_CEILING")) {
+            for (String anchor : List.of("LEGACY", "CAVE_FLOOR", "CAVE_CEILING")) {
                 placements.put(new JSONObject()
                         .put("placementId", folder + "-" + anchor)
                         .put("anchor", anchor)
@@ -41,7 +42,7 @@ public class PackValidatorStructureTerrainBackendTest {
                     default -> "Biome";
                 };
                 expected.add(host + " 'nested/host' structures[" + (placements.length() - 1)
-                        + "].anchor must be omitted, null, or LEGACY for nativeStructures.");
+                        + "].anchor must be one of [HEIGHT_BAND, SURFACE].");
             }
             write(pack, folder + "/nested/host.json", new JSONObject().put("structures", placements).toString());
         }
@@ -86,22 +87,16 @@ public class PackValidatorStructureTerrainBackendTest {
     }
 
     @Test
-    public void acceptsNativeDefaultAndLegacyAnchorsAndEditableSurfaceAnchor() throws Exception {
+    public void acceptsEveryAnchorForBothBackends() throws Exception {
         File pack = temporaryFolder.newFolder("supported-anchors");
         JSONArray placements = new JSONArray();
-        for (int index = 0; index < 3; index++) {
-            JSONObject placement = new JSONObject().put("placementId", "native-" + index)
+        for (Object anchor : Arrays.asList(null, "SURFACE", "HEIGHT_BAND")) {
+            placements.put(new JSONObject().put("placementId", "native-" + anchor).put("anchor", anchor)
                     .put("nativeStructures", new JSONArray().put(
-                            new JSONObject().put("structure", "minecraft:village_plains")));
-            if (index == 1) {
-                placement.put("anchor", "LEGACY");
-            } else if (index == 2) {
-                placement.put("anchor", JSONObject.NULL);
-            }
-            placements.put(placement);
+                            new JSONObject().put("structure", "minecraft:village_plains"))));
+            placements.put(new JSONObject().put("placementId", "iris-" + anchor).put("anchor", anchor)
+                    .put("structures", new JSONArray().put("tower")));
         }
-        placements.put(new JSONObject().put("placementId", "editable")
-                .put("anchor", "SURFACE").put("structures", new JSONArray().put("tower")));
         write(pack, "dimensions/main.json", new JSONObject().put("structures", placements).toString());
         List<String> errors = new ArrayList<>();
 
@@ -111,35 +106,9 @@ public class PackValidatorStructureTerrainBackendTest {
     }
 
     @Test
-    public void aLayoutStartsOnTheGroundOrInAHeightBandButNotInACave() throws Exception {
-        File pack = temporaryFolder.newFolder("layout-anchors");
-        write(pack, "structures/crypt.json", "{\"layout\":{\"dungeon\":{}}}");
-        write(pack, "structures/tower.json", "{\"startPool\":\"tower\"}");
-        JSONArray placements = new JSONArray();
-        placements.put(new JSONObject().put("placementId", "none").put("structures", new JSONArray().put("crypt")));
-        List<String> expected = new ArrayList<>();
-        for (String anchor : List.of("LEGACY", "SURFACE", "HEIGHT_BAND", "CAVE_FLOOR", "CAVE_CEILING", "CAVE_CENTER", "CAVE_ANY")) {
-            if (anchor.startsWith("CAVE_")) {
-                expected.add("Biome 'moss' structures[" + placements.length() + "].anchor " + anchor
-                        + " cannot start 'crypt', which has a layout; use SURFACE or HEIGHT_BAND.");
-            }
-            placements.put(new JSONObject().put("placementId", "both-" + anchor).put("anchor", anchor)
-                    .put("structures", new JSONArray().put("tower").put("crypt")));
-            placements.put(new JSONObject().put("placementId", "tower-" + anchor).put("anchor", anchor)
-                    .put("structures", new JSONArray().put("tower")));
-        }
-        write(pack, "biomes/moss.json", new JSONObject().put("structures", placements).toString());
-        List<String> errors = new ArrayList<>();
-
-        PackStructurePlacementValidator.validateStructurePlacements(pack, Set.of("crypt", "tower"), false, errors);
-
-        assertEquals(expected, errors);
-    }
-
-    @Test
-    public void rejectsNativeOnlyTerrainModesForEditablePlacementsAcrossEveryHost() throws Exception {
+    public void rejectsNativeOnlyTerrainModesForIrisStructuresAcrossEveryHost() throws Exception {
         for (String mode : List.of("VACUUM", "FLATTEN", "ENCASE")) {
-            String folderName = "editable-" + mode.toLowerCase(Locale.ROOT);
+            String folderName = "iris-" + mode.toLowerCase(Locale.ROOT);
             File pack = temporaryFolder.newFolder(folderName);
             writePlacement(pack, "dimensions/main.json", "dimension-" + folderName,
                     "dimension_city", false, mode);
@@ -152,7 +121,7 @@ public class PackValidatorStructureTerrainBackendTest {
             PackStructurePlacementValidator.validateStructurePlacements(
                     pack, Set.of("dimension_city", "forest_tower", "plains_farm"), false, errors);
 
-            String suffix = ".terrain.mode " + mode + " cannot target editable Iris structures; "
+            String suffix = ".terrain.mode " + mode + " cannot be used with Iris structures; "
                     + "use nativeStructures or importedStructures.adjustments for native terrain preparation.";
             assertEquals(List.of(
                     "Dimension 'main' structures[0]" + suffix,
@@ -179,8 +148,8 @@ public class PackValidatorStructureTerrainBackendTest {
     @Test
     public void acceptsSupportedTerrainModesForEditablePlacements() throws Exception {
         for (String mode : List.of("SOURCE", "PRESERVE", "BORE", "FORCE_CARVE")) {
-            File pack = temporaryFolder.newFolder("editable-" + mode.toLowerCase(Locale.ROOT));
-            writePlacement(pack, "dimensions/main.json", "editable-" + mode,
+            File pack = temporaryFolder.newFolder("iris-" + mode.toLowerCase(Locale.ROOT));
+            writePlacement(pack, "dimensions/main.json", "iris-" + mode,
                     "dimension_city", false, mode);
             List<String> errors = new ArrayList<>();
 

@@ -82,8 +82,6 @@ public final class BrokenWorldTest {
 
     @Test
     public void whatAPreviewCannotShowIsReported() {
-        refused("dimensions/world.json", "{'regions': ['plain'], 'studioMode': 'BIOME_BUFFET_3x3'}", "$.studioMode", "BIOME_BUFFET_3x3");
-        refused("dimensions/world.json", "{'regions': ['plain'], 'studioMode': 'OBJECT_BUFFET'}", "$.studioMode", "OBJECT_BUFFET");
         refused("dimensions/world.json", "{'regions': ['plain'], 'landmarks': [{}]}", "$.landmarks", "landmarks");
         refused("dimensions/world.json", "{'regions': ['plain'], 'imageMaps': [{'key': 'a'}, {'application': 'BIOME'}]}", "$.imageMaps[1]", "sets the biome");
         refused("dimensions/world.json", "{'regions': ['plain'], 'imageMaps': [{'application': 'REGION'}]}", "$.imageMaps[0]", "sets the region");
@@ -113,7 +111,7 @@ public final class BrokenWorldTest {
         ask("world", new JsonObject(), answer -> assertEquals("[]", answer.get("missing").toString()));
         JsonObject everything = new JsonObject();
         put(everything, "dimensions/world.json", "{'regions': ['plain'], 'hydrology': {'enabled': true}, 'terrainTransform': {},"
-                + "'studioMode': 'NORMAL', 'imageMaps': [{'application': 'SURFACE_BLOCK'}]}");
+                + "'imageMaps': [{'application': 'SURFACE_BLOCK'}]}");
         put(everything, "regions/plain.json", "{'landBiomes': ['meadow'], 'shoreBiomes': ['meadow']}");
         put(everything, "biomes/meadow.json", "{'terrain3D': {}}");
         ask("world", everything, answer -> assertEquals("[\"rivers\",\"terrain3D\",\"terrainTransform\"]", answer.get("missing").toString()));

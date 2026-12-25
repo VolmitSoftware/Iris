@@ -36,7 +36,7 @@ import java.util.List;
  * Builds a planned dungeon: hollows out every room and corridor first, then walls the space, then finishes what is in
  * it. Positions are world positions throughout.
  */
-final class DungeonMason {
+final class DungeonMason implements Diggings {
     private static final double BROKEN = 0.3D;
     /** The share of the broken stones that fell out of the wall, over the ones that only crumbled down to the rock. */
     private static final double FALLEN = 0.65D;
@@ -79,8 +79,16 @@ final class DungeonMason {
         for (DungeonRoom room : map.rooms()) {
             rooms.hollow(room, placed);
         }
+        for (FittedPiece passage : map.passages()) {
+            rooms.hollow(passage, placed);
+        }
+        for (FittedPiece cap : map.caps()) {
+            rooms.hollow(cap, placed);
+        }
         for (DungeonLink link : map.links()) {
-            corridors.hollow(link);
+            if (link.parts().isEmpty()) {
+                corridors.hollow(link);
+            }
         }
         rock.forEachOpen(object.site()::clear);
         rock.hull(this::enclose);
@@ -88,7 +96,9 @@ final class DungeonMason {
             rooms.finish(map.rooms().get(index), DungeonSetting.random(seed + ROOM_SALT + index * STRIDE));
         }
         for (int index = 0; index < map.links().size(); index++) {
-            corridors.finish(map.links().get(index), DungeonSetting.random(seed + LINK_SALT + index * STRIDE));
+            if (map.links().get(index).parts().isEmpty()) {
+                corridors.finish(map.links().get(index), DungeonSetting.random(seed + LINK_SALT + index * STRIDE));
+            }
         }
         fallen.forEach(this::knockOut);
         IrisObject baked = object.isEmpty() ? null : object.bake(data, key, materials.all(), set.layout.getOvergrowth(), seed);
@@ -185,7 +195,8 @@ final class DungeonMason {
         return offset + middle;
     }
 
-    void open(int x, int y, int z, boolean walled) {
+    @Override
+    public void open(int x, int y, int z, boolean walled) {
         if (y <= surface) {
             rock.open(x - middleX, y, z - middleZ, walled);
         }
@@ -201,19 +212,23 @@ final class DungeonMason {
         return rock.isLoose(x - middleX, y, z - middleZ);
     }
 
-    boolean isOpen(int x, int y, int z) {
+    @Override
+    public boolean isOpen(int x, int y, int z) {
         return rock.isOpen(x - middleX, y, z - middleZ);
     }
 
-    void keep(int x, int y, int z) {
+    @Override
+    public void keep(int x, int y, int z) {
         rock.keep(x - middleX, y, z - middleZ);
     }
 
-    boolean isKept(int x, int y, int z) {
+    @Override
+    public boolean isKept(int x, int y, int z) {
         return rock.isKept(x - middleX, y, z - middleZ);
     }
 
-    void put(int x, int y, int z, BuildBlock block) {
+    @Override
+    public void put(int x, int y, int z, BuildBlock block) {
         object.site().put(x - middleX, y, z - middleZ, block);
     }
 

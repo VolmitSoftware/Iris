@@ -46,7 +46,7 @@ import java.util.SplittableRandom;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("A structure generated from rules instead of a start pool. Set exactly one of town, compound, site or dungeon.")
+@Description("A structure generated from rules. Set exactly one of town, compound, site, dungeon or assembly.")
 @Data
 public class IrisStructureLayout {
     @ArrayType(type = ProceduralTheme.class)
@@ -76,6 +76,9 @@ public class IrisStructureLayout {
     @Description("Rooms and corridors under the ground.")
     private IrisDungeonLayout dungeon;
 
+    @Description("Saved objects joined door to door, on the surface or under it.")
+    private IrisAssemblyLayout assembly;
+
     /** The layout that is set; null when none is. */
     public LayoutPlanner planner() {
         List<LayoutPlanner> set = planners();
@@ -85,7 +88,7 @@ public class IrisStructureLayout {
     /** Every layout that is set. A valid pack sets one. */
     public List<LayoutPlanner> planners() {
         List<LayoutPlanner> set = new ArrayList<>();
-        for (LayoutPlanner planner : new LayoutPlanner[]{town, compound, site, dungeon}) {
+        for (LayoutPlanner planner : new LayoutPlanner[]{town, compound, site, dungeon, assembly}) {
             if (planner != null) {
                 set.add(planner);
             }

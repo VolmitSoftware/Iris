@@ -46,6 +46,7 @@ public final class LayoutDraft {
     static final int[][] BESIDE = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
     private final LayoutTerrain terrain;
+    private final PieceCatalog catalog;
     private final LayoutBounds reach;
     private final GroundWorks ground = new GroundWorks();
     private final List<PlannedPiece> pieces = new ArrayList<>();
@@ -61,6 +62,7 @@ public final class LayoutDraft {
 
     public LayoutDraft(LayoutContext context) {
         this.terrain = context.terrain();
+        this.catalog = context.pieces();
         this.reach = context.reach();
         this.moat.defaultReturnValue(Integer.MIN_VALUE);
         this.known = new IrisPosition(context.x(), context.y(), context.z());
@@ -324,7 +326,8 @@ public final class LayoutDraft {
 
     /** Leads the way to a piece on to its entrance, wherever the baked object has it, along the level row before its front. */
     public void walk(PlannedPiece piece, int width, GroundSurface surface) {
-        walks.add(new LayoutPlan.Walk(piece, surface, width));
+        PieceDoor door = PieceDoor.front(catalog.doors(piece.key()), ground(piece.x(), piece.z()) + 1 - piece.y());
+        walks.add(new LayoutPlan.Walk(piece, surface, width, door == null ? null : door.turned(piece.front())));
     }
 
     /** Paves every column of the paths that lies one block over the next one of them. */

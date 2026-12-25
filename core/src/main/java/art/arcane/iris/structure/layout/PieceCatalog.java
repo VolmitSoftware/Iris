@@ -20,6 +20,8 @@ package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
 
+import java.util.List;
+
 /** What a plan needs to know about the objects it may place, without placing them. */
 public interface PieceCatalog {
     /** The size of an object as it is placed unturned; null when the pack has no such object or this server cannot place it. */
@@ -27,6 +29,9 @@ public interface PieceCatalog {
 
     /** The range a recipe rolls a param in; null when it does not declare it, as a saved object never does. */
     ParamRange param(String key, String name);
+
+    /** The doors listed for a saved object, as it is placed unturned; empty for one without a list. */
+    List<PieceDoor> doors(String key);
 
     /**
      * How much room an object needs, whichever variant is drawn. A side of even length has its middle one block past the

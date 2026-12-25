@@ -157,8 +157,8 @@ public class PregenBossBarSVCTest {
     public void theProgressBarSettingTurnsItOff() {
         IrisSettings.settings.getGeneral().setProgressBossBar(false);
         begin();
-        tick();
         assertTrue(shown.isEmpty());
+        assertNull(timer);
     }
 
     private void begin() {

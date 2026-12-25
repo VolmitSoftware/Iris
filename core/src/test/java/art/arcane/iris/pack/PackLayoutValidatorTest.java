@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack;
 
+import art.arcane.iris.structure.object.IrisObject;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -48,10 +49,41 @@ public class PackLayoutValidatorTest {
     }
 
     @Test
-    public void aStructureHasALayoutOfExactlyOneKind() throws IOException {
-        assertError("has no layout.", "{\"maxSizeChunks\":3}");
-        assertError("must set exactly one of town, compound, site, dungeon.", "{\"layout\":{}}");
+    public void aStructureHasExactlyOneLayout() throws IOException {
+        assertError("has no layout", "{\"maxSizeChunks\":3}");
+        assertError("must set exactly one of town, compound, site, dungeon, assembly.", "{\"layout\":{}}");
         assertError("but sets compound and site", "{\"layout\":{\"compound\":{},\"site\":{%s}}}".formatted(STONES));
+    }
+
+    @Test
+    public void anAssemblyIsCheckedAgainstTheDoorsOfItsObjects() throws IOException {
+        new IrisObject(9, 6, 9).write(Files.createDirectories(pack.getRoot().toPath().resolve("objects")).resolve("stone.iob").toFile());
+        String assembly = "{\"maxSizeChunks\":%d,\"layout\":{\"assembly\":{\"count\":[2,4],\"start\":[{\"place\":[\"stone\"]}],\"pieces\":[%s]}}}";
+
+        assertError("layout.assembly.start is required.", "{\"layout\":{\"assembly\":{}}}");
+        assertError("layout.assembly.cover must be between 1 and 32.", "{\"layout\":{\"assembly\":{\"start\":[{\"place\":[\"stone\"]}],\"cover\":0}}}");
+        assertError("layout.assembly.start[0].place[0] 'stone' has no doors. List them in doors/stone.json.", assembly.formatted(4, "{\"place\":[\"stone\"]}"));
+
+        write("doors/stone.json", "{\"doors\":[{\"side\":\"SOUTH\",\"position\":{\"x\":4,\"y\":1,\"z\":8}},{\"side\":\"NORTH\",\"position\":{\"x\":4,\"y\":1,\"z\":0}}]}");
+        write("snippet/layout-piece/hall.json", "{\"place\":[\"stone\"],\"min\":5}");
+        write("snippet/layout-piece/halls.json", "[{\"place\":[\"stone\"],\"min\":1},{\"place\":[\"stone\"],\"min\":1}]");
+        assertEquals(List.of(), validate(assembly.formatted(4, "\"snippet/layout-piece/halls\"")));
+        assertEquals(List.of(), validate("{\"layout\":{\"assembly\":{\"start\":[{\"place\":[\"stone\"]}],\"pieces\":[{\"place\":[\"stone\"]}]}}}"));
+        assertError("layout.assembly.count allows at most 4 pieces, but the start and every min make 6.", assembly.formatted(4, "\"snippet/layout-piece/hall\""));
+    }
+
+    @Test
+    public void whatLeadsFromRoomToRoomNeedsTwoDoors() throws IOException {
+        new IrisObject(5, 5, 5).write(Files.createDirectories(pack.getRoot().toPath().resolve("objects")).resolve("stone.iob").toFile());
+        String dungeon = "{\"maxSizeChunks\":4,\"layout\":{\"dungeon\":{\"passages\":[{\"place\":[\"stone\"]}],\"caps\":[{\"place\":[\"stone\"]}]}}}";
+        assertError("layout.dungeon.passages[0].place[0] 'stone' has no doors. List them in doors/stone.json.", dungeon);
+        assertError("layout.dungeon.caps[0].place[0] 'stone' has no doors. List them in doors/stone.json.", dungeon);
+
+        write("doors/stone.json", "{\"doors\":[{\"side\":\"SOUTH\",\"position\":{\"x\":2,\"y\":1,\"z\":4}}]}");
+        assertError("layout.dungeon.passages[0].place[0] 'stone' has one door, and a way through it takes two. List them in doors/stone.json.", dungeon);
+
+        write("doors/stone.json", "{\"doors\":[{\"side\":\"SOUTH\",\"position\":{\"x\":2,\"y\":1,\"z\":4}},{\"side\":\"NORTH\",\"position\":{\"x\":2,\"y\":1,\"z\":0}}]}");
+        assertEquals(List.of(), validate(dungeon));
     }
 
     @Test

@@ -21,8 +21,11 @@ package art.arcane.iris.structure.layout;
 import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.generation.procedural.part.PartNoise;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /** A room where the plan put it: one the dungeon builds itself, or an object of the pack. */
 final class DungeonRoom {
@@ -40,14 +43,17 @@ final class DungeonRoom {
     private final BlockFace ahead;
     private final boolean end;
     private final double zone;
-    private final Map<BlockFace, DungeonLink> doors = new EnumMap<>(BlockFace.class);
+    /** The object with its listed doors; null for any other room. */
+    private final FittedPiece fitted;
+    private final RoomDoor entry;
+    private final Map<RoomDoor, DungeonLink> doors = new TreeMap<>();
     /** Where people may come in, by the side: the doors, and the sides that may open into a cave. */
     private final Map<BlockFace, Spread> ways = new EnumMap<>(BlockFace.class);
     private DungeonFloor plan;
     private boolean secret;
 
     private DungeonRoom(IrisDungeonRoom design, PieceDraw.Option object, LayoutBounds walls, int originX, int originZ, int floor, int height, int depth,
-                        BlockFace ahead, boolean end, double zone) {
+                        BlockFace ahead, boolean end, double zone, FittedPiece fitted, RoomDoor entry) {
         this.design = design;
         this.object = object;
         this.walls = walls;
@@ -59,6 +65,8 @@ final class DungeonRoom {
         this.ahead = ahead;
         this.end = end;
         this.zone = zone;
+        this.fitted = fitted;
+        this.entry = entry;
     }
 
     /**
@@ -71,7 +79,7 @@ final class DungeonRoom {
      * @param spread how the corridor lies around its middle line
      */
     static DungeonRoom built(IrisDungeonRoom design, int[] size, int height, int depth, int x, int z, int floor, BlockFace ahead, Spread spread, boolean end, double zone) {
-        return new DungeonRoom(design, null, bounds(x, z, size[0] + 2, size[1] + 2, ahead, spread), 0, 0, floor, height, depth, ahead, end, zone);
+        return new DungeonRoom(design, null, bounds(x, z, size[0] + 2, size[1] + 2, ahead, spread), 0, 0, floor, height, depth, ahead, end, zone, null, RoomDoor.of(ahead.opposite()));
     }
 
     static DungeonRoom object(PieceDraw.Option object, int x, int z, int floor, BlockFace ahead, Spread spread, boolean end, double zone) {
@@ -79,7 +87,17 @@ final class DungeonRoom {
         LayoutBounds walls = bounds(x, z, size.width(), size.depth(), ahead, spread);
         LayoutBounds around = size.footprint(0, 0, ahead.opposite());
         return new DungeonRoom(null, object, walls, walls.minX() - around.minX(), walls.minZ() - around.minZ(), floor,
-                Math.max(1, size.height() - object.entry().getSink()), 0, ahead, end, zone);
+                Math.max(1, size.height() - object.entry().getSink()), 0, ahead, end, zone, null, RoomDoor.of(ahead.opposite()));
+    }
+
+    /**
+     * An object with doors of its own, entered through one of them.
+     *
+     * @param floor the world height of the floor at that door
+     */
+    static DungeonRoom fitted(FittedPiece piece, int entry, int floor, BlockFace ahead, boolean end, double zone) {
+        return new DungeonRoom(null, piece.option(), piece.box().columns(), piece.x(), piece.z(), floor, Math.max(1, piece.box().maxY() - floor), 0, ahead, end, zone,
+                piece, new RoomDoor(ahead.opposite(), entry, piece.doors().get(entry)));
     }
 
     private static LayoutBounds bounds(int x, int z, int width, int length, BlockFace ahead, Spread spread) {
@@ -100,13 +118,59 @@ final class DungeonRoom {
                 : Math.floorDiv(walls.minZ() + walls.maxZ() + spread.low() - spread.high(), 2);
     }
 
+    /** The first column outside the wall at a door, in line with the middle of a corridor to it. */
+    int doorX(RoomDoor door, Spread spread) {
+        LayoutBounds opening = door.listed() == null ? null : door.listed().columns();
+        return opening == null || door.side().stepX() != 0 ? doorX(door.side(), spread) : Math.floorDiv(opening.minX() + opening.maxX() + spread.low() - spread.high(), 2);
+    }
+
+    int doorZ(RoomDoor door, Spread spread) {
+        LayoutBounds opening = door.listed() == null ? null : door.listed().columns();
+        return opening == null || door.side().stepZ() != 0 ? doorZ(door.side(), spread) : Math.floorDiv(opening.minZ() + opening.maxZ() + spread.low() - spread.high(), 2);
+    }
+
+    /** The world height of the floor a corridor to the door has. */
+    int floor(RoomDoor door) {
+        return door.listed() == null ? floor : door.listed().y() - 1;
+    }
+
+    /** Everywhere a corridor may start or end, whether one does or not. */
+    List<RoomDoor> exits() {
+        List<RoomDoor> exits = new ArrayList<>();
+        if (fitted != null) {
+            for (int door = 0; door < fitted.doors().size(); door++) {
+                exits.add(new RoomDoor(fitted.doors().get(door).side(), door, fitted.doors().get(door)));
+            }
+            return exits;
+        }
+        for (BlockFace side : DungeonFloor.SIDES) {
+            if (takesDoor(side)) {
+                exits.add(RoomDoor.of(side));
+            }
+        }
+        return exits;
+    }
+
+    /** Whether a corridor meets the room wherever one could. */
+    boolean isFull() {
+        return doors.size() == (fitted == null ? DungeonFloor.SIDES.length : fitted.doors().size());
+    }
+
     /** Everything the room takes, with its walls, floor and ceiling. */
     LayoutBox box() {
+        if (fitted != null) {
+            return new LayoutBox(walls, Math.min(floor, fitted.box().minY()), fitted.box().maxY());
+        }
         if (object != null) {
             int bottom = floor + 1 - object.entry().getSink();
             return new LayoutBox(walls, Math.min(floor, bottom - object.size().below()), bottom + object.size().height() - 1);
         }
         return new LayoutBox(design.isRough() ? walls.grown(1) : walls, floor - depth, floor + height + (design.isRough() ? 2 : 1));
+    }
+
+    /** The space between the outsides of its walls, without the rock a rough room may take beyond them. */
+    LayoutBox shell() {
+        return new LayoutBox(walls, box().minY(), box().maxY());
     }
 
     /** What stands on its floor; only for a room built from the theme. */
@@ -144,6 +208,16 @@ final class DungeonRoom {
 
     PieceDraw.Option object() {
         return object;
+    }
+
+    /** The object with its listed doors; null for any other room. */
+    FittedPiece fitted() {
+        return fitted;
+    }
+
+    /** Where one comes in from the entrance. */
+    RoomDoor entry() {
+        return entry;
     }
 
     /** The columns it takes, its walls included. */
@@ -189,21 +263,24 @@ final class DungeonRoom {
 
     /** How high the highest of its doors is. */
     int doorHeight() {
-        return doors.values().stream().mapToInt(link -> Math.min(link.height(), height)).max().orElse(0);
+        return doors.values().stream().mapToInt(link -> Math.min(link.height(this), height)).max().orElse(0);
     }
 
     /** Whether a corridor may start or end at the side: a raised or rounded far end has none. */
-    boolean takesDoor(BlockFace side) {
+    private boolean takesDoor(BlockFace side) {
         return design == null || side != ahead || design.getShape() != DungeonRoomShape.APSE && (design.getDais() == null || design.getDais() == 0);
     }
 
-    Map<BlockFace, DungeonLink> doors() {
+    Map<RoomDoor, DungeonLink> doors() {
         return doors;
     }
 
-    void door(BlockFace side, DungeonLink link) {
-        doors.put(side, link);
-        ways.put(side, link.spread());
+    void door(RoomDoor door, DungeonLink link) {
+        doors.put(door, link);
+        ways.put(door.side(), link.spread(this));
+        if (fitted != null) {
+            fitted.use(door.index());
+        }
     }
 
     /** Keeps the floor before a side free that has no door but may be opened once the caves are known. */

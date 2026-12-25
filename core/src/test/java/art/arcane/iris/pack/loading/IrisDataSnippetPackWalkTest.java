@@ -7,6 +7,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.mod.IrisMod;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.structure.layout.IrisObjectDoors;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.IrisMarker;
@@ -47,7 +48,7 @@ public class IrisDataSnippetPackWalkTest {
     private static final List<Class<? extends IrisRegistrant>> PACK_ROOT_TYPES = List.of(
             IrisBiome.class, IrisRegion.class, IrisDimension.class, IrisGenerator.class, IrisEntity.class,
             IrisLootTable.class, IrisSpawner.class, IrisMarker.class, IrisExpression.class, IrisMod.class,
-            IrisStructure.class);
+            IrisStructure.class, IrisObjectDoors.class);
 
     private File pack;
     private final Map<String, Class<?>> snippetTypesByFolder = new HashMap<>();

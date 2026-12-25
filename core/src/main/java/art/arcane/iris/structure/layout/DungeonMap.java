@@ -29,6 +29,7 @@ final class DungeonMap {
     private final List<DungeonLink> links = new ArrayList<>();
     private final List<Taken> taken = new ArrayList<>();
     private final List<Standing> standing = new ArrayList<>();
+    private final List<FittedPiece> caps = new ArrayList<>();
 
     DungeonMap(LayoutBounds reach) {
         this.reach = reach;
@@ -52,23 +53,43 @@ final class DungeonMap {
         return true;
     }
 
+    /** Whether nothing but one space on the map comes closer than a block. */
+    boolean isFreeBeside(LayoutBox box, LayoutBox except) {
+        return reach.contains(box.columns()) && taken.stream().allMatch(space -> space.box.equals(except) || !space.box.intersects(box, 1));
+    }
+
     void add(DungeonRoom room) {
         rooms.add(room);
         taken.add(new Taken(room.box(), room));
     }
 
     /** Adds a corridor and opens the walls it meets. */
-    void add(DungeonLink link, BlockFace fromSide, BlockFace toSide) {
+    void add(DungeonLink link, RoomDoor fromDoor, RoomDoor toDoor) {
         links.add(link);
         for (LayoutBox box : link.boxes()) {
             taken.add(new Taken(box, null));
         }
         if (link.from() != null) {
-            link.from().door(fromSide, link);
+            link.from().door(fromDoor, link);
         }
         if (link.to() != null) {
-            link.to().door(toSide, link);
+            link.to().door(toDoor, link);
         }
+    }
+
+    /** A piece right behind a door of a room that no corridor starts at. */
+    void cap(FittedPiece piece) {
+        caps.add(piece);
+        taken.add(new Taken(piece.box(), null));
+    }
+
+    /** The hand-built pieces between the rooms. */
+    List<FittedPiece> passages() {
+        return links.stream().flatMap(link -> link.parts().stream()).map(DungeonLink.Part::piece).toList();
+    }
+
+    List<FittedPiece> caps() {
+        return caps;
     }
 
     /** An object of the pack that stands in a room. */

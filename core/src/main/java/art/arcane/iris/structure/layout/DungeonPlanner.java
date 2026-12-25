@@ -36,6 +36,7 @@ final class DungeonPlanner {
     private static final long CONTENT_SALT = 401L;
     private static final long FINISH_SALT = 503L;
     private static final long DRAW_SALT = 601L;
+    private static final long CAP_SALT = 701L;
     private static final double DEAD_ENDS = 0.4D;
     /** Trees are cleared this high over the way in. */
     private static final int HEADROOM = 4;
@@ -62,6 +63,7 @@ final class DungeonPlanner {
         }
         DungeonMap map = best.map();
         best.deadEnds((int) Math.round(set.decay * DEAD_ENDS * map.rooms().size()));
+        best.cap(context.seed() + CAP_SALT);
         finish(map);
         List<CaveWorks.Mouth> mouths = mouths(map);
         mouths.forEach(mouth -> map.rooms().getFirst().mayOpen(mouth.ahead(), set.spread));
@@ -105,9 +107,15 @@ final class DungeonPlanner {
         }
         for (DungeonRoom room : map.rooms()) {
             if (room.object() != null) {
-                draft.place(room.object().key(), room.object().size(), room.originX(), room.floor() + 1 - room.object().entry().getSink(), room.originZ(),
-                        room.ahead().opposite(), context.style(), rng.nextLong());
+                FittedPiece fitted = room.fitted();
+                draft.place(room.object().key(), room.object().size(), room.originX(), fitted == null ? room.floor() + 1 - room.object().entry().getSink() : fitted.y(), room.originZ(),
+                        fitted == null ? room.ahead().opposite() : fitted.front(), context.style(), rng.nextLong());
             }
+        }
+        List<FittedPiece> between = new ArrayList<>(map.passages());
+        between.addAll(map.caps());
+        for (FittedPiece piece : between) {
+            draft.place(piece.option().key(), piece.option().size(), piece.x(), piece.y(), piece.z(), piece.front(), context.style(), rng.nextLong());
         }
         LayoutBox space = space(map);
         draft.draw(new DungeonDrawing(set, map, dig.surface(), dig.top() != null, mouths, context.seed() + DRAW_SALT), space.columns(),
@@ -141,6 +149,7 @@ final class DungeonPlanner {
         List<LayoutBox> boxes = new ArrayList<>();
         map.rooms().forEach(room -> boxes.add(room.box()));
         map.links().forEach(link -> boxes.addAll(link.boxes()));
+        map.caps().forEach(cap -> boxes.add(cap.box()));
         LayoutBounds columns = boxes.getFirst().columns();
         for (LayoutBox box : boxes) {
             columns = columns.union(box.columns());
@@ -161,22 +170,27 @@ final class DungeonPlanner {
         }
         DungeonRoom start = map.rooms().getFirst();
         List<CaveWorks.Mouth> mouths = new ArrayList<>();
-        for (BlockFace side : DungeonFloor.SIDES) {
-            if (start.doors().containsKey(side) || !start.takesDoor(side)) {
+        for (RoomDoor exit : start.exits()) {
+            if (start.doors().containsKey(exit)) {
                 continue;
             }
-            int x = start.doorX(side, set.spread);
-            int z = start.doorZ(side, set.spread);
+            BlockFace side = exit.side();
+            PieceDoor door = exit.listed();
+            Spread spread = door == null || door.width() > set.spread.width() ? set.spread : Spread.of(door.width(), false);
+            int x = start.doorX(exit, spread);
+            int z = start.doorZ(exit, spread);
+            int floor = start.floor(exit);
             int length = 0;
             while (length < reach) {
                 LayoutBounds row = set.spread.around(x + side.stepX() * (length + 1), z + side.stepZ() * (length + 1)).grown(1);
-                if (!map.isFree(new LayoutBox(row, start.floor() - 5, start.floor() + 9), 0, start)) {
+                if (!map.isFree(new LayoutBox(row, floor - 5, floor + 9), 0, start)) {
                     break;
                 }
                 length++;
             }
             int lowest = Math.max(context.terrain().minY() + 2, context.terrain().lavaSurface() == LayoutTerrain.DRY ? Integer.MIN_VALUE : context.terrain().lavaSurface() + 1);
-            mouths.add(new CaveWorks.Mouth(x, z, start.floor(), side, start.isRough() ? 2 : CAVE_WALL, set.spread.width(), length, lowest));
+            int wall = door != null ? door.recess(start.walls()) + 1 : start.isRough() ? 2 : CAVE_WALL;
+            mouths.add(new CaveWorks.Mouth(x, z, floor, side, wall, spread.width(), length, lowest));
         }
         return mouths;
     }

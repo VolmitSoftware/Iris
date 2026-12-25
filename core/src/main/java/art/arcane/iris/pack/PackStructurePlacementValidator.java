@@ -21,6 +21,8 @@ package art.arcane.iris.pack;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformStructureHooks;
+import art.arcane.iris.structure.layout.LayoutSite;
+import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.volmlib.nativelib.terrain.JigsawSourceMetadata;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -711,7 +713,7 @@ final class PackStructurePlacementValidator {
                 blockingErrors.add(path + " has no layout.");
                 continue;
             }
-            layouts.validate(path + " layout", layout);
+            layouts.validate(path + " layout", layout, LayoutSite.radius(structure.optInt("maxSizeChunks", new IrisStructure().getMaxSizeChunks())));
         }
     }
 

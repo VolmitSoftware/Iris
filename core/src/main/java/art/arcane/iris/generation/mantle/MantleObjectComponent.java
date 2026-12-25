@@ -71,7 +71,6 @@ import art.arcane.iris.generation.block.DataProvider;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -936,7 +935,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             int density,
             boolean biomeSurface
     ) {
-        IrisObjectPlacement effectivePlacement = resolveEffectivePlacement(objectPlacement, v);
+        IrisObjectPlacement effectivePlacement = applyDimensionSurfaceSupport(objectPlacement);
         if (!allowsObjectPlacement(complex, v, effectivePlacement, xx, zz)
                 || biomeSurface && complex != null && complex.belowSurfaceFloor(xx, zz)) {
             return new ObjectPlacementResult(0, 0, 1, 0, 0);
@@ -1505,14 +1504,6 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 + " error=" + errorText);
     }
 
-    private IrisObjectPlacement resolveEffectivePlacement(IrisObjectPlacement objectPlacement, IrisObject object) {
-        if (objectPlacement == null || object == null) {
-            return objectPlacement;
-        }
-
-        return applyDimensionSurfaceSupport(resolveImportedPlacement(objectPlacement, object));
-    }
-
     /** Dimension acts as the floor: it can force support on and widen the buffer, never weaken either. */
     private IrisObjectPlacement applyDimensionSurfaceSupport(IrisObjectPlacement placement) {
         IrisDimension dimension = getDimension();
@@ -1528,37 +1519,8 @@ public class MantleObjectComponent extends IrisMantleComponent {
         return resolved;
     }
 
-    private IrisObjectPlacement resolveImportedPlacement(IrisObjectPlacement objectPlacement, IrisObject object) {
-        String loadKey = object.getLoadKey();
-        if (loadKey == null || loadKey.isBlank()) {
-            return objectPlacement;
-        }
-
-        String normalized = loadKey.toLowerCase(Locale.ROOT);
-        boolean imported = normalized.startsWith("imports/")
-                || normalized.contains("/imports/")
-                || normalized.contains("imports/");
-
-        if (!imported) {
-            return objectPlacement;
-        }
-
-        ObjectPlaceMode mode = objectPlacement.getMode();
-        if (mode == ObjectPlaceMode.FLOATING || mode == ObjectPlaceMode.STRUCTURE_PIECE) {
-            return objectPlacement;
-        }
-        boolean needsModeChange = mode != ObjectPlaceMode.FAST_MIN_STILT;
-        if (!needsModeChange) {
-            return objectPlacement;
-        }
-
-        IrisObjectPlacement effectivePlacement = objectPlacement.toPlacement(loadKey);
-        effectivePlacement.setMode(ObjectPlaceMode.FAST_MIN_STILT);
-        return effectivePlacement;
-    }
-
     private IrisObjectPlacement resolveCavePlacement(IrisObjectPlacement objectPlacement, IrisObject object, IrisCaveProfile caveProfile) {
-        IrisObjectPlacement resolvedPlacement = resolveEffectivePlacement(objectPlacement, object);
+        IrisObjectPlacement resolvedPlacement = applyDimensionSurfaceSupport(objectPlacement);
         if (resolvedPlacement.getMode() != ObjectPlaceMode.CENTER_HEIGHT || caveProfile == null) {
             return resolvedPlacement;
         }

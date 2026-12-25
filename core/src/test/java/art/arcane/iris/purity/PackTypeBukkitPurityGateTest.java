@@ -100,6 +100,7 @@ public class PackTypeBukkitPurityGateTest {
             "art.arcane.iris.generation.image.IrisImageMap",
             "art.arcane.iris.structure.object.matter.IrisMatterObject",
             "art.arcane.iris.structure.placement.IrisStructure",
+            "art.arcane.iris.structure.layout.IrisObjectDoors",
             "art.arcane.iris.generation.cave.IrisCave",
             "art.arcane.iris.generation.procedural.part.ProceduralObject");
 

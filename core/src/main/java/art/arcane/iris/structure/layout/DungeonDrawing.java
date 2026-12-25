@@ -44,12 +44,13 @@ record DungeonDrawing(DungeonSetting set, DungeonMap map, int surface, boolean t
     public List<Place> places() {
         List<Place> places = new ArrayList<>();
         for (DungeonRoom room : map.rooms()) {
-            BlockFace side = room.doors().containsKey(room.ahead().opposite()) || room.doors().isEmpty() ? room.ahead().opposite() : room.doors().keySet().iterator().next();
-            Spread spread = room.doors().containsKey(side) ? room.doors().get(side).spread() : set.spread;
+            RoomDoor door = room.doors().containsKey(room.entry()) || room.doors().isEmpty() ? room.entry() : room.doors().keySet().iterator().next();
+            Spread spread = room.doors().containsKey(door) ? room.doors().get(door).spread(room) : set.spread;
+            BlockFace side = door.side();
             String kind = room.isBuilt() ? room.design().getShape().name() : room.object().key();
             String name = "room %d %s%s %dx%dx%d zone %.2f".formatted(places.size() + 1, kind, room.isEnd() ? " end" : "", room.walls().width() - 2, room.walls().depth() - 2, room.height(), room.zone());
-            places.add(new Place(name, false, room.box().columns(), room.box().minY(), room.box().maxY(), room.doorX(side, spread) - 2 * side.stepX(), room.floor(),
-                    room.doorZ(side, spread) - 2 * side.stepZ(), side.opposite()));
+            places.add(new Place(name, false, room.box().columns(), room.box().minY(), room.box().maxY(), room.doorX(door, spread) - 2 * side.stepX(), room.floor(door),
+                    room.doorZ(door, spread) - 2 * side.stepZ(), side.opposite()));
         }
         for (DungeonLink link : map.links()) {
             if (link.kind() == DungeonLink.Kind.ENTRANCE) {

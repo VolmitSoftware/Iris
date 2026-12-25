@@ -41,7 +41,11 @@ public record LayoutPlan(List<PlannedPiece> pieces, GroundWorks ground, List<Wal
         walks = List.copyOf(walks);
     }
 
-    /** The way from the doorstep of a piece to its entrance, laid once the baked object tells where that is. */
-    public record Walk(PlannedPiece piece, GroundSurface surface, int width) {
+    /**
+     * The way from the doorstep of a piece to its entrance, laid once the baked object tells where that is.
+     *
+     * @param door the front door listed for a saved object, turned with it; null when the object itself knows its entrance, if any
+     */
+    public record Walk(PlannedPiece piece, GroundSurface surface, int width, PieceDoor door) {
     }
 }

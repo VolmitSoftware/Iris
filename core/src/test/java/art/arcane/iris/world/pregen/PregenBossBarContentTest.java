@@ -1,11 +1,13 @@
 package art.arcane.iris.world.pregen;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
 import art.arcane.iris.platform.protocol.IrisSession;
 import art.arcane.iris.platform.protocol.IrisSessionRegistry;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisProtocol;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.util.UUID;
@@ -19,9 +21,23 @@ import static org.mockito.Mockito.when;
 public class PregenBossBarContentTest {
     private static final UUID PLAYER = UUID.fromString("7f000000-0000-4000-8000-000000000001");
 
+    private final IrisSettings previous = IrisSettings.settings;
+
+    @Before
+    public void useDefaultSettings() {
+        IrisSettings.settings = new IrisSettings();
+    }
+
     @After
-    public void removeProtocol() {
+    public void restore() {
+        IrisSettings.settings = previous;
         IrisServices.remove(IrisProtocolServer.class);
+    }
+
+    @Test
+    public void theProgressBarSettingTurnsItOff() {
+        IrisSettings.settings.getGeneral().setProgressBossBar(false);
+        assertFalse(PregenBossBarContent.isNeededBy(PLAYER));
     }
 
     @Test

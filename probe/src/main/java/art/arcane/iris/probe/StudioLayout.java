@@ -26,6 +26,7 @@ import art.arcane.iris.pack.value.IrisDirection;
 import art.arcane.iris.structure.layout.FlatLayoutTerrain;
 import art.arcane.iris.structure.layout.GroundSpace;
 import art.arcane.iris.structure.layout.GroundWriter;
+import art.arcane.iris.structure.layout.JoinLog;
 import art.arcane.iris.structure.layout.LayoutAttempt;
 import art.arcane.iris.structure.layout.LayoutBounds;
 import art.arcane.iris.structure.layout.LayoutPlacer;
@@ -43,6 +44,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.SplittableRandom;
 
 /** Plans and builds a structure's layout on level ground, whose surface is at height 0. */
 final class StudioLayout implements GroundSpace {
@@ -56,15 +58,18 @@ final class StudioLayout implements GroundSpace {
     /**
      * The steps, objects, ground and underground floors of the layout as JSON.
      *
+     * @param number any number; neighbours give sites as unlike each other as those of a world
      * @param decay replaces how decayed the layout says it is, unless it is empty
      */
-    static Map<String, Object> sample(IrisData data, IrisStructure structure, long seed, OptionalDouble decay) {
+    static Map<String, Object> sample(IrisData data, IrisStructure structure, long number, OptionalDouble decay) {
+        long seed = new SplittableRandom(number).nextLong();
         FlatLayoutTerrain level = new FlatLayoutTerrain(0, FlatLayoutTerrain.SAMPLE.minY(), FlatLayoutTerrain.SAMPLE.maxY());
         ProceduralInputs style = structure.getLayout().style(seed);
         if (decay.isPresent()) {
             style = new ProceduralInputs(style.params(), style.theme(), decay);
         }
-        LayoutAttempt attempt = LayoutSite.plan(data, structure, new PackPieceCatalog(data), level, 0, 0, 0, seed, false, style);
+        JoinLog log = JoinLog.recording();
+        LayoutAttempt attempt = LayoutSite.plan(data, structure, new PackPieceCatalog(data), level, 0, 0, 0, seed, false, style, log);
         LayoutSite site = attempt.site();
         List<Map<String, Object>> transforms = new ArrayList<>();
         List<Blocks> models = new ArrayList<>();
@@ -89,7 +94,7 @@ final class StudioLayout implements GroundSpace {
             site.pieces().forEach(space::open);
             space.write(site.plan().bounds(), ground, land);
         }
-        return Map.of("replay", LayoutPlacer.replay(attempt), "transforms", transforms, "diagnostics", List.of(),
+        return Map.of("replay", LayoutPlacer.replay(attempt, log), "transforms", transforms,
                 "models", models, "ground", ground, "land", land,
                 "floors", site == null || site.plan().drawing() == null ? List.of() : site.plan().drawing().floors());
     }

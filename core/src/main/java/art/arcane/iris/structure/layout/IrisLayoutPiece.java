@@ -57,7 +57,7 @@ public class IrisLayoutPiece {
 
     @MinNumber(0)
     @MaxNumber(PackLimits.MAX_LAYOUT_COPIES)
-    @Description("How many the site has at least, if they fit.")
+    @Description("How many the site has at least, if they fit. An assembly is not placed without them.")
     private int min = 0;
 
     @MinNumber(0)
@@ -68,7 +68,7 @@ public class IrisLayoutPiece {
     @MinNumber(0)
     @MaxNumber(1)
     @ArrayType(type = Double.class, min = 2)
-    @Description("Where in the site it may stand, as [from, to] from the middle (0) to the edge (1). In a dungeon it runs from the entrance (0) to the end room (1).")
+    @Description("Where in the site it may stand, as [from, to] from the middle (0) to the edge (1). In a dungeon it runs from the entrance (0) to the end room (1), in an assembly from the start (0) to the last piece (1).")
     private KList<Double> zone = new KList<Double>().qadd(0D).qadd(1D);
 
     /** Whether it may stand that far out, from the middle (0) to the edge (1). */

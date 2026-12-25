@@ -52,14 +52,15 @@ final class CorridorRouter {
     }
 
     /** The middle line from the wall of one room to that of another on the same level; null when none shorter than {@code longest} is left. */
-    List<Step> route(DungeonRoom from, BlockFace out, DungeonRoom to, BlockFace in, int longest) {
-        int floor = from.floor();
-        List<Step> start = line(from.doorX(out, spread), from.doorZ(out, spread), floor, out, spread.stub());
-        List<Step> finish = line(to.doorX(in, spread), to.doorZ(in, spread), floor, in, spread.stub());
+    List<Step> route(DungeonRoom from, RoomDoor out, DungeonRoom to, RoomDoor in, int longest) {
+        int floor = from.floor(out);
+        BlockFace arrival = in.side().opposite();
+        List<Step> start = line(from.doorX(out, spread), from.doorZ(out, spread), floor, out.side(), spread.stub());
+        List<Step> finish = line(to.doorX(in, spread), to.doorZ(in, spread), floor, in.side(), spread.stub());
         if (!isFree(start, from) || !isFree(finish, to)) {
             return null;
         }
-        List<Step> middle = search(start.getLast(), finish.getLast(), in.opposite(), longest);
+        List<Step> middle = search(start.getLast(), finish.getLast(), arrival, longest);
         if (middle == null) {
             return null;
         }
@@ -67,7 +68,7 @@ final class CorridorRouter {
         route.addAll(middle);
         Collections.reverse(finish);
         for (Step step : finish.subList(1, finish.size())) {
-            route.add(new Step(step.x(), step.z(), floor, in.opposite(), false));
+            route.add(new Step(step.x(), step.z(), floor, arrival, false));
         }
         return route;
     }

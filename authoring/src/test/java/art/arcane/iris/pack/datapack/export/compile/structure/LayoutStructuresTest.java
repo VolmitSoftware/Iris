@@ -1,6 +1,7 @@
 package art.arcane.iris.pack.datapack.export.compile.structure;
 
 import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.TemplateCell;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
@@ -8,6 +9,7 @@ import art.arcane.iris.pack.datapack.export.ir.BinaryResource;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.testsupport.CompatTestPlatform;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -26,6 +28,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -155,6 +158,60 @@ public class LayoutStructuresTest {
             } finally {
                 data.close();
             }
+        }
+    }
+
+    @Test
+    public void anAssemblyExportsItsObjectsWithTheWaysBetweenThem() throws Exception {
+        for (boolean buried : new boolean[]{true, false}) {
+            File pack = StructureTestPacks.pack(temporaryFolder.newFolder("buried-" + buried), StructureTestPacks.dimension(
+                    "\"structures\":[{\"structures\":[\"halls\"],\"anchor\":\"" + (buried ? "HEIGHT_BAND" : "SURFACE") + "\",\"minHeight\":-30,\"maxHeight\":100}]"), "[]");
+            IrisObject hall = new IrisObject(5, 5, 7);
+            for (int x = -2; x <= 2; x++) {
+                for (int y = -2; y <= 2; y++) {
+                    for (int z = -3; z <= 3; z++) {
+                        if (Math.abs(x) == 2 || Math.abs(y) == 2 || Math.abs(z) == 3) {
+                            hall.getBlocks().put(new IrisBlockVector(x, y, z), B.getState("minecraft:stone"));
+                        }
+                    }
+                }
+            }
+            File object = new File(pack, "objects/hall.iob");
+            object.getParentFile().mkdirs();
+            hall.write(object);
+            CompatTestPlatform.write(pack, "doors/hall.json", """
+                    {"doors":[{"side":"SOUTH","position":{"x":2,"y":1,"z":6}},{"side":"NORTH","position":{"x":2,"y":1,"z":0}}]}""");
+            CompatTestPlatform.write(pack, "structures/halls.json", """
+                    {"maxSizeChunks":4,"layout":{"themes":[{"materials":[{"role":"wall","block":"minecraft:stone"}]}],
+                     "assembly":{"count":[3,4],"buried":%s,"start":[{"place":["hall"]}],"pieces":[{"place":["hall"]}]}}}""".formatted(buried));
+            IrisData data = IrisData.openRuntime(pack);
+            try {
+                PackCompileContext context = StructureTestPacks.compiled(data);
+                String report = StructureTestPacks.diagnostics(context, ExportLimit.LAYOUT_STRUCTURE).toString();
+                assertTrue(report, report.contains("fixed sites"));
+                assertEquals(report, buried, report.contains("Caves that cut into it stay open"));
+                List<CompoundTag> templates = context.binaryResources().stream().filter(resource -> resource.path().contains("structure/layout/halls"))
+                        .map(LayoutStructuresTest::template).toList();
+                assertFalse(templates.isEmpty());
+                for (CompoundTag template : templates) {
+                    long stones = 0;
+                    for (CompoundTag block : template.getListTag("blocks").asCompoundTagList()) {
+                        stones += template.getListTag("palette").get(block.getInt("state")).toString().contains("stone") ? 1 : 0;
+                    }
+                    int hollow = 5 * 5 * 7 - 3 * 3 * 5;
+                    assertTrue(stones + " stones", stones >= 3 * hollow - 2 * 2 * 3 && stones <= 4 * hollow - 2 * 2 * 2);
+                }
+            } finally {
+                data.close();
+            }
+        }
+    }
+
+    private static CompoundTag template(BinaryResource resource) {
+        try {
+            return (CompoundTag) NBTUtil.read(new ByteArrayInputStream(resource.bytes()), true).getTag();
+        } catch (IOException malformed) {
+            throw new UncheckedIOException(malformed);
         }
     }
 

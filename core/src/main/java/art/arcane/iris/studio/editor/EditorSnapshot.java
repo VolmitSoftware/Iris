@@ -22,7 +22,7 @@ import java.util.zip.ZipOutputStream;
 record EditorSnapshot(Path root, String key) {
     private static final Set<String> JSON = Set.of("biomes", "caves", "expressions", "procedural", "loot",
             "mods", "dimensions", "entities", "blocks", "structures", "generators",
-            "image-maps", "spawners", "regions", "markers", "snippet");
+            "image-maps", "spawners", "regions", "markers", "doors", "snippet");
     private static final long MAX_SOURCE = 256L << 20;
     private static final int MAX_ARCHIVE = 48 << 20;
 

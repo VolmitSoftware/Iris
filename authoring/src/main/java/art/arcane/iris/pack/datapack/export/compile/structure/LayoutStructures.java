@@ -17,6 +17,7 @@ import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.datapack.export.ir.JsonResource;
 import art.arcane.iris.structure.layout.DungeonWay;
 import art.arcane.iris.structure.layout.FlatLayoutTerrain;
+import art.arcane.iris.structure.layout.IrisAssemblyLayout;
 import art.arcane.iris.structure.layout.IrisDungeonLayout;
 import art.arcane.iris.structure.layout.LayoutPlacer;
 import art.arcane.iris.structure.layout.LayoutSite;
@@ -60,7 +61,7 @@ final class LayoutStructures {
     private static final int MAX_LEVELLED_DISTANCE = WideObjectStructures.MAX_DISTANCE - 12;
     /** The start height counts from the block above the one a site starts from. */
     private static final int GROUND_LEVEL_DELTA = 1;
-    /** Ground high over the start of a dungeon that has no way up to it. */
+    /** Ground high over the start of a site that has no way up to it. */
     private static final FlatLayoutTerrain BURIED = new FlatLayoutTerrain(FlatLayoutTerrain.SAMPLE.y() + 1000,
             FlatLayoutTerrain.SAMPLE.minY(), FlatLayoutTerrain.SAMPLE.maxY());
     private static final Comparator<IrisBlockVector> POSITION_ORDER = Comparator
@@ -131,7 +132,8 @@ final class LayoutStructures {
         Set<ExportDiagnostic> lost = new LinkedHashSet<>();
         Set<String> foreign = new TreeSet<>();
         IrisDungeonLayout dungeon = structure.getLayout().getDungeon();
-        boolean sealed = dungeon != null && dungeon.getEntrance().getWay() == DungeonWay.NONE;
+        IrisAssemblyLayout assembly = structure.getLayout().getAssembly();
+        boolean sealed = dungeon != null && dungeon.getEntrance().getWay() == DungeonWay.NONE || assembly != null && assembly.liesBuried();
         FlatLayoutTerrain terrain = underground && sealed ? BURIED : FlatLayoutTerrain.SAMPLE;
         List<byte[]> templates = new ArrayList<>(SITES);
         int reach = 0;
@@ -174,9 +176,9 @@ final class LayoutStructures {
         report(structure, "Its layout exports as " + templates.size() + " fixed sites that repeat across the world"
                 + (underground ? "" : ". They are built for level ground, so Minecraft levels the land under them instead of fitting them to it,"
                 + " and ground they raise or lower is grass, dirt and stone in every biome. Trees can grow into them, and rivers can run through them"));
-        if (dungeon != null) {
+        if (dungeon != null || assembly != null && assembly.isBuried()) {
             report(structure, "Caves that cut into it stay open, because its walls are only closed against them while Iris generates"
-                    + (sealed && dungeon.getEntrance().getCaveReach() > 0
+                    + (dungeon != null && sealed && dungeon.getEntrance().getCaveReach() > 0
                     ? ". The way from its first room into a nearby cave is dug then too, so in the export nothing leads into it" : ""));
         }
         return Optional.of(new Baked(context.namespace() + ":" + path, reach, below, above));

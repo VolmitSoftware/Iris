@@ -20,13 +20,16 @@ package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.ProceduralInputs;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Pieces known only by their size. */
 final class SamplePieces implements PieceCatalog {
     private final Map<String, PieceSize> sizes = new HashMap<>();
     private final Map<String, ParamRange> params = new HashMap<>();
+    private final Map<String, List<PieceDoor>> doors = new HashMap<>();
 
     SamplePieces with(String key, int width, int depth, int height) {
         sizes.put(key, new PieceSize(width, depth, height, 0));
@@ -44,6 +47,16 @@ final class SamplePieces implements PieceCatalog {
         params.put(key + " " + ProceduralInputs.WIDTH, new ParamRange(least, size.width()));
         params.put(key + " " + ProceduralInputs.DEPTH, new ParamRange(least, size.depth()));
         return this;
+    }
+
+    SamplePieces doors(String key, IrisObjectDoor... listed) {
+        doors.put(key, Arrays.stream(listed).map(door -> PieceDoor.of(door, sizes.get(key))).toList());
+        return this;
+    }
+
+    @Override
+    public List<PieceDoor> doors(String key) {
+        return doors.getOrDefault(key, List.of());
     }
 
     @Override

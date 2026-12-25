@@ -32,6 +32,9 @@ import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.structure.layout.AssemblyCheck;
+import art.arcane.iris.structure.layout.IrisAssemblyLayout;
+import art.arcane.iris.structure.layout.IrisDungeonLayout;
 import art.arcane.iris.structure.layout.IrisLayoutPiece;
 import art.arcane.iris.structure.layout.IrisSiteLayout;
 import art.arcane.iris.structure.layout.IrisStructureLayout;
@@ -76,7 +79,9 @@ final class PackLayoutValidator {
         this.errors = errors;
     }
 
-    void validate(String path, JSONObject layout) {
+    /** @param radius how far from its middle a site may reach, in blocks */
+    void validate(String path, JSONObject layout, int radius) {
+        int found = errors.size();
         JsonObject json = JsonParser.parseString(layout.toString()).getAsJsonObject();
         List<String> kinds = new ArrayList<>();
         List<String> set = new ArrayList<>();
@@ -93,6 +98,38 @@ final class PackLayoutValidator {
                     + (set.isEmpty() ? "." : ", but sets " + String.join(" and ", set) + "."));
         }
         fields(path, json, IrisStructureLayout.class);
+        if (errors.size() > found) {
+            return;
+        }
+        PackDoorCatalog doors = new PackDoorCatalog(packFolder);
+        if (has(json, "assembly")) {
+            JsonObject assembly = json.getAsJsonObject("assembly").deepCopy();
+            for (String list : List.of("start", "pieces", "caps")) {
+                assembly.add(list, pieces(assembly, list));
+            }
+            AssemblyCheck.problems(GSON.fromJson(assembly, IrisAssemblyLayout.class), doors, radius).forEach(problem -> errors.add(path + ".assembly." + problem));
+        }
+        if (has(json, "dungeon")) {
+            JsonObject between = new JsonObject();
+            for (String list : List.of("passages", "caps")) {
+                between.add(list, pieces(json.getAsJsonObject("dungeon"), list));
+            }
+            AssemblyCheck.problems(GSON.fromJson(between, IrisDungeonLayout.class), doors).forEach(problem -> errors.add(path + ".dungeon." + problem));
+        }
+    }
+
+    /** A list of layout pieces without mistakes in it, with what its snippets hold. */
+    private JsonArray pieces(JsonObject layout, String list) {
+        JsonArray pieces = new JsonArray();
+        if (has(layout, list)) {
+            entries(list, layout.getAsJsonArray(list), IrisLayoutPiece.class).forEach((path, entry) -> pieces.add(inlined(path, entry, IrisLayoutPiece.class)));
+        }
+        return pieces;
+    }
+
+    /** Checks anything else a layout reads against the class it is read into. */
+    void validate(String path, JSONObject written, Class<?> type) {
+        fields(path, JsonParser.parseString(written.toString()).getAsJsonObject(), type);
     }
 
     private void fields(String path, JsonObject json, Class<?> type) {

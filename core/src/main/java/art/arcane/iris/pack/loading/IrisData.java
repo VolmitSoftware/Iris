@@ -72,6 +72,7 @@ import art.arcane.iris.pack.mod.IrisMod;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.entity.IrisSpawner;
+import art.arcane.iris.structure.layout.IrisObjectDoors;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.structure.object.matter.IrisMatterObject;
@@ -152,6 +153,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private ResourceLoader<IrisImage> imageLoader;
     private ResourceLoader<IrisImageMap> imageMapLoader;
     private ResourceLoader<IrisStructure> structureLoader;
+    private ResourceLoader<IrisObjectDoors> doorsLoader;
     private ResourceLoader<IrisCave> caveLoader;
     private ResourceLoader<ProceduralObject> proceduralObjectLoader;
     private KMap<String, KList<String>> possibleSnippets;
@@ -848,6 +850,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         this.imageMapLoader = registerLoader(IrisImageMap.class, replacement);
         this.matterLoader = registerLoader(IrisMatterObject.class, replacement);
         this.structureLoader = registerLoader(IrisStructure.class, replacement);
+        this.doorsLoader = registerLoader(IrisObjectDoors.class, replacement);
         this.caveLoader = registerLoader(IrisCave.class, replacement);
         this.proceduralObjectLoader = registerLoader(ProceduralObject.class, replacement);
         builder.registerTypeAdapterFactory(KeyedType::createTypeAdapter);

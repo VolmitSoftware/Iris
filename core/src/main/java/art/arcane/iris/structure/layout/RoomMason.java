@@ -60,6 +60,7 @@ final class RoomMason {
     private final CeilingMason ceilings;
     private final BasinMason basins;
     private final GalleryMason galleries;
+    private final PieceMason pieces;
     private final double decay;
 
     RoomMason(DungeonMason mason) {
@@ -68,11 +69,16 @@ final class RoomMason {
         this.ceilings = new CeilingMason(mason);
         this.basins = new BasinMason(mason);
         this.galleries = new GalleryMason(mason);
+        this.pieces = new PieceMason(mason, materials.wall());
         this.decay = mason.set.decay;
     }
 
     /** @param placed the objects of the pack that already stand, rooms among them */
     void hollow(DungeonRoom room, List<PlacedStructurePiece> placed) {
+        if (room.fitted() != null) {
+            hollow(room.fitted(), placed);
+            return;
+        }
         if (!room.isBuilt()) {
             hollowObject(room, placed);
             return;
@@ -96,14 +102,18 @@ final class RoomMason {
         if (room.isSecret()) {
             return;
         }
-        room.doors().forEach((side, link) -> {
-            LayoutBounds row = doorway(room, side, link.spread(), 1);
+        room.doors().forEach((door, link) -> {
+            LayoutBounds row = doorway(room, door.side(), link.spread(room), 1);
             for (int x = row.minX(); x <= row.maxX(); x++) {
                 for (int z = row.minZ(); z <= row.maxZ(); z++) {
                     column(x, z, room.floor(), doorHeight(room, link), !room.isRough());
                 }
             }
         });
+    }
+
+    void hollow(FittedPiece piece, List<PlacedStructurePiece> placed) {
+        pieces.hollow(piece, PieceMason.placed(piece, placed), PieceMason.NO_SKY, false);
     }
 
     private void column(int x, int z, int floor, int height, boolean walled) {
@@ -118,7 +128,7 @@ final class RoomMason {
     }
 
     static int doorHeight(DungeonRoom room, DungeonLink link) {
-        return Math.min(link.height(), room.height());
+        return Math.min(link.height(room), room.height());
     }
 
     private void roughen(DungeonRoom room, DungeonFloor plan) {
@@ -142,7 +152,7 @@ final class RoomMason {
 
     /** Whether the column belongs to the door of a secret room or lies right beside it. */
     private static boolean isWalledUp(DungeonRoom room, int x, int z) {
-        return room.isSecret() && room.doors().entrySet().stream().anyMatch(door -> doorway(room, door.getKey(), door.getValue().spread(), 1).grown(1).contains(x, z));
+        return room.isSecret() && room.doors().entrySet().stream().anyMatch(door -> doorway(room, door.getKey().side(), door.getValue().spread(room), 1).grown(1).contains(x, z));
     }
 
     /** Empties an object that was saved without its air, and breaks through its walls where corridors arrive. */
@@ -172,7 +182,7 @@ final class RoomMason {
             flood(room, box);
             openPits(room, piece);
         }
-        room.doors().forEach((side, link) -> breakThrough(room, side, link));
+        room.doors().forEach((door, link) -> breakThrough(room, door.side(), link));
     }
 
     /** What the object emptied at its floor and under it stays open, so a pit or a pool of its own gets no floor over it. */
@@ -196,7 +206,7 @@ final class RoomMason {
         LayoutBounds walls = room.walls();
         Deque<int[]> next = new ArrayDeque<>();
         next.add(new int[]{(walls.minX() + walls.maxX()) / 2, room.floor() + 2, (walls.minZ() + walls.maxZ()) / 2});
-        room.doors().forEach((side, link) -> next.add(behindDoor(room, side, link)));
+        room.doors().forEach((door, link) -> next.add(behindDoor(room, door.side(), link)));
         while (!next.isEmpty()) {
             int[] cell = next.poll();
             boolean under = cell[1] <= room.floor() && !isOverObject(cell, box.minY());
@@ -223,7 +233,7 @@ final class RoomMason {
 
     /** The first cell a door leads to that the object leaves free. */
     private int[] behindDoor(DungeonRoom room, BlockFace side, DungeonLink link) {
-        int[] cell = {room.doorX(side, link.spread()), room.floor() + 2, room.doorZ(side, link.spread())};
+        int[] cell = {room.doorX(side, link.spread(room)), room.floor() + 2, room.doorZ(side, link.spread(room))};
         for (int row = 1; row <= deepest(room, side); row++) {
             cell[0] -= side.stepX();
             cell[2] -= side.stepZ();
@@ -241,15 +251,15 @@ final class RoomMason {
     private void breakThrough(DungeonRoom room, BlockFace side, DungeonLink link) {
         int deepest = deepest(room, side);
         for (int row = 1; row <= deepest; row++) {
-            int x = room.doorX(side, link.spread()) - row * side.stepX();
-            int z = room.doorZ(side, link.spread()) - row * side.stepZ();
+            int x = room.doorX(side, link.spread(room)) - row * side.stepX();
+            int z = room.doorZ(side, link.spread(room)) - row * side.stepZ();
             if (mason.isOpen(x, room.floor() + 1, z) && mason.isOpen(x, room.floor() + 2, z)) {
                 return;
             }
-            LayoutBounds columns = doorway(room, side, link.spread(), row);
+            LayoutBounds columns = doorway(room, side, link.spread(room), row);
             for (int rowX = columns.minX(); rowX <= columns.maxX(); rowX++) {
                 for (int rowZ = columns.minZ(); rowZ <= columns.maxZ(); rowZ++) {
-                    column(rowX, rowZ, room.floor(), Math.min(3, link.height()), false);
+                    column(rowX, rowZ, room.floor(), Math.min(3, link.height(room)), false);
                 }
             }
         }
@@ -279,12 +289,12 @@ final class RoomMason {
             galleries.build(room, plan, plan.gallery());
         }
         if (room.isSecret()) {
-            room.doors().forEach((side, link) -> wallUp(room, side, link));
+            room.doors().forEach((door, link) -> wallUp(room, door.side(), link));
         } else if (!room.isRough()) {
             boolean grown = plan.shape() == DungeonRoomShape.CAVERN;
-            room.doors().forEach((side, link) -> {
+            room.doors().forEach((door, link) -> {
                 if (!grown || !link.corridor().isBurrow() && !link.corridor().isTunnel()) {
-                    frame(room, side, link);
+                    frame(room, door.side(), link);
                 }
             });
         }
@@ -530,7 +540,7 @@ final class RoomMason {
 
     /** The arch or door where a corridor meets the wall. */
     private void frame(DungeonRoom room, BlockFace side, DungeonLink link) {
-        LayoutBounds row = doorway(room, side, link.spread(), 1);
+        LayoutBounds row = doorway(room, side, link.spread(room), 1);
         int height = doorHeight(room, link);
         LayoutBounds jambs = side.stepX() == 0 ? new LayoutBounds(row.minX() - 1, row.minZ(), row.maxX() + 1, row.maxZ())
                 : new LayoutBounds(row.minX(), row.minZ() - 1, row.maxX(), row.maxZ() + 1);
@@ -556,7 +566,7 @@ final class RoomMason {
 
     /** Closes the door of a secret room, with a patch of rubble low in the middle of it. */
     private void wallUp(DungeonRoom room, BlockFace side, DungeonLink link) {
-        LayoutBounds row = doorway(room, side, link.spread(), 1);
+        LayoutBounds row = doorway(room, side, link.spread(room), 1);
         int height = doorHeight(room, link);
         for (int x = row.minX() - Math.abs(side.stepZ()); x <= row.maxX() + Math.abs(side.stepZ()); x++) {
             for (int z = row.minZ() - Math.abs(side.stepX()); z <= row.maxZ() + Math.abs(side.stepX()); z++) {
@@ -570,7 +580,7 @@ final class RoomMason {
     }
 
     private void door(DungeonRoom room, BlockFace side, DungeonLink link, LayoutBounds row, int height) {
-        int width = link.spread().width();
+        int width = link.spread(room).width();
         int first = (width - 1) / 2;
         int index = 0;
         for (int x = row.minX(); x <= row.maxX(); x++) {

@@ -92,6 +92,7 @@ final class PackObjectSurfaceValidator {
         PackStructurePlacementValidator.validateStructurePlacements(
                 packFolder, structureKeys, validateLiveRegistries, blockingErrors);
         PackStructurePlacementValidator.validateLayouts(packFolder, structuresFolder, objectKeys, blockingErrors);
+        PackDoorValidator.validate(packFolder, objectKeys, blockingErrors);
         return blockingErrors;
     }
 

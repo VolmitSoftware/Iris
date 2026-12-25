@@ -40,6 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PackPieceCatalog implements PieceCatalog {
     private final IrisData data;
     private final Map<String, Optional<PieceSize>> sizes = new ConcurrentHashMap<>();
+    private final Map<String, List<PieceDoor>> doors = new ConcurrentHashMap<>();
 
     public PackPieceCatalog(IrisData data) {
         this.data = data;
@@ -70,6 +71,22 @@ public final class PackPieceCatalog implements PieceCatalog {
             }
         }
         return null;
+    }
+
+    @Override
+    public List<PieceDoor> doors(String key) {
+        List<PieceDoor> known = doors.get(key);
+        if (known == null) {
+            known = listed(key);
+            doors.put(key, known);
+        }
+        return known;
+    }
+
+    private List<PieceDoor> listed(String key) {
+        PieceSize size = ProceduralObjectCatalog.isProceduralKey(key) ? null : size(key);
+        IrisObjectDoors list = size == null || data.getDoorsLoader() == null ? null : data.getDoorsLoader().load(key, false);
+        return list == null ? List.of() : list.getDoors().stream().map(door -> PieceDoor.of(door, size)).toList();
     }
 
     private ProceduralObject recipe(String key) {

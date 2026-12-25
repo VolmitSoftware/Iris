@@ -37,6 +37,8 @@ final class DungeonSetting {
     final LayoutContext context;
     final LayoutTerrain terrain;
     final CorridorDraw corridors;
+    /** How far down the hand-built stairs lead. */
+    final StairDrops drops;
     /** Around the widest corridor there is. */
     final Spread spread;
     /** Of the highest corridor there is. */
@@ -55,7 +57,8 @@ final class DungeonSetting {
         this.context = context;
         this.terrain = context.terrain();
         this.corridors = new CorridorDraw(layout.getCorridors());
-        this.spread = corridors.widest();
+        this.drops = new StairDrops(layout.getPassages(), context.pieces());
+        this.spread = widest(corridors.widest(), layout.getPassages());
         this.height = corridors.highest();
         this.cover = Math.clamp(layout.getCover(), PackLimits.MIN_DUNGEON_COVER, PackLimits.MAX_DUNGEON_COVER);
         RNG sizes = random(context.seed() + SIZE_SALT);
@@ -68,8 +71,28 @@ final class DungeonSetting {
         for (IrisDungeonRoom chamber : chambers) {
             highest = Math.max(highest, highest(chamber));
         }
-        this.tallest = Math.max(highest, highest(layout.getRooms()));
+        this.tallest = Math.max(Math.max(highest, highest(layout.getRooms())), highestLevel(layout.getPassages()));
         this.endHeight = Math.max(tallest, layout.getEnd().isEmpty() ? highest(layout.getEndChamber()) : highest(layout.getEnd()));
+    }
+
+    /** As wide as the corridors, or as the widest door of the hand-built ones. */
+    private Spread widest(Spread corridors, List<IrisLayoutPiece> passages) {
+        int widest = passages.stream().flatMap(piece -> piece.getPlace().stream()).flatMap(key -> context.pieces().doors(key).stream()).mapToInt(PieceDoor::width).max().orElse(0);
+        return widest <= corridors.width() ? corridors : Spread.of(widest, corridors.margin() > 1);
+    }
+
+    /** The highest piece all doors of which lie on one level. */
+    private int highestLevel(List<IrisLayoutPiece> pieces) {
+        int highest = 0;
+        for (IrisLayoutPiece piece : pieces) {
+            for (String key : piece.getPlace()) {
+                PieceSize size = context.pieces().size(key);
+                if (size != null && context.pieces().doors(key).stream().mapToInt(PieceDoor::y).distinct().count() == 1) {
+                    highest = Math.max(highest, size.height());
+                }
+            }
+        }
+        return highest;
     }
 
     private static int highest(IrisDungeonRoom chamber) {
@@ -115,7 +138,7 @@ final class DungeonSetting {
         List<Integer> floors = new ArrayList<>();
         for (int level = 0; level < levels && floor >= lowest; level++) {
             floors.add(floor);
-            floor -= (level + 2 >= levels ? endHeight : tallest) + 2 + LEVEL_ROCK;
+            floor -= drops.from((level + 2 >= levels ? endHeight : tallest) + 2 + LEVEL_ROCK, Passages.MOST);
         }
         return floors;
     }

@@ -43,18 +43,18 @@ public final class LayoutPlacer {
     /** A site that starts at 0, 0 and the height of {@link FlatLayoutTerrain#SAMPLE}, and stays within {@code radius} blocks. */
     public static LayoutAttempt sample(IrisData data, IrisStructure structure, LayoutTerrain terrain, int radius, long seed) {
         return LayoutSite.plan(data, structure, new PackPieceCatalog(data), terrain, 0, FlatLayoutTerrain.SAMPLE.y(), 0,
-                Math.min(radius, LayoutSite.radius(structure)), seed, false, structure.requireLayout().style(seed));
+                Math.min(radius, LayoutSite.radius(structure)), seed, false, structure.requireLayout().style(seed), JoinLog.NONE);
     }
 
-    /** A site as steps that place one object each. */
-    public static AssemblyReplay replay(LayoutAttempt attempt) {
+    /** A site as steps that place one object each, the drawn one included. */
+    public static AssemblyReplay replay(LayoutAttempt attempt, JoinLog log) {
         List<AssemblyReplay.Step> steps = new ArrayList<>();
         for (PlacedStructurePiece piece : attempt.site() == null ? List.<PlacedStructurePiece>of() : attempt.site().pieces()) {
-            steps.add(new AssemblyReplay.Step(AssemblyReplay.Action.PLACE, piece.getObject().getLoadKey(), "Planned by the layout", null,
-                    AssemblyReplay.Footprint.of(piece)));
+            AssemblyReplay.Footprint bounds = AssemblyReplay.Footprint.of(piece);
+            steps.add(new AssemblyReplay.Step(piece.getObject().getLoadKey(), log.door(bounds), bounds));
         }
         String outcome = attempt.site() == null ? attempt.refusal().name().replace('_', ' ') : "COMPLETE";
-        return new AssemblyReplay(List.copyOf(steps), outcome + " · " + AssemblyReplay.counted(steps.size()), 0);
+        return new AssemblyReplay(List.copyOf(steps), outcome + " · " + AssemblyReplay.counted(steps.size()), log.refusals());
     }
 
     /** Writes a planned site: first the ground, then its objects, then whatever caves need. */

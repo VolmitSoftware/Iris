@@ -56,6 +56,11 @@ public class IrisDungeonLayout implements LayoutPlanner {
 
     @MinNumber(0)
     @MaxNumber(1)
+    @Description("How many of the side branches lead down to the level below instead of staying on their own. On the lowest level they stay.")
+    private double branchesDown = 0;
+
+    @MinNumber(0)
+    @MaxNumber(1)
     @Description("How many extra corridors join rooms that are already connected, per room. 0 leaves only one way to every room.")
     private double loops = 0.25;
 
@@ -81,12 +86,16 @@ public class IrisDungeonLayout implements LayoutPlanner {
     @Description("The kinds of corridors between the rooms. Every corridor is one of them. Empty builds vaulted ones.")
     private KList<IrisDungeonCorridor> corridors = new KList<>();
 
+    @ArrayType(type = IrisLayoutPiece.class)
+    @Description("Saved corridors and stairs that lead from room to room, joined door to door. Each needs two or more doors, and rooms without doors of their own take any. Where none fits a corridor is dug, as for the way in and for loops.")
+    private KList<IrisLayoutPiece> passages = new KList<>();
+
     @ArrayType(type = IrisDungeonRoom.class)
     @Description("Rooms built from the theme. Empty builds plain ones, unless rooms are given.")
     private KList<IrisDungeonRoom> chambers = new KList<>();
 
     @ArrayType(type = IrisLayoutPiece.class)
-    @Description("Saved or procedural rooms used among the generated ones. Their front is where they are entered; a corridor breaks through the middle of a wall.")
+    @Description("Saved or procedural rooms used among the generated ones. Their front is where they are entered; a corridor breaks through the middle of a wall. Saved rooms with doors are entered through any of those, and the rest of their walls stays closed.")
     private KList<IrisLayoutPiece> rooms = new KList<>();
 
     @ArrayType(type = IrisLayoutPiece.class)
@@ -96,6 +105,10 @@ public class IrisDungeonLayout implements LayoutPlanner {
     @Description("The end room when no saved or procedural one is given. It has a platform at its far end.")
     private IrisDungeonRoom endChamber = new IrisDungeonRoom().setShape(DungeonRoomShape.HALL)
             .setWidth(ProceduralValue.range(11, 13)).setLength(ProceduralValue.range(15, 19)).setHeight(ProceduralValue.range(6, 7));
+
+    @ArrayType(type = IrisLayoutPiece.class)
+    @Description("Saved objects with a door that close the doors of rooms and passages nothing goes on from. Empty fills those doors, as does a door none of them fits.")
+    private KList<IrisLayoutPiece> caps = new KList<>();
 
     @ArrayType(type = IrisDungeonContent.class)
     @Description("What the rooms and corridors hold.")
@@ -120,6 +133,8 @@ public class IrisDungeonLayout implements LayoutPlanner {
         List<IrisLayoutPiece> pieces = new ArrayList<>(entrance.getTop());
         pieces.addAll(rooms);
         pieces.addAll(end);
+        pieces.addAll(passages);
+        pieces.addAll(caps);
         for (IrisDungeonContent content : contents) {
             pieces.addAll(content.getObjects());
         }

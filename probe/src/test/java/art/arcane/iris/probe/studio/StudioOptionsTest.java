@@ -179,7 +179,7 @@ public final class StudioOptionsTest {
         String wall = "[\"\",\"-trim\",\"-floor\"]";
         String roofs = "[\"gable\",\"trim\",\"frame\",\"roof\",\"spot\",\"gill\",\"finial\",\"light\"]";
         assertEquals(Map.of("town.wall.role", wall, "compound.wall.role", wall, "compound.ward.wall.role", wall,
-                "town.wall.towers.roofs", roofs, "compound.wall.towers.roofs", roofs, "compound.ward.wall.towers.roofs", roofs, "dungeon",
+                "town.wall.towers.roofs", roofs, "compound.wall.towers.roofs", roofs, "compound.ward.wall.towers.roofs", roofs, "assembly", "[\"wall\"]", "dungeon",
                 "[\"wall\",\"floor\",\"ceiling\",\"trim\",\"pillar\",\"steps\",\"door\",\"frame\",\"light\",\"rubble\",\"path\",\"maze\",\"rock\",\"boards\",\"fence\"]"), painted);
     }
 

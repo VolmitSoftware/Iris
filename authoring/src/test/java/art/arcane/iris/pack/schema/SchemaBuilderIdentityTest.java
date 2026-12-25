@@ -37,6 +37,7 @@ import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.structure.layout.IrisObjectDoors;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.nativegen.IrisVanillaStructureAdjustment;
@@ -84,7 +85,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "1527ffd5cd8be17765720b92f360226c40f4975d4212e06aeb61be32d3ce49bf";
+    private static final String EXPECTED_SCHEMA_DIGEST = "a29faea92ce8e30c18ca792d544097988c4646c7500b56535dc57a6ddde0bdd5";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -96,6 +97,7 @@ public class SchemaBuilderIdentityTest {
             IrisCave.class,
             ProceduralObject.class,
             IrisStructure.class,
+            IrisObjectDoors.class,
             IrisStructurePlacement.class,
             IrisVanillaStructureAdjustment.class,
             IrisEntity.class,

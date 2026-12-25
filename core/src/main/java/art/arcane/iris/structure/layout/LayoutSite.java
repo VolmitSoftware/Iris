@@ -50,27 +50,35 @@ public final class LayoutSite {
      */
     public static LayoutAttempt plan(IrisData data, IrisStructure structure, PieceCatalog pieces, LayoutTerrain terrain,
                                      int x, int y, int z, long seed, boolean entersWater) {
-        return plan(data, structure, pieces, terrain, x, y, z, seed, entersWater, structure.requireLayout().style(seed));
+        return plan(data, structure, pieces, terrain, x, y, z, seed, entersWater, structure.requireLayout().style(seed), JoinLog.NONE);
     }
 
-    /** Like the other one, with {@code style} instead of the theme and decay the layout would roll. */
+    /**
+     * Like the other one, with {@code style} instead of the theme and decay the layout would roll.
+     *
+     * @param log takes down how hand-built pieces are joined
+     */
     public static LayoutAttempt plan(IrisData data, IrisStructure structure, PieceCatalog pieces, LayoutTerrain terrain,
-                                     int x, int y, int z, long seed, boolean entersWater, ProceduralInputs style) {
-        return plan(data, structure, pieces, terrain, x, y, z, radius(structure), seed, entersWater, style);
+                                     int x, int y, int z, long seed, boolean entersWater, ProceduralInputs style, JoinLog log) {
+        return plan(data, structure, pieces, terrain, x, y, z, radius(structure), seed, entersWater, style, log);
     }
 
     /** How far from its center a site of the structure may reach, in blocks. */
     static int radius(IrisStructure structure) {
-        return Math.max(1, structure.getMaxSizeChunks()) * 16;
+        return radius(structure.getMaxSizeChunks());
+    }
+
+    public static int radius(int maxSizeChunks) {
+        return Math.max(1, maxSizeChunks) * 16;
     }
 
     static LayoutAttempt plan(IrisData data, IrisStructure structure, PieceCatalog pieces, LayoutTerrain terrain,
-                           int x, int y, int z, int radius, long seed, boolean entersWater, ProceduralInputs style) {
+                           int x, int y, int z, int radius, long seed, boolean entersWater, ProceduralInputs style, JoinLog log) {
         LayoutPlanner planner = structure.requireLayout().planner();
         if (planner == null) {
-            throw new IllegalStateException("The layout sets none of town, compound, site or dungeon");
+            throw new IllegalStateException("The layout sets none of town, compound, site, dungeon or assembly");
         }
-        LayoutContext context = new LayoutContext(data, x, y, z, radius, seed, entersWater, style, terrain, pieces);
+        LayoutContext context = new LayoutContext(data, x, y, z, radius, seed, entersWater, style, terrain, pieces, new LayoutObjections(), log);
         LayoutPlan plan = planner.plan(context);
         if (plan == null) {
             return LayoutAttempt.refused(context.objections().most());

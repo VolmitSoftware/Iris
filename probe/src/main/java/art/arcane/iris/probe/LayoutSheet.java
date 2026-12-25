@@ -144,7 +144,7 @@ public final class LayoutSheet {
             System.out.println(label + ": digest " + land.digest());
         }
         land.check();
-        if (plan.drawing() != null) {
+        if (plan.drawing() != null && !plan.drawing().floors().isEmpty()) {
             String rooms = System.getProperty("sheet.rooms");
             String corridors = System.getProperty("sheet.corridors");
             if (rooms != null || corridors != null) {

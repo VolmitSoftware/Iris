@@ -203,8 +203,8 @@ final class DungeonSamples {
 
     /** The columns of the only door of a secret room, where the rubble shows it. */
     static LayoutBounds hiddenDoor(DungeonRoom room) {
-        Map.Entry<BlockFace, DungeonLink> door = room.doors().entrySet().iterator().next();
-        return RoomMason.doorway(room, door.getKey(), door.getValue().spread(), 1);
+        Map.Entry<RoomDoor, DungeonLink> door = room.doors().entrySet().iterator().next();
+        return RoomMason.doorway(room, door.getKey().side(), door.getValue().spread(), 1);
     }
 
     /** The middle column of the rubble before a secret room. */
@@ -275,7 +275,7 @@ final class DungeonSamples {
                 }
                 int column = x;
                 int row = z;
-                boolean door = !room.isSecret() && room.doors().entrySet().stream().anyMatch(entry -> RoomMason.doorway(room, entry.getKey(), entry.getValue().spread(), 1).contains(column, row));
+                boolean door = !room.isSecret() && room.doors().entrySet().stream().anyMatch(entry -> RoomMason.doorway(room, entry.getKey().side(), entry.getValue().spread(), 1).contains(column, row));
                 for (int y = room.floor() + 1; y <= room.floor() + room.height(); y++) {
                     assertTrue(dug.name() + " " + room.box() + " is open at " + x + "," + y + "," + z, door || !dug.world().isDug(x, y, z));
                 }

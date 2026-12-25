@@ -20,6 +20,7 @@ package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.iris.generation.procedural.built.PartRoof;
+import art.arcane.iris.structure.layout.IrisAssemblyLayout;
 import art.arcane.iris.structure.layout.IrisDungeonLayout;
 import art.arcane.iris.structure.layout.IrisLayoutWall;
 import art.arcane.iris.structure.layout.IrisStructureLayout;
@@ -51,6 +52,9 @@ final class StudioLayouts {
         }
         if (settings == IrisDungeonLayout.class) {
             roles.add(painted(path.substring(0, path.length() - 1), new IrisDungeonLayout().roles()));
+        }
+        if (settings == IrisAssemblyLayout.class) {
+            roles.add(painted(path.substring(0, path.length() - 1), new IrisAssemblyLayout().roles()));
         }
         for (Field setting : settings.getDeclaredFields()) {
             if (!Modifier.isStatic(setting.getModifiers()) && setting.getType().getPackage() == IrisStructureLayout.class.getPackage()

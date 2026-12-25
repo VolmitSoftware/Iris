@@ -133,6 +133,8 @@ public final class PackLimits {
     public static final int MIN_LAYOUT_CLEARANCE = 0;
     public static final int MAX_LAYOUT_CLEARANCE = 64;
     public static final int MAX_LAYOUT_COPIES = 256;
+    public static final int MIN_DOOR_SIZE = 1;
+    public static final int MAX_DOOR_SIZE = 32;
     public static final int MIN_FENCE_HEIGHT = 1;
     public static final int MAX_FENCE_HEIGHT = 8;
     public static final int MIN_FENCE_POST_SPACING = 2;
@@ -191,6 +193,12 @@ public final class PackLimits {
     public static final int MAX_DUNGEON_CAVE_REACH = 48;
     public static final int MIN_DUNGEON_CONTENT_COUNT = 0;
     public static final int MAX_DUNGEON_CONTENT_COUNT = 64;
+    public static final int MIN_ASSEMBLY_PIECES = 1;
+    public static final int MAX_ASSEMBLY_PIECES = 64;
+    public static final int MIN_ASSEMBLY_DEPTH = 4;
+    public static final int MAX_ASSEMBLY_DEPTH = 64;
+    public static final int MIN_ASSEMBLY_COVER = 1;
+    public static final int MAX_ASSEMBLY_COVER = 32;
     public static final int MIN_TOWN_BUILDINGS = 1;
     public static final int MAX_TOWN_BUILDINGS = 200;
     public static final int MIN_TOWN_ROADS = 1;

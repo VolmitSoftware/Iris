@@ -51,6 +51,30 @@ final class DungeonLink {
     record Step(int x, int z, int floor, BlockFace ahead, boolean stair) {
     }
 
+    /**
+     * A hand-built piece of a way.
+     *
+     * @param in  which of its doors one comes in through
+     * @param out which one leads on
+     */
+    record Part(FittedPiece piece, int in, int out) {
+        private PieceDoor entry() {
+            return piece.doors().get(in);
+        }
+
+        private PieceDoor exit() {
+            return piece.doors().get(out);
+        }
+
+        /** The middle of a door where it meets what is before it. */
+        private Step step(PieceDoor door, BlockFace ahead) {
+            LayoutBounds edge = door.outward(door.recess(piece.box().columns()));
+            Spread spread = Spread.of(door.width(), false);
+            boolean isAlongX = door.side().stepX() == 0;
+            return new Step(edge.minX() + (isAlongX ? spread.low() : 0), edge.minZ() + (isAlongX ? 0 : spread.low()), door.y() - 1, ahead, false);
+        }
+    }
+
     private final Kind kind;
     private final DungeonRoom from;
     private final DungeonRoom to;
@@ -61,6 +85,11 @@ final class DungeonLink {
     private final int shaftTop;
     private final double zone;
     private final Chasm chasm;
+    /** What it leads through in place of a corridor; empty for one that is dug. */
+    private final List<Part> parts;
+    /** How it meets the room it leads to. */
+    private final Spread arrival;
+    private final int arrivalHeight;
     private boolean railed;
     private boolean collapsed;
     private boolean doorFrom;
@@ -84,6 +113,39 @@ final class DungeonLink {
         this.shaftTop = shaftTop;
         this.zone = zone;
         this.chasm = chasm;
+        this.parts = List.of();
+        this.arrival = spread;
+        this.arrivalHeight = height;
+    }
+
+    private DungeonLink(DungeonRoom from, DungeonRoom to, List<Part> parts, List<Step> steps, double zone) {
+        PieceDoor first = parts.getFirst().entry();
+        PieceDoor last = parts.getLast().exit();
+        this.kind = Kind.WAY;
+        this.from = from;
+        this.to = to;
+        this.steps = steps;
+        this.spread = Spread.of(first.width(), false);
+        this.height = first.height();
+        this.corridor = new CorridorKind(new IrisDungeonCorridor(), DungeonCorridorStyle.VAULT, spread, height);
+        this.shaftTop = NO_SHAFT;
+        this.zone = zone;
+        this.chasm = null;
+        this.parts = List.copyOf(parts);
+        this.arrival = Spread.of(last.width(), false);
+        this.arrivalHeight = last.height();
+    }
+
+    /** A way through hand-built pieces, whose doors are open from now on. Its steps are the middles of those doors. */
+    static DungeonLink through(DungeonRoom from, DungeonRoom to, List<Part> parts, double zone) {
+        List<Step> steps = new ArrayList<>();
+        for (Part part : parts) {
+            part.piece.use(part.in);
+            part.piece.use(part.out);
+            steps.add(part.step(part.entry(), part.entry().side().opposite()));
+            steps.add(part.step(part.exit(), part.exit().side()));
+        }
+        return new DungeonLink(from, to, parts, List.copyOf(steps), zone);
     }
 
     /**
@@ -123,6 +185,9 @@ final class DungeonLink {
     }
 
     List<LayoutBox> boxes() {
+        if (!parts.isEmpty()) {
+            return parts.stream().map(part -> part.piece.box()).toList();
+        }
         List<LayoutBox> boxes = boxes(steps, corridor, from != null, to != null);
         if (shaftTop != NO_SHAFT) {
             Step foot = steps.getFirst();
@@ -247,8 +312,22 @@ final class DungeonLink {
         return spread;
     }
 
+    /** How it meets a room at one of its ends. */
+    Spread spread(DungeonRoom room) {
+        return room == to ? arrival : spread;
+    }
+
     int height() {
         return height;
+    }
+
+    int height(DungeonRoom room) {
+        return room == to ? arrivalHeight : height;
+    }
+
+    /** The hand-built pieces it leads through, from room to room; empty for one that is dug. */
+    List<Part> parts() {
+        return parts;
     }
 
     int shaftTop() {

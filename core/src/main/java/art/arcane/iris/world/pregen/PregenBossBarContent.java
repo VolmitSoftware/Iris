@@ -1,5 +1,6 @@
 package art.arcane.iris.world.pregen;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
@@ -25,6 +26,9 @@ public record PregenBossBarContent(String text, double fraction, boolean paused)
 
     /** Whether the player needs the bar; a client with the Iris mod draws the progress itself. */
     public static boolean isNeededBy(UUID player) {
+        if (!IrisSettings.get().getGeneral().isProgressBossBar()) {
+            return false;
+        }
         IrisProtocolServer protocol = IrisServices.getOrNull(IrisProtocolServer.class);
         if (protocol == null) {
             return true;

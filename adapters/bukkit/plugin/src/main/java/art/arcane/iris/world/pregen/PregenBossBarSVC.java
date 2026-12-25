@@ -1,6 +1,5 @@
 package art.arcane.iris.world.pregen;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.localization.C;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
@@ -72,9 +71,6 @@ public class PregenBossBarSVC implements IrisService {
     }
 
     private void show(Viewing current, Player player, PregenBossBarContent content) {
-        if (!IrisSettings.get().getGeneral().isProgressBossBar()) {
-            return;
-        }
         J.runEntity(player, () -> {
             // On Folia an update can still be queued when the bar is cleared.
             if (current != viewing) {

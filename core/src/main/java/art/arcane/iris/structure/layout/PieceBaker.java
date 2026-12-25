@@ -141,15 +141,22 @@ final class PieceBaker {
 
     /** From the entrance straight out to the row before the plot, then along it to the middle, where the path starts. */
     private static void walk(GroundWorks ground, LayoutPlan.Walk walk, PlacedStructurePiece stands) {
-        ObjectDetails details = stands.getObject().getDetails();
-        ObjectAnchor entrance = details == null ? null : details.anchor(ObjectAnchor.ENTRANCE);
-        if (entrance == null) {
-            return;
-        }
         PlannedPiece piece = walk.piece();
-        IrisBlockVector door = stands.getRotation().rotate(entrance.position().clone());
-        int x = stands.getX() + door.getBlockX();
-        int z = stands.getZ() + door.getBlockZ();
+        int x;
+        int z;
+        if (walk.door() != null) {
+            x = piece.x() + walk.door().middleX() + piece.front().stepX();
+            z = piece.z() + walk.door().middleZ() + piece.front().stepZ();
+        } else {
+            ObjectDetails details = stands.getObject().getDetails();
+            ObjectAnchor entrance = details == null ? null : details.anchor(ObjectAnchor.ENTRANCE);
+            if (entrance == null) {
+                return;
+            }
+            IrisBlockVector door = stands.getRotation().rotate(entrance.position().clone());
+            x = stands.getX() + door.getBlockX();
+            z = stands.getZ() + door.getBlockZ();
+        }
         int aside = piece.sideways(x, z);
         for (int ahead = Math.min(1, piece.ahead(x, z)); ahead <= 1; ahead++) {
             pave(ground, walk, ahead, aside, aside);

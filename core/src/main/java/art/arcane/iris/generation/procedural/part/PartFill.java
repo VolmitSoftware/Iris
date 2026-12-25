@@ -22,11 +22,11 @@ import art.arcane.volmlib.util.math.RNG;
 /**
  * How one part writes its blocks: the mode it combines with, and the density that thins it.
  *
- * @param joined whether its blocks are joined to those they meet at an edge or corner
+ * @param joined whether its blocks are joined to those they meet at an edge or corner; false lets them float, null when nothing says so
  */
 record PartFill(PartCanvas canvas, PartMode mode, int role, double density, PartPattern pattern, double scale,
-                double falloff, long seed, boolean joined) {
-    static PartFill of(PartCanvas canvas, ProceduralPart part, int role, boolean joined, double parentT, RNG rng) {
+                double falloff, long seed, Boolean joined) {
+    static PartFill of(PartCanvas canvas, ProceduralPart part, int role, Boolean joined, double parentT, RNG rng) {
         double density = part.density().sample(rng, parentT);
         double scale = part.scale().sample(rng, parentT);
         double falloff = part.falloff().sample(rng, parentT);
@@ -49,12 +49,18 @@ record PartFill(PartCanvas canvas, PartMode mode, int role, double density, Part
         if (!PartNoise.passes(pattern, chance, scale, x, y, z, seed)) {
             return false;
         }
-        return canvas.place(x, y, z, mode, new PartCanvas.Cell(role, (float) along, axis, canvas.stands().current()));
+        if (!canvas.place(x, y, z, mode, new PartCanvas.Cell(role, (float) along, axis, canvas.stands().current()))) {
+            return false;
+        }
+        if (Boolean.FALSE.equals(joined)) {
+            canvas.letFloat(PartCanvas.key(x, y, z));
+        }
+        return true;
     }
 
     /** Places the block like {@link #place(int, int, int, double, double, PartCanvas.Axis)}, drawn from the point {@code middle} on the part's middle line. */
     void place(int x, int y, int z, double edge, double along, PartCanvas.Axis axis, double[] middle) {
-        if (place(x, y, z, edge, along, axis) && joined) {
+        if (place(x, y, z, edge, along, axis) && Boolean.TRUE.equals(joined)) {
             canvas.join(PartCanvas.key(x, y, z), middle);
         }
     }

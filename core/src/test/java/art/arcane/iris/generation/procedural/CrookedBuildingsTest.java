@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.procedural;
 
+import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.procedural.built.BuildingFootprint;
 import art.arcane.iris.generation.procedural.built.BuildingFrame;
 import art.arcane.iris.generation.procedural.part.LooseBlocks;
@@ -197,6 +198,24 @@ public class CrookedBuildingsTest {
                 }
             }
         }
+    }
+
+    @Test
+    public void theRoofOfABayWindowLeavesNoPostUnderTheRoofOfTheHouse() {
+        List<String> found = new ArrayList<>();
+        for (String shape : List.of("GABLE", "GAMBREL", "HIP")) {
+            for (int width = 17; width <= 29; width += 2) {
+                for (int seed = 0; seed < 6; seed++) {
+                    String recipe = "{\"variants\":1,\"seed\":" + seed + "," + BuildingWalkTest.MATERIALS + ",\"parts\":[{\"building\":{\"width\":" + width + ",\"depth\":" + (width - 4)
+                            + ",\"storeys\":2,\"oriels\":1,\"roofs\":[{\"shape\":\"" + shape + "\",\"pitch\":1.5,\"overhang\":3}]}}]}";
+                    List<IrisBlockVector> posts = LooseBlocks.in(bake(recipe)).apart();
+                    if (!posts.isEmpty()) {
+                        found.add(shape + " " + width + " seed " + seed + ": " + posts);
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), found);
     }
 
     @Test

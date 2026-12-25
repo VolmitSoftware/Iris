@@ -25,6 +25,7 @@ import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.procedural.ProceduralVariants;
 import art.arcane.iris.generation.procedural.part.LooseBlocks;
 import art.arcane.iris.generation.procedural.part.ProceduralTheme;
+import art.arcane.iris.generation.procedural.part.ResolvedProceduralObject;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ObjectResourceLoader;
@@ -94,10 +95,9 @@ public final class ContactSheet {
                     variant(pack, key.trim(), index, inputs(theme)).ifPresentOrElse(object -> {
                         cells.add(new SheetRenderer.Cell(label + " " + object.getW() + "x" + object.getH() + "x" + object.getD(), blocks(object)));
                         LooseBlocks loose = LooseBlocks.in(object);
-                        if (!loose.isEmpty()) {
-                            System.out.println("Loose blocks: " + label + ": " + loose.atEdges() + " hold on only by an edge or corner, "
-                                    + loose.apart() + " touch nothing, the lowest at " + loose.first());
-                        }
+                        report(label, loose.atEdges(), "step on at an edge or corner");
+                        report(label, loose.dangling(), "hold on only by an edge or corner");
+                        report(label, loose.apart(), "touch nothing");
                     }, () -> System.out.println("No blocks: " + label));
                 }
             }
@@ -110,26 +110,29 @@ public final class ContactSheet {
         System.out.println(out + " " + cells.size() + " objects");
     }
 
+    private static void report(String label, List<IrisBlockVector> loose, String flaw) {
+        if (!loose.isEmpty()) {
+            System.out.println("Loose blocks: " + label + ": " + loose.size() + " " + flaw + ", the lowest at " + loose.getFirst());
+        }
+    }
+
     private static void check(IrisData pack, String prefix) {
         ProceduralObjectCatalog recipes = ((ObjectResourceLoader) pack.getObjectLoader()).procedural();
         recipes.definitionKeys().stream().filter(key -> key.startsWith(prefix)).sorted().toList().parallelStream()
-                .map(key -> checked(recipes.variants(key).orElseThrow())).toList().forEach(System.out::println);
+                .map(key -> checked((ResolvedProceduralObject) recipes.variants(key).orElseThrow())).toList().forEach(System.out::println);
     }
 
     /** The loose blocks and the number of different shapes among all variants of a recipe. */
-    private static String checked(ProceduralVariants recipe) {
-        List<LooseBlocks> loose = new ArrayList<>();
+    private static String checked(ResolvedProceduralObject recipe) {
         VariantShapes shapes = new VariantShapes();
         try {
             for (int index = 0; index < recipe.variantCount(); index++) {
-                Optional<IrisObject> variant = recipe.previewVariant(index);
-                loose.add(LooseBlocks.in(variant));
-                shapes.add(index, variant.map(object -> blocks(object).keySet()));
+                shapes.add(index, recipe.previewVariant(index).map(object -> blocks(object).keySet()));
             }
         } catch (RuntimeException failure) {
             return recipe.key() + ": can not be baked, " + failure;
         }
-        List<String> lines = new ArrayList<>(LooseBlocks.warnings(recipe.key(), loose));
+        List<String> lines = new ArrayList<>(LooseBlocks.warnings(recipe));
         lines.add(shapes.line(recipe.key()));
         return String.join(System.lineSeparator(), lines);
     }

@@ -83,6 +83,7 @@ final class PartCanvas {
     private final Set<Long> cleared = new LinkedHashSet<>();
     private final List<CanvasAnchor> anchors = new ArrayList<>();
     private final Set<Long> spared = new HashSet<>();
+    private final Set<Long> floating = new HashSet<>();
     private final Set<Long> indoors = new HashSet<>();
     private final List<List<Long>> corners = new ArrayList<>();
     private final CanvasStands stands = new CanvasStands();
@@ -170,6 +171,7 @@ final class PartCanvas {
         held.remove(key);
         supports.remove(key);
         spared.remove(key);
+        floating.remove(key);
     }
 
     /** Keeps the block at a claimed position through any wear and the space over it open. */
@@ -179,6 +181,15 @@ final class PartCanvas {
 
     Set<Long> spared() {
         return Collections.unmodifiableSet(spared);
+    }
+
+    /** Remembers that the block at a claimed position may touch nothing. */
+    void letFloat(long key) {
+        floating.add(key);
+    }
+
+    Set<Long> floating() {
+        return Collections.unmodifiableSet(floating);
     }
 
     /** Remembers a spot in a room of a building. */

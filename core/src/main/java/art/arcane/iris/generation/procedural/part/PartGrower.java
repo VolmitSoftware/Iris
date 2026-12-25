@@ -47,7 +47,7 @@ final class PartGrower {
 
     void growRoots(long seed) {
         RNG seeds = new RNG(seed);
-        Handed root = new Handed(canvas.role(recipe.definition().defaultRole()), recipe.definition().joined());
+        Handed root = new Handed(canvas.role(recipe.definition().defaultRole()), recipe.definition().joined() ? Boolean.TRUE : null);
         for (ProceduralPart part : recipe.definition().parts()) {
             growChild(part, PartShape.ROOT, root, seeds.nextLong(), 0);
         }
@@ -238,7 +238,7 @@ final class PartGrower {
     }
 
     /** What a part gives those that grow from it and set nothing of their own. */
-    private record Handed(int role, boolean joined) {
+    private record Handed(int role, Boolean joined) {
         static Handed by(PartFill fill) {
             return new Handed(fill.role(), fill.joined());
         }

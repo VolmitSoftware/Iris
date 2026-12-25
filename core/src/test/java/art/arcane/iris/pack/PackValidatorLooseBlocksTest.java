@@ -110,7 +110,8 @@ public class PackValidatorLooseBlocksTest {
         PackValidationResult result = PackValidator.validate(folder.getRoot());
         PackValidationResult advised = PackValidator.withAdvice(folder.getRoot(), result);
         assertTrue(advised.isLoadable());
-        assertEquals(List.of("procedural/rocks/loose.json — blocks of #0, #1 hold on only by an edge or corner; joined connects them"),
+        assertEquals(List.of("procedural/rocks/loose.json — blocks of #0, #1 hold on only by an edge or corner; #0 has 2, "
+                + "the first at right 1, up 3, out 0; joined connects them"),
                 recipeWarnings(advised));
         assertTrue(advised.getWarnings().containsAll(result.getWarnings()));
         assertEquals("the validation itself stays as it was", List.of(), recipeWarnings(result));

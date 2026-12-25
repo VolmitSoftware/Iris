@@ -295,7 +295,7 @@ final class RoofDrawing {
         } else if (style.shape() == RoofShape.DOME) {
             domeTops.forEach(top -> {
                 if (style.ornaments().finial() == RoofOrnaments.UNSET) {
-                    drawFinial(top[0], top[1], tops.get(top[0], top[1]));
+                    drawFinial(top[0], top[1], tops.get(top[0], top[1]), taken);
                 } else {
                     drawPost(top[0], top[1], BlockShape.facing(BlockForm.WALL, BlockFace.UP), style.ornaments().finial(), taken);
                 }
@@ -303,7 +303,7 @@ final class RoofDrawing {
         } else if (style.ornaments().finial() != RoofOrnaments.UNSET || style.ornaments().crest()) {
             drawPosts(taken);
         } else if (style.pitch() >= SPIRE_PITCH) {
-            drawFinials();
+            drawFinials(taken);
         }
     }
 
@@ -379,7 +379,7 @@ final class RoofDrawing {
     }
 
     /** A post on every single block a spire ends in, unless two would stand side by side. */
-    private void drawFinials() {
+    private void drawFinials(Taken taken) {
         List<int[]> peaks = new ArrayList<>();
         tops.each((x, z, top) -> {
             boolean peak = top != NONE;
@@ -392,7 +392,7 @@ final class RoofDrawing {
         });
         for (int[] peak : peaks) {
             if (peaks.stream().noneMatch(other -> other != peak && Math.max(Math.abs(other[0] - peak[0]), Math.abs(other[1] - peak[1])) < FINIALS_APART)) {
-                drawFinial(peak[0], peak[1], tops.get(peak[0], peak[1]));
+                drawFinial(peak[0], peak[1], tops.get(peak[0], peak[1]), taken);
             }
         }
     }
@@ -456,8 +456,11 @@ final class RoofDrawing {
         highestY = Math.max(highestY, topY + height);
     }
 
-    private void drawFinial(int x, int z, int top) {
+    private void drawFinial(int x, int z, int top, Taken taken) {
         int y = Math.floorDiv(top - 1, 2) + 1;
+        if (taken.at(x, y, z)) {
+            return;
+        }
         if (Math.floorMod(top, 2) == 1) {
             mason.full(x, y - 1, z, BuildRole.ROOF);
         }

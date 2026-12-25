@@ -38,7 +38,7 @@ public final class DrawnObject {
      */
     public DrawnObject(ProceduralTheme theme, double decay) {
         look = new Look(theme, decay);
-        PartFill fill = new PartFill(canvas, PartMode.ADD, canvas.role("main"), 1, PartPattern.RANDOM, 1, 0, 0, false);
+        PartFill fill = new PartFill(canvas, PartMode.ADD, canvas.role("main"), 1, PartPattern.RANDOM, 1, 0, 0, null);
         site = new CanvasSite(canvas, fill, 0, 0, 0, null, look::holds);
     }
 

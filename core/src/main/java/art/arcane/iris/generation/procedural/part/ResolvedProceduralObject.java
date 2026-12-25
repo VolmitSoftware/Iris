@@ -26,6 +26,7 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.math.RNG;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +34,7 @@ import java.util.OptionalDouble;
 
 /** The variants of a procedural object, baked by {@link ObjectBaker}. */
 public final class ResolvedProceduralObject extends ProceduralVariants {
+    private final String path;
     private final ProceduralObject definition;
     private final PartOutline outline;
     private final IrisData data;
@@ -42,6 +44,7 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
 
     public ResolvedProceduralObject(String path, ProceduralObject definition, IrisData data) {
         super(path, definition.seed(), definition.variants(), data);
+        this.path = path;
         this.definition = definition;
         this.outline = PartOutline.of(definition);
         this.data = data;
@@ -52,6 +55,20 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
     protected ProceduralShape generate(int index, ProceduralInputs inputs, RNG rng, ObjectBuilder blocks, BakeProfile profile) {
         VariantRecipe recipe = recipeOf(index, inputs, rng);
         return ObjectBaker.bake(recipe, embeds.drawnWith(recipe.theme()), rng, blocks, profile);
+    }
+
+    /** The loose blocks of variant {@code index}, without those of parts that say they are not joined. */
+    public LooseBlocks looseBlocks(int index) {
+        RNG rng = variantRng(index);
+        VariantRecipe recipe = recipeOf(index, ProceduralInputs.NONE, rng);
+        return ObjectBaker.looseBlocks(recipe, embeds.drawnWith(recipe.theme()), rng, newBuilder());
+    }
+
+    /** The same recipe with every part joined that does not say it is not. */
+    ResolvedProceduralObject joined() {
+        JsonObject settings = data.getGson().toJsonTree(definition).getAsJsonObject();
+        settings.addProperty("joined", true);
+        return new ResolvedProceduralObject(path, data.getGson().fromJson(settings, ProceduralObject.class), data);
     }
 
     @Override

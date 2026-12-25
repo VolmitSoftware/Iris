@@ -90,6 +90,20 @@ final class ObjectBaker {
                 details(baked, anchor), tiles(baked, anchor), stands(baked, anchor));
     }
 
+    /** The loose blocks of a variant; none when it has no blocks. */
+    static LooseBlocks looseBlocks(VariantRecipe recipe, EmbeddedObjects.Drawn objects, RNG rng, ObjectBuilder blocks) {
+        BakedBlocks baked = bakeBlocks(recipe, objects, rng, blocks, BakeProfile.NONE);
+        if (baked == null) {
+            return new LooseBlocks(List.of(), List.of(), List.of());
+        }
+        Map<Long, NativeBlockState> placed = new HashMap<>();
+        baked.painted().forEach((key, state) -> placed.put(baked.sunkKey(key), state));
+        Set<Long> excused = new HashSet<>();
+        baked.canvas().supports().keySet().forEach(key -> excused.add(baked.sunkKey(key)));
+        baked.canvas().floating().forEach(key -> excused.add(baked.sunkKey(key)));
+        return LooseBlocks.in(placed, excused);
+    }
+
     private static Map<IrisBlockVector, Integer> stands(BakedBlocks baked, ProceduralBlocks.Anchor anchor) {
         PartCanvas canvas = baked.canvas();
         Map<Long, Integer> grown = canvas.stands().blocks(canvas);
@@ -270,6 +284,10 @@ final class ObjectBaker {
         ProceduralBlocks.Anchor anchor() {
             List<Vector3i> cleared = canvas.cleared().stream().map(this::sunkPosition).toList();
             return ProceduralBlocks.Anchor.of(painted.isEmpty() ? cleared : placed().keySet()).over(cleared);
+        }
+
+        long sunkKey(long key) {
+            return PartCanvas.key(PartCanvas.x(key), PartCanvas.y(key) - sinkDepth, PartCanvas.z(key));
         }
 
         Vector3i sunkPosition(long key) {

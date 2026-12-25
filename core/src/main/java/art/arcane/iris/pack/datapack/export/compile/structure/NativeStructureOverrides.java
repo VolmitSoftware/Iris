@@ -23,14 +23,12 @@ final class NativeStructureOverrides {
     private static final int LISTED_KEYS = 8;
 
     private final PackCompileContext context;
-    private final DatapackBundle bundle;
     private final StructureDefinitions definitions;
     private final IrisImportedStructureControl control;
     private final SortedMap<String, SortedSet<String>> dropped = new TreeMap<>();
 
-    NativeStructureOverrides(PackCompileContext context, DatapackBundle bundle, StructureDefinitions definitions) {
+    NativeStructureOverrides(PackCompileContext context, StructureDefinitions definitions) {
         this.context = context;
-        this.bundle = bundle;
         this.definitions = definitions;
         IrisImportedStructureControl configured = context.dimension().getImportedStructures();
         control = configured == null ? new IrisImportedStructureControl() : configured;
@@ -68,7 +66,7 @@ final class NativeStructureOverrides {
             context.diagnostics().add(new ExportDiagnostic(ExportDiagnostic.Severity.WARNING, ExportLimit.VANILLA_STRUCTURE_DATA,
                     "dimensions/" + context.dimension().getLoadKey(),
                     "Vanilla structure data for Minecraft " + context.capabilities().target().getVersion()
-                            + " is not available on this server; disabled structures and structure adjustments apply only to structures from the bundled datapacks"));
+                            + " is not available; disabled structures and structure adjustments are not exported"));
         }
     }
 
@@ -113,9 +111,7 @@ final class NativeStructureOverrides {
     }
 
     private void override(String key, JsonObject structure) {
-        String path = StructureDefinitions.path(key);
-        bundle.files().remove(path);
-        context.jsonResources().add(new JsonResource(path, structure));
+        context.jsonResources().add(new JsonResource(StructureDefinitions.path(key), structure));
     }
 
     private boolean configuresVanilla(Set<String> suppressed) {

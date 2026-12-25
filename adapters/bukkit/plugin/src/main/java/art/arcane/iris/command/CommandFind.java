@@ -28,7 +28,6 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.localization.BukkitCommandMessages;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.studio.object.ObjectStudioSaveService;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.locator.SubterrainLocator;
@@ -399,9 +398,9 @@ public class CommandFind implements DirectorExecutor {
             return;
         }
 
-        StructureExclusionReport snapshot;
+        StructureExclusionReport report;
         try {
-            snapshot = collectStructureExclusions(
+            report = collectStructureExclusions(
                     activeEngine, target.getWorld().canGenerateStructures());
         } catch (Throwable error) {
             commandSender.sendMessage(C.RED + "Could not build the structure exclusion report; see the server console.");
@@ -413,8 +412,6 @@ public class CommandFind implements DirectorExecutor {
         String worldName = target.getWorld().getName();
         J.a(() -> {
             try {
-                StructureExclusionReport report = includeManagedDatapackStructures(
-                        snapshot, DatapackIngestService.installed());
                 printStructureExclusionReport(worldName, report);
                 sendStructureMessage(target, commandSender, C.GREEN + "Printed " + report.entries().size()
                         + " non-generating structure candidate(s) and their reasons to the server console. "
@@ -456,7 +453,7 @@ public class CommandFind implements DirectorExecutor {
                     ? structureHooks.structureBiomeKeys(key)
                     : List.of();
             exclusions.add(new StructureExclusion(
-                    StructureExclusionKind.EXCLUDED, key, null,
+                    StructureExclusionKind.EXCLUDED, key, 
                     describeStructureExclusion(
                             route, key, decision.status(), nativePlacement,
                             requiredBiomes, possibleBiomeKeys)));
@@ -474,7 +471,7 @@ public class CommandFind implements DirectorExecutor {
                 continue;
             }
             exclusions.add(new StructureExclusion(
-                    StructureExclusionKind.UNREGISTERED, configuredKey, null,
+                    StructureExclusionKind.UNREGISTERED, configuredKey, 
                     describeConfiguredUnregisteredNative(
                             IrisStructureLocator.hasLocatableNativePlacement(engine, configuredKey))));
             configuredUnregistered++;
@@ -498,16 +495,13 @@ public class CommandFind implements DirectorExecutor {
                     + "because its density is not positive or its Y band does not intersect this world"
                     : "editable Iris structure exists in this pack, but no structure placement references it";
             exclusions.add(new StructureExclusion(
-                    StructureExclusionKind.UNPLACED, editableKey, null, reason));
+                    StructureExclusionKind.UNPLACED, editableKey, reason));
             editableUnplaced++;
         }
 
-        Set<String> configuredImportUrls = normalizedImportUrls(
-                DatapackIngestService.configuredImports(engine.getDimension()));
+        sortStructureExclusions(exclusions);
         return new StructureExclusionReport(
-                List.copyOf(exclusions), Set.copyOf(registeredKeys.keySet()),
-                configuredImportUrls, registeredExcluded, configuredUnregistered,
-                editableUnplaced, 0);
+                List.copyOf(exclusions), registeredExcluded, configuredUnregistered, editableUnplaced);
     }
 
     static boolean isUnplacedEditableCandidate(
@@ -520,68 +514,17 @@ public class CommandFind implements DirectorExecutor {
                 && !nativePlacement;
     }
 
-    private static StructureExclusionReport includeManagedDatapackStructures(
-            StructureExclusionReport snapshot, List<DatapackIngestService.Entry> installedEntries) {
-        Map<String, ManagedDatapackStructure> unregisteredStructures = new LinkedHashMap<>();
-        for (DatapackIngestService.Entry entry : installedEntries) {
-            String importUrl = normalizeImportUrl(entry.url);
-            if (importUrl.isEmpty() || !snapshot.configuredImportUrls().contains(importUrl)) {
-                continue;
-            }
-            String sourceId = entry.id == null || entry.id.isBlank() ? "unknown" : entry.id.trim();
-            List<String> structureKeys = entry.structureKeys == null ? List.of() : entry.structureKeys;
-            for (String key : structureKeys) {
-                String normalizedKey = normalizeStructureKey(key);
-                if (normalizedKey.isEmpty() || snapshot.registeredKeys().contains(normalizedKey)) {
-                    continue;
-                }
-                ManagedDatapackStructure managed = unregisteredStructures.computeIfAbsent(
-                        normalizedKey, ignored -> new ManagedDatapackStructure(key.trim()));
-                managed.sourceIds().add(sourceId);
-            }
-        }
-
-        List<StructureExclusion> entries = new ArrayList<>();
-        int configuredUnregistered = snapshot.configuredUnregistered();
-        for (StructureExclusion exclusion : snapshot.entries()) {
-            boolean replacedByManagedSource = exclusion.kind() == StructureExclusionKind.UNREGISTERED
-                    && unregisteredStructures.containsKey(normalizeStructureKey(exclusion.key()));
-            if (replacedByManagedSource) {
-                configuredUnregistered--;
-                continue;
-            }
-            entries.add(exclusion);
-        }
-        for (ManagedDatapackStructure managed : unregisteredStructures.values()) {
-            entries.add(new StructureExclusion(
-                    StructureExclusionKind.UNREGISTERED, managed.key(),
-                    String.join(",", managed.sourceIds()),
-                    "declared by an Iris-managed datapack but absent from the live registry; "
-                            + "restart, enablement, or datapack validation may be required"));
-        }
-        sortStructureExclusions(entries);
-        return new StructureExclusionReport(
-                List.copyOf(entries), snapshot.registeredKeys(), snapshot.configuredImportUrls(),
-                snapshot.registeredExcluded(), Math.max(0, configuredUnregistered),
-                snapshot.editableUnplaced(), unregisteredStructures.size());
-    }
-
     private static void printStructureExclusionReport(
             String worldName, StructureExclusionReport report) {
         Iris.info("Iris goto unregistered report for world '%s': %d non-generating structure candidate(s).",
                 worldName, report.entries().size());
         for (StructureExclusion exclusion : report.entries()) {
-            String source = exclusion.source() == null
-                    ? ""
-                    : " (source " + exclusion.source() + ")";
-            Iris.info("[%s] %s%s: %s",
-                    exclusion.kind().label(), exclusion.key(), source, exclusion.reason());
+            Iris.info("[%s] %s: %s", exclusion.kind().label(), exclusion.key(), exclusion.reason());
         }
         Iris.info("Iris goto unregistered summary: %d registered key(s) excluded, "
-                        + "%d managed datapack key(s) unregistered, %d configured native key(s) unregistered, "
+                        + "%d configured native key(s) unregistered, "
                         + "%d editable Iris structure(s) unplaced.",
-                report.registeredExcluded(), report.managedUnregistered(),
-                report.configuredUnregistered(), report.editableUnplaced());
+                report.registeredExcluded(), report.configuredUnregistered(), report.editableUnplaced());
         Iris.info("Eligibility report only; no chunks were searched and existing generated starts were not scanned.");
     }
 
@@ -663,24 +606,6 @@ public class CommandFind implements DirectorExecutor {
             }
         }
         return normalizedKeys;
-    }
-
-    private static Set<String> normalizedImportUrls(Iterable<String> urls) {
-        Set<String> normalizedUrls = new LinkedHashSet<>();
-        if (urls == null) {
-            return normalizedUrls;
-        }
-        for (String url : urls) {
-            String normalizedUrl = normalizeImportUrl(url);
-            if (!normalizedUrl.isEmpty()) {
-                normalizedUrls.add(normalizedUrl);
-            }
-        }
-        return Set.copyOf(normalizedUrls);
-    }
-
-    private static String normalizeImportUrl(String url) {
-        return url == null ? "" : url.trim();
     }
 
     private static void sortStructureExclusions(List<StructureExclusion> exclusions) {
@@ -934,24 +859,17 @@ public class CommandFind implements DirectorExecutor {
     }
 
     private record StructureExclusion(
-            StructureExclusionKind kind, String key, String source, String reason) {
+            StructureExclusionKind kind, String key, String reason) {
     }
 
     private record StructureExclusionReport(
-            List<StructureExclusion> entries, Set<String> registeredKeys,
-            Set<String> configuredImportUrls, int registeredExcluded,
-            int configuredUnregistered, int editableUnplaced, int managedUnregistered) {
+            List<StructureExclusion> entries, int registeredExcluded,
+            int configuredUnregistered, int editableUnplaced) {
     }
 
     private record RiverRequest(Player target, World world, VolmitSender sender, HydrologyFeatureType type, boolean teleport) {
         private String label() {
             return type.key().replace('_', ' ');
-        }
-    }
-
-    private record ManagedDatapackStructure(String key, Set<String> sourceIds) {
-        private ManagedDatapackStructure(String key) {
-            this(key, new LinkedHashSet<>());
         }
     }
 }

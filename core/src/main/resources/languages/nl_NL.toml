@@ -440,9 +440,6 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.status_world" = "Geladen Iris-dimensies en de geconfigureerde primaire wereld tonen"
 "entry.command.status_datapack" = "Geladen Iris-dimensietype-overrides controleren"
 "entry.command.install" = "Dimensietype-overrides installeren voor geladen Iris-dimensies"
-"entry.command.list_datapacks" = "Geconfigureerde en geïnstalleerde datapacks weergeven"
-"entry.command.ingest" = "Leg de Bukkit-workflow voor het verwerken van datapacks uit"
-"entry.command.remove" = "Leg de workflow voor het verwijderen van datapacks uit"
 "entry.command.export_datapack" = "Een dimensie exporteren als vanilla wereldgeneratie-datapack"
 "entry.command.list_structures" = "structure-index.json opnieuw genereren"
 "entry.command.info_2" = "Bepaal de graaf van een Iris-structuur en rapporteer de grenzen"
@@ -493,14 +490,6 @@ ingest_complete = "Overnemen van mods voltooid: {path}"
 [iris.modded.command]
 "properties.none" = "Eigenschappen: (geen)"
 "properties.list" = "Eigenschappen: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Datapack-import wordt gestart..."
-configured_datapack_imports = "§aGeconfigureerde datapack-imports: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aGeïnstalleerde datapacks: §f{value}"
-message_2 = "§7  - §f{value}§7 {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eVoeg bron-URL's toe aan de lijst 'datapackImports' van een dimensie of gebruik de lokale importmap, en voer daarna /iris datapack ingest uit."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cRegiomap van de wereld niet gevonden."
@@ -895,11 +884,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Geen Iris
 failed_write_2 = "Schrijven van {mcmeta} mislukt: {value}"
 wrote = "{path} geschreven"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "Dimensietype-overrides van werelddatapack '{WORLDPACKNAME}' geïnstalleerd. Herstart de server om de dimensietypes toe te passen."
-configured_datapack_imports = "Geconfigureerde datapack-imports: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Modrinth-ingest is alleen beschikbaar voor Bukkit; installeer deze indien nodig handmatig in world/datapacks."
-installed_world_datapacks = "Geïnstalleerde werelddatapacks: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1111,12 +1095,6 @@ replace_registry_not_ready = "Iris leest de dimensies van deze server nog in. Pr
 replace_installed_types = "Geïnstalleerde pakketten: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Externe datapack-imports downloaden & beheren"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Download/update elk datapack dat in 'datapackImports' van een pakketdimensie staat en installeer het in de wereld, zodat de structuren ervan net als vanilla worden geregistreerd"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Herstart de server wanneer er nieuwe datapacks zijn geïnstalleerd (nodig voor het registreren en genereren van nieuwe structuren)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Geconfigureerde datapack-imports en hun geïnstalleerde versies weergeven"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Verwijder een geïnstalleerd datapack op id (verwijder ook de URL uit datapackImports zodat het weg blijft)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "Het datapack id (mapnaam) getoond door /iris datapack list"
 "director.export_dimension_vanilla_worldgen_datapack" = "Een dimensie exporteren als vanilla wereldgeneratie-datapack"
 "param.export_dimension" = "De dimensie om te exporteren"
 "param.export_version" = "Doelversie van Minecraft, 26.3 of nieuwer (leeg gebruikt de nieuwste)"

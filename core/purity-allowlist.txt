@@ -58,7 +58,6 @@ art/arcane/iris/integration/data/OraxenDataProvider.java
 art/arcane/iris/localization/C.java
 art/arcane/iris/pack/IrisConverter.java
 art/arcane/iris/pack/IrisPackBenchmarking.java
-art/arcane/iris/pack/datapack/DatapackIngestService.java
 art/arcane/iris/pack/datapack/ServerConfigurator.java
 art/arcane/iris/pack/validation/IrisCompat.java
 art/arcane/iris/pack/validation/IrisCompatabilityBlockFilter.java

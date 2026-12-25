@@ -66,23 +66,21 @@ content selecting on `#minecraft:is_overworld` and friends.
 **Plugin (Paper/Purpur/Leaf/Canvas/Folia/Spigot):** drop the plugin jar into `plugins/` and start
 the server. First boot performs no pack download. Run `/iris download pack=overworld`,
 `/iris download pack=underworld`, or `/iris download link=https://host/path/pack.zip`, waiting for
-each download to finish before starting another. The current built-in packs declare no external
-datapack imports. Restart after download so Minecraft loads their dimension types and biomes.
-Custom packs that declare `datapackImports` must complete their external-datapack installation and
-registry restart first. Bukkit accepts Modrinth, direct HTTP(S), and absolute local `file:` ZIP URLs;
-ZIPs under `plugins/Iris/datapacks/imports/` are discovered for every Iris dimension. Plain Spigot
-supports ordinary managed `/iris create`, but not
+each download to finish before starting another. Restart after download so Minecraft
+loads their dimension types and biomes. Plain Spigot supports ordinary managed `/iris create`, but not
 the early-bootstrap `/iris replace` path for canonical Overworld, Nether, or End slots.
 
 **Mod (Fabric/Forge/NeoForge):** drop the mod jar into `mods/` and start the server. The jar is
 self-contained (core, SPI, and required Fabric API modules are bundled). First boot compiles only
 packs already on disk and never accesses the network. `/iris download` installs a pack atomically
-without stopping the server. The current built-in packs declare no external datapack imports.
-Custom packs that declare them require compatible archives in that save's `datapacks/` directory;
-modded `/iris datapack ingest` is an explanatory stub and does not install them. Restart only after
-the Iris pack and all of its inputs are present. Packs register their custom dimension types,
-height ranges, biomes, and external structure keys during that boot; worlds created
-before it run with fallback registry data.
+without stopping the server. Restart after the download:
+packs register their custom dimension types, height ranges and biomes during that boot, and worlds
+created before it run with fallback registry data.
+
+**Structure datapacks:** put them in the main world's `datapacks/` folder and restart, as on any
+Minecraft server. Their structures generate in every world that has a matching biome, including Iris
+worlds, where Iris fits them to the terrain. List a structure in a dimension's
+`importedStructures.disabled` to keep it out of that dimension.
 
 **Singleplayer (modded clients):** installed Iris packs appear as selectable World Types on the
 Create New World screen; the integrated server runs the same engine.

@@ -445,9 +445,6 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.status_world" = "Rodyti įkeltas Iris dimensijas ir sukonfigūruotą pagrindinį pasaulį"
 "entry.command.status_datapack" = "Patikrinti įkeltų Iris dimensijų tipų perrašymus"
 "entry.command.install" = "Įdiegti dimensijų tipų perrašymus įkeltoms Iris dimensijoms"
-"entry.command.list_datapacks" = "Išvardyti sukonfigūruotus ir įdiegtus datapack"
-"entry.command.ingest" = "Paaiškinti Bukkit datapack įtraukimo darbo eigą"
-"entry.command.remove" = "Paaiškinti datapack šalinimo darbo eigą"
 "entry.command.export_datapack" = "Eksportuoti dimensiją kaip vanilla pasaulio generavimo datapack"
 "entry.command.list_structures" = "Iš naujo sugeneruoti structure-index.json"
 "entry.command.info_2" = "Nustatyti Iris struktūros grafą ir pateikti ribas"
@@ -498,14 +495,6 @@ ingest_complete = "Modų perkėlimas baigtas: {path}"
 [iris.modded.command]
 "properties.none" = "Savybės: (nėra)"
 "properties.list" = "Savybės: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Pradedamas datapack įtraukimas..."
-configured_datapack_imports = "§aSukonfigūruoti datapack importai: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aĮdiegti datapack: §f{value}"
-message_2 = "§7  - §f{value}§7  {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§ePridėkite šaltinių URL į dimensijos 'datapackImports' sąrašą arba naudokite vietinį importo aplanką, tada paleiskite /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cNerastas pasaulio regionų aplankas."
@@ -900,11 +889,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Nerasta I
 failed_write_2 = "Nepavyko įrašyti {mcmeta}: {value}"
 wrote = "Įrašyta {path}"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "Pasaulio datapack '{WORLDPACKNAME}' dimensijų tipų perrašymai įdiegti. Paleiskite serverį iš naujo, kad dimensijų tipai būtų pritaikyti."
-configured_datapack_imports = "Sukonfigūruoti datapack importai: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Modrinth įtraukimas veikia tik su Bukkit; jei reikia, įdiekite juos rankiniu būdu į world/datapacks."
-installed_world_datapacks = "Įdiegti pasaulio datapack: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1116,12 +1100,6 @@ replace_registry_not_ready = "Iris vis dar skaito šio serverio dimensijas. Band
 replace_installed_types = "Įdiegti paketai: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Atsisiųsti & valdyti išorinius datapack importus"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Atsisiųsti / atnaujinti kiekvieną datapack, nurodytą paketo dimensijos 'datapackImports' sąraše, ir įdiegti jį į pasaulį, kad jo struktūros būtų registruojamos kaip vanilla"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Paleisti serverį iš naujo, kai įdiegiami nauji datapack (būtina, kad naujos struktūros būtų užregistruotos ir generuojamos)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Išvardyti sukonfigūruotus datapack importus ir jų įdiegtas versijas"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Pašalinti įdiegtą datapack pagal id (taip pat ištrinkite jo URL iš datapackImports, kad jis nebegrįžtų)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "Datapack id (aplanko pavadinimas), rodomas komandos /iris datapack list"
 "director.export_dimension_vanilla_worldgen_datapack" = "Eksportuoti dimensiją kaip vanilla pasaulio generavimo datapack"
 "param.export_dimension" = "Eksportuojama dimensija"
 "param.export_version" = "Tikslinė Minecraft versija, 26.3 arba naujesnė (tuščia naudoja naujausią)"

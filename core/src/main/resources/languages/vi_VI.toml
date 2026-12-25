@@ -443,9 +443,6 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.status_world" = "Hiện các chiều không gian Iris đã tải và thế giới chính đã cấu hình"
 "entry.command.status_datapack" = "Kiểm tra các ghi đè loại chiều không gian Iris đã tải"
 "entry.command.install" = "Cài đặt ghi đè loại chiều không gian cho các chiều không gian Iris đã tải"
-"entry.command.list_datapacks" = "Liệt kê các datapack đã cấu hình và đã cài đặt"
-"entry.command.ingest" = "Giải thích quy trình nạp datapack của Bukkit"
-"entry.command.remove" = "Giải thích quy trình gỡ bỏ datapack"
 "entry.command.export_datapack" = "Xuất một chiều không gian thành datapack tạo thế giới vanilla"
 "entry.command.list_structures" = "Tái tạo structure-index.json"
 "entry.command.info_2" = "Phân giải đồ thị cấu trúc Iris và báo cáo giới hạn"
@@ -496,14 +493,6 @@ ingest_complete = "Đã đưa mod vào xong: {path}"
 [iris.modded.command]
 "properties.none" = "Thuộc tính: (không có)"
 "properties.list" = "Thuộc tính: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Đang bắt đầu nạp datapack..."
-configured_datapack_imports = "§aCác datapack nhập đã cấu hình: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aCác datapack đã cài đặt: §f{value}"
-message_2 = "§7  - §f{value}§7 {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eThêm URL nguồn vào danh sách 'datapackImports' của một chiều không gian hoặc dùng thư mục nhập cục bộ, rồi chạy /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cKhông tìm thấy thư mục vùng của thế giới."
@@ -898,11 +887,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Không t�
 failed_write_2 = "Lỗi ghi {mcmeta}: {value}"
 wrote = "Đã ghi {path}"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "Đã cài đặt ghi đè loại chiều không gian của datapack thế giới '{WORLDPACKNAME}'. Hãy khởi động lại máy chủ để áp dụng các loại chiều không gian."
-configured_datapack_imports = "Các datapack nhập đã cấu hình: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Nạp từ Modrinth chỉ có trên Bukkit; hãy tự cài các mục này vào world/datapacks nếu cần."
-installed_world_datapacks = "Các datapack của thế giới đã cài đặt: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1114,12 +1098,6 @@ replace_registry_not_ready = "Iris vẫn đang đọc các chiều không gian c
 replace_installed_types = "Các gói đã cài đặt: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Tải về & quản lý các datapack nhập từ bên ngoài"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Tải xuống/cập nhật mọi datapack được liệt kê trong 'datapackImports' của chiều không gian trong gói và cài đặt vào thế giới để các cấu trúc của nó được đăng ký như vanilla"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Khởi động lại máy chủ khi cài đặt datapack mới (cần thiết để cấu trúc mới được đăng ký và tạo)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Liệt kê các datapack nhập đã cấu hình và phiên bản đã cài đặt của chúng"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Gỡ bỏ một datapack đã cài đặt theo id (đồng thời xóa URL của nó khỏi datapackImports để nó không quay lại)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "Id của datapack (tên thư mục) được hiển thị bởi /iris datapack list"
 "director.export_dimension_vanilla_worldgen_datapack" = "Xuất một chiều không gian thành datapack tạo thế giới vanilla"
 "param.export_dimension" = "Chiều không gian cần xuất"
 "param.export_version" = "Phiên bản Minecraft đích, 26.3 trở lên (để trống dùng bản mới nhất)"

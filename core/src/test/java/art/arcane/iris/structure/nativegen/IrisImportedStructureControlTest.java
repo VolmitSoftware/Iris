@@ -75,7 +75,6 @@ public class IrisImportedStructureControlTest {
     @Test
     public void defaultPolicyGeneratesDatapackStructures() {
         IrisImportedStructureControl control = new IrisImportedStructureControl();
-        assertTrue(control.isDatapackOverrides());
         assertTrue(control.shouldGenerate("nova_structures:desert_temple"));
     }
 
@@ -122,42 +121,31 @@ public class IrisImportedStructureControlTest {
     }
 
     @Test
-    public void datapackOverridesFalseDoesNotDisableModOrDatapackNamespaces() {
-        IrisImportedStructureControl control = new IrisImportedStructureControl()
-                .setDatapackOverrides(false);
+    public void modAndDatapackNamespacesGenerateByDefault() {
+        IrisImportedStructureControl control = new IrisImportedStructureControl();
         assertTrue(control.shouldGenerate("nova_structures:desert_temple"));
         assertTrue(control.shouldGenerate("aquaculture:treasure_vault"));
         assertTrue(control.shouldGenerate("minecraft:village_plains"));
     }
 
     @Test
-    public void disabledListControlsThirdPartyStructuresWhenOverridesAreFalse() {
+    public void disabledListControlsThirdPartyStructures() {
         IrisImportedStructureControl control = new IrisImportedStructureControl()
-                .setDisabled(keys("aquaculture:treasure_vault"))
-                .setDatapackOverrides(false);
+                .setDisabled(keys("aquaculture:treasure_vault"));
         assertTrue(control.shouldGenerate("nova_structures:desert_temple"));
         assertTrue(control.shouldGenerate("minecraft:village_plains"));
         assertFalse(control.shouldGenerate("aquaculture:treasure_vault"));
     }
 
     @Test
-    public void datapackOverridesTrueAllowsDatapackKeysByDefault() {
-        IrisImportedStructureControl control = new IrisImportedStructureControl()
-                .setDatapackOverrides(true);
-        assertTrue(control.shouldGenerate("nova_structures:desert_temple"));
-    }
-
-    @Test
     public void keyWithoutNamespaceIsNotTreatedAsDatapack() {
-        IrisImportedStructureControl control = new IrisImportedStructureControl()
-                .setDatapackOverrides(false);
+        IrisImportedStructureControl control = new IrisImportedStructureControl();
         assertTrue(control.shouldGenerate("village_plains"));
     }
 
     @Test
     public void minecraftKeyIsNeverTreatedAsDatapack() {
-        IrisImportedStructureControl control = new IrisImportedStructureControl()
-                .setDatapackOverrides(false);
+        IrisImportedStructureControl control = new IrisImportedStructureControl();
         assertTrue(control.shouldGenerate("minecraft:ancient_city"));
     }
 

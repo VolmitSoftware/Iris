@@ -33,7 +33,7 @@ public class IrisStartupValidationTest {
 
         assertFalse(IrisStartupValidation.isReady());
         assertFalse(IrisStartupValidation.isRestartRequired());
-        assertTrue(IrisStartupValidation.denialReason().orElseThrow().contains("external datapacks"));
+        assertTrue(IrisStartupValidation.denialReason().orElseThrow().contains("installing its datapack"));
         try {
             IrisStartupValidation.requireWorldCreationReady();
             fail("Expected pending startup validation to lock world creation");
@@ -57,15 +57,6 @@ public class IrisStartupValidationTest {
     }
 
     @Test
-    public void invalidDatapacksExposeTheFailure() {
-        IrisStartupValidation.begin();
-        IrisStartupValidation.markDatapacksInvalid("broken managed datapack");
-        IrisStartupValidation.markPacksReady();
-
-        assertEquals("broken managed datapack", IrisStartupValidation.denialReason().orElseThrow());
-    }
-
-    @Test
     public void restartRequirementCannotBeDowngradedToReady() {
         IrisStartupValidation.begin();
         IrisStartupValidation.requireRestart("restart required for registry load");
@@ -75,19 +66,6 @@ public class IrisStartupValidationTest {
         assertFalse(IrisStartupValidation.isReady());
         assertTrue(IrisStartupValidation.isRestartRequired());
         assertEquals("restart required for registry load", IrisStartupValidation.denialReason().orElseThrow());
-    }
-
-    @Test
-    public void repeatedValidationCannotClearRestartRequirement() {
-        IrisStartupValidation.begin();
-        IrisStartupValidation.requireRestart("restart boundary");
-
-        IrisStartupValidation.beginDatapackValidation();
-        IrisStartupValidation.markDatapacksReady();
-        IrisStartupValidation.markPacksReady();
-
-        assertFalse(IrisStartupValidation.isReady());
-        assertEquals("restart boundary", IrisStartupValidation.denialReason().orElseThrow());
     }
 
     @Test
@@ -154,9 +132,6 @@ public class IrisStartupValidationTest {
         IrisStartupValidation.markRuntimeInvalid("Java agent unavailable");
         IrisStartupValidation.markDatapacksReady();
         IrisStartupValidation.markPacksReady();
-        IrisStartupValidation.beginDatapackValidation();
-        IrisStartupValidation.markDatapacksInvalid("temporary datapack failure");
-        IrisStartupValidation.markDatapacksReady();
         IrisStartupValidation.markPacksInvalid(List.of("temporary pack failure"));
         IrisStartupValidation.markPacksReady();
 

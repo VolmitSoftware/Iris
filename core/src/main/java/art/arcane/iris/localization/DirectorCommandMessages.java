@@ -10,30 +10,6 @@ public final class DirectorCommandMessages {
     public static final TextKey DEBUG_INFO_DESCRIPTION = TextKey.of("iris.director.commanddebug.director.info", "Print build and system facts");
     public static final TextKey DEBUG_DUMP_DESCRIPTION = TextKey.of("iris.director.commandiris.director.debugdump", "Create and optionally upload a diagnostic report");
     public static final TextKey DEBUG_DUMP_UPLOAD = TextKey.of("iris.director.commandiris.param.debugdump_upload", "Upload the report to mclo.gs");
-    public static final TextKey COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_MANAGE_EXTERNAL_DATAPACK_IMPORTS_MODRINTH = TextKey.of(
-            "iris.director.commanddatapack.director.download_manage_external_datapack_imports_modrinth",
-            "Download & manage external datapack imports"
-    );
-    public static final TextKey COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_UPDATE_EVERY_DATAPACK_LISTED_PACK_DIMENSION_S_DATAPACKIMPORTS_INSTALL_IT_INTO = TextKey.of(
-            "iris.director.commanddatapack.director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into",
-            "Download/update every datapack listed in a pack dimension's 'datapackImports' and install it into the world so its structures register like vanilla"
-    );
-    public static final TextKey COMMAND_DATAPACK_PARAM_RESTART_SERVER_WHEN_NEW_DATAPACKS_ARE_INSTALLED_REQUIRED_NEW_STRUCTURES_REGISTER_GENERATE = TextKey.of(
-            "iris.director.commanddatapack.param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate",
-            "Restart the server when new datapacks are installed (required for new structures to register and generate)"
-    );
-    public static final TextKey COMMAND_DATAPACK_DIRECTOR_LIST_CONFIGURED_DATAPACK_IMPORTS_THEIR_INSTALLED_VERSIONS = TextKey.of(
-            "iris.director.commanddatapack.director.list_configured_datapack_imports_their_installed_versions",
-            "List configured datapack imports and their installed versions"
-    );
-    public static final TextKey COMMAND_DATAPACK_DIRECTOR_REMOVE_INSTALLED_DATAPACK_BY_ID_ALSO_DELETE_ITS_URL_FROM_DATAPACKIMPORTS_KEEP = TextKey.of(
-            "iris.director.commanddatapack.director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep",
-            "Remove an installed datapack by id (also delete its URL from datapackImports to keep it gone)"
-    );
-    public static final TextKey COMMAND_DATAPACK_PARAM_DATAPACK_ID_FOLDER_NAME_SHOWN_BY_IRIS_DATAPACK_LIST = TextKey.of(
-            "iris.director.commanddatapack.param.datapack_id_folder_name_shown_by_iris_datapack_list",
-            "The datapack id (folder name) shown by /iris datapack list"
-    );
     public static final TextKey COMMAND_DATAPACK_EXPORT_DESCRIPTION = TextKey.of(
             "iris.director.commanddatapack.director.export_dimension_vanilla_worldgen_datapack",
             "Export a dimension as a vanilla worldgen datapack"
@@ -944,12 +920,6 @@ public final class DirectorCommandMessages {
         DEBUG_INFO_DESCRIPTION,
         DEBUG_DUMP_DESCRIPTION,
         DEBUG_DUMP_UPLOAD,
-            COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_MANAGE_EXTERNAL_DATAPACK_IMPORTS_MODRINTH,
-            COMMAND_DATAPACK_DIRECTOR_DOWNLOAD_UPDATE_EVERY_DATAPACK_LISTED_PACK_DIMENSION_S_DATAPACKIMPORTS_INSTALL_IT_INTO,
-            COMMAND_DATAPACK_PARAM_RESTART_SERVER_WHEN_NEW_DATAPACKS_ARE_INSTALLED_REQUIRED_NEW_STRUCTURES_REGISTER_GENERATE,
-            COMMAND_DATAPACK_DIRECTOR_LIST_CONFIGURED_DATAPACK_IMPORTS_THEIR_INSTALLED_VERSIONS,
-            COMMAND_DATAPACK_DIRECTOR_REMOVE_INSTALLED_DATAPACK_BY_ID_ALSO_DELETE_ITS_URL_FROM_DATAPACKIMPORTS_KEEP,
-            COMMAND_DATAPACK_PARAM_DATAPACK_ID_FOLDER_NAME_SHOWN_BY_IRIS_DATAPACK_LIST,
             COMMAND_DATAPACK_EXPORT_DESCRIPTION,
             COMMAND_DATAPACK_EXPORT_PARAM_DIMENSION,
             COMMAND_DATAPACK_EXPORT_PARAM_VERSION,

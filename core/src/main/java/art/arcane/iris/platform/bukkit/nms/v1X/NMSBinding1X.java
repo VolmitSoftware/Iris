@@ -24,8 +24,6 @@ import org.bukkit.block.data.BlockData;
 
 import art.arcane.volmlib.util.nbt.mca.NBTWorldSupport;
 
-import art.arcane.iris.pack.datapack.DatapackStructureScopeIndex;
-import art.arcane.iris.platform.bukkit.nms.DatapackStructureScopeResult;
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
@@ -54,7 +52,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.awt.Color;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.StreamSupport;
 
@@ -114,13 +111,8 @@ public class NMSBinding1X implements INMSBinding {
     }
 
     @Override
-    public DatapackStructureScopeResult scopeDatapackStructures(
-            World world,
-            DatapackStructureScopeIndex scopeIndex,
-            Set<String> declaredSources,
-            IrisImportedStructureControl importedStructures
-    ) {
-        throw new IllegalStateException("Iris-managed datapack structure isolation requires the supported NMS binding");
+    public void prepareStructures(World world, IrisImportedStructureControl importedStructures) {
+        throw new IllegalStateException("Preparing the structures of a world requires the supported NMS binding");
     }
 
     @Override

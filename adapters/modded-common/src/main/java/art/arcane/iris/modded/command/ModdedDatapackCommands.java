@@ -26,14 +26,12 @@ import art.arcane.iris.pack.datapack.export.WorldgenExportResult;
 import art.arcane.iris.pack.datapack.export.WorldgenExportService;
 import art.arcane.iris.pack.datapack.export.WorldgenExportServices;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
-import art.arcane.volmlib.util.collection.KList;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
@@ -49,12 +47,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -84,36 +77,12 @@ public final class ModdedDatapackCommands {
         root.then(NativeCommandRegistration.literal("install")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> install(context.getSource()))));
 
-        root.then(NativeCommandRegistration.literal("list")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
-        root.then(NativeCommandRegistration.literal("ls")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> list(context.getSource()))));
-
-        root.then(message("ingest", "Managed Modrinth datapack ingest is Bukkit-only. On modded servers install the datapack folder or zip in world/datapacks, enable it, restart, then use /iris datapack list to confirm it is enabled. Registered structures generate natively in Iris dimensions."));
-        root.then(message("pull", "Managed Modrinth datapack ingest is Bukkit-only. On modded servers install the datapack folder or zip in world/datapacks, enable it, restart, then use /iris datapack list to confirm it is enabled. Registered structures generate natively in Iris dimensions."));
-
         root.then(NativeCommandRegistration.literal("export")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> export(context.getSource(), "")))
                 .then(NativeCommandRegistration.argument("args", NativeCommandRegistration.greedyString())
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> export(context.getSource(), NativeCommandRegistration.getString(context, "args"))))));
 
-        root.then(message("remove", "Managed datapack removal is Bukkit-only. On modded servers disable the pack, delete its folder or zip from world/datapacks, and restart."));
-        root.then(message("rm", "Managed datapack removal is Bukkit-only. On modded servers disable the pack, delete its folder or zip from world/datapacks, and restart."));
-
         return root;
-    }
-
-    private static LiteralArgumentBuilder<NativeCommandSource> message(String name, String text) {
-        return NativeCommandRegistration.literal(name)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
-                    IrisModdedCommands.fail(context.getSource(), text);
-                    return 0;
-                }))
-                .then(NativeCommandRegistration.argument("args", NativeCommandRegistration.greedyString())
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> {
-                            IrisModdedCommands.fail(context.getSource(), text);
-                            return 0;
-                        })));
     }
 
     private static File worldDatapacksFolder(NativeModdedServer server) {
@@ -232,82 +201,6 @@ public final class ModdedDatapackCommands {
         }
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_DATAPACK_COMMANDS_WORLD_DATAPACK_DIMENSION_TYPE_OVERRIDES_INSTALLED_RESTART_SERVER_DIMENSION_TYPES, MessageArgument.untrusted("WORLDPACKNAME", WORLD_PACK_NAME)));
         return 1;
-    }
-
-    private static int list(NativeCommandSource source) {
-        NativeModdedServer server = source.server();
-        LinkedHashSet<String> configured = new LinkedHashSet<>();
-        File packsRoot = ModdedPackCommands.packsRoot();
-        for (File pack : PackDirectoryResolver.listVisiblePackDirectories(packsRoot)) {
-            if (!new File(pack, "dimensions").isDirectory()) {
-                continue;
-            }
-            try {
-                IrisData data = IrisData.get(pack);
-                for (IrisDimension dimension : data.getDimensionLoader().loadAll(data.getDimensionLoader().getPossibleKeys())) {
-                    if (dimension == null || dimension.getDatapackImports() == null) {
-                        continue;
-                    }
-                    for (String url : dimension.getDatapackImports()) {
-                        if (url != null && !url.isBlank()) {
-                            configured.add(url.trim());
-                        }
-                    }
-                }
-            } catch (Throwable e) {
-                ModdedIrisLog.error("Iris datapack import scan failed for pack {}", pack.getName(), e);
-            }
-        }
-
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_DATAPACK_COMMANDS_CONFIGURED_DATAPACK_IMPORTS, MessageArgument.untrusted("value", configured.size())));
-        for (String url : configured) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_DATAPACK_COMMANDS_MESSAGE, MessageArgument.untrusted("url", url)));
-        }
-        if (!configured.isEmpty()) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_DATAPACK_COMMANDS_MODRINTH_INGEST_IS_BUKKIT_ONLY_INSTALL_THESE_MANUALLY_INTO_WORLD));
-        }
-
-        File datapacks = worldDatapacksFolder(server);
-        File[] installed = datapacks.isDirectory()
-                ? datapacks.listFiles(file -> file.isDirectory() || file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".zip"))
-                : null;
-        Set<String> availableIds = new HashSet<>(server.availableDatapacks());
-        Set<String> selectedIds = new HashSet<>(server.selectedDatapacks());
-        KList<String> names = new KList<>();
-        if (installed != null) {
-            for (File installedPack : installed) {
-                String name = installedPack.getName();
-                String repositoryId = resolveRepositoryId(name, availableIds);
-                String state;
-                if (repositoryId == null) {
-                    state = "unavailable";
-                } else if (selectedIds.contains(repositoryId)) {
-                    state = "enabled";
-                } else {
-                    state = "disabled";
-                }
-                names.add(name + " [" + state + "]");
-            }
-        }
-        Collections.sort(names);
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_DATAPACK_COMMANDS_INSTALLED_WORLD_DATAPACKS, MessageArgument.untrusted("value", names.size())));
-        for (String name : names) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_DATAPACK_COMMANDS_MESSAGE_2, MessageArgument.untrusted("name", name)));
-        }
-        return 1;
-    }
-
-    private static String resolveRepositoryId(String filename, Set<String> availableIds) {
-        String direct = "file/" + filename;
-        if (availableIds.contains(direct)) {
-            return direct;
-        }
-        for (String availableId : availableIds) {
-            if (availableId.equals(filename) || availableId.endsWith("/" + filename)) {
-                return availableId;
-            }
-        }
-        return null;
     }
 
     private static int export(NativeCommandSource source, String raw) {

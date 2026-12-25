@@ -45,8 +45,7 @@ public final class BuildFacts {
     private static final String SCALAR_SIMD = "scalar";
     private static final Pattern IRIS_JAR_NAME = Pattern.compile("(?i)iris\\b.*\\.jar");
     private static final Set<String> SAFE_SETTINGS = Set.of(
-            "general.strictContentKeys", "general.debug", "general.disableNMS", "general.autoIngestDatapacks",
-            "general.autoImportDatapackStructures", "general.eagerRuntimeInjection", "general.adjustVanillaHeight",
+            "general.strictContentKeys", "general.debug", "general.disableNMS", "general.eagerRuntimeInjection", "general.adjustVanillaHeight",
             "world.globalPregenCache", "world.postLoadBlockUpdates", "performance.simdKernels",
             "performance.heapOccupancyTargetPercent", "performance.engineSVC.parallelism",
             "pregen.chunkLoadTimeoutSeconds", "pregen.moddedPregenInFlight", "pregen.saveIntervalMs",

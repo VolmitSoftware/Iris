@@ -32,7 +32,6 @@ import art.arcane.volmlib.util.nbt.mca.NBTWorldSupport;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainAccess;
 import java.util.concurrent.CompletableFuture;
-import art.arcane.iris.pack.datapack.DatapackStructureScopeIndex;
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
 import art.arcane.iris.world.lifecycle.WorldLifecycleCaller;
 import art.arcane.iris.world.lifecycle.WorldLifecycleRequest;
@@ -71,7 +70,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.awt.Color;
 import java.util.List;
-import java.util.Set;
 
 public interface INMSBinding extends NativeTerrainAccess {
     default CompletableFuture<Void> flushSavedTerrainCapture(World world) {
@@ -282,12 +280,7 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     void inject(long seed, Engine engine, World world) throws NoSuchFieldException, IllegalAccessException;
 
-    DatapackStructureScopeResult scopeDatapackStructures(
-            World world,
-            DatapackStructureScopeIndex scopeIndex,
-            Set<String> declaredSources,
-            IrisImportedStructureControl importedStructures
-    ) throws NoSuchFieldException, IllegalAccessException;
+    void prepareStructures(World world, IrisImportedStructureControl importedStructures) throws NoSuchFieldException, IllegalAccessException;
 
     CompletableFuture<Void> completeStudioStructureBootstrap(World world) throws NoSuchFieldException, IllegalAccessException;
 

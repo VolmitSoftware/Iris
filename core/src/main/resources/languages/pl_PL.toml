@@ -445,9 +445,6 @@ operator_instruction = "Uruchom {command} z konsoli (lub włącz kody w trybie j
 "entry.command.status_world" = "Pokaż wczytane wymiary Iris i skonfigurowany świat główny"
 "entry.command.status_datapack" = "Sprawdź wczytane nadpisania typów wymiarów Iris"
 "entry.command.install" = "Zainstaluj nadpisania typów wymiarów dla wczytanych wymiarów Iris"
-"entry.command.list_datapacks" = "Wyświetl skonfigurowane i zainstalowane pakiety danych"
-"entry.command.ingest" = "Wyjaśnij proces importu datapacków w Bukkit"
-"entry.command.remove" = "Wyjaśnij proces usuwania datapack"
 "entry.command.export_datapack" = "Eksportuj wymiar jako datapack generowania świata vanilla"
 "entry.command.list_structures" = "Wygeneruj ponownie structure-index.json"
 "entry.command.info_2" = "Rozwiń graf struktury Iris i podaj granice"
@@ -498,14 +495,6 @@ ingest_complete = "Import modów zakończony: {path}"
 [iris.modded.command]
 "properties.none" = "Właściwości: (brak)"
 "properties.list" = "Właściwości: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Rozpoczynanie importu pakietów danych..."
-configured_datapack_imports = "§aSkonfigurowane importy pakietów danych: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aZainstalowane pakiety danych: §f{value}"
-message_2 = "§7  - §f{value}§7  {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eDodaj adresy URL źródeł do listy 'datapackImports' wymiaru lub użyj lokalnego folderu importu, a następnie uruchom /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cNie znaleziono folderu regionów świata."
@@ -900,11 +889,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Nie znale
 failed_write_2 = "Nie udało się zapisać {mcmeta}: {value}"
 wrote = "Zapisano {path}"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "Zainstalowano nadpisania typów wymiarów w datapacku świata '{WORLDPACKNAME}'. Uruchom ponownie serwer, aby typy wymiarów zostały zastosowane."
-configured_datapack_imports = "Skonfigurowane importy pakietów danych: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Import z Modrinth działa tylko w Bukkit; w razie potrzeby zainstaluj je ręcznie w world/datapacks."
-installed_world_datapacks = "Zainstalowane datapacki świata: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1116,12 +1100,6 @@ replace_registry_not_ready = "Iris wciąż odczytuje wymiary tego serwera. Spró
 replace_installed_types = "Zainstalowane pakiety: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Pobieraj i zarządzaj zewnętrznymi importami pakietów danych"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Pobierz/zaktualizuj każdy datapack wymieniony w 'datapackImports' wymiaru pakietu i zainstaluj go w świecie, aby jego struktury rejestrowały się jak w vanilla"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Uruchom ponownie serwer po zainstalowaniu nowych pakietów danych (wymagane do rejestracji i generowania nowych struktur)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Wyświetl skonfigurowane importy pakietów danych i ich zainstalowane wersje"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Usuń zainstalowany datapack według id (usuń też jego URL z datapackImports, aby nie wrócił)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "Identyfikator datapack (nazwa folderu) pokazany przez /iris datapack list"
 "director.export_dimension_vanilla_worldgen_datapack" = "Eksportuj wymiar jako datapack generowania świata vanilla"
 "param.export_dimension" = "Wymiar do wyeksportowania"
 "param.export_version" = "Docelowa wersja Minecraft, 26.3 lub nowsza (pozostaw puste, aby użyć najnowszej)"

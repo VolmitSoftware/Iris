@@ -25,7 +25,6 @@ import art.arcane.iris.world.IrisWorlds;
 
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
-import art.arcane.iris.pack.datapack.DatapackIngestService.ReapplyOutcome;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
@@ -391,26 +390,6 @@ public class ServerConfigurator {
             IrisLogging.error("Unable to install datapacks, fixer is null!");
             return DatapackInstallResult.failedResult();
         }
-        KList<File> datapacksFolders = getDatapacksFolder();
-        ReapplyOutcome reapply = DatapackIngestService.reapplyFromStaging(datapacksFolders);
-        if (!reapply.succeeded()) {
-            return DatapackInstallResult.failedResult();
-        }
-        return compileDataPacksLocked(fixer, fullInstall, reapply);
-    }
-
-    private static DatapackInstallResult compileDataPacksLocked(
-            IDataFixer fixer,
-            boolean fullInstall,
-            ReapplyOutcome reapply
-    ) {
-        if (!Objects.requireNonNull(reapply, "External datapack reapply outcome").succeeded()) {
-            return DatapackInstallResult.failedResult();
-        }
-        if (fixer == null) {
-            IrisLogging.error("Unable to install datapacks, fixer is null!");
-            return DatapackInstallResult.failedResult();
-        }
         IrisLogging.debug("Checking Data Packs...");
         List<File> packRoots;
         List<IrisGeneratorBinding> bindings;
@@ -477,9 +456,7 @@ public class ServerConfigurator {
         }
         IrisLogging.debug("Data Packs Setup!");
 
-        boolean verifiedRestartRequired = fullInstall && verifyDataPacksPost();
-        boolean restartRequired = fullInstall && (reapply.changed() || verifiedRestartRequired);
-        return restartRequired
+        return fullInstall && verifyDataPacksPost()
                 ? DatapackInstallResult.restartRequiredResult()
                 : DatapackInstallResult.readyResult();
     }
@@ -518,13 +495,6 @@ public class ServerConfigurator {
                     IrisPlatforms.get().dataFolder("cache"),
                     COMPILER_INPUT_FINGERPRINT_CACHE);
             String cached = readCompilerInputFingerprintCache(cacheFile.toPath());
-            long recoveryStart = System.nanoTime();
-            ReapplyOutcome reapply = DatapackIngestService.reapplyFromStaging(getDatapacksFolder());
-            reportTiming(timingConsumer, "datapack_external_recovery", recoveryStart);
-            if (!reapply.succeeded()) {
-                reportTiming(timingConsumer, "datapack_install_if_changed_total", totalStart);
-                return DatapackInstallResult.failedResult();
-            }
             if (fullInstall && loadedDatapackRestartRequired) {
                 reportTiming(timingConsumer, "datapack_install_if_changed_total", totalStart);
                 return DatapackInstallResult.restartRequiredResult();
@@ -554,7 +524,7 @@ public class ServerConfigurator {
                 IrisLogging.debug("Data packs unchanged, skipping install.");
                 DatapackInstallResult result = loadedRegistryRestartRequired
                         ? DatapackInstallResult.restartRequiredResult()
-                        : resultForUnchangedFingerprint(fullInstall, reapply);
+                        : DatapackInstallResult.unchangedResult();
                 if (result.restartRequired()) {
                     requireDatapackRestart();
                 } else if (result.succeeded()) {
@@ -564,10 +534,7 @@ public class ServerConfigurator {
                 return result;
             }
             long compileStart = System.nanoTime();
-            DatapackInstallResult result = compileDataPacksLocked(
-                    resolveDataFixer(),
-                    fullInstall,
-                    reapply);
+            DatapackInstallResult result = installDataPacksLocked(resolveDataFixer(), fullInstall);
             if (loadedRegistryRestartRequired && result.succeeded()) {
                 result = DatapackInstallResult.restartRequiredResult();
             }
@@ -727,33 +694,6 @@ public class ServerConfigurator {
         } catch (Throwable exception) {
             IrisLogging.reportError("Datapack timing consumer failed during phase \"" + phase + "\".", exception);
         }
-    }
-
-    static DatapackInstallResult resultForUnchangedFingerprint(
-            boolean fullInstall,
-            ReapplyOutcome reapply
-    ) {
-        if (!Objects.requireNonNull(reapply, "External datapack reapply outcome").succeeded()) {
-            return DatapackInstallResult.failedResult();
-        }
-        if (!reapply.changed()) {
-            return DatapackInstallResult.unchangedResult();
-        }
-        return fullInstall
-                ? DatapackInstallResult.restartRequiredResult()
-                : DatapackInstallResult.readyResult();
-    }
-
-    static PackFingerprint resolvePostRecoveryPackFingerprint(
-            File packsDir,
-            String cachedMetadata,
-            String cachedContent,
-            ReapplyOutcome reapply
-    ) {
-        if (Objects.requireNonNull(reapply, "External datapack reapply outcome").changed()) {
-            return resolvePackFingerprint(packsDir, "", "");
-        }
-        return resolvePackFingerprint(packsDir, cachedMetadata, cachedContent);
     }
 
     static PackFingerprint resolvePackFingerprint(File packsDir, String cachedMetadata, String cachedContent) {

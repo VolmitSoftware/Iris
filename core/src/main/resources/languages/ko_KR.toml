@@ -443,9 +443,6 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.command.status_world" = "로드된 Iris 차원과 설정된 기본 월드를 표시합니다"
 "entry.command.status_datapack" = "로드된 Iris 차원 유형 덮어쓰기를 확인합니다"
 "entry.command.install" = "로드된 Iris 차원의 유형 덮어쓰기를 설치합니다"
-"entry.command.list_datapacks" = "설정되고 설치된 데이터 팩을 나열합니다"
-"entry.command.ingest" = "Bukkit 데이터 팩 수집 절차를 설명합니다"
-"entry.command.remove" = "데이터 팩 제거 절차를 설명합니다"
 "entry.command.export_datapack" = "차원을 바닐라 월드 생성 데이터 팩으로 내보냅니다"
 "entry.command.list_structures" = "structure-index.json 다시 생성"
 "entry.command.info_2" = "Iris 구조물 그래프를 해석하고 경계를 보고합니다"
@@ -496,14 +493,6 @@ ingest_complete = "모드 가져오기 완료: {path}"
 [iris.modded.command]
 "properties.none" = "속성: (없음)"
 "properties.list" = "속성: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7데이터 팩 수집을 시작하는 중..."
-configured_datapack_imports = "§a설정된 데이터 팩 가져오기: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§a설치된 데이터 팩: §f{value}"
-message_2 = "§7  - §f{value}§7 {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§e차원의 'datapackImports' 목록에 소스 URL을 추가하거나 로컬 가져오기 폴더를 사용한 다음 /iris datapack ingest를 실행하세요."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§c월드의 지역 폴더를 찾을 수 없습니다."
@@ -898,11 +887,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "실행 �
 failed_write_2 = "{mcmeta} 쓰기 실패: {value}"
 wrote = "{path}에 기록했습니다"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "월드 데이터 팩 '{WORLDPACKNAME}'의 차원 유형 덮어쓰기를 설치했습니다. 차원 유형을 적용하려면 서버를 재시작하세요."
-configured_datapack_imports = "설정된 데이터 팩 가져오기: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Modrinth 수집은 Bukkit 전용입니다. 필요하면 world/datapacks에 직접 설치하세요."
-installed_world_datapacks = "설치된 월드 데이터 팩: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1114,12 +1098,6 @@ replace_registry_not_ready = "Iris가 아직 이 서버의 차원을 읽는 중�
 replace_installed_types = "설치된 팩: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "외부 데이터 팩 가져오기를 다운로드하고 관리합니다"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "팩 차원의 'datapackImports'에 있는 모든 데이터 팩을 다운로드하거나 업데이트하고, 구조물이 바닐라처럼 등록되도록 월드에 설치합니다"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "새 데이터 팩을 설치했을 때 서버를 재시작합니다(새 구조물 등록과 생성에 필요)"
-"director.list_configured_datapack_imports_their_installed_versions" = "설정된 데이터 팩 가져오기와 설치된 버전을 나열합니다"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "ID로 설치된 데이터 팩을 제거합니다(다시 설치되지 않게 하려면 datapackImports에서 URL도 삭제하세요)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "/iris datapack list에 표시되는 데이터 팩 ID(폴더 이름)"
 "director.export_dimension_vanilla_worldgen_datapack" = "차원을 바닐라 월드 생성 데이터 팩으로 내보냅니다"
 "param.export_dimension" = "내보낼 차원"
 "param.export_version" = "대상 Minecraft 버전, 26.3 이상(비워 두면 최신 버전)"

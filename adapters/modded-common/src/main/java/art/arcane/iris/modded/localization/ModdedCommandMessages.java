@@ -455,26 +455,6 @@ public final class ModdedCommandMessages {
             "iris.modded.moddeddatapackcommands.world_datapack_dimension_type_overrides_installed_restart_server_dimension_types",
             "World datapack '" + "{WORLDPACKNAME}" + "' dimension type overrides installed. Restart the server for the dimension types to apply."
     );
-    public static final TextKey MODDED_DATAPACK_COMMANDS_CONFIGURED_DATAPACK_IMPORTS = TextKey.of(
-            "iris.modded.moddeddatapackcommands.configured_datapack_imports",
-            "Configured datapack imports: " + "{value}"
-    );
-    public static final TextKey MODDED_DATAPACK_COMMANDS_MESSAGE = TextKey.of(
-            "iris.modded.moddeddatapackcommands.message",
-            "  - " + "{url}"
-    );
-    public static final TextKey MODDED_DATAPACK_COMMANDS_MODRINTH_INGEST_IS_BUKKIT_ONLY_INSTALL_THESE_MANUALLY_INTO_WORLD = TextKey.of(
-            "iris.modded.moddeddatapackcommands.modrinth_ingest_is_bukkit_only_install_these_manually_into_world",
-            "Modrinth ingest is Bukkit-only; install these manually into world/datapacks if needed."
-    );
-    public static final TextKey MODDED_DATAPACK_COMMANDS_INSTALLED_WORLD_DATAPACKS = TextKey.of(
-            "iris.modded.moddeddatapackcommands.installed_world_datapacks",
-            "Installed world datapacks: " + "{value}"
-    );
-    public static final TextKey MODDED_DATAPACK_COMMANDS_MESSAGE_2 = TextKey.of(
-            "iris.modded.moddeddatapackcommands.message_2",
-            "  - " + "{name}"
-    );
     public static final TextKey MODDED_DEVELOPER_COMMANDS_MESSAGE = TextKey.of(
             "iris.modded.moddeddevelopercommands.message",
             "  " + "{value}"
@@ -1366,11 +1346,6 @@ public final class ModdedCommandMessages {
             MODDED_DATAPACK_COMMANDS_FAILED_WRITE_2,
             MODDED_DATAPACK_COMMANDS_WROTE,
             MODDED_DATAPACK_COMMANDS_WORLD_DATAPACK_DIMENSION_TYPE_OVERRIDES_INSTALLED_RESTART_SERVER_DIMENSION_TYPES,
-            MODDED_DATAPACK_COMMANDS_CONFIGURED_DATAPACK_IMPORTS,
-            MODDED_DATAPACK_COMMANDS_MESSAGE,
-            MODDED_DATAPACK_COMMANDS_MODRINTH_INGEST_IS_BUKKIT_ONLY_INSTALL_THESE_MANUALLY_INTO_WORLD,
-            MODDED_DATAPACK_COMMANDS_INSTALLED_WORLD_DATAPACKS,
-            MODDED_DATAPACK_COMMANDS_MESSAGE_2,
             MODDED_DEVELOPER_COMMANDS_MESSAGE,
             MODDED_DEVELOPER_COMMANDS_NETWORK_SCAN_FAILED,
             MODDED_GOLDEN_HASH_GOLDENHASH_SCAN_IS_ALREADY_RUNNING,

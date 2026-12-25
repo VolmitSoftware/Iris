@@ -2,7 +2,6 @@ package art.arcane.iris.platform.bukkit.nms;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
-import art.arcane.iris.pack.datapack.DatapackStructureScopeIndex;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
@@ -29,7 +28,6 @@ import org.bukkit.World;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import java.util.Arrays;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public final class BukkitBinding implements INMSBinding {
@@ -122,16 +120,14 @@ public final class BukkitBinding implements INMSBinding {
     }
 
     @Override
-    public DatapackStructureScopeResult scopeDatapackStructures(World world, DatapackStructureScopeIndex scope,
-                                                               Set<String> declaredSources, IrisImportedStructureControl control)
+    public void prepareStructures(World world, IrisImportedStructureControl importedStructures)
             throws NoSuchFieldException, IllegalAccessException {
         BukkitChunkGenerator generator = world.getGenerator() instanceof BukkitChunkGenerator current ? current : null;
-        NativeWorldGeneration.ScopeMode mode = generator != null && generator.isAuthoringStudio()
-                ? NativeWorldGeneration.ScopeMode.AUTHORING
+        NativeWorldGeneration.StructureStateMode mode = generator != null && generator.isAuthoringStudio()
+                ? NativeWorldGeneration.StructureStateMode.AUTHORING
                 : generator != null && generator.isStudioEntryBootstrapActive()
-                ? NativeWorldGeneration.ScopeMode.RETAINED : NativeWorldGeneration.ScopeMode.IMMEDIATE;
-        NativeWorldGeneration.ScopeResult result = generation.scope(new NativeWorldGeneration.ScopeRequest(world, scope, declaredSources, control, mode));
-        return new DatapackStructureScopeResult(result.retainedManagedSets(), result.excludedManagedSets());
+                ? NativeWorldGeneration.StructureStateMode.RETAINED : NativeWorldGeneration.StructureStateMode.IMMEDIATE;
+        generation.prepareStructures(new NativeWorldGeneration.StructureStateRequest(world, importedStructures, mode));
     }
 
     @Override

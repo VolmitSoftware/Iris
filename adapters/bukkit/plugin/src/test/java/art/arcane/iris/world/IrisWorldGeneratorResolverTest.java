@@ -295,7 +295,7 @@ public class IrisWorldGeneratorResolverTest {
         ChunkGenerator vanillaFallback = mock(ChunkGenerator.class);
         WorldLifecycleStaging.stageGenerator("world_nether", stagedGenerator, null);
         IrisStartupValidation.begin();
-        IrisStartupValidation.requireRestart("updated external datapacks require restart");
+        IrisStartupValidation.requireRestart("updated datapack requires restart");
 
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<Iris> iris = mockStatic(Iris.class)) {
@@ -336,7 +336,7 @@ public class IrisWorldGeneratorResolverTest {
                     )
             );
             assertTrue(refusal.getMessage(), refusal.getMessage().contains("world_nether"));
-            assertTrue(refusal.getMessage(), refusal.getMessage().contains("updated external datapacks require restart"));
+            assertTrue(refusal.getMessage(), refusal.getMessage().contains("updated datapack requires restart"));
         }
     }
 
@@ -345,11 +345,7 @@ public class IrisWorldGeneratorResolverTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<Iris> iris = mockStatic(Iris.class)) {
             IrisStartupValidation.begin();
-            assertStartupStateFailsClosed("world_pending", "external datapacks");
-
-            IrisStartupValidation.begin();
-            IrisStartupValidation.markDatapacksInvalid("invalid external datapack state");
-            assertStartupStateFailsClosed("world_datapack_invalid", "invalid external datapack state");
+            assertStartupStateFailsClosed("world_pending", "installing its datapack");
 
             IrisStartupValidation.begin();
             IrisStartupValidation.markDatapacksReady();

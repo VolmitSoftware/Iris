@@ -59,63 +59,27 @@ public class StructureStageTest {
     public ExportTestPacks.BoundPlatform platform = new ExportTestPacks.BoundPlatform();
 
     @Test
-    public void exportedBiomesJoinDerivativeTags() throws Exception {
-        runningVanilla(Map.of(
-                "data/minecraft/tags/worldgen/biome/has_structure/village_plains.json", "{\"values\": [\"minecraft:plains\"]}",
-                "data/minecraft/tags/worldgen/biome/has_structure/pillager_outpost.json", "{\"values\": [\"minecraft:plains\", \"minecraft:desert\"]}"));
-        File towns = StructureTestPacks.zip(temporaryFolder.newFolder("imports"), "towns.zip", Map.of(
-                "pack.mcmeta", StructureTestPacks.metadata(121, 121),
-                "data/towns/tags/worldgen/biome/has_structure/village_meadow.json", "{\"values\": [\"minecraft:plains\", \"#minecraft:is_forest\"]}",
-                "data/minecraft/tags/worldgen/biome/has_structure/village_plains.json", "{\"values\": [\"towns:grove\"]}",
-                "data/minecraft/tags/worldgen/biome/has_structure/pillager_outpost.json", "{\"replace\": true, \"values\": [\"minecraft:desert\"]}"));
-        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(towns), ""), "[]");
-        IrisData data = IrisData.openRuntime(pack);
-        try {
-            PackCompileContext context = StructureTestPacks.context(data);
-            assertEquals(StructureTestPacks.parse("{\"replace\": false, \"values\": [\"" + StructureTestPacks.MAPPED + "\"]}"),
-                    StructureTestPacks.json(context).get("data/minecraft/tags/worldgen/biome/has_structure/village_plains.json"));
-
-            new StructureStage().apply(context);
-
-            SortedMap<String, JsonElement> json = StructureTestPacks.json(context);
-            assertEquals(StructureTestPacks.parse("{\"replace\": false, \"values\": [\"minecraft:plains\", \"#minecraft:is_forest\", \""
-                            + StructureTestPacks.MAPPED + "\"]}"),
-                    json.get("data/towns/tags/worldgen/biome/has_structure/village_meadow.json"));
-            assertEquals(StructureTestPacks.parse("{\"replace\": false, \"values\": [\"" + StructureTestPacks.MAPPED + "\", \"towns:grove\"]}"),
-                    json.get("data/minecraft/tags/worldgen/biome/has_structure/village_plains.json"));
-            assertEquals(StructureTestPacks.parse("{\"replace\": true, \"values\": [\"minecraft:desert\", \"" + StructureTestPacks.DESERT + "\"]}"),
-                    json.get("data/minecraft/tags/worldgen/biome/has_structure/pillager_outpost.json"));
-        } finally {
-            data.close();
-        }
-    }
-
-    @Test
     public void disabledStructurePointsAtEmptyTag() throws Exception {
         runningVanilla(Map.of(
                 "data/minecraft/worldgen/structure/village_plains.json", VILLAGE,
-                "data/minecraft/worldgen/structure/mineshaft.json", MINESHAFT));
-        File bundle = StructureTestPacks.zip(temporaryFolder.newFolder("imports"), "bundle.zip", Map.of(
-                "pack.mcmeta", StructureTestPacks.metadata(121, 121),
-                "data/bundle/worldgen/structure/tower.json", TOWER,
-                "data/bundle/worldgen/structure/tower_big.json", TOWER,
-                "data/bundle/worldgen/structure/towers.json", TOWER));
-        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(bundle),
-                "\"importedStructures\": {\"disabled\": [\"bundle:tower\", \"minecraft:village\"]}"), "[]");
+                "data/minecraft/worldgen/structure/mineshaft.json", MINESHAFT,
+                "data/minecraft/worldgen/structure/tower.json", TOWER,
+                "data/minecraft/worldgen/structure/tower_big.json", TOWER,
+                "data/minecraft/worldgen/structure/towers.json", TOWER));
+        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(
+                "\"importedStructures\": {\"disabled\": [\"minecraft:tower\", \"minecraft:village\"]}"), "[]");
         IrisData data = IrisData.openRuntime(pack);
         try {
             PackCompileContext context = StructureTestPacks.compiled(data);
 
             SortedMap<String, JsonElement> json = StructureTestPacks.json(context);
-            SortedMap<String, String> binaries = StructureTestPacks.binaries(context);
             String disabledTag = "#" + StructureTestPacks.NAMESPACE + ":" + NativeStructureOverrides.DISABLED_TAG;
-            for (String path : List.of("data/bundle/worldgen/structure/tower.json", "data/bundle/worldgen/structure/tower_big.json",
+            for (String path : List.of("data/minecraft/worldgen/structure/tower.json", "data/minecraft/worldgen/structure/tower_big.json",
                     "data/minecraft/worldgen/structure/village_plains.json")) {
                 assertEquals(path, disabledTag, json.get(path).getAsJsonObject().get("biomes").getAsString());
-                assertFalse(path, binaries.containsKey(path));
             }
-            assertEquals("bundle:tower/start", json.get("data/bundle/worldgen/structure/tower.json").getAsJsonObject().get("start_pool").getAsString());
-            assertTrue(binaries.containsKey("data/bundle/worldgen/structure/towers.json"));
+            assertEquals("bundle:tower/start", json.get("data/minecraft/worldgen/structure/tower.json").getAsJsonObject().get("start_pool").getAsString());
+            assertFalse(json.containsKey("data/minecraft/worldgen/structure/towers.json"));
             assertFalse(json.containsKey("data/minecraft/worldgen/structure/mineshaft.json"));
             assertEquals(StructureTestPacks.parse("{\"replace\": false, \"values\": []}"),
                     json.get("data/iris_export/tags/worldgen/biome/" + NativeStructureOverrides.DISABLED_TAG + ".json"));
@@ -126,20 +90,19 @@ public class StructureStageTest {
 
     @Test
     public void adjustmentsShiftJigsawStartsAndReportTheRest() throws Exception {
-        runningVanilla(Map.of("data/minecraft/worldgen/structure/mineshaft.json", MINESHAFT));
-        File bundle = StructureTestPacks.zip(temporaryFolder.newFolder("imports"), "bundle.zip", Map.of(
-                "pack.mcmeta", StructureTestPacks.metadata(121, 121),
-                "data/bundle/worldgen/structure/tower.json", TOWER));
-        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(bundle), """
+        runningVanilla(Map.of(
+                "data/minecraft/worldgen/structure/mineshaft.json", MINESHAFT,
+                "data/minecraft/worldgen/structure/tower.json", TOWER));
+        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension("""
                 "importedStructures": {"adjustments": [
-                  {"match": ["bundle:"], "yShift": -8},
+                  {"match": ["minecraft:tower"], "yShift": -8},
                   {"match": ["minecraft:mineshaft"], "yShift": 4, "stilt": {}}]}
                 """), "[]");
         IrisData data = IrisData.openRuntime(pack);
         try {
             PackCompileContext context = StructureTestPacks.compiled(data);
 
-            JsonObject tower = StructureTestPacks.json(context).get("data/bundle/worldgen/structure/tower.json").getAsJsonObject();
+            JsonObject tower = StructureTestPacks.json(context).get("data/minecraft/worldgen/structure/tower.json").getAsJsonObject();
             assertEquals(StructureTestPacks.parse("{\"absolute\": -8}"), tower.get("start_height"));
             assertEquals("#bundle:has_structure/tower", tower.get("biomes").getAsString());
             assertFalse(StructureTestPacks.json(context).containsKey("data/minecraft/worldgen/structure/mineshaft.json"));
@@ -156,19 +119,17 @@ public class StructureStageTest {
 
     @Test
     public void nativePlacementScopedToRegionBiomes() throws Exception {
-        File bundle = StructureTestPacks.zip(temporaryFolder.newFolder("imports"), "bundle.zip", Map.of(
-                "pack.mcmeta", StructureTestPacks.metadata(121, 121),
-                "data/bundle/worldgen/structure/tower.json", TOWER));
-        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(bundle), ""), """
-                [{"nativeStructures": [{"structure": "bundle:tower", "weight": 3}], "spacing": 24, "separation": 6, "salt": 776215551}]
+        runningVanilla(Map.of("data/minecraft/worldgen/structure/tower.json", TOWER));
+        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(""), """
+                [{"nativeStructures": [{"structure": "minecraft:tower", "weight": 3}], "spacing": 24, "separation": 6, "salt": 776215551}]
                 """);
         IrisData data = IrisData.openRuntime(pack);
         try {
             PackCompileContext context = StructureTestPacks.compiled(data);
 
             SortedMap<String, JsonElement> json = StructureTestPacks.json(context);
-            String copyId = "iris_export:placement/region/second/0/bundle/tower";
-            JsonObject copy = json.get("data/iris_export/worldgen/structure/placement/region/second/0/bundle/tower.json").getAsJsonObject();
+            String copyId = "iris_export:placement/region/second/0/minecraft/tower";
+            JsonObject copy = json.get("data/iris_export/worldgen/structure/placement/region/second/0/minecraft/tower.json").getAsJsonObject();
             assertEquals("#iris_export:placement/region/second", copy.get("biomes").getAsString());
             assertEquals("bundle:tower/start", copy.get("start_pool").getAsString());
             assertEquals(StructureTestPacks.parse("{\"replace\": false, \"values\": [\"" + StructureTestPacks.DESERT + "\", \""
@@ -177,7 +138,6 @@ public class StructureStageTest {
                     {"structures": [{"structure": "%s", "weight": 3}],
                      "placement": {"type": "minecraft:random_spread", "spacing": 24, "separation": 6, "salt": 776215551}}
                     """.formatted(copyId)), json.get("data/iris_export/worldgen/structure_set/placement/region/second/0.json"));
-            assertTrue(StructureTestPacks.binaries(context).containsKey("data/bundle/worldgen/structure/tower.json"));
             List<ExportDiagnostic> scope = StructureTestPacks.diagnostics(context, ExportLimit.STRUCTURE_PLACEMENT);
             assertEquals(scope.toString(), 1, scope.size());
             assertEquals("regions/second/structures[0]", scope.getFirst().resource());
@@ -189,7 +149,7 @@ public class StructureStageTest {
 
     @Test
     public void jigsawPlacementUsesIrisGrid() throws Exception {
-        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(), """
+        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension("""
                 "structures": [{"structures": ["test_structure"], "spacing": 40, "separation": 10, "salt": 91834401}]
                 """), "[]");
         writeJigsawStructure(pack);
@@ -227,7 +187,7 @@ public class StructureStageTest {
     @Test
     public void placementsSharingAnIdBecomeOneSetInWhichTheNearestWins() throws Exception {
         String grid = "\"spacing\": 40, \"separation\": 10, \"salt\": 91834401";
-        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(), """
+        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension("""
                 "structures": [{"placementId": "sites", "structures": ["test_structure"], %1$s},
                                {"structures": ["test_structure"], "spacing": 20, "separation": 5, "salt": 7}]
                 """.formatted(grid)), "[{\"placementId\": \"sites\", \"structures\": [\"test_structure\"], " + grid + "}]");
@@ -265,18 +225,15 @@ public class StructureStageTest {
 
     @Test
     public void stageOutputIsDeterministic() throws Exception {
-        File bundle = StructureTestPacks.zip(temporaryFolder.newFolder("imports"), "bundle.zip", Map.of(
-                "pack.mcmeta", StructureTestPacks.metadata(121, 121),
-                "data/bundle/worldgen/structure/tower.json", TOWER,
-                "data/bundle/worldgen/structure/towers.json", TOWER,
-                "data/bundle/structure/tower.nbt", "template",
-                "data/bundle/tags/worldgen/biome/has_structure/tower.json", "{\"values\": [\"minecraft:desert\", \"minecraft:plains\"]}"));
-        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(bundle), """
-                "importedStructures": {"disabled": ["bundle:towers"]},
+        runningVanilla(Map.of(
+                "data/minecraft/worldgen/structure/tower.json", TOWER,
+                "data/minecraft/worldgen/structure/towers.json", TOWER));
+        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension("""
+                "importedStructures": {"disabled": ["minecraft:towers"]},
                 "structures": [{"structures": ["test_structure"], "distribution": "DENSITY", "density": 0.05, "underground": true,
                                 "minHeight": -40, "maxHeight": 10}]
                 """), """
-                [{"nativeStructures": [{"structure": "bundle:tower"}], "distribution": "CONCENTRIC_RINGS"}]
+                [{"nativeStructures": [{"structure": "minecraft:tower"}], "distribution": "CONCENTRIC_RINGS"}]
                 """);
         writeJigsawStructure(pack);
 

@@ -61,9 +61,6 @@ public interface EnginePlatformHooks {
     default void refreshWorkspace(Engine engine) {
     }
 
-    default void refreshDatapackWorkspace(Engine engine) {
-    }
-
     default void reloadDatapacks(Engine engine) {
     }
 

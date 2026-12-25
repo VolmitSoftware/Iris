@@ -6,30 +6,6 @@ import art.arcane.volmlib.util.localization.TextKey;
 import java.util.List;
 
 public final class BukkitCommandMessages {
-    public static final TextKey COMMAND_DATAPACK_STARTING_DATAPACK_INGEST = TextKey.of(
-            "iris.bukkit.commanddatapack.starting_datapack_ingest",
-            C.GRAY + "Starting datapack ingest..."
-    );
-    public static final TextKey COMMAND_DATAPACK_CONFIGURED_DATAPACK_IMPORTS = TextKey.of(
-            "iris.bukkit.commanddatapack.configured_datapack_imports",
-            C.GREEN + "Configured datapack imports: " + C.WHITE + "{value}"
-    );
-    public static final TextKey COMMAND_DATAPACK_MESSAGE = TextKey.of(
-            "iris.bukkit.commanddatapack.message",
-            C.GRAY + "  - " + C.WHITE + "{url}"
-    );
-    public static final TextKey COMMAND_DATAPACK_INSTALLED_DATAPACKS = TextKey.of(
-            "iris.bukkit.commanddatapack.installed_datapacks",
-            C.GREEN + "Installed datapacks: " + C.WHITE + "{value}"
-    );
-    public static final TextKey COMMAND_DATAPACK_MESSAGE_2 = TextKey.of(
-            "iris.bukkit.commanddatapack.message_2",
-            C.GRAY + "  - " + C.WHITE + "{value}" + C.GRAY + " " + "{value2}"
-    );
-    public static final TextKey COMMAND_DATAPACK_ADD_MODRINTH_URLS_DIMENSION_S_DATAPACKIMPORTS_LIST_THEN_RUN_IRIS = TextKey.of(
-            "iris.bukkit.commanddatapack.add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris",
-            C.YELLOW + "Add source URLs to a dimension's 'datapackImports' list or use the local import folder, then run /iris datapack ingest."
-    );
     public static final TextKey COMMAND_DEVELOPER_GENHASH_STARTED_CHUNKS = TextKey.of(
             "iris.bukkit.commanddeveloper.genhash_started_chunks",
             C.GREEN + "genhash started: " + "{value}" + " chunks..."
@@ -284,12 +260,6 @@ public final class BukkitCommandMessages {
     );
 
     private static final List<MessageKey> KEYS = List.of(
-            COMMAND_DATAPACK_STARTING_DATAPACK_INGEST,
-            COMMAND_DATAPACK_CONFIGURED_DATAPACK_IMPORTS,
-            COMMAND_DATAPACK_MESSAGE,
-            COMMAND_DATAPACK_INSTALLED_DATAPACKS,
-            COMMAND_DATAPACK_MESSAGE_2,
-            COMMAND_DATAPACK_ADD_MODRINTH_URLS_DIMENSION_S_DATAPACKIMPORTS_LIST_THEN_RUN_IRIS,
             COMMAND_DEVELOPER_GENHASH_STARTED_CHUNKS,
             COMMAND_DEVELOPER_GENHASH_FAILED_AT_CHUNK,
             COMMAND_DEVELOPER_GENHASH_GLOBAL_CHUNKS_SOLID,

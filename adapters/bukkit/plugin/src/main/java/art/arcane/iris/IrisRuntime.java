@@ -53,9 +53,7 @@ import art.arcane.iris.diagnostics.BuildFacts;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.pregen.AsyncPregenMethod;
-import art.arcane.iris.pack.datapack.DatapackIngestService;
-import art.arcane.iris.pack.datapack.DatapackIngestService.StartupValidationOutcome;
-import art.arcane.iris.pack.datapack.DatapackStructureScopeSVC;
+import art.arcane.iris.structure.nativegen.WorldStructureSVC;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.pack.validation.IrisCompat;
 import art.arcane.iris.platform.agent.Agent;
@@ -681,7 +679,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new ObjectStudioSaveService(),
                 new JigsawStudioService(),
                 new StudioSVC(),
-                new DatapackStructureScopeSVC(),
+                new WorldStructureSVC(),
                 new IrisEngineSVC(),
                 new IrisTerrainSVC(),
                 new TreeSVC(),
@@ -708,8 +706,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         timings.mark("services");
         ServerConfigurator.configure();
         timings.mark("serverConfig");
-        StartupValidationOutcome datapackValidation = DatapackIngestService.validateOnStartup();
-        timings.mark("datapacks");
+        IrisStartupValidation.markDatapacksReady();
         IrisSafeguard.execute();
         timings.mark("safeguard");
         getSender().setTag(plugin.getTag());
@@ -774,10 +771,8 @@ public final class IrisRuntime implements IrisPluginRuntime {
             }
         }
         timings.mark("serviceEnable");
-        if (datapackValidation == StartupValidationOutcome.READY) {
-            IrisServices.get(ExternalDataSVC.class).setContentChangeListener(generatorResolver::requestExternalContentRefresh);
-            generatorResolver.validateAllPacks();
-        }
+        IrisServices.get(ExternalDataSVC.class).setContentChangeListener(generatorResolver::requestExternalContentRefresh);
+        generatorResolver.validateAllPacks();
         timings.mark("packValidation");
         addShutdownHook();
         pendingWorldReplacements.processPendingStartupReplacements();
@@ -794,7 +789,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
             J.ar(watch::checkConfigHotload, 10);
             J.s(this::setupPapi);
             if (IrisStartupValidation.isReady()) {
-                J.a(DatapackIngestService::runPostStartupTasks, 60);
                 autoStartStudio();
             }
             if (!J.isFolia() && IrisStartupValidation.isReady()) {

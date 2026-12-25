@@ -445,9 +445,6 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.status_world" = "Näytä ladatut Iris-ulottuvuudet ja määritetty ensisijainen maailma"
 "entry.command.status_datapack" = "Tarkista ladattujen Iris-ulottuvuuksien ulottuvuustyyppien ohitukset"
 "entry.command.install" = "Asenna ulottuvuustyyppien ohitukset ladatuille Iris-ulottuvuuksille"
-"entry.command.list_datapacks" = "Listaa määritetyt ja asennetut datapaketit"
-"entry.command.ingest" = "Selitä Bukkitin datapakettien tuonnin työnkulku"
-"entry.command.remove" = "Selitä datapaketin poistotyövirta"
 "entry.command.export_datapack" = "Vie ulottuvuus vanilla-maailmangeneroinnin datapakettina"
 "entry.command.list_structures" = "Generoi structure-index.json uudelleen"
 "entry.command.info_2" = "Selvitä Iris-rakenteen graafi ja raportoi rajat"
@@ -498,14 +495,6 @@ ingest_complete = "Modien tuonti valmis: {path}"
 [iris.modded.command]
 "properties.none" = "Ominaisuudet: (ei)"
 "properties.list" = "Ominaisuudet: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Aloitetaan datapakettien tuonti..."
-configured_datapack_imports = "§aMääritetyt datapakettituonnit: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aAsennetut datapaketit: §f{value}"
-message_2 = "§7  - §f{value}§7  {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eLisää lähde-URL-osoitteet ulottuvuuden 'datapackImports'-luetteloon tai käytä paikallista tuontikansiota ja suorita sitten /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cMaailman aluekansiota ei löytynyt."
@@ -900,11 +889,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Iris-ulot
 failed_write_2 = "Kohteen {mcmeta} kirjoittaminen epäonnistui: {value}"
 wrote = "Kirjoitettu {path}"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "Maailman datapaketin '{WORLDPACKNAME}' ulottuvuustyyppien ohitukset asennettu. Käynnistä palvelin uudelleen, jotta ulottuvuustyypit tulevat voimaan."
-configured_datapack_imports = "Määritetyt datapakettituonnit: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Modrinth-tuonti toimii vain Bukkitissa; asenna nämä tarvittaessa käsin kansioon world/datapacks."
-installed_world_datapacks = "Asennetut maailman datapaketit: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1116,12 +1100,6 @@ replace_registry_not_ready = "Iris lukee vielä tämän palvelimen ulottuvuuksia
 replace_installed_types = "Asennetut paketit: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Lataa & hallinnoi ulkoisia datapakettituonteja"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Lataa/päivitä kaikki paketin ulottuvuuden 'datapackImports'-luettelossa olevat datapaketit ja asenna ne maailmaan, jotta niiden rakenteet rekisteröityvät kuten vanillassa"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Käynnistä palvelin uudelleen, kun uusia datapaketteja on asennettu (vaaditaan uusien rakenteiden rekisteröintiä ja tuottamista varten)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Listaa määritetyt datapakettituonnit ja niiden asennetut versiot"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Poista asennettu datapaketti tunnisteen perusteella (poista myös sen URL datapackImports-luettelosta, jotta se pysyy poissa)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "/iris datapack list -komennon näyttämä datapaketin tunniste (kansion nimi)"
 "director.export_dimension_vanilla_worldgen_datapack" = "Vie ulottuvuus vanilla-maailmangeneroinnin datapakettina"
 "param.export_dimension" = "Vietävä ulottuvuus"
 "param.export_version" = "Kohteena oleva Minecraft-versio, 26.3 tai uudempi (tyhjä käyttää uusinta)"

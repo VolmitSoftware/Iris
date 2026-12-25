@@ -5,9 +5,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 final class StructureJson {
+    private static final String VANILLA_NAMESPACE = "minecraft";
     private static final String START_HEIGHT = "start_height";
     private static final Set<String> JIGSAW_TYPES = Set.of("minecraft:jigsaw", "jigsaw");
     private static final Set<String> UNDERGROUND_STEPS = Set.of("underground_structures", "underground_decoration", "strongholds");
@@ -104,5 +106,10 @@ final class StructureJson {
         }
         anchor.addProperty(key, value.getAsInt() + offset);
         return true;
+    }
+
+    static String identifier(String id) {
+        String trimmed = id.trim().toLowerCase(Locale.ROOT);
+        return trimmed.indexOf(':') < 0 ? VANILLA_NAMESPACE + ":" + trimmed : trimmed;
     }
 }

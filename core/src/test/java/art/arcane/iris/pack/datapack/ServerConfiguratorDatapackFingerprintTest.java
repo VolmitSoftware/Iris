@@ -265,67 +265,6 @@ public class ServerConfiguratorDatapackFingerprintTest {
     }
 
     @Test
-    public void recoveryForcesAPostRecoveryContentFingerprint() throws Exception {
-        File packsDir = tmp.newFolder("recovered-packs");
-        Path dimension = packsDir.toPath().resolve("testpack/dimensions/overworld.json");
-        Files.createDirectories(dimension.getParent());
-        Files.writeString(dimension, "aaaa", StandardCharsets.UTF_8);
-        ServerConfigurator.PackFingerprint cached =
-                ServerConfigurator.resolvePackFingerprint(packsDir, "", "");
-        FileTime originalMtime = Files.getLastModifiedTime(dimension);
-
-        Files.writeString(dimension, "bbbb", StandardCharsets.UTF_8);
-        Files.setLastModifiedTime(dimension, originalMtime);
-
-        ServerConfigurator.PackFingerprint reused =
-                ServerConfigurator.resolvePostRecoveryPackFingerprint(
-                        packsDir,
-                        cached.metadata(),
-                        cached.content(),
-                        DatapackIngestService.ReapplyOutcome.success(false, false));
-        ServerConfigurator.PackFingerprint recovered =
-                ServerConfigurator.resolvePostRecoveryPackFingerprint(
-                        packsDir,
-                        cached.metadata(),
-                        cached.content(),
-                        DatapackIngestService.ReapplyOutcome.success(true, false));
-
-        assertEquals(cached.content(), reused.content());
-        assertNotEquals(cached.content(), recovered.content());
-        assertEquals(PackFingerprints.computePackFingerprint(packsDir), recovered.content());
-    }
-
-    @Test
-    public void fullInstallRequiresRestartWhenRecoveryOrRepairChangedFiles() {
-        assertEquals(
-                DatapackInstallResult.Status.UNCHANGED,
-                ServerConfigurator.resultForUnchangedFingerprint(
-                        true,
-                        DatapackIngestService.ReapplyOutcome.success(false, false)).status());
-        assertEquals(
-                DatapackInstallResult.Status.RESTART_REQUIRED,
-                ServerConfigurator.resultForUnchangedFingerprint(
-                        true,
-                        DatapackIngestService.ReapplyOutcome.success(true, false)).status());
-        assertEquals(
-                DatapackInstallResult.Status.RESTART_REQUIRED,
-                ServerConfigurator.resultForUnchangedFingerprint(
-                        true,
-                        DatapackIngestService.ReapplyOutcome.success(false, true)).status());
-        assertEquals(
-                DatapackInstallResult.Status.READY,
-                ServerConfigurator.resultForUnchangedFingerprint(
-                        false,
-                        DatapackIngestService.ReapplyOutcome.success(true, true)).status());
-        assertEquals(
-                DatapackInstallResult.Status.FAILED,
-                ServerConfigurator.resultForUnchangedFingerprint(
-                        true,
-                        DatapackIngestService.ReapplyOutcome.failed(
-                                new IOException("recovery failed"))).status());
-    }
-
-    @Test
     public void computePackMetadataDigestIgnoresGeneratedCodeWorkspaceFiles() throws Exception {
         File packsDir = tmp.newFolder("metadata-workspace-packs");
         Path dimension = packsDir.toPath().resolve("overworld/dimensions/overworld.json");

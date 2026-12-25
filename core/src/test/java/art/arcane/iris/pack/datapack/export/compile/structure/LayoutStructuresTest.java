@@ -138,7 +138,7 @@ public class LayoutStructuresTest {
     @Test
     public void aDungeonIsReportedAsCutOffFromTheCaves() throws Exception {
         for (String way : List.of("STAIRS", "NONE")) {
-            File pack = StructureTestPacks.pack(temporaryFolder.newFolder(way), StructureTestPacks.dimension(List.of(),
+            File pack = StructureTestPacks.pack(temporaryFolder.newFolder(way), StructureTestPacks.dimension(
                     "\"structures\":[{\"structures\":[\"crypt\"],\"underground\":" + way.equals("NONE") + ",\"minHeight\":-30,\"maxHeight\":100}]"), "[]");
             CompatTestPlatform.write(pack, "structures/crypt.json", """
                     {"maxSizeChunks":6,"layout":{"decay":0,"themes":[{"materials":[
@@ -215,7 +215,7 @@ public class LayoutStructuresTest {
     }
 
     private File pack(String placements, int tents) throws IOException {
-        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(List.of(), placements), "[]");
+        File pack = StructureTestPacks.pack(temporaryFolder.newFolder("pack"), StructureTestPacks.dimension(placements), "[]");
         CompatTestPlatform.write(pack, "structures/camp.json", """
                 {"maxSizeChunks":3,"loot":["camp"],"layout":{"site":{"pattern":"RING","count":[%d,%d],"radius":[8,14],"stray":2,
                  "objects":[{"place":["procedural/tent"]}],"center":[{"place":["procedural/tent"]}],

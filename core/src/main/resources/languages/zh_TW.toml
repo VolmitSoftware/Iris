@@ -443,9 +443,6 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.status_world" = "顯示已載入的 Iris 維度和設定的主要世界"
 "entry.command.status_datapack" = "檢查已載入 Iris 維度的維度類型覆蓋"
 "entry.command.install" = "為已載入的 Iris 維度安裝維度類型覆蓋"
-"entry.command.list_datapacks" = "列出已設定和已安裝的資料包"
-"entry.command.ingest" = "說明 Bukkit 資料包匯入流程"
-"entry.command.remove" = "說明資料包移除流程"
 "entry.command.export_datapack" = "將維度匯出為原版世界生成資料包"
 "entry.command.list_structures" = "重新生成 structure-index.json"
 "entry.command.info_2" = "解析 Iris 結構圖並回報邊界"
@@ -496,14 +493,6 @@ ingest_complete = "模組匯入完成：{path}"
 [iris.modded.command]
 "properties.none" = "屬性:(無)"
 "properties.list" = "屬性 : {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7正在匯入資料包..."
-configured_datapack_imports = "§a已設定的資料包匯入：§f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§a已安裝的資料包：§f{value}"
-message_2 = "§7  - §f{value}§7  {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§e將來源 URL 加入維度的 'datapackImports' 清單，或使用本機匯入資料夾，然後執行 /iris datapack ingest。"
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§c找不到世界的區域資料夾。"
@@ -898,11 +887,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "找不到
 failed_write_2 = "寫入失敗 {mcmeta}: {value}"
 wrote = "已寫入 {path}"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "世界資料包 '{WORLDPACKNAME}' 的維度類型覆蓋已安裝。請重新啟動伺服器以套用維度類型。"
-configured_datapack_imports = "已設定的資料包匯入：{value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Modrinth 匯入僅適用於 Bukkit；如有需要，請手動將這些安裝到 world/datapacks。"
-installed_world_datapacks = "安裝的世界資料包 : {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1114,12 +1098,6 @@ replace_registry_not_ready = "Iris 仍在讀取此伺服器的維度。請稍後
 replace_installed_types = "已安裝的包：{value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "下載 & 管理外部資料包匯入"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "下載/更新包維度的 'datapackImports' 中列出的每個資料包，並將其安裝到世界中，使其結構像原版一樣註冊"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "安裝新資料包時重新啟動伺服器（新結構須重新啟動才能註冊並生成）"
-"director.list_configured_datapack_imports_their_installed_versions" = "列出已設定的資料包匯入及其已安裝版本"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "依 id 移除已安裝的資料包（同時從 datapackImports 中刪除其 URL，使其不再回來）"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "資料包 id (資料夾名稱) 顯示於 /iris datapack list"
 "director.export_dimension_vanilla_worldgen_datapack" = "將維度匯出為原版世界生成資料包"
 "param.export_dimension" = "要匯出的維度"
 "param.export_version" = "目標 Minecraft 版本，26.3 或更新（留空則使用最新版本）"

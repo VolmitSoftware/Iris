@@ -267,7 +267,7 @@ final class EngineRuntimeBuilder {
             throw new IllegalStateException("Failed to start the Iris world manager.", e);
         }
         next.generation().complex().openHydrologyPlanStore();
-        scheduleRuntimeTasks(next);
+        schedulePackHash(next.generation());
         IrisLogging.debug("Engine Setup Complete " + next.generation().cacheId());
     }
 
@@ -307,18 +307,7 @@ final class EngineRuntimeBuilder {
         engine.lifecycleState = LifecycleState.RUNNING;
         engine.getClosing().set(false);
         engine.backgroundTasks.openBackgroundTaskAdmission();
-        scheduleRuntimeTasks(next);
-    }
-
-    private void scheduleRuntimeTasks(EngineRuntime engineRuntime) {
-        schedulePackHash(engineRuntime.generation());
-        try {
-            if (!engine.backgroundTasks.scheduleTrackedTask(() -> engine.getPlatformHooks().refreshDatapackWorkspace(engine))) {
-                throw new IllegalStateException("Iris background task admission closed before datapack workspace refresh.");
-            }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-        }
+        schedulePackHash(next.generation());
     }
 
     private void schedulePackHash(GenerationRuntime generationRuntime) {

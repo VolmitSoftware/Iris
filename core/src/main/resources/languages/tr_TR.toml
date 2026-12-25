@@ -445,9 +445,6 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.status_world" = "Yüklü Iris boyutlarını ve yapılandırılmış ana dünyayı göster"
 "entry.command.status_datapack" = "Yüklü Iris boyut türü geçersiz kılmalarını kontrol et"
 "entry.command.install" = "Yüklü Iris boyutları için boyut türü geçersiz kılmalarını kur"
-"entry.command.list_datapacks" = "Yapılandırılmış ve kurulu datapack'leri listele"
-"entry.command.ingest" = "Bukkit datapack aktarma iş akışını açıkla"
-"entry.command.remove" = "Datapack kaldırma iş akışını açıkla"
 "entry.command.export_datapack" = "Bir boyutu vanilla dünya üretimi datapack'i olarak dışa aktar"
 "entry.command.list_structures" = "structure-index.json dosyasını yeniden oluştur"
 "entry.command.info_2" = "Bir Iris yapı grafiğini çözümle ve sınırları raporla"
@@ -498,14 +495,6 @@ ingest_complete = "Mod aktarımı tamamlandı: {path}"
 [iris.modded.command]
 "properties.none" = "Özellikler: (hiçbiri)"
 "properties.list" = "Özellikler: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Datapack aktarımı başlatılıyor..."
-configured_datapack_imports = "§aYapılandırılmış datapack içe aktarmaları: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aKurulu datapack'ler: §f{value}"
-message_2 = "§7  - §f{value}§7  {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eKaynak URL'lerini bir boyutun 'datapackImports' listesine ekleyin veya yerel içe aktarma klasörünü kullanın, ardından /iris datapack ingest komutunu çalıştırın."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cDünyanın bölge klasörü bulunamadı."
@@ -900,11 +889,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Çalışa
 failed_write_2 = "{mcmeta} yazılamadı: {value}"
 wrote = "{path} yazıldı"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "'{WORLDPACKNAME}' dünya datapack'i boyut türü geçersiz kılmaları kuruldu. Boyut türlerinin uygulanması için sunucuyu yeniden başlatın."
-configured_datapack_imports = "Yapılandırılmış datapack içe aktarmaları: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Modrinth aktarımı yalnızca Bukkit içindir; gerekirse bunları world/datapacks içine elle kurun."
-installed_world_datapacks = "Kurulu dünya datapack'leri: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1116,12 +1100,6 @@ replace_registry_not_ready = "Iris bu sunucunun boyutlarını hâlâ okuyor. Bir
 replace_installed_types = "Yüklü paketler: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Harici datapack içe aktarmalarını indir ve yönet"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Paket boyutunun 'datapackImports' bölümünde listelenen her datapack'i indir/güncelle ve yapıların vanilla gibi kaydolması için dünyaya kur"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Yeni datapack'ler kurulduğunda sunucuyu yeniden başlat (yeni yapıların kaydolması ve oluşturulması için gereklidir)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Yapılandırılmış datapack içe aktarmalarını ve kurulu sürümlerini listele"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Kurulu bir datapack'i id ile kaldır (kalıcı olarak kaldırmak için URL'sini datapackImports listesinden de silin)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "/iris datapack list tarafından gösterilen datapack id'si (klasör adı)"
 "director.export_dimension_vanilla_worldgen_datapack" = "Bir boyutu vanilla dünya üretimi datapack'i olarak dışa aktar"
 "param.export_dimension" = "Dışa aktarılacak boyut"
 "param.export_version" = "Hedef Minecraft sürümü, 26.3 veya üstü (boş bırakılırsa en yenisi)"

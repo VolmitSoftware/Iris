@@ -445,9 +445,6 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.command.status_world" = "Показать загруженные измерения Iris и настроенный основной мир"
 "entry.command.status_datapack" = "Проверить загруженные переопределения типов измерений Iris"
 "entry.command.install" = "Установить переопределения типов измерений для загруженных измерений Iris"
-"entry.command.list_datapacks" = "Список настроенных и установленных пакетов данных"
-"entry.command.ingest" = "Объяснить процесс импорта пакетов данных в Bukkit"
-"entry.command.remove" = "Объясните рабочий процесс удаления пакета данных"
 "entry.command.export_datapack" = "Экспортировать измерение как датапак генерации мира vanilla"
 "entry.command.list_structures" = "Перегенерировать structure-index.json"
 "entry.command.info_2" = "Разрешить граф структуры Iris и вывести границы"
@@ -498,14 +495,6 @@ ingest_complete = "Перенос модов завершён: {path}"
 [iris.modded.command]
 "properties.none" = "Свойства: (нет)"
 "properties.list" = "Свойства: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Запуск импорта пакетов данных..."
-configured_datapack_imports = "§aНастроенные импорты пакетов данных: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aУстановленные пакеты данных: §f{value}"
-message_2 = "§7  - §f{value}§7 {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eДобавьте URL-адреса источников в список 'datapackImports' измерения или используйте локальную папку импорта, затем выполните /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cПапка регионов мира не найдена."
@@ -900,11 +889,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Не на
 failed_write_2 = "Не удалось записать {mcmeta}: {value}"
 wrote = "Написано {path}"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "Переопределения типов измерений из пакета данных мира '{WORLDPACKNAME}' установлены. Перезапустите сервер, чтобы применить типы измерений."
-configured_datapack_imports = "Настроенные импорты пакетов данных: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Импорт с Modrinth доступен только в Bukkit; при необходимости установите их вручную в world/datapacks."
-installed_world_datapacks = "Установленные пакеты данных мира: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1116,12 +1100,6 @@ replace_registry_not_ready = "Iris ещё считывает измерения 
 replace_installed_types = "Установленные пакеты: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Скачивание & управление внешними импортами пакетов данных"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Скачать/обновить каждый пакет данных из списка 'datapackImports' измерения пакета и установить его в мир, чтобы его структуры регистрировались как vanilla"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Перезапустить сервер при установке новых пакетов данных (нужно, чтобы новые структуры зарегистрировались и генерировались)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Список настроенных импортов пакетов данных и их установленных версий"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Удалите установленный пакет данных по идентификатору (также удалите его URL-адрес из datapackImports, чтобы его не было)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "ID пакета данных (название папки), показанный /iris datapack list"
 "director.export_dimension_vanilla_worldgen_datapack" = "Экспортировать измерение как датапак генерации мира vanilla"
 "param.export_dimension" = "Измерение для экспорта"
 "param.export_version" = "Целевая версия Minecraft: 26.3 или новее (пусто означает последнюю)"

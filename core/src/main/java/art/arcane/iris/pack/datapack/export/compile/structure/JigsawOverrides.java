@@ -21,13 +21,13 @@ final class JigsawOverrides {
 
     static void apply(JsonObject structure, IrisJigsawConfiguration jigsaw) {
         if (present(jigsaw.getStartPool())) {
-            structure.addProperty("start_pool", TagFile.member(jigsaw.getStartPool()));
+            structure.addProperty("start_pool", StructureJson.identifier(jigsaw.getStartPool()));
         }
         if (present(jigsaw.getStartJigsawName())) {
             if (jigsaw.getStartJigsawName().trim().equalsIgnoreCase(REMOVE_START_NAME)) {
                 structure.remove(START_JIGSAW_NAME);
             } else {
-                structure.addProperty(START_JIGSAW_NAME, TagFile.member(jigsaw.getStartJigsawName()));
+                structure.addProperty(START_JIGSAW_NAME, StructureJson.identifier(jigsaw.getStartJigsawName()));
             }
         }
         if (jigsaw.getMaxDepth() != null) {

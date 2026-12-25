@@ -440,9 +440,6 @@ operator_instruction = "Führe {command} in der Konsole aus oder aktiviere Cheat
 "entry.command.status_world" = "Geladene Iris-Dimensionen und die konfigurierte primäre Welt anzeigen"
 "entry.command.status_datapack" = "Geladene Iris-Überschreibungen für Dimensionstypen prüfen"
 "entry.command.install" = "Dimensionstyp-Überschreibungen für geladene Iris-Dimensionen installieren"
-"entry.command.list_datapacks" = "Konfigurierte und installierte Datapacks auflisten"
-"entry.command.ingest" = "Bukkit-Ablauf für den Datapack-Import erklären"
-"entry.command.remove" = "Den Ablauf zum Entfernen von Datapacks erklären"
 "entry.command.export_datapack" = "Eine Dimension als Vanilla-Worldgen-Datapack exportieren"
 "entry.command.list_structures" = "structure-index.json neu erstellen"
 "entry.command.info_2" = "Graph einer Iris-Struktur auflösen und ihre Grenzen anzeigen"
@@ -493,14 +490,6 @@ ingest_complete = "Mod-Übernahme abgeschlossen: {path}"
 [iris.modded.command]
 "properties.none" = "Eigenschaften: (keine)"
 "properties.list" = "Eigenschaften: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Datapack-Import wird gestartet..."
-configured_datapack_imports = "§aKonfigurierte Datapack-Importe: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aInstallierte Datapacks: §f{value}"
-message_2 = "§7  - §f{value}§7  {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eFüge Quell-URLs zur Liste 'datapackImports' einer Dimension hinzu oder nutze den lokalen Importordner und führe dann /iris datapack ingest aus."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cRegionsordner der Welt nicht gefunden."
@@ -895,11 +884,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Keine Iri
 failed_write_2 = "Schreiben von {mcmeta} fehlgeschlagen: {value}"
 wrote = "{path} geschrieben"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "Dimensionstyp-Überschreibungen des Welt-Datapacks '{WORLDPACKNAME}' installiert. Starte den Server neu, damit sie angewendet werden."
-configured_datapack_imports = "Konfigurierte Datapack-Importe: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Der Modrinth-Import ist nur unter Bukkit verfügbar; installiere diese Datapacks bei Bedarf manuell unter world/datapacks."
-installed_world_datapacks = "Installierte Welt-Datapacks: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1111,12 +1095,6 @@ replace_registry_not_ready = "Iris liest noch die Dimensionen dieses Servers. Ve
 replace_installed_types = "Installierte Packs: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Externe Datapack-Importe herunterladen und verwalten"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Alle in 'datapackImports' einer Pack-Dimension aufgeführten Datapacks herunterladen oder aktualisieren und in der Welt installieren, damit ihre Strukturen wie bei Vanilla registriert werden"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Den Server neu starten, wenn neue Datapacks installiert werden (erforderlich, damit neue Strukturen registriert und generiert werden)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Konfigurierte Datapack-Importe und ihre installierten Versionen auflisten"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Ein installiertes Datapack anhand seiner ID entfernen (lösche auch seine URL aus datapackImports, damit es entfernt bleibt)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "Die von /iris datapack list angezeigte Datapack-ID (Ordnername)"
 "director.export_dimension_vanilla_worldgen_datapack" = "Eine Dimension als Vanilla-Worldgen-Datapack exportieren"
 "param.export_dimension" = "Die zu exportierende Dimension"
 "param.export_version" = "Minecraft-Zielversion, 26.3 oder neuer (leer verwendet die neueste)"

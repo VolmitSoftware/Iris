@@ -42,30 +42,11 @@ public final class IrisStartupValidation {
                 normalizeFailure(failure, "Iris runtime injection failed. Resolve the startup errors and restart the server."));
     }
 
-    public static synchronized void beginDatapackValidation() {
-        if (!snapshot.enforced() || snapshot.datapacks() == ValidationState.RESTART_REQUIRED) {
-            return;
-        }
-        snapshot = new Snapshot(true, ValidationState.PENDING, snapshot.packs(), List.of(), snapshot.packFailures(), snapshot.runtime(), snapshot.runtimeFailure());
-    }
-
     public static synchronized void markDatapacksReady() {
         if (!snapshot.enforced() || snapshot.datapacks() == ValidationState.RESTART_REQUIRED) {
             return;
         }
         snapshot = new Snapshot(true, ValidationState.READY, snapshot.packs(), List.of(), snapshot.packFailures(), snapshot.runtime(), snapshot.runtimeFailure());
-    }
-
-    public static synchronized void markDatapacksInvalid(String failure) {
-        if (!snapshot.enforced()) {
-            return;
-        }
-        snapshot = new Snapshot(
-                true,
-                ValidationState.INVALID,
-                snapshot.packs(),
-                List.of(normalizeFailure(failure, "External datapack validation failed.")),
-                snapshot.packFailures(), snapshot.runtime(), snapshot.runtimeFailure());
     }
 
     public static synchronized void requireRestart(String reason) {
@@ -138,12 +119,8 @@ public final class IrisStartupValidation {
             return Optional.of(firstFailure(current.datapackFailures(),
                     "Iris installed validated datapacks and requires a restart before the server is safe."));
         }
-        if (current.datapacks() == ValidationState.INVALID) {
-            return Optional.of(firstFailure(current.datapackFailures(),
-                    "Iris external datapack validation failed."));
-        }
         if (current.datapacks() == ValidationState.PENDING) {
-            return Optional.of("Iris is still validating external datapacks.");
+            return Optional.of("Iris is still installing its datapack.");
         }
         if (current.packs() == ValidationState.INVALID) {
             return Optional.of(firstFailure(current.packFailures(),

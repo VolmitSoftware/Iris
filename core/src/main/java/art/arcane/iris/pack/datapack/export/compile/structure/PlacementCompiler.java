@@ -75,7 +75,7 @@ final class PlacementCompiler {
             if (placement.hasNativeStructures()) {
                 for (IrisNativeStructure source : placement.getNativeStructures()) {
                     if (source != null && source.getStructure() != null && !source.getStructure().isBlank()) {
-                        sources.add(TagFile.member(source.getStructure()));
+                        sources.add(StructureJson.identifier(source.getStructure()));
                     }
                 }
             }
@@ -83,7 +83,7 @@ final class PlacementCompiler {
                 for (String key : placement.getStructures()) {
                     IrisStructure structure = key == null ? null : VanillaJigsawExportSource.forData(context.data(), key).loadStructure();
                     if (structure != null && structure.getVanillaSource() != null && !structure.getVanillaSource().isBlank()) {
-                        sources.add(TagFile.member(structure.getVanillaSource()));
+                        sources.add(StructureJson.identifier(structure.getVanillaSource()));
                     }
                 }
             }
@@ -182,7 +182,7 @@ final class PlacementCompiler {
     }
 
     private void nativeEntry(Build build, IrisNativeStructure source) {
-        String key = source.getStructure() == null ? "" : TagFile.member(source.getStructure());
+        String key = source.getStructure() == null ? "" : StructureJson.identifier(source.getStructure());
         if (!VanillaResourceIdentifier.validIdentifier(key)) {
             diagnose(ExportDiagnostic.Severity.WARNING, ExportLimit.STRUCTURE_PLACEMENT, build.resource,
                     "Native structure '" + source.getStructure() + "' is not a valid structure id; the entry is not exported");

@@ -4,12 +4,10 @@ import art.arcane.iris.generation.runtime.StudioRestartRequirement;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.modded.ModdedScheduler;
-import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 import org.mockito.InOrder;
 
 import java.lang.reflect.Field;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -174,23 +172,6 @@ public class ModdedStudioHotloadServiceTest {
         when(executor.isTerminated()).thenReturn(true);
         service.onEnable();
         service.onDisable();
-    }
-
-    @Test
-    public void detectsDatapackImportsAcrossLoadedDimensions() {
-        IrisDimension empty = new IrisDimension();
-        IrisDimension imported = new IrisDimension();
-        imported.setDatapackImports(new KList<String>().qadd("https://modrinth.com/datapack/example"));
-
-        assertTrue(ModdedStudioHotloadService.hasDatapackImports(List.of(empty, imported)));
-    }
-
-    @Test
-    public void rejectsMissingOrEmptyDatapackImports() {
-        IrisDimension empty = new IrisDimension();
-
-        assertFalse(ModdedStudioHotloadService.hasDatapackImports(null));
-        assertFalse(ModdedStudioHotloadService.hasDatapackImports(List.of(empty)));
     }
 
     @Test

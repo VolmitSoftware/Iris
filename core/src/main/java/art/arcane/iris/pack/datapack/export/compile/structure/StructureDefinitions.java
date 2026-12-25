@@ -10,12 +10,9 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.SortedMap;
 import java.util.SortedSet;
-import java.util.TreeMap;
 import java.util.TreeSet;
 
 final class StructureDefinitions {
@@ -23,21 +20,14 @@ final class StructureDefinitions {
     private static final String VANILLA_STRUCTURES = "data/minecraft/worldgen/structure";
     private static final String JSON_SUFFIX = ".json";
 
-    private final SortedMap<String, byte[]> bundled;
     private final Optional<VanillaDataSource> vanilla;
 
-    StructureDefinitions(SortedMap<String, byte[]> bundledFiles, Optional<VanillaDataSource> vanilla) {
+    StructureDefinitions(Optional<VanillaDataSource> vanilla) {
         this.vanilla = Objects.requireNonNull(vanilla);
-        bundled = new TreeMap<>();
-        for (Map.Entry<String, byte[]> file : bundledFiles.entrySet()) {
-            if (key(file.getKey()) != null) {
-                bundled.put(file.getKey(), file.getValue());
-            }
-        }
     }
 
-    static StructureDefinitions of(DatapackBundle bundle, DataVersion target) {
-        return new StructureDefinitions(bundle.files(), vanillaFor(target));
+    static StructureDefinitions of(DataVersion target) {
+        return new StructureDefinitions(vanillaFor(target));
     }
 
     static String path(String key) {
@@ -51,9 +41,6 @@ final class StructureDefinitions {
 
     SortedSet<String> keys() {
         SortedSet<String> keys = new TreeSet<>();
-        for (String path : bundled.keySet()) {
-            keys.add(key(path));
-        }
         if (vanilla.isPresent()) {
             for (String path : vanilla.get().list(VANILLA_STRUCTURES)) {
                 String key = key(path);
@@ -67,15 +54,12 @@ final class StructureDefinitions {
 
     Optional<JsonObject> read(String key) {
         String path = path(key);
-        byte[] bytes = bundled.get(path);
-        if (bytes == null && vanilla.isPresent()) {
-            bytes = vanilla.get().read(path).orElse(null);
-        }
-        if (bytes == null) {
+        Optional<byte[]> bytes = vanilla.flatMap((VanillaDataSource source) -> source.read(path));
+        if (bytes.isEmpty()) {
             return Optional.empty();
         }
         try {
-            JsonElement json = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
+            JsonElement json = JsonParser.parseString(new String(bytes.get(), StandardCharsets.UTF_8));
             if (!json.isJsonObject()) {
                 throw new IllegalStateException("Structure '" + key + "' at " + path + " is not a JSON object");
             }

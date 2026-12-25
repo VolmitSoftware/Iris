@@ -1,24 +1,19 @@
-package art.arcane.iris.platform.bukkit.nms.v26_3_R1;
+package art.arcane.iris.platform.bukkit.nms.v26_4_R1;
 
-import art.arcane.volmlib.nativelib.v26_3_R1.terrain.NativeStructureSetFilter;
+import art.arcane.volmlib.nativelib.v26_4_R1.terrain.NativeStructureFrequencyFilter;
 
 import net.minecraft.world.level.levelgen.structure.placement.AbstractSpreadingStructurePlacement;
-import art.arcane.iris.pack.datapack.DatapackIngestService;
-import art.arcane.iris.pack.datapack.DatapackStructureScopeIndex;
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
 import art.arcane.iris.structure.placement.IrisStructureSetFrequencyOverride;
 import art.arcane.volmlib.util.collection.KList;
-import com.mojang.datafixers.util.Either;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -34,8 +29,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
@@ -44,69 +37,11 @@ import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 
-public class NMSBindingDatapackStructureScopeTest {
-    private static final String SOURCE = "https://example.test/managed.zip";
-
+public class NMSBindingStructureFrequencyTest {
     @BeforeClass
     public static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-    }
-
-    @Test
-    public void managedSetContainingVanillaStructureIsAbsentOutsideDeclaringDimension() {
-        Holder<Structure> vanillaStructure = structureHolder("minecraft:pillager_outpost");
-        Holder<StructureSet> managedSet = structureSetHolder(
-                "managed:illager_barracks", vanillaStructure);
-        DatapackStructureScopeIndex index = index(
-                List.of(),
-                List.of("managed:illager_barracks"));
-
-        NativeStructureSetFilter.Selection vanilla = NativeStructureSetFilter.filter(
-                List.of(managedSet), index, Set.of());
-        NativeStructureSetFilter.Selection declaring = NativeStructureSetFilter.filter(
-                List.of(managedSet), index, index.declaredSources(List.of(SOURCE)));
-
-        assertEquals(0, vanilla.structureSets().size());
-        assertEquals(1, vanilla.excludedManagedSets());
-        assertEquals(1, declaring.structureSets().size());
-        assertSame(managedSet, declaring.structureSets().getFirst());
-    }
-
-    @Test
-    public void unmanagedSetRetainsOnlyDefinitionsAllowedInTheWorld() {
-        Holder<Structure> vanillaStructure = structureHolder("minecraft:village_plains");
-        Holder<Structure> managedStructure = structureHolder("managed:tavern");
-        Holder<StructureSet> vanillaSet = structureSetHolder(
-                "minecraft:villages", vanillaStructure, managedStructure);
-        DatapackStructureScopeIndex index = index(
-                List.of("managed:tavern"),
-                List.of());
-
-        NativeStructureSetFilter.Selection vanilla = NativeStructureSetFilter.filter(
-                List.of(vanillaSet), index, Set.of());
-        NativeStructureSetFilter.Selection declaring = NativeStructureSetFilter.filter(
-                List.of(vanillaSet), index, index.declaredSources(List.of(SOURCE)));
-
-        assertEquals(1, vanilla.structureSets().size());
-        assertEquals(1, vanilla.structureSets().getFirst().value().structures().size());
-        assertSame(vanillaStructure,
-                vanilla.structureSets().getFirst().value().structures().getFirst().structure());
-        assertSame(vanillaSet.value().placement(),
-                vanilla.structureSets().getFirst().value().placement());
-        assertSame(vanillaSet, declaring.structureSets().getFirst());
-    }
-
-    @Test
-    public void setWithNoAllowedDefinitionsIsRemoved() {
-        Holder<StructureSet> unmanagedSet = structureSetHolder(
-                "minecraft:custom", structureHolder("managed:only"));
-        DatapackStructureScopeIndex index = index(List.of("managed:only"), List.of());
-
-        NativeStructureSetFilter.Selection selection = NativeStructureSetFilter.filter(
-                List.of(unmanagedSet), index, Set.of());
-
-        assertEquals(0, selection.structureSets().size());
     }
 
     @Test
@@ -125,36 +60,25 @@ public class NMSBindingDatapackStructureScopeTest {
                 entries,
                 new RandomSpreadStructurePlacement(
                         34, 8, RandomSpreadType.LINEAR, 14357620)));
-        DatapackStructureScopeIndex scopeIndex = index(
-                List.of(), List.of("managed:illager_barracks"));
-        NativeStructureSetFilter.StructureSetKeyIndex keyIndex =
-                NativeStructureSetFilter.keyIndex(List.of(registered));
+        KList<IrisStructureSetFrequencyOverride> overrides = new KList<>();
+        overrides.add(new IrisStructureSetFrequencyOverride()
+                .setStructureSet("managed:illager_barracks")
+                .setMultiplier(1.1D));
+        IrisImportedStructureControl control = new IrisImportedStructureControl()
+                .setFrequencyOverrides(overrides);
 
-        NativeStructureSetFilter.Selection excluded =
-                NativeStructureSetFilter.filter(
-                        List.of(spigotDirect),
-                        scopeIndex,
-                        Set.of(),
-                        new IrisImportedStructureControl(),
-                        keyIndex);
-        NativeStructureSetFilter.Selection retained =
-                NativeStructureSetFilter.filter(
-                        List.of(spigotDirect),
-                        scopeIndex,
-                        scopeIndex.declaredSources(List.of(SOURCE)),
-                        new IrisImportedStructureControl(),
-                        keyIndex);
+        List<Holder<StructureSet>> scaled = NativeStructureFrequencyFilter.scale(
+                List.of(spigotDirect), control, NativeStructureFrequencyFilter.keyIndex(List.of(registered)));
 
-        assertEquals(0, excluded.structureSets().size());
-        assertEquals(1, excluded.excludedManagedSets());
-        assertSame(spigotDirect, retained.structureSets().getFirst());
-        assertEquals(1, retained.retainedManagedSets());
+        assertNotSame(spigotDirect, scaled.getFirst());
+        assertEquals(key, scaled.getFirst().unwrapKey().orElseThrow());
+        assertEquals(32, ((RandomSpreadStructurePlacement) scaled.getFirst().value().placement()).spacing());
     }
 
     @Test
-    public void structureScopeDoesNotLinkPaperOnlyPlacementClasses() throws IOException {
-        InputStream classResource = NativeStructureSetFilter.class
-                .getResourceAsStream("NativeStructureSetFilter.class");
+    public void frequencyFilterDoesNotLinkPaperOnlyPlacementClasses() throws IOException {
+        InputStream classResource = NativeStructureFrequencyFilter.class
+                .getResourceAsStream("NativeStructureFrequencyFilter.class");
         assertNotNull(classResource);
         try (InputStream input = classResource) {
             String classFile = new String(input.readAllBytes(), StandardCharsets.ISO_8859_1);
@@ -179,17 +103,17 @@ public class NMSBindingDatapackStructureScopeTest {
         IrisImportedStructureControl control = new IrisImportedStructureControl()
                 .setFrequencyOverrides(overrides);
 
-        NativeStructureSetFilter.Selection selection = NativeStructureSetFilter.filter(
-                List.of(complexes, fossils), index(List.of(), List.of()), Set.of(), control);
+        List<Holder<StructureSet>> scaled = NativeStructureFrequencyFilter.scale(
+                List.of(complexes, fossils), control, NativeStructureFrequencyFilter.keyIndex(List.of(complexes, fossils)));
 
         RandomSpreadStructurePlacement scaledComplexes =
-                (RandomSpreadStructurePlacement) selection.structureSets().get(0).value().placement();
+                (RandomSpreadStructurePlacement) scaled.get(0).value().placement();
         RandomSpreadStructurePlacement unchangedFossils =
-                (RandomSpreadStructurePlacement) selection.structureSets().get(1).value().placement();
+                (RandomSpreadStructurePlacement) scaled.get(1).value().placement();
         assertEquals(26, scaledComplexes.spacing());
         assertEquals(4, scaledComplexes.separation());
         assertEquals(2, unchangedFossils.spacing());
-        assertSame(fossils, selection.structureSets().get(1));
+        assertSame(fossils, scaled.get(1));
         assertEquals(27, ((RandomSpreadStructurePlacement) complexes.value().placement()).spacing());
     }
 
@@ -209,10 +133,10 @@ public class NMSBindingDatapackStructureScopeTest {
         IrisImportedStructureControl control = new IrisImportedStructureControl()
                 .setFrequencyOverrides(overrides);
 
-        NativeStructureSetFilter.Selection selection = NativeStructureSetFilter.filter(
-                List.of(custom), index(List.of(), List.of()), Set.of(), control);
+        List<Holder<StructureSet>> scaled = NativeStructureFrequencyFilter.scale(
+                List.of(custom), control, NativeStructureFrequencyFilter.keyIndex(List.of(custom)));
 
-        assertSame(custom, selection.structureSets().getFirst());
+        assertSame(custom, scaled.getFirst());
     }
 
     @Test
@@ -241,14 +165,14 @@ public class NMSBindingDatapackStructureScopeTest {
         IrisImportedStructureControl control = new IrisImportedStructureControl()
                 .setFrequencyOverrides(overrides);
 
-        NativeStructureSetFilter.Selection selection = NativeStructureSetFilter.filter(
-                List.of(dependent, target), index(List.of(), List.of()), Set.of(), control);
+        List<Holder<StructureSet>> scaled = NativeStructureFrequencyFilter.scale(
+                List.of(dependent, target), control, NativeStructureFrequencyFilter.keyIndex(List.of(dependent, target)));
 
-        Holder<StructureSet> scaledDependent = selection.structureSets().get(0);
-        Holder<StructureSet> scaledTarget = selection.structureSets().get(1);
+        Holder<StructureSet> scaledDependent = scaled.get(0);
+        Holder<StructureSet> scaledTarget = scaled.get(1);
         assertNotSame(dependent, scaledDependent);
         assertNotSame(target, scaledTarget);
-        assertSame(scaledTarget, NativeStructureSetFilter.exclusionZone(
+        assertSame(scaledTarget, NativeStructureFrequencyFilter.exclusionZone(
                 scaledDependent.value().placement()).orElseThrow().otherSet());
         assertEquals(26, ((RandomSpreadStructurePlacement)
                 scaledTarget.value().placement()).spacing());
@@ -287,14 +211,14 @@ public class NMSBindingDatapackStructureScopeTest {
         IrisImportedStructureControl control = new IrisImportedStructureControl()
                 .setFrequencyOverrides(overrides);
 
-        NativeStructureSetFilter.Selection selection = NativeStructureSetFilter.filter(
-                List.of(first, second), index(List.of(), List.of()), Set.of(), control);
+        List<Holder<StructureSet>> scaled = NativeStructureFrequencyFilter.scale(
+                List.of(first, second), control, NativeStructureFrequencyFilter.keyIndex(List.of(first, second)));
 
-        Holder<StructureSet> scaledFirst = selection.structureSets().get(0);
-        Holder<StructureSet> scaledSecond = selection.structureSets().get(1);
-        assertSame(scaledSecond, NativeStructureSetFilter.exclusionZone(
+        Holder<StructureSet> scaledFirst = scaled.get(0);
+        Holder<StructureSet> scaledSecond = scaled.get(1);
+        assertSame(scaledSecond, NativeStructureFrequencyFilter.exclusionZone(
                 scaledFirst.value().placement()).orElseThrow().otherSet());
-        assertSame(scaledFirst, NativeStructureSetFilter.exclusionZone(
+        assertSame(scaledFirst, NativeStructureFrequencyFilter.exclusionZone(
                 scaledSecond.value().placement()).orElseThrow().otherSet());
         assertEquals(26, ((RandomSpreadStructurePlacement)
                 scaledSecond.value().placement()).spacing());
@@ -313,53 +237,12 @@ public class NMSBindingDatapackStructureScopeTest {
         IrisImportedStructureControl control = new IrisImportedStructureControl()
                 .setFrequencyOverrides(overrides);
 
-        NativeStructureSetFilter.Selection selection = NativeStructureSetFilter.filter(
-                List.of(custom), index(List.of(), List.of()), Set.of(), control);
-        StructurePlacement placement = selection.structureSets().getFirst().value().placement();
+        List<Holder<StructureSet>> scaled = NativeStructureFrequencyFilter.scale(
+                List.of(custom), control, NativeStructureFrequencyFilter.keyIndex(List.of(custom)));
+        StructurePlacement placement = scaled.getFirst().value().placement();
 
         assertEquals(RandomSpreadStructurePlacement.class, placement.getClass());
         assertEquals(26, ((RandomSpreadStructurePlacement) placement).spacing());
-    }
-
-    @Test
-    public void excludedManagedSetCannotSuppressAnAllowedSetThroughExclusionZone() {
-        Holder<StructureSet> managedSet = structureSetHolder(
-                "managed:blocked",
-                structureHolder("managed:blocked"));
-        RandomSpreadStructurePlacement originalPlacement = new RandomSpreadStructurePlacement(
-                Vec3i.ZERO,
-                AbstractSpreadingStructurePlacement.FrequencyReductionMethod.DEFAULT,
-                1.0F,
-                4567,
-                Optional.of(new AbstractSpreadingStructurePlacement.ExclusionZone(managedSet, 1)),
-                32,
-                8,
-                RandomSpreadType.LINEAR);
-        Holder<StructureSet> vanillaSet = structureSetHolder(
-                "minecraft:allowed",
-                originalPlacement,
-                structureHolder("minecraft:village_plains"));
-        DatapackStructureScopeIndex index = index(
-                List.of("managed:blocked"),
-                List.of("managed:blocked"));
-
-        NativeStructureSetFilter.Selection selection = NativeStructureSetFilter.filter(
-                List.of(vanillaSet, managedSet), index, Set.of());
-
-        assertEquals(1, selection.structureSets().size());
-        StructurePlacement scopedPlacement = selection.structureSets().getFirst().value().placement();
-        assertEquals(0, NativeStructureSetFilter.exclusionZone(scopedPlacement).stream().count());
-    }
-
-    private static DatapackStructureScopeIndex index(
-            List<String> structureKeys,
-            List<String> structureSetKeys
-    ) {
-        return DatapackStructureScopeIndex.create(List.of(
-                new DatapackIngestService.StructureScopeResources(
-                        SOURCE,
-                        structureKeys,
-                        structureSetKeys)));
     }
 
     private static Holder<Structure> structureHolder(String key) {

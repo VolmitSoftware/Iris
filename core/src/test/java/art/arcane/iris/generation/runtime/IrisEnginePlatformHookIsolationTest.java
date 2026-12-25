@@ -16,7 +16,6 @@ public class IrisEnginePlatformHookIsolationTest {
     private static final List<String> BUKKIT_ENGINE_CLASSES = List.of(
             "art/arcane/iris/studio/view/PregeneratorJob",
             "art/arcane/iris/pack/datapack/ServerConfigurator",
-            "art/arcane/iris/pack/datapack/DatapackIngestService",
             "art/arcane/iris/world/event/IrisEngineHotloadEvent",
             "art/arcane/iris/studio/workspace/IrisProject",
             "art/arcane/iris/world/IrisToolbelt",

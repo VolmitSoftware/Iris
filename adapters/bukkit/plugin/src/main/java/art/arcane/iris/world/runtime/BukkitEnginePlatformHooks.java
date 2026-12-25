@@ -26,10 +26,8 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
-import art.arcane.iris.pack.datapack.DatapackIngestService;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.studio.view.PregeneratorJob;
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.studio.workspace.IrisCodeWorkspace;
@@ -93,16 +91,6 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     @Override
     public void refreshWorkspace(Engine engine) {
         new IrisCodeWorkspace(new IrisProject(engine.getPackSource().toFile())).updateWorkspace();
-    }
-
-    @Override
-    public void refreshDatapackWorkspace(Engine engine) {
-        IrisData data = IrisData.openRuntime(engine.getPackSource().toFile());
-        try {
-            DatapackIngestService.refreshWorkspace(data);
-        } finally {
-            data.close();
-        }
     }
 
     @Override

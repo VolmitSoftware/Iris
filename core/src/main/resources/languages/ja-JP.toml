@@ -443,9 +443,6 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.status_world" = "読み込み済みの Iris ディメンションと設定済みのプライマリーワールドを表示します"
 "entry.command.status_datapack" = "読み込み済み Iris ディメンションのタイプ上書きを確認します"
 "entry.command.install" = "読み込み済み Iris ディメンションのタイプ上書きをインストールします"
-"entry.command.list_datapacks" = "設定済みおよびインストール済みのデータパックを一覧表示します"
-"entry.command.ingest" = "Bukkit のデータパック取り込み手順を説明します"
-"entry.command.remove" = "データパックの削除手順を説明します"
 "entry.command.export_datapack" = "ディメンションをバニラのワールド生成データパックとしてエクスポートします"
 "entry.command.list_structures" = "structure-index.json を再生成します"
 "entry.command.info_2" = "Iris 構造物グラフを解決し、境界を表示します"
@@ -496,14 +493,6 @@ ingest_complete = "Mod の取り込みが完了しました: {path}"
 [iris.modded.command]
 "properties.none" = "プロパティ:（なし）"
 "properties.list" = "プロパティ: {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7データパックの取り込みを開始しています..."
-configured_datapack_imports = "§a設定済みのデータパックインポート: §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aインストールされたデータパック: §f{value}"
-message_2 = "§7  - §f{value}§7  {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eディメンションの 'datapackImports' リストにソース URL を追加するか、ローカルのインポートフォルダーを使用してから、/iris datapack ingest を実行してください。"
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cワールドのリージョンフォルダーが見つかりません。"
@@ -898,11 +887,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "実行中
 failed_write_2 = "{mcmeta} の書き込みに失敗しました: {value}"
 wrote = "{path} を書き込みました"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "ワールドデータパック '{WORLDPACKNAME}' のディメンションタイプ上書きをインストールしました。適用するにはサーバーを再起動してください。"
-configured_datapack_imports = "設定済みのデータパックインポート: {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "Modrinth の取り込みは Bukkit 専用です。必要に応じて world/datapacks に手動でインストールしてください。"
-installed_world_datapacks = "インストール済みのワールドデータパック: {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1114,12 +1098,6 @@ replace_registry_not_ready = "Iris はまだこのサーバーのディメンシ
 replace_installed_types = "インストール済みのパック: {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "外部データパックのインポートをダウンロードして管理します"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "パックディメンションの 'datapackImports' にある全データパックをダウンロードまたは更新し、構造物がバニラ同様に登録されるようワールドへインストールします"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "新しいデータパックをインストールしたときにサーバーを再起動します（新しい構造物の登録と生成に必要です）"
-"director.list_configured_datapack_imports_their_installed_versions" = "設定済みのデータパックインポートとインストール済みバージョンを一覧表示します"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "ID を指定してインストール済みデータパックを削除します（再インストールを防ぐには datapackImports から URL も削除してください）"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "/iris datapack list に表示されるデータパック ID（フォルダー名）"
 "director.export_dimension_vanilla_worldgen_datapack" = "ディメンションをバニラのワールド生成データパックとしてエクスポートします"
 "param.export_dimension" = "エクスポートするディメンション"
 "param.export_version" = "対象の Minecraft バージョン、26.3 以降（空欄の場合は最新）"

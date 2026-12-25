@@ -69,7 +69,7 @@ final class ModdedUnregisteredStructures {
             }
             ModdedIrisLog.info("[Iris goto unregistered] Inventory scope is the live registry, this pack's "
                     + "nativeStructures placements, and structureLoader editable resources. This is deterministic "
-                    + "eligibility analysis and performs no chunk search; absent unmanaged datapack resources "
+                    + "eligibility analysis and performs no chunk search; absent datapack resources "
                     + "cannot be inferred after registry loading.");
             IrisModdedCommands.ok(source, "Iris wrote " + excluded.size() + " structure candidate(s) for "
                     + dimension + " to the server console (" + hidden + " excluded, "

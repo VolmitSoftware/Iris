@@ -55,14 +55,6 @@ public class IrisSettingsDefaultsTest {
     }
 
     @Test
-    public void datapackIngestStaysAutomaticWhileEditableConversionIsOptIn() {
-        IrisSettings.IrisSettingsGeneral settings = new IrisSettings.IrisSettingsGeneral();
-
-        assertTrue(settings.isAutoIngestDatapacks());
-        assertFalse(settings.isAutoImportDatapackStructures());
-    }
-
-    @Test
     public void generationTransitionWidthHasSafeBounds() {
         IrisSettings.IrisSettingsGenerator settings = new IrisSettings.IrisSettingsGenerator();
 

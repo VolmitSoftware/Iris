@@ -165,15 +165,6 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
     }
 
     @Override
-    public void refreshDatapackWorkspace(Engine engine) {
-        IrisData data = engine.getData();
-        KList<IrisDimension> dimensions = data.getDimensionLoader().loadAll(data.getDimensionLoader().getPossibleKeys());
-        if (hasDatapackImports(dimensions)) {
-            writeWorkspace(engine, "datapack workspace refresh");
-        }
-    }
-
-    @Override
     public void reloadDatapacks(Engine engine) {
         ModdedForcedDatapack.regenerate();
     }
@@ -389,20 +380,6 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
 
     private static String restartSuffix(StudioRestartRequirement requirement) {
         return requirement.isPending() ? " restart needed: " + requirement.biomeSummary() : "";
-    }
-
-    static boolean hasDatapackImports(Iterable<IrisDimension> dimensions) {
-        if (dimensions == null) {
-            return false;
-        }
-        for (IrisDimension dimension : dimensions) {
-            if (dimension != null
-                    && dimension.getDatapackImports() != null
-                    && !dimension.getDatapackImports().isEmpty()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     static void applyWorldBoundary(NativeWorld world, IrisWorldBoundary boundary) {

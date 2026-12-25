@@ -440,9 +440,6 @@ operator_instruction = "Exécutez {command} depuis la console (ou activez les co
 "entry.command.status_world" = "Afficher les dimensions Iris chargées et le monde principal configuré"
 "entry.command.status_datapack" = "Vérifier les remplacements de type des dimensions Iris chargées"
 "entry.command.install" = "Installer les remplacements de type pour les dimensions Iris chargées"
-"entry.command.list_datapacks" = "Lister les datapacks configurés et installés"
-"entry.command.ingest" = "Expliquer le flux d'ingestion des datapacks Bukkit"
-"entry.command.remove" = "Expliquer le flux de suppression des datapacks"
 "entry.command.export_datapack" = "Exporter une dimension sous forme de datapack de génération vanilla"
 "entry.command.list_structures" = "Régénérer structure-index.json"
 "entry.command.info_2" = "Résoudre le graphe d'une structure Iris et afficher ses limites"
@@ -493,14 +490,6 @@ ingest_complete = "Intégration des mods terminée : {path}"
 [iris.modded.command]
 "properties.none" = "Propriétés : (aucune)"
 "properties.list" = "Propriétés : {properties}"
-
-[iris.bukkit.commanddatapack]
-starting_datapack_ingest = "§7Démarrage de l'ingestion des datapacks..."
-configured_datapack_imports = "§aImportations de datapacks configurées : §f{value}"
-message = "§7  - §f{url}"
-installed_datapacks = "§aDatapacks installés : §f{value}"
-message_2 = "§7  - §f{value}§7  {value2}"
-add_modrinth_urls_dimension_s_datapackimports_list_then_run_iris = "§eAjoutez des URL sources à la liste 'datapackImports' d'une dimension ou utilisez le dossier d'importation local, puis exécutez /iris datapack ingest."
 
 [iris.bukkit.commanddeveloper]
 mca_no_region = "§cDossier des régions du monde introuvable."
@@ -895,11 +884,6 @@ no_iris_dimensions_with_running_engines_found_nothing_was_installed = "Aucune di
 failed_write_2 = "Impossible d'écrire {mcmeta} : {value}"
 wrote = "{path} écrit"
 world_datapack_dimension_type_overrides_installed_restart_server_dimension_types = "Les substitutions de types de dimension du datapack du monde '{WORLDPACKNAME}' ont été installées. Redémarrez le serveur pour les appliquer."
-configured_datapack_imports = "Importations de datapacks configurées : {value}"
-message = "  - {url}"
-modrinth_ingest_is_bukkit_only_install_these_manually_into_world = "L'ingestion Modrinth est réservée à Bukkit ; installez ces datapacks manuellement dans world/datapacks si nécessaire."
-installed_world_datapacks = "Datapacks du monde installés : {value}"
-message_2 = "  - {name}"
 
 [iris.modded.moddeddevelopercommands]
 message = "  {value}"
@@ -1111,12 +1095,6 @@ replace_registry_not_ready = "Iris lit encore les dimensions de ce serveur. Rée
 replace_installed_types = "Packs installés : {value}"
 
 [iris.director.commanddatapack]
-"director.download_manage_external_datapack_imports_modrinth" = "Télécharger et gérer les importations externes de datapacks"
-"director.download_update_every_datapack_listed_pack_dimension_s_datapackimports_install_it_into" = "Télécharger ou mettre à jour tous les datapacks répertoriés dans 'datapackImports' d'une dimension du pack, puis les installer dans le monde afin que leurs structures soient enregistrées comme dans vanilla"
-"param.restart_server_when_new_datapacks_are_installed_required_new_structures_register_generate" = "Redémarrer le serveur lorsque de nouveaux datapacks sont installés (nécessaire pour enregistrer et générer leurs structures)"
-"director.list_configured_datapack_imports_their_installed_versions" = "Répertorier les importations de datapacks configurées et leurs versions installées"
-"director.remove_installed_datapack_by_id_also_delete_its_url_from_datapackimports_keep" = "Supprimer un datapack installé par id (supprime aussi son URL de datapackImports pour empêcher sa réinstallation)"
-"param.datapack_id_folder_name_shown_by_iris_datapack_list" = "L'id du datapack (nom du dossier) affiché par /iris datapack list"
 "director.export_dimension_vanilla_worldgen_datapack" = "Exporter une dimension sous forme de datapack de génération vanilla"
 "param.export_dimension" = "La dimension à exporter"
 "param.export_version" = "Version Minecraft cible, 26.3 ou ultérieure (vide utilise la plus récente)"

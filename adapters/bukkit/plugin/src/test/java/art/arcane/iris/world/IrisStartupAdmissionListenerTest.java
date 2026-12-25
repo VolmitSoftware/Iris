@@ -6,6 +6,7 @@ import org.junit.After;
 import org.junit.Test;
 
 import java.net.InetAddress;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -32,10 +33,10 @@ public class IrisStartupAdmissionListenerTest {
     }
 
     @Test
-    public void invalidDatapacksDenyLogin() throws Exception {
+    public void invalidPacksDenyLogin() throws Exception {
         IrisStartupValidation.begin();
-        IrisStartupValidation.markDatapacksInvalid("datapack failure");
-        IrisStartupValidation.markPacksReady();
+        IrisStartupValidation.markDatapacksReady();
+        IrisStartupValidation.markPacksInvalid(List.of("pack failure"));
         AsyncPlayerPreLoginEvent event = event();
 
         listener.onAsyncPlayerPreLogin(event);

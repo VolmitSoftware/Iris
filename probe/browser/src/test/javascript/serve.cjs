@@ -38,6 +38,23 @@ function map(pack, world, grid, targets = TARGETS) {
     };
 }
 
+function dig(pack, cave, box) {
+    const opened = pack.cave(cave), view = opened.view(box);
+    const layer = box.width * box.depth, cells = new Uint8Array(layer * box.height);
+    for (let piece = 0; piece < view.pieces; piece++) {
+        view.carve(piece);
+    }
+    view.cells(cells);
+    const density = opened.density && new Float64Array(cells.length);
+    for (let y = 0; density && y < box.height; y++) {
+        view.density(density.subarray(y * layer), y);
+    }
+    return {
+        seed: opened.seed, biomes: opened.biomes, cells: Buffer.from(cells.buffer).toString('base64'),
+        ...(density && {values: Buffer.from(density.buffer).toString('base64')})
+    };
+}
+
 function packOf(noise, files) {
     const pack = noise.pack();
     for (const [path, text] of Object.entries(files)) {
@@ -46,12 +63,13 @@ function packOf(noise, files) {
     return pack;
 }
 
-function answer(pack, {check, open, world, chests, grid, targets, places}) {
+function answer(pack, {check, open, world, chests, cave, box, grid, targets, places}) {
     if (check !== undefined) {
         return described(pack.check(check));
     }
     try {
-        return chests ? Array.from(pack.chests(chests)) : world ? map(pack, world, grid, targets) : places ? read(pack, open, places) : field(pack, open, grid);
+        return chests ? Array.from(pack.chests(chests)) : world ? map(pack, world, grid, targets) : cave ? dig(pack, cave, box)
+            : places ? read(pack, open, places) : field(pack, open, grid);
     } catch (problem) {
         if (!(problem instanceof IrisNoise.Problem)) {
             throw problem;

@@ -78,8 +78,7 @@ public class IrisCaveCarver3DNearParityTest {
     private static Field detailDensityField;
     private static Field modulesField;
     private static Field moduleDensityField;
-    private static Field engineField;
-    private static Field dataField;
+    private static Field worldField;
     private static Field profileField;
     private static Field surfaceBreakDensityField;
     private static Field thresholdRngField;
@@ -117,10 +116,8 @@ public class IrisCaveCarver3DNearParityTest {
         modulesField.setAccessible(true);
         moduleDensityField = CaveFieldModuleState.class.getDeclaredField("density");
         moduleDensityField.setAccessible(true);
-        engineField = IrisCaveCarver3D.class.getDeclaredField("engine");
-        engineField.setAccessible(true);
-        dataField = IrisCaveCarver3D.class.getDeclaredField("data");
-        dataField.setAccessible(true);
+        worldField = IrisCaveCarver3D.class.getDeclaredField("world");
+        worldField.setAccessible(true);
         profileField = IrisCaveCarver3D.class.getDeclaredField("profile");
         profileField.setAccessible(true);
         surfaceBreakDensityField = IrisCaveCarver3D.class.getDeclaredField("surfaceBreakDensity");
@@ -381,13 +378,6 @@ public class IrisCaveCarver3DNearParityTest {
             }
             CaveCarveScratch scratch = CaveCarveScratch.borrow();
             scratch.release();
-            assertTrue(scratch.sectionMatter.length > 0);
-            for (Matter matter : scratch.sectionMatter) {
-                assertNull(matter);
-            }
-            for (MatterSlice<?> slice : scratch.sectionSlices) {
-                assertNull(slice);
-            }
             for (CaveDensityGrid.Column column : scratch.densityColumns) {
                 assertNull(column);
             }
@@ -1043,7 +1033,7 @@ public class IrisCaveCarver3DNearParityTest {
                 firstCapture.writer, chunkX, chunkZ, fullWeights(), 0D, 0D, null, surfaceHeights, null, null, null, null, supportPlan,
                 WaterCaveCorridor.NONE);
         int candidateCount = countLiquid(firstCapture, (byte) 1);
-        supportPlan.resolve(firstCapture.writer.acquireChunk(chunkX, chunkZ));
+        supportPlan.resolve(new MantleCaveCellSink(firstCapture.writer.acquireChunk(chunkX, chunkZ), 80));
 
         IrisCaveProfile repeatedProfile = createFluidProfile()
                 .setDensityThreshold(cupThreshold)
@@ -1083,7 +1073,7 @@ public class IrisCaveCarver3DNearParityTest {
         supportPlan.add(0, y, z, fluid, air);
         supportPlan.add(8, y, z, fluid, air);
 
-        supportPlan.resolve(chunk);
+        supportPlan.resolve(new MantleCaveCellSink(chunk, 80));
 
         assertEquals(Byte.valueOf((byte) 0), capture.carvedLiquids.get(cellKey(0, y, z)));
         assertEquals(Byte.valueOf((byte) 1), capture.carvedLiquids.get(cellKey(8, y, z)));
@@ -1093,8 +1083,8 @@ public class IrisCaveCarver3DNearParityTest {
     public void floorRequiredFluidSeesLaterProfileCarvePasses() {
         Engine engine = createEngine(80, 70);
         int[] surfaceHeights = filledHeights(70);
-        int chunkX = 7;
-        int chunkZ = 3;
+        int chunkX = 9;
+        int chunkZ = -3;
         WriterCapture capture = createWriterCapture(80);
         CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
         IrisCaveProfile fluidProfile = createFluidProfile()
@@ -1113,7 +1103,7 @@ public class IrisCaveCarver3DNearParityTest {
                 null, null, null, new IrisRange(fluidY - 1D, fluidY - 1D), fluidSupportPlan, WaterCaveCorridor.NONE);
 
         assertEquals(Byte.valueOf((byte) 1), capture.carvedLiquids.get(fluidCell));
-        fluidSupportPlan.resolve(capture.writer.acquireChunk(chunkX, chunkZ));
+        fluidSupportPlan.resolve(new MantleCaveCellSink(capture.writer.acquireChunk(chunkX, chunkZ), 80));
         assertEquals(Byte.valueOf((byte) 0), capture.carvedLiquids.get(fluidCell));
     }
 
@@ -1437,8 +1427,7 @@ public class IrisCaveCarver3DNearParityTest {
     }
 
     private int carveNaiveExact(IrisCaveCarver3D carver, MantleWriter writer, int chunkX, int chunkZ, double[] columnWeights, IrisRange worldYRange, int[] precomputedSurfaceHeights) throws Exception {
-        Engine engine = (Engine) engineField.get(carver);
-        IrisData data = (IrisData) dataField.get(carver);
+        CaveWorld world = (CaveWorld) worldField.get(carver);
         IrisCaveProfile profile = (IrisCaveProfile) profileField.get(carver);
         CNG surfaceBreakDensity = (CNG) surfaceBreakDensityField.get(carver);
         RNG thresholdRng = (RNG) thresholdRngField.get(carver);
@@ -1456,7 +1445,7 @@ public class IrisCaveCarver3DNearParityTest {
         int minY = Math.max(0, (int) Math.floor(profile.getVerticalRange().getMin()));
         int maxY = Math.min(worldHeight - 1, (int) Math.ceil(profile.getVerticalRange().getMax()));
         if (worldYRange != null) {
-            int worldMinHeight = engine.getWorld().minHeight();
+            int worldMinHeight = world.bottom();
             int rangeMinY = (int) Math.floor(worldYRange.getMin() - worldMinHeight);
             int rangeMaxY = (int) Math.ceil(worldYRange.getMax() - worldMinHeight);
             minY = Math.max(minY, rangeMinY);
@@ -1479,7 +1468,7 @@ public class IrisCaveCarver3DNearParityTest {
         double[] passThreshold = new double[256];
         double[] verticalEdgeFade = computeVerticalEdgeFade(profile, minY, maxY);
         double[] surfaceClosureThreshold = computeSurfaceClosureThresholds(profile, minY, maxY);
-        MatterCavern[] matterByY = computeMatterByY(engine, profile, carveAir, carveLava, carveForcedAir, minY, maxY);
+        MatterCavern[] matterByY = computeMatterByY(world, profile, carveAir, carveLava, carveForcedAir, minY, maxY);
 
         int x0 = chunkX << 4;
         int z0 = chunkZ << 4;
@@ -1492,7 +1481,7 @@ public class IrisCaveCarver3DNearParityTest {
                 if (precomputedSurfaceHeights != null && precomputedSurfaceHeights.length > columnIndex) {
                     columnSurfaceY = precomputedSurfaceHeights[columnIndex];
                 } else {
-                    columnSurfaceY = engine.getHeight(x, z);
+                    columnSurfaceY = world.surface().at(x, z);
                 }
 
                 int unclampedClearanceTopY = columnSurfaceY - surfaceClearance;
@@ -1501,7 +1490,7 @@ public class IrisCaveCarver3DNearParityTest {
                 int resolvedTopY = breakColumn ? Math.min(maxY, Math.max(minY, columnSurfaceY)) : clearanceTopY;
                 columnTopY[columnIndex] = resolvedTopY;
                 fluidMaxY[columnIndex] = profile.isAllowFluid()
-                        ? Math.min(engine.getDimension().getFluidHeight(), columnSurfaceY - Math.max(0, profile.getFluidMinDepthBelowSurface()))
+                        ? Math.min(world.fluidHeight(), columnSurfaceY - Math.max(0, profile.getFluidMinDepthBelowSurface()))
                         : Integer.MIN_VALUE;
                 surfaceBreakFloorY[columnIndex] = Math.max(minY, columnSurfaceY - surfaceBreakDepth);
                 surfaceBreakColumn[columnIndex] = breakColumn;
@@ -1512,7 +1501,7 @@ public class IrisCaveCarver3DNearParityTest {
                     continue;
                 }
 
-                passThreshold[columnIndex] = profile.getDensityThreshold().get(thresholdRng, x, z, PackRuntime.standalone(data)) - profile.getThresholdBias();
+                passThreshold[columnIndex] = profile.getDensityThreshold().get(thresholdRng, x, z, world.noise()) - profile.getThresholdBias();
             }
         }
 
@@ -1653,10 +1642,10 @@ public class IrisCaveCarver3DNearParityTest {
         return verticalEdgeFade;
     }
 
-    private MatterCavern[] computeMatterByY(Engine engine, IrisCaveProfile profile, MatterCavern carveAir, MatterCavern carveLava, MatterCavern carveForcedAir, int minY, int maxY) {
+    private MatterCavern[] computeMatterByY(CaveWorld world, IrisCaveProfile profile, MatterCavern carveAir, MatterCavern carveLava, MatterCavern carveForcedAir, int minY, int maxY) {
         MatterCavern[] matterByY = new MatterCavern[Math.max(0, maxY - minY + 1)];
         boolean allowLava = profile.isAllowLava();
-        int lavaHeight = engine.getDimension().getCaveLavaHeight();
+        int lavaHeight = world.lavaHeight();
 
         for (int y = minY; y <= maxY; y++) {
             int offset = y - minY;
@@ -1690,6 +1679,7 @@ public class IrisCaveCarver3DNearParityTest {
         doReturn(CARVE_SEED).when(seedManager).getCarve();
         doReturn(metrics).when(engine).getMetrics();
         doReturn(world).when(engine).getWorld();
+        doReturn(worldHeight).when(engine).getHeight();
         doReturn(sampledHeight).when(engine).getHeight(anyInt(), anyInt());
 
         doReturn(18).when(dimension).getCaveLavaHeight();

@@ -22,10 +22,12 @@ import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.volmlib.util.documentation.Description;
+import lombok.Setter;
 
 import java.util.Optional;
 
 /** The caverns of a {@link IrisCave}: large open rooms, with pillars left standing in them where the cave asks for some. */
+@Setter
 @Description("Large open rooms.")
 public final class CaveCavern {
     /** Without a style, a value of the caverns or their pillars changes over this many room sizes. */

@@ -53,8 +53,6 @@ final class PillarStands {
     private static final double JITTER = 0.7D;
     private static final double SMALLEST_SQUARE = 6D;
     private static final double SMALLEST_ROOM_BLOCKS = 2D;
-    /** A pillar is no thicker than this share of the room's height, so a low room does not fill up. */
-    private static final double THICKEST_RADIUS_PER_HEIGHT = 0.55D;
     private static final double UNEVENNESS_BLOCKS = 7D;
     private static final int FORM_ROLL = 7;
 
@@ -75,21 +73,28 @@ final class PillarStands {
     }
 
     private record Form(CavePillarForm settings, Range thickness, Range foot, Range head, Range lean, Range roughness) {
+        PillarStand.Choice at(double x, double z) {
+            return new PillarStand.Choice(thickness.at(x, z), foot.at(x, z), head.at(x, z), lean.at(x, z), roughness.at(x, z));
+        }
     }
 
     /** A value each pillar picks for itself, or that a style picks by place. */
-    private record Range(ValueField byPlace, double min, double max) {
+    private record Range(ValueField byPlace, PillarStand.Span span) {
         static Range of(CaveValue value, CaveNoise noise, String name, double changeBlocks) {
             ValueField byPlace = value.varies() && value.style().isPresent() ? ValueField.inColumns(value, noise, name, changeBlocks) : null;
-            return new Range(byPlace, value.min(), value.max());
+            return new Range(byPlace, new PillarStand.Span(value.min(), value.max()));
         }
 
-        double pick(double x, double z, double roll) {
-            return byPlace == null ? min + ((max - min) * roll) : byPlace.at(x, z);
+        PillarStand.Span at(double x, double z) {
+            if (byPlace == null) {
+                return span;
+            }
+            double value = byPlace.at(x, z);
+            return new PillarStand.Span(value, value);
         }
 
         double highest() {
-            return Math.max(min, max);
+            return Math.max(span.least(), span.most());
         }
     }
 
@@ -204,15 +209,11 @@ final class PillarStands {
         if (height < SMALLEST_ROOM_BLOCKS) {
             return;
         }
-        PillarStand.Dice dice = new PillarStand.Dice(PillarStand.Dice.mix(standSeed));
-        Form form = formFor(height, dice.roll(FORM_ROLL));
+        Form form = formFor(height, PillarStand.choosing(standSeed).roll(FORM_ROLL));
         if (form == null) {
             return;
         }
-        double radius = Math.min(form.thickness().pick(x, z, dice.roll(8)) / 2D, height * THICKEST_RADIUS_PER_HEIGHT);
-        PillarStand.Size size = new PillarStand.Size(x, z, floor, height, radius, form.foot().pick(x, z, dice.roll(9)),
-                form.head().pick(x, z, dice.roll(10)), form.lean().pick(x, z, dice.roll(11)), form.roughness().pick(x, z, dice.roll(12)));
-        stands.add(new PillarStand(form.settings().shape(), size, standSeed));
+        stands.add(PillarStand.grown(form.settings().shape(), x, z, floor, height, form.at(x, z), standSeed));
     }
 
     private Form formFor(double height, double roll) {

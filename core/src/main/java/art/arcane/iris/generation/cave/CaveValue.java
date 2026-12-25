@@ -22,6 +22,7 @@ import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.pack.schema.annotation.AcceptsPlainNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.volmlib.util.documentation.Description;
+import lombok.Setter;
 
 import java.util.Optional;
 
@@ -31,6 +32,7 @@ import java.util.Optional;
  * {@code {"min": 3, "max": 9, "style": {...}}} picked by that style, its zoom as written. The noise's low end gives
  * min and its high end max.
  */
+@Setter
 @AcceptsPlainNumber
 @Description("A number, or {min, max} that varies across the world; add a style to decide where.")
 public final class CaveValue {

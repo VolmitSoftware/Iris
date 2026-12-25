@@ -105,7 +105,7 @@ public final class CaveJson {
     private static CaveTunnelCoverage readCoverage(JsonElement json, JsonDeserializationContext context) {
         CaveTunnelCoverage everywhere = CaveTunnelCoverage.EVERYWHERE;
         if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) {
-            return CaveTunnelCoverage.of(CaveValue.of(json.getAsDouble()), everywhere.softness(), null);
+            return CaveTunnelCoverage.of(json.getAsDouble());
         }
         if (!json.isJsonObject()) {
             throw new JsonParseException("A tunnel coverage is a share or {share, softness, style}, not " + json);

@@ -19,13 +19,11 @@
 package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.generation.cave.CavePillarShape;
-import art.arcane.iris.generation.cave.field.AquiferPockets;
 import art.arcane.iris.generation.cave.field.PillarSamples;
 import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisWallBand;
 import art.arcane.iris.generation.hydrology.underground.CaveWaterParts;
 import art.arcane.iris.generation.mantle.MantleObjectComponent;
-import art.arcane.iris.generation.mantle.NamedCaveFluid;
 import art.arcane.iris.generation.stage.IrisCarveModifier;
 import art.arcane.iris.structure.object.IrisObjectIO;
 import art.arcane.iris.structure.object.PlacementModuleStilt;
@@ -58,12 +56,7 @@ final class StudioEngine {
         for (Class<?> owner : List.of(PillarSamples.STAND, IrisWallBand.class, IrisHeadroom.class)) {
             parts.add(StudioDart.of(Files.readString(coreSources.resolve(owner.getName().replace('.', '/') + ".java"))));
         }
-        for (Class<?> owner : PillarSamples.PLACING) {
-            parts.add(StudioDart.constants(owner));
-        }
-        parts.add(StudioDart.constants(PillarSamples.ROOMS, "RISER_SHARE"));
-        parts.add(StudioDart.constants(AquiferPockets.class));
-        parts.add(StudioDart.constants(NamedCaveFluid.class, "MAX_POOL_CELLS"));
+        parts.add(StudioDart.constants(PillarSamples.PLACING, "UNEVENNESS_BLOCKS"));
         parts.add(StudioDart.constants(CaveWaterParts.UNSET));
         parts.add(StudioDart.constants(CaveWaterParts.CUTTER, "SMALLEST_IN_FLIGHT", "SHORE_WOBBLE", "MOST_STRETCH", "BED_SCALE"));
         parts.add(StudioDart.constants(CaveWaterParts.DRESSER, "CRUST_SCALE", "RIM_SCALE", "RIM_WOBBLE"));

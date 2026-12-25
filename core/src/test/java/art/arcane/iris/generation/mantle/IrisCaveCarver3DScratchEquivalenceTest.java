@@ -2,6 +2,7 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.cave.IrisCaveFieldModule;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisStyledRange;
 import art.arcane.iris.generation.noise.NoiseStyle;
@@ -29,11 +30,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
@@ -47,42 +50,42 @@ public class IrisCaveCarver3DScratchEquivalenceTest {
     private static final int[][] CHUNKS = {{0, 0}, {-17, 19}, {9, -7}};
     private static final long[] EXPECTED_SERIAL = {
             1975014164808620213L, -8282356057481482710L, 2123175546065746216L, 7990916524464535020L,
-            -5642691748892184398L, -483773772609455470L, 7289825242949128378L, -6509162624909611199L,
-            -7384457657562897701L, 1856738404994554909L, -8847353960759147353L, -6083565426884154398L,
+            -765249216144566889L, -483773772609455470L, 7289825242949128378L, -6509162624909611199L,
+            -7384457657562897701L, 1856738404994554909L, -8952872888083275033L, -6083565426884154398L,
             -502366523398756819L, -2156526625627676628L, 7411988786490963341L, 6171754395779869175L,
-            896457570282206436L, -6527952555345172466L, -483773772609455470L, -5642691748892184398L,
+            2717320014952375581L, -6527952555345172466L, -483773772609455470L, -765249216144566889L,
             7990916524464535020L, 2123175546065746216L, -8282356057481482710L, 1975014164808620213L,
             8430547634188429911L, -6638699385918628787L, 8729583258653163455L, 5069296831940997600L,
-            1687822452779628389L, 6626182817367806907L, -5035596558832014651L, 6194636796450235105L,
-            -2384809212468603235L, 8924812389130897482L, 2692746739004651803L, -7757195165683873813L,
+            -7563506096191319134L, 6626182817367806907L, -5035596558832014651L, 6194636796450235105L,
+            -2384809212468603235L, 8924812389130897482L, -466716113320646314L, -7757195165683873813L,
             5195217878299933649L, -2643037917271100499L, 834340905992000297L, -5489587502726332252L,
-            -4948060221890598916L, -3372710469724260443L, 6626182817367806907L, 1687822452779628389L,
+            610211112607076359L, -3372710469724260443L, 6626182817367806907L, -7563506096191319134L,
             5069296831940997600L, 8729583258653163455L, -6638699385918628787L, 8430547634188429911L,
             -1029664029584901144L, 4532922717987490761L, -496084091758801302L, -4104789891048919678L,
-            8116222608054547816L, -8355809685387244156L, -8489212948860620688L, 8186547138118304645L,
-            -6015631816454448525L, -157013448778289598L, 3314462181472094717L, -1053437412648982728L,
+            7631994164612517467L, -8355809685387244156L, -8489212948860620688L, 8186547138118304645L,
+            -6015631816454448525L, -157013448778289598L, -7586641024524880210L, -1053437412648982728L,
             3081450019734574100L, -3037030837322177974L, -4090938481999205309L, 2044905497811044908L,
-            8931854220491941824L, -2270842908589721705L, -8355809685387244156L, 8116222608054547816L,
+            2926824379859663017L, -2270842908589721705L, -8355809685387244156L, 7631994164612517467L,
             -4104789891048919678L, -496084091758801302L, 4532922717987490761L, -1029664029584901144L
     };
     private static final long[] EXPECTED_PARALLEL = {
             -5533494491987399658L, -8282356057481482710L, 8476795803465529373L, 1671150735457044241L,
-            -5642691748892184398L, -7638824714216406994L, 4018593258971156280L, -6509162624909611199L,
-            -8840446675068509209L, 7499773897691613325L, -8847353960759147353L, -438701862372566997L,
+            -765249216144566889L, -7638824714216406994L, 4018593258971156280L, -6509162624909611199L,
+            -8840446675068509209L, 7499773897691613325L, -8952872888083275033L, -438701862372566997L,
             -5328172202711935523L, -2156526625627676628L, 454732364281380252L, -8055336777207357753L,
-            896457570282206436L, -1061867222234186770L, -7638824714216406994L, -5642691748892184398L,
+            2717320014952375581L, -1061867222234186770L, -7638824714216406994L, -765249216144566889L,
             1671150735457044241L, 8476795803465529373L, -8282356057481482710L, -5533494491987399658L,
             8137839463159502933L, -6638699385918628787L, -8379542697874039440L, -792776903623803999L,
-            1687822452779628389L, -6717070449852527108L, 4612278253406818485L, 6194636796450235105L,
-            -1828767534373951517L, -6734637980388424195L, 2692746739004651803L, -2558187707111928088L,
+            -7563506096191319134L, -6717070449852527108L, 4612278253406818485L, 6194636796450235105L,
+            -1828767534373951517L, -6734637980388424195L, -466716113320646314L, -2558187707111928088L,
             1116307347318846755L, -2643037917271100499L, 4700296323695816662L, 8889266411756662987L,
-            -4948060221890598916L, -512859942275860449L, -6717070449852527108L, 1687822452779628389L,
+            610211112607076359L, -512859942275860449L, -6717070449852527108L, -7563506096191319134L,
             -792776903623803999L, -8379542697874039440L, -6638699385918628787L, 8137839463159502933L,
             -1909878025597608715L, 4532922717987490761L, 8153314800128771042L, 4402675368626059730L,
-            8116222608054547816L, 375112669257333050L, -3546404768064781615L, 8186547138118304645L,
-            -6680854953675827976L, -2822499096888588841L, 3314462181472094717L, 5339084793833951626L,
+            7631994164612517467L, 375112669257333050L, -3546404768064781615L, 8186547138118304645L,
+            -6680854953675827976L, -2822499096888588841L, -7586641024524880210L, 5339084793833951626L,
             3501785615262475807L, -3037030837322177974L, -7186592303622801357L, 8473971150087657583L,
-            8931854220491941824L, 4946279058725784729L, 375112669257333050L, 8116222608054547816L,
+            2926824379859663017L, 4946279058725784729L, 375112669257333050L, 7631994164612517467L,
             4402675368626059730L, 8153314800128771042L, 4532922717987490761L, -1909878025597608715L
     };
 
@@ -113,6 +116,58 @@ public class IrisCaveCarver3DScratchEquivalenceTest {
         assertEquals(plainCells.cells, paintedCells.cells);
         assertEquals(Set.of(""), plainCells.biomes);
         assertEquals(Set.of("carving/ice"), paintedCells.biomes);
+    }
+
+    @Test
+    public void everySampleStepOpensAllLayersBetweenItsSamples() {
+        Engine engine = createEngine(SEEDS[0], 1);
+        TreeMap<Integer, Byte> everyLayer = carveOpenProfile(engine, 1);
+
+        assertEquals(256 * 111, everyLayer.size());
+        for (int step = 2; step <= 8; step++) {
+            assertEquals("sample step " + step, everyLayer, carveOpenProfile(engine, step));
+        }
+    }
+
+    @Test
+    public void aBandCutsTheCaveOffWithoutChangingIt() {
+        Engine engine = createEngine(SEEDS[0], 1);
+        List<IrisCaveProfile> profiles = new ArrayList<>(profiles());
+        profiles.add(profile(true, true).setSampleStep(3));
+        profiles.add(profile(true, true).setFluidRequiresFloor(true));
+        profiles.add(profile(true, true).setSampleStep(4).setDensityThreshold(
+                new IrisStyledRange(-0.55D, -0.55D, new IrisGeneratorStyle(NoiseStyle.FLAT))));
+        for (int index = 0; index < profiles.size(); index++) {
+            IrisCaveCarver3D carver = new IrisCaveCarver3D(engine, profiles.get(index));
+            for (int[] chunk : CHUNKS) {
+                Capture whole = new Capture();
+                carver.carve(whole.writer, chunk[0], chunk[1], fullWeights(), 0D, 0D, null, filledHeights(110));
+                assertFalse(whole.cells.isEmpty());
+                for (int lowest = -1; lowest < 120; lowest += 23) {
+                    HeightBand band = new HeightBand(lowest, lowest + 22);
+                    Capture cut = new Capture();
+                    carver.carve(new MantleCaveCellSink(cut.writer.acquireChunk(chunk[0], chunk[1]), WORLD_HEIGHT), chunk[0], chunk[1],
+                            fullWeights(), filledHeights(110), new HeightBand(band.lowestY() - 2, band.highestY() + 1));
+                    assertEquals("profile " + index + " from " + lowest, inside(band, whole.cells), inside(band, cut.cells));
+                }
+            }
+        }
+    }
+
+    private static SortedMap<Integer, Byte> inside(HeightBand band, TreeMap<Integer, Byte> cells) {
+        return cells.subMap(Math.max(0, band.lowestY()) << 8, band.highestY() + 1 << 8);
+    }
+
+    private static TreeMap<Integer, Byte> carveOpenProfile(Engine engine, int sampleStep) {
+        IrisCaveProfile open = profile(false, false)
+                .setSampleStep(sampleStep)
+                .setVerticalEdgeFade(0)
+                .setSurfaceBreakNoiseThreshold(-2D)
+                .setAllowFluid(false)
+                .setDensityThreshold(new IrisStyledRange(3D, 3D, new IrisGeneratorStyle(NoiseStyle.FLAT)));
+        Capture capture = new Capture();
+        new IrisCaveCarver3D(engine, open).carve(capture.writer, 0, 0, fullWeights(), 0D, 0D, null, filledHeights(110));
+        return capture.cells;
     }
 
     private static void assertFingerprints(long[] expected, long[] actual) {

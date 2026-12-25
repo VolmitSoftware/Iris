@@ -74,16 +74,16 @@ public final class StudioDartTest {
     public void theArchiveCarriesTheGeometryOfIris() {
         String dart = new String(StudioDataFixture.entries().get("engine.dart"), StandardCharsets.UTF_8);
         for (String part : List.of("enum CavePillarShape {", "final class PillarStandSize {", "final class PillarStand {", "final class PillarStandDice {",
-                "final class IrisWallBandRule {", "final class IrisHeadroomRule {", "abstract final class PillarStands {", "abstract final class ChunkPillars {",
+                "static PillarStand grown(",
+                "final class IrisWallBandRule {", "final class IrisHeadroomRule {", "abstract final class PillarStands {",
                 "abstract final class IrisCarveModifier {\n  static const int CAVE_LAYERS = ",
-                "abstract final class CavernShape {\n  static const double RISER_SHARE = ", "abstract final class AquiferPockets {",
                 "abstract final class IrisObjectIO {\n  static const int MAX_PALETTE_ENTRIES = 32767;",
-                "abstract final class NamedCaveFluid {\n  static const int MAX_POOL_CELLS = 16;", "abstract final class CavePoolCutter {",
+                "abstract final class CavePoolCutter {",
                 "abstract final class CavePoolDresser {", "abstract final class CaveCrevasses {",
                 "abstract final class CavePoolUnset {\n  static const int cut = 0;\n  static const int steps = 1;",
                 "abstract final class MantleObjectComponent {\n  static const int ANCHOR_REACH = 3;\n}",
                 "abstract final class PlacementModuleStilt {\n  static const int CAVE_SEAT_REACH = 16;\n  static const int CAVE_FILL_REACH = 8;\n}",
-                "static const double JITTER = 0.7;", "static const double TOUCHING_BLOCKS = 1.75;")) {
+                "static const double UNEVENNESS_BLOCKS = ")) {
             assertTrue(part, dart.contains(part));
         }
         for (CavePillarShape shape : CavePillarShape.values()) {
@@ -132,6 +132,27 @@ public final class StudioDartTest {
                   }
                 }
                 """, StudioDart.of(SAMPLE));
+    }
+
+    @Test
+    public void aRecordIsMadeByTheNamesOfItsParts() {
+        assertEquals("""
+                final class Room {
+                  final double floor;
+                  final double height;
+                  const Room({required this.floor, required this.height});
+
+                  static Room on(int floor, Room above) {
+                    return Room(floor: floor.toDouble(), height: above.floor - floor.toDouble());
+                  }
+                }
+                """, StudioDart.of("""
+                record Room(double floor, double height) {
+                    static Room on(int floor, Room above) {
+                        return new Room(floor, above.floor() - (double) floor);
+                    }
+                }
+                """));
     }
 
     @Test

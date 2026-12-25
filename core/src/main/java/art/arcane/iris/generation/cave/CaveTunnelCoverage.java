@@ -23,6 +23,7 @@ import art.arcane.iris.pack.schema.annotation.AcceptsPlainNumber;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.volmlib.util.documentation.Description;
+import lombok.Setter;
 
 import java.util.Optional;
 
@@ -31,6 +32,7 @@ import java.util.Optional;
  * and how gradually they thin out at the edge of an area. Written as the share alone, {@code 0.4}, or as
  * {@code {"share": 0.4, "softness": 0.3, "style": {...}}} with each member optional.
  */
+@Setter
 @AcceptsPlainNumber
 @Description("Where tunnels occur: a share, or {share, softness, style}.")
 public final class CaveTunnelCoverage {
@@ -52,6 +54,10 @@ public final class CaveTunnelCoverage {
     private IrisGeneratorStyle style;
 
     public CaveTunnelCoverage() {
+    }
+
+    public static CaveTunnelCoverage of(double share) {
+        return of(CaveValue.of(share), EVERYWHERE.softness, null);
     }
 
     static CaveTunnelCoverage of(CaveValue share, CaveValue softness, IrisGeneratorStyle style) {

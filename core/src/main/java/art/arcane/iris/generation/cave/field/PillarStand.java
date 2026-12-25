@@ -38,6 +38,8 @@ final class PillarStand {
     private static final double LEAN_REACH_BLOCKS = 6D;
     private static final double LARGEST_GRAIN_BLOCKS = 2.5D;
     private static final int PART_VALUES = 8;
+    /** A pillar is no thicker than this share of the room's height, so a low room does not fill up. */
+    private static final double THICKEST_RADIUS_PER_HEIGHT = 0.55D;
     /** Where the outermost columns of a bundle stand, in radii from its middle. */
     private static final double HEXAGONS_OUT_TO = 1.9D;
 
@@ -63,6 +65,31 @@ final class PillarStand {
 
     /** The size of one pillar, before its silhouette is worked out. {@code floor} and {@code height} are of the room at its middle. */
     record Size(double x, double z, double floor, double height, double radius, double foot, double head, double lean, double roughness) {
+    }
+
+    /** The least and the most that a pillar may take of a value. */
+    record Span(double least, double most) {
+    }
+
+    /** What the pillars of one form may take at one place. */
+    record Choice(Span thickness, Span foot, Span head, Span lean, Span roughness) {
+    }
+
+    /** The pillar of a form in a room, where it takes a value of its own from each span. */
+    static PillarStand grown(CavePillarShape shape, double x, double z, double floor, double height, Choice choice, long seed) {
+        Dice dice = choosing(seed);
+        double radius = Math.min(taken(choice.thickness(), dice.roll(8)) / 2D, height * THICKEST_RADIUS_PER_HEIGHT);
+        return new PillarStand(shape, new Size(x, z, floor, height, radius, taken(choice.foot(), dice.roll(9)), taken(choice.head(), dice.roll(10)),
+                taken(choice.lean(), dice.roll(11)), taken(choice.roughness(), dice.roll(12))), seed);
+    }
+
+    /** The dice that choose the form and the size of the pillar with this seed. */
+    static Dice choosing(long seed) {
+        return new Dice(Dice.mix(seed));
+    }
+
+    private static double taken(Span span, double share) {
+        return blend(span.least(), span.most(), share);
     }
 
     PillarStand(CavePillarShape shape, Size size, long seed) {

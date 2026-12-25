@@ -20,9 +20,7 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.runtime.ScratchPool;
-import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.volmlib.util.matter.MatterSlice;
 
 import java.util.Arrays;
 
@@ -99,8 +97,6 @@ final class CaveCarveScratch {
     double[] verticalEdgeFade = new double[0];
     double[] surfaceClosureThreshold = new double[0];
     MatterCavern[] matterByY = new MatterCavern[0];
-    Matter[] sectionMatter = new Matter[0];
-    MatterSlice<?>[] sectionSlices = new MatterSlice<?>[0];
     int adaptiveGeometryStep = -1;
     int adaptiveGeometryAxisCells = -1;
 
@@ -128,8 +124,6 @@ final class CaveCarveScratch {
     }
 
     void releaseReferences() {
-        Arrays.fill(sectionMatter, null);
-        Arrays.fill(sectionSlices, null);
         Arrays.fill(densityColumns, null);
         corridor = WaterCaveCorridor.NONE;
         cellLattice.releaseReferences();

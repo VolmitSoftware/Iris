@@ -200,6 +200,62 @@
         }
     }
 
+    /** What a block of a cave is, by the lower 4 bits of its cell. The other bits are the place of its biome from 1. */
+    const CELLS = ['rock', 'open', 'pillar', 'water', 'lava', 'palette', 'rejected'];
+
+    /** The blocks of a box, listed by their height, then by z, then by x. */
+    class CaveView {
+        #view;
+        #size;
+
+        constructor(view, {width, height, depth}) {
+            this.#view = view;
+            this.#size = {width, height, depth};
+            /** Every piece has to be carved before the first read. */
+            this.pieces = view.pieces();
+        }
+
+        carve(piece) {
+            guarded(() => this.#view.carve(piece));
+        }
+
+        cells(target) {
+            const {width, height, depth} = this.#size;
+            checkRows(target, {width: width * depth}, 0, height);
+            guarded(() => this.#view.cells(target));
+        }
+
+        /** The density of one layer. Only a cave of noise has one. */
+        density(target, layer) {
+            checkRows(target, {width: this.#size.width * this.#size.depth}, 0, 1);
+            guarded(() => this.#view.density(target, layer));
+        }
+    }
+
+    /** One cave on its own under flat ground, carved as Iris carves it. */
+    class Cave {
+        #cave;
+
+        constructor(cave) {
+            this.#cave = cave;
+            this.seed = cave.seed();
+            this.biomes = Array.from(cave.biomes());
+            this.density = cave.hasDensity();
+        }
+
+        /** A box of width x height x depth blocks from x, y and z. Its columns are step blocks apart. */
+        view(box) {
+            const values = ['x', 'y', 'z', 'width', 'height', 'depth', 'step'].map((name) => {
+                const value = name === 'step' && box.step === undefined ? 1 : box[name];
+                if (!Number.isInteger(value)) {
+                    throw new TypeError(`box.${name} is not a whole number`);
+                }
+                return value;
+            });
+            return new CaveView(guarded(() => this.#cave.view(...values)), box);
+        }
+    }
+
     class Pack {
         #files;
 
@@ -258,6 +314,19 @@
             return answer.values;
         }
 
+        /**
+         * Opens a cave from the content of its file. Its key decides what a shape without a seed looks like, offset moves
+         * a shape to another seed, and ground is the world Y of the ground above it. Throws a Problem.
+         */
+        cave({cave, key, dimension, seed = 0, offset = 0, ground}) {
+            if (typeof key !== 'string' || typeof dimension !== 'string' || !Number.isInteger(ground)) {
+                throw new TypeError('Name the key, the dimension and the ground');
+            }
+            const opened = guarded(() => this.#files.cave(JSON.stringify(cave), key, dimension, ...halves(seed), ...halves(offset), ground));
+            guarded(() => opened.problem());
+            return new Cave(opened);
+        }
+
         /** Opens {generator}, {expression} or {style}: a key in the pack or the object itself. Throws a Problem. */
         open({generator, expression, style, seed = 0}) {
             const open = (kind, text, content) => guarded(() => this.#files.open(kind, text, content, ...halves(seed)));
@@ -280,6 +349,7 @@
 
     globalThis.IrisNoise = {
         Problem,
+        CELLS,
 
         /** Whether this browser can run the WebAssembly build. */
         wasm: typeof WebAssembly === 'object' && WebAssembly.validate(FEATURES),

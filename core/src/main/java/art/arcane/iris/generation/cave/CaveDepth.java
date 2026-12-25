@@ -19,8 +19,10 @@
 package art.arcane.iris.generation.cave;
 
 import art.arcane.volmlib.util.documentation.Description;
+import lombok.Setter;
 
 /** The world Y range a {@link IrisCave} occurs in. Either end may vary across the world. */
+@Setter
 @Description("World Y range a cave occurs in.")
 public final class CaveDepth {
     @Description("Lowest world Y. A range changes over about " + IrisCave.VALUE_CHANGE_BLOCKS + " blocks.")

@@ -18,6 +18,7 @@
 
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.mantle.CaveSample;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.probe.browser.Grid;
 import art.arcane.iris.probe.browser.PackProblem;
@@ -60,7 +61,10 @@ import java.util.stream.Stream;
  * 9 forget
  * 10 read       handle, list of double x, z, y                         a float for each
  * 11 chests     string table, int from, to, list of slot sizes         entry and amount of 27 slots, chests with each entry
+ * 12 cave       handle, string content, key, dimension, long seed, offset, int ground      long seed, byte density, biomes
+ * 13 fill cave  handle, box, byte density                              a byte for each block, then a float for each
  * grid          double x, z, step, int column, row, width, from, to
+ * box           int x, y, z, width, height, depth, step
  * </pre>
  */
 final class StudioMaps {
@@ -75,6 +79,8 @@ final class StudioMaps {
     private static final byte FORGET = 9;
     private static final byte READ = 10;
     private static final byte CHESTS = 11;
+    private static final byte CAVE = 12;
+    private static final byte FILL_CAVE = 13;
     // Rows this close share the biomes around them.
     private static final int ROWS_TOGETHER = 4;
     private static final int PLACES_TOGETHER = 512;
@@ -109,6 +115,7 @@ final class StudioMaps {
         private final PreviewPack files = new PreviewPack();
         private final Map<Integer, PreviewNoise> noises = new HashMap<>();
         private final Map<Integer, PreviewWorld> worlds = new HashMap<>();
+        private final Map<Integer, CaveSample> caves = new HashMap<>();
 
         private Pack(int number) {
             this.number = number;
@@ -165,6 +172,12 @@ final class StudioMaps {
                 case CHESTS -> {
                     return chests(in);
                 }
+                case CAVE -> {
+                    return cave(in);
+                }
+                case FILL_CAVE -> {
+                    return fillCave(in);
+                }
                 default -> throw new IllegalArgumentException("Unknown operation " + operation);
             }
             return new byte[0];
@@ -173,6 +186,7 @@ final class StudioMaps {
         private void close(int handle) {
             noises.remove(handle);
             worlds.remove(handle);
+            caves.remove(handle);
         }
 
         private byte[] open(ByteBuffer in) {
@@ -266,6 +280,39 @@ final class StudioMaps {
             int[] filled = files.chests(table, from, to, sizes);
             ByteBuffer values = ByteBuffer.allocate(filled.length * Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
             values.asIntBuffer().put(filled);
+            return values.array();
+        }
+
+        private byte[] cave(ByteBuffer in) {
+            int handle = in.getInt();
+            close(handle);
+            CaveSample cave = files.cave(string(in), string(in), string(in), in.getLong(), in.getLong(), in.getInt());
+            caves.put(handle, cave);
+            return written(data -> {
+                data.writeLong(Long.reverseBytes(cave.seed()));
+                data.writeBoolean(cave.hasDensity());
+                strings(cave.biomes(), true).write(data);
+            });
+        }
+
+        private byte[] fillCave(ByteBuffer in) {
+            CaveSample cave = opened(caves, in.getInt());
+            CaveSample.Box box = new CaveSample.Box(in.getInt(), in.getInt(), in.getInt(), in.getInt(), in.getInt(), in.getInt(), in.getInt());
+            boolean dense = in.get() != 0;
+            CaveSample.View view = cave.view(box);
+            together(0, view.pieces(), 1, (from, to) -> view.carve(from));
+            byte[] cells = view.cells();
+            if (!dense) {
+                return cells;
+            }
+            ByteBuffer values = ByteBuffer.allocate(Math.multiplyExact(cells.length, 1 + Float.BYTES)).order(ByteOrder.LITTLE_ENDIAN).put(cells);
+            together(0, box.height(), 1, (from, to) -> {
+                double[] layer = view.density(from);
+                int start = cells.length + from * layer.length * Float.BYTES;
+                for (int index = 0; index < layer.length; index++) {
+                    values.putFloat(start + index * Float.BYTES, (float) layer[index]);
+                }
+            });
             return values.array();
         }
 

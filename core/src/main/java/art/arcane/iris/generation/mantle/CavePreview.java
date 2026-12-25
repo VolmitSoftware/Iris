@@ -1,7 +1,5 @@
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.generation.cave.CaveCavern;
-import art.arcane.iris.generation.cave.CavePillars;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.cave.field.HeightBand;
@@ -31,7 +29,20 @@ import java.util.concurrent.CancellationException;
 public final class CavePreview {
     public static final int SIZE = 64;
     public static final String COMBINED = "Combined carving";
-    public enum Cell { ROCK, OPEN, PILLAR, WATER, LAVA, PALETTE, REJECTED }
+    public enum Cell {
+        ROCK, OPEN, PILLAR, WATER, LAVA, PALETTE, REJECTED;
+
+        /** What a carved block shows once {@code terrain} has settled its pool. */
+        static Cell of(MatterCavern cavern, int x, int y, int z, NamedCaveFluid.Terrain terrain) {
+            boolean pool = NamedCaveFluid.requiresSupport(cavern);
+            return switch ((pool ? NamedCaveFluid.resolve(cavern, x, y, z, terrain) : cavern).getLiquid()) {
+                case 1 -> PALETTE;
+                case 2 -> LAVA;
+                case NamedCaveFluid.WATER -> WATER;
+                default -> pool ? REJECTED : OPEN;
+            };
+        }
+    }
     private static final MatterCavern OUTSIDE = new MatterCavern(true, "", (byte) 3);
     private final Cell[] cells = new Cell[SIZE * SIZE * SIZE];
     private final String[] biomes = new String[cells.length];
@@ -73,27 +84,25 @@ public final class CavePreview {
                 case "dimensions" -> engine.getDimension().getCaveProfile();
                 default -> cave == null ? null : cave.noise();
             };
-            if (!key.equals(COMBINED) && profile == null && (cave == null || !cave.shaped())) {
-                throw new IllegalArgumentException("Cave design is unavailable");
-            }
-            if (profile != null && !profile.isEnabled()) throw new IllegalArgumentException("This profile is disabled");
-            long root = engine.getSeedManager().getCarve();
-            long seed = cave != null && cave.shaped() ? cave.generationSeed(root) + offset : root;
-            var preview = new CavePreview(engine, x, y, z, profile != null, seed);
-            preview.generate(engine, lease.sessionId(), cave, profile);
+            CaveWorld world = CaveWorld.of(engine);
+            CaveDesign design = key.equals(COMBINED) ? null
+                    : cave != null && cave.shaped() ? CaveDesign.of(world, cave, offset) : CaveDesign.of(world, profile);
+            var preview = new CavePreview(engine, x, y, z, design != null && design.hasDensity(), design == null ? world.seed() : design.seed());
+            preview.generate(engine, lease.sessionId(), design);
             return preview;
         }
     }
 
-    private void generate(Engine engine, long session, IrisCave cave, IrisCaveProfile profile) {
+    private void generate(Engine engine, long session, CaveDesign design) {
         var em = engine.getMantle();
         var adapter = IrisEngineMantle.createRuntimeDataAdapter(engine.getData());
         var layer = new MantleCarvingComponent(em, false);
-        var noise = profile == null ? null : new IrisCaveCarver3D(engine, profile, new CaveDensityGrid(height), false);
-        boolean shape = cave != null && cave.shaped();
-        var shapes = shape ? new NamedCaveCarving(engine) : null;
         int low = y0 - bottom;
-        var band = new HeightBand(low, Math.min(low + SIZE - 1, height - 1));
+        double[] weights = new double[256];
+        Arrays.fill(weights, 1D);
+        // A shape is worked out block by block, so it is only carved where it shows.
+        HeightBand band = design == null || design.hasDensity() ? HeightBand.UNLIMITED
+                : new HeightBand(Math.max(0, low - 1), Math.min(low + SIZE - 1, height - 1));
         // Include the floor and one layer around the sample for the pocket support check.
         int stride = SIZE + 2;
         MatterCavern[] sample = new MatterCavern[stride * stride * (SIZE + 1)];
@@ -101,7 +110,7 @@ public final class CavePreview {
         // Loose rock is found with the chunks around each one.
         int border = sweeps ? 1 : 0;
         int firstX = (x0 - 1) >> 4, lastX = (x0 + SIZE) >> 4, firstZ = (z0 - 1) >> 4, lastZ = (z0 + SIZE) >> 4;
-        boolean flooded = !shape && noise == null && MantleHydrologyComponent.isEnabledFor(engine.getDimension());
+        boolean flooded = design == null && MantleHydrologyComponent.isEnabledFor(engine.getDimension());
         Map<Position2, MantleChunk<Matter>> carved = new HashMap<>();
         for (int cx = firstX - border; cx <= lastX + border; cx++) {
             for (int cz = firstZ - border; cz <= lastZ + border; cz++) {
@@ -112,20 +121,17 @@ public final class CavePreview {
                 carved.put(new Position2(cx, cz), chunk);
                 try (var scope = IrisContext.open(engine, session, context);
                      var writer = MantleWriter.around(em, em.getMantle(), chunk, cx, cz, 0)) {
-                    if (shape) {
+                    if (design != null) {
                         var surface = MantleCarvingComponent.prepareChunkSurfaceHeights(cx, cz, context, new int[256], new double[256]);
                         var pillars = new StandingPillars(height);
-                        shapes.preview(cave, seed, ox, oz, surface, new HeightBand(Math.max(0, low - 1), band.highestY()),
-                                new MantleCaveCellSink(chunk, height), pillars);
-                        String skin = pillarBiome(cave);
+                        design.carve(new MantleCaveCellSink(chunk, height), cx, cz, weights, surface, band, pillars);
+                        String skin = design.pillarBiome();
                         pillars.forEach((dx, cy, dz) -> {
                             int x = ox + dx - x0, y = cy - low, z = oz + dz - z0;
                             if (!inside(x, z) || y < 0) return;
                             cells[index(x, y, z)] = Cell.PILLAR;
                             biomes[index(x, y, z)] = skin;
                         });
-                    } else if (noise != null) {
-                        noise.carve(writer, cx, cz);
                     } else if (engine.getDimension().isCarvingEnabled()
                             && !engine.getDimension().getDisabledComponents().contains(ReservedFlag.CARVED)) {
                         layer.generateLayer(writer, cx, cz, context);
@@ -140,7 +146,7 @@ public final class CavePreview {
                 try (var scope = IrisContext.open(engine, session, context)) {
                     if (sweeps) {
                         // A single design is carved as if there were no water caves.
-                        List<WaterCave> waterCaves = shape || noise != null ? List.of()
+                        List<WaterCave> waterCaves = design != null ? List.of()
                                 : engine.getComplex().getHydrologyRuntime().waterCaves(cx, cz, MantleLooseRockComponent.WATER_CAVE_REACH);
                         MantleLooseRockComponent.open((x, z) -> carved.get(new Position2(x, z)), bottom, height, engine.getComplex(), waterCaves, cx, cz);
                     }
@@ -149,7 +155,7 @@ public final class CavePreview {
                             MantleHydrologyComponent.writeWaterCaves(writer, engine.getComplex(), engine.getComplex().getHydrologyRuntime(), cx, cz);
                         }
                     }
-                    copy(engine, sample, stride, ox, oz, low, carved.get(new Position2(cx, cz)), noise);
+                    copy(engine, sample, stride, ox, oz, low, carved.get(new Position2(cx, cz)), density == null ? null : design);
                 }
             }
         }
@@ -158,14 +164,7 @@ public final class CavePreview {
         for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) for (int z = 0; z < SIZE; z++) {
             var cell = sample[((y+1)*stride+z+1)*stride+x+1];
             if (cell == null || !cell.isCavern()) continue;
-            boolean pool = NamedCaveFluid.requiresSupport(cell);
-            if (pool) cell = NamedCaveFluid.resolve(cell, x, low+y, z, (a,b,c) -> terrain.at(a,b-low,c));
-            cells[index(x,y,z)] = switch (cell.getLiquid()) {
-                case 1 -> Cell.PALETTE;
-                case 2 -> Cell.LAVA;
-                case NamedCaveFluid.WATER -> Cell.WATER;
-                default -> pool ? Cell.REJECTED : Cell.OPEN;
-            };
+            cells[index(x,y,z)] = Cell.of(cell, x, low+y, z, (a,b,c) -> terrain.at(a,b-low,c));
         }
         if (flooded) {
             carved.forEach((at, chunk) -> fillWaterCaves(engine.getComplex(), chunk, at.getX() << 4, at.getZ() << 4, low));
@@ -193,16 +192,10 @@ public final class CavePreview {
         }
     }
 
-    private static String pillarBiome(IrisCave cave) {
-        return cave.cavern().flatMap(CaveCavern::pillars)
-                .filter(pillars -> !pillars.forms().isEmpty() && !pillars.biome().isBlank())
-                .map(CavePillars::biome).orElse(null);
-    }
-
     private static boolean inside(int x, int z) { return x >= 0 && x < SIZE && z >= 0 && z < SIZE; }
 
     private void copy(Engine engine, MatterCavern[] sample, int stride, int ox, int oz, int low,
-                      MantleChunk<Matter> chunk, IrisCaveCarver3D noise) {
+                      MantleChunk<Matter> chunk, CaveDesign noise) {
         var scratch = noise == null ? null : CaveCarveScratch.borrow();
         try {
             for (int x = Math.max(-1, ox-x0); x <= Math.min(SIZE, ox-x0+15); x++) {
@@ -213,7 +206,7 @@ public final class CavePreview {
                         sample[((y+1)*stride+z+1)*stride+x+1] = cell;
                         if (!inside(x,z) || y < 0) continue;
                         int i = index(x,y,z);
-                        if (noise != null) density[i] = (float) noise.sampleDensityOptimized(scratch, wx, low+y, wz);
+                        if (noise != null) density[i] = (float) noise.density(scratch, wx, low+y, wz);
                         if (cell == null || !cell.isCavern()) continue;
                         String biome = cell.getCustomBiome();
                         if (biome == null || biome.isBlank()) {

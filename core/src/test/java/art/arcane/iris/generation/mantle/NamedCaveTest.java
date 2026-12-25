@@ -259,8 +259,8 @@ public class NamedCaveTest {
         }
 
         @Override
-        public boolean isOpen(int localX, int y, int localZ) {
-            return cells[y * 256 + localX * 16 + localZ] != null;
+        public MatterCavern cell(int localX, int y, int localZ) {
+            return cells[y * 256 + localX * 16 + localZ];
         }
 
         @Override

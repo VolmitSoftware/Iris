@@ -22,10 +22,12 @@ import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.volmlib.util.documentation.Description;
+import lombok.Setter;
 
 import java.util.Optional;
 
 /** One silhouette among the pillars of a cavern. Each pillar takes its own value of every range. */
+@Setter
 @Description("One silhouette among the pillars of a cavern. Each pillar picks its own value from every range; a style decides by place instead.")
 public final class CavePillarForm {
     public static final int TALLEST_ROOM = 512;

@@ -27,7 +27,7 @@ public class CaveDensityTasksTest {
                 synchronized (new Object()) {
                     parents.countDown();
                     await(parents);
-                    IrisCaveCarver3D.runDensityTasks(List.of(
+                    CaveDensityTasks.run(List.of(
                             executions::incrementAndGet, executions::incrementAndGet,
                             executions::incrementAndGet, executions::incrementAndGet), pool);
                 }
@@ -48,7 +48,7 @@ public class CaveDensityTasksTest {
             CountDownLatch failed = new CountDownLatch(1);
             AtomicInteger completed = new AtomicInteger();
             IllegalStateException failure = new IllegalStateException("density failure");
-            Future<?> parent = pool.submit(() -> IrisCaveCarver3D.runDensityTasks(List.of(() -> {
+            Future<?> parent = pool.submit(() -> CaveDensityTasks.run(List.of(() -> {
                 await(started);
                 failed.countDown();
                 throw failure;
@@ -85,7 +85,7 @@ public class CaveDensityTasksTest {
             Future<Boolean> parent = pool.submit(() -> {
                 parentThread.set(Thread.currentThread());
                 try {
-                    IrisCaveCarver3D.runDensityTasks(List.of(() -> {
+                    CaveDensityTasks.run(List.of(() -> {
                         await(started);
                         awaiting.countDown();
                     }, () -> {
@@ -116,7 +116,7 @@ public class CaveDensityTasksTest {
         pool.shutdown();
         AtomicInteger completed = new AtomicInteger();
         try {
-            IrisCaveCarver3D.runDensityTasks(List.of(completed::incrementAndGet, completed::incrementAndGet), pool);
+            CaveDensityTasks.run(List.of(completed::incrementAndGet, completed::incrementAndGet), pool);
             fail("Expected rejected submission");
         } catch (RejectedExecutionException expected) {
             assertEquals(2, completed.get());
@@ -130,7 +130,7 @@ public class CaveDensityTasksTest {
             CountDownLatch started = new CountDownLatch(1);
             CountDownLatch awaiting = new CountDownLatch(1);
             CountDownLatch release = new CountDownLatch(1);
-            Future<?> parent = pool.submit(() -> IrisCaveCarver3D.runDensityTasks(List.of(() -> {
+            Future<?> parent = pool.submit(() -> CaveDensityTasks.run(List.of(() -> {
                 await(started);
                 awaiting.countDown();
             }, () -> {
@@ -157,7 +157,7 @@ public class CaveDensityTasksTest {
             CountDownLatch awaiting = new CountDownLatch(1);
             CountDownLatch release = new CountDownLatch(1);
             AtomicInteger completed = new AtomicInteger();
-            Future<?> parent = pool.submit(() -> IrisCaveCarver3D.runDensityTasks(List.of(() -> {
+            Future<?> parent = pool.submit(() -> CaveDensityTasks.run(List.of(() -> {
                 await(started);
                 awaiting.countDown();
             }, () -> {
@@ -181,7 +181,7 @@ public class CaveDensityTasksTest {
         try (ForkJoinPool pool = new ForkJoinPool(1)) {
             Thread.currentThread().interrupt();
             try {
-                IrisCaveCarver3D.runDensityTasks(List.of(() -> {}), pool);
+                CaveDensityTasks.run(List.of(() -> {}), pool);
                 fail("Expected interrupted density batch");
             } catch (IllegalStateException expected) {
                 assertTrue(Thread.currentThread().isInterrupted());

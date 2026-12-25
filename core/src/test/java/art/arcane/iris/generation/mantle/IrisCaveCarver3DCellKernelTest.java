@@ -56,52 +56,52 @@ public class IrisCaveCarver3DCellKernelTest {
 
     @Test
     public void warpModulesProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.WARP_MODULES, 0x1ec8e80a897cda6fL, 65885);
+        assertScenario(Scenario.WARP_MODULES, 0x798fa0556b36ceebL, 65885);
     }
 
     @Test
     public void warpOnlyTerrainProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.WARP_TERRAIN, 0x79ba7b6b050c709bL, 60308);
+        assertScenario(Scenario.WARP_TERRAIN, 0xbea2a52f26f26ab0L, 60308);
     }
 
     @Test
     public void styledThresholdBlendProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.STYLED_BLEND, 0xbc2931d7fb0938a0L, 35010);
+        assertScenario(Scenario.STYLED_BLEND, 0xe6c43b479c495202L, 35010);
     }
 
     @Test
     public void fluidBoundaryProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.FLUID_BOUNDARY, 0xdb9a25494b554e2dL, 18709);
+        assertScenario(Scenario.FLUID_BOUNDARY, 0x74e12a36aac7c03fL, 18709);
     }
 
     @Test
     public void noWarpModulesProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.NO_WARP_MODULES, 0x131ff038de1850dL, 45862);
+        assertScenario(Scenario.NO_WARP_MODULES, 0x55eebc553a9f5526L, 45862);
     }
 
     @Test
     public void verticalStepProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.VERTICAL_STEP, 0xdbce453f6e347369L, 44054);
+        assertScenario(Scenario.VERTICAL_STEP, 0x2fc1c071e3d02c02L, 44054);
     }
 
     @Test
     public void latticeProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.LATTICE, 0xe7a9d662756b4798L, 72328);
+        assertScenario(Scenario.LATTICE, 0x108be3e22bfd7bd1L, 108438);
     }
 
     @Test
     public void floorFluidProfilesSharingChunksMatchGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.FLOOR_FLUID_LAYERED, 0xcfadf3b9e6e3cc03L, 63023);
+        assertScenario(Scenario.FLOOR_FLUID_LAYERED, 0x6400efea34afc15bL, 63023);
     }
 
     @Test
     public void packStyleProfilesSharingFieldsMatchGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.PACK_SHARED, 0x5f903a668aa2b589L, 314609);
+        assertScenario(Scenario.PACK_SHARED, 0xfade02206963308aL, 314609);
     }
 
     @Test
     public void variedWallsProfileMatchesGoldenWriteSequence() throws Exception {
-        assertScenario(Scenario.VARIED_WALLS, 0x8c491219b9ead3bcL, 22921);
+        assertScenario(Scenario.VARIED_WALLS, 0x96c69ce8535e9ceaL, 22921);
     }
 
     @Test
@@ -209,7 +209,7 @@ public class IrisCaveCarver3DCellKernelTest {
                             scenario.boundaries(chunkX, chunkZ), null, null, null, supportPlan, corridor);
                 }
                 capture.resolving = true;
-                supportPlan.resolve(writer.acquireChunk(chunkX, chunkZ));
+                supportPlan.resolve(new MantleCaveCellSink(writer.acquireChunk(chunkX, chunkZ), WORLD_HEIGHT));
                 capture.finishResolve();
             }
         }
@@ -420,15 +420,11 @@ public class IrisCaveCarver3DCellKernelTest {
             doReturn(chunk).when(writer).acquireChunk(anyInt(), anyInt());
             doAnswer(invocation -> sections.get(invocation.getArgument(0, Integer.class))).when(chunk).get(anyInt());
             doAnswer(invocation -> sections.computeIfAbsent(invocation.getArgument(0, Integer.class),
-                    sectionIndex -> createSection(chunkX, chunkZ, sectionIndex))).when(chunk).getOrCreate(anyInt());
+                    this::createSection)).when(chunk).getOrCreate(anyInt());
             return writer;
         }
 
-        private Matter createSection(int chunkX, int chunkZ, int sectionIndex) {
-            mix(0x5EC7L);
-            mix(chunkX);
-            mix(chunkZ);
-            mix(sectionIndex);
+        private Matter createSection(int sectionIndex) {
             Matter matter = mock(Matter.class, withSettings().stubOnly());
             MatterSlice<MatterCavern> slice = new RecordingCavernMatter(this, sectionIndex);
             doReturn(slice).when(matter).slice(MatterCavern.class);

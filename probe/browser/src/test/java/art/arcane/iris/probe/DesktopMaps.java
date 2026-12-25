@@ -86,8 +86,8 @@ public final class DesktopMaps {
             ask(pack, new Frame(8).string(request.get("check").getAsString()));
             return JsonNull.INSTANCE;
         }
-        return request.has("chests") ? chests(pack, request.getAsJsonObject("chests"))
-                : request.has("world") ? map(pack, request) : field(pack, request);
+        return request.has("chests") ? chests(pack, request.getAsJsonObject("chests")) : request.has("world") ? map(pack, request)
+                : request.has("cave") ? cave(pack, request) : field(pack, request);
     }
 
     private JsonArray chests(int pack, JsonObject chests) throws InterruptedException {
@@ -132,6 +132,32 @@ public final class DesktopMaps {
         }
         ask(pack, new Frame(7).number(HANDLE));
         answer.addProperty("values", doubles(pieces, cells(grid)));
+        return answer;
+    }
+
+    private JsonObject cave(int pack, JsonObject request) throws InterruptedException {
+        JsonObject cave = request.getAsJsonObject("cave");
+        ByteBuffer opened = ask(pack, new Frame(12).number(HANDLE).string(cave.get("cave").toString()).string(cave.get("key").getAsString())
+                .string(cave.get("dimension").getAsString()).whole(seed(cave)).whole(cave.has("offset") ? cave.get("offset").getAsLong() : 0L)
+                .number(cave.get("ground").getAsInt()));
+        JsonObject answer = new JsonObject();
+        answer.addProperty("seed", Long.toString(opened.getLong()));
+        boolean density = opened.get() != 0;
+        answer.add("biomes", names(opened));
+        JsonObject box = request.getAsJsonObject("box");
+        Frame fill = new Frame(13).number(HANDLE);
+        int blocks = 1;
+        for (String name : new String[]{"x", "y", "z", "width", "height", "depth", "step"}) {
+            fill.number(box.get(name).getAsInt());
+            blocks *= name.matches("width|height|depth") ? box.get(name).getAsInt() : 1;
+        }
+        ByteBuffer filled = ask(pack, fill.one(density ? 1 : 0));
+        byte[] cells = new byte[blocks];
+        filled.get(cells);
+        answer.addProperty("cells", Base64.getEncoder().encodeToString(cells));
+        if (density) {
+            answer.addProperty("values", doubles(List.of(filled), blocks));
+        }
         return answer;
     }
 

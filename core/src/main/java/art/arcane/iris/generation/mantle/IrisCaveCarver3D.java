@@ -18,8 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationCounter;
 import art.arcane.iris.generation.cave.IrisCaveFieldModule;
@@ -27,8 +26,10 @@ import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisStyledRange;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.iris.generation.cave.field.CaveWallRelief;
+import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.volmlib.util.noise.program.NoiseProgram;
 import art.arcane.volmlib.util.noise.program.NoiseScratch;
@@ -38,17 +39,11 @@ import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.volmlib.util.matter.MatterSlice;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.ForkJoinWorkerThread;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.LongAdder;
 
 public class IrisCaveCarver3D {
@@ -78,9 +73,9 @@ public class IrisCaveCarver3D {
     private static final double WARP_B_OFFSET_Y = 17.21D;
     private static final double WARP_B_OFFSET_Z = 23.91D;
 
-    private final Engine engine;
-    private final IrisData data;
-    private final PackRuntime runtime;
+    private final CaveWorld world;
+    private final EngineMetrics metrics;
+    private final NoiseRuntime runtime;
     private final IrisCaveProfile profile;
     private final NoiseProgram baseDensity;
     private final NoiseProgram detailDensity;
@@ -111,7 +106,6 @@ public class IrisCaveCarver3D {
     private final int verticalDensityStep;
     private final int worldMinimumY;
     private final int densityMaximumY;
-    private final boolean recordMetrics;
     private final CaveProbe probe;
     private final CaveWallRelief wallRelief;
     private final CaveDensityGrid densityGrid;
@@ -130,12 +124,19 @@ public class IrisCaveCarver3D {
     }
 
     IrisCaveCarver3D(Engine engine, IrisCaveProfile profile, CaveDensityGrid densityGrid, boolean recordMetrics, CaveProbe probe) {
+        this(CaveWorld.of(engine), profile, densityGrid, recordMetrics ? engine.getMetrics() : null, probe);
+    }
+
+    IrisCaveCarver3D(CaveWorld world, IrisCaveProfile profile, CaveDensityGrid densityGrid) {
+        this(world, profile, densityGrid, null, null);
+    }
+
+    private IrisCaveCarver3D(CaveWorld world, IrisCaveProfile profile, CaveDensityGrid densityGrid, EngineMetrics metrics, CaveProbe probe) {
         this.probe = probe;
-        this.recordMetrics = recordMetrics;
-        this.engine = engine;
+        this.metrics = metrics;
+        this.world = world;
         this.densityGrid = densityGrid;
-        this.data = engine.getData();
-        this.runtime = PackRuntime.of(engine, data);
+        this.runtime = world.noise();
         this.profile = profile;
         this.carveAir = new MatterCavern(true, profile.getBiome(), LIQUID_AIR);
         this.carveFluid = new MatterCavern(true, profile.getBiome(), LIQUID_FLUID);
@@ -143,9 +144,8 @@ public class IrisCaveCarver3D {
         this.carveForcedAir = new MatterCavern(true, profile.getBiome(), LIQUID_FORCED_AIR);
         List<CaveFieldModuleState> moduleStates = new ArrayList<>();
 
-        RNG baseRng = new RNG(engine.getSeedManager().getCarve());
-        wallRelief = engine.getDimension().isVaryCaveWalls()
-                ? new CaveWallRelief(engine.getSeedManager().getCarve()) : null;
+        RNG baseRng = new RNG(world.seed());
+        wallRelief = world.varyWalls() ? new CaveWallRelief(world.seed()) : null;
         this.baseDensity = NoiseProgram.compileSigned3D(profile.getBaseDensityStyle().create(baseRng.nextParallelRNG(934_447), runtime));
         this.detailDensity = NoiseProgram.compileSigned3D(profile.getDetailDensityStyle().create(baseRng.nextParallelRNG(612_991), runtime));
         this.warpDensity = NoiseProgram.compileSigned3D(profile.getWarpStyle().create(baseRng.nextParallelRNG(770_713), runtime));
@@ -159,8 +159,8 @@ public class IrisCaveCarver3D {
         this.allowFluid = profile.isAllowFluid();
         this.fluidRequiresFloor = profile.isFluidRequiresFloor();
         this.fluidMinDepthBelowSurface = Math.max(0, profile.getFluidMinDepthBelowSurface());
-        this.fluidHeight = engine.getDimension().getFluidHeight();
-        this.aquiferCeilingY = engine.getHeight() - 1;
+        this.fluidHeight = world.fluidHeight();
+        this.aquiferCeilingY = world.height() - 1;
 
         double weight = Math.abs(baseWeight) + Math.abs(detailWeight);
         int index = 0;
@@ -180,9 +180,9 @@ public class IrisCaveCarver3D {
         detailMinContribution = -detailWeight;
         detailMaxContribution = detailWeight;
         parallelDensity = fixedDensityStyles(profile);
-        verticalDensityStep = parallelDensity ? Math.max(1, engine.getDimension().getCaveDensitySamplingStep()) : 1;
-        worldMinimumY = engine.getWorld().minHeight();
-        densityMaximumY = engine.getWorld().getHeight() - 1;
+        verticalDensityStep = parallelDensity ? Math.max(1, world.densityStep()) : 1;
+        worldMinimumY = world.bottom();
+        densityMaximumY = world.height() - 1;
         densityOwner = densityGrid.owner(new DensityFieldKey(hasWarp, CaveFieldKey.of(warpDensity), Double.doubleToRawLongBits(warpStrength),
                 CaveFieldKey.of(baseDensity), Double.doubleToRawLongBits(baseWeight), CaveFieldKey.of(detailDensity),
                 Double.doubleToRawLongBits(detailWeight), Double.doubleToRawLongBits(inverseNormalization),
@@ -244,7 +244,8 @@ public class IrisCaveCarver3D {
         CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
         int carved = carve(writer, chunkX, chunkZ, columnWeights, minWeight, thresholdPenalty,
                 worldYRange, precomputedSurfaceHeights, null, null, null, overrideVerticalRange, fluidSupportPlan, WaterCaveCorridor.NONE);
-        fluidSupportPlan.resolve(writer.acquireChunk(chunkX, chunkZ));
+        MantleChunk<Matter> chunk = writer.acquireChunk(chunkX, chunkZ);
+        if (chunk != null) fluidSupportPlan.resolve(new MantleCaveCellSink(chunk, world.height()));
         return carved;
     }
 
@@ -265,6 +266,40 @@ public class IrisCaveCarver3D {
             WaterCaveCorridor corridor
     ) {
         PrecisionStopwatch applyStopwatch = PrecisionStopwatch.start();
+        MantleChunk<Matter> chunk = writer.acquireChunk(chunkX, chunkZ);
+        int carved = chunk == null ? 0 : carve(new MantleCaveCellSink(chunk, world.height()), chunkX, chunkZ, columnWeights, minWeight,
+                thresholdPenalty, worldYRange, precomputedSurfaceHeights, surfaceFluidBoundaries, columnCeilings, cutOffCeilings,
+                overrideVerticalRange, fluidSupportPlan, corridor, HeightBand.UNLIMITED);
+        if (metrics != null) metrics.getCarveApply().put(applyStopwatch.getMilliseconds());
+        return carved;
+    }
+
+    /** Carves the columns that weigh something on their own, inside {@code band}. */
+    int carve(CaveCellSink cells, int chunkX, int chunkZ, double[] columnWeights, int[] surfaceHeights, HeightBand band) {
+        CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
+        int carved = carve(cells, chunkX, chunkZ, columnWeights, 0D, 0D, null, surfaceHeights, null, null, null, null,
+                fluidSupportPlan, WaterCaveCorridor.NONE, band);
+        fluidSupportPlan.resolve(cells);
+        return carved;
+    }
+
+    private int carve(
+            CaveCellSink cells,
+            int chunkX,
+            int chunkZ,
+            double[] columnWeights,
+            double minWeight,
+            double thresholdPenalty,
+            IrisRange worldYRange,
+            int[] precomputedSurfaceHeights,
+            long[] surfaceFluidBoundaries,
+            int[] columnCeilings,
+            int[] cutOffCeilings,
+            IrisRange overrideVerticalRange,
+            CaveFluidSupportPlan fluidSupportPlan,
+            WaterCaveCorridor corridor,
+            HeightBand band
+    ) {
         CaveCarveScratch scratch = CaveCarveScratch.borrow();
         try {
             if (columnWeights == null || columnWeights.length < 256) {
@@ -273,14 +308,13 @@ public class IrisCaveCarver3D {
 
             double resolvedMinWeight = Math.max(0D, Math.min(1D, minWeight));
             double resolvedThresholdPenalty = Math.max(0D, thresholdPenalty);
-            int worldHeight = writer.getMantle().getWorldHeight();
+            int worldHeight = world.height();
             IrisRange effectiveVerticalRange = overrideVerticalRange != null ? overrideVerticalRange : profile.getVerticalRange();
             int minY = Math.max(0, (int) Math.floor(effectiveVerticalRange.getMin()));
             int maxY = Math.min(worldHeight - 1, (int) Math.ceil(effectiveVerticalRange.getMax()));
             if (worldYRange != null) {
-                int worldMinHeight = engine.getWorld().minHeight();
-                int rangeMinY = (int) Math.floor(worldYRange.getMin() - worldMinHeight);
-                int rangeMaxY = (int) Math.ceil(worldYRange.getMax() - worldMinHeight);
+                int rangeMinY = (int) Math.floor(worldYRange.getMin() - worldMinimumY);
+                int rangeMaxY = (int) Math.ceil(worldYRange.getMax() - worldMinimumY);
                 minY = Math.max(minY, rangeMinY);
                 maxY = Math.min(maxY, rangeMaxY);
             }
@@ -294,12 +328,9 @@ public class IrisCaveCarver3D {
             double surfaceBreakNoiseThreshold = profile.getSurfaceBreakNoiseThreshold();
             double surfaceBreakThresholdBoost = Math.max(0, profile.getSurfaceBreakThresholdBoost());
             boolean allowSurfaceBreak = profile.isAllowSurfaceBreak();
-            if (maxY < minY) {
-                return 0;
-            }
-
-            MantleChunk<Matter> chunk = writer.acquireChunk(chunkX, chunkZ);
-            if (chunk == null) {
+            int firstY = Math.max(minY, band.lowestY());
+            int lastY = Math.min(maxY, band.highestY());
+            if (lastY < firstY) {
                 return 0;
             }
 
@@ -318,10 +349,9 @@ public class IrisCaveCarver3D {
             double[] verticalEdgeFade = prepareVerticalEdgeFadeTable(scratch, minY, maxY);
             prepareSurfaceClosureThresholdTable(scratch, minY, maxY);
             MatterCavern[] matterByY = prepareMatterByYTable(scratch, minY, maxY);
-            prepareSectionCaches(scratch, minY, maxY);
 
             // IrisStyledRange.get() resolves its CNG per call, which costs a cache-key allocation,
-            // a capturing lambda and a shared LRU touch. The CNG is constant for (thresholdRng, data),
+            // a capturing lambda and a shared LRU touch. The CNG is constant for (thresholdRng, runtime),
             // so resolve it once here and replicate the min==max / isFlat short circuits verbatim.
             IrisStyledRange densityThreshold = profile.getDensityThreshold();
             double thresholdMin = densityThreshold.getMin();
@@ -353,7 +383,7 @@ public class IrisCaveCarver3D {
                     if (precomputedSurfaceHeights != null && precomputedSurfaceHeights.length > index) {
                         columnSurfaceY = precomputedSurfaceHeights[index];
                     } else {
-                        columnSurfaceY = Engine.hostHeight(engine, x, z, true);
+                        columnSurfaceY = world.surface().at(x, z);
                     }
                     int unclampedClearanceTopY = columnSurfaceY - surfaceClearance;
                     int clearanceTopY = Math.min(maxY, Math.max(minY, unclampedClearanceTopY));
@@ -388,11 +418,13 @@ public class IrisCaveCarver3D {
                 if (adaptiveSampling) {
                     carved = carvePassAdaptive(
                             scratch,
-                            chunk,
+                            cells,
                             x0,
                             z0,
                             minY,
                             maxY,
+                            firstY,
+                            lastY,
                             adaptiveSampleStep,
                             adaptiveThresholdMargin,
                             surfaceBreakThresholdBoost,
@@ -408,17 +440,18 @@ public class IrisCaveCarver3D {
                             fluidRequiresFloor ? fluidSupportPlan : null,
                             resolvedMinWeight,
                             resolvedThresholdPenalty,
-                            0D,
-                            false
+                            0D
                     );
                 } else {
                     carved = carvePassExact(
                             scratch,
-                            chunk,
+                            cells,
                             x0,
                             z0,
                             minY,
                             maxY,
+                            firstY,
+                            lastY,
                             surfaceBreakThresholdBoost,
                             columnMaxY,
                             fluidMaxY,
@@ -432,19 +465,20 @@ public class IrisCaveCarver3D {
                             fluidRequiresFloor ? fluidSupportPlan : null,
                             resolvedMinWeight,
                             resolvedThresholdPenalty,
-                            0D,
-                            false
+                            0D
                     );
                 }
             } else {
                 int latticeStep = sampleStep;
                 carved = carvePassLattice(
                         scratch,
-                        chunk,
+                        cells,
                         x0,
                         z0,
                         minY,
                         maxY,
+                        firstY,
+                        lastY,
                         latticeStep,
                         surfaceBreakThresholdBoost,
                         columnMaxY,
@@ -459,17 +493,25 @@ public class IrisCaveCarver3D {
                         fluidRequiresFloor ? fluidSupportPlan : null,
                         resolvedMinWeight,
                         resolvedThresholdPenalty,
-                        0D,
-                        false
+                        0D
                 );
-                if (carved == 0 && hasFallbackCandidates(columnMaxY, clampedWeights, minY, resolvedMinWeight)) {
+                // The band alone cannot tell whether the lattice left the whole chunk closed.
+                int opened = carved;
+                for (int y = minY; opened == 0 && y <= maxY && (firstY > minY || lastY < maxY); y += 16) {
+                    opened = carvePassLattice(scratch, null, x0, z0, minY, maxY, y, Math.min(maxY, y + 15), latticeStep,
+                            surfaceBreakThresholdBoost, columnMaxY, fluidMaxY, surfaceFluidBoundaries, surfaceBreakFloorY, surfaceBreakColumn,
+                            columnThreshold, clampedWeights, verticalEdgeFade, matterByY, null, resolvedMinWeight, resolvedThresholdPenalty, 0D);
+                }
+                if (opened == 0 && hasFallbackCandidates(columnMaxY, clampedWeights, minY, resolvedMinWeight)) {
                     carved += carvePassFallback(
                             scratch,
-                            chunk,
+                            cells,
                             x0,
                             z0,
                             minY,
                             maxY,
+                            firstY,
+                            lastY,
                             sampleStep,
                             surfaceBreakThresholdBoost,
                             columnMaxY,
@@ -484,8 +526,7 @@ public class IrisCaveCarver3D {
                             fluidRequiresFloor ? fluidSupportPlan : null,
                             resolvedMinWeight,
                             resolvedThresholdPenalty,
-                            0D,
-                            false
+                            0D
                     );
                 }
             }
@@ -493,7 +534,6 @@ public class IrisCaveCarver3D {
             return carved;
         } finally {
             scratch.release();
-            if (recordMetrics) engine.getMetrics().getCarveApply().put(applyStopwatch.getMilliseconds());
         }
     }
 
@@ -521,30 +561,26 @@ public class IrisCaveCarver3D {
     }
 
     private byte[] classifyPassParallel(DensityPass pass) {
-        int height = pass.maximumY() - pass.minimumY() + 1;
-        if (!parallelDensity || height < 64
-                || (long) height * pass.columnCount() < MINIMUM_PARALLEL_DENSITY_CELLS
-                || !(Thread.currentThread() instanceof ForkJoinWorkerThread worker)) {
+        int rows = pass.lastY() - pass.firstY() + 1;
+        if (!parallelDensity || rows < 64
+                || (long) rows * pass.columnCount() < MINIMUM_PARALLEL_DENSITY_CELLS
+                || CaveDensityTasks.workers() < 2) {
             return null;
         }
-        ForkJoinPool pool = worker.getPool();
-        int workers = Math.min(MAXIMUM_DENSITY_WORKERS, pool.getParallelism());
-        if (workers < 2) {
-            return null;
-        }
-        byte[] classified = new byte[Math.multiplyExact(height, 256)];
-        int rows = Math.ceilDiv(height, workers);
+        int workers = Math.min(MAXIMUM_DENSITY_WORKERS, CaveDensityTasks.workers());
+        byte[] classified = new byte[Math.multiplyExact(pass.maximumY() - pass.minimumY() + 1, 256)];
+        int rowsPerWorker = Math.ceilDiv(rows, workers);
         ArrayList<Runnable> tasks = new ArrayList<>(workers);
         for (int index = 0; index < workers; index++) {
-            int minimumY = pass.minimumY() + index * rows;
-            int maximumY = Math.min(pass.maximumY(), minimumY + rows - 1);
+            int minimumY = pass.firstY() + index * rowsPerWorker;
+            int maximumY = Math.min(pass.lastY(), minimumY + rowsPerWorker - 1);
             if (minimumY <= maximumY) {
                 tasks.add(pass.cellKernel()
                         ? () -> classifyCellRows(pass, minimumY, maximumY, classified)
                         : () -> classifyRows(pass, minimumY, maximumY, classified));
             }
         }
-        runDensityTasks(tasks, pool);
+        CaveDensityTasks.run(tasks);
         return classified;
     }
 
@@ -607,14 +643,10 @@ public class IrisCaveCarver3D {
     ) {
         int rows = (maximumY - minimumY) / step + 1;
         if (!parallelDensity || rows < 64
-                || !(Thread.currentThread() instanceof ForkJoinWorkerThread worker)) {
+                || CaveDensityTasks.workers() < 2) {
             return null;
         }
-        ForkJoinPool pool = worker.getPool();
-        int workers = Math.min(MAXIMUM_DENSITY_WORKERS, pool.getParallelism());
-        if (workers < 2) {
-            return null;
-        }
+        int workers = Math.min(MAXIMUM_DENSITY_WORKERS, CaveDensityTasks.workers());
         int[] tileTops = new int[64];
         int samples = 0;
         for (int tile = 0; tile < 64; tile++) {
@@ -625,6 +657,7 @@ public class IrisCaveCarver3D {
                     top = Math.max(top, tops[column + offset]);
                 }
             }
+            top = Math.min(top, maximumY);
             tileTops[tile] = top;
             if (top >= minimumY) {
                 samples += (top - minimumY) / step + 1;
@@ -642,7 +675,7 @@ public class IrisCaveCarver3D {
             int lastTile = Math.min(64, firstTile + tilesPerWorker);
             tasks.add(() -> sampleLatticeTiles(pass, firstTile, lastTile, densities));
         }
-        runDensityTasks(tasks, pool);
+        CaveDensityTasks.run(tasks);
         return densities;
     }
 
@@ -674,67 +707,11 @@ public class IrisCaveCarver3D {
         }
     }
 
-    static void runDensityTasks(List<Runnable> work, ForkJoinPool pool) {
-        ArrayList<DensityTask> tasks = new ArrayList<>(work.size());
-        for (Runnable runnable : work) {
-            tasks.add(new DensityTask(runnable));
-        }
-        Throwable failure = null;
-        for (int index = 1; index < tasks.size(); index++) {
-            try {
-                pool.execute(tasks.get(index));
-            } catch (RuntimeException | Error rejected) {
-                failure = rejected;
-                break;
-            }
-        }
-        for (DensityTask task : tasks) {
-            task.run();
-        }
-        boolean interrupted = Thread.interrupted();
-        for (DensityTask task : tasks) {
-            // Every task still unfinished here is already running on another worker, so a plain wait cannot starve
-            // the pool and needs no compensating thread.
-            boolean complete = false;
-            while (!complete) {
-                try {
-                    task.complete.await();
-                    complete = true;
-                } catch (InterruptedException interruption) {
-                    interrupted = true;
-                }
-            }
-            if (task.failure != null) {
-                if (failure == null) {
-                    failure = task.failure;
-                } else if (failure != task.failure) {
-                    failure.addSuppressed(task.failure);
-                }
-            }
-        }
-        interrupted |= Thread.interrupted();
-        if (interrupted) {
-            Thread.currentThread().interrupt();
-            InterruptedException interruption = new InterruptedException("Cave density classification interrupted.");
-            if (failure == null) {
-                failure = new IllegalStateException(interruption);
-            } else {
-                failure.addSuppressed(interruption);
-            }
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        if (failure instanceof RuntimeException runtimeFailure) {
-            throw runtimeFailure;
-        }
-    }
-
     private record LatticePass(int x, int z, int minimumY, int step, int rows, int[] tileTops) {
     }
 
     private record DensityPass(
-            int x, int z, int minimumY, int maximumY,
+            int x, int z, int minimumY, int maximumY, int firstY, int lastY,
             int[] columns, int[] columnTops, int columnCount, double[] thresholds,
             long[] fluidBoundaries, boolean[] surfaceBreakColumns, int[] surfaceBreakFloors,
             double surfaceBreakBoost, double[] verticalFade, CaveCarveScratch sourceScratch,
@@ -757,38 +734,15 @@ public class IrisCaveCarver3D {
         }
     }
 
-    private static final class DensityTask implements Runnable {
-        private final Runnable work;
-        private final AtomicBoolean claimed = new AtomicBoolean();
-        private final CountDownLatch complete = new CountDownLatch(1);
-        private Throwable failure;
-
-        private DensityTask(Runnable work) {
-            this.work = work;
-        }
-
-        @Override
-        public void run() {
-            if (!claimed.compareAndSet(false, true)) {
-                return;
-            }
-            try {
-                work.run();
-            } catch (RuntimeException | Error failed) {
-                failure = failed;
-            } finally {
-                complete.countDown();
-            }
-        }
-    }
-
     private int carvePassExact(
             CaveCarveScratch scratch,
-            MantleChunk<Matter> chunk,
+            CaveCellSink cells,
             int x0,
             int z0,
             int minY,
             int maxY,
+            int firstY,
+            int lastY,
             double surfaceBreakThresholdBoost,
             int[] columnMaxY,
             int[] fluidMaxY,
@@ -802,8 +756,7 @@ public class IrisCaveCarver3D {
             CaveFluidSupportPlan fluidSupportPlan,
             double minWeight,
             double thresholdPenalty,
-            double thresholdBoost,
-            boolean skipExistingCarved
+            double thresholdBoost
     ) {
         int carved = 0;
         double[] passThreshold = scratch.passThreshold;
@@ -826,101 +779,70 @@ public class IrisCaveCarver3D {
             activeColumnCount++;
         }
 
-        if (activeColumnCount == 0) {
+        int passMaxY = Math.min(maxY, activeMaxY);
+        int passLastY = Math.min(lastY, activeMaxY);
+        if (passLastY < firstY) {
             return 0;
         }
 
         int[] planeColumnIndices = scratch.planeColumnIndices;
         double[] planeThresholdLimit = scratch.planeThresholdLimit;
         boolean[] planeCarve = scratch.planeCarve;
-        int minSection = PowerOfTwoCoordinates.floorDivPow2(minY, 4);
-        int passMaxY = Math.min(maxY, activeMaxY);
-        int maxSection = PowerOfTwoCoordinates.floorDivPow2(passMaxY, 4);
-
-        byte[] classified = skipExistingCarved ? null : classifyPassParallel(new DensityPass(
-                x0, z0, minY, passMaxY, activeColumnIndices, activeColumnTopY, activeColumnCount,
+        byte[] classified = classifyPassParallel(new DensityPass(
+                x0, z0, minY, passMaxY, firstY, passLastY, activeColumnIndices, activeColumnTopY, activeColumnCount,
                 passThreshold, surfaceFluidBoundaries, surfaceBreakColumn, surfaceBreakFloorY,
                 surfaceBreakThresholdBoost, verticalEdgeFade, scratch, 0, 0D, fluidMaxY, matterByY, false));
 
-        for (int sectionIndex = minSection; sectionIndex <= maxSection; sectionIndex++) {
-            int sectionMinY = Math.max(minY, PowerOfTwoCoordinates.chunkToBlock(sectionIndex));
-            int sectionMaxY = Math.min(passMaxY, PowerOfTwoCoordinates.chunkToBlock(sectionIndex) + 15);
-            MatterSlice<MatterCavern> cavernSlice = resolveCavernSlice(scratch, chunk, sectionIndex);
-
-            for (int y = sectionMinY; y <= sectionMaxY; y++) {
-                int planeCount = 0;
-                for (int activeIndex = 0; activeIndex < activeColumnCount; activeIndex++) {
-                    if (activeColumnTopY[activeIndex] < y) {
-                        continue;
-                    }
-
-                    int columnIndex = activeColumnIndices[activeIndex];
-                    if (SurfaceFluidBoundaryPlan.protects(surfaceFluidBoundaries, columnIndex, y)) {
-                        continue;
-                    }
-                    planeColumnIndices[planeCount] = columnIndex;
-                    double localThreshold = passThreshold[columnIndex];
-                    if (surfaceBreakColumn[columnIndex] && y >= surfaceBreakFloorY[columnIndex]) {
-                        localThreshold += surfaceBreakThresholdBoost;
-                    }
-                    localThreshold -= verticalEdgeFade[y - minY];
-                    localThreshold = applyBoundaryFade(scratch, localThreshold, columnIndex, y, minY);
-                    planeThresholdLimit[planeCount] = localThreshold * normalizationFactor;
-                    planeCount++;
-                }
-
-                if (planeCount == 0) {
+        for (int y = firstY; y <= passLastY; y++) {
+            int planeCount = 0;
+            for (int activeIndex = 0; activeIndex < activeColumnCount; activeIndex++) {
+                if (activeColumnTopY[activeIndex] < y) {
                     continue;
                 }
 
-                if (classified == null) {
-                    classifyDensityPlane(scratch, x0, z0, y, planeColumnIndices, planeThresholdLimit, planeCount, planeCarve);
-                } else {
-                    copyClassifiedPlane(classified, y - minY, planeColumnIndices, planeCount, planeCarve);
+                int columnIndex = activeColumnIndices[activeIndex];
+                if (SurfaceFluidBoundaryPlan.protects(surfaceFluidBoundaries, columnIndex, y)) {
+                    continue;
                 }
-                int fadeIndex = y - minY;
-                int localY = y & 15;
-                MatterCavern verticalMatter = matterByY[fadeIndex];
+                planeColumnIndices[planeCount] = columnIndex;
+                double localThreshold = passThreshold[columnIndex];
+                if (surfaceBreakColumn[columnIndex] && y >= surfaceBreakFloorY[columnIndex]) {
+                    localThreshold += surfaceBreakThresholdBoost;
+                }
+                localThreshold -= verticalEdgeFade[y - minY];
+                localThreshold = applyBoundaryFade(scratch, localThreshold, columnIndex, y, minY);
+                planeThresholdLimit[planeCount] = localThreshold * normalizationFactor;
+                planeCount++;
+            }
 
-                if (skipExistingCarved) {
-                    for (int planeIndex = 0; planeIndex < planeCount; planeIndex++) {
-                        if (!planeCarve[planeIndex]) {
-                            continue;
-                        }
+            if (planeCount == 0) {
+                continue;
+            }
 
-                        int columnIndex = planeColumnIndices[planeIndex];
-                        int localX = PowerOfTwoCoordinates.unpackLocal16X(columnIndex);
-                        int localZ = columnIndex & 15;
-                        if (cavernSlice.get(localX, localY, localZ) != null) {
-                            continue;
-                        }
+            if (classified == null) {
+                classifyDensityPlane(scratch, x0, z0, y, planeColumnIndices, planeThresholdLimit, planeCount, planeCarve);
+            } else {
+                copyClassifiedPlane(classified, y - minY, planeColumnIndices, planeCount, planeCarve);
+            }
+            int fadeIndex = y - minY;
+            MatterCavern verticalMatter = matterByY[fadeIndex];
 
-                        double localThreshold = planeThresholdLimit[planeIndex] * inverseNormalization;
-                        MatterCavern matter = resolveMatter(scratch, verticalMatter, x0 + localX, y, z0 + localZ,
-                                columnIndex, fluidMaxY, localThreshold);
-                        writeCavern(cavernSlice, localX, y, localZ, matter, fluidSupportPlan);
-                        carved++;
-                    }
+            for (int planeIndex = 0; planeIndex < planeCount; planeIndex++) {
+                if (!planeCarve[planeIndex]) {
                     continue;
                 }
 
-                for (int planeIndex = 0; planeIndex < planeCount; planeIndex++) {
-                    if (!planeCarve[planeIndex]) {
-                        continue;
-                    }
-
-                    int columnIndex = planeColumnIndices[planeIndex];
-                    int localX = PowerOfTwoCoordinates.unpackLocal16X(columnIndex);
-                    int localZ = columnIndex & 15;
-                    double localThreshold = planeThresholdLimit[planeIndex] * inverseNormalization;
-                    MatterCavern matter = classified == null
-                            ? resolveMatter(scratch, verticalMatter, x0 + localX, y, z0 + localZ,
-                                    columnIndex, fluidMaxY, localThreshold)
-                            : (classified[fadeIndex * 256 + columnIndex] & DENSITY_FLUID) != 0
-                                    ? carveFluid : verticalMatter;
-                    writeCavern(cavernSlice, localX, y, localZ, matter, fluidSupportPlan);
-                    carved++;
-                }
+                int columnIndex = planeColumnIndices[planeIndex];
+                int localX = PowerOfTwoCoordinates.unpackLocal16X(columnIndex);
+                int localZ = columnIndex & 15;
+                double localThreshold = planeThresholdLimit[planeIndex] * inverseNormalization;
+                MatterCavern matter = classified == null
+                        ? resolveMatter(scratch, verticalMatter, x0 + localX, y, z0 + localZ,
+                                columnIndex, fluidMaxY, localThreshold)
+                        : (classified[fadeIndex * 256 + columnIndex] & DENSITY_FLUID) != 0
+                                ? carveFluid : verticalMatter;
+                writeCavern(cells, localX, y, localZ, matter, fluidSupportPlan);
+                carved++;
             }
         }
 
@@ -929,11 +851,13 @@ public class IrisCaveCarver3D {
 
     private int carvePassAdaptive(
             CaveCarveScratch scratch,
-            MantleChunk<Matter> chunk,
+            CaveCellSink cells,
             int x0,
             int z0,
             int minY,
             int maxY,
+            int firstY,
+            int lastY,
             int adaptiveSampleStep,
             double adaptiveThresholdMargin,
             double surfaceBreakThresholdBoost,
@@ -949,8 +873,7 @@ public class IrisCaveCarver3D {
             CaveFluidSupportPlan fluidSupportPlan,
             double minWeight,
             double thresholdPenalty,
-            double thresholdBoost,
-            boolean skipExistingCarved
+            double thresholdBoost
     ) {
         int carved = 0;
         double[] passThreshold = scratch.passThreshold;
@@ -973,133 +896,103 @@ public class IrisCaveCarver3D {
             activeColumnCount++;
         }
 
-        if (activeColumnCount == 0) {
+        int passMaxY = Math.min(maxY, activeMaxY);
+        int passLastY = Math.min(lastY, activeMaxY);
+        if (passLastY < firstY) {
             return 0;
         }
 
         int[] planeColumnIndices = scratch.planeColumnIndices;
         double[] planeThresholdLimit = scratch.planeThresholdLimit;
         boolean[] planeCarve = scratch.planeCarve;
-        int minSection = PowerOfTwoCoordinates.floorDivPow2(minY, 4);
-        int passMaxY = Math.min(maxY, activeMaxY);
-        int maxSection = PowerOfTwoCoordinates.floorDivPow2(passMaxY, 4);
         int effectiveAdaptiveSampleStep = Math.max(adaptiveSampleStep, ADAPTIVE_DEEP_SAMPLE_STEP);
         double effectiveAdaptiveThresholdMargin = resolveAdaptivePlaneThresholdMargin(
                 adaptiveThresholdMargin,
                 adaptiveSampleStep,
                 effectiveAdaptiveSampleStep
         );
-        boolean cellKernel = !skipExistingCarved && usesCellKernel(effectiveAdaptiveSampleStep);
+        boolean cellKernel = usesCellKernel(effectiveAdaptiveSampleStep);
         if (cellKernel) {
-            prepareCellPlan(scratch, x0, z0, minY, passMaxY, activeColumnIndices, activeColumnCount,
+            prepareCellPlan(scratch, x0, z0, minY, passMaxY, firstY, passLastY, activeColumnIndices, activeColumnCount,
                     surfaceFluidBoundaries, surfaceBreakThresholdBoost);
         }
 
-        byte[] classified = skipExistingCarved ? null : classifyPassParallel(new DensityPass(
-                x0, z0, minY, passMaxY, activeColumnIndices, activeColumnTopY, activeColumnCount,
+        byte[] classified = classifyPassParallel(new DensityPass(
+                x0, z0, minY, passMaxY, firstY, passLastY, activeColumnIndices, activeColumnTopY, activeColumnCount,
                 passThreshold, surfaceFluidBoundaries, surfaceBreakColumn, surfaceBreakFloorY,
                 surfaceBreakThresholdBoost, verticalEdgeFade, scratch, effectiveAdaptiveSampleStep, effectiveAdaptiveThresholdMargin,
                 fluidMaxY, matterByY, cellKernel));
 
         if (cellKernel) {
             if (classified == null) {
-                fillCellLattice(scratch, x0, z0, minY, passMaxY);
+                fillCellLattice(scratch, x0, z0, firstY, passLastY);
             }
-            return emitCellPass(chunk, scratch, classified, x0, z0, minY, passMaxY, minSection, maxSection,
+            return emitCellPass(cells, scratch, classified, x0, z0, minY, firstY, passLastY,
                     activeColumnIndices, activeColumnTopY, activeColumnCount, surfaceFluidBoundaries,
                     surfaceBreakThresholdBoost, verticalEdgeFade, fluidMaxY, matterByY, fluidSupportPlan);
         }
 
-        for (int sectionIndex = minSection; sectionIndex <= maxSection; sectionIndex++) {
-            int sectionMinY = Math.max(minY, PowerOfTwoCoordinates.chunkToBlock(sectionIndex));
-            int sectionMaxY = Math.min(passMaxY, PowerOfTwoCoordinates.chunkToBlock(sectionIndex) + 15);
-            MatterSlice<MatterCavern> cavernSlice = resolveCavernSlice(scratch, chunk, sectionIndex);
-
-            for (int y = sectionMinY; y <= sectionMaxY; y++) {
-                int planeCount = 0;
-                for (int activeIndex = 0; activeIndex < activeColumnCount; activeIndex++) {
-                    if (activeColumnTopY[activeIndex] < y) {
-                        continue;
-                    }
-
-                    int columnIndex = activeColumnIndices[activeIndex];
-                    if (SurfaceFluidBoundaryPlan.protects(surfaceFluidBoundaries, columnIndex, y)) {
-                        continue;
-                    }
-                    planeColumnIndices[planeCount] = columnIndex;
-                    double localThreshold = passThreshold[columnIndex];
-                    if (surfaceBreakColumn[columnIndex] && y >= surfaceBreakFloorY[columnIndex]) {
-                        localThreshold += surfaceBreakThresholdBoost;
-                    }
-                    localThreshold -= verticalEdgeFade[y - minY];
-                    localThreshold = applyBoundaryFade(scratch, localThreshold, columnIndex, y, minY);
-                    planeThresholdLimit[planeCount] = localThreshold * normalizationFactor;
-                    planeCount++;
-                }
-
-                if (planeCount == 0) {
+        for (int y = firstY; y <= passLastY; y++) {
+            int planeCount = 0;
+            for (int activeIndex = 0; activeIndex < activeColumnCount; activeIndex++) {
+                if (activeColumnTopY[activeIndex] < y) {
                     continue;
                 }
 
-                if (classified == null) {
-                    classifyDensityPlaneAdaptive(
-                            scratch,
-                            x0,
-                            z0,
-                            y,
-                            planeColumnIndices,
-                            planeThresholdLimit,
-                            planeCount,
-                            planeCarve,
-                            effectiveAdaptiveSampleStep,
-                            effectiveAdaptiveThresholdMargin
-                    );
-                } else {
-                    copyClassifiedPlane(classified, y - minY, planeColumnIndices, planeCount, planeCarve);
+                int columnIndex = activeColumnIndices[activeIndex];
+                if (SurfaceFluidBoundaryPlan.protects(surfaceFluidBoundaries, columnIndex, y)) {
+                    continue;
                 }
-                int fadeIndex = y - minY;
-                int localY = y & 15;
-                MatterCavern verticalMatter = matterByY[fadeIndex];
+                planeColumnIndices[planeCount] = columnIndex;
+                double localThreshold = passThreshold[columnIndex];
+                if (surfaceBreakColumn[columnIndex] && y >= surfaceBreakFloorY[columnIndex]) {
+                    localThreshold += surfaceBreakThresholdBoost;
+                }
+                localThreshold -= verticalEdgeFade[y - minY];
+                localThreshold = applyBoundaryFade(scratch, localThreshold, columnIndex, y, minY);
+                planeThresholdLimit[planeCount] = localThreshold * normalizationFactor;
+                planeCount++;
+            }
 
-                if (skipExistingCarved) {
-                    for (int planeIndex = 0; planeIndex < planeCount; planeIndex++) {
-                        if (!planeCarve[planeIndex]) {
-                            continue;
-                        }
+            if (planeCount == 0) {
+                continue;
+            }
 
-                        int columnIndex = planeColumnIndices[planeIndex];
-                        int localX = PowerOfTwoCoordinates.unpackLocal16X(columnIndex);
-                        int localZ = columnIndex & 15;
-                        if (cavernSlice.get(localX, localY, localZ) != null) {
-                            continue;
-                        }
+            if (classified == null) {
+                classifyDensityPlaneAdaptive(
+                        scratch,
+                        x0,
+                        z0,
+                        y,
+                        planeColumnIndices,
+                        planeThresholdLimit,
+                        planeCount,
+                        planeCarve,
+                        effectiveAdaptiveSampleStep,
+                        effectiveAdaptiveThresholdMargin
+                );
+            } else {
+                copyClassifiedPlane(classified, y - minY, planeColumnIndices, planeCount, planeCarve);
+            }
+            int fadeIndex = y - minY;
+            MatterCavern verticalMatter = matterByY[fadeIndex];
 
-                        double localThreshold = planeThresholdLimit[planeIndex] * inverseNormalization;
-                        MatterCavern matter = resolveMatter(scratch, verticalMatter, x0 + localX, y, z0 + localZ,
-                                columnIndex, fluidMaxY, localThreshold);
-                        writeCavern(cavernSlice, localX, y, localZ, matter, fluidSupportPlan);
-                        carved++;
-                    }
+            for (int planeIndex = 0; planeIndex < planeCount; planeIndex++) {
+                if (!planeCarve[planeIndex]) {
                     continue;
                 }
 
-                for (int planeIndex = 0; planeIndex < planeCount; planeIndex++) {
-                    if (!planeCarve[planeIndex]) {
-                        continue;
-                    }
-
-                    int columnIndex = planeColumnIndices[planeIndex];
-                    int localX = PowerOfTwoCoordinates.unpackLocal16X(columnIndex);
-                    int localZ = columnIndex & 15;
-                    double localThreshold = planeThresholdLimit[planeIndex] * inverseNormalization;
-                    MatterCavern matter = classified == null
-                            ? resolveMatter(scratch, verticalMatter, x0 + localX, y, z0 + localZ,
-                                    columnIndex, fluidMaxY, localThreshold)
-                            : (classified[fadeIndex * 256 + columnIndex] & DENSITY_FLUID) != 0
-                                    ? carveFluid : verticalMatter;
-                    writeCavern(cavernSlice, localX, y, localZ, matter, fluidSupportPlan);
-                    carved++;
-                }
+                int columnIndex = planeColumnIndices[planeIndex];
+                int localX = PowerOfTwoCoordinates.unpackLocal16X(columnIndex);
+                int localZ = columnIndex & 15;
+                double localThreshold = planeThresholdLimit[planeIndex] * inverseNormalization;
+                MatterCavern matter = classified == null
+                        ? resolveMatter(scratch, verticalMatter, x0 + localX, y, z0 + localZ,
+                                columnIndex, fluidMaxY, localThreshold)
+                        : (classified[fadeIndex * 256 + columnIndex] & DENSITY_FLUID) != 0
+                                ? carveFluid : verticalMatter;
+                writeCavern(cells, localX, y, localZ, matter, fluidSupportPlan);
+                carved++;
             }
         }
 
@@ -1131,6 +1024,8 @@ public class IrisCaveCarver3D {
             int z0,
             int minY,
             int passMaxY,
+            int firstY,
+            int passLastY,
             int[] activeColumnIndices,
             int activeColumnCount,
             long[] surfaceFluidBoundaries,
@@ -1204,10 +1099,11 @@ public class IrisCaveCarver3D {
             }
         }
         prepareCellLattice(plan, x0 >> CaveDensityGrid.LATTICE_SHIFT, z0 >> CaveDensityGrid.LATTICE_SHIFT, minY, passMaxY,
-                usedCorners);
+                firstY, passLastY, usedCorners);
     }
 
-    private void prepareCellLattice(CaveCarveScratch plan, int latticeX, int latticeZ, int minY, int passMaxY, int usedCorners) {
+    private void prepareCellLattice(CaveCarveScratch plan, int latticeX, int latticeZ, int minY, int passMaxY, int firstY, int passLastY,
+                                    int usedCorners) {
         CaveDensityLattice lattice = plan.cellLattice;
         lattice.reset(minY, passMaxY - minY + 1);
         for (int corner = 0; corner < CaveDensityLattice.CORNERS; corner++) {
@@ -1216,7 +1112,7 @@ public class IrisCaveCarver3D {
             int cornerZ = latticeZ + (corner % 3);
             lattice.densityColumns[corner] = used ? densityGrid.column(densityOwner, densityMaximumY + 1, cornerX, cornerZ) : null;
         }
-        for (int y = minY; y <= passMaxY; y++) {
+        for (int y = firstY; y <= passLastY; y++) {
             if (plan.rowActiveCount[y - minY] < ADAPTIVE_MIN_PLANE_COLUMNS) {
                 continue;
             }
@@ -1474,15 +1370,14 @@ public class IrisCaveCarver3D {
     }
 
     private int emitCellPass(
-            MantleChunk<Matter> chunk,
+            CaveCellSink cells,
             CaveCarveScratch scratch,
             byte[] classified,
             int x0,
             int z0,
             int minY,
-            int passMaxY,
-            int minSection,
-            int maxSection,
+            int firstY,
+            int passLastY,
             int[] activeColumnIndices,
             int[] activeColumnTopY,
             int activeColumnCount,
@@ -1495,37 +1390,32 @@ public class IrisCaveCarver3D {
     ) {
         int carved = 0;
         long[] rowBits = scratch.rowCarveBits;
-        for (int sectionIndex = minSection; sectionIndex <= maxSection; sectionIndex++) {
-            int sectionMinY = Math.max(minY, PowerOfTwoCoordinates.chunkToBlock(sectionIndex));
-            int sectionMaxY = Math.min(passMaxY, PowerOfTwoCoordinates.chunkToBlock(sectionIndex) + 15);
-            MatterSlice<MatterCavern> cavernSlice = resolveCavernSlice(scratch, chunk, sectionIndex);
-            for (int y = sectionMinY; y <= sectionMaxY; y++) {
-                int fadeIndex = y - minY;
-                if (scratch.rowActiveCount[fadeIndex] == 0) {
-                    continue;
-                }
-                MatterCavern verticalMatter = matterByY[fadeIndex];
-                if (classified != null) {
-                    carved += emitClassifiedRow(cavernSlice, classified, fadeIndex, y, verticalMatter, fluidSupportPlan);
-                    continue;
-                }
-                classifyAdaptiveRow(scratch, scratch, x0, z0, y, minY, activeColumnIndices, activeColumnTopY,
-                        activeColumnCount, surfaceFluidBoundaries, surfaceBreakThresholdBoost, verticalEdgeFade, rowBits);
-                for (int word = 0; word < 4; word++) {
-                    long bits = rowBits[word];
-                    while (bits != 0L) {
-                        int column = (word << 6) | Long.numberOfTrailingZeros(bits);
-                        bits &= bits - 1L;
-                        int localX = PowerOfTwoCoordinates.unpackLocal16X(column);
-                        int localZ = column & 15;
-                        MatterCavern matter = verticalMatter;
-                        if (verticalMatter != carveLava && y <= fluidMaxY[column]) {
-                            matter = resolveMatter(scratch, verticalMatter, x0 + localX, y, z0 + localZ, column, fluidMaxY,
-                                    cellThreshold(scratch, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade));
-                        }
-                        writeCavern(cavernSlice, localX, y, localZ, matter, fluidSupportPlan);
-                        carved++;
+        for (int y = firstY; y <= passLastY; y++) {
+            int fadeIndex = y - minY;
+            if (scratch.rowActiveCount[fadeIndex] == 0) {
+                continue;
+            }
+            MatterCavern verticalMatter = matterByY[fadeIndex];
+            if (classified != null) {
+                carved += emitClassifiedRow(cells, classified, fadeIndex, y, verticalMatter, fluidSupportPlan);
+                continue;
+            }
+            classifyAdaptiveRow(scratch, scratch, x0, z0, y, minY, activeColumnIndices, activeColumnTopY,
+                    activeColumnCount, surfaceFluidBoundaries, surfaceBreakThresholdBoost, verticalEdgeFade, rowBits);
+            for (int word = 0; word < 4; word++) {
+                long bits = rowBits[word];
+                while (bits != 0L) {
+                    int column = (word << 6) | Long.numberOfTrailingZeros(bits);
+                    bits &= bits - 1L;
+                    int localX = PowerOfTwoCoordinates.unpackLocal16X(column);
+                    int localZ = column & 15;
+                    MatterCavern matter = verticalMatter;
+                    if (verticalMatter != carveLava && y <= fluidMaxY[column]) {
+                        matter = resolveMatter(scratch, verticalMatter, x0 + localX, y, z0 + localZ, column, fluidMaxY,
+                                cellThreshold(scratch, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade));
                     }
+                    writeCavern(cells, localX, y, localZ, matter, fluidSupportPlan);
+                    carved++;
                 }
             }
         }
@@ -1533,7 +1423,7 @@ public class IrisCaveCarver3D {
         return carved;
     }
 
-    private int emitClassifiedRow(MatterSlice<MatterCavern> cavernSlice, byte[] classified, int fadeIndex, int y,
+    private int emitClassifiedRow(CaveCellSink cells, byte[] classified, int fadeIndex, int y,
                                   MatterCavern verticalMatter, CaveFluidSupportPlan fluidSupportPlan) {
         int carved = 0;
         int offset = fadeIndex * 256;
@@ -1543,7 +1433,7 @@ public class IrisCaveCarver3D {
                 continue;
             }
             MatterCavern matter = (flags & DENSITY_FLUID) != 0 ? carveFluid : verticalMatter;
-            writeCavern(cavernSlice, PowerOfTwoCoordinates.unpackLocal16X(column), y, column & 15, matter, fluidSupportPlan);
+            writeCavern(cells, PowerOfTwoCoordinates.unpackLocal16X(column), y, column & 15, matter, fluidSupportPlan);
             carved++;
         }
         return carved;
@@ -1866,13 +1756,16 @@ public class IrisCaveCarver3D {
         }
     }
 
+    /** @param cells where to write, or null to only count */
     private int carvePassLattice(
             CaveCarveScratch scratch,
-            MantleChunk<Matter> chunk,
+            CaveCellSink cells,
             int x0,
             int z0,
             int minY,
             int maxY,
+            int firstY,
+            int lastY,
             int latticeStep,
             double surfaceBreakThresholdBoost,
             int[] columnMaxY,
@@ -1887,8 +1780,7 @@ public class IrisCaveCarver3D {
             CaveFluidSupportPlan fluidSupportPlan,
             double minWeight,
             double thresholdPenalty,
-            double thresholdBoost,
-            boolean skipExistingCarved
+            double thresholdBoost
     ) {
         int carved = 0;
         double[] passThreshold = scratch.passThreshold;
@@ -1906,8 +1798,9 @@ public class IrisCaveCarver3D {
             passThreshold[index] = columnThreshold[index] + thresholdBoost - ((1D - columnWeight) * thresholdPenalty);
         }
 
-        double[] latticeDensity = sampleLatticeParallel(x0, z0, minY, maxY, latticeStep, passThreshold, columnMaxY);
-        int latticeRows = (maxY - minY) / latticeStep + 1;
+        int startY = minY + (firstY - minY) / latticeStep * latticeStep;
+        double[] latticeDensity = sampleLatticeParallel(x0, z0, startY, lastY, latticeStep, passThreshold, columnMaxY);
+        int latticeRows = (lastY - startY) / latticeStep + 1;
 
         for (int lx = 0; lx < 16; lx += 2) {
             int x = x0 + lx;
@@ -1967,15 +1860,13 @@ public class IrisCaveCarver3D {
                     continue;
                 }
 
-                for (int y = minY; y <= tileMaxY; y += latticeStep) {
+                for (int y = startY; y <= Math.min(tileMaxY, lastY); y += latticeStep) {
                     double density = latticeDensity == null
                             ? sampleDensityOptimized(scratch, x, y, z)
-                            : latticeDensity[((lx >> 1) * 8 + (lz >> 1)) * latticeRows + (y - minY) / latticeStep];
-                    int stampMaxY = Math.min(maxY, y + 1);
-                    for (int yy = y; yy <= stampMaxY; yy++) {
+                            : latticeDensity[((lx >> 1) * 8 + (lz >> 1)) * latticeRows + (y - startY) / latticeStep];
+                    int stampMaxY = Math.min(lastY, y + latticeStep - 1);
+                    for (int yy = Math.max(y, firstY); yy <= stampMaxY; yy++) {
                         MatterCavern verticalMatter = matterByY[yy - minY];
-                        MatterSlice<MatterCavern> cavernSlice = resolveCavernSlice(scratch, chunk, PowerOfTwoCoordinates.floorDivPow2(yy, 4));
-                        int localY = yy & 15;
                         int fadeIndex = yy - minY;
                         for (int columnIndex = 0; columnIndex < activeColumns; columnIndex++) {
                             if (yy > tileTopY[columnIndex]) {
@@ -2002,15 +1893,7 @@ public class IrisCaveCarver3D {
                             int worldZ = z0 + localZ;
                             MatterCavern matter = resolveMatter(scratch, verticalMatter, worldX, yy, worldZ,
                                     index, fluidMaxY, localThreshold);
-                            if (skipExistingCarved) {
-                                if (cavernSlice.get(localX, localY, localZ) == null) {
-                                    writeCavern(cavernSlice, localX, yy, localZ, matter, fluidSupportPlan);
-                                    carved++;
-                                }
-                                continue;
-                            }
-
-                            writeCavern(cavernSlice, localX, yy, localZ, matter, fluidSupportPlan);
+                            if (cells != null) writeCavern(cells, localX, yy, localZ, matter, fluidSupportPlan);
                             carved++;
                         }
                     }
@@ -2023,11 +1906,13 @@ public class IrisCaveCarver3D {
 
     private int carvePassFallback(
             CaveCarveScratch scratch,
-            MantleChunk<Matter> chunk,
+            CaveCellSink cells,
             int x0,
             int z0,
             int minY,
             int maxY,
+            int firstY,
+            int lastY,
             int sampleStep,
             double surfaceBreakThresholdBoost,
             int[] columnMaxY,
@@ -2042,8 +1927,7 @@ public class IrisCaveCarver3D {
             CaveFluidSupportPlan fluidSupportPlan,
             double minWeight,
             double thresholdPenalty,
-            double thresholdBoost,
-            boolean skipExistingCarved
+            double thresholdBoost
     ) {
         int carved = 0;
 
@@ -2066,10 +1950,10 @@ public class IrisCaveCarver3D {
                 int breakFloorY = surfaceBreakFloorY[index];
                 double threshold = columnThreshold[index] + thresholdBoost - ((1D - columnWeight) * thresholdPenalty);
 
-                for (int y = minY; y <= columnTopY; y += sampleStep) {
+                for (int y = minY + (firstY - minY) / sampleStep * sampleStep; y <= Math.min(columnTopY, lastY); y += sampleStep) {
                     double density = sampleDensityOptimized(scratch, x, y, z);
-                    int carveMaxY = Math.min(columnTopY, y + sampleStep - 1);
-                    for (int yy = y; yy <= carveMaxY; yy++) {
+                    int carveMaxY = Math.min(Math.min(columnTopY, lastY), y + sampleStep - 1);
+                    for (int yy = Math.max(y, firstY); yy <= carveMaxY; yy++) {
                         if (SurfaceFluidBoundaryPlan.protects(surfaceFluidBoundaries, index, yy)) {
                             continue;
                         }
@@ -2085,17 +1969,7 @@ public class IrisCaveCarver3D {
                         MatterCavern verticalMatter = matterByY[yy - minY];
                         MatterCavern matter = resolveMatter(scratch, verticalMatter, x, yy, z,
                                 index, fluidMaxY, localThreshold);
-                        MatterSlice<MatterCavern> cavernSlice = resolveCavernSlice(scratch, chunk, PowerOfTwoCoordinates.floorDivPow2(yy, 4));
-                        int localY = yy & 15;
-                        if (skipExistingCarved) {
-                            if (cavernSlice.get(lx, localY, lz) == null) {
-                                writeCavern(cavernSlice, lx, yy, lz, matter, fluidSupportPlan);
-                                carved++;
-                            }
-                            continue;
-                        }
-
-                        writeCavern(cavernSlice, lx, yy, lz, matter, fluidSupportPlan);
+                        writeCavern(cells, lx, yy, lz, matter, fluidSupportPlan);
                         carved++;
                     }
                 }
@@ -3331,24 +3205,6 @@ public class IrisCaveCarver3D {
         return activeCount;
     }
 
-    private MatterSlice<MatterCavern> resolveCavernSlice(CaveCarveScratch scratch, MantleChunk<Matter> chunk, int sectionIndex) {
-        @SuppressWarnings("unchecked")
-        MatterSlice<MatterCavern> cachedSlice = (MatterSlice<MatterCavern>) scratch.sectionSlices[sectionIndex];
-        if (cachedSlice != null) {
-            return cachedSlice;
-        }
-
-        Matter sectionMatter = scratch.sectionMatter[sectionIndex];
-        if (sectionMatter == null) {
-            sectionMatter = chunk.getOrCreate(sectionIndex);
-            scratch.sectionMatter[sectionIndex] = sectionMatter;
-        }
-
-        MatterSlice<MatterCavern> resolvedSlice = sectionMatter.slice(MatterCavern.class);
-        scratch.sectionSlices[sectionIndex] = resolvedSlice;
-        return resolvedSlice;
-    }
-
     private MatterCavern[] prepareMatterByYTable(CaveCarveScratch scratch, int minY, int maxY) {
         int size = Math.max(0, maxY - minY + 1);
         if (scratch.matterByY.length < size) {
@@ -3357,7 +3213,7 @@ public class IrisCaveCarver3D {
 
         MatterCavern[] matterByY = scratch.matterByY;
         boolean allowLava = profile.isAllowLava();
-        int lavaHeight = engine.getDimension().getCaveLavaHeight();
+        int lavaHeight = world.lavaHeight();
 
         for (int y = minY; y <= maxY; y++) {
             int offset = y - minY;
@@ -3441,28 +3297,12 @@ public class IrisCaveCarver3D {
         return sampleDensityOptimized(scratch, x, y, z) > threshold;
     }
 
-    private void writeCavern(MatterSlice<MatterCavern> cavernSlice, int localX, int y, int localZ,
+    private void writeCavern(CaveCellSink cells, int localX, int y, int localZ,
                              MatterCavern matter, CaveFluidSupportPlan fluidSupportPlan) {
-        cavernSlice.set(localX, y & 15, localZ, matter);
+        cells.set(localX, y, localZ, matter);
         if (probe != null) probe.record(profile, localX, y, localZ);
         if (fluidSupportPlan != null && matter == carveFluid) {
             fluidSupportPlan.add(localX, y, localZ, carveFluid, carveAir);
-        }
-    }
-
-    private void prepareSectionCaches(CaveCarveScratch scratch, int minY, int maxY) {
-        int minSection = Math.max(0, PowerOfTwoCoordinates.floorDivPow2(minY, 4));
-        int maxSection = Math.max(minSection, PowerOfTwoCoordinates.floorDivPow2(maxY, 4));
-        int requiredSections = maxSection + 1;
-        if (scratch.sectionMatter.length < requiredSections) {
-            scratch.sectionMatter = new Matter[requiredSections];
-            scratch.sectionSlices = new MatterSlice<?>[requiredSections];
-            return;
-        }
-
-        for (int section = minSection; section <= maxSection; section++) {
-            scratch.sectionMatter[section] = null;
-            scratch.sectionSlices[section] = null;
         }
     }
 

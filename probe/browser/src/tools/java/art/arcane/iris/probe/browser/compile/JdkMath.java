@@ -92,8 +92,13 @@ public final class JdkMath implements ClassHolderTransformer {
             }
             for (BasicBlock block : method.getProgram().getBasicBlocks()) {
                 for (Instruction instruction : block) {
-                    if (instruction instanceof InvokeInstruction call && usesJdk(call.getMethod())) {
+                    if (!(instruction instanceof InvokeInstruction call)) {
+                        continue;
+                    }
+                    if (usesJdk(call.getMethod())) {
                         call.setMethod(new MethodReference(renamed(STRICT_MATH).replace('/', '.'), call.getMethod().getDescriptor()));
+                    } else if (call.getMethod().getClassName().equals("java.lang.Math") && call.getMethod().getName().equals("powerOfTwoD")) {
+                        call.setMethod(new MethodReference("jdk.math.HiddenMath", call.getMethod().getDescriptor()));
                     }
                 }
             }

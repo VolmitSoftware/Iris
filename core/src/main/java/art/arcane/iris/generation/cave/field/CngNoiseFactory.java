@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.cave.field;
 
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
@@ -32,9 +33,9 @@ import java.util.function.Supplier;
 public final class CngNoiseFactory implements NoiseFactory {
     private static final double NO_EXTRA_SCALE = 1D;
 
-    private final PackRuntime runtime;
+    private final NoiseRuntime runtime;
 
-    public CngNoiseFactory(PackRuntime runtime) {
+    public CngNoiseFactory(NoiseRuntime runtime) {
         this.runtime = runtime;
     }
 

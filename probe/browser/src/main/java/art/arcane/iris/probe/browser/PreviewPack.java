@@ -19,6 +19,8 @@
 package art.arcane.iris.probe.browser;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.mantle.CaveSample;
 import art.arcane.iris.generation.noise.IrisExpression;
 import art.arcane.iris.generation.noise.IrisExpressionFunction;
 import art.arcane.iris.generation.noise.IrisExpressionLoad;
@@ -134,6 +136,21 @@ public final class PreviewPack {
         Known<IrisLootTable> read = known(LOOT, table, "", new PackProblem.Place(LOOT + table + SUFFIX, ""), PackTypes.IRIS_LOOT_TABLE, loot -> {
         });
         return new PreviewChests(read.value, read.parts, sizes);
+    }
+
+    /**
+     * A cave on its own, as the engine carves it into the dimension.
+     *
+     * @param text   the content of its file
+     * @param key    the load key of the cave, which a shape without a seed rolls from
+     * @param offset moves a shape to another seed
+     * @param ground world Y of the flat ground above it
+     */
+    public CaveSample cave(String text, String key, String dimension, long seed, long offset, int ground) {
+        IrisCave cave = unsaved(text, PackTypes.IRIS_CAVE);
+        cave.setLoadKey(key);
+        cave.bindNoise();
+        return new CaveSample(dimension(dimension, dimensionFile(dimension)).value, cave, seed, offset, ground, new PreviewRuntime(this, seed));
     }
 
     private static String keyOf(String path, String folder) {

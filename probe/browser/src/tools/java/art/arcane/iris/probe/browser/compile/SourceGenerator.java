@@ -19,6 +19,8 @@
 package art.arcane.iris.probe.browser.compile;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.image.IrisImageMapBinding;
@@ -29,6 +31,8 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.IrisTerrain3D;
 import art.arcane.iris.generation.terrain.transform.IrisTerrainTransform;
+import art.arcane.iris.pack.schema.annotation.AcceptsPlainNumber;
+import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootTable;
@@ -70,12 +74,18 @@ public final class SourceGenerator {
             Map.entry(IrisDimension.class, List.of("regions", "regionStyle", "regionZoom", "continentalStyle", "continentZoom", "landChance",
                     "landBiomeStyle", "seaBiomeStyle", "biomeZoom", "landZoom", "seaZoom", "fluidHeight", "dimensionHeight",
                     "biomeBoundsSamplingStep", "terrainSamplingStep", "overlayNoise", "focus", "focusRegion",
-                    "imageMaps", "landmarks", "hydrology", "terrainTransform", "shoreBiomeStyle", "caveBiomeStyle", "hydrologyPolicy")),
+                    "imageMaps", "landmarks", "hydrology", "terrainTransform", "shoreBiomeStyle", "caveBiomeStyle", "hydrologyPolicy",
+                    "caveLavaHeight", "varyCaveWalls", "caveDensitySamplingStep")),
             Map.entry(IrisRegion.class, List.of("name", "rarity", "landBiomes", "seaBiomes", "shoreBiomes", "caveBiomes", "landBiomeZoom",
                     "seaBiomeZoom", "shoreBiomeZoom", "caveBiomeZoom", "shoreHeightMin", "shoreHeightMax", "shoreHeightZoom",
                     "shoreMinimumWidth", "hydrologyPolicy")),
             Map.entry(IrisBiome.class, List.of("rarity", "children", "childStyle", "childShrinkFactor", "generators", "terrain3D", "carvingBiome",
                     "hydrologyPolicy")),
+            Map.entry(IrisCaveProfile.class, List.of("enabled", "verticalRange", "verticalEdgeFade", "verticalEdgeFadeStrength", "baseDensityStyle",
+                    "detailDensityStyle", "warpStyle", "baseWeight", "detailWeight", "warpStrength", "densityThreshold", "thresholdBias",
+                    "sampleStep", "adaptiveSampling", "adaptiveSampleStep", "adaptiveThresholdMargin", "surfaceClearance",
+                    "allowSurfaceBreak", "surfaceBreakStyle", "surfaceBreakNoiseThreshold", "surfaceBreakDepth",
+                    "surfaceBreakThresholdBoost", "modules", "allowFluid", "fluidMinDepthBelowSurface", "fluidRequiresFloor", "allowLava")),
             Map.entry(IrisHydrologyPolicy.class, List.of("shoreBiomes", "shoreBiomeWidth")),
             Map.entry(IrisTerrain3D.class, List.of("enabled")),
             Map.entry(IrisHydrology.class, List.of("enabled")),
@@ -89,19 +99,30 @@ public final class SourceGenerator {
     private static final Map<String, Class<?>> FOLDERS = Map.of("dimensions", IrisDimension.class, "regions", IrisRegion.class,
             "biomes", IrisBiome.class, "generators", IrisGenerator.class);
 
+    /** What a cave on its own asks of its dimension. */
+    private static final List<String> CAVE = List.of("caveDensitySamplingStep", "caveLavaHeight", "dimensionHeight", "fluidHeight", "varyCaveWalls");
+
+    /**
+     * The properties at the top of a file that a preview comes from.
+     *
+     * @param world by the folder of the file. No other one changes a world
+     * @param cave  the ones of a dimension that change a cave on its own
+     */
+    record Reads(SortedMap<String, List<String>> world, List<String> cave) {
+    }
+
     private SourceGenerator() {
     }
 
-    /** The properties at the top of a file that the module reads, by its folder. No other one changes a world. */
-    static SortedMap<String, List<String>> reads() {
-        SortedMap<String, List<String>> reads = new TreeMap<>();
-        FOLDERS.forEach((folder, type) -> reads.put(folder, properties(type).stream().map(Field::getName).sorted().toList()));
-        return reads;
+    static Reads reads() {
+        SortedMap<String, List<String>> world = new TreeMap<>();
+        FOLDERS.forEach((folder, type) -> world.put(folder, properties(type).stream().map(Field::getName).sorted().toList()));
+        return new Reads(world, CAVE);
     }
 
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
         write(Path.of(args[0]), FILES, "PackTypes", packTypes(IrisGenerator.class, IrisExpression.class, IrisDimension.class,
-                IrisRegion.class, IrisBiome.class, IrisLootTable.class));
+                IrisRegion.class, IrisBiome.class, IrisCave.class, IrisLootTable.class));
         write(Path.of(args[1]), MATH, "MathCall", mathCall());
     }
 
@@ -163,7 +184,7 @@ public final class SourceGenerator {
                 readers.append(reader(type, open));
             }
         }
-        StringBuilder source = new StringBuilder("import java.util.List;\n\nfinal class PackTypes {\n");
+        StringBuilder source = new StringBuilder("import java.util.ArrayList;\nimport java.util.List;\n\nfinal class PackTypes {\n");
         StringBuilder snippets = new StringBuilder();
         for (Class<?> type : types) {
             Snippet snippet = type.getDeclaredAnnotation(Snippet.class);
@@ -179,16 +200,26 @@ public final class SourceGenerator {
     }
 
     private static String reader(Class<?> type, Deque<Class<?>> open) throws ReflectiveOperationException {
+        // Iris reads these by hand and refuses a name it does not know.
+        boolean strict = type.isAnnotationPresent(AcceptsPlainNumber.class);
         StringBuilder source = new StringBuilder("\n    private static ").append(type.getName()).append(" read").append(type.getSimpleName())
                 .append("(PackReader in) {\n        ").append(type.getName()).append(" to = new ").append(type.getName())
-                .append("();\n        for (String name = in.property(true); name != null; name = in.property(false)) {\n            switch (name) {\n");
+                .append(strict ? "();\n        List<String> seen = new ArrayList<>();\n" : "();\n")
+                .append("        for (String name = in.property(true); name != null; name = in.property(false)) {\n")
+                .append(strict ? "            seen.add(name);\n" : "").append("            switch (name) {\n");
         Object defaults = type.getConstructor().newInstance();
         for (Field field : properties(type)) {
             String property = Character.toUpperCase(field.getName().charAt(0)) + field.getName().substring(1);
             source.append("                case \"").append(field.getName()).append("\" -> to.set").append(property).append('(')
                     .append(value(field, defaults, open)).append(");\n");
         }
-        return source.append("                default -> in.skip();\n            }\n        }\n        return to;\n    }\n").toString();
+        source.append("                default -> ").append(strict ? "throw in.unknown(name)" : "in.skip()").append(";\n            }\n        }\n");
+        for (Field field : strict ? properties(type) : List.<Field>of()) {
+            if (field.isAnnotationPresent(Required.class)) {
+                source.append("        in.require(\"").append(field.getName()).append("\", seen);\n");
+            }
+        }
+        return source.append("        return to;\n    }\n").toString();
     }
 
     private static List<Field> properties(Class<?> type) {
@@ -231,7 +262,7 @@ public final class SourceGenerator {
             return "in.text()";
         }
         if (type.isEnum()) {
-            return "in.choice(" + type.getName() + ".values())";
+            return "in.choice(" + type.getCanonicalName() + ".values())";
         }
         if (Collection.class.isAssignableFrom(type)) {
             Class<?> entry = (Class<?>) ((ParameterizedType) field.getGenericType()).getActualTypeArguments()[0];
@@ -249,7 +280,8 @@ public final class SourceGenerator {
             throw new IllegalStateException("The browser module cannot read " + field);
         }
         open.add(type);
-        return "in.object(" + constant(type) + ")";
+        return type.isAnnotationPresent(AcceptsPlainNumber.class)
+                ? "in.value(" + constant(type) + ", " + type.getName() + "::of)" : "in.object(" + constant(type) + ")";
     }
 
     private static String constant(Class<?> type) {

@@ -21,8 +21,10 @@ package art.arcane.iris.generation.cave;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.volmlib.util.documentation.Description;
+import lombok.Setter;
 
 /** How far apart the tunnels of a {@link CaveTunnel} run, side by side and stacked. */
+@Setter
 @Description("Blocks between neighbouring tunnels.")
 public final class CaveTunnelSpacing {
     @MinNumber(16)

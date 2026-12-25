@@ -12,7 +12,6 @@ import art.arcane.iris.generation.cave.field.CngNoiseFactory;
 import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.matter.MatterCavern;
@@ -30,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** A world owns the compiled shapes. Each vertical band resolves its own local order, including at chunk borders. */
 final class NamedCaveCarving {
     private final Engine engine;
+    private final CaveWorld world;
     private final CngNoiseFactory noise;
     private final int bottom;
     private final int height;
@@ -45,9 +45,10 @@ final class NamedCaveCarving {
     NamedCaveCarving(Engine engine, CaveProbe probe) {
         this.probe = probe;
         this.engine = engine;
-        this.noise = new CngNoiseFactory(PackRuntime.of(engine, engine.getData()));
-        this.bottom = engine.getWorld().minHeight();
-        this.height = engine.getHeight();
+        this.world = CaveWorld.of(engine);
+        this.noise = new CngNoiseFactory(world.noise());
+        this.bottom = world.bottom();
+        this.height = world.height();
         TreeSet<Integer> cuts = new TreeSet<>(List.of(bottom, bottom + height));
         for (var entry : engine.getDimension().getCarving()) {
             if (entry == null || !entry.isEnabled() || entry.getWorldYRange() == null) continue;
@@ -114,7 +115,7 @@ final class NamedCaveCarving {
                 for (int rank = 0; rank < ordered.size(); rank++) {
                     IrisCave cave = ordered.get(rank);
                     if (rank == ranks.size()) ranks.add(new LinkedHashMap<>());
-                    Mask mask = ranks.get(rank).computeIfAbsent(cave.getLoadKey(), k -> new Mask(cave));
+                    Mask mask = ranks.get(rank).computeIfAbsent(cave.getLoadKey(), k -> new Mask(cave, new double[256]));
                     mask.weights[c] = edgeWeight(field, index, terrain.margin, cave);
                     if (underground != null) {
                         for (var local : underground.getCaveBindings().shapes()) {
@@ -133,7 +134,7 @@ final class NamedCaveCarving {
             // Each rank has disjoint columns. Write the strongest rank last, without a full chunk of ownership data.
             for (var masks : ranks.reversed()) {
                 for (Mask mask : masks.values()) {
-                    Shape shape = shapes.computeIfAbsent(mask.cave.getLoadKey(), k -> new Shape(mask.cave));
+                    Shape shape = shapes.computeIfAbsent(mask.cave.getLoadKey(), k -> shapeOf(mask.cave));
                     mask.floor = floor;
                     mask.roof = roof;
                     StandingPillars standing = shape.keepsPillars
@@ -179,23 +180,19 @@ final class NamedCaveCarving {
         }
     }
 
-    private static final class Mask {
-        final IrisCave cave;
-        final double[] weights = new double[256];
-        final int[] cover = new int[256];
-        int[] floor, roof;
-        Mask(IrisCave cave) { this.cave = cave; }
+    private Shape shapeOf(IrisCave cave) {
+        return new Shape(world, noise, cave, cave.generationSeed(world.seed()), probe);
     }
 
-    /** Isolate a single design on the current terrain without loading its surrounding hosts. {@code pillars} is told the rock its pillars keep. */
-    void preview(IrisCave cave, long seed, int x, int z, int[] surface, HeightBand band, CaveCellSink sink, StandingPillars pillars) {
-        Mask mask = new Mask(cave);
-        Arrays.fill(mask.weights, 1);
-        long[] wet = new long[256];
-        Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        Terrain terrain = new Terrain(surface, wet, null, null, null, 0, null, null, null, WaterCaveCorridor.NONE);
-        shapes.computeIfAbsent(cave.getLoadKey(), k -> new Shape(cave, seed))
-                .carve(x, z, mask, terrain, band, new boolean[256], sink, pillars, false);
+    static final class Mask {
+        final IrisCave cave;
+        final double[] weights;
+        final int[] cover = new int[256];
+        int[] floor, roof;
+        Mask(IrisCave cave, double[] weights) {
+            this.cave = cave;
+            this.weights = weights;
+        }
     }
 
     /** What a carved block holds, painted by one biome. */
@@ -206,27 +203,27 @@ final class NamedCaveCarving {
         }
     }
 
-    private final class Shape {
+    static final class Shape {
         final IrisCave cave;
+        final CaveProbe probe;
         final CaveCarver carver;
         final boolean keepsPillars;
         final AquiferPockets pockets;
         final int lavaY;
         final int fluidY;
+        final int height;
         final Contents room, byPillar;
 
-        Shape(IrisCave cave) {
-            this(cave, cave.generationSeed(engine.getSeedManager().getCarve()));
-        }
-
-        Shape(IrisCave cave, long seed) {
+        Shape(CaveWorld world, CngNoiseFactory noise, IrisCave cave, long seed, CaveProbe probe) {
             this.cave = cave;
-            this.carver = new CaveCarver(cave, noise, seed, bottom, height, engine.getDimension().isVaryCaveWalls());
+            this.probe = probe;
+            this.height = world.height();
+            this.carver = new CaveCarver(cave, noise, seed, world.bottom(), height, world.varyWalls());
             CavePillars pillars = cave.cavern().flatMap(CaveCavern::pillars).orElse(null);
             this.keepsPillars = pillars != null;
             this.pockets = cave.allowFluid() ? new AquiferPockets(noise, seed) : null;
-            lavaY = cave.lavaTop(bottom, engine.getDimension().getCaveLavaHeight());
-            fluidY = cave.fluidLevel() == null ? engine.getDimension().getFluidHeight() : cave.fluidLevel() - bottom;
+            lavaY = cave.lavaTop(world.bottom(), world.lavaHeight());
+            fluidY = cave.fluidLevel() == null ? world.fluidHeight() : cave.fluidLevel() - world.bottom();
             room = Contents.of(cave, cave.biome());
             byPillar = pillars == null || pillars.biome().isEmpty() ? room : Contents.of(cave, pillars.biome());
         }

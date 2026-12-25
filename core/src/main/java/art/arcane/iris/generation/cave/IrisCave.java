@@ -26,6 +26,7 @@ import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.volmlib.util.documentation.Description;
 import com.google.gson.GsonBuilder;
 import lombok.EqualsAndHashCode;
+import lombok.Setter;
 
 import java.util.LinkedHashSet;
 import java.util.Optional;
@@ -36,6 +37,7 @@ import java.util.Set;
  * {@code caves}. It carves tunnels, caverns or both, within a depth range and under the surface rules it sets. Every
  * number that shapes the cave is a {@link CaveValue}, so it may vary across the world.
  */
+@Setter
 @EqualsAndHashCode(callSuper = false)
 @Description("A reusable noise profile or a combination of tunnels and caverns.")
 public final class IrisCave extends IrisRegistrant {

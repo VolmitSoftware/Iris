@@ -18,15 +18,11 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
-import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.volmlib.util.matter.MatterSlice;
 
 import java.util.BitSet;
 import java.util.IdentityHashMap;
-import java.util.Map;
 
 final class CaveFluidSupportPlan {
     private final IdentityHashMap<MatterCavern, FluidCandidateGroup> groups = new IdentityHashMap<>();
@@ -37,74 +33,45 @@ final class CaveFluidSupportPlan {
         group.positions.set((y << 8) | columnIndex);
     }
 
-    void resolve(MantleChunk<Matter> chunk) {
-        if (chunk == null) {
-            groups.clear();
-            return;
-        }
-
-        for (Map.Entry<MatterCavern, FluidCandidateGroup> entry : groups.entrySet()) {
-            FluidCandidateGroup group = entry.getValue();
+    void resolve(CaveCellSink cells) {
+        for (FluidCandidateGroup group : groups.values()) {
             for (int position = group.positions.nextSetBit(0); position >= 0; position = group.positions.nextSetBit(position + 1)) {
                 int y = position >>> 8;
                 int columnIndex = position & 255;
                 int localX = PowerOfTwoCoordinates.unpackLocal16X(columnIndex);
                 int localZ = columnIndex & 15;
-                MatterCavern current = getCavern(chunk, localX, y, localZ);
-                if (!group.fluid.equals(current) || hasCupSupport(chunk, localX, y, localZ)) {
-                    continue;
+                if (group.fluid.equals(cells.cell(localX, y, localZ)) && !hasCupSupport(cells, localX, y, localZ)) {
+                    cells.set(localX, y, localZ, group.air);
                 }
-
-                Matter section = chunk.get(y >> 4);
-                MatterSlice<MatterCavern> cavernSlice = section.getSlice(MatterCavern.class);
-                cavernSlice.set(localX, y & 15, localZ, group.air);
             }
         }
         groups.clear();
     }
 
-    private static boolean hasCupSupport(MantleChunk<Matter> chunk, int localX, int y, int localZ) {
+    private static boolean hasCupSupport(CaveCellSink cells, int localX, int y, int localZ) {
         if (localX <= 0 || localX >= 15 || localZ <= 0 || localZ >= 15
-                || y <= 1 || !isSolid(chunk, localX, y - 1, localZ)
-                || !isSolid(chunk, localX, y - 2, localZ)) {
+                || y <= 1 || cells.isOpen(localX, y - 1, localZ)
+                || cells.isOpen(localX, y - 2, localZ)) {
             return false;
         }
 
         int support = 0;
-        if (isSolid(chunk, localX + 1, y, localZ)) {
+        if (!cells.isOpen(localX + 1, y, localZ)) {
             support++;
         }
-        if (isSolid(chunk, localX - 1, y, localZ)) {
+        if (!cells.isOpen(localX - 1, y, localZ)) {
             support++;
         }
-        if (isSolid(chunk, localX, y, localZ + 1)) {
+        if (!cells.isOpen(localX, y, localZ + 1)) {
             support++;
         }
-        if (isSolid(chunk, localX, y, localZ - 1)) {
+        if (!cells.isOpen(localX, y, localZ - 1)) {
             support++;
         }
-        if (isSolid(chunk, localX, y + 1, localZ)) {
+        if (!cells.isOpen(localX, y + 1, localZ)) {
             support++;
         }
         return support >= 4;
-    }
-
-    private static boolean isSolid(MantleChunk<Matter> chunk, int localX, int y, int localZ) {
-        if (localX < 0 || localX >= 16 || localZ < 0 || localZ >= 16) {
-            return false;
-        }
-        MatterCavern cavern = getCavern(chunk, localX, y, localZ);
-        return cavern == null || !cavern.isCavern();
-    }
-
-    private static MatterCavern getCavern(MantleChunk<Matter> chunk, int localX, int y, int localZ) {
-        Matter section = chunk.get(y >> 4);
-        if (section == null) {
-            return null;
-        }
-
-        MatterSlice<MatterCavern> cavernSlice = section.getSlice(MatterCavern.class);
-        return cavernSlice == null ? null : cavernSlice.get(localX, y & 15, localZ);
     }
 
     private static final class FluidCandidateGroup {

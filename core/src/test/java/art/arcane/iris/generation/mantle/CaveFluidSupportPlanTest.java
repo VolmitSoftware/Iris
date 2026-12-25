@@ -57,7 +57,7 @@ public class CaveFluidSupportPlanTest {
         writeFluid(plan, 5, SUSPENDED_Y, 5, firstCaveFluid, firstCaveAir);
         writeFluid(plan, 9, SUSPENDED_Y, 9, secondCaveFluid, secondCaveAir);
 
-        plan.resolve(chunk);
+        plan.resolve(new MantleCaveCellSink(chunk, WORLD_HEIGHT));
 
         assertTrue("first cave's suspended fluid drains", cellAt(5, SUSPENDED_Y, 5).isAir());
         assertTrue("second cave's suspended fluid drains", cellAt(9, SUSPENDED_Y, 9).isAir());
@@ -70,7 +70,7 @@ public class CaveFluidSupportPlanTest {
         writeFluid(plan, 9, SUSPENDED_Y, 9, secondCaveFluid, secondCaveAir);
         set(9, SUSPENDED_Y + 1, 9, secondCaveAir);
 
-        plan.resolve(chunk);
+        plan.resolve(new MantleCaveCellSink(chunk, WORLD_HEIGHT));
 
         assertTrue("fluid in a solid cup stays", cellAt(9, SUSPENDED_Y, 9).isWater());
     }

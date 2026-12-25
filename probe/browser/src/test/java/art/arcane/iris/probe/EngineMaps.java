@@ -19,6 +19,7 @@
 package art.arcane.iris.probe;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 
 import java.nio.file.Path;
@@ -57,8 +58,21 @@ public final class EngineMaps {
         return maps;
     }
 
+    /** What {@code question} finds out about an engine of the pack. */
+    public static <T> T ask(Path pack, String dimension, long seed, Question<T> question) throws Exception {
+        try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(pack.toFile(), dimension, "[browser]");
+             RealPackProbeSupport.EngineSession session = workspace.openEngine(seed, false, "ask")) {
+            return question.ask(session.engine());
+        }
+    }
+
     private static String key(IrisBiome biome) {
         return biome == null || biome.getLoadKey() == null ? "" : biome.getLoadKey();
+    }
+
+    @FunctionalInterface
+    public interface Question<T> {
+        T ask(Engine engine) throws Exception;
     }
 
     /**

@@ -24,8 +24,13 @@ import art.arcane.volmlib.util.matter.MatterCavern;
 interface CaveCellSink {
     void set(int localX, int y, int localZ, MatterCavern cell);
 
-    /** Whether the block is carved, by a cave written here or by one carved before it. */
-    boolean isOpen(int localX, int y, int localZ);
+    /** What was carved out of the block, here or by a cave before, or null where it is rock. */
+    MatterCavern cell(int localX, int y, int localZ);
+
+    default boolean isOpen(int localX, int y, int localZ) {
+        MatterCavern cell = cell(localX, y, localZ);
+        return cell != null && cell.isCavern();
+    }
 
     /** Puts the rock of a carved block back. */
     void fill(int localX, int y, int localZ);

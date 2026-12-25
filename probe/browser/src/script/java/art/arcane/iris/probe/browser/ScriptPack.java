@@ -18,6 +18,7 @@
 
 package art.arcane.iris.probe.browser;
 
+import art.arcane.iris.generation.mantle.CaveSample;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.typedarrays.Int32Array;
@@ -58,6 +59,13 @@ public final class ScriptPack {
     @JSExport
     public String[] chests(String table, int from, int to, Int32Array sizes, JSObject answer) {
         return PackProblem.in(() -> ScriptArrays.give(answer, Int32Array.copyFromJavaArray(pack.chests(table, from, to, sizes.copyToJavaArray()))));
+    }
+
+    /** @param offset moves a shape to another seed */
+    @JSExport
+    public ScriptCave cave(String text, String key, String dimension, int seedHigh, int seedLow, int offsetHigh, int offsetLow, int ground) {
+        Opened<CaveSample> opened = new Opened<>(() -> pack.cave(text, key, dimension, seed(seedHigh, seedLow), seed(offsetHigh, offsetLow), ground));
+        return new ScriptCave(opened.value, opened.problem);
     }
 
     private static long seed(int high, int low) {

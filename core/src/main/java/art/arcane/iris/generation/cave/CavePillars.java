@@ -26,11 +26,13 @@ import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
+import lombok.Setter;
 
 import java.util.List;
 import java.util.Optional;
 
 /** The pillars of a {@link CaveCavern}: columns of rock left standing from floor to ceiling. */
+@Setter
 @Description("Rock columns left standing inside caverns.")
 public final class CavePillars {
     @MinNumber(6)

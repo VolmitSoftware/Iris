@@ -30,6 +30,7 @@ import com.google.gson.stream.JsonToken;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.List;
+import java.util.function.DoubleFunction;
 import java.util.function.Function;
 
 /**
@@ -84,6 +85,21 @@ final class PackReader {
             }
             default -> throw problem("Expected an object");
         };
+    }
+
+    /** An object that a pack may write as a number alone. */
+    <T> T value(Entry<T> entry, DoubleFunction<T> plain) {
+        return peek() == JsonToken.NUMBER ? plain.apply(number(0D)) : object(entry);
+    }
+
+    PackProblem unknown(String property) {
+        return problem("Unknown property " + property);
+    }
+
+    void require(String property, List<String> seen) {
+        if (!seen.contains(property)) {
+            throw previous().problem("The property " + property + " is missing");
+        }
     }
 
     /** A snippet that holds a list stands for all of its entries. */

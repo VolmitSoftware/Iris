@@ -59,6 +59,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
@@ -447,10 +448,8 @@ final class StudioDart {
         @Override
         public String visitNewClass(NewClassTree tree, Void ignored) {
             ExecutableElement made = (ExecutableElement) trees.getElement(path);
-            if (made.getEnclosingElement().getKind() == ElementKind.RECORD) {
-                throw refused(tree);
-            }
-            return name(typeOf(path.getLeaf())) + '(' + arguments(tree.getArguments(), made) + ')';
+            boolean named = made.getEnclosingElement().getKind() == ElementKind.RECORD;
+            return name(typeOf(path.getLeaf())) + '(' + arguments(tree.getArguments(), made, named) + ')';
         }
 
         @Override
@@ -507,7 +506,7 @@ final class StudioDart {
         @Override
         public String visitMethodInvocation(MethodInvocationTree tree, Void ignored) {
             ExecutableElement method = (ExecutableElement) trees.getElement(path);
-            String arguments = arguments(tree.getArguments(), method);
+            String arguments = arguments(tree.getArguments(), method, false);
             if (method.getEnclosingElement().toString().equals("java.lang.Math")) {
                 return switch (method.getSimpleName().toString()) {
                     case "max", "min", "sqrt", "sin", "cos", "atan2" -> "math." + method.getSimpleName() + '(' + arguments + ')';
@@ -525,10 +524,11 @@ final class StudioDart {
             return owned(method, "this.") + '(' + arguments + ')';
         }
 
-        private String arguments(List<? extends ExpressionTree> given, ExecutableElement method) {
+        private String arguments(List<? extends ExpressionTree> given, ExecutableElement method, boolean named) {
             List<String> texts = new ArrayList<>();
             for (int index = 0; index < given.size(); index++) {
-                texts.add(bare(as(given.get(index), method.getParameters().get(index).asType())));
+                VariableElement parameter = method.getParameters().get(index);
+                texts.add((named ? parameter.getSimpleName() + ": " : "") + bare(as(given.get(index), parameter.asType())));
             }
             return String.join(", ", texts);
         }

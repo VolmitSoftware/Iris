@@ -22,6 +22,7 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
+import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.UpperDimensionContext;
@@ -42,6 +43,7 @@ import art.arcane.iris.generation.stream.ChunkFillableDoubleStream2D;
 import art.arcane.iris.generation.simd.SimdSupport;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
+import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 
@@ -205,7 +207,8 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         if (upperCtx != null && getDimension().isUpperDimensionCarving()) {
             carveUpperTerrain(upperCtx, weightedProfiles, writer, x, z, fluidSupportPlan, corridor);
         }
-        fluidSupportPlan.resolve(writer.acquireChunk(x, z));
+        MantleChunk<Matter> carved = writer.acquireChunk(x, z);
+        if (carved != null) fluidSupportPlan.resolve(new MantleCaveCellSink(carved, getEngineMantle().getEngine().getHeight()));
 
         if (!weightedProfiles.isEmpty()) {
             CarveOrphanSweep.sweepChunk(

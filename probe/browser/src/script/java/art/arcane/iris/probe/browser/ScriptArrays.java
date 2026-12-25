@@ -22,6 +22,8 @@ import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.typedarrays.Float64Array;
 import org.teavm.jso.typedarrays.Int32Array;
+import org.teavm.jso.typedarrays.Int8Array;
+import org.teavm.jso.typedarrays.TypedArray;
 
 /** The typed arrays of a caller. */
 final class ScriptArrays {
@@ -36,6 +38,10 @@ final class ScriptArrays {
     @JSBody(params = {"answer", "values"}, script = "answer.values = values;")
     static native void give(JSObject answer, Int32Array values);
 
+    static void write(JSObject target, byte[] values) {
+        set(target, Int8Array.copyFromJavaArray(values), 0);
+    }
+
     @JSBody(params = {"target", "values", "start"}, script = "target.set(values, start);")
-    private static native void set(JSObject target, Float64Array values, int start);
+    private static native void set(JSObject target, TypedArray values, int start);
 }

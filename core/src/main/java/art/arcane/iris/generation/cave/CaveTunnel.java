@@ -22,10 +22,12 @@ import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.volmlib.util.documentation.Description;
+import lombok.Setter;
 
 import java.util.Optional;
 
 /** The tunnels of a {@link IrisCave}: long winding passages. Thin ones link other caves together. */
+@Setter
 @Description("Long winding passages.")
 public final class CaveTunnel {
     /** Without a style, the width changes over this many horizontal spacings. */

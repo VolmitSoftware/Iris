@@ -21,10 +21,12 @@ import art.arcane.iris.generation.procedural.built.BuildBlock;
 import art.arcane.iris.generation.procedural.part.DrawnObject;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.layout.FittedPiece.Footing;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntBinaryOperator;
 
 /** Digs out the pieces of an assembly, closes the doors nothing goes on from, and keeps caves out. */
 final class AssemblyMason implements Diggings {
@@ -36,6 +38,9 @@ final class AssemblyMason implements Diggings {
     private final int middleX;
     private final int middleZ;
     private final Excavation rock = new Excavation();
+    /** What is dug for pieces that stand as they are: nothing keeps caves out of it. */
+    private final Excavation loose = new Excavation();
+    private Excavation dug = rock;
     private final DrawnObject object = new DrawnObject(null, 0);
     private final DrawnObject seals = new DrawnObject(null, 0);
 
@@ -50,45 +55,68 @@ final class AssemblyMason implements Diggings {
     SiteDrawing.Drawn build(IrisData data, List<PlacedStructurePiece> placed, String key) {
         PieceMason mason = new PieceMason(this, materials.wall());
         for (FittedPiece piece : site.pieces()) {
-            mason.hollow(piece, PieceMason.placed(piece, placed), ground(piece), set.layout.isDig());
+            PlacedStructurePiece stands = PieceMason.placed(piece, placed);
+            dug = isLoose(piece) ? loose : rock;
+            if (piece.isFollowing()) {
+                mason.spare(stands);
+            } else {
+                mason.hollow(piece, stands, ground(piece), set.layout.isDig());
+            }
         }
         for (FittedPiece cap : site.caps()) {
-            mason.close(cap, PieceMason.placed(cap, placed), ground(cap));
-        }
-        rock.forEachOpen(object.site()::clear);
-        rock.hull((x, y, z, side, walled) -> {
-            if (y < site.ground().applyAsInt(x + middleX, z + middleZ)) {
-                seals.site().put(x, y, z, materials.wall());
+            PlacedStructurePiece stands = PieceMason.placed(cap, placed);
+            dug = isLoose(cap) ? loose : rock;
+            if (cap.isFollowing()) {
+                mason.spare(stands);
+            } else {
+                mason.close(cap, stands, ground(cap));
             }
-        });
+        }
+        loose.forEachOpen(object.site()::clear);
+        rock.forEachOpen(object.site()::clear);
+        if (!set.layout.meetsCaves()) {
+            rock.hull((x, y, z, side, walled) -> {
+                if (y < site.ground().applyAsInt(x + middleX, z + middleZ) && !loose.isOpen(x, y, z) && !loose.isKept(x, y, z)) {
+                    seals.site().put(x, y, z, materials.wall());
+                }
+            });
+        }
         IrisObject baked = object.isEmpty() ? null : object.bake(data, key, materials.all(), List.of(), site.seed());
         List<CaveWorks.Seal> closed = new ArrayList<>();
         seals.paint(data, materials.all(), site.seed() + SEAL_SALT, (x, y, z, state) -> closed.add(new CaveWorks.Seal(x + middleX, y, z + middleZ, state)));
         return new SiteDrawing.Drawn(baked, new CaveWorks(closed, List.of(), List.of(), null));
     }
 
-    private int ground(FittedPiece piece) {
-        return set.isOnSurface(piece) ? piece.ground() : PieceMason.NO_SKY;
+    private static boolean isLoose(FittedPiece piece) {
+        return piece.footing() == Footing.FREE || piece.footing() == Footing.FOLLOWS;
+    }
+
+    private IntBinaryOperator ground(FittedPiece piece) {
+        return switch (piece.footing()) {
+            case BURIED -> PieceMason.NO_SKY;
+            case GROUND -> (x, z) -> piece.ground();
+            case FREE, FOLLOWS -> site.ground();
+        };
     }
 
     @Override
     public void open(int x, int y, int z, boolean walled) {
-        rock.open(x - middleX, y, z - middleZ, walled);
+        dug.open(x - middleX, y, z - middleZ, walled);
     }
 
     @Override
     public boolean isOpen(int x, int y, int z) {
-        return rock.isOpen(x - middleX, y, z - middleZ);
+        return dug.isOpen(x - middleX, y, z - middleZ);
     }
 
     @Override
     public void keep(int x, int y, int z) {
-        rock.keep(x - middleX, y, z - middleZ);
+        dug.keep(x - middleX, y, z - middleZ);
     }
 
     @Override
     public boolean isKept(int x, int y, int z) {
-        return rock.isKept(x - middleX, y, z - middleZ);
+        return dug.isKept(x - middleX, y, z - middleZ);
     }
 
     @Override

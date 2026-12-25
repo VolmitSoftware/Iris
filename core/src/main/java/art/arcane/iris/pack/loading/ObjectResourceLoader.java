@@ -19,8 +19,10 @@
 package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.structure.layout.IrisObjectDoors;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
@@ -68,6 +70,10 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
             t.setLoader(manager);
             t.setLoadFile(j);
             t.read(j);
+            IrisObjectDoors listed = manager.getDoorsLoader() == null ? null : manager.getDoorsLoader().load(name, false);
+            if (listed != null) {
+                listed.mark(t);
+            }
             logLoad(j, t);
             tlt.addAndGet(p.getMilliseconds());
             return t;
@@ -146,7 +152,7 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
 
     private IrisObject loadRaw(String name) {
         File file = resolveFile(name, fileExtension());
-        return file == null ? null : loadFile(file, name);
+        return file == null ? null : GenerationMeter.loading(() -> loadFile(file, name));
     }
 
     /** The object {@code name} names; a procedural pool key gives the variant {@code rng} picks. */

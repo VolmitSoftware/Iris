@@ -40,22 +40,19 @@ record AssemblyDrawing(AssemblySetting set, List<FittedPiece> pieces, List<Fitte
 
     @Override
     public List<Integer> floors() {
-        return !set.layout.isBuried() ? List.of() : pieces.stream().map(AssemblyDrawing::floor).distinct().sorted(Comparator.reverseOrder()).toList();
+        return !set.layout.isBuried() ? List.of() : pieces.stream().map(FittedPiece::floor).distinct().sorted(Comparator.reverseOrder()).toList();
     }
 
     @Override
     public List<Place> places() {
         List<Place> places = new ArrayList<>();
         for (FittedPiece piece : pieces) {
-            PieceDoor door = piece.doors().stream().min(Comparator.comparingInt(PieceDoor::y)).orElseThrow();
+            PieceDoor door = piece.doors().stream().filter(each -> !each.isFlat()).min(Comparator.comparingInt(PieceDoor::y)).orElse(null);
             LayoutBox box = piece.box();
             places.add(new Place("piece %d %s".formatted(places.size() + 1, piece.option().key()), false, box.columns(), box.minY(), box.maxY(),
-                    door.middleX() - 2 * door.side().stepX(), floor(piece), door.middleZ() - 2 * door.side().stepZ(), door.side().opposite()));
+                    door == null ? piece.x() : door.middleX() - 2 * door.side().stepX(), piece.floor(),
+                    door == null ? piece.z() : door.middleZ() - 2 * door.side().stepZ(), door == null ? piece.front().opposite() : door.side().opposite()));
         }
         return places;
-    }
-
-    private static int floor(FittedPiece piece) {
-        return piece.lowestDoor() - 1;
     }
 }

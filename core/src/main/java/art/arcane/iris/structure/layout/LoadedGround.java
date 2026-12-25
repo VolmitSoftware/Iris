@@ -274,6 +274,17 @@ public final class LoadedGround implements LayoutTerrain {
     }
 
     @Override
+    public boolean showsCaves() {
+        return caves != null;
+    }
+
+    @Override
+    public boolean isCave(int x, int y, int z) {
+        int under = land[column(x, z)] - y;
+        return under < 0 || caves != null && caves.isOpen(nearest(x, minX), nearest(z, minZ), under);
+    }
+
+    @Override
     public void expectCaves(LongCollection columns) {
         if (caves != null) {
             caves.prepare(columns);

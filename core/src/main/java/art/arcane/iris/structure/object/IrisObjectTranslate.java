@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
@@ -42,14 +43,14 @@ public class IrisObjectTranslate {
     private int x = 0;
 
     @Required
-    @MinNumber(-128)
-    @MaxNumber(128)
-    @Description("The y shift in blocks")
+    @MinNumber(-PackLimits.MAX_OBJECT_Y_OFFSET)
+    @MaxNumber(PackLimits.MAX_OBJECT_Y_OFFSET)
+    @Description("How many blocks the object moves up; negative values move it down. In the mode FLOATING this is the height of its lowest block above the bottom of the world: 100 puts it at y 36 in a world that starts at y -64.")
     private int y = 0;
 
-    @MinNumber(-128)
-    @MaxNumber(128)
-    @Description("Adds an additional amount of height randomly (translateY + rand(0 - yRandom))")
+    @MinNumber(-PackLimits.MAX_OBJECT_Y_OFFSET)
+    @MaxNumber(PackLimits.MAX_OBJECT_Y_OFFSET)
+    @Description("Moves the object up by a further random amount between 0 and this number; negative values move it down")
     private int yRandom = 0;
 
     @MinNumber(-128)

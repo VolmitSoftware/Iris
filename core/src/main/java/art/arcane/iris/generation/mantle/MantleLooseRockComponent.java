@@ -3,6 +3,7 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlan;
@@ -40,6 +41,11 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
     @Override
     public int getInputRadius() {
         return LooseRock.WIDTH;
+    }
+
+    @Override
+    public GenerationMeter.Stage getStage() {
+        return GenerationMeter.Stage.CAVE_ROCKS;
     }
 
     @Override

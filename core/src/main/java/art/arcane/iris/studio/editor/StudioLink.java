@@ -33,9 +33,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -46,6 +48,7 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private static final Set<String> ORIGINS = Set.of("null", "https://iris.volmitsoftware.com",
             "https://iris-dimension-studio.web.app", "https://iris-dimension-studio.firebaseapp.com");
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String MODS = "/v1/mods";
 
     /** What a pairing may do beyond reading the pack and the server status. */
     public record Access(boolean apply, boolean pregen) {
@@ -68,7 +71,9 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private final Access access;
     private final StudioAddress address;
     private final StudioCatalog catalog;
+    private final StudioMods mods;
     private final OpenStudios studios;
+    private final StudioLand land = new StudioLand(IrisPlatforms::get);
     private final EditorIdentity identity = EditorIdentity.generate();
     private final Clock clock;
     private final PairingRate attempts;
@@ -83,10 +88,11 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     private Thread timer;
 
     StudioLink(EditorSnapshot snapshot, Clock clock, Access access, StudioAddress address, StudioCatalog catalog,
-               OpenStudios studios) {
+               StudioMods mods, OpenStudios studios) {
         this.access = access;
         this.address = address;
         this.catalog = catalog;
+        this.mods = mods;
         this.studios = studios;
         this.snapshot = snapshot;
         this.clock = clock;
@@ -103,10 +109,11 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
     /** {@code data} is the Iris folder. {@code settings} that cannot be reached throw IllegalArgumentException. */
     static StudioLink start(Path data, Path packs, String pack, Access access,
                             IrisSettings.IrisSettingsStudioEditor settings, OpenStudios studios,
-                            Consumer<String> log) throws IOException {
+                            ServerContent content, Consumer<String> log) throws IOException {
         var address = StudioAddress.from(settings);
         StudioLink link = new StudioLink(EditorSnapshot.select(packs, pack), Clock.systemUTC(), access, address,
-                new StudioCatalog(IrisPlatforms::get, Clock.systemUTC()), studios);
+                new StudioCatalog(IrisPlatforms::get, Clock.systemUTC()),
+                new StudioMods(content, IrisPlatforms::get, Clock.systemUTC()), studios);
         link.listener = new EditorListener(PRODUCT, address.listener(), data, link, log);
         try {
             link.listener.start();
@@ -199,6 +206,26 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
             if (coding.strip().matches("gzip(\\s*;\\s*q=(1(\\.0*)?|0\\.0*[1-9]\\d*))?")) return true;
         }
         return false;
+    }
+
+    private CompletionStage<EditorResponse> mods(EditorRequest request) {
+        if (!valid(request)) {
+            return CompletableFuture.completedFuture(cors(request, EditorResponse.error(401, "unauthorized", "Pair with Iris again.")));
+        }
+        if (request.path().equals(MODS)) {
+            return mods.list().handle((body, failure) -> cors(request, catalog(request, body, failure)));
+        }
+        return mods.archive(request.path().substring(MODS.length() + 1)).handle((body, failure) -> cors(request, archive(request, body, failure)));
+    }
+
+    private EditorResponse archive(EditorRequest request, JsonObject body, Throwable failure) {
+        if (!valid(request)) return EditorResponse.error(401, "expired", "Pair with Iris again.");
+        if (failure == null) return EditorResponse.json(200, body);
+        Throwable cause = failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure;
+        if (cause instanceof NoSuchElementException) return EditorResponse.error(404, "missing", "The server no longer has this mod.");
+        if (cause instanceof LinkArchive.TooLarge) return EditorResponse.error(409, "size", "Too large for the link. Add the file in Studio.");
+        IrisLogging.reportError("Iris Studio could not read a mod.", cause);
+        return EditorResponse.error(409, "unreadable", "The file of this mod cannot be read.");
     }
 
     private EditorResponse catalog(EditorRequest request, JsonObject body, Throwable failure) {
@@ -333,6 +360,10 @@ public final class StudioLink implements EditorRequestHandler, AutoCloseable {
                 return catalog.current().handle((body, failure) -> cors(request, catalog(request, body, failure)));
             }
             response = EditorResponse.error(401, "unauthorized", "Pair with Iris again.");
+        } else if (StudioLand.serves(request)) {
+            return land.answer(request, () -> valid(request)).thenApply(answer -> cors(request, answer));
+        } else if (request.method().equals("GET") && (request.path().equals(MODS) || request.path().startsWith(MODS + "/"))) {
+            return mods(request);
         } else if (request.method().equals("POST") && request.path().equals("/v1/pregen")) {
             response = pregen(request);
         } else if (request.method().equals("POST") && request.path().equals("/v1/apply")) {

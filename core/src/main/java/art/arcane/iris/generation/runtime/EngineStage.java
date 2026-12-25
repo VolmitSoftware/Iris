@@ -28,6 +28,15 @@ public interface EngineStage {
     @BlockCoordinates
     void generate(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes, boolean multicore, ChunkContext context);
 
+    /** The work with its time counted by {@link GenerationMeter}. */
+    static EngineStage counted(GenerationMeter.Stage stage, EngineStage work) {
+        return !GenerationMeter.ENABLED ? work : (x, z, blocks, biomes, multicore, context) -> {
+            try (GenerationMeter.Section ignored = GenerationMeter.stage(stage, x >> 4, z >> 4)) {
+                work.generate(x, z, blocks, biomes, multicore, context);
+            }
+        };
+    }
+
     default void close() {
         if (this instanceof EngineComponent c) {
             c.close();

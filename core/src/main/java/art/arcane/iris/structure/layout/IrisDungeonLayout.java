@@ -125,7 +125,7 @@ public class IrisDungeonLayout implements LayoutPlanner {
 
     @Override
     public LayoutPlan plan(LayoutContext context) {
-        return new DungeonPlanner(this, context).plan();
+        return new DungeonPlanner(this, context.throughWalls()).plan();
     }
 
     @Override

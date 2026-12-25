@@ -39,6 +39,7 @@ import art.arcane.iris.structure.layout.IrisLayoutPiece;
 import art.arcane.iris.structure.layout.IrisSiteLayout;
 import art.arcane.iris.structure.layout.IrisStructureLayout;
 import art.arcane.iris.structure.layout.LayoutPlanner;
+import art.arcane.iris.structure.object.IrisBlockMarker;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.json.JSONObject;
 import com.google.gson.Gson;
@@ -48,6 +49,7 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -67,7 +69,7 @@ final class PackLayoutValidator {
     /** Where the classes lie whose fields a layout is made of. */
     private static final Set<String> CHECKED_PACKAGES = Set.of(IrisStructureLayout.class.getPackageName(), RoomFurniture.class.getPackageName());
     /** What a layout draws itself. The params of a theme are not among them: they go to the objects the layout places. */
-    private static final Set<Class<?>> CHECKED_PARTS = Set.of(ProceduralDecoration.class, ProceduralFixture.class, ProceduralCondition.class, ProceduralSpan.class, ProceduralTheme.class);
+    private static final Set<Class<?>> CHECKED_PARTS = Set.of(IrisBlockMarker.class, ProceduralDecoration.class, ProceduralFixture.class, ProceduralCondition.class, ProceduralSpan.class, ProceduralTheme.class);
 
     private final File packFolder;
     private final Set<String> objectKeys;
@@ -196,6 +198,9 @@ final class PackLayoutValidator {
                 fields(path, value.getAsJsonObject(), type);
                 if (type == IrisSiteLayout.class && holdsNone(value.getAsJsonObject(), "objects") && holdsNone(value.getAsJsonObject(), "center")) {
                     errors.add(path + " needs objects or a center.");
+                }
+                if (type == IrisLayoutPiece.class && !path.contains(".assembly.") && value.getAsJsonObject().get("followGround") instanceof JsonPrimitive follows && follows.getAsBoolean()) {
+                    errors.add(path + ".followGround only works in an assembly. Every other layout levels the ground under its objects.");
                 }
             } else {
                 errors.add(path + " must be an object.");

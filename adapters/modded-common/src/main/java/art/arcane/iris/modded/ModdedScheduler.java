@@ -28,7 +28,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
@@ -47,6 +49,8 @@ public final class ModdedScheduler implements PlatformScheduler {
     private static final long ASYNC_BACKLOG_WARN_INTERVAL_MILLIS = 30000L;
     private static final long DRAIN_BUDGET_NANOS = TimeUnit.MILLISECONDS.toNanos(5L);
     private static final int DRAIN_TASK_CAP = 512;
+    // An empty server and a single-player game behind its menu stop ticking, but go on running their own tasks.
+    private static final long PAUSED_AFTER_NANOS = TimeUnit.MILLISECONDS.toNanos(250L);
 
     private static volatile Thread mainThread;
 
@@ -56,6 +60,11 @@ public final class ModdedScheduler implements PlatformScheduler {
     private final AtomicLong currentTick = new AtomicLong();
     private final AtomicLong delayedSequence = new AtomicLong();
     private final AtomicLong lastBacklogWarnAt = new AtomicLong();
+    private final AtomicBoolean waking = new AtomicBoolean();
+    private volatile Executor serverTasks;
+    /** From the first tick until the server stops. */
+    private volatile boolean running;
+    private volatile long lastTickAt;
 
     public ModdedScheduler() {
         this.asyncExecutor = createAsyncExecutor();
@@ -121,6 +130,7 @@ public final class ModdedScheduler implements PlatformScheduler {
             return;
         }
         mainQueue.add(task);
+        wakeLater();
     }
 
     @Override
@@ -173,7 +183,8 @@ public final class ModdedScheduler implements PlatformScheduler {
         laterGlobal(task, ticks);
     }
 
-    public void reset() {
+    /** @param serverTasks runs a task on the server thread, also while the server is paused */
+    public void reset(Executor serverTasks) {
         if (asyncExecutor.isShutdown()) {
             asyncExecutor = createAsyncExecutor();
         } else {
@@ -183,10 +194,18 @@ public final class ModdedScheduler implements PlatformScheduler {
         }
         mainQueue.clear();
         delayedQueue.clear();
+        running = false;
+        waking.set(false);
+        this.serverTasks = Objects.requireNonNull(serverTasks, "serverTasks");
         // reset() only runs from ModdedEngineBootstrap.start at SERVER_STARTING, which every loader
         // fires on the server thread: capture it here instead of waiting for the first tick, so
         // global() cannot mistake a boot-time server-thread call for an off-thread one and defer it.
         mainThread = Thread.currentThread();
+    }
+
+    /** What is still queued never runs: the worlds are about to close. */
+    public void serverStopping() {
+        running = false;
     }
 
     public void shutdown() {
@@ -195,6 +214,8 @@ public final class ModdedScheduler implements PlatformScheduler {
         mainQueue.clear();
         delayedQueue.clear();
         mainThread = null;
+        running = false;
+        serverTasks = null;
         // Runs from ModdedEngineBootstrap.stopped, or its fallback at the next server start or JVM exit when the
         // loader skipped it: release the level snapshot with it.
         ModdedServerLevels.forget();
@@ -221,9 +242,46 @@ public final class ModdedScheduler implements PlatformScheduler {
         ModdedIrisLog.warn("Iris async backlog {} tasks (threads={}); async work is falling behind", queued, executor.getPoolSize());
     }
 
-    private void drain() {
+    void drain() {
         long tick = currentTick.incrementAndGet();
+        lastTickAt = System.nanoTime();
+        running = true;
         promoteDelayed(tick);
+        runQueued();
+        if (!mainQueue.isEmpty()) {
+            wakeLater();
+        }
+    }
+
+    /** Tasks from before the first tick wait for it: the worlds are not ready earlier. */
+    private void wakeLater() {
+        Executor server = serverTasks;
+        if (running && server != null && waking.compareAndSet(false, true)) {
+            CompletableFuture.delayedExecutor(PAUSED_AFTER_NANOS, TimeUnit.NANOSECONDS, server).execute(this::wake);
+        }
+    }
+
+    private void wake() {
+        // A stopped server runs its tasks on the thread that hands them in.
+        if (!running || !isMainThread()) {
+            return;
+        }
+        boolean paused = System.nanoTime() - lastTickAt >= PAUSED_AFTER_NANOS;
+        if (paused) {
+            runQueued();
+        }
+        Executor server = serverTasks;
+        if (paused && !mainQueue.isEmpty() && server != null) {
+            server.execute(this::wake);
+            return;
+        }
+        waking.set(false);
+        if (!mainQueue.isEmpty()) {
+            wakeLater();
+        }
+    }
+
+    private void runQueued() {
         long deadline = System.nanoTime() + DRAIN_BUDGET_NANOS;
         int executed = 0;
         Runnable task;
@@ -231,7 +289,7 @@ public final class ModdedScheduler implements PlatformScheduler {
             runGuarded(task);
             executed++;
             if (executed >= DRAIN_TASK_CAP || System.nanoTime() >= deadline) {
-                // Budget spent; the remainder stays queued in order and runs next tick.
+                // Budget spent; the remainder stays queued in order for the next tick or wake.
                 break;
             }
         }

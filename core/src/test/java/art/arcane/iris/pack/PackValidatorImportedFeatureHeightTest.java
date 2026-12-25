@@ -21,7 +21,7 @@ public class PackValidatorImportedFeatureHeightTest {
         List<String> warnings = validate(featuresEnabled(true).put("dimensionHeight", height(-256, 512)));
 
         assertEquals(1, warnings.size());
-        assertTrue(warnings.get(0), warnings.get(0).contains("Dimension 'overworld' runs importedFeatures in a -256..512 world"));
+        assertTrue(warnings.get(0), warnings.get(0).contains("Dimension 'overworld' generates the ores of Minecraft in a -256..512 world"));
     }
 
     @Test
@@ -59,6 +59,14 @@ public class PackValidatorImportedFeatureHeightTest {
         features.put("disabledSteps", new JSONArray().put("UNDERGROUND_ORES"));
         assertTrue(validate(dimension).isEmpty());
         features.put("steps", new JSONArray());
+        assertTrue(validate(dimension).isEmpty());
+    }
+
+    @Test
+    public void aPackThatRemovedTheOresStaysSilent() {
+        JSONObject dimension = featuresEnabled(true).put("dimensionHeight", height(-256, 512));
+        dimension.optJSONObject("importedFeatures").put("disabled", new JSONArray().put("minecraft:ore"));
+
         assertTrue(validate(dimension).isEmpty());
     }
 

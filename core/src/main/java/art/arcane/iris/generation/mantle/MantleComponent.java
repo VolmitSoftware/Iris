@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -134,6 +135,18 @@ public interface MantleComponent extends Comparable<MantleComponent> {
 
     @ChunkCoordinates
     void generateLayer(MantleWriter writer, int x, int z, ChunkContext context);
+
+    /** What the time of this component counts for. */
+    default GenerationMeter.Stage getStage() {
+        return GenerationMeter.Stage.OTHER;
+    }
+
+    @ChunkCoordinates
+    static void generate(MantleComponent component, MantleWriter writer, int x, int z, ChunkContext context) {
+        try (GenerationMeter.Section ignored = GenerationMeter.stage(component.getStage(), x, z)) {
+            component.generateLayer(writer, x, z, context);
+        }
+    }
 
     @Override
     default int compareTo(@NotNull MantleComponent o) {

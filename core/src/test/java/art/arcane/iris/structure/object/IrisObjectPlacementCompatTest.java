@@ -19,6 +19,8 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.block.IrisBlockData;
+import art.arcane.iris.generation.decoration.IrisStiltSettings;
+import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.testsupport.CompatTestPlatform;
 
 import art.arcane.iris.configuration.IrisSettings;
@@ -39,6 +41,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class IrisObjectPlacementCompatTest {
@@ -261,6 +264,52 @@ public class IrisObjectPlacementCompatTest {
         assertTrue("A complete pack must hand back the authored pool untouched",
                 placement.getPlace() == placement.compatPlace(data));
         assertTrue(data.getCompatReport().isEmpty());
+    }
+
+    @Test
+    public void aMissingBlockOfAModLeavesTheRuleAndAnEmptyRuleLeavesTheEdit() throws Exception {
+        File pack = pack("mod-edit");
+        CompatTestPlatform.writeObject(pack, "good", "minecraft:stone");
+        CompatTestPlatform.writeObject(pack, "covered", "minecraft:sulfur");
+        data = IrisData.get(pack);
+        IrisObjectPlacement placement = placement("good", "covered");
+        IrisObjectReplace mixed = replace(1F, false, "minecraft:stone", "somemod:planks");
+        mixed.getReplace().add("minecraft:cobblestone");
+        placement.setEdit(new KList<>(mixed, replace(1F, false, "minecraft:sulfur", "somemod:planks")));
+
+        assertFalse(placement.isCompatExcluded(data));
+
+        assertEquals(1, placement.getEdit().size());
+        assertEquals("minecraft:cobblestone", placement.getEdit().getFirst().getReplace().getPalette().getFirst().getBlock());
+        assertEquals("a rule that is gone covers nothing", new KList<String>().qadd("good"), placement.compatPlace(data));
+        assertEquals("edit[0].replace.palette[0]", data.getCompatReport().findings().getFirst().detail());
+        assertEquals(CompatAction.DROPPED, data.getCompatReport().findings().getFirst().action());
+    }
+
+    @Test
+    public void stiltsOfAMissingBlockTakeTheLastLayerOfTheObject() throws Exception {
+        File pack = pack("mod-stilts");
+        CompatTestPlatform.writeObject(pack, "good", "minecraft:stone");
+        data = IrisData.get(pack);
+        IrisObjectPlacement placement = placement("good");
+        placement.setStiltSettings(new IrisStiltSettings().setPalette(new IrisMaterialPalette().qclear().qadd("somemod:planks")));
+
+        assertFalse(placement.isCompatExcluded(data));
+
+        assertNull(placement.getStiltSettings().getPalette());
+        assertEquals("stiltSettings.palette.palette[0]", data.getCompatReport().findings().getFirst().detail());
+    }
+
+    @Test
+    public void aRecipeWithoutItsMaterialLeavesThePool() throws Exception {
+        File pack = pack("mod-recipe");
+        CompatTestPlatform.writeObject(pack, "good", "minecraft:stone");
+        CompatTestPlatform.write(pack, "procedural/shed.json", """
+                {"materials":[{"role":"wood","block":"somemod:planks"}],"parts":[{"role":"wood","box":{"width":2,"height":4,"depth":2}}]}""");
+        data = IrisData.get(pack);
+        IrisObjectPlacement placement = placement("procedural/shed", "good");
+
+        assertEquals(new KList<String>().qadd("good"), placement.compatPlace(data));
     }
 
     private File pack(String name) throws Exception {

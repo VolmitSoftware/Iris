@@ -30,6 +30,8 @@ public enum LayoutRefusal {
     TOO_STEEP(RuntimeUiMessages.LAYOUT_TOO_STEEP),
     WATER(RuntimeUiMessages.LAYOUT_WATER),
     HOLLOW_GROUND(RuntimeUiMessages.LAYOUT_HOLLOW_GROUND),
+    /** Fewer or more corners of the start lie in a cave than the layout asks for. */
+    NOT_AT_A_CAVE(RuntimeUiMessages.LAYOUT_NOT_AT_A_CAVE),
     WRONG_BIOME(RuntimeUiMessages.LAYOUT_WRONG_BIOME),
     OUTSIDE_WORLD(RuntimeUiMessages.LAYOUT_OUTSIDE_WORLD);
 

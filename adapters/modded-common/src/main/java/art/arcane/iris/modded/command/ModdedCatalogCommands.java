@@ -19,17 +19,12 @@
 package art.arcane.iris.modded.command;
 
 import art.arcane.iris.localization.IrisLanguage;
-import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs;
 import art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs.CaptureResult;
 import art.arcane.iris.modded.catalog.WorldgenCatalogSummary;
 import art.arcane.iris.modded.catalog.WorldgenCatalogSummary.NamespaceSummary;
 import art.arcane.iris.modded.localization.ModdedCatalogMessages;
-import art.arcane.iris.pack.PackDirectoryResolver;
-import art.arcane.iris.pack.ingest.ModIngestReport;
-import art.arcane.iris.pack.ingest.ModIngestRequest;
-import art.arcane.iris.pack.ingest.ModIngester;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalog;
+import art.arcane.iris.pack.catalog.WorldgenCatalog;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
@@ -37,17 +32,11 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
@@ -61,7 +50,6 @@ final class ModdedCatalogCommands {
     private static final SuggestionProvider<NativeCommandSource> NAMESPACES = (CommandContext<NativeCommandSource> context,
                                                                              SuggestionsBuilder builder) ->
             NativeCommandRegistration.suggest(contentNamespaces(), builder);
-    private static final SuggestionProvider<NativeCommandSource> INGEST_ARGUMENTS = ModdedCatalogCommands::suggestIngestArguments;
 
     private ModdedCatalogCommands() {
     }
@@ -74,16 +62,6 @@ final class ModdedCatalogCommands {
                 .then(NativeCommandRegistration.argument("namespace", NativeCommandRegistration.word()).suggests(NAMESPACES)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
                                 detail(context.getSource(), NativeCommandRegistration.getString(context, "namespace")))));
-    }
-
-    static LiteralArgumentBuilder<NativeCommandSource> ingestTree() {
-        return NativeCommandRegistration.literal("ingest").requires(GATE)
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ModdedCommandHelp.send(context.getSource(), "ingest")))
-                .then(NativeCommandRegistration.literal("mods")
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> ingest(context.getSource(), "")))
-                        .then(NativeCommandRegistration.argument("arguments", NativeCommandRegistration.greedyString()).suggests(INGEST_ARGUMENTS)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                                        ingest(context.getSource(), NativeCommandRegistration.getString(context, "arguments"))))));
     }
 
     private static int list(NativeCommandSource source) {
@@ -172,64 +150,6 @@ final class ModdedCatalogCommands {
                 MessageArgument.untrusted("path", result.file().toString())));
     }
 
-    private static int ingest(NativeCommandSource source, String raw) {
-        ModIngestArguments arguments;
-        try {
-            arguments = ModIngestArguments.parse(raw);
-        } catch (IllegalArgumentException invalid) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCatalogMessages.INGEST_INVALID,
-                    MessageArgument.untrusted("reason", invalid.getMessage())));
-            return 0;
-        }
-        Optional<WorldgenCatalog> catalog = ModdedWorldgenCatalogs.latest();
-        if (catalog.isEmpty()) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCatalogMessages.MISSING));
-            return 0;
-        }
-        File packsRoot = ModdedPackCommands.packsRoot();
-        File sourcePack = PackDirectoryResolver.resolveExisting(packsRoot, arguments.sourcePack());
-        if (sourcePack == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCatalogMessages.INGEST_PACK_MISSING,
-                    MessageArgument.untrusted("pack", arguments.sourcePack()),
-                    MessageArgument.untrusted("path", packsRoot.getAbsolutePath())));
-            return 0;
-        }
-        Path targetPack = packsRoot.toPath().toAbsolutePath().normalize().resolve(arguments.targetPack());
-        ModIngestRequest request = new ModIngestRequest(sourcePack.toPath(), targetPack, arguments.dimension(),
-                catalog.get(), arguments.namespaces(), arguments.excludedRegions(), arguments.replace());
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCatalogMessages.INGEST_STARTED,
-                MessageArgument.untrusted("source", arguments.sourcePack()),
-                MessageArgument.untrusted("target", arguments.targetPack()),
-                MessageArgument.untrusted("dimension", arguments.dimension())));
-        Thread worker = new Thread(() -> runIngest(source, request), "Iris Mod Ingest");
-        worker.setDaemon(true);
-        worker.start();
-        return 1;
-    }
-
-    private static void runIngest(NativeCommandSource source, ModIngestRequest request) {
-        try {
-            ModIngestReport report = ModIngester.ingest(request);
-            source.execute(() -> reportIngest(source, report));
-        } catch (FileAlreadyExistsException exists) {
-            source.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCatalogMessages.INGEST_TARGET_EXISTS,
-                    MessageArgument.untrusted("target", request.targetPack().getFileName().toString()))));
-        } catch (IOException | RuntimeException failure) {
-            ModdedIrisLog.error("Iris mod ingest into " + request.targetPack() + " failed", failure);
-            String reason = reason(failure);
-            source.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCatalogMessages.INGEST_FAILED,
-                    MessageArgument.untrusted("reason", reason))));
-        }
-    }
-
-    private static void reportIngest(NativeCommandSource source, ModIngestReport report) {
-        for (String line : report.summaryLines()) {
-            IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCatalogMessages.INGEST_LINE, MessageArgument.untrusted("summary", line)));
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCatalogMessages.INGEST_COMPLETE,
-                MessageArgument.untrusted("path", report.targetPack().toString())));
-    }
-
     private static String namespaceLine(NamespaceSummary summary) {
         String version = summary.namespace().version().isEmpty() ? NONE : summary.namespace().version();
         return IrisLanguage.plain(ModdedCatalogMessages.NAMESPACE,
@@ -271,40 +191,6 @@ final class ModdedCatalogCommands {
         NamespaceCache created = new NamespaceCache(latest.get(), List.copyOf(namespaces));
         NAMESPACE_CACHE.set(created);
         return created.namespaces();
-    }
-
-    private static CompletableFuture<Suggestions> suggestIngestArguments(CommandContext<NativeCommandSource> context,
-                                                                         SuggestionsBuilder builder) {
-        String remaining = builder.getRemaining();
-        int lastSpace = remaining.lastIndexOf(' ');
-        int bareArguments = 0;
-        List<String> usedOptions = new ArrayList<>(3);
-        for (String token : remaining.substring(0, Math.max(0, lastSpace)).trim().split("\\s+")) {
-            if (token.isEmpty()) {
-                continue;
-            }
-            int equals = token.indexOf('=');
-            if (equals < 0) {
-                bareArguments++;
-            } else {
-                usedOptions.add(token.substring(0, equals + 1));
-            }
-        }
-        SuggestionsBuilder current = builder.createOffset(builder.getStart() + lastSpace + 1);
-        if (bareArguments < 2) {
-            List<String> packs = new ArrayList<>();
-            for (File pack : PackDirectoryResolver.listVisiblePackDirectories(ModdedPackCommands.packsRoot())) {
-                packs.add(pack.getName());
-            }
-            return NativeCommandRegistration.suggest(packs, current);
-        }
-        List<String> options = new ArrayList<>(ModIngestArguments.OPTION_SUGGESTIONS.size());
-        for (String option : ModIngestArguments.OPTION_SUGGESTIONS) {
-            if (!usedOptions.contains(option.substring(0, option.indexOf('=') + 1))) {
-                options.add(option);
-            }
-        }
-        return NativeCommandRegistration.suggest(options, current);
     }
 
     private record NamespaceCache(WorldgenCatalog catalog, List<String> namespaces) {

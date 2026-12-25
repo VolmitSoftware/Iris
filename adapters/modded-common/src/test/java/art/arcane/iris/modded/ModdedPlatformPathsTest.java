@@ -1,5 +1,6 @@
 package art.arcane.iris.modded;
 
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModFile;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModMetadata;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedLoader;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -53,6 +54,11 @@ public class ModdedPlatformPathsTest {
             }
 
             @Override
+            public List<NativeModFile> modFiles() {
+                return List.of();
+            }
+
+            @Override
             public NativeModdedServer currentServer() {
                 return null;
             }
@@ -98,6 +104,11 @@ public class ModdedPlatformPathsTest {
             @Override
             public boolean checkSpawnPosition(Mob mob, ServerLevelAccessor level, EntitySpawnReason reason) {
                 return false;
+            }
+
+            @Override
+            public String modOf(Class<?> type) {
+                return "";
             }
 
             @Override

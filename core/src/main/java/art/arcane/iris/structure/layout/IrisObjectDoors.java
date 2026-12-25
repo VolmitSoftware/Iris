@@ -17,9 +17,15 @@
  */
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
-import art.arcane.iris.pack.schema.annotation.Required;
+import art.arcane.iris.pack.value.IrisPosition;
+import art.arcane.iris.structure.object.IrisBlockMarker;
+import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.object.ObjectDetails;
+import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
 import lombok.Data;
@@ -27,18 +33,45 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("The doorways of the saved object with the same name. Dungeons and assemblies join them, and paths lead up to the front one.")
+@Description("What the saved object with the same name has besides its blocks: doorways that dungeons and assemblies join and paths lead up to, and markers on its blocks.")
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class IrisObjectDoors extends IrisRegistrant {
     public static final String FOLDER = "doors";
 
-    @Required
-    @ArrayType(type = IrisObjectDoor.class, min = 1)
+    @ArrayType(type = IrisObjectDoor.class)
     @Description("Every doorway of the object. In a dungeon or an assembly, a side without one stays closed.")
     private KList<IrisObjectDoor> doors = new KList<>();
+
+    @ArrayType(type = IrisBlockMarker.class)
+    @Description("Markers on blocks of the object, for the creatures that belong to it.")
+    private KList<IrisBlockMarker> markers = new KList<>();
+
+    /** Gives the object its markers. Those on no block of it are left out, and a block keeps the first. */
+    public void mark(IrisObject object) {
+        Map<IrisBlockVector, ObjectFixture> fixtures = new HashMap<>();
+        for (IrisBlockMarker marked : markers) {
+            IrisBlockVector at = center(marked.getPosition(), object.getW(), object.getH(), object.getD());
+            ObjectFixture fixture = B.isAir(object.getBlocks().get(at)) ? null : ObjectFixture.of(null, null, marked.getMarker(), null);
+            if (fixture != null) {
+                fixtures.putIfAbsent(at, fixture);
+            }
+        }
+        if (!fixtures.isEmpty()) {
+            object.setDetails(new ObjectDetails(null, fixtures, List.of(), List.of(), false));
+        }
+    }
+
+    /** Where an object keeps the block that lies at {@code position} from its lowest north-western corner. */
+    public static IrisBlockVector center(IrisPosition position, int width, int height, int depth) {
+        return new IrisBlockVector(position.getX() - width / 2, position.getY() - height / 2, position.getZ() - depth / 2);
+    }
 
     @Override
     public String getFolderName() {

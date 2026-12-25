@@ -34,12 +34,12 @@ import java.util.List;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("Saved objects joined door to door: halls, stairs and rooms built by hand. Two of them join where their doors are of the same kind and size. The doors of an object are listed in the doors folder of the pack.")
+@Description("Saved objects joined door to door: halls, stairs and rooms built by hand. A piece goes on from another where their doors are of one size and the door of the piece that stands leads to the kind of the other. The doors of an object are listed in the doors folder of the pack.")
 @Data
 public class IrisAssemblyLayout implements LayoutPlanner {
     @Required
     @ArrayType(type = IrisLayoutPiece.class, min = 1)
-    @Description("One of these is the first piece, and the others go on from its doors. On the surface the door in its front stays open as the way in.")
+    @Description("One of these is the first piece, and the others go on from its doors. On the surface the door in its front stays open as the way in, unless its cuts is off. With nothing in pieces the objects need no doors.")
     private KList<IrisLayoutPiece> start = new KList<>();
 
     @ArrayType(type = IrisLayoutPiece.class)
@@ -58,15 +58,23 @@ public class IrisAssemblyLayout implements LayoutPlanner {
     @Description("Whether the pieces lie under the ground. Those with a sink still stand on the surface, so a start with a cellar leads down to the others.")
     private boolean buried = false;
 
+    @MinNumber(PackLimits.MIN_OPEN_CORNERS)
+    @MaxNumber(PackLimits.MAX_OPEN_CORNERS)
+    @Description("How many of the four lowest corners of a buried start lie in a cave. A place with fewer or more stays empty, and nothing closes the walls where they meet the cave. At 0 nothing is asked, and caves are kept out.")
+    private ProceduralValue openCorners = ProceduralValue.constant(0);
+
     @MinNumber(PackLimits.MIN_ASSEMBLY_DEPTH)
     @MaxNumber(PackLimits.MAX_ASSEMBLY_DEPTH)
-    @Description("How far under the ground the floor of a buried start is, in blocks. It lies deeper where cover asks for more. A placement that starts underground uses its own height instead.")
+    @Description("How far under the ground the floor of a buried start is, in blocks. It lies deeper where cover asks for more. A placement with the anchor HEIGHT_BAND uses its own height instead.")
     private ProceduralValue depth = ProceduralValue.range(14, 18);
 
     @MinNumber(PackLimits.MIN_ASSEMBLY_COVER)
     @MaxNumber(PackLimits.MAX_ASSEMBLY_COVER)
     @Description("How much ground is left over every buried piece, in blocks.")
     private int cover = 3;
+
+    @Description("Whether the land is levelled for the pieces on the surface, which are refused where it lies too high or too low. Off, a piece takes its height from the one it goes on from, whatever the land is like, and the start stands on the ground at its middle. A placement with the anchor HEIGHT_BAND gives the start its own height instead, in the ground, over it or over water. Pieces with followGround keep to the ground either way.")
+    private boolean levelLand = true;
 
     @Description("Whether the ground is dug out wherever a piece leaves its box free. Off digs only what its doors lead into and what its walls enclose.")
     private boolean dig = false;
@@ -79,6 +87,11 @@ public class IrisAssemblyLayout implements LayoutPlanner {
     /** Whether nothing of it comes up to the surface. */
     public boolean liesBuried() {
         return buried && start.stream().allMatch(piece -> piece.getSink() == 0);
+    }
+
+    /** Whether it is meant to meet a cave instead of keeping it out. */
+    boolean meetsCaves() {
+        return openCorners.highest() > 0;
     }
 
     @Override

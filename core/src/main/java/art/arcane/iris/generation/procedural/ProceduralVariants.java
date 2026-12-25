@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.procedural;
 
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.loading.IrisData;
@@ -98,7 +99,7 @@ public abstract class ProceduralVariants {
 
     /** Every variant, baked on first use. A recipe that can not be baked fails the same way every time, without being tried again. */
     public List<IrisObject> variants() {
-        return java.util.Collections.unmodifiableList(cache.get(this::bakePool));
+        return java.util.Collections.unmodifiableList(cache.get(() -> GenerationMeter.loading(this::bakePool)));
     }
 
     private KList<IrisObject> bakePool() {

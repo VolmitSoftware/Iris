@@ -46,6 +46,7 @@ public final class MirrorImages {
     private static final String ROTATION = "rotation";
     private static final String FACING = "facing";
     private static final String ITEMS = "Items";
+    private static final String TILE_TEXT = "nbt";
     private static final String SLOT_OF_ITEM = "Slot";
     private static final String SHERDS = "sherds";
     private static final int ROTATIONS = 16;
@@ -126,7 +127,7 @@ public final class MirrorImages {
         List<IrisBlockVector> cleared = details.cleared().stream().map(position -> flipped(position, acrossX)).toList();
         List<ObjectAnchor> anchors = details.anchors().stream()
                 .map(anchor -> new ObjectAnchor(anchor.name(), flipped(anchor.position(), acrossX), flipped(anchor.facing()))).toList();
-        return new ObjectDetails(flipped(details.origin(), acrossX), fixtures, cleared, anchors, details.shaped());
+        return new ObjectDetails(details.origin() == null ? null : flipped(details.origin(), acrossX), fixtures, cleared, anchors, details.shaped());
     }
 
     private static BlockFace flipped(BlockFace facing) {
@@ -238,6 +239,8 @@ public final class MirrorImages {
     private static TileData with(TileData tile, String name, Object value) {
         TileData changed = tile.clone();
         changed.getProperties().put(name, value);
+        // The text of the whole tile still has the old order, and it would win.
+        changed.getProperties().remove(TILE_TEXT);
         return changed;
     }
 

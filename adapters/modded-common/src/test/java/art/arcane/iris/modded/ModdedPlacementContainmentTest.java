@@ -161,7 +161,7 @@ public class ModdedPlacementContainmentTest {
         when(policy.placement(anyInt(), anyInt())).thenReturn(new NativeImportedFeaturePolicy.Placement(
                 false, false, null, null, (x, y, z) -> false, null, step -> true));
         when(policy.trackedBlockPositions(any())).thenReturn(NativeBlockChangeSet.disabled());
-        when(control.shouldGenerateStepOrdinal(anyInt())).thenReturn(true);
+        when(control.shouldGenerate(any(), anyInt())).thenReturn(true);
         when(source.orderedPossibleBiomes()).thenReturn(List.of(biomeHolder));
         when(biomeHolder.unwrapKey()).thenReturn(Optional.of(
                 ResourceKey.create(Registries.BIOME, Identifier.parse("minecraft:plains"))));

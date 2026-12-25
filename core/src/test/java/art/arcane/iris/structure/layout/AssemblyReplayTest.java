@@ -26,6 +26,7 @@ import art.arcane.iris.structure.placement.AssemblyReplay.Refusal;
 import art.arcane.iris.structure.placement.AssemblyReplay.Step;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
+import art.arcane.volmlib.util.collection.KList;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -122,6 +123,67 @@ public class AssemblyReplayTest {
     }
 
     @Test
+    public void aSiteOfOneObjectWithoutDoorsHasAStep() {
+        object("tomb", 9, 7, 11);
+        JoinLog log = JoinLog.recording();
+        AssemblyReplay replay = LayoutPlacer.replay(attempt("{\"count\":1,\"buried\":true,\"start\":[{\"place\":[\"tomb\"]}]}", 2, 1, log), log);
+        assertEquals("tomb", replay.steps().getFirst().key());
+        assertNull(replay.steps().getFirst().door());
+        assertEquals("COMPLETE \u00b7 1 piece", replay.outcome());
+        assertEquals(List.of(), replay.refusals());
+    }
+
+    @Test
+    public void piecesAboveEachOtherAndOnTheGroundTellTheirDoor() {
+        object("base", 9, 6, 9, door(DoorSide.UP, 3, 5, 3, 3, 2), door(DoorSide.NORTH, 4, 1, 0, 1, 1).setLeadsTo(new KList<>("street")));
+        object("floor", 9, 6, 9, door(DoorSide.UP, 3, 5, 3, 3, 2), door(DoorSide.DOWN, 3, 0, 3, 3, 2));
+        object("road", 5, 2, 12, door(DoorSide.SOUTH, 2, 1, 11, 1, 1).setKind("street"), door(DoorSide.NORTH, 2, 1, 0, 1, 1).setKind("street"));
+        String tower = """
+                {"count":5,"start":[{"place":["base"],"sink":1}],"pieces":[{"place":["floor"],"max":2},{"place":["road"],"sink":1,"followGround":true}]}""";
+        IrisStructure structure = structure(tower, 4);
+        Set<String> sides = new HashSet<>();
+        for (long seed = 0; seed < 8; seed++) {
+            JoinLog log = JoinLog.recording();
+            LayoutAttempt attempt = LayoutSite.plan(DungeonSamples.data, structure, pieces, SampleLand.hills(seed), 0, SampleLand.hills(seed).ground(0, 0), 0, seed, false, ProceduralInputs.NONE, log);
+            AssemblyReplay replay = LayoutPlacer.replay(attempt, log);
+            List<PlacedStructurePiece> placed = attempt.site().pieces();
+            assertEquals(placed.size(), replay.steps().size());
+            for (int index = 0; index < placed.size(); index++) {
+                Step step = replay.steps().get(index);
+                assertEquals("where the blocks stand", AssemblyReplay.Footprint.of(placed.get(index)), step.bounds());
+                if (step.door() == null) {
+                    continue;
+                }
+                sides.add(step.key() + " " + step.door().side());
+                AssemblyReplay.Footprint box = step.bounds();
+                assertTrue(step.door() + " touches " + box, step.door().y() >= box.minY() - 2 && step.door().y() <= box.maxY() + 2);
+                if (step.key().equals("floor")) {
+                    assertEquals("the hatch lies in the roof right under it", box.minY() - 1, step.door().y());
+                    assertEquals("three by two, whichever way it is turned", 6, step.door().width() * step.door().height());
+                }
+            }
+        }
+        assertTrue(sides.toString(), sides.contains("floor UP") && sides.stream().anyMatch(side -> side.startsWith("road ")));
+    }
+
+    @Test
+    public void whatCannotStandOnTopSaysWhy() {
+        object("base", 9, 6, 9, door(DoorSide.UP, 3, 5, 3, 3, 3));
+        object("hut", 5, 6, 5, door(DoorSide.SOUTH, 1, 1, 4, 3, 3));
+        object("ladder", 3, 90, 3, door(DoorSide.DOWN, 0, 0, 0, 3, 3));
+        object("sheet", 60, 4, 60, door(DoorSide.DOWN, 28, 0, 28, 3, 3));
+        Set<String> reasons = new HashSet<>();
+        for (String piece : List.of("hut", "ladder", "sheet")) {
+            JoinLog log = JoinLog.recording();
+            IrisStructure structure = structure("{\"count\":2,\"start\":[{\"place\":[\"base\"],\"sink\":1}],\"pieces\":[{\"place\":[\"%s\"]}]}".formatted(piece), 4);
+            LayoutPlacer.replay(LayoutSite.plan(DungeonSamples.data, structure, pieces, SampleLand.slope(0.4), 0, 70, 0, 1, false, ProceduralInputs.NONE, log), log)
+                    .refusals().forEach(refusal -> reasons.add(refusal.key() + ": " + refusal.reason()));
+        }
+        assertTrue(reasons.toString(), reasons.contains("hut: " + JoinRefusal.NO_MATCHING_DOOR.text()));
+        assertTrue(reasons.toString(), reasons.contains("sheet: " + JoinRefusal.UNEVEN.text()));
+    }
+
+    @Test
     public void worldGenerationKeepsNothing() {
         LayoutAttempt attempt = attempt(CRYPT.formatted(16, 3), 4, 1, JoinLog.NONE);
 
@@ -130,9 +192,11 @@ public class AssemblyReplayTest {
     }
 
     private LayoutAttempt attempt(String json, int chunks, long seed, JoinLog log) {
-        IrisStructure structure = new IrisStructure().setMaxSizeChunks(chunks)
-                .setLayout(new IrisStructureLayout().setAssembly(DungeonSamples.gson.fromJson(json, IrisAssemblyLayout.class)));
-        return LayoutSite.plan(DungeonSamples.data, structure, pieces, SampleLand.flat(), 0, 70, 0, seed, false, ProceduralInputs.NONE, log);
+        return LayoutSite.plan(DungeonSamples.data, structure(json, chunks), pieces, SampleLand.flat(), 0, 70, 0, seed, false, ProceduralInputs.NONE, log);
+    }
+
+    private static IrisStructure structure(String json, int chunks) {
+        return new IrisStructure().setMaxSizeChunks(chunks).setLayout(new IrisStructureLayout().setAssembly(DungeonSamples.gson.fromJson(json, IrisAssemblyLayout.class)));
     }
 
     private void object(String key, int width, int height, int depth, IrisObjectDoor... doors) {

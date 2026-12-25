@@ -250,7 +250,7 @@ public class AssemblyPlannerTest {
             Built built = built(BURIED.formatted(PIECES, ",\"depth\":" + depth), SampleLand.flat(), 3);
             assertEquals(70 - depth, built.pieces().getFirst().lowestDoor() - 1);
         }
-        LayoutContext deep = new LayoutContext(DungeonSamples.data, 0, 20, 0, RADIUS, 3, false, ProceduralInputs.NONE, SampleLand.flat(), pieces);
+        LayoutContext deep = new LayoutContext(DungeonSamples.data, 0, 20, 0, true, RADIUS, 3, false, ProceduralInputs.NONE, SampleLand.flat(), pieces, new LayoutObjections(), JoinLog.NONE);
         LayoutPlan plan = layout(BURIED.formatted(PIECES, "")).plan(deep);
         assertEquals("an underground placement brings its own height", 20, ((AssemblyDrawing) plan.drawing()).pieces().getFirst().lowestDoor() - 1);
     }
@@ -354,7 +354,7 @@ public class AssemblyPlannerTest {
                 FittedPiece first = new FittedPiece(option, listed, 10, 20, 30, front);
                 for (int out = 0; out < listed.size(); out++) {
                     for (int in = 0; in < listed.size(); in++) {
-                        FittedPiece next = FittedPiece.joined(option, listed, in, first.doors().get(out), first.box().columns());
+                        FittedPiece next = FittedPiece.joined(option, listed, in, new JoinDraw.Exit(first.doors().get(out), first.box(), first.front(), null), first.front());
                         assertTrue(front + " " + out + " to " + in, next.meets(in, first, out));
                         assertFalse(front + " " + out + " to " + in, next.box().intersects(first.box(), 0));
                     }
@@ -389,6 +389,34 @@ public class AssemblyPlannerTest {
     public void aStartMayStandAlone() {
         Built built = built("{\"count\":1,\"start\":[{\"place\":[\"gate\"],\"sink\":1}]}", SampleLand.flat(), 1);
         assertEquals(1, built.pieces().size());
+    }
+
+    @Test
+    public void aStartWithNothingToGoOnNeedsNoDoors() {
+        object("tomb", 9, 7, 11, DungeonSamples.shell(9, 7, 11, false));
+        Built surface = built("{\"count\":1,\"start\":[{\"place\":[\"tomb\"],\"sink\":1}]}", SampleLand.hills(3), 3);
+        assertEquals(1, surface.pieces().size());
+        assertNull(surface.pieces().getFirst().doorstep());
+
+        LayoutContext band = new LayoutContext(DungeonSamples.data, 0, 20, 0, true, RADIUS, 3, false, ProceduralInputs.NONE, SampleLand.flat(), pieces, new LayoutObjections(), JoinLog.NONE);
+        LayoutPlan plan = layout("{\"count\":1,\"buried\":true,\"start\":[{\"place\":[\"tomb\"]}]}").plan(band);
+        AssemblyDrawing drawing = (AssemblyDrawing) plan.drawing();
+        FittedPiece tomb = drawing.pieces().getFirst();
+        assertEquals("its lowest layer is the floor", 20, tomb.y());
+        assertEquals(List.of(20), drawing.floors());
+        assertEquals(20, drawing.places().getFirst().floor());
+        assertEquals(tomb.x(), drawing.places().getFirst().x());
+        DugWorld world = DugWorld.solid(SampleLand.flat()).build(DungeonSamples.data, "test", plan);
+        assertTrue("the room is dug", world.isDug(tomb.x(), 22, tomb.z()));
+        assertFalse(world.isDug(tomb.box().columns().minX() - 1, 22, tomb.z()));
+    }
+
+    @Test
+    public void aStartThatOthersGoOnFromStillNeedsDoors() {
+        object("tomb", 9, 7, 11, DungeonSamples.shell(9, 7, 11, false));
+        LayoutContext context = context(SampleLand.flat(), 1, RADIUS);
+        assertNull(layout("{\"count\":1,\"buried\":true,\"start\":[{\"place\":[\"tomb\"]}],\"pieces\":[{\"place\":[\"hall\"]}]}").plan(context));
+        assertEquals(LayoutRefusal.NO_OBJECTS, context.objections().most());
     }
 
     private static PieceDoor usedDoor(FittedPiece piece) {

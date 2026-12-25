@@ -61,7 +61,7 @@ final class Passages {
         if (at == null) {
             return null;
         }
-        LayoutBounds wall = from.walls();
+        LayoutBox wall = from.shell();
         List<Part> parts = new ArrayList<>();
         List<JoinDraw.Joined> drawn = new ArrayList<>();
         double between = (from.zone() + zone) / 2;
@@ -77,7 +77,7 @@ final class Passages {
             parts.add(part);
             PieceDoor in = part.piece().doors().get(part.in());
             at = part.piece().doors().get(part.out());
-            wall = part.piece().box().columns();
+            wall = part.piece().box();
             down -= in.y() - at.y();
             left -= Math.abs(in.middleX() - at.middleX()) + Math.abs(in.middleZ() - at.middleZ()) + 1;
             to = down == 0 && left <= 0 ? arrive(choice, at, wall, parts, end, zone) : null;
@@ -103,9 +103,9 @@ final class Passages {
     }
 
     /** The next piece, going down where that is still needed. */
-    private Part join(DungeonRoom from, PieceDoor at, LayoutBounds wall, int down, List<Part> parts, List<JoinDraw.Joined> drawn, double zone) {
+    private Part join(DungeonRoom from, PieceDoor at, LayoutBox wall, int down, List<Part> parts, List<JoinDraw.Joined> drawn, double zone) {
         for (boolean descends : down > 0 ? new boolean[]{true, false} : new boolean[]{false}) {
-            JoinDraw.Joined next = draw.join(rng, zone, false, at, wall,
+            JoinDraw.Joined next = draw.join(rng, zone, false, new JoinDraw.Exit(at, wall, at.side(), null),
                     (piece, through) -> exits(piece, through, down, descends, parts.size()).isEmpty() ? JoinRefusal.LAST_DOOR : refuses(piece, from, parts), JoinLog.NONE);
             if (next != null) {
                 drawn.add(next);
@@ -136,7 +136,7 @@ final class Passages {
     }
 
     /** The room behind the last door; null when it does not fit there. */
-    private DungeonRoom arrive(RoomDraw.Choice choice, PieceDoor out, LayoutBounds wall, List<Part> parts, boolean end, double zone) {
+    private DungeonRoom arrive(RoomDraw.Choice choice, PieceDoor out, LayoutBox wall, List<Part> parts, boolean end, double zone) {
         DungeonRoom room = room(choice, out, wall, end, zone);
         if (room == null || !dig.isFree(room)) {
             return null;
@@ -150,7 +150,7 @@ final class Passages {
         return room;
     }
 
-    private DungeonRoom room(RoomDraw.Choice choice, PieceDoor out, LayoutBounds wall, boolean end, double zone) {
+    private DungeonRoom room(RoomDraw.Choice choice, PieceDoor out, LayoutBox wall, boolean end, double zone) {
         List<PieceDoor> doors = choice.object() == null ? List.of() : set.context.pieces().doors(choice.object().key());
         if (doors.isEmpty()) {
             Spread spread = Spread.of(out.width(), false);
@@ -162,7 +162,7 @@ final class Passages {
         for (int index = 0; index < doors.size(); index++) {
             int through = (first + index) % doors.size();
             if (doors.get(through).matches(out)) {
-                return DungeonRoom.fitted(FittedPiece.joined(choice.object(), doors, through, out, wall), through, out.y() - 1, out.side(), end, zone);
+                return DungeonRoom.fitted(FittedPiece.joined(choice.object(), doors, through, new JoinDraw.Exit(out, wall, out.side(), null), out.side()), through, out.y() - 1, out.side(), end, zone);
             }
         }
         return null;

@@ -58,6 +58,7 @@ final class PieceBaker {
         KList<PlacedStructurePiece> placed = new KList<>();
         GroundWorks ground = plan.ground().copy();
         CaveWorks caves = CaveWorks.NONE;
+        LongOpenHashSet draped = new LongOpenHashSet();
         for (PlannedPiece piece : plan.pieces()) {
             IrisObject object;
             if (SiteDrawing.isDrawnKey(piece.key())) {
@@ -71,13 +72,16 @@ final class PieceBaker {
                 if (!wornAway(data, piece)) {
                     skip(structure, "it has no blocks", piece);
                 }
-                plant(ground, piece, null);
+                plant(ground, piece, null, draped);
                 continue;
             }
-            PlacedStructurePiece stands = place(object, piece);
+            PlacedStructurePiece stands = piece.level() == null ? place(object, piece) : DrapedObject.place(object, piece, ground);
+            if (piece.level() != null) {
+                draped.addAll(DrapedObject.covered(stands, ground));
+            }
             if (plan.bounds().contains(new LayoutBounds(stands.getMinX(), stands.getMinZ(), stands.getMaxX(), stands.getMaxZ()))) {
                 placed.add(stands);
-                plant(ground, piece, stands);
+                plant(ground, piece, stands, draped);
                 for (LayoutPlan.Walk walk : plan.walks()) {
                     if (walk.piece() == piece) {
                         walk(ground, walk, stands);
@@ -95,17 +99,22 @@ final class PieceBaker {
      * Lets the biome's plants grow on what a piece leaves free of its plot, or every building would stand on a bare lawn.
      *
      * @param stands null when nothing is left of the piece
+     * @param draped the columns that objects which follow the ground lie on so far
      */
-    private static void plant(GroundWorks ground, PlannedPiece piece, PlacedStructurePiece stands) {
+    private static void plant(GroundWorks ground, PlannedPiece piece, PlacedStructurePiece stands, LongOpenHashSet draped) {
         GroundColumn level = ground.at(piece.x(), piece.z());
         if (level == null) {
             return;
         }
-        LongOpenHashSet covered = stands == null ? new LongOpenHashSet() : covered(stands, level.y());
+        if (!SiteDrawing.isDrawnKey(piece.key()) && piece.y() > level.y() + 1) {
+            return;
+        }
+        LongOpenHashSet covered = stands == null || piece.level() != null ? new LongOpenHashSet() : covered(stands, level.y());
         for (int x = piece.plot().minX(); x <= piece.plot().maxX(); x++) {
             for (int z = piece.plot().minZ(); z <= piece.plot().maxZ(); z++) {
                 GroundColumn column = ground.at(x, z);
-                if (column != null && column.fence() == null && column.surface().equals(GroundSurface.BARE) && !covered.contains(GroundWorks.key(x, z))) {
+                if (column != null && column.fence() == null && column.surface().equals(GroundSurface.BARE)
+                        && !covered.contains(GroundWorks.key(x, z)) && !draped.contains(GroundWorks.key(x, z))) {
                     ground.set(x, z, column.withSurface(GroundSurface.NATURAL));
                 }
             }
@@ -212,7 +221,7 @@ final class PieceBaker {
     /** Where the planned position goes, in the positions of the object's blocks: the middle of a saved object's lowest layer. */
     static IrisBlockVector origin(IrisObject object) {
         ObjectDetails details = object.getDetails();
-        return details == null ? new IrisBlockVector(0, -(object.getH() / 2), 0) : details.origin();
+        return details == null || details.origin() == null ? new IrisBlockVector(0, -(object.getH() / 2), 0) : details.origin();
     }
 
     private static IrisBlockVector[] corners(IrisObject object) {

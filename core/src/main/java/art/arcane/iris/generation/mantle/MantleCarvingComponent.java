@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
@@ -145,6 +146,11 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 densityGrid.clear();
             }
         }
+    }
+
+    @Override
+    public GenerationMeter.Stage getStage() {
+        return GenerationMeter.Stage.CAVES;
     }
 
     @Override

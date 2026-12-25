@@ -21,13 +21,12 @@ package art.arcane.iris.structure.nativegen;
 import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.decoration.IrisDecorationStep;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -41,34 +40,10 @@ public class NativeFeatureGenerationPolicyTest {
     }
 
     @Test
-    public void dimensionDefaultsToFeaturesOff() {
-        Engine engine = engineWith(new IrisDimension());
+    public void theDimensionAnswersThroughItsControl() {
+        IrisImportedFeatureControl control = new IrisImportedFeatureControl().setMods(false);
 
-        assertFalse(NativeFeatureGenerationPolicy.isEnabled(engine));
-        assertFalse(NativeFeatureGenerationPolicy.shouldGenerateStep(engine,
-                IrisDecorationStep.UNDERGROUND_ORES));
-        assertEquals(NativeFeatureGenerationStatus.FEATURES_DISABLED,
-                NativeFeatureGenerationPolicy.resolve(engine, "minecraft:ore_diamond",
-                        IrisDecorationStep.UNDERGROUND_ORES));
-    }
-
-    @Test
-    public void enabledDimensionResolvesThroughItsControl() {
-        KList<String> disabled = new KList<>();
-        disabled.add("minecraft:trees");
-        IrisDimension dimension = new IrisDimension();
-        dimension.setImportedFeatures(new IrisImportedFeatureControl()
-                .setEnabled(true)
-                .setDisabled(disabled));
-        Engine engine = engineWith(dimension);
-
-        assertTrue(NativeFeatureGenerationPolicy.isEnabled(engine));
-        assertEquals(NativeFeatureGenerationStatus.GENERATE_NATIVE,
-                NativeFeatureGenerationPolicy.resolve(engine, "minecraft:ore_diamond",
-                        IrisDecorationStep.UNDERGROUND_ORES));
-        assertEquals(NativeFeatureGenerationStatus.DISABLED_BY_PACK,
-                NativeFeatureGenerationPolicy.resolve(engine, "minecraft:trees_plains",
-                        IrisDecorationStep.VEGETAL_DECORATION));
+        assertSame(control, NativeFeatureGenerationPolicy.control(engineWith(new IrisDimension().setImportedFeatures(control))));
     }
 
     @Test
@@ -81,39 +56,13 @@ public class NativeFeatureGenerationPolicyTest {
                 .getMessage().contains("requires a bound dimension"));
     }
 
-    /**
-     * The field initializer gives every dimension a control block, but an explicit
-     * {@code "importedFeatures": null} in dimension JSON overwrites it - Gson assigns what the document says. This
-     * policy is consulted per feature decision on the generation path, so a stray null must disable native features,
-     * not fail the chunk.
-     */
     @Test
-    public void nullControlBlockDisablesNativeFeaturesInsteadOfFailingGeneration() {
-        IrisDimension dimension = new IrisDimension();
-        dimension.setImportedFeatures(null);
-        Engine engine = engineWith(dimension);
+    public void aNullBlockCountsAsAMissingOne() {
+        IrisImportedFeatureControl control = NativeFeatureGenerationPolicy.control(engineWith(new IrisDimension().setImportedFeatures(null)));
 
-        assertFalse(NativeFeatureGenerationPolicy.isEnabled(engine));
-        assertFalse(NativeFeatureGenerationPolicy.shouldGenerateStep(engine, IrisDecorationStep.VEGETAL_DECORATION));
-        assertEquals(NativeFeatureGenerationStatus.FEATURES_DISABLED,
-                NativeFeatureGenerationPolicy.resolve(engine, "minecraft:ore_diamond",
-                        IrisDecorationStep.UNDERGROUND_ORES));
-    }
-
-    @Test
-    public void generationStatusMessagesAreSharedAcrossPlatforms() {
-        assertEquals("Native feature minecraft:ore_diamond is disabled by this dimension's"
-                        + " importedFeatures.disabled list.",
-                NativeFeatureGenerationPolicy.generationStatusMessage("minecraft:ore_diamond",
-                        NativeFeatureGenerationStatus.DISABLED_BY_PACK));
-        assertEquals("Native feature minecraft:ore_diamond does not generate because this dimension's"
-                        + " importedFeatures.enabled is false.",
-                NativeFeatureGenerationPolicy.generationStatusMessage("minecraft:ore_diamond",
-                        NativeFeatureGenerationStatus.FEATURES_DISABLED));
-        assertEquals("Native feature minecraft:ore_diamond does not generate because its decoration step is"
-                        + " excluded by importedFeatures.",
-                NativeFeatureGenerationPolicy.generationStatusMessage("minecraft:ore_diamond",
-                        NativeFeatureGenerationStatus.STEP_DISABLED));
+        assertEquals(new IrisDimension().getImportedFeatures(), control);
+        assertTrue(control.isMods());
+        assertFalse(control.isEnabled());
     }
 
     /**

@@ -63,7 +63,7 @@ public class StudioPairingTest {
         }
         if (refusal != null) throw refusal;
         StudioLink link = spy(new StudioLink(EditorSnapshot.select(workspace, pack), Clock.systemUTC(), access,
-                StudioAddress.from(new IrisSettings.IrisSettingsStudioEditor()), mock(StudioCatalog.class), List::of));
+                StudioAddress.from(new IrisSettings.IrisSettingsStudioEditor()), mock(StudioCatalog.class), mock(StudioMods.class), List::of));
         doReturn("IRS1.code").when(link).code();
         doReturn("http://127.0.0.1:4242").when(link).url();
         if (undeliverable) doThrow(new IOException("disk is full")).when(link).saveCode(any());

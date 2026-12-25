@@ -129,6 +129,21 @@ public class IrisStaticObjectCompatTest {
     }
 
     @Test
+    public void aMissingBlockOfAModOnlyLeavesTheRule() throws Exception {
+        File pack = pack("static-mod-edit");
+        CompatTestPlatform.writeObjectWithBlocks(pack, "good", "minecraft:stone");
+        data = IrisData.get(pack);
+        IrisStaticObject entry = entry("good", 0, 100, 0)
+                .setEdit(new KList<>(replace(1F, "minecraft:stone", "somemod:planks")));
+
+        assertFalse(entry.evaluateCompat(data, "main", 0).excluded());
+        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension(entry), data);
+
+        assertEquals("minecraft:stone", layer.blocks(0, 0).getFirst().state().key());
+        assertEquals(CompatAction.DROPPED, data.getCompatReport().findings().getFirst().action());
+    }
+
+    @Test
     public void editRuleBelowChanceOneDoesNotCoverTheKey() throws Exception {
         File pack = pack("static-edit-chance");
         CompatTestPlatform.writeObjectWithBlocks(pack, "bad", "minecraft:sulfur");

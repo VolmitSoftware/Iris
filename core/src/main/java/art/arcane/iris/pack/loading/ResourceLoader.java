@@ -19,6 +19,7 @@
 package art.arcane.iris.pack.loading;
 
 import com.google.common.util.concurrent.AtomicDouble;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -414,7 +415,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
 
     private T loadRaw(String name) {
         File file = resolveFile(name, fileExtension());
-        return file == null ? null : loadFile(file, name);
+        return file == null ? null : GenerationMeter.loading(() -> loadFile(file, name));
     }
 
     public T load(String name, boolean warn) {

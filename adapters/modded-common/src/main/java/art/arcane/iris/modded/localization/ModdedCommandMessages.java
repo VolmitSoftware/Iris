@@ -657,7 +657,7 @@ public final class ModdedCommandMessages {
     );
     public static final TextKey MODDED_PACK_COMMANDS_COMPAT_REMEDY = TextKey.of(
             "iris.modded.moddedpackcommands.compat_remedy",
-            "Update the server to a newer Minecraft to restore this content, or declare fallbacks"
+            "Add or update the mod, datapack or plugin this content comes from, or update Minecraft. Or declare fallbacks"
                     + " (dimension blockFallbacks, block backup)."
     );
     public static final TextKey MODDED_PACK_COMMANDS_MORE_WARNING_S = TextKey.of(

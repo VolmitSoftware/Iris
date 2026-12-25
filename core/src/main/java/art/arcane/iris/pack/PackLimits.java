@@ -36,6 +36,8 @@ public final class PackLimits {
     public static final double MIN_STRUCTURE_FREQUENCY = 0.01D;
     public static final double MAX_STRUCTURE_FREQUENCY = 16D;
     public static final int MAX_STRUCTURE_Y_BAND = 4064;
+    /** The whole height that a world can have, because FLOATING counts from its bottom. */
+    public static final int MAX_OBJECT_Y_OFFSET = 4064;
 
     public static final int MIN_STRUCTURE_SIZE_CHUNKS = 1;
     public static final int MAX_STRUCTURE_SIZE_CHUNKS = 32;
@@ -194,11 +196,13 @@ public final class PackLimits {
     public static final int MIN_DUNGEON_CONTENT_COUNT = 0;
     public static final int MAX_DUNGEON_CONTENT_COUNT = 64;
     public static final int MIN_ASSEMBLY_PIECES = 1;
-    public static final int MAX_ASSEMBLY_PIECES = 64;
+    public static final int MAX_ASSEMBLY_PIECES = 256;
     public static final int MIN_ASSEMBLY_DEPTH = 4;
     public static final int MAX_ASSEMBLY_DEPTH = 64;
     public static final int MIN_ASSEMBLY_COVER = 1;
     public static final int MAX_ASSEMBLY_COVER = 32;
+    public static final int MIN_OPEN_CORNERS = 0;
+    public static final int MAX_OPEN_CORNERS = 4;
     public static final int MIN_TOWN_BUILDINGS = 1;
     public static final int MAX_TOWN_BUILDINGS = 200;
     public static final int MIN_TOWN_ROADS = 1;

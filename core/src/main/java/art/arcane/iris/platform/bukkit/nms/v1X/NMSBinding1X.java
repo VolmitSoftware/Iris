@@ -202,6 +202,11 @@ public class NMSBinding1X implements INMSBinding {
     }
 
     @Override
+    public KList<String> getEnabledDatapacks() {
+        throw unsupportedRegistryRead("read the enabled datapacks");
+    }
+
+    @Override
     public KList<String> getStructureKeys() {
         throw unsupportedRegistryRead("read registered structure keys");
     }

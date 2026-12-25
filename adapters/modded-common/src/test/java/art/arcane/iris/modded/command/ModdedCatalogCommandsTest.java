@@ -27,7 +27,6 @@ import net.minecraft.server.Bootstrap;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
-import java.util.List;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -40,7 +39,7 @@ public class ModdedCatalogCommandsTest {
     }
 
     @Test
-    public void catalogAndIngestCommandsAreRegistered() {
+    public void catalogCommandsAreRegistered() {
         CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
         IrisModdedCommands.register(new NativeCommandRegistration(dispatcher));
 
@@ -49,20 +48,11 @@ public class ModdedCatalogCommandsTest {
         assertNotNull(catalog.getCommand());
         assertNotNull(child(catalog, "refresh").getCommand());
         assertNotNull(child(catalog, "namespace").getCommand());
-        CommandNode<CommandSourceStack> ingest = child(iris, "ingest");
-        assertNotNull(ingest.getCommand());
-        CommandNode<CommandSourceStack> mods = child(ingest, "mods");
-        assertNotNull(child(mods, "arguments").getCommand());
     }
 
     @Test
-    public void helpDocumentsCatalogAndIngest() {
+    public void helpDocumentsCatalog() {
         assertTrue(ModdedCommandHelp.documents("", "catalog"));
-        assertTrue(ModdedCommandHelp.documents("", "ingest"));
-        assertTrue(ModdedCommandHelp.documents("ingest", "mods"));
-        List<String> lines = ModdedCommandHelp.consoleLines("ingest");
-        assertTrue(lines.stream().anyMatch((String line) ->
-                line.startsWith("/iris ingest mods <source> <target> [dimension=<key>] [namespaces=<a,b>] [excludeRegions=<a,b>] [replace=true] - ")));
     }
 
     private static CommandNode<CommandSourceStack> child(CommandNode<CommandSourceStack> parent, String name) {

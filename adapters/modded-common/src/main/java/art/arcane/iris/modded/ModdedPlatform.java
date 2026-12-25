@@ -31,6 +31,7 @@ import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.spi.PlatformBiomeWriter;
 import art.arcane.volmlib.nativelib.entity.NativeEntityType;
+import art.arcane.iris.spi.PlatformLand;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.spi.PlatformScheduler;
 import art.arcane.iris.spi.PlatformStructureHooks;
@@ -38,6 +39,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import java.io.File;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -107,6 +109,11 @@ public final class ModdedPlatform implements IrisPlatform {
     @Override
     public PlatformBiomeWriter biomeWriter() {
         return biomeWriter;
+    }
+
+    @Override
+    public Optional<PlatformLand> land() {
+        return Optional.ofNullable(ModdedEngineBootstrap.currentServer()).map(server -> ModdedLand.of(server, loader));
     }
 
     @Override

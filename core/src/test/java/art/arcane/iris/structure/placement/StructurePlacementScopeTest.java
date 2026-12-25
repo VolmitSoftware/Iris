@@ -49,44 +49,58 @@ public class StructurePlacementScopeTest {
     }
 
     @Test
-    public void biomeRegionAndDimensionContributeButCaveBiomesDoNot() {
-        IrisStructurePlacement surfacePlacement = new IrisStructurePlacement();
-        IrisStructurePlacement cavePlacement = new IrisStructurePlacement()
-                .setAnchor(IrisStructureAnchorMode.HEIGHT_BAND);
-        IrisStructurePlacement regionPlacement = new IrisStructurePlacement();
-        IrisStructurePlacement dimensionPlacement = new IrisStructurePlacement();
-
-        IrisBiome surfaceBiome = new IrisBiome();
-        surfaceBiome.getStructures().add(surfacePlacement);
-        IrisBiome caveBiome = new IrisBiome();
-        caveBiome.getStructures().add(cavePlacement);
+    public void aCaveBiomePlacesOnlyWhatStartsUnderground() {
+        IrisStructurePlacement ofSurface = shared("hamlet/desert");
+        IrisStructurePlacement ofRegion = new IrisStructurePlacement().setPlacementId("ruins");
+        IrisStructurePlacement ofDimension = new IrisStructurePlacement().setPlacementId("vaults").setAnchor(IrisStructureAnchorMode.HEIGHT_BAND);
+        IrisStructurePlacement vault = new IrisStructurePlacement().setPlacementId("vaults").setAnchor(IrisStructureAnchorMode.HEIGHT_BAND);
+        IrisStructurePlacement hut = shared("hut");
+        IrisBiome desert = new IrisBiome().setInferredType(InferredType.LAND);
+        desert.getStructures().add(ofSurface);
+        IrisBiome moss = new IrisBiome().setInferredType(InferredType.CAVE);
+        moss.getStructures().add(hut);
+        moss.getStructures().add(vault);
         IrisRegion region = new IrisRegion();
-        region.getStructures().add(regionPlacement);
+        region.getStructures().add(ofRegion);
         Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
         IrisComplex complex = engine.getComplex();
         IrisDimension dimension = mock(IrisDimension.class);
-        KList<IrisStructurePlacement> dimensionStructures = new KList<>();
-        dimensionStructures.add(dimensionPlacement);
-        KList<IrisRegion> allRegions = new KList<>();
-        allRegions.add(region);
-        KList<IrisBiome> allBiomes = new KList<>();
-        allBiomes.add(surfaceBiome);
-        allBiomes.add(caveBiome);
         when(engine.getDimension()).thenReturn(dimension);
-        when(engine.getAllBiomes()).thenReturn(allBiomes);
-        when(dimension.getStructures()).thenReturn(dimensionStructures);
-        when(dimension.getAllRegions(engine)).thenReturn(allRegions);
-        when(complex.getTrueBiomeStream().get(8, 8)).thenReturn(surfaceBiome);
-        when(complex.getCaveBiomeStream().get(8, 8)).thenReturn(caveBiome);
+        when(engine.getAllBiomes()).thenReturn(new KList<>(desert, moss));
+        when(dimension.getStructures()).thenReturn(new KList<>(ofDimension));
+        when(dimension.getAllRegions(engine)).thenReturn(new KList<>(region));
+        when(complex.getTrueBiomeStream().get(8, 8)).thenReturn(desert);
+        when(complex.getTrueBiomeStream().get(24, 8)).thenReturn(desert);
+        when(complex.getCaveBiomeStream().get(8, 8)).thenReturn(moss);
+        when(complex.getCaveBiomeStream().get(24, 8)).thenReturn(new IrisBiome());
         when(complex.getRegionStream().get(8, 8)).thenReturn(region);
+        when(complex.getRegionStream().get(24, 8)).thenReturn(region);
 
-        KList<IrisStructurePlacement> placements = StructurePlacementScope.placementsAt(engine, 0, 0);
+        assertEquals("a cave biome is nearer than the land above it", new KList<>(vault, ofSurface, ofRegion),
+                StructurePlacementScope.placementsAt(engine, 0, 0));
+        assertEquals(new KList<>(ofSurface, ofRegion, ofDimension), StructurePlacementScope.placementsAt(engine, 1, 0));
+    }
 
-        assertEquals(3, placements.size());
-        assertTrue(placements.contains(surfacePlacement));
-        assertTrue(placements.contains(regionPlacement));
-        assertTrue(placements.contains(dimensionPlacement));
-        assertFalse(placements.contains(cavePlacement));
+    @Test
+    public void landSuitsWhatTheCavesBelowItPlaceUnderground() {
+        IrisStructurePlacement vault = shared("vault").setAnchor(IrisStructureAnchorMode.HEIGHT_BAND);
+        IrisBiome plains = new IrisBiome().setInferredType(InferredType.LAND);
+        IrisBiome moss = new IrisBiome().setInferredType(InferredType.CAVE);
+        moss.getStructures().add(vault);
+        moss.getStructures().add(shared("hut"));
+        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
+        IrisComplex complex = engine.getComplex();
+        IrisDimension dimension = mock(IrisDimension.class);
+        when(engine.getDimension()).thenReturn(dimension);
+        when(engine.getAllBiomes()).thenReturn(new KList<>(plains, moss));
+        when(dimension.getStructures()).thenReturn(new KList<>());
+        when(dimension.getAllRegions(engine)).thenReturn(new KList<>());
+        when(complex.getTrueBiomeStream().get(8, 8)).thenReturn(plains);
+        when(complex.getCaveBiomeStream().get(8, 8)).thenReturn(moss);
+
+        assertEquals(new KList<>(vault), StructurePlacementScope.placementsAt(engine, 0, 0));
+        assertTrue("the entrance of a dungeon in them stands on it", StructurePlacementScope.suits(engine, "vault", 8, 8));
+        assertFalse(StructurePlacementScope.suits(engine, "hut", 8, 8));
     }
 
     @Test

@@ -89,7 +89,6 @@ public class PackTypeBukkitPurityGateTest {
             "art.arcane.iris.world.entity.IrisEntity",
             "art.arcane.iris.generation.terrain.IrisRegion",
             "art.arcane.iris.generation.biome.IrisBiome",
-            "art.arcane.iris.pack.mod.IrisMod",
             "art.arcane.iris.generation.terrain.IrisDimension",
             "art.arcane.iris.generation.noise.IrisGenerator",
             "art.arcane.iris.world.entity.IrisMarker",

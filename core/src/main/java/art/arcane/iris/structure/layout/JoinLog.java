@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** Takes down how hand-built pieces were joined, for a look at it step by step. World generation keeps nothing. */
@@ -63,9 +64,17 @@ public final class JoinLog {
         return List.copyOf(kept.refusals);
     }
 
-    /** The door an object was joined to; null when there was none. */
+    /** The door an object was joined to; null when there was none. One that follows the ground may have moved a little since. */
     Door door(Footprint bounds) {
-        return kept.doors.get(bounds);
+        if (kept.doors.containsKey(bounds)) {
+            return kept.doors.get(bounds);
+        }
+        return kept.doors.entrySet().stream().filter(entry -> isOver(entry.getKey(), bounds)).map(Map.Entry::getValue).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    private static boolean isOver(Footprint one, Footprint other) {
+        return one.minX() == other.minX() && one.minZ() == other.minZ() && one.maxX() == other.maxX() && one.maxZ() == other.maxZ()
+                && one.minY() <= other.maxY() && other.minY() <= one.maxY();
     }
 
     /** @param at the door it was joined to; null for the start */
@@ -77,17 +86,17 @@ public final class JoinLog {
     }
 
     /**
-     * @param at  where it was tried; null for the start
-     * @param box null when it does not depend on where it would have stood
+     * @param at    where it was tried; null for the start
+     * @param piece null when it does not depend on where it would have stood
      */
-    void refuse(String key, PieceDoor at, LayoutBox box, JoinRefusal reason) {
+    void refuse(String key, PieceDoor at, FittedPiece piece, JoinRefusal reason) {
         if (records && notes.known.add(new Tried(key, at, reason))) {
-            notes.refusals.add(new Refusal(notes.placed, key, reason.text(), door(at), box == null ? null : footprint(box)));
+            notes.refusals.add(new Refusal(notes.placed, key, reason.text(), door(at), piece == null ? null : footprint(piece.box())));
         }
     }
 
     private static Door door(PieceDoor at) {
-        return at == null ? null : new Door(at.middleX(), at.y(), at.middleZ(), at.side().name(), at.kind(), at.width(), at.height());
+        return at == null ? null : new Door(at.middleX(), at.y(), at.middleZ(), at.side().name(), at.kind(), at.width(), at.length());
     }
 
     private static Footprint footprint(LayoutBox box) {

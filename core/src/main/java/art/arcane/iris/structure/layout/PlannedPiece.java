@@ -20,6 +20,7 @@ package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One object a layout places, decided without baking it.
@@ -31,8 +32,14 @@ import art.arcane.iris.generation.procedural.ProceduralInputs;
  * @param inputs what the layout decided for it; empty takes a pooled variant
  * @param seed   picks the variant, or seeds the bake
  * @param plot   the columns it may cover
+ * @param level  the ground {@code y} belongs to when each of its columns goes up or down with its own; null when it stays whole
  */
-public record PlannedPiece(String key, int x, int y, int z, BlockFace front, ProceduralInputs inputs, long seed, LayoutBounds plot) {
+public record PlannedPiece(String key, int x, int y, int z, BlockFace front, ProceduralInputs inputs, long seed, LayoutBounds plot, @Nullable Integer level) {
+    /** An object that stays whole. */
+    public PlannedPiece(String key, int x, int y, int z, BlockFace front, ProceduralInputs inputs, long seed, LayoutBounds plot) {
+        this(key, x, y, z, front, inputs, seed, plot, null);
+    }
+
     /**
      * A column in front of the piece, like {@code 1, 0} for its doorstep.
      *

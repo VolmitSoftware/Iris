@@ -49,6 +49,8 @@ public class ImportedFeatureControlSchemaTest {
         JSONObject properties = schema.getJSONObject("properties");
 
         assertEquals("boolean", properties.getJSONObject("enabled").getString("type"));
+        assertEquals("boolean", properties.getJSONObject("mods").getString("type"));
+        assertTrue(properties.getJSONObject("mods").getBoolean("default"));
         assertEquals("array", properties.getJSONObject("disabled").getString("type"));
         assertEquals(1, properties.getJSONObject("disabled").getInt("minItems"));
 

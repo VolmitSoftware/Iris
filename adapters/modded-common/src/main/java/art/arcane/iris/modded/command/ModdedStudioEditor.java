@@ -23,7 +23,7 @@ public final class ModdedStudioEditor {
     private static final String PACK = "pack=";
     private static final List<String> OPTIONS = List.of(PACK, "apply=true", "pregen=true", "launch=web",
             "launch=desktop", "stop=true");
-    private static final StudioPairing LINK = new StudioPairing(new ModdedStudios());
+    private static final StudioPairing LINK = new StudioPairing(new ModdedStudios(), new ModdedServerContent());
 
     private ModdedStudioEditor() {
     }

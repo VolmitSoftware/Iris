@@ -2,6 +2,7 @@ package art.arcane.iris.generation.bake;
 
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 
 import java.lang.invoke.MethodHandles;
@@ -236,7 +237,9 @@ public final class ChunkPlanes {
                             CacheMeter meter) {
             int computed = count(missing);
             long start = System.nanoTime();
-            source.fill(kind, chunkX, chunkZ, missing, target);
+            try (GenerationMeter.Section ignored = GenerationMeter.stage(kind.stage(), chunkX, chunkZ)) {
+                source.fill(kind, chunkX, chunkZ, missing, target);
+            }
             meter.misses(computed, System.nanoTime() - start);
             meter.hits(requested - computed);
         }

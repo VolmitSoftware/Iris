@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
@@ -70,13 +71,28 @@ public class MissingBlockExportTest {
 
     @Test
     public void aFileThePackLosesToAMissingBlockIsReported() throws Exception {
-        WorldgenExportResult result = export(pack("oraxen:slate", "{}"), "26.4.1");
+        for (Map.Entry<String, String> block : Map.of("oraxen:slate", "Block 'oraxen:slate' does not exist in Minecraft 26.4.1 and is not exported",
+                "minecraft:slate_pillar", "Not exported, because block 'minecraft:slate_pillar' does not exist in Minecraft 26.4.1").entrySet()) {
+            WorldgenExportResult result = export(pack(block.getKey(), "{}"), "26.4.1");
 
-        assertEquals(List.of(), filesWith(result.output(), "oraxen:slate"));
-        assertEquals(Set.of("biomes/forest", "dimensions/main", "objects/rocks/boulder"), Set.copyOf(blockDiagnostics(result).stream()
-                .map(ExportDiagnostic::resource).toList()));
-        assertTrue(blocks(result).toString(), blocks(result).contains(
-                "BLOCK_STATE biomes/forest: Not exported, because block 'oraxen:slate' does not exist in Minecraft 26.4.1"));
+            assertEquals(List.of(), filesWith(result.output(), block.getKey()));
+            assertEquals(Set.of("biomes/forest", "dimensions/main", "objects/rocks/boulder"), Set.copyOf(blockDiagnostics(result).stream()
+                    .map(ExportDiagnostic::resource).toList()));
+            assertTrue(blocks(result).toString(), blocks(result).contains("BLOCK_STATE biomes/forest: " + block.getValue()));
+        }
+    }
+
+    @Test
+    public void aBlockThatALayerLosesIsReported() throws Exception {
+        File pack = temporaryFolder.newFolder();
+        CompatTestPlatform.write(pack, "dimensions/" + ExportTestPacks.DIMENSION + ".json", "{\"regions\":[\"region\"]}");
+        CompatTestPlatform.write(pack, "regions/region.json", "{\"landBiomes\":[\"plains\"]}");
+        CompatTestPlatform.write(pack, "biomes/plains.json", """
+                {"name":"Plains","layers":[{"palette":[{"block":"oraxen:slate"},{"block":"stone"}],"minHeight":1,"maxHeight":1}]}
+                """);
+
+        assertEquals(List.of("BLOCK_STATE biomes/plains: Block 'oraxen:slate' does not exist in Minecraft 26.4.1 and is not exported"),
+                blocks(export(pack, "26.4.1")));
     }
 
     @Test

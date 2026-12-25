@@ -126,6 +126,41 @@ public class IrisPerfectionModifierColumnTest {
         assertParity(fixture, source);
     }
 
+    @Test
+    public void buttonsOnAWallStayOverAirWhileThoseOnAFloorFallWithIt() {
+        Fixture fixture = new Fixture();
+        NativeBlockState onWall = fixture.state("minecraft:spruce_button[face=wall,facing=north,powered=false]");
+        NativeBlockState onFloor = fixture.state("minecraft:spruce_button[face=floor,facing=north,powered=false]");
+        Hunk<NativeBlockState> output = Hunk.newArrayHunk(16, 16, 16);
+        output.iterateSync((x, y, z, state) -> output.setRaw(x, y, z, y == 0 ? fixture.stone : fixture.air));
+        output.setRaw(3, 4, 4, onWall);
+        output.setRaw(5, 4, 4, onWall);
+        output.setRaw(5, 9, 4, fixture.stone);
+        output.setRaw(7, 4, 4, onFloor);
+        fixture.modifier.onModify(0, 0, output, false, null);
+        assertSame(onWall, output.getRaw(3, 4, 4));
+        assertSame(onWall, output.getRaw(5, 4, 4));
+        assertSame(fixture.air, output.getRaw(7, 4, 4));
+    }
+
+    @Test
+    public void aTorchOnStairsOverAirStaysWhileATallPlantWithoutGroundGoesWhole() {
+        Fixture fixture = new Fixture();
+        NativeBlockState torch = fixture.state("minecraft:soul_torch");
+        NativeBlockState stairs = fixture.state("minecraft:quartz_stairs[facing=north,half=top]");
+        Hunk<NativeBlockState> output = Hunk.newArrayHunk(16, 16, 16);
+        output.iterateSync((x, y, z, state) -> output.setRaw(x, y, z, y == 0 ? fixture.stone : fixture.air));
+        output.setRaw(3, 5, 4, stairs);
+        output.setRaw(3, 6, 4, torch);
+        output.setRaw(7, 5, 4, fixture.half);
+        output.setRaw(7, 6, 4, fixture.decorant);
+        fixture.modifier.onModify(0, 0, output, false, null);
+        assertSame(stairs, output.getRaw(3, 5, 4));
+        assertSame(torch, output.getRaw(3, 6, 4));
+        assertSame(fixture.air, output.getRaw(7, 5, 4));
+        assertSame(fixture.air, output.getRaw(7, 6, 4));
+    }
+
     private void assertParity(Fixture fixture, Hunk<NativeBlockState> source) {
         Hunk<NativeBlockState> expected = Hunk.newArrayHunk(16, source.getHeight(), 16);
         Hunk<NativeBlockState> actual = Hunk.newArrayHunk(16, source.getHeight(), 16);
@@ -180,7 +215,7 @@ public class IrisPerfectionModifierColumnTest {
                             NativeBlockState below = output.get(x, y - 1, z);
                             if (below == null || !B.canPlaceOnto(tip, below)) {
                                 remove = true;
-                            } else if (IrisProceduralBlocks.hasProperty(below, "half")) {
+                            } else if ("lower".equals(IrisProceduralBlocks.propertyValue(below, "half"))) {
                                 NativeBlockState support = output.get(x, y - 2, z);
                                 if (support == null || !B.canPlaceOnto(below, support)) {
                                     remove = true;
@@ -286,12 +321,13 @@ public class IrisPerfectionModifierColumnTest {
 
         @Override
         public boolean isDecorant() {
-            return key.equals("minecraft:poppy") || key.startsWith("minecraft:tall_grass");
+            return key.equals("minecraft:poppy") || key.startsWith("minecraft:tall_grass") || key.contains("_button[")
+                    || key.equals("minecraft:soul_torch");
         }
 
         @Override
         public boolean canPlaceOnto(NativeBlockState onto) {
-            return "minecraft:tall_grass[half=lower]".equals(onto.key());
+            return "minecraft:tall_grass[half=lower]".equals(onto.key()) || onto.key().contains("_stairs[");
         }
 
         @Override

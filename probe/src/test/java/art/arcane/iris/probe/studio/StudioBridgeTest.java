@@ -473,7 +473,7 @@ public final class StudioBridgeTest {
 
     private ProcessBuilder start(Class<?> main, String... arguments) {
         List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true",
+                "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
                 "-Diris.studio.registries=" + System.getProperty("iris.studio.registries"), "-Duser.home=" + folder, "-Djava.io.tmpdir=" + folder, "-cp", System.getProperty("iris.studio.engineClasspath"), main.getName()));
         command.addAll(List.of(arguments));
         return new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true);

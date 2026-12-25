@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.engine;
 
 import art.arcane.iris.generation.concurrent.GenerationWait;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.runtime.HydrologyPlanException;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -677,7 +678,8 @@ public final class HydrologyRuntime {
                 lakes.add(cache.awaitPlan(lake));
             }
             ChunkWaterRaster raster;
-            try (HydrologyBinding.Scope ignored = binding.open()) {
+            try (GenerationMeter.Section metered = GenerationMeter.stage(GenerationMeter.Stage.WATER_LEVELS, chunkX, chunkZ);
+                 HydrologyBinding.Scope ignored = binding.open()) {
                 raster = rasterizer.rasterize(chunkX, chunkZ, naturalHeight, windows, lakes);
             }
             return raster;

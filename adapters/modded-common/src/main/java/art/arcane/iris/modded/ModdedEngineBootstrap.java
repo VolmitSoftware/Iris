@@ -144,7 +144,7 @@ public final class ModdedEngineBootstrap {
         MultiBurst.ioBurst.reopen();
         ModdedScheduler scheduler = schedulerOrNull();
         if (scheduler != null) {
-            scheduler.reset();
+            scheduler.reset(server::execute);
         }
         IrisModdedCommands.openDownloadAdmission();
         ModdedStartup.prepareForStartup();
@@ -222,6 +222,10 @@ public final class ModdedEngineBootstrap {
         stoppingThread = Thread.currentThread();
         stoppedPending = true;
         Throwable failure = null;
+        ModdedScheduler scheduler = schedulerOrNull();
+        if (scheduler != null) {
+            failure = runStopStage(failure, "scheduler", scheduler::serverStopping);
+        }
         failure = runStopStage(failure, "studio link", ModdedStudioEditor::close);
         failure = runStopStage(failure, "pack downloads", IrisModdedCommands::shutdownDownloads);
         failure = runStopStage(failure, "dimension creations", ModdedDimensionCreations::cancelAll);

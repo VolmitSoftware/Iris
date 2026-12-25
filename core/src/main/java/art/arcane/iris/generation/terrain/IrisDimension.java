@@ -397,7 +397,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     private KList<IrisStructurePlacement> structures = new KList<>();
     @Description("Controls native vanilla, mod, and datapack structure generation for this dimension. Every registered structure is enabled by default; 'disabled' is the sole generation deny list and autocompletes live structure keys.")
     private IrisImportedStructureControl importedStructures = new IrisImportedStructureControl();
-    @Description("Controls native vanilla, mod, and datapack PLACED FEATURE generation (ores, trees, plants, springs, geodes) for this dimension. Disabled by default: leaving this out generates exactly the terrain Iris always has. Set 'enabled' true to run the vanilla decoration feature pass over Iris terrain. Carvers are never imported.")
+    @Description("Ores, trees, plants and other features that Minecraft, mods and datapacks place in their biomes. Features of mods and datapacks generate by default, those of Minecraft do not.")
     private IrisImportedFeatureControl importedFeatures = new IrisImportedFeatureControl();
     @MinNumber(0)
     @MaxNumber(318)

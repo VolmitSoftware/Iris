@@ -19,33 +19,39 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
-import art.arcane.iris.pack.loading.ObjectResourceLoader;
+import art.arcane.iris.generation.procedural.part.ProceduralObject;
+import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.block.IrisBlockData;
 
 import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
+import art.arcane.iris.pack.validation.CompatPools;
 import art.arcane.iris.pack.validation.CompatRegistry;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.collection.KList;
 
+import java.util.Iterator;
+import java.util.List;
+
 /**
- * The per-object half of the version-content gate, shared by {@link IrisObjectPlacement} pools and
- * {@link IrisStaticObject} entries: whether the blocks a placement itself generates ({@code edit[].replace}) resolve
- * on this server, and which keys of one .iob palette still cannot reach the world after those edit rules and the
- * fallback chain.
+ * The per-object half of the version-content gate, shared by {@link IrisObjectPlacement} pools, {@link IrisStaticObject}
+ * entries, structure layouts and recipes that place objects: whether the blocks a placement itself generates
+ * ({@code edit[].replace}) resolve on this server, and which keys of one .iob palette still cannot reach the world after
+ * those edit rules and the fallback chain.
  */
-final class IrisObjectCompat {
+public final class IrisObjectCompat {
     private IrisObjectCompat() {
     }
 
     /**
      * The placement's own composition blocks: the {@code edit[].replace} palettes. {@code edit[].find} and
      * {@code markers[].mark} are match sides and never count - matching a block the server does not have is harmless.
+     * A missing block of a mod leaves its palette, and a rule that has none left leaves {@code edit}.
      *
      * @param detailPrefix text put before the {@code edit[i].replace.palette[j]} path in every finding, or empty
-     * @return the finding that excludes the subject, or null when every declared block resolves
+     * @return the finding that excludes the subject, or null when every declared block of the game resolves
      */
     static CompatFinding evaluateEditPalettes(KList<IrisObjectReplace> edit, IrisData data, ContentGate gate,
                                               String subjectType, String subjectKey, String detailPrefix,
@@ -55,30 +61,92 @@ final class IrisObjectCompat {
         }
 
         CompatFinding blocked = null;
+        Iterator<IrisObjectReplace> rules = edit.iterator();
 
-        for (int i = 0; i < edit.size(); i++) {
-            IrisObjectReplace rule = edit.get(i);
+        for (int i = 0; rules.hasNext(); i++) {
+            IrisObjectReplace rule = rules.next();
 
             if (rule == null || rule.getReplace() == null || rule.getReplace().getPalette() == null) {
                 continue;
             }
 
             KList<IrisBlockData> palette = rule.getReplace().getPalette();
+            int written = palette.size();
+            CompatFinding finding = evaluatePalette(palette, data, gate, subjectType, subjectKey,
+                    detailPrefix + "edit[" + i + "].replace", reasons);
+            blocked = blocked == null ? finding : blocked;
 
-            for (int j = 0; j < palette.size(); j++) {
-                CompatFinding finding = evaluateBlockEntry(palette.get(j), data, gate, subjectType, subjectKey,
-                        detailPrefix + "edit[" + i + "].replace.palette[" + j + "]", reasons);
-
-                if (finding != null && blocked == null) {
-                    blocked = finding;
-                }
+            if (written > 0 && palette.isEmpty()) {
+                rules.remove();
             }
         }
 
         return blocked;
     }
 
-    /** Records what happened to one declared block entry; returns the finding when it excludes the subject. */
+    /** Takes the missing blocks of mods out of the palette; returns the finding of the first missing block of the game. */
+    static CompatFinding evaluatePalette(KList<IrisBlockData> palette, IrisData data, ContentGate gate, String subjectType,
+                                         String subjectKey, String detail, KList<CompatFinding> reasons) {
+        CompatFinding blocked = null;
+        Iterator<IrisBlockData> entries = palette.iterator();
+
+        for (int j = 0; entries.hasNext(); j++) {
+            CompatFinding finding = evaluateBlockEntry(entries.next(), data, gate, subjectType, subjectKey,
+                    detail + ".palette[" + j + "]", reasons);
+
+            if (finding == null) {
+                continue;
+            }
+
+            if (finding.action() == CompatAction.DROPPED) {
+                entries.remove();
+            } else if (blocked == null) {
+                blocked = finding;
+            }
+        }
+
+        return blocked;
+    }
+
+    /**
+     * The objects of a pool that can be placed on this server, in their order; the pool itself when all can. Every key an
+     * object lacks is one DROPPED finding, so the operator sees every fallback it needs at once.
+     *
+     * @param owner names the pool in the findings, before {@code place[i]}
+     */
+    public static KList<String> survivors(List<String> place, KList<IrisObjectReplace> edit, IrisData data, String owner,
+                                          KList<CompatFinding> reasons) {
+        ContentGate gate = data.getContentGate();
+        KList<String> survivors = new KList<>();
+
+        if (gate == null || !gate.ready()) {
+            survivors.addAll(place);
+            return survivors;
+        }
+
+        for (int i = 0; i < place.size(); i++) {
+            String objectKey = place.get(i);
+            KList<CompatFinding> objectReasons = new KList<>();
+            KList<String> missing = unplaceableKeys(objectKey, edit, data, gate, "object", objectKey,
+                    owner + " place[" + i + "]", objectReasons);
+
+            if (missing.isEmpty()) {
+                survivors.add(objectKey);
+            }
+
+            for (String key : missing) {
+                objectReasons.add(new CompatFinding(CompatRegistry.BLOCK, key, CompatAction.DROPPED,
+                        "object", objectKey, owner + " place[" + i + "]"));
+            }
+
+            record(data.getCompatReport(), objectReasons);
+            reasons.addAll(objectReasons);
+        }
+
+        return survivors;
+    }
+
+    /** Records what happened to one declared block entry; returns the finding when the block is missing. */
     private static CompatFinding evaluateBlockEntry(IrisBlockData block, IrisData data, ContentGate gate,
                                                     String subjectType, String subjectKey, String detail,
                                                     KList<CompatFinding> reasons) {
@@ -89,7 +157,8 @@ final class IrisObjectCompat {
         BlockCompat resolution = resolveBlockEntry(block, data, gate, new KList<>());
 
         if (resolution.missing()) {
-            CompatFinding finding = new CompatFinding(CompatRegistry.BLOCK, resolution.key(), CompatAction.EXCLUDED,
+            CompatAction action = ContentGate.isModKey(resolution.key()) ? CompatAction.DROPPED : CompatAction.EXCLUDED;
+            CompatFinding finding = new CompatFinding(CompatRegistry.BLOCK, resolution.key(), action,
                     subjectType, subjectKey, detail);
             reasons.add(finding);
             return finding;
@@ -115,9 +184,16 @@ final class IrisObjectCompat {
                                          KList<CompatFinding> reasons) {
         KList<String> missing = new KList<>();
 
-        // A recipe has no binary palette header. Its JSON materials are checked with the pack.
-        if (ProceduralObjectCatalog.isProceduralKey(objectKey) && data.getObjectLoader() instanceof ObjectResourceLoader objects
-                && objects.procedural().variants(objectKey).isPresent()) return missing;
+        // A recipe has no binary palette header. The gate looked at its materials when it was loaded.
+        ProceduralObject recipe = recipe(objectKey, data);
+
+        if (recipe != null) {
+            if (recipe.isCompatExcluded()) {
+                missing.add(CompatPools.causeOf(recipe.getCompat()).key());
+            }
+
+            return missing;
+        }
 
         // Palette header only - no IrisObject is built and no state is resolved.
         for (String paletteKey : IrisObjectIO.readPaletteKeysCached(data.getObjectLoader().findFile(objectKey))) {
@@ -148,6 +224,12 @@ final class IrisObjectCompat {
         }
 
         return missing;
+    }
+
+    private static ProceduralObject recipe(String objectKey, IrisData data) {
+        ResourceLoader<ProceduralObject> recipes = ProceduralObjectCatalog.isProceduralKey(objectKey) ? data.getProceduralObjectLoader() : null;
+        String path = recipes == null ? "" : ProceduralObjectCatalog.definitionPath(objectKey);
+        return path.isEmpty() ? null : recipes.load(path, false);
     }
 
     /** True when an {@code edit} rule certainly rewrites this palette state before it is written. */

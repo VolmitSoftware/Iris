@@ -27,7 +27,7 @@ import java.util.Map;
 /**
  * What a baked object carries besides its blocks, all in the positions its blocks use.
  *
- * @param origin   where the recipe's origin is: the middle of the first layer above the ground
+ * @param origin   where the recipe's origin is: the middle of the first layer above the ground; null for a saved object, which has none
  * @param fixtures what blocks hold
  * @param cleared  positions that have to end up empty, carving terrain when needed, each listed once
  * @param anchors  named spots hosts line up with
@@ -54,7 +54,7 @@ public record ObjectDetails(IrisBlockVector origin, Map<IrisBlockVector, ObjectF
     ObjectDetails moved(IrisBlockVector offset) {
         Map<IrisBlockVector, ObjectFixture> held = new HashMap<>();
         fixtures.forEach((position, fixture) -> held.put(moved(position, offset), fixture));
-        return new ObjectDetails(moved(origin, offset), held,
+        return new ObjectDetails(origin == null ? null : moved(origin, offset), held,
                 cleared.stream().map(position -> moved(position, offset)).toList(),
                 anchors.stream().map(anchor -> new ObjectAnchor(anchor.name(), moved(anchor.position(), offset), anchor.facing())).toList(), shaped);
     }

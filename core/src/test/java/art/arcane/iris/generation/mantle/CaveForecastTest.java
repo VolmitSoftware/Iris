@@ -7,6 +7,8 @@ import art.arcane.iris.generation.stream.ProvisionalSampling;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -57,8 +59,28 @@ public class CaveForecastTest {
         assertEquals(Map.of(0L, 2), carved);
     }
 
+    @Test
+    public void aBlockIsLookedUpHoweverDeepItLies() {
+        List<Integer> depths = new ArrayList<>();
+        CaveForecast forecast = new CaveForecast(engine, (complex, chunkX, chunkZ, depth) -> {
+            depths.add(depth);
+            int[] openings = new int[256 * (depth >> 5)];
+            for (int under = 0; under < depth; under++) {
+                openings[18 * (depth >> 5) + (under >> 5)] |= under % 50 == 7 ? 1 << (under & 31) : 0;
+            }
+            return openings;
+        }, new ConcurrentClockCache<>(16));
+
+        for (int under = 0; under < 384; under++) {
+            assertEquals("" + under, under % 50 == 7, forecast.isOpen(1, 2, under));
+            assertFalse(forecast.isOpen(2, 1, under));
+        }
+        assertFalse("under the world", forecast.isOpen(1, 2, 407));
+        assertEquals("near the ground and down to the bottom, once each", List.of(32, 384), depths);
+    }
+
     private CaveForecast forecast(int recent, boolean provisional) {
-        return new CaveForecast(engine, (complex, chunkX, chunkZ) -> {
+        return new CaveForecast(engine, (complex, chunkX, chunkZ, depth) -> {
             carved.merge((long) chunkX << 32 | chunkZ, 1, Integer::sum);
             if (provisional) {
                 ProvisionalSampling.mark();
@@ -86,6 +108,7 @@ public class CaveForecastTest {
         IrisComplex complex = mock(IrisComplex.class);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getMantle()).thenReturn(mock(EngineMantle.class));
+        when(engine.getHeight()).thenReturn(384);
         return engine;
     }
 }

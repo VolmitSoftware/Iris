@@ -18,16 +18,15 @@
 
 package art.arcane.iris.modded.catalog;
 
-import art.arcane.iris.pack.ingest.catalog.CatalogBiome;
-import art.arcane.iris.pack.ingest.catalog.CatalogDimensionType;
-import art.arcane.iris.pack.ingest.catalog.CatalogLevelStem;
-import art.arcane.iris.pack.ingest.catalog.CatalogNamespace;
-import art.arcane.iris.pack.ingest.catalog.CatalogPlacedFeature;
-import art.arcane.iris.pack.ingest.catalog.CatalogSpawn;
-import art.arcane.iris.pack.ingest.catalog.CatalogStructure;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalog;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalogFingerprint;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalogIndex;
+import art.arcane.iris.pack.catalog.CatalogBiome;
+import art.arcane.iris.pack.catalog.CatalogDimensionType;
+import art.arcane.iris.pack.catalog.CatalogLevelStem;
+import art.arcane.iris.pack.catalog.CatalogNamespace;
+import art.arcane.iris.pack.catalog.CatalogPlacedFeature;
+import art.arcane.iris.pack.catalog.CatalogSpawn;
+import art.arcane.iris.pack.catalog.CatalogStructure;
+import art.arcane.iris.pack.catalog.WorldgenCatalog;
+import art.arcane.iris.pack.catalog.WorldgenCatalogFingerprint;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModMetadata;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldgenSnapshot;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldgenSnapshot.WorldgenBiome;
@@ -123,7 +122,7 @@ public final class WorldgenCatalogAssembler {
         }
         for (List<String> keys : registryKeys.values()) {
             for (String key : keys) {
-                String namespace = WorldgenCatalogIndex.namespaceOf(key);
+                String namespace = WorldgenCatalog.namespaceOf(key);
                 if (!namespaces.containsKey(namespace)) {
                     namespaces.put(namespace, fallbackNamespace(namespace, context));
                 }

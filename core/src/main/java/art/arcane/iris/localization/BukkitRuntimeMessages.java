@@ -63,7 +63,7 @@ public final class BukkitRuntimeMessages {
     );
     public static final TextKey COMMAND_PACK_COMPAT_REMEDY = TextKey.of(
             "iris.bukkit.runtime.commandpack.compat_remedy",
-            C.GRAY + "Update the server to a newer Minecraft to restore this content, or declare fallbacks"
+            C.GRAY + "Add or update the mod, datapack or plugin this content comes from, or update Minecraft. Or declare fallbacks"
                     + " (dimension blockFallbacks, block backup)."
     );
     public static final LinesKey COMMAND_DEVELOPER_UPDATE_WORLD_WARNING = LinesKey.of(

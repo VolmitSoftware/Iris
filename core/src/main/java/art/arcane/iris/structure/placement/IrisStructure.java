@@ -27,7 +27,6 @@ import art.arcane.iris.world.loot.IrisLootTable;
 
 import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
-import art.arcane.iris.pack.validation.CompatRegistry;
 import art.arcane.iris.pack.validation.CompatStatus;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisData;
@@ -91,32 +90,28 @@ public class IrisStructure extends IrisRegistrant {
     }
 
     /**
-     * When no object of its layout is left to place, the structure cannot generate on this server and every placement that
-     * lists it skips it.
+     * Objects this server cannot place leave the layout. When none is left the structure cannot generate, and every
+     * placement that lists it skips it.
      */
     @Override
     public CompatStatus evaluateCompat(ContentGate gate) {
         CompatStatus base = super.evaluateCompat(gate);
-
-        if (base.excluded() || gate == null || !gate.ready() || layout == null) {
-            return base;
-        }
-
         IrisData data = getLoader();
 
-        if (data == null) {
+        if (base.excluded() || gate == null || !gate.ready() || layout == null || data == null) {
             return base;
         }
 
-        CompatFinding missing = layout.missingObject(data);
-        return missing == null ? base : excluded(gate, base, missing.registry(), missing.key(),
-                "no object of its layout is available");
-    }
-
-    private CompatStatus excluded(ContentGate gate, CompatStatus base, CompatRegistry registry, String key, String cause) {
-        CompatFinding excluded = new CompatFinding(registry, key, CompatAction.EXCLUDED, "structure", getLoadKey(), cause);
-        gate.report().record(excluded);
         KList<CompatFinding> reasons = new KList<>(base.reasons());
+        CompatFinding missing = layout.dropMissingObjects(data, edit, getLoadKey(), reasons);
+
+        if (missing == null) {
+            return new CompatStatus(false, reasons);
+        }
+
+        CompatFinding excluded = new CompatFinding(missing.registry(), missing.key(), CompatAction.EXCLUDED, "structure",
+                getLoadKey(), "no object of its layout is available");
+        gate.report().record(excluded);
         reasons.add(excluded);
         return CompatStatus.excludedBy(reasons);
     }

@@ -571,7 +571,7 @@ final class DungeonDig {
     private void cap(JoinDraw caps, RNG random, double zone, FittedPiece piece, LayoutBox taken) {
         for (int door = 0; door < piece.doors().size(); door++) {
             JoinDraw.Joined cap = piece.isUsed(door) ? null
-                    : caps.join(random, zone, false, piece.doors().get(door), piece.box().columns(), (end, through) -> refuses(end, taken), JoinLog.NONE);
+                    : caps.join(random, zone, false, new JoinDraw.Exit(piece.doors().get(door), piece.box(), piece.front(), null), (end, through) -> refuses(end, taken), JoinLog.NONE);
             if (cap != null) {
                 cap.piece().use(cap.through());
                 piece.use(door);

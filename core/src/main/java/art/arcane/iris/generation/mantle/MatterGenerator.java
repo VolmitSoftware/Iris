@@ -446,7 +446,7 @@ public interface MatterGenerator {
         boolean generated = false;
         try {
             writer.withComponentPriority(component.getPriority(),
-                    () -> component.generateLayer(writer, chunkX, chunkZ, context));
+                    () -> MantleComponent.generate(component, writer, chunkX, chunkZ, context));
             generated = true;
         } finally {
             if (generated) {
@@ -616,7 +616,7 @@ public interface MatterGenerator {
     ) {
         chunk.raiseFlagSuspend(component.getFlag(), () -> writer.withComponentPriority(
                 component.getPriority(),
-                () -> component.generateLayer(writer, chunkX, chunkZ, context)
+                () -> MantleComponent.generate(component, writer, chunkX, chunkZ, context)
         ));
     }
 

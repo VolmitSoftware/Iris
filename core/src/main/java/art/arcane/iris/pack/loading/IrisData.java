@@ -68,7 +68,6 @@ import art.arcane.iris.generation.image.IrisImage;
 import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.entity.IrisMarker;
-import art.arcane.iris.pack.mod.IrisMod;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.world.entity.IrisSpawner;
@@ -144,7 +143,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private ResourceLoader<IrisEntity> entityLoader;
     private ResourceLoader<IrisMarker> markerLoader;
     private ResourceLoader<IrisSpawner> spawnerLoader;
-    private ResourceLoader<IrisMod> modLoader;
     private ResourceLoader<IrisBlockData> blockLoader;
     private ResourceLoader<IrisExpression> expressionLoader;
     private ResourceLoader<IrisObject> objectLoader;
@@ -422,6 +420,12 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         if (generationRegistryContract != null && !generationRegistryContract.equals(required)) {
             throw new IllegalStateException("Iris data is already bound to another generation registry contract.");
         }
+        if (generationRegistryContract == null && contentGate != null) {
+            if (!required.absentKeys().stream().allMatch(contentGate::isAbsent)) {
+                throw new IllegalStateException("The generation registry contract has to be bound before the pack is read.");
+            }
+            contentGate = null;
+        }
         generationRegistryContract = required;
         customBiomeResourceResolver = new GenerationRegistryContractFactory.CustomBiomeResourceResolver(
                 required,
@@ -430,6 +434,12 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         synchronized (dimensionCustomBiomeResourceKeys) {
             dimensionCustomBiomeResourceKeys.clear();
         }
+    }
+
+    /** Content of mods that this generation was captured without, whether the server has it by now or not. */
+    public Set<String> absentContent() {
+        GenerationRegistryContract contract = generationRegistryContract;
+        return contract == null ? Set.of() : contract.absentKeys();
     }
 
     public static void dereference() {
@@ -768,7 +778,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         this.entityLoader = registerLoader(IrisEntity.class, replacement);
         this.regionLoader = registerLoader(IrisRegion.class, replacement);
         this.biomeLoader = registerLoader(IrisBiome.class, replacement);
-        this.modLoader = registerLoader(IrisMod.class, replacement);
         this.dimensionLoader = registerLoader(IrisDimension.class, replacement);
         this.generatorLoader = registerLoader(IrisGenerator.class, replacement);
         this.markerLoader = registerLoader(IrisMarker.class, replacement);

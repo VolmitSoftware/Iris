@@ -125,7 +125,7 @@ public final class LayoutSheet {
         SheetLand land = new SheetLand(shape, seed);
         String label = structure.getLoadKey() + " " + shape.name().toLowerCase(Locale.ROOT) + " seed " + seed;
         long started = System.nanoTime();
-        LayoutAttempt attempt = LayoutSite.plan(pack, structure, new PackPieceCatalog(pack), land, 0, land.ground(0, 0), 0, seed, false);
+        LayoutAttempt attempt = LayoutSite.plan(pack, structure, new PackPieceCatalog(pack), land, 0, land.ground(0, 0), 0, false, seed, false);
         LayoutSite site = attempt.site();
         double millis = (System.nanoTime() - started) / 1e6;
         if (site == null) {

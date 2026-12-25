@@ -44,12 +44,14 @@ public class StudioLinkTest {
     private final CatalogPlatform server = new CatalogPlatform();
     private final StudioCatalog catalog = new StudioCatalog(() -> server.platform, clock);
     private final List<OpenStudios.Studio> open = new ArrayList<>();
+    private final List<ServerContent.Source> installed = new ArrayList<>();
+    private final StudioMods mods = new StudioMods(() -> installed, () -> server.platform, clock);
 
     @Before public void prepare() throws IOException {
         workspace = temporary.getRoot().toPath();
         write("dimensions/demo.json", "{}");
         snapshot = EditorSnapshot.select(workspace, "demo");
-        link = new StudioLink(snapshot, clock, StudioLink.Access.READ, LOOPBACK, catalog, () -> open);
+        link = new StudioLink(snapshot, clock, StudioLink.Access.READ, LOOPBACK, catalog, mods, () -> open);
     }
 
     private void write(String name, String text) throws IOException {
@@ -154,7 +156,7 @@ public class StudioLinkTest {
     }
 
     @Test public void onlyExplicitGrantAdmitsLargerChangeSets() {
-        link = new StudioLink(snapshot, Clock.systemUTC(), new StudioLink.Access(true, false), LOOPBACK, catalog, () -> open);
+        link = new StudioLink(snapshot, Clock.systemUTC(), new StudioLink.Access(true, false), LOOPBACK, catalog, mods, () -> open);
         assertEquals(java.util.List.of("read","apply"),link.pairing(1234).scopes());
         var doc = call("POST","/v1/pair",Map.of(),code()).body().orElseThrow().getAsJsonObject();
         assertTrue(doc.get("apply").getAsBoolean());
@@ -195,7 +197,7 @@ public class StudioLinkTest {
     }
 
     private Map<String,String> pair(StudioLink.Access access) {
-        link = new StudioLink(snapshot, Clock.systemUTC(), access, LOOPBACK, catalog, () -> open);
+        link = new StudioLink(snapshot, Clock.systemUTC(), access, LOOPBACK, catalog, mods, () -> open);
         var doc = call("POST","/v1/pair",Map.of(),code()).body().orElseThrow().getAsJsonObject();
         assertEquals(access.pregen(),doc.get("pregen").getAsBoolean());
         return Map.of("authorization", "Bearer " + doc.get("token").getAsString());
@@ -226,7 +228,7 @@ public class StudioLinkTest {
         var settings = new IrisSettings.IrisSettingsStudioEditor();
         settings.advertisedUrl = "https://studio.example.net/";
         settings.port = 9797;
-        link = new StudioLink(snapshot, Clock.systemUTC(), StudioLink.Access.READ, StudioAddress.from(settings), catalog, () -> open);
+        link = new StudioLink(snapshot, Clock.systemUTC(), StudioLink.Access.READ, StudioAddress.from(settings), catalog, mods, () -> open);
         assertEquals("https://studio.example.net",link.pairing(9797).directUrl().orElseThrow());
     }
 
@@ -302,5 +304,51 @@ public class StudioLinkTest {
         assertFalse(refused.body().orElseThrow().toString().contains("not loaded"));
         server.failure = null;
         assertEquals(200, call("GET","/v1/catalog",auth,null).status());
+    }
+
+    private void install(String id, byte[] jar) throws IOException {
+        Path file = Files.write(temporary.newFolder().toPath().resolve(id + ".jar"), jar);
+        installed.add(new ServerContent.Source(ServerContent.Kind.MOD, id, id, "1.0", List.of(file)));
+    }
+
+    @Test public void aReadGrantReceivesTheModsAndTheirFiles() throws IOException {
+        install("craft", ZipFiles.zip(Map.of("data/craft/worldgen/biome/marsh.json", "{}")));
+        Map<String,String> auth = pair(StudioLink.Access.READ);
+
+        EditorResponse list = call("GET","/v1/mods",with(auth,"Accept-Encoding","gzip"),null);
+        assertEquals(200, list.status());
+        assertEquals("gzip", list.headers().get("Content-Encoding"));
+        JsonObject body = list.body().orElseThrow().getAsJsonObject();
+        assertEquals("craft", body.getAsJsonArray("mods").get(0).getAsJsonObject().get("id").getAsString());
+
+        EditorResponse files = call("GET","/v1/mods/craft",with(auth,"Origin","null"),null);
+        assertEquals(200, files.status());
+        assertEquals("null", files.headers().get("Access-Control-Allow-Origin"));
+        assertEquals("craft", files.body().orElseThrow().getAsJsonObject().get("id").getAsString());
+    }
+
+    @Test public void modsNeedAPairingAndAnIdOfTheList() throws IOException {
+        install("craft", ZipFiles.zip(Map.of("data/craft/worldgen/biome/marsh.json", "{}")));
+        assertEquals(401, call("GET","/v1/mods",Map.of(),null).status());
+        assertEquals(401, call("GET","/v1/mods/craft",Map.of("Authorization","Bearer irs_other"),null).status());
+        Map<String,String> auth = pair(StudioLink.Access.READ);
+        for (String path : List.of("/v1/mods/", "/v1/mods/other", "/v1/mods/../project", "/v1/mods/craft/files")) {
+            assertEquals(path, 404, call("GET",path,auth,null).status());
+        }
+        assertEquals(404, call("POST","/v1/mods",auth,new JsonObject()).status());
+        assertEquals(403, call("GET","/v1/mods",with(auth,"Origin","https://other.invalid"),null).status());
+        link.close();
+        assertEquals(401, call("GET","/v1/mods/craft",auth,null).status());
+    }
+
+    @Test public void aModBeyondTheLimitsNamesTheOtherWay() throws IOException {
+        byte[] noise = new byte[LinkArchive.MAX_ARCHIVE + 1024];
+        new java.util.Random(4).nextBytes(noise);
+        install("huge", ZipFiles.zip(Map.of("data/huge/worldgen/biome/marsh.json", "{}", "data/huge/structure/city.nbt", noise)));
+
+        EditorResponse refused = call("GET","/v1/mods/huge",pair(StudioLink.Access.READ),null);
+
+        assertEquals(409, refused.status());
+        assertTrue(refused.body().orElseThrow().toString().contains("Add the file in Studio."));
     }
 }

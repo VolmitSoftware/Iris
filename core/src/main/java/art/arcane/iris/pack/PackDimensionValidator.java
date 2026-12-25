@@ -29,6 +29,7 @@ import art.arcane.volmlib.util.json.JSONObject;
 import java.io.File;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -288,6 +289,14 @@ final class PackDimensionValidator {
         return false;
     }
 
+    private static boolean deniesVanillaOres(JSONArray disabled) {
+        if (disabled == null) return false;
+        for (Object entry : disabled) {
+            if (Set.of("minecraft:ore", "minecraft:").contains(String.valueOf(entry).trim().toLowerCase(Locale.ROOT))) return true;
+        }
+        return false;
+    }
+
     static void validateImportedFeatureHeight(File packFolder, String dimensionKey, JSONObject dimension,
                                               List<String> warnings) {
         JSONObject importedFeatures = dimension.optJSONObject("importedFeatures");
@@ -296,7 +305,8 @@ final class PackDimensionValidator {
         }
         JSONArray allowed = importedFeatures.optJSONArray("steps");
         if ((allowed != null && allowed.length() > 0 && !includesOreStep(allowed))
-                || includesOreStep(importedFeatures.optJSONArray("disabledSteps"))) {
+                || includesOreStep(importedFeatures.optJSONArray("disabledSteps"))
+                || deniesVanillaOres(importedFeatures.optJSONArray("disabled"))) {
             return;
         }
         JSONObject height = resolveDimensionHeight(packFolder, dimension);
@@ -306,8 +316,8 @@ final class PackDimensionValidator {
         if (minY == VANILLA_OVERWORLD_MIN_Y && maxY == VANILLA_OVERWORLD_MAX_Y) {
             return;
         }
-        warnings.add("Dimension '" + dimensionKey + "' runs importedFeatures in a " + minY + ".." + maxY
-                + " world. Vanilla ores shift with the height; remove them with importedFeatures.disabled"
+        warnings.add("Dimension '" + dimensionKey + "' generates the ores of Minecraft in a " + minY + ".." + maxY
+                + " world. They shift with the height; remove them with importedFeatures.disabled"
                 + " (minecraft:ore) or disabledSteps (UNDERGROUND_ORES).");
     }
 

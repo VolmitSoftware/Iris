@@ -46,21 +46,22 @@ public final class LayoutSite {
      * Plans the structure's layout around a position.
      *
      * @param y           the ground for a surface site, the start room's floor for an underground one
+     * @param fixedHeight whether the placement gives the site that height, wherever the ground lies
      * @param entersWater whether objects may stand in water
      */
     public static LayoutAttempt plan(IrisData data, IrisStructure structure, PieceCatalog pieces, LayoutTerrain terrain,
-                                     int x, int y, int z, long seed, boolean entersWater) {
-        return plan(data, structure, pieces, terrain, x, y, z, seed, entersWater, structure.requireLayout().style(seed), JoinLog.NONE);
+                                     int x, int y, int z, boolean fixedHeight, long seed, boolean entersWater) {
+        return plan(data, structure, pieces, terrain, x, y, z, fixedHeight, radius(structure), seed, entersWater, structure.requireLayout().style(seed), JoinLog.NONE);
     }
 
     /**
-     * Like the other one, with {@code style} instead of the theme and decay the layout would roll.
+     * Like the other one for a site on the ground, with {@code style} instead of the theme and decay the layout would roll.
      *
      * @param log takes down how hand-built pieces are joined
      */
     public static LayoutAttempt plan(IrisData data, IrisStructure structure, PieceCatalog pieces, LayoutTerrain terrain,
                                      int x, int y, int z, long seed, boolean entersWater, ProceduralInputs style, JoinLog log) {
-        return plan(data, structure, pieces, terrain, x, y, z, radius(structure), seed, entersWater, style, log);
+        return plan(data, structure, pieces, terrain, x, y, z, false, radius(structure), seed, entersWater, style, log);
     }
 
     /** How far from its center a site of the structure may reach, in blocks. */
@@ -73,12 +74,12 @@ public final class LayoutSite {
     }
 
     static LayoutAttempt plan(IrisData data, IrisStructure structure, PieceCatalog pieces, LayoutTerrain terrain,
-                           int x, int y, int z, int radius, long seed, boolean entersWater, ProceduralInputs style, JoinLog log) {
+                           int x, int y, int z, boolean fixedHeight, int radius, long seed, boolean entersWater, ProceduralInputs style, JoinLog log) {
         LayoutPlanner planner = structure.requireLayout().planner();
         if (planner == null) {
             throw new IllegalStateException("The layout sets none of town, compound, site, dungeon or assembly");
         }
-        LayoutContext context = new LayoutContext(data, x, y, z, radius, seed, entersWater, style, terrain, pieces, new LayoutObjections(), log);
+        LayoutContext context = new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, terrain, pieces, new LayoutObjections(), log);
         LayoutPlan plan = planner.plan(context);
         if (plan == null) {
             return LayoutAttempt.refused(context.objections().most());

@@ -28,6 +28,8 @@ enum JoinRefusal {
     NO_COVER("Too little rock above"),
     TOO_DEEP("Too close to lava or bedrock"),
     CAVE("Opens into a cave"),
+    FEW_CORNERS("Too few of its lowest corners lie in a cave"),
+    MANY_CORNERS("Too many of its lowest corners lie in a cave"),
     UNEVEN("The land lies at another height"),
     WATER("Stands in water"),
     WRONG_BIOME("Outside the biome"),
@@ -50,6 +52,7 @@ enum JoinRefusal {
             case WATER -> LayoutRefusal.WATER;
             case WRONG_BIOME -> LayoutRefusal.WRONG_BIOME;
             case HOLLOW -> LayoutRefusal.HOLLOW_GROUND;
+            case FEW_CORNERS, MANY_CORNERS -> LayoutRefusal.NOT_AT_A_CAVE;
             default -> LayoutRefusal.NO_ROOM;
         };
     }

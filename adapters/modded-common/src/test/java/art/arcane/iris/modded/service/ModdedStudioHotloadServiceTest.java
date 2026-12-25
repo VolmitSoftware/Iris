@@ -209,7 +209,7 @@ public class ModdedStudioHotloadServiceTest {
     @Test
     public void reportsTheCapturedServerThread() throws InterruptedException {
         ModdedScheduler scheduler = new ModdedScheduler();
-        scheduler.reset();
+        scheduler.reset(Runnable::run);
         try {
             ModdedStudioHotloadService service = new ModdedStudioHotloadService();
             assertTrue(service.isMainThread());

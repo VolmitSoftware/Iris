@@ -66,6 +66,8 @@ public final class IrisObjectIO {
     private static final String V2_HEADER = "Iris V2 IOB;";
     private static final int MAX_PALETTE_ENTRIES = 32_767;
     private static final int PALETTE_CACHE_LIMIT = 8192;
+    private static final Set<String> AIR = Set.of("minecraft:air", "minecraft:cave_air", "minecraft:void_air");
+    private static final Set<String> EXCLUDED = Set.of("minecraft:jigsaw", "minecraft:structure_block", "minecraft:structure_void", "minecraft:moving_piston");
     private static final Map<String, List<String>> PALETTE_CACHE = new ConcurrentHashMap<>();
 
     private IrisObjectIO() {
@@ -127,6 +129,38 @@ public final class IrisObjectIO {
 
         PALETTE_CACHE.put(key, palette);
         return palette;
+    }
+
+    /**
+     * The positions an object has something in, air left out, as {@link #read} would leave them. Resolves no block
+     * state, so it runs without a bound platform.
+     */
+    public static Set<IrisBlockVector> readFilled(File file) throws IOException {
+        try (DataInputStream input = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
+            readDimensions(input);
+            if (!V2_HEADER.equals(input.readUTF())) {
+                throw new IOException("Invalid object header");
+            }
+            boolean[] solid = new boolean[requireNonnegativeCount(input.readShort(), "palette")];
+            for (int index = 0; index < solid.length; index++) {
+                String key = input.readUTF();
+                String material = key.contains("[") ? key.substring(0, key.indexOf('[')) : key;
+                solid[index] = !AIR.contains(material) && !EXCLUDED.contains(material);
+            }
+            Set<IrisBlockVector> filled = new HashSet<>();
+            int blocks = requireNonnegativeCount(input.readInt(), "block");
+            for (int index = 0; index < blocks; index++) {
+                IrisBlockVector position = new IrisBlockVector(input.readShort(), input.readShort(), input.readShort());
+                int paletteIndex = input.readShort();
+                if (paletteIndex < 0 || paletteIndex >= solid.length) {
+                    throw new IOException("Invalid object palette index " + paletteIndex);
+                }
+                if (solid[paletteIndex]) {
+                    filled.add(position);
+                }
+            }
+            return filled;
+        }
     }
 
     static IrisBlockVector sampleSize(File file) throws IOException {
@@ -268,9 +302,7 @@ public final class IrisObjectIO {
         if (data == null) {
             return false;
         }
-        String material = IrisObjectShaping.materialKey(data);
-        return material.equals("minecraft:jigsaw") || material.equals("minecraft:structure_block")
-                || material.equals("minecraft:structure_void") || material.equals("minecraft:moving_piston");
+        return EXCLUDED.contains(IrisObjectShaping.materialKey(data));
     }
 
     /**

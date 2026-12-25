@@ -3,7 +3,6 @@ package art.arcane.iris.studio.editor;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import com.google.gson.JsonObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -15,16 +14,12 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 /** Only authoring resources cross the link. No world directory, workspace metadata or plugin settings. */
 record EditorSnapshot(Path root, String key) {
     private static final Set<String> JSON = Set.of("biomes", "caves", "expressions", "procedural", "loot",
-            "mods", "dimensions", "entities", "blocks", "structures", "generators",
+            "dimensions", "entities", "blocks", "structures", "generators",
             "image-maps", "spawners", "regions", "markers", "doors", "snippet");
-    private static final long MAX_SOURCE = 256L << 20;
-    private static final int MAX_ARCHIVE = 48 << 20;
 
     static EditorSnapshot select(Path workspace, String key) throws IOException {
         if (!key.matches("[a-z0-9_-]{1,64}")) throw new IOException("Choose a pack key.");
@@ -63,39 +58,25 @@ record EditorSnapshot(Path root, String key) {
     JsonObject read() throws IOException {
         List<Path> paths = files();
         if (!paths.contains(root.resolve("dimensions/" + key + ".json"))) throw new IOException("Dimension moved");
-        var bytes = new ByteArrayOutputStream();
-        long left = MAX_SOURCE;
         var revisions = new java.util.ArrayList<java.nio.file.attribute.BasicFileAttributes>();
-        try (var zip = new ZipOutputStream(bytes)) {
+        byte[] archive;
+        try (var zip = new LinkArchive()) {
             for (Path path : paths) {
                 var stamp = attributes(path);
                 revisions.add(stamp);
-                if (stamp.size() > left) throw new IOException("Pack is too large");
-                left -= stamp.size();
-                var entry = new ZipEntry(key + "/" + root.relativize(path).toString().replace(java.io.File.separatorChar, '/'));
-                entry.setTime(0);
-                zip.putNextEntry(entry);
                 try (var in = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
-                    long remaining = stamp.size();
-                    byte[] buffer = new byte[16384];
-                    for (int n; (n = in.read(buffer)) >= 0;) {
-                        if ((remaining -= n) < 0) throw new IOException("Pack changed");
-                        zip.write(buffer, 0, n);
-                        if (bytes.size() > MAX_ARCHIVE) throw new IOException("Archive too large");
-                    }
-                    if (remaining != 0) throw new IOException("Pack changed");
+                    zip.put(key + "/" + root.relativize(path).toString().replace(java.io.File.separatorChar, '/'), in, stamp.size());
                 }
-                zip.closeEntry();
             }
+            archive = zip.finish();
         }
-        if (bytes.size() > MAX_ARCHIVE || !paths.equals(files())) throw new IOException("Pack changed or too large");
+        if (!paths.equals(files())) throw new IOException("Pack changed");
         for (int i = 0; i < paths.size(); i++) {
             var before = revisions.get(i);
             var after = attributes(paths.get(i));
             if (!before.lastModifiedTime().equals(after.lastModifiedTime()) || before.size() != after.size()
                     || !java.util.Objects.equals(before.fileKey(), after.fileKey())) throw new IOException("Pack changed");
         }
-        byte[] archive = bytes.toByteArray();
         var result = new JsonObject();
         result.addProperty("pack", key);
         result.addProperty("revision", digest(archive));

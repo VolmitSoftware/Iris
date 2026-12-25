@@ -19,6 +19,7 @@ import art.arcane.iris.generation.terrain.IrisDimensionTypeOptions;
 import art.arcane.iris.structure.nativegen.IrisNativeStructure;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.RegistryClientNames;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.util.collection.KList;
@@ -59,6 +60,40 @@ public class GenerationRegistryContractFactoryTest {
 
     @Rule
     public final TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test
+    public void capturesWhatTheServerLacksOfAMod() throws Exception {
+        File pack = temporary.newFolder("pack");
+        Files.writeString(pack.toPath().resolve("content.json"), """
+                {"layer":["somemod:reed[axis=y]","somemod:stone","minecraft:newer_block"],"derivative":"somemod:grove",
+                 "type":"somemod:beast","loot":"somemod:gem","structure":"somemod:tower","tag":"#somemod:logs","name":"Some: name"}""",
+                StandardCharsets.UTF_8);
+        IrisData data = mock(IrisData.class);
+        when(data.getDataFolder()).thenReturn(pack);
+        IrisDimension dimension = spy(new IrisDimension());
+        dimension.setLoadKey("overworld");
+        stubDimensions(data, dimension);
+        doReturn(new KList<>()).when(dimension).getReachableBiomes(any());
+        doReturn(new KList<>()).when(dimension).getAllRegions(any());
+        PlatformRegistries registries = mock(PlatformRegistries.class);
+        when(registries.blockKeys()).thenReturn(new KList<>("minecraft:stone"));
+        when(registries.blockTypeKeys()).thenReturn(new KList<>("minecraft:stone"));
+        when(registries.blockOrNull("somemod:stone", false)).thenReturn(mock(NativeBlockState.class));
+        when(registries.entityKeys()).thenReturn(new KList<>("minecraft:zombie", "somemod:beast"));
+        when(registries.biomeKeys()).thenReturn(new KList<>("minecraft:plains"));
+        when(registries.itemKeys()).thenReturn(new KList<>("somemod:gem"));
+        when(registries.structureKeys()).thenReturn(new KList<>("somemod:tower"));
+
+        GenerationRegistryContract contract = GenerationRegistryContractFactory.create(data, dimension,
+                GenerationPackFingerprint.compute(pack.toPath(), GenerationPackFingerprint.CURRENT_VERSION),
+                DataVersion.getLatest().get(), registries, new FakeGenerationRegistry("test-runtime"));
+
+        assertTrue(contract.absentKeys().containsAll(Set.of("somemod:reed", "somemod:grove")));
+        assertFalse(contract.absentKeys().contains("somemod:stone"));
+        assertFalse(contract.absentKeys().contains("somemod:beast"));
+        assertFalse(contract.absentKeys().contains("minecraft:newer_block"));
+        assertFalse(contract.absentKeys().stream().anyMatch(key -> key.startsWith("#") || key.contains(" ")));
+    }
 
     @Test
     public void capturesGeneratedAndReferencedPhysicalDefinitions() throws Exception {
@@ -514,6 +549,23 @@ public class GenerationRegistryContractFactoryTest {
         assertEquals(Set.of(plains, village), available.definitions().keySet());
         first.requireDefinitionsAvailableIn(available);
         second.requireDefinitionsAvailableIn(available);
+    }
+
+    @Test
+    public void aBiomeOfAMissingModIsNamedWithItsMod() {
+        GenerationRegistryContract.PhysicalResourceKey grove = key(GenerationRegistryContractFactory.BIOME_REGISTRY, "biomesoplenty:snowblossom_grove");
+        PlatformGenerationRegistry withoutTheMod = new FakeGenerationRegistry("runtime") {
+            @Override
+            public Definition definition(String registryKey, String resourceKey) {
+                throw new IllegalStateException("Missing registry definition");
+            }
+        };
+
+        String message = assertThrows(IOException.class, () -> GenerationRegistryContractFactory.captureRequiredDefinitions(
+                Set.of(GenerationRegistryContract.fromDefinitions(Map.of(grove, HASH_A))), withoutTheMod)).getMessage();
+
+        assertEquals("This world needs biomesoplenty:snowblossom_grove (minecraft:worldgen/biome). "
+                + "Add or update biomesoplenty (mod, datapack or plugin) on this server.", message);
     }
 
     @Test

@@ -55,6 +55,9 @@ public class IrisLayoutPiece {
     @Description("How many of its lowest layers go into the ground. Saved houses often keep their floor in the lowest layer, which needs 1.")
     private int sink = 0;
 
+    @Description("Whether each of its columns goes up and down with the ground, like a road over a hill, instead of the ground being levelled for it. The sink layers go into the ground in every column. Only the pieces of an assembly can do so, and none with a door in its top or bottom.")
+    private boolean followGround = false;
+
     @MinNumber(0)
     @MaxNumber(PackLimits.MAX_LAYOUT_COPIES)
     @Description("How many the site has at least, if they fit. An assembly is not placed without them.")

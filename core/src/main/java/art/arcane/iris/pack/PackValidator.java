@@ -201,6 +201,7 @@ public final class PackValidator {
                 },
                 () -> all(blockingErrors, PackCaveValidator.validate(packFolder)),
                 () -> distinct(warnings, PackReachValidator.validate(packFolder)),
+                () -> distinct(warnings, PackCustomBiomeValidator.validate(packFolder)),
                 () -> distinct(blockingErrors, PackTerrain3DValidator.validate(packFolder)),
                 () -> all(blockingErrors, PackNoiseStyleValidator.validate(packFolder)),
                 () -> {

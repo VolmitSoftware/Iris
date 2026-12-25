@@ -32,10 +32,12 @@ public class StructurePlacementScopeStartsAtTest {
     private final IrisBiome desert = new IrisBiome();
     private final IrisBiome beach = new IrisBiome();
     private final KList<IrisBiome> possible = new KList<>(desert, beach);
+    private final IrisBiome moss = new IrisBiome();
     private final IrisRegion hot = new IrisRegion();
     private final IrisRegion cold = new IrisRegion();
     private final KList<IrisStructurePlacement> ofDimension = new KList<>();
     private final ProceduralStream<IrisBiome> biomes = mock(ProceduralStream.class);
+    private final ProceduralStream<IrisBiome> caves = mock(ProceduralStream.class);
     private final ProceduralStream<IrisRegion> regions = mock(ProceduralStream.class);
     private final Engine engine = mock(Engine.class);
 
@@ -49,13 +51,15 @@ public class StructurePlacementScopeStartsAtTest {
         when(engine.getSeedManager()).thenReturn(seeds);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getDimension()).thenReturn(dimension);
-        when(engine.getAllBiomes()).thenReturn(new KList<>(desert, beach));
+        when(engine.getAllBiomes()).thenReturn(new KList<>(desert, beach, moss));
         when(dimension.getStructures()).thenReturn(ofDimension);
         when(dimension.getAllRegions(engine)).thenReturn(new KList<>(hot, cold));
         when(complex.getTrueBiomeStream()).thenReturn(biomes);
+        when(complex.getCaveBiomeStream()).thenReturn(caves);
         when(complex.getRegionStream()).thenReturn(regions);
         when(regions.get(anyDouble(), anyDouble())).thenReturn(hot);
         when(biomes.get(anyDouble(), anyDouble())).thenReturn(desert);
+        when(caves.get(anyDouble(), anyDouble())).thenReturn(moss);
     }
 
     @Test
@@ -76,6 +80,36 @@ public class StructurePlacementScopeStartsAtTest {
             }
         }
         assertTrue(starts > 60);
+    }
+
+    @Test
+    public void agreesWithTheGridForTheCaveBiomeToo() {
+        IrisStructurePlacement vaults = spread("vaults", 5, "vault").setAnchor(IrisStructureAnchorMode.HEIGHT_BAND);
+        moss.getStructures().add(vaults);
+        moss.getStructures().add(spread("huts", 5, "hut"));
+        hot.getStructures().add(spread("towns", 7, "town/plains"));
+        int starts = 0;
+        for (int x = -20; x <= 20; x++) {
+            for (int z = -20; z <= 20; z++) {
+                boolean expected = StructurePlacementGrid.startsInChunk(vaults, x, z, SEED);
+                assertEquals(expected, StructurePlacementScope.startsAt(engine, x, z, ANY).contains(vaults));
+                assertEquals(expected, StructurePlacementScope.mayStartAt(engine, x, z, vaults::equals));
+                assertFalse(StructurePlacementScope.mayStartAt(engine, x, z, placement -> placement.getStructures().contains("hut")));
+                starts += expected ? 1 : 0;
+            }
+        }
+        assertTrue(starts > 60);
+        verify(biomes, never()).get(anyDouble(), anyDouble());
+    }
+
+    @Test
+    public void leavesTheCaveBiomeAloneWhereNoBiomePlacesAnythingUnderground() {
+        desert.getStructures().add(everywhere("camp"));
+        moss.getStructures().add(everywhere("hut"));
+
+        assertEquals(1, StructurePlacementScope.startsAt(engine, 3, 4, ANY).size());
+
+        verify(caves, never()).get(anyDouble(), anyDouble());
     }
 
     @Test

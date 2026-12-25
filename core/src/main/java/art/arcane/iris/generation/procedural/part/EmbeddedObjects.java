@@ -28,10 +28,12 @@ import art.arcane.iris.generation.procedural.built.BuildBox;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.object.IrisObjectCompat;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.ObjectAnchor;
 import art.arcane.iris.structure.object.ObjectDetails;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayDeque;
@@ -43,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 /** The objects a recipe places as parts, copied block by block onto its canvas. */
@@ -56,6 +59,7 @@ public final class EmbeddedObjects {
     private final String path;
     private final ProceduralObject definition;
     private final IrisData data;
+    private final Map<PartObject, KList<String>> placeable = new ConcurrentHashMap<>();
     private volatile boolean sound;
 
     EmbeddedObjects(String path, ProceduralObject definition, IrisData data) {
@@ -145,6 +149,12 @@ public final class EmbeddedObjects {
         return use;
     }
 
+    /** The objects of the part this server has the blocks for. */
+    private KList<String> placeable(PartObject part) {
+        return placeable.computeIfAbsent(part, pool -> IrisObjectCompat.survivors(pool.place(), new KList<>(), data,
+                ProceduralObjectCatalog.KEY_PREFIX + path, new KList<>()));
+    }
+
     /** The objects as one variant with this theme places them; {@code theme} may be null. */
     Drawn drawnWith(ProceduralTheme theme) {
         return new Drawn(theme);
@@ -175,7 +185,11 @@ public final class EmbeddedObjects {
             if (part.place().isEmpty()) {
                 throw new IllegalArgumentException("An object part names no objects to place");
             }
-            String key = part.place().get(rng.i(part.place().size()));
+            KList<String> place = placeable(part);
+            if (place.isEmpty()) {
+                return null;
+            }
+            String key = place.get(rng.i(place.size()));
             IrisObject object = data.loadObject(key, rng);
             if (object == null) {
                 throw new IllegalArgumentException("Unknown object " + key);
@@ -207,7 +221,7 @@ public final class EmbeddedObjects {
 
         /** Where a recipe starts from; for a saved object, the middle of its lowest layer. */
         private static int[] originOf(IrisObject object) {
-            if (object.getDetails() != null) {
+            if (object.getDetails() != null && object.getDetails().origin() != null) {
                 IrisBlockVector origin = object.getDetails().origin();
                 return new int[]{origin.getBlockX(), origin.getBlockY(), origin.getBlockZ()};
             }

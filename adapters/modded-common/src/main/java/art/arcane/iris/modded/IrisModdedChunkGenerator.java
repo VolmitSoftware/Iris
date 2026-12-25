@@ -78,7 +78,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
-import art.arcane.iris.structure.nativegen.NativeFeatureGenerationPolicy;
 import art.arcane.iris.structure.nativegen.NativeStructureStartPlan;
 import art.arcane.iris.world.history.GenerationEpoch;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -771,15 +770,12 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     }
 
     /**
-     * Operator-facing importedFeatures state: null when the control is off, "on" when the feature table is
-     * live, "degraded" when the control is enabled but the table failed to build (feature-order cycle).
+     * Operator-facing importedFeatures state: null when there is nothing to place, "on" when the feature table is
+     * live, "degraded" when it failed to build (feature-order cycle).
      */
     public String importedFeaturesStatus() {
         Engine current = engineIfBound();
-        if (current == null || !NativeFeatureGenerationPolicy.isEnabled(current)) {
-            return null;
-        }
-        return importedFeatures.active() ? "on" : "degraded";
+        return current == null ? null : importedFeatures.status(current);
     }
 
     public Engine engineIfBound() {

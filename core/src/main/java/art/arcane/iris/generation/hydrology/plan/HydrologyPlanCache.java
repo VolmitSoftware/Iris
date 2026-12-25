@@ -6,6 +6,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.raster.ReachIndex;
 import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.memory.MemoryBudget;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.spi.IrisLogging;
 
 import java.io.UncheckedIOException;
@@ -43,6 +44,9 @@ public final class HydrologyPlanCache {
             + HeapBytes.object(HeapBytes.references(4L) + 3L * Integer.BYTES + Float.BYTES)
             + HeapBytes.object(Integer.BYTES + HeapBytes.references(3L))
             + HeapBytes.object(2L * Integer.BYTES);
+    /** What {@link GenerationMeter} calls the plans of a {@link RegionKey} and a {@link WindowKey}. */
+    public static final String REGION = "region";
+    public static final String WINDOW = "window";
     private static final long DEMAND = Long.MIN_VALUE;
     private static final int SPECULATIVE_SHIFT = 24;
     private static final long MAX_PREPARED_WINDOWS = 1L << SPECULATIVE_SHIFT;
@@ -436,7 +440,10 @@ public final class HydrologyPlanCache {
             plans.add(need.future.join());
         }
         long started = System.nanoTime();
-        WindowPlan plan = windowPlanner.apply(key, plans);
+        WindowPlan plan;
+        try (GenerationMeter.Section ignored = GenerationMeter.shared(GenerationMeter.Stage.WATER_PLANS, WINDOW)) {
+            plan = windowPlanner.apply(key, plans);
+        }
         IndexedWindow window = indexed(plan);
         requireUninterrupted(key);
         windows.meter.miss(System.nanoTime() - started);
@@ -457,7 +464,10 @@ public final class HydrologyPlanCache {
             return;
         }
         long started = System.nanoTime();
-        RegionPlan plan = regionPlanner.apply(key);
+        RegionPlan plan;
+        try (GenerationMeter.Section ignored = GenerationMeter.shared(GenerationMeter.Stage.WATER_PLANS, REGION)) {
+            plan = regionPlanner.apply(key);
+        }
         requireUninterrupted(key);
         regions.meter.miss(System.nanoTime() - started);
         persist(target -> target.writeRegion(plan), key);

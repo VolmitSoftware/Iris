@@ -18,7 +18,7 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
-import art.arcane.iris.pack.PackLimits;
+import art.arcane.iris.structure.layout.FittedPiece.Footing;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
@@ -40,6 +40,7 @@ final class AssemblyGrowth {
     private final JoinLog log;
     private final List<FittedPiece> pieces = new ArrayList<>();
     private final List<FittedPiece> caps = new ArrayList<>();
+    private final StandingPieces standing = new StandingPieces();
     private final List<OpenDoor> open = new ArrayList<>();
     /** Doors nothing went on from yet. They are tried again once more pieces stand. */
     private final List<OpenDoor> waiting = new ArrayList<>();
@@ -76,15 +77,14 @@ final class AssemblyGrowth {
         int x = set.context.x() + rng.nextInt(2 * stray + 1) - stray;
         int z = set.context.z() + rng.nextInt(2 * stray + 1) - stray;
         LayoutBounds plot = shape.option().size().footprint(x, z, front);
-        boolean onSurface = set.isOnSurface(shape.option().entry());
-        int y = onSurface ? new LayoutDraft(set.context).level(plot) + 1 - shape.option().entry().getSink() : buried(shape, plot);
-        FittedPiece start = new FittedPiece(shape.option(), shape.doors(), x, y, z, front);
-        JoinRefusal refusal = land.refuses(start, pieces);
+        FittedPiece start = shape.option().entry().isFollowGround() ? FittedPiece.following(shape.option(), shape.doors(), x, z, front, land::followed)
+                : new FittedPiece(shape.option(), shape.doors(), x, lowestLayer(shape, plot, x, z), z, front);
+        JoinRefusal refusal = land.refuses(start, 0, null, null, standing);
         if (refusal != null) {
-            log.refuse(shape.option().key(), null, start.box(), refusal);
+            log.refuse(shape.option().key(), null, start, refusal);
             return refusal;
         }
-        if (onSurface) {
+        if (start.footing() == Footing.GROUND || start.footing() == Footing.FREE && !set.context.fixedHeight()) {
             start.enter(shape.doors());
         }
         log.place(start, null);
@@ -92,12 +92,22 @@ final class AssemblyGrowth {
         return null;
     }
 
+    private int lowestLayer(JoinDraw.Shape shape, LayoutBounds plot, int x, int z) {
+        int sink = shape.option().entry().getSink();
+        if (!set.isOnSurface(shape.option().entry())) {
+            return buried(shape, plot);
+        }
+        if (set.layout.isLevelLand()) {
+            return new LayoutDraft(set.context).level(plot) + 1 - sink;
+        }
+        LayoutTerrain terrain = set.context.terrain();
+        return (set.context.fixedHeight() ? set.context.y() : Math.max(terrain.ground(x, z), terrain.waterSurface(x, z))) + 1 - sink;
+    }
+
     /** The lowest layer of a start under the ground. */
     private int buried(JoinDraw.Shape shape, LayoutBounds plot) {
-        int top = set.context.terrain().ground(set.context.x(), set.context.z());
-        boolean underground = set.context.y() < top - PackLimits.MIN_ASSEMBLY_DEPTH;
-        int door = shape.doors().stream().mapToInt(PieceDoor::y).min().orElse(1);
-        int floor = (underground ? set.context.y() : top - set.depth) + 1 - door;
+        int door = shape.doors().stream().filter(listed -> !listed.isFlat()).mapToInt(PieceDoor::y).min().orElse(1);
+        int floor = (set.context.fixedHeight() ? set.context.y() : set.context.terrain().ground(set.context.x(), set.context.z()) - set.depth) + 1 - door;
         int highest = land.lowestGround(plot) - set.cover - shape.option().size().height() + 1;
         return Math.max(land.lowest(), Math.min(floor, highest) - 2 * Math.max(0, attempt - SHALLOW));
     }
@@ -122,41 +132,56 @@ final class AssemblyGrowth {
                 waiting.add(at);
             } else {
                 log.place(joined.piece(), at.piece.doors().get(at.door));
+                settle(at.piece, at.door, joined);
                 add(joined.piece());
             }
         }
     }
 
     private JoinDraw.Joined join(OpenDoor at) {
-        PieceDoor door = at.piece.doors().get(at.door);
-        LayoutBounds wall = at.piece.box().columns();
+        JoinDraw.Exit exit = exit(at.piece, at.door);
+        JoinDraw.Rule fits = (piece, through) -> land.refuses(piece, through, at.piece, exit.door(), standing);
         int left = set.count - pieces.size();
         double zone = pieces.size() / (set.count - 1D);
         boolean required = left <= draw.missing();
         if (open.size() == 1 && left > 1) {
-            JoinDraw.Joined further = draw.join(rng, zone, required, door, wall, (piece, through) -> piece.doors().size() < 2 ? JoinRefusal.LAST_DOOR : land.refuses(piece, pieces), log);
+            JoinDraw.Joined further = draw.join(rng, zone, required, exit, (piece, through) -> piece.leadsOn(through) ? fits.refuses(piece, through) : JoinRefusal.LAST_DOOR, log);
             if (further != null) {
                 return further;
             }
         }
-        return draw.join(rng, zone, required, door, wall, (piece, through) -> land.refuses(piece, pieces), log);
+        return draw.join(rng, zone, required, exit, fits, log);
+    }
+
+    private JoinDraw.Exit exit(FittedPiece piece, int door) {
+        return new JoinDraw.Exit(piece.doors().get(door), piece.box(), piece.front(), land::followed);
+    }
+
+    /** Marks the two doors a piece was joined by. */
+    private static void settle(FittedPiece from, int exit, JoinDraw.Joined joined) {
+        from.use(exit);
+        joined.piece().use(joined.through());
+        if (from.footing() == Footing.BURIED && joined.piece().footing() == Footing.GROUND && from.doors().get(exit).side() == BlockFace.UP) {
+            from.cover(joined.piece());
+        }
     }
 
     /** Puts a piece down and joins its doors to all that lie against them. */
     private void add(FittedPiece piece) {
         for (int door = 0; door < piece.doors().size(); door++) {
             connect(piece, door);
-            if (!piece.isUsed(door)) {
+            if (!piece.isUsed(door) && piece.doors().get(door).leadsOn()) {
                 open.add(new OpenDoor(piece, door));
             }
         }
         pieces.add(piece);
+        standing.add(piece);
         open.removeIf(at -> at.piece.isUsed(at.door));
         waiting.removeIf(at -> at.piece.isUsed(at.door));
     }
 
     private void connect(FittedPiece piece, int door) {
-        for (FittedPiece other : pieces) {
+        for (FittedPiece other : piece.isUsed(door) ? List.<FittedPiece>of() : standing.near(piece.columns().grown(1))) {
             for (int index = 0; index < other.doors().size() && !piece.isUsed(door); index++) {
                 if (!other.isUsed(index) && piece.meets(door, other, index)) {
                     piece.use(door);
@@ -170,19 +195,18 @@ final class AssemblyGrowth {
     void cap(long seed) {
         JoinDraw draw = new JoinDraw(set.layout.getCaps(), set.context.pieces());
         RNG random = DungeonSetting.random(seed);
-        List<FittedPiece> standing = new ArrayList<>(pieces);
         for (int index = 0; index < pieces.size() && !draw.isEmpty(); index++) {
             FittedPiece piece = pieces.get(index);
             for (int door = 0; door < piece.doors().size(); door++) {
-                if (piece.isUsed(door)) {
+                if (piece.isUsed(door) || !piece.doors().get(door).leadsOn()) {
                     continue;
                 }
-                PieceDoor at = piece.doors().get(door);
-                JoinDraw.Joined cap = draw.join(random, index / Math.max(1D, pieces.size() - 1D), false, at, piece.box().columns(), (end, through) -> land.refuses(end, standing), log);
+                JoinDraw.Exit at = exit(piece, door);
+                JoinDraw.Joined cap = draw.join(random, index / Math.max(1D, pieces.size() - 1D), false, at,
+                        (end, through) -> land.refuses(end, through, piece, at.door(), standing), log);
                 if (cap != null) {
-                    log.place(cap.piece(), at);
-                    cap.piece().use(cap.through());
-                    piece.use(door);
+                    log.place(cap.piece(), at.door());
+                    settle(piece, door, cap);
                     standing.add(cap.piece());
                     caps.add(cap.piece());
                 }

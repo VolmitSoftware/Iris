@@ -117,6 +117,21 @@ public interface LayoutTerrain {
         return false;
     }
 
+    /** Whether {@link #isCave} knows the caves. Land that is only a sample or a guess leaves them out. */
+    default boolean showsCaves() {
+        return false;
+    }
+
+    /** Whether a cave or grotto has the block, however deep it lies. */
+    default boolean isCave(int x, int y, int z) {
+        return false;
+    }
+
+    /** Whether some of the box is overwritten whatever is built there: by a water cave and its walls, or a way through a cave room. */
+    default boolean isKept(LayoutBox box) {
+        return false;
+    }
+
     /** Whether a cave room the pack plans takes some of the box or leaves less rock than {@link #SHELL} around it. */
     default boolean isNearCaveRoom(LayoutBox box) {
         return isTaken(box.columns().grown(SHELL), Math.max(minY(), box.minY() - SHELL), Math.min(maxY(), box.maxY() + SHELL));

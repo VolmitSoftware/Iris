@@ -5,7 +5,6 @@ import art.arcane.iris.generation.noise.IrisExpression;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.pack.mod.IrisMod;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.structure.layout.IrisObjectDoors;
 import art.arcane.iris.structure.placement.IrisStructure;
@@ -47,7 +46,7 @@ public class IrisDataSnippetPackWalkTest {
     private static final String ENGINE_PACKAGE_PREFIX = "art.arcane.iris";
     private static final List<Class<? extends IrisRegistrant>> PACK_ROOT_TYPES = List.of(
             IrisBiome.class, IrisRegion.class, IrisDimension.class, IrisGenerator.class, IrisEntity.class,
-            IrisLootTable.class, IrisSpawner.class, IrisMarker.class, IrisExpression.class, IrisMod.class,
+            IrisLootTable.class, IrisSpawner.class, IrisMarker.class, IrisExpression.class,
             IrisStructure.class, IrisObjectDoors.class);
 
     private File pack;

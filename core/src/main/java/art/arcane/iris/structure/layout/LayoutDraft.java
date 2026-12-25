@@ -252,6 +252,29 @@ public final class LayoutDraft {
     }
 
     /**
+     * Places an object whose columns go up and down with the ground, as it is planned by now, and keeps the land clear of
+     * trees there. Over water it lies on a deck.
+     */
+    PlannedPiece drape(PieceDraw.Option option, int x, int z, BlockFace front, ProceduralInputs inputs, long seed) {
+        PieceSize size = option.size();
+        LayoutBounds plot = size.footprint(x, z, front);
+        int sink = option.entry().getSink();
+        for (int blockX = plot.minX(); blockX <= plot.maxX(); blockX++) {
+            for (int blockZ = plot.minZ(); blockZ <= plot.maxZ(); blockZ++) {
+                boolean bridges = ground.at(blockX, blockZ) == null && terrain.isWater(blockX, blockZ);
+                shape(blockX, blockZ, new GroundColumn(ground(blockX, blockZ), bridges ? Kind.DECK : Kind.GROUND, GroundSurface.BARE, size.height() - sink));
+                minY = Math.min(minY, ground(blockX, blockZ) + 1 - sink);
+                maxY = Math.max(maxY, ground(blockX, blockZ) - sink + size.height());
+                occupied.add(GroundWorks.key(blockX, blockZ));
+            }
+        }
+        int level = ground(x, z);
+        PlannedPiece piece = new PlannedPiece(option.key(), x, level + 1 - sink, z, front, inputs, seed, plot, level);
+        pieces.add(piece);
+        return piece;
+    }
+
+    /**
      * Places what the layout builds itself, over the pieces placed so far and under those placed later.
      *
      * @param plot the columns it stays in

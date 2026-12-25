@@ -17,22 +17,29 @@
  */
 package art.arcane.iris.pack;
 
+import art.arcane.iris.generation.geometry.IrisBlockVector;
+import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.layout.IrisObjectDoor;
 import art.arcane.iris.structure.layout.IrisObjectDoors;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import art.arcane.iris.structure.layout.PieceDoor;
+import art.arcane.iris.structure.object.IrisBlockMarker;
+import art.arcane.iris.structure.object.IrisObjectIO;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-/** Checks that every listed door lies in the object with the name of its file, and clear of the other doors. */
+/** Checks that every listed door and marker lies in the object with the name of its file, and clear of the others. */
 final class PackDoorValidator {
     private static final Gson GSON = new Gson();
 
@@ -59,8 +66,14 @@ final class PackDoorValidator {
             int found = errors.size();
             settings.validate(path, json, IrisObjectDoors.class);
             PieceSize size = catalog.size(key);
-            if (errors.size() == found && size != null) {
+            if (errors.size() != found || size == null) {
+                continue;
+            }
+            if (json.has("doors")) {
                 places(path, json.getJSONArray("doors"), size, errors);
+            }
+            if (json.has("markers")) {
+                marks(path, packFolder, key, json.getJSONArray("markers"), size, errors);
             }
         }
     }
@@ -69,13 +82,16 @@ final class PackDoorValidator {
         List<PieceDoor> placed = new ArrayList<>();
         for (int index = 0; index < doors.length(); index++) {
             String doorPath = path + ".doors[" + index + "]";
+            IrisObjectDoor written;
             PieceDoor door;
             try {
-                door = PieceDoor.of(GSON.fromJson(doors.getJSONObject(index).toString(), IrisObjectDoor.class), size);
+                written = GSON.fromJson(doors.getJSONObject(index).toString(), IrisObjectDoor.class);
+                door = PieceDoor.of(written, size);
             } catch (JsonParseException malformed) {
                 errors.add(doorPath + ".position must hold the whole numbers x, y and z.");
                 return;
             }
+            leads(doorPath, written, errors);
             if (!door.isInside(size)) {
                 errors.add(doorPath + " lies outside the object, which is " + size.width() + " wide, " + size.height() + " high and " + size.depth() + " deep.");
             }
@@ -85,6 +101,49 @@ final class PackDoorValidator {
                 }
             }
             placed.add(door);
+        }
+    }
+
+    private static void marks(String path, File packFolder, String key, JSONArray markers, PieceSize size, List<String> errors) {
+        Set<IrisBlockVector> filled;
+        try {
+            filled = IrisObjectIO.readFilled(new File(packFolder, PackValidator.OBJECTS_FOLDER + "/" + key + ".iob"));
+        } catch (IOException unreadable) {
+            // The check of the object itself reports it.
+            return;
+        }
+        Map<IrisPosition, Integer> marked = new HashMap<>();
+        for (int index = 0; index < markers.length(); index++) {
+            String markerPath = path + ".markers[" + index + "]";
+            IrisBlockMarker written;
+            try {
+                written = GSON.fromJson(markers.getJSONObject(index).toString(), IrisBlockMarker.class);
+            } catch (JsonParseException malformed) {
+                errors.add(markerPath + ".position must hold the whole numbers x, y and z.");
+                return;
+            }
+            if (!new File(packFolder, "markers/" + written.getMarker() + ".json").isFile()) {
+                errors.add(markerPath + " sets missing marker '" + written.getMarker() + "'.");
+            }
+            IrisPosition at = written.getPosition();
+            if (at.getX() < 0 || at.getY() < 0 || at.getZ() < 0 || at.getX() >= size.width() || at.getY() >= size.height() || at.getZ() >= size.depth()) {
+                errors.add(markerPath + " lies outside the object, which is " + size.width() + " wide, " + size.height() + " high and " + size.depth() + " deep.");
+            } else if (!filled.contains(IrisObjectDoors.center(at, size.width(), size.height(), size.depth()))) {
+                errors.add(markerPath + " is on no block of the object.");
+            }
+            Integer first = marked.putIfAbsent(at, index);
+            if (first != null) {
+                errors.add(markerPath + " is on the same block as markers[" + first + "]. A block holds one marker, and a marker can list several spawners.");
+            }
+        }
+    }
+
+    private static void leads(String path, IrisObjectDoor door, List<String> errors) {
+        if (IrisObjectDoor.NOWHERE.equals(door.getKind())) {
+            errors.add(path + ".kind cannot be '" + IrisObjectDoor.NOWHERE + "', because a door that leads to '" + IrisObjectDoor.NOWHERE + "' leads nowhere.");
+        }
+        if (door.getLeadsTo().contains(IrisObjectDoor.NOWHERE) && door.getLeadsTo().stream().anyMatch(kind -> !IrisObjectDoor.NOWHERE.equals(kind))) {
+            errors.add(path + ".leadsTo lists '" + IrisObjectDoor.NOWHERE + "', which leads nowhere, beside other kinds. Take it out, or keep only it.");
         }
     }
 }

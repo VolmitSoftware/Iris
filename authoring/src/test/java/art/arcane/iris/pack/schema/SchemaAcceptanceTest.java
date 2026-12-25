@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.schema;
 
+import art.arcane.iris.generation.decoration.IrisDecorationStep;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyDelta;
@@ -174,11 +175,11 @@ public class SchemaAcceptanceTest {
     }
 
     private static boolean denied(String entry) {
-        return !new IrisImportedFeatureControl().setEnabled(true).setDisabled(new KList<>(entry)).shouldGenerate("minecraft:ore_iron");
+        return !new IrisImportedFeatureControl().setEnabled(true).setDisabled(new KList<>(entry)).shouldGenerate("minecraft:ore_iron", IrisDecorationStep.UNDERGROUND_ORES.ordinal());
     }
 
     private static boolean deniedExactly(String entry) {
-        return !new IrisImportedFeatureControl().setEnabled(true).setDisabledExact(new KList<>(entry)).shouldGenerate("minecraft:ore_iron");
+        return !new IrisImportedFeatureControl().setEnabled(true).setDisabledExact(new KList<>(entry)).shouldGenerate("minecraft:ore_iron", IrisDecorationStep.UNDERGROUND_ORES.ordinal());
     }
 
     private static boolean acceptsChannels(int count) {

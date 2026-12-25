@@ -18,6 +18,7 @@
 package art.arcane.iris.pack.validation;
 
 import art.arcane.iris.pack.PackCommandSyntax;
+import art.arcane.volmlib.nativelib.terrain.BlockStateKey;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,6 +26,8 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Every gating decision made for one pack instance ({@code IrisData}). Thread-safe; findings are deduplicated on
@@ -168,9 +171,23 @@ public final class PackCompatReport {
         for (String line : keyLines(perKeyCap)) {
             lines.add("  " + line);
         }
-        lines.add("  Update the server to a newer Minecraft to restore this content, or declare fallbacks"
-                + " (dimension blockFallbacks, block backup). " + syntax.compat(packName) + " lists everything.");
+        lines.add("  " + remedy() + " to restore this content, or declare fallbacks (dimension blockFallbacks, block backup). "
+                + syntax.compat(packName) + " lists everything.");
         return lines;
+    }
+
+    private String remedy() {
+        Set<String> namespaces = new TreeSet<>();
+        for (CompatFinding finding : findings()) {
+            namespaces.add(BlockStateKey.namespace(finding.key()));
+        }
+        boolean minecraft = namespaces.remove("minecraft");
+        String update = "Update the server to a newer Minecraft";
+        if (namespaces.isEmpty()) {
+            return update;
+        }
+        String add = "Add or update " + String.join(", ", namespaces) + " (mod, datapack or plugin)";
+        return minecraft ? add + " and update Minecraft" : add;
     }
 
     /**

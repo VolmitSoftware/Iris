@@ -177,7 +177,7 @@ public final class ContactSheet {
 
     private static Map<IrisBlockVector, NativeBlockState> blocks(IrisObject object) {
         ObjectDetails details = object.getDetails();
-        int ground = details == null ? 0 : details.origin().getBlockY();
+        int ground = details == null || details.origin() == null ? 0 : details.origin().getBlockY();
         int cut = Integer.getInteger("sheet.cut", Integer.MAX_VALUE);
         int from = Integer.getInteger("sheet.from", Integer.MIN_VALUE);
         Map<IrisBlockVector, NativeBlockState> blocks = new HashMap<>();

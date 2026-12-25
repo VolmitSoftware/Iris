@@ -1071,7 +1071,7 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             chunk.raiseFlagSuspend(component.getFlag(), () -> {
                 try (MantleWriter terrainWriter = around(engineMantle, mantle, chunk, chunkX, chunkZ, radius)) {
                     terrainWriter.withComponentPriority(component.getPriority(),
-                            () -> component.generateLayer(terrainWriter, chunkX, chunkZ, context));
+                            () -> MantleComponent.generate(component, terrainWriter, chunkX, chunkZ, context));
                 }
             });
         }

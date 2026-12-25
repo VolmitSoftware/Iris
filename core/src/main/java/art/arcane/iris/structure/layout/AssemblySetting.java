@@ -24,6 +24,7 @@ import art.arcane.volmlib.util.math.RNG;
 /** An assembly's settings with what one site rolled of them, shared by every attempt at it. */
 final class AssemblySetting {
     private static final long SIZE_SALT = 101L;
+    private static final int CORNERS = 4;
 
     final IrisAssemblyLayout layout;
     final LayoutContext context;
@@ -32,6 +33,9 @@ final class AssemblySetting {
     final int least;
     final int depth;
     final int cover;
+    /** How many of the lowest corners of a buried start lie in a cave. */
+    private final int leastCorners;
+    private final int mostCorners;
 
     AssemblySetting(IrisAssemblyLayout layout, LayoutContext context) {
         this.layout = layout;
@@ -42,17 +46,40 @@ final class AssemblySetting {
         this.least = Math.min(count, (int) Math.round(Math.max(1, layout.getCount().lowest())));
         this.depth = DungeonSetting.roll(layout.getDepth(), sizes, 0, PackLimits.MIN_ASSEMBLY_DEPTH, PackLimits.MAX_ASSEMBLY_DEPTH);
         this.cover = Math.clamp(layout.getCover(), PackLimits.MIN_ASSEMBLY_COVER, PackLimits.MAX_ASSEMBLY_COVER);
+        this.leastCorners = corners(layout.getOpenCorners().lowest());
+        this.mostCorners = corners(layout.getOpenCorners().highest());
+    }
+
+    private static int corners(double count) {
+        return (int) Math.round(Math.clamp(count, PackLimits.MIN_OPEN_CORNERS, PackLimits.MAX_OPEN_CORNERS));
+    }
+
+    /** What is wrong with the number of corners of a buried start that lie in a cave; null when nothing is. */
+    JoinRefusal refusesCorners(LayoutBox start) {
+        LayoutTerrain terrain = context.terrain();
+        if (mostCorners == 0 || !terrain.showsCaves()) {
+            return null;
+        }
+        LayoutBounds plot = start.columns();
+        int open = 0;
+        // Each corner may cost a chunk of caves, so the last ones are left out once they cannot change anything.
+        for (int corner = 0; corner < CORNERS; corner++) {
+            open += terrain.isCave((corner & 1) == 0 ? plot.minX() : plot.maxX(), start.minY(), (corner & 2) == 0 ? plot.minZ() : plot.maxZ()) ? 1 : 0;
+            if (open > mostCorners) {
+                return JoinRefusal.MANY_CORNERS;
+            }
+            if (open + CORNERS - 1 - corner < leastCorners) {
+                return JoinRefusal.FEW_CORNERS;
+            }
+        }
+        return null;
     }
 
     private static int pieces(ProceduralValue count, RNG sizes) {
         return DungeonSetting.roll(count, sizes, 0, PackLimits.MIN_ASSEMBLY_PIECES, PackLimits.MAX_ASSEMBLY_PIECES);
     }
 
-    /** Whether the object stands in the open, its lowest layers in the ground, instead of under it. */
-    boolean isOnSurface(FittedPiece piece) {
-        return isOnSurface(piece.option().entry());
-    }
-
+    /** Whether the object is meant to stand in the open, its lowest layers in the ground, instead of under it. */
     boolean isOnSurface(IrisLayoutPiece piece) {
         return isOnSurface(layout, piece);
     }

@@ -142,12 +142,12 @@ public final class WideObjectStructures {
         return set;
     }
 
-    public Compiled compile(String name, List<TemplateChoice> templates, double perChunk, int startY, JsonObject processors) {
+    public Compiled compile(String name, List<TemplateChoice> templates, double perChunk, Start start, JsonObject processors) {
         if (templates.isEmpty()) {
             throw new IllegalArgumentException("Wide object structure '" + name + "' has no templates");
         }
         JsonObject pool = pool(templates, processors);
-        String hash = ContentIds.hash(pool.toString() + ";rate=" + perChunk + ";y=" + startY);
+        String hash = ContentIds.hash(pool.toString() + ";rate=" + perChunk + ";y=" + start.key());
         String path = "object/" + name + "_" + hash;
         String id = namespace + ":" + path;
         int footprint = 1;
@@ -157,7 +157,7 @@ public final class WideObjectStructures {
         List<JsonResource> resources = new ArrayList<>(3);
         resources.add(new JsonResource("data/" + namespace + "/worldgen/template_pool/" + path + ".json", pool));
         resources.add(new JsonResource("data/" + namespace + "/worldgen/structure/" + path + ".json",
-                structure(path, id, footprint, startY)));
+                structure(path, id, footprint, start)));
         resources.add(new JsonResource("data/" + namespace + "/worldgen/structure_set/" + path + ".json",
                 structureSet(id, perChunk, hash)));
         return new Compiled(id, resources);
@@ -187,10 +187,9 @@ public final class WideObjectStructures {
         return pool(elements);
     }
 
-    private JsonObject structure(String path, String id, int footprint, int startY) {
-        return jigsaw(new SinglePiece("#" + namespace + ":" + tagPath(path), id, Math.min(MAX_DISTANCE, footprint),
-                absolute(Math.max(MIN_START_Y, Math.min(MAX_START_Y, startY))), Optional.of(SURFACE_HEIGHTMAP), Optional.empty(), SURFACE_STEP,
-                NO_ADAPTATION));
+    private JsonObject structure(String path, String id, int footprint, Start start) {
+        return jigsaw(new SinglePiece("#" + namespace + ":" + tagPath(path), id, Math.min(MAX_DISTANCE, footprint), start.height(),
+                start.onSurface() ? Optional.of(SURFACE_HEIGHTMAP) : Optional.empty(), Optional.empty(), SURFACE_STEP, NO_ADAPTATION));
     }
 
     private static JsonObject structureSet(String id, double perChunk, String hash) {
@@ -199,6 +198,33 @@ public final class WideObjectStructures {
 
     private static String tagPath(String structurePath) {
         return TAG_FOLDER + structurePath.substring("object/".length());
+    }
+
+    /** Where the pieces start: at offsets from the surface, or at heights of the world. */
+    public record Start(int lowest, int highest, boolean onSurface) {
+        private static final int GROUND_LEVEL_DELTA = 1;
+
+        public Start {
+            lowest = Math.clamp(lowest, MIN_START_Y, MAX_START_Y);
+            highest = Math.clamp(highest, lowest, MAX_START_Y);
+        }
+
+        public static Start surface(int offset) {
+            return new Start(offset, offset, true);
+        }
+
+        /** The lowest row of a rigid piece is one block below its start height. */
+        public static Start fixed(int lowest, int highest) {
+            return new Start(lowest + GROUND_LEVEL_DELTA, highest + GROUND_LEVEL_DELTA, false);
+        }
+
+        private JsonObject height() {
+            return lowest == highest ? absolute(lowest) : uniformHeight(lowest, highest);
+        }
+
+        private String key() {
+            return onSurface ? String.valueOf(lowest) : "fixed," + lowest + "," + highest;
+        }
     }
 
     public record Spacing(int spacing, int separation, double frequency) {

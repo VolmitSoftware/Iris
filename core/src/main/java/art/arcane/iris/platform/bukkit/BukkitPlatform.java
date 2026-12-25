@@ -25,8 +25,12 @@ import art.arcane.iris.platform.bukkit.nms.MinecraftVersion;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.LogLevel;
+import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
+import art.arcane.volmlib.nativelib.terrain.land.NativeLandDimension;
+import art.arcane.volmlib.nativelib.terrain.land.NativeLand;
 import art.arcane.iris.spi.PlatformBiomeWriter;
+import art.arcane.iris.spi.PlatformLand;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.spi.PlatformScheduler;
 import art.arcane.iris.spi.PlatformStructureHooks;
@@ -36,6 +40,7 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.hud.HudActionBar;
 import art.arcane.volmlib.util.hud.HudBossBarLane;
+import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.volmlib.util.math.Vector3d;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -59,6 +64,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
 import java.io.File;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -180,6 +186,21 @@ public final class BukkitPlatform implements IrisPlatform {
 
     public static NativeBiome wrapBiome(Object biome) {
         return BukkitBiome.of((Biome) biome);
+    }
+
+    @Override
+    public Optional<PlatformLand> land() {
+        return NativeAdapters.find(NativeLand.class).map(Land::new);
+    }
+
+    private record Land(NativeLand game) implements PlatformLand {
+        /** The namespace in which Iris registers an empty dimension for each of its worlds. */
+        private static final String IRIS = "iris:";
+
+        @Override
+        public boolean madeByIris(NativeLandDimension dimension) {
+            return dimension.id().startsWith(IRIS) || dimension.world() instanceof World world && IrisToolbelt.isIrisWorld(world);
+        }
     }
 
     @Override

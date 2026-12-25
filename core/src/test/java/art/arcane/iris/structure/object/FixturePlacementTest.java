@@ -1,5 +1,5 @@
 /*
- * Iris is a World Generator for Minecraft Servers
+ * Iris is a PlacedBlocks Generator for Minecraft Servers
  * Copyright (c) 2026 Arcane Arts (Volmit Software)
  *
  * This program is free software: you can redistribute it and/or modify
@@ -24,10 +24,10 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.generation.procedural.GameLikeBlocks;
-import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.structure.object.PlacedBlocks.Cell;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KMap;
@@ -93,7 +93,7 @@ public class FixturePlacementTest {
         IrisObject room = room();
         for (int degrees : new int[]{0, 90, 180, 270}) {
             IrisObjectRotation turn = IrisObjectRotation.of(0, degrees, 0);
-            World world = place(room, turn);
+            PlacedBlocks world = place(room, turn);
 
             assertRoom(world, cell -> turned(cell, turn));
             assertEquals("turned " + degrees, CLEARED.stream().map(cell -> turned(cell, turn)).collect(Collectors.toSet()), world.emptied());
@@ -110,7 +110,7 @@ public class FixturePlacementTest {
     public void anyOtherTurnKeepsExactlyOneOfEachHoldingBlock() {
         IrisObject room = room();
         for (int degrees = 5; degrees < 360; degrees += 10) {
-            World world = place(room, IrisObjectRotation.of(0, degrees, 0));
+            PlacedBlocks world = place(room, IrisObjectRotation.of(0, degrees, 0));
 
             assertEquals("chests at " + degrees, 1, world.count("minecraft:chest"));
             assertEquals("spawners at " + degrees, 1, world.count("minecraft:spawner"));
@@ -129,7 +129,7 @@ public class FixturePlacementTest {
             for (double scale : new double[]{1, 1.25, 1.5, 2, 3}) {
                 for (IrisObject scaled : List.of(room.scaled(scale, interpolator), room.scaledAroundOrigin(scale, interpolator))) {
                     String label = interpolator + " " + scale;
-                    World world = place(scaled, IrisObjectRotation.of(0, 90, 0));
+                    PlacedBlocks world = place(scaled, IrisObjectRotation.of(0, 90, 0));
 
                     assertEquals(label, 1, world.count("minecraft:chest"));
                     assertEquals(label, 1, world.count("minecraft:spawner"));
@@ -152,7 +152,7 @@ public class FixturePlacementTest {
 
     @Test
     public void aShrunkRoomLosesNoChest() {
-        World world = place(room().scaledAroundOrigin(0.5, IrisObjectPlacementScaleInterpolator.NONE), IrisObjectRotation.of(0, 0, 0));
+        PlacedBlocks world = place(room().scaledAroundOrigin(0.5, IrisObjectPlacementScaleInterpolator.NONE), IrisObjectRotation.of(0, 0, 0));
 
         assertEquals(1, world.count("minecraft:chest"));
         assertEquals(1, world.loot().size());
@@ -160,7 +160,7 @@ public class FixturePlacementTest {
 
     @Test
     public void nothingOutsideTheClearedCellsIsCarved() {
-        World world = new World();
+        PlacedBlocks world = new PlacedBlocks();
         NativeBlockState stone = B.getState("minecraft:stone");
         for (int x = -6; x <= 6; x++) {
             for (int y = -6; y <= 6; y++) {
@@ -184,7 +184,7 @@ public class FixturePlacementTest {
 
     @Test
     public void aFloodedRoomIsClearedToWater() {
-        World world = new World();
+        PlacedBlocks world = new PlacedBlocks();
         CLEARED.forEach(cell -> world.blocks.put(cell, B.getState("minecraft:water")));
         IrisObjectPlacement placement = new IrisObjectPlacement();
         placement.setWaterloggable(true);
@@ -196,7 +196,7 @@ public class FixturePlacementTest {
 
     @Test
     public void aLootMarkerNamesThePlacementAndOneOfTheTables() {
-        World world = place(room(), IrisObjectRotation.of(0, 0, 0));
+        PlacedBlocks world = place(room(), IrisObjectRotation.of(0, 0, 0));
         StructurePlacementMarker.Decoded marker = StructurePlacementMarker.decode((String) world.datum(CHEST, String.class));
 
         assertEquals(KEY, marker.objectKey());
@@ -207,7 +207,7 @@ public class FixturePlacementTest {
 
         Set<String> rolled = new HashSet<>();
         for (int x = 0; x < 64; x++) {
-            World far = new World();
+            PlacedBlocks far = new PlacedBlocks();
             room().place(x * 100, 64, 0, far, placement(IrisObjectRotation.of(0, 0, 0)), new RNG(1), data);
             rolled.addAll(far.loot().values());
         }
@@ -216,7 +216,7 @@ public class FixturePlacementTest {
 
     @Test
     public void onlyChestsWaitForTheirLoot() {
-        World world = place(room(), IrisObjectRotation.of(0, 0, 0));
+        PlacedBlocks world = place(room(), IrisObjectRotation.of(0, 0, 0));
 
         assertNull("a chest is filled when its chunk loads", world.tiles.get(CHEST));
         assertEquals("minecraft:pots/trial_chambers/corridor", world.tiles.get(POT).getProperties().get("LootTable"));
@@ -236,7 +236,7 @@ public class FixturePlacementTest {
         }
         house.getStates().put(new Cell(0, 0, 0).vector(), new TileData("minecraft:lectern", new KMap<>()));
 
-        World world = place(house, IrisObjectRotation.of(0, 0, 0));
+        PlacedBlocks world = place(house, IrisObjectRotation.of(0, 0, 0));
 
         Set<Cell> updated = world.values.entrySet().stream().filter(entry -> entry.getValue().containsKey(MatterUpdate.class))
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
@@ -253,7 +253,7 @@ public class FixturePlacementTest {
             edit.getReplace().getPalette().add(new IrisBlockData("minecraft:gold_block"));
             placement.getEdit().add(edit);
         }
-        World world = place(room(), IrisObjectRotation.of(0, 0, 0), new World(), placement);
+        PlacedBlocks world = place(room(), IrisObjectRotation.of(0, 0, 0), new PlacedBlocks(), placement);
 
         assertEquals("minecraft:gold_block", world.key(CHEST));
         assertTrue(world.loot().isEmpty());
@@ -272,7 +272,7 @@ public class FixturePlacementTest {
         }
         object.setAttachmentSupports(Map.of(new IrisBlockVector(-4, 0, 0), new IrisBlockVector(-3, 0, 0)));
 
-        World world = place(object, IrisObjectRotation.of(0, 0, 0));
+        PlacedBlocks world = place(object, IrisObjectRotation.of(0, 0, 0));
 
         assertEquals(9, world.tiles.size());
     }
@@ -293,7 +293,7 @@ public class FixturePlacementTest {
         }
     }
 
-    private void assertRoom(World world, UnaryOperator<Cell> turn) {
+    private void assertRoom(PlacedBlocks world, UnaryOperator<Cell> turn) {
         assertEquals("minecraft:chest", world.key(turn.apply(CHEST)));
         assertEquals(Set.of(turn.apply(CHEST)), world.loot().keySet());
         assertEquals("minecraft:spawner", world.key(turn.apply(SPAWNER)));
@@ -344,11 +344,11 @@ public class FixturePlacementTest {
         object.getBlocks().put(cell.vector(), B.getState(block));
     }
 
-    private World place(IrisObject object, IrisObjectRotation rotation) {
-        return place(object, rotation, new World(), new IrisObjectPlacement());
+    private PlacedBlocks place(IrisObject object, IrisObjectRotation rotation) {
+        return place(object, rotation, new PlacedBlocks(), new IrisObjectPlacement());
     }
 
-    private World place(IrisObject object, IrisObjectRotation rotation, World world, IrisObjectPlacement placement) {
+    private PlacedBlocks place(IrisObject object, IrisObjectRotation rotation, PlacedBlocks world, IrisObjectPlacement placement) {
         placement.setRotation(rotation);
         placement.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
         // The listener writes the plain placement marker block by block, as generation does.
@@ -359,129 +359,5 @@ public class FixturePlacementTest {
 
     private static IrisObjectPlacement placement(IrisObjectRotation rotation) {
         return new IrisObjectPlacement().setRotation(rotation).setMode(ObjectPlaceMode.STRUCTURE_PIECE);
-    }
-
-    private record Cell(int x, int y, int z) {
-        static Cell of(IrisBlockVector vector) {
-            return new Cell(vector.getBlockX(), vector.getBlockY(), vector.getBlockZ());
-        }
-
-        IrisBlockVector vector() {
-            return new IrisBlockVector(x, y, z);
-        }
-    }
-
-    private static final class World implements IObjectPlacer {
-        private final Map<Cell, NativeBlockState> blocks = new HashMap<>();
-        private final Map<Cell, TileData> tiles = new HashMap<>();
-        private final Map<Cell, Map<Class<?>, Object>> values = new HashMap<>();
-
-        String key(Cell cell) {
-            NativeBlockState state = blocks.get(cell);
-            return state == null ? null : state.materialKey();
-        }
-
-        long count(String material) {
-            return blocks.values().stream().filter(state -> material.equals(state.materialKey())).count();
-        }
-
-        Set<Cell> emptied() {
-            return blocks.entrySet().stream().filter(entry -> entry.getValue().isAir()).map(Map.Entry::getKey).collect(Collectors.toSet());
-        }
-
-        Object datum(Cell cell, Class<?> type) {
-            return values.getOrDefault(cell, Map.of()).get(type);
-        }
-
-        Map<Cell, String> loot() {
-            Map<Cell, String> loot = new HashMap<>();
-            values.forEach((cell, data) -> {
-                StructurePlacementMarker.Decoded marker = StructurePlacementMarker.decode((String) data.get(String.class));
-                if (marker != null && marker.loot() != null) {
-                    loot.put(cell, marker.loot());
-                }
-            });
-            return loot;
-        }
-
-        Map<Cell, String> markers() {
-            Map<Cell, String> markers = new HashMap<>();
-            values.forEach((cell, data) -> {
-                if (data.get(MatterMarker.class) instanceof MatterMarker marker) {
-                    markers.put(cell, marker.getTag());
-                }
-            });
-            return markers;
-        }
-
-        @Override
-        public void set(int x, int y, int z, NativeBlockState state) {
-            blocks.put(new Cell(x, y, z), state);
-        }
-
-        @Override
-        public NativeBlockState get(int x, int y, int z) {
-            return blocks.getOrDefault(new Cell(x, y, z), B.getState("minecraft:air"));
-        }
-
-        @Override
-        public void setTile(int x, int y, int z, TileData tile) {
-            tiles.put(new Cell(x, y, z), tile);
-        }
-
-        @Override
-        public <T> void setData(int x, int y, int z, T value) {
-            values.computeIfAbsent(new Cell(x, y, z), ignored -> new HashMap<>()).put(value.getClass(), value);
-        }
-
-        @Override
-        public <T> T getData(int x, int y, int z, Class<T> type) {
-            return type.cast(datum(new Cell(x, y, z), type));
-        }
-
-        @Override
-        public int getHighest(int x, int z, IrisData data) {
-            return 0;
-        }
-
-        @Override
-        public int getHighest(int x, int z, IrisData data, boolean ignoreFluid) {
-            return 0;
-        }
-
-        @Override
-        public boolean isPreventingDecay() {
-            return false;
-        }
-
-        @Override
-        public boolean isCarved(int x, int y, int z) {
-            return false;
-        }
-
-        @Override
-        public boolean isSolid(int x, int y, int z) {
-            return !get(x, y, z).isAir();
-        }
-
-        @Override
-        public boolean isUnderwater(int x, int z) {
-            return false;
-        }
-
-        @Override
-        public int getFluidHeight() {
-            return -1000;
-        }
-
-        @Override
-        public boolean isDebugSmartBore() {
-            return false;
-        }
-
-        @Override
-        public Engine getEngine() {
-            return null;
-        }
     }
 }

@@ -238,7 +238,7 @@ public final class CompatPools {
     }
 
     /** The finding that explains an exclusion: the EXCLUDED reason if there is one, otherwise the first reason. */
-    private static CompatFinding causeOf(CompatStatus status) {
+    public static CompatFinding causeOf(CompatStatus status) {
         if (status == null) {
             return null;
         }

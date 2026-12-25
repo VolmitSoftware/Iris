@@ -327,6 +327,7 @@ public final class ModdedWorldEngines {
         IrisData data = IrisData.openRuntime(packDir);
         boolean loaded = false;
         try {
+            data.bindGenerationRegistryContract(active.history().activeEpoch().registryContract());
             IrisDimension dimension = data.getDimensionLoader().load(active.dimensionKey());
             if (dimension == null) {
                 ModdedIrisLog.error("Iris immutable generation pack at {} does not contain dimension '{}' (expected dimensions/{}.json).",

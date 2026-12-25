@@ -23,6 +23,7 @@ import art.arcane.iris.generation.procedural.ProceduralInputs;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
 import art.arcane.iris.generation.procedural.part.ProceduralParam;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.structure.object.IrisObject;
@@ -54,7 +55,7 @@ public final class PackPieceCatalog implements PieceCatalog {
         }
         Optional<PieceSize> known = sizes.get(key);
         if (known == null) {
-            known = Optional.ofNullable(measure(key));
+            known = Optional.ofNullable(GenerationMeter.loading(() -> measure(key)));
             sizes.put(key, known);
         }
         return known.orElse(null);

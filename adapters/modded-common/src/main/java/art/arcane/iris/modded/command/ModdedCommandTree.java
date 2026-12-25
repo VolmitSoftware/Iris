@@ -112,7 +112,6 @@ final class ModdedCommandTree {
         root.then(downloadTree("dl"));
 
         root.then(ModdedCatalogCommands.catalogTree());
-        root.then(ModdedCatalogCommands.ingestTree());
 
         root.then(metricsTree("metrics"));
         root.then(metricsTree("measure"));

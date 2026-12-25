@@ -52,6 +52,8 @@ public final class CaveForecast {
     private final ChunkCarver carver;
     private final ConcurrentClockCache<int[]> recent;
     private final ConcurrentHashMap<Long, int[]> kept = new ConcurrentHashMap<>();
+    /** The openings down to the bottom of the world, of the few chunks where something that lies deep asks for a cave. */
+    private final ConcurrentHashMap<Long, int[]> deep = new ConcurrentHashMap<>();
 
     public CaveForecast(Engine engine) {
         this(engine, new Carving(engine), new ConcurrentClockCache<>(RECENT_CHUNKS));
@@ -70,15 +72,43 @@ public final class CaveForecast {
 
     /** The openings of a column: bit 0 is the ground block, bit 1 the one below it. */
     private int openings(int x, int z) {
+        IrisComplex complex = complex();
+        return complex == null ? 0 : openings(complex, key(x >> 4, z >> 4))[column(x, z)];
+    }
+
+    /** Null while no caves can be worked out. */
+    private IrisComplex complex() {
         IrisComplex complex = engine.getComplex();
         if (engine.getMantle() == null || complex == null) {
-            return 0;
+            return null;
         }
         if (complex.isPlatformMainThread()) {
             ProvisionalSampling.mark();
-            return 0;
+            return null;
         }
-        return openings(complex, key(x >> 4, z >> 4))[(x & CHUNK - 1) << 4 | z & CHUNK - 1];
+        return complex;
+    }
+
+    /** Whether a cave or grotto has the block {@code under} blocks below the ground, however deep that is. */
+    public boolean isOpen(int x, int z, int under) {
+        if (under < DEPTH) {
+            return (openings(x, z) >>> under & 1) != 0;
+        }
+        IrisComplex complex = complex();
+        int words = Math.ceilDiv(engine.getHeight(), DEPTH);
+        if (complex == null || under >= words * DEPTH) {
+            return false;
+        }
+        long chunk = key(x >> 4, z >> 4);
+        int[] openings = deep.get(chunk);
+        if (openings == null) {
+            long revision = ProvisionalSampling.revision();
+            openings = carver.openings(complex, x >> 4, z >> 4, words * DEPTH);
+            if (ProvisionalSampling.revision() == revision) {
+                deep.put(chunk, openings);
+            }
+        }
+        return (openings[column(x, z) * words + under / DEPTH] >>> under & 1) != 0;
     }
 
     /** Whether a cave or grotto comes out at the column, so that its ground block is missing. */
@@ -114,7 +144,7 @@ public final class CaveForecast {
         int[] openings = known(chunk);
         if (openings == null) {
             long revision = ProvisionalSampling.revision();
-            openings = carver.openings(complex, (int) (chunk >> 32), (int) chunk);
+            openings = carver.openings(complex, (int) (chunk >> 32), (int) chunk, DEPTH);
             if (ProvisionalSampling.revision() == revision) {
                 kept.put(chunk, openings);
                 recent.putIfAbsent(chunk, openings);
@@ -134,20 +164,24 @@ public final class CaveForecast {
         return openings;
     }
 
+    private static int column(int x, int z) {
+        return (x & CHUNK - 1) << 4 | z & CHUNK - 1;
+    }
+
     private static long key(int chunkX, int chunkZ) {
         return (long) chunkX << 32 | chunkZ & 0xFFFFFFFFL;
     }
 
-    /** Works out the {@link #openings openings} of all columns of a chunk, by x and then z. */
+    /** Works out the {@link #openings openings} of all columns of a chunk, by x and then z. A column takes one number for every {@link #DEPTH} of its {@code depth} blocks. */
     @FunctionalInterface
     interface ChunkCarver {
-        int[] openings(IrisComplex complex, int chunkX, int chunkZ);
+        int[] openings(IrisComplex complex, int chunkX, int chunkZ, int depth);
     }
 
     /** Carves the chunk into a copy that is thrown away. */
     private record Carving(Engine engine) implements ChunkCarver {
         @Override
-        public int[] openings(IrisComplex complex, int chunkX, int chunkZ) {
+        public int[] openings(IrisComplex complex, int chunkX, int chunkZ, int depth) {
             EngineMantle mantle = engine.getMantle();
             int blockX = chunkX << 4;
             int blockZ = chunkZ << 4;
@@ -163,24 +197,20 @@ public final class CaveForecast {
                     caves.generateLayer(writer, chunkX, chunkZ, context);
                 }
                 MantleHydrologyComponent.writeWaterCaves(writer, complex, complex.getHydrologyRuntime(), chunkX, chunkZ);
-                int[] openings = new int[CHUNK * CHUNK];
-                for (int column = 0; column < openings.length; column++) {
+                int words = depth / DEPTH;
+                int[] openings = new int[CHUNK * CHUNK * words];
+                for (int column = 0; column < CHUNK * CHUNK; column++) {
                     int x = blockX + (column >> 4);
                     int z = blockZ + (column & CHUNK - 1);
-                    openings[column] = openings(complex, chunk, x, z, Engine.hostHeight(engine, x, z, true));
+                    int ground = Engine.hostHeight(engine, x, z, true);
+                    for (int under = 0; under < depth && ground - under > 0; under++) {
+                        if (TerrainMatterView.getComposedCavern(chunk, x, ground - under, z) != null || complex.isTerrain3DOpening(x, ground - under, z)) {
+                            openings[column * words + under / DEPTH] |= 1 << under;
+                        }
+                    }
                 }
                 return openings;
             }
-        }
-
-        private static int openings(IrisComplex complex, MantleChunk<Matter> chunk, int x, int z, int ground) {
-            int open = 0;
-            for (int depth = 0; depth < DEPTH && ground - depth > 0; depth++) {
-                if (TerrainMatterView.getComposedCavern(chunk, x, ground - depth, z) != null || complex.isTerrain3DOpening(x, ground - depth, z)) {
-                    open |= 1 << depth;
-                }
-            }
-            return open;
         }
     }
 }

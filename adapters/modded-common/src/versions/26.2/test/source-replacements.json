@@ -6,6 +6,12 @@
     }
   ],
   "files": {
+    "art/arcane/volmlib/nativelib/minecraft26_2/land/GameRegistries.java": [
+      {
+        "pattern": "\\.fullResources\\(\\)",
+        "replacement": ""
+      }
+    ],
     "art/arcane/volmlib/nativelib/minecraft26_2/fabric/NativeFabricBiomeDefinitionTest.java": [
       {
         "pattern": "import net\\.minecraft\\.world\\.level\\.levelgen\\.carver\\.WorldCarver;",

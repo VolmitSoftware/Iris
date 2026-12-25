@@ -60,7 +60,7 @@ public class ModdedStudioEditorTest {
         when(server.packsFolderNoCreate()).thenReturn(temporary.newFolder("packs"));
         IrisPlatforms.unbind();
         IrisPlatforms.bind(server);
-        StudioPairing pairing = new StudioPairing(List::of);
+        StudioPairing pairing = new StudioPairing(List::of, List::of);
         for (String root : List.of("iris", "ir", "irs")) {
             dispatcher.register(LiteralArgumentBuilder.<NativeCommandSource>literal(root)
                     .then(LiteralArgumentBuilder.<NativeCommandSource>literal("studio").then(ModdedStudioEditor.tree(pairing))));

@@ -24,6 +24,7 @@ import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.mantle.RecordedMantles;
 import art.arcane.iris.generation.mantle.RecordedObjects;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.layout.GroundWorks;
@@ -105,8 +106,9 @@ public final class PreparedStructure {
 
     private static PreparedStructure prepare(IrisData data, IrisStructure structure, LoadedGround ground, IrisPosition origin) {
         long seed = (long) origin.getX() * 341873128712L + origin.getZ();
+        boolean isUnderground = origin.getY() < ground.ground(origin.getX(), origin.getZ()) - PackLimits.MIN_ASSEMBLY_DEPTH;
         LayoutAttempt attempt = LayoutSite.plan(data, structure, new PackPieceCatalog(data), ground,
-                origin.getX(), origin.getY(), origin.getZ(), seed, false);
+                origin.getX(), origin.getY(), origin.getZ(), isUnderground, seed, false);
         LayoutSite site = attempt.site();
         return site == null ? new PreparedStructure(data, structure, ground, attempt, List.of(), origin, seed)
                 : new PreparedStructure(data, structure, ground, attempt, site.pieces(), site.plan().known(), seed);

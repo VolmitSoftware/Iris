@@ -61,6 +61,17 @@ public class PackCompatReportTest {
     }
 
     @Test
+    public void theHintNamesTheModsThatTheServerLacks() {
+        PackCompatReport report = new PackCompatReport();
+        report.record(new CompatFinding(CompatRegistry.BIOME, "biomesoplenty:snowblossom_grove", CompatAction.EXCLUDED, "biome", "estranged", ""));
+        assertTrue(report.bootLines("overworld", "26.4.1", 3).getLast()
+                .startsWith("  Add or update biomesoplenty (mod, datapack or plugin) to restore this content"));
+        report.record(finding(CompatAction.EXCLUDED, "cave/sulfur", ""));
+        assertTrue(report.bootLines("overworld", "26.4.1", 3).getLast()
+                .startsWith("  Add or update biomesoplenty (mod, datapack or plugin) and update Minecraft to restore"));
+    }
+
+    @Test
     public void findingLineAndDedupKey() {
         CompatFinding finding = finding(CompatAction.EXCLUDED, "cave/sulfur", "layers[0].palette[1]");
         assertEquals("minecraft:sulfur (block): excluded Biome cave/sulfur at layers[0].palette[1]", finding.line());

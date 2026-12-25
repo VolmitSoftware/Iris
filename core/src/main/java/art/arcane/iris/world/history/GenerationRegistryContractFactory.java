@@ -1,6 +1,7 @@
 package art.arcane.iris.world.history;
 
 import art.arcane.iris.pack.validation.ContentGate;
+import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.validation.KeyStatus;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
@@ -22,6 +23,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
+import art.arcane.volmlib.nativelib.terrain.BlockStateKey;
 import art.arcane.volmlib.nativelib.terrain.RegistryClientNames;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.util.collection.KList;
@@ -227,7 +229,8 @@ public final class GenerationRegistryContractFactory {
         addPlatformDefinitions(definitions, BLOCK_REGISTRY, referenced.blockKeys(), requiredGenerationRegistry);
         addPlatformDefinitions(definitions, ENTITY_TYPE_REGISTRY, referenced.entityKeys(), requiredGenerationRegistry);
         GenerationRegistryContract captured = contract(definitions, generatedSources, requiredGenerationRegistry).withBiomeTags(biomeTags)
-                .withStudioBiomeBindings(studioBiomeBindings);
+                .withStudioBiomeBindings(studioBiomeBindings)
+                .withAbsentKeys(referenced.absentKeys());
         if (!requiredPackFingerprint.equals(packFingerprintAfterCapture(requiredData, packRoot))) {
             throw new IOException("Iris generation registry capture rejected a changed pack.");
         }
@@ -926,8 +929,11 @@ public final class GenerationRegistryContractFactory {
         } catch (IOException exception) {
             throw exception;
         } catch (RuntimeException exception) {
-            throw new IOException("Unable to capture generation registry definition for "
-                    + key.registryKey() + " / " + key.resourceKey() + ".", exception);
+            String namespace = BlockStateKey.namespace(key.resourceKey());
+            throw new IOException("minecraft".equals(namespace)
+                    ? "Unable to capture generation registry definition for " + key.registryKey() + " / " + key.resourceKey() + "."
+                    : "This world needs " + key.resourceKey() + " (" + key.registryKey() + "). Add or update " + namespace
+                    + " (mod, datapack or plugin) on this server.", exception);
         }
     }
 
@@ -1302,10 +1308,7 @@ public final class GenerationRegistryContractFactory {
             Path packRoot,
             PlatformRegistries registries
     ) throws IOException {
-        Set<String> knownBlocks = normalizedKeys(registries.blockTypeKeys());
-        Set<String> knownEntities = normalizedKeys(registries.entityKeys());
-        Set<String> blocks = new TreeSet<>();
-        Set<String> entities = new TreeSet<>();
+        PlatformKeyScan scan = new PlatformKeyScan(registries);
         try (Stream<Path> stream = Files.walk(packRoot)) {
             List<Path> files = stream.filter(path -> isVisibleRegularFile(packRoot, path))
                     .sorted(Comparator.comparing(path -> packRoot.relativize(path).toString()))
@@ -1314,17 +1317,17 @@ public final class GenerationRegistryContractFactory {
                 String fileName = file.getFileName().toString();
                 if (fileName.endsWith(".json")) {
                     JsonElement json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
-                    collectPlatformKeys(json, knownBlocks, knownEntities, blocks, entities);
+                    collectPlatformKeys(json, scan);
                 } else if (fileName.endsWith(".iob")) {
                     for (String blockState : IrisObjectIO.readPaletteKeys(file.toFile())) {
-                        addKnownKey(blocks, blockState, knownBlocks);
+                        scan.add(blockState, true);
                     }
                 }
             }
         } catch (RuntimeException exception) {
             throw new IOException("Unable to inspect Iris pack platform registry references.", exception);
         }
-        return new ReferencedPlatformKeys(Set.copyOf(blocks), Set.copyOf(entities));
+        return scan.referenced();
     }
 
     private static boolean isVisibleRegularFile(Path root, Path path) {
@@ -1341,23 +1344,20 @@ public final class GenerationRegistryContractFactory {
 
     private static void collectPlatformKeys(
             JsonElement element,
-            Set<String> knownBlocks,
-            Set<String> knownEntities,
-            Set<String> blocks,
-            Set<String> entities
+            PlatformKeyScan scan
     ) {
         if (element == null || element.isJsonNull()) {
             return;
         }
         if (element.isJsonObject()) {
             for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
-                collectPlatformKeys(entry.getValue(), knownBlocks, knownEntities, blocks, entities);
+                collectPlatformKeys(entry.getValue(), scan);
             }
             return;
         }
         if (element.isJsonArray()) {
             for (JsonElement child : element.getAsJsonArray()) {
-                collectPlatformKeys(child, knownBlocks, knownEntities, blocks, entities);
+                collectPlatformKeys(child, scan);
             }
             return;
         }
@@ -1365,9 +1365,7 @@ public final class GenerationRegistryContractFactory {
         if (!primitive.isString()) {
             return;
         }
-        String value = primitive.getAsString();
-        addKnownKey(blocks, value, knownBlocks);
-        addKnownKey(entities, value, knownEntities);
+        scan.add(primitive.getAsString(), false);
     }
 
     private static void addKnownKey(Set<String> destination, String value, Set<String> known) {
@@ -1636,7 +1634,39 @@ public final class GenerationRegistryContractFactory {
         }
     }
 
-    private record ReferencedPlatformKeys(Set<String> blockKeys, Set<String> entityKeys) {
+    /** The content of the game and of mods a pack names, sorted into what this server has and what of a mod it lacks. */
+    private static final class PlatformKeyScan {
+        private final Set<String> knownBlocks;
+        private final Set<String> knownEntities;
+        private final ContentGate present;
+        private final Set<String> blocks = new TreeSet<>();
+        private final Set<String> entities = new TreeSet<>();
+        private final Set<String> absent = new TreeSet<>();
+        private final Set<String> looked = new HashSet<>();
+
+        private PlatformKeyScan(PlatformRegistries registries) throws IOException {
+            this.knownBlocks = normalizedKeys(registries.blockTypeKeys());
+            this.knownEntities = normalizedKeys(registries.entityKeys());
+            this.present = new ContentGate(registries, Map.of(), new PackCompatReport());
+        }
+
+        private void add(String value, boolean block) {
+            addKnownKey(blocks, value, knownBlocks);
+            if (!block) {
+                addKnownKey(entities, value, knownEntities);
+            }
+            String key = ContentGate.baseKey(ContentGate.normalizeState(value));
+            if (ContentGate.isModKey(key) && looked.add(key) && GenerationRegistryContract.isResourceKey(key) && present.isAbsent(key)) {
+                absent.add(key);
+            }
+        }
+
+        private ReferencedPlatformKeys referenced() {
+            return new ReferencedPlatformKeys(Set.copyOf(blocks), Set.copyOf(entities), Set.copyOf(absent));
+        }
+    }
+
+    private record ReferencedPlatformKeys(Set<String> blockKeys, Set<String> entityKeys, Set<String> absentKeys) {
     }
 
     interface CustomBiomeSelection {

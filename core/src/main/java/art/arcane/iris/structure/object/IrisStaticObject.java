@@ -94,7 +94,8 @@ public class IrisStaticObject {
 
     /**
      * Version-content gate verdict for this entry on the running server, mirroring a one-object placement: an
-     * {@code edit[].replace} palette option the server does not have excludes the entry, and a palette key of the
+     * {@code edit[].replace} palette option of the game the server does not have excludes the entry (one of a mod only
+     * leaves its palette), and a palette key of the
      * object that neither resolves (dimension {@code blockFallbacks} count) nor is rewritten by a matching chance-1
      * edit rule drops it. Either way the static layer leaves the entry out and the pack report names it as a static
      * object by its object key. Not cached: the dimension compiles its static layer once per snapshot and validation

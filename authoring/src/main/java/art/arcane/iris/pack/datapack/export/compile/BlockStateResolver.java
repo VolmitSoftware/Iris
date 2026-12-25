@@ -7,6 +7,7 @@ import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
@@ -89,15 +90,16 @@ public final class BlockStateResolver {
 
     /** What the pack itself lost or replaced while it was loaded, because the server that exports it lacks a block. */
     void reportPack() {
-        Map<String, String> folders = new HashMap<>();
+        Map<String, ResourceLoader<?>> loaders = new HashMap<>();
         for (ResourceLoader<?> loader : data.getLoaders().values()) {
-            folders.put(loader.getResourceTypeName().toLowerCase(Locale.ROOT), loader.getFolderName());
+            loaders.put(loader.getResourceTypeName().toLowerCase(Locale.ROOT), loader);
         }
         for (CompatFinding finding : data.getCompatReport().findings()) {
-            String folder = folders.get(finding.subjectType());
-            if (finding.registry() != CompatRegistry.BLOCK || folder == null) {
+            ResourceLoader<?> loader = loaders.get(finding.subjectType());
+            if (finding.registry() != CompatRegistry.BLOCK || loader == null) {
                 continue;
             }
+            String folder = loader.getFolderName();
             String resource = folder + "/" + finding.subjectKey();
             if (finding.action() == CompatAction.SUBSTITUTED) {
                 Resolution fallback = resolution(finding.key());
@@ -107,8 +109,16 @@ public final class BlockStateResolver {
                         "Not exported, because block '" + finding.key() + "' does not exist in Minecraft " + target.version());
             } else if (finding.action() == CompatAction.EXCLUDED) {
                 lost(resource, finding.key(), BUILT.contains(folder) ? ExportLimit.CUSTOM_BLOCK : ExportLimit.BLOCK_STATE);
+            } else if (!BUILT.contains(folder) && names(loader, finding)) {
+                lost(resource, finding.key(), ExportLimit.BLOCK_STATE);
             }
         }
+    }
+
+    /** Whether the file itself holds the block, and not a file that it refers to. */
+    private static boolean names(ResourceLoader<?> loader, CompatFinding finding) {
+        IrisRegistrant file = loader.load(finding.subjectKey(), false);
+        return file != null && file.getCompat() != null && file.getCompat().reasons().contains(finding);
     }
 
     private Optional<VanillaBlockState> resolve(List<String> states, String resource, ExportLimit foreign) {

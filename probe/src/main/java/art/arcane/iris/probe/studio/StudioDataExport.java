@@ -24,6 +24,7 @@ import art.arcane.iris.pack.validation.LegacyBlockRenames;
 import art.arcane.iris.probe.BlockTable;
 import art.arcane.iris.probe.StubPlatform;
 import art.arcane.iris.studio.map.StudioShapes;
+import art.arcane.iris.structure.layout.IrisObjectDoor;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -113,6 +114,7 @@ public final class StudioDataExport {
         try {
             StudioCarriers.describe(options, blocks);
             options.add("looseBlocks", StudioJoins.looseBlocks(blocks));
+            options.addProperty("nowhereKind", IrisObjectDoor.NOWHERE);
             options.add("renamedBlocks", GSON.toJsonTree(new TreeMap<>(LegacyBlockRenames.names())));
             entries.put("golden/strands.json", json(StudioStrands.golden(work.resolve("strands"))));
             entries.put("golden/joined.json", json(StudioJoins.golden(work.resolve("joined"))));

@@ -21,6 +21,7 @@ package art.arcane.iris.spi;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import java.io.File;
+import java.util.Optional;
 
 /**
  * Root platform service provided by each adapter; the single entry point core uses to reach the host platform.
@@ -67,6 +68,13 @@ public interface IrisPlatform {
      * Biome id resolution used when injecting biomes into the mantle. Never null.
      */
     PlatformBiomeWriter biomeWriter();
+
+    /**
+     * What the game itself knows about the land of its dimensions, empty where this platform cannot read it.
+     */
+    default Optional<PlatformLand> land() {
+        return Optional.empty();
+    }
 
     default Class<?> classifyMantleValue(Object value) {
         return value.getClass();

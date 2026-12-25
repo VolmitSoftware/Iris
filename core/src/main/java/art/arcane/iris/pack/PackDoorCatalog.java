@@ -31,13 +31,18 @@ import com.google.gson.JsonParseException;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /** The sizes and doors of a pack's saved objects, read from its files alone. */
 final class PackDoorCatalog implements PieceCatalog {
     private static final Gson GSON = new Gson();
 
     private final File packFolder;
+    private final Map<String, Optional<PieceSize>> sizes = new HashMap<>();
+    private final Map<String, List<PieceDoor>> doors = new HashMap<>();
 
     PackDoorCatalog(File packFolder) {
         this.packFolder = packFolder;
@@ -46,6 +51,10 @@ final class PackDoorCatalog implements PieceCatalog {
     /** Null when the header cannot be read, which the check of the object itself reports. */
     @Override
     public PieceSize size(String key) {
+        return sizes.computeIfAbsent(key, wanted -> Optional.ofNullable(measured(wanted))).orElse(null);
+    }
+
+    private PieceSize measured(String key) {
         try {
             IrisBlockVector size = IrisObject.sampleSize(new File(packFolder, PackValidator.OBJECTS_FOLDER + "/" + key + ".iob"));
             return new PieceSize(size.getBlockX(), size.getBlockZ(), size.getBlockY(), 0);
@@ -62,6 +71,15 @@ final class PackDoorCatalog implements PieceCatalog {
     /** Empty when the list cannot be read, which the check of the doors reports. */
     @Override
     public List<PieceDoor> doors(String key) {
+        List<PieceDoor> known = doors.get(key);
+        if (known == null) {
+            known = listed(key);
+            doors.put(key, known);
+        }
+        return known;
+    }
+
+    private List<PieceDoor> listed(String key) {
         File file = new File(packFolder, IrisObjectDoors.FOLDER + "/" + key + ".json");
         PieceSize size = file.isFile() ? size(key) : null;
         JSONObject json = size == null ? null : PackValidationIo.readValue(file) instanceof JSONObject object ? object : null;

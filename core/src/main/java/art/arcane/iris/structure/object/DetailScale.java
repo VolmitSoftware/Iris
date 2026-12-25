@@ -95,7 +95,7 @@ final class DetailScale {
         });
         cleared.addAll(details.cleared());
         List<ObjectAnchor> anchors = details.anchors().stream().map(this::scaled).toList();
-        output.setDetails(new ObjectDetails(cell(details.origin(), NOWHERE), fixtures, open(cleared, output.blocks), anchors, details.shaped()));
+        output.setDetails(new ObjectDetails(details.origin() == null ? null : cell(details.origin(), NOWHERE), fixtures, open(cleared, output.blocks), anchors, details.shaped()));
     }
 
     /** The highest cell a position fills that still holds a block: interpolation may have rounded the first choice off. */

@@ -15,6 +15,7 @@ import art.arcane.iris.pack.datapack.export.ir.JsonResource;
 import art.arcane.iris.pack.datapack.export.lower.ExportCapabilities;
 import art.arcane.iris.structure.object.IrisObjectLimit;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
+import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.structure.object.ObjectGroundFilter;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import com.google.gson.JsonArray;
@@ -133,8 +134,8 @@ public final class PlacementCompiler {
         } else if (!wideObjects.isEmpty() && chance > 0) {
             List<TemplateChoice> templates = weighted(wideObjects);
             double perChunk = chance * density * wideObjects.size() / total;
-            int startY = placement.getTranslate().getY() - 1 + lowestBase(templates);
-            WideObjectStructures.Compiled compiled = wide.compile(input.name(), templates, perChunk, startY, processorList(input.processors()));
+            WideObjectStructures.Compiled compiled = wide.compile(input.name(), templates, perChunk, start(input, lowestBase(templates)),
+                    processorList(input.processors()));
             resources.addAll(compiled.resources());
             structures.add(compiled.structureId());
             diagnostics.add(new ExportDiagnostic(ExportLimit.WIDE_OBJECT, input.name(),
@@ -235,7 +236,8 @@ public final class PlacementCompiler {
             modifiers.add(environmentScan(placement.getMode() == ObjectPlaceMode.CEILING_HANG));
             modifiers.addAll(json.offset(translateX, translateY + base + spreadLow, translateY + base + spreadHigh, translateZ));
         } else if (placement.getMode() == ObjectPlaceMode.FLOATING) {
-            modifiers.add(fixedHeight(translateY + base + spreadLow, translateY + base + spreadHigh));
+            int bottom = dimension.minY() + base;
+            modifiers.add(fixedHeight(bottom + translateY + spreadLow, bottom + translateY + spreadHigh));
         } else {
             boolean underwater = placement.isUnderwater();
             boolean onwater = onwater(placement);
@@ -274,6 +276,16 @@ public final class PlacementCompiler {
             array.add(modifier);
         }
         return array;
+    }
+
+    private WideObjectStructures.Start start(PlacementInput input, int base) {
+        IrisObjectTranslate translate = input.placement().getTranslate();
+        if (input.anchor() == PlacementInput.Anchor.CAVE || input.placement().getMode() != ObjectPlaceMode.FLOATING) {
+            return WideObjectStructures.Start.surface(translate.getY() - 1 + base);
+        }
+        int lowest = dimension.minY() + translate.getY() + base;
+        int spread = translate.getYRandom();
+        return WideObjectStructures.Start.fixed(lowest + Math.min(0, spread), lowest + (spread == 0 ? 0 : Math.max(0, spread) - 1));
     }
 
     private List<JsonObject> surfaceOffset(IrisObjectPlacement placement, int base) {

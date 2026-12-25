@@ -74,46 +74,9 @@ public final class ModdedCatalogMessages {
             "iris.modded.catalog.refresh_failed",
             "Worldgen catalog capture failed: {reason}"
     );
-    public static final TextKey INGEST_INVALID = TextKey.of(
-            "iris.modded.catalog.ingest_invalid",
-            "Invalid arguments: {reason}. Usage: /iris ingest mods <source> <target> [dimension=<key>] "
-                    + "[namespaces=<a,b>] [excludeRegions=<a,b>] [replace=true]"
-    );
-    public static final TextKey INGEST_PACK_MISSING = TextKey.of(
-            "iris.modded.catalog.ingest_pack_missing",
-            "Pack '{pack}' was not found under {path}."
-    );
-    public static final TextKey INGEST_STARTED = TextKey.of(
-            "iris.modded.catalog.ingest_started",
-            "Ingesting mod worldgen from '{source}' into '{target}' (dimension {dimension})..."
-    );
-    public static final TextKey INGEST_FAILED = TextKey.of(
-            "iris.modded.catalog.ingest_failed",
-            "Mod ingest failed: {reason}"
-    );
-    public static final TextKey INGEST_TARGET_EXISTS = TextKey.of(
-            "iris.modded.catalog.ingest_target_exists",
-            "Target pack '{target}' already exists. Add replace=true to overwrite it."
-    );
-    public static final TextKey INGEST_LINE = TextKey.of(
-            "iris.modded.catalog.ingest_line",
-            "  {summary}"
-    );
-    public static final TextKey INGEST_COMPLETE = TextKey.of(
-            "iris.modded.catalog.ingest_complete",
-            "Mod ingest finished: {path}"
-    );
     public static final TextKey HELP_CATALOG = TextKey.of(
             "iris.modded.help.entry.command.catalog",
             "List the worldgen content of loaded mods, show one namespace, or capture it again"
-    );
-    public static final TextKey HELP_INGEST = TextKey.of(
-            "iris.modded.help.entry.group.ingest",
-            "Build Iris packs from the worldgen content of loaded mods"
-    );
-    public static final TextKey HELP_INGEST_MODS = TextKey.of(
-            "iris.modded.help.entry.command.ingest_mods",
-            "Copy a source pack into a new target pack and adopt the worldgen of loaded mods"
     );
 
     private static final List<MessageKey> KEYS = List.of(
@@ -129,16 +92,7 @@ public final class ModdedCatalogMessages {
             REFRESHING,
             REFRESHED,
             REFRESH_FAILED,
-            INGEST_INVALID,
-            INGEST_PACK_MISSING,
-            INGEST_STARTED,
-            INGEST_FAILED,
-            INGEST_TARGET_EXISTS,
-            INGEST_LINE,
-            INGEST_COMPLETE,
-            HELP_CATALOG,
-            HELP_INGEST,
-            HELP_INGEST_MODS
+            HELP_CATALOG
     );
 
     private ModdedCatalogMessages() {

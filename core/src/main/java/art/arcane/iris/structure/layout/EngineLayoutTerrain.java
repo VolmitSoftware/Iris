@@ -26,10 +26,14 @@ import art.arcane.iris.generation.mantle.MantleHydrologyComponent;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
+import art.arcane.iris.generation.subterrain.SubterrainCell;
+import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongCollection;
+
+import java.util.function.Predicate;
 
 /** The terrain an engine will generate. Each column is sampled once, so use one per plan; not safe to share between threads. */
 public final class EngineLayoutTerrain implements LayoutTerrain {
@@ -113,7 +117,27 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
     }
 
     @Override
+    public boolean showsCaves() {
+        return caves != null;
+    }
+
+    @Override
+    public boolean isCave(int x, int y, int z) {
+        int under = ground(x, z) - y;
+        return under < 0 || caves != null && caves.isOpen(x, z, under);
+    }
+
+    @Override
     public boolean isTaken(LayoutBounds columns, int minY, int maxY) {
+        return isTaken(columns, minY, maxY, SubterrainCell::owned);
+    }
+
+    @Override
+    public boolean isKept(LayoutBox box) {
+        return isTaken(box.columns(), box.minY(), box.maxY(), SubterrainRasterizer::protectsPlacement);
+    }
+
+    private boolean isTaken(LayoutBounds columns, int minY, int maxY, Predicate<SubterrainCell> takes) {
         for (int x = columns.minX(); x < columns.maxX() + ROOM_STEP; x += ROOM_STEP) {
             for (int z = columns.minZ(); z < columns.maxZ() + ROOM_STEP; z += ROOM_STEP) {
                 int blockX = Math.min(x, columns.maxX());
@@ -122,7 +146,7 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
                 boolean planned = !engine.subterrainAbsentInChunk(blockX >> 4, blockZ >> 4);
                 for (int y = minY; y < maxY + ROOM_STEP; y += ROOM_STEP) {
                     int height = Math.min(y, maxY) - minHeight;
-                    if (water.at(blockX, height, blockZ) || planned && engine.getSubterrainCell(blockX, height, blockZ).owned()) {
+                    if (water.at(blockX, height, blockZ) || planned && takes.test(engine.getSubterrainCell(blockX, height, blockZ))) {
                         return true;
                     }
                 }

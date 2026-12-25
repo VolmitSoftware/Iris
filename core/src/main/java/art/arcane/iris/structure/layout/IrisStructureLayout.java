@@ -19,7 +19,6 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.ProceduralInputs;
-import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.procedural.part.ProceduralTheme;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import art.arcane.iris.pack.PackLimits;
@@ -29,8 +28,10 @@ import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Unset;
 import art.arcane.iris.pack.schema.annotation.UnsetValue;
+import art.arcane.iris.pack.validation.CompatAction;
 import art.arcane.iris.pack.validation.CompatFinding;
-import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.object.IrisObjectCompat;
+import art.arcane.iris.structure.object.IrisObjectReplace;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.volmlib.util.math.RNG;
@@ -96,26 +97,26 @@ public class IrisStructureLayout {
         return set;
     }
 
-    /** What keeps every object of the layout from being placed on this server; null when one can be. Procedural objects always count as placeable. */
-    public CompatFinding missingObject(IrisData data) {
-        CompatFinding missing = null;
+    /**
+     * Takes the objects this server cannot place out of every piece.
+     *
+     * @param edit what the structure replaces in its objects
+     * @param structure names the structure in the findings, which are added to {@code reasons}
+     * @return what removed the last object of a layout that needs some; null when it can still be built
+     */
+    public CompatFinding dropMissingObjects(IrisData data, KList<IrisObjectReplace> edit, String structure, KList<CompatFinding> reasons) {
+        KList<CompatFinding> dropped = new KList<>();
+        boolean needed = false;
+        boolean left = false;
         for (LayoutPlanner planner : planners()) {
-            if (!planner.needsObjects()) {
-                return null;
-            }
+            needed |= planner.needsObjects();
             for (IrisLayoutPiece piece : planner.pieces()) {
-                for (String key : piece.getPlace()) {
-                    IrisObject object = ProceduralObjectCatalog.isProceduralKey(key) ? null : data.load(IrisObject.class, key, false);
-                    if (object == null || !object.isCompatExcluded()) {
-                        return null;
-                    }
-                    if (missing == null && !object.getCompat().reasons().isEmpty()) {
-                        missing = object.getCompat().reasons().getFirst();
-                    }
-                }
+                piece.setPlace(IrisObjectCompat.survivors(piece.getPlace(), edit, data, structure, dropped));
+                left |= !piece.getPlace().isEmpty();
             }
         }
-        return missing;
+        reasons.addAll(dropped);
+        return !needed || left ? null : dropped.stream().filter(finding -> finding.action() == CompatAction.DROPPED).findFirst().orElse(null);
     }
 
     /** The theme and decay of the site {@code seed} plans, for every procedural object in it. */

@@ -20,13 +20,13 @@ package art.arcane.iris.modded.catalog;
 
 import art.arcane.iris.modded.catalog.WorldgenCatalogSummary.NamespaceSummary;
 import art.arcane.iris.modded.catalog.WorldgenCatalogSummary.TypeCount;
-import art.arcane.iris.pack.ingest.catalog.CatalogBiome;
-import art.arcane.iris.pack.ingest.catalog.CatalogDimensionType;
-import art.arcane.iris.pack.ingest.catalog.CatalogLevelStem;
-import art.arcane.iris.pack.ingest.catalog.CatalogNamespace;
-import art.arcane.iris.pack.ingest.catalog.CatalogPlacedFeature;
-import art.arcane.iris.pack.ingest.catalog.CatalogStructure;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalog;
+import art.arcane.iris.pack.catalog.CatalogBiome;
+import art.arcane.iris.pack.catalog.CatalogDimensionType;
+import art.arcane.iris.pack.catalog.CatalogLevelStem;
+import art.arcane.iris.pack.catalog.CatalogNamespace;
+import art.arcane.iris.pack.catalog.CatalogPlacedFeature;
+import art.arcane.iris.pack.catalog.CatalogStructure;
+import art.arcane.iris.pack.catalog.WorldgenCatalog;
 import org.junit.Test;
 
 import java.util.List;

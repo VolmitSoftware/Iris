@@ -25,6 +25,7 @@ import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.GenerationFailures;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.UpperDimensionContext;
 import art.arcane.iris.generation.runtime.Engine;
@@ -174,6 +175,11 @@ public class MantleObjectComponent extends IrisMantleComponent {
             collisionRuleState = -1;
             sourcePlans.clear();
         }
+    }
+
+    @Override
+    public GenerationMeter.Stage getStage() {
+        return GenerationMeter.Stage.OBJECT_BLOCKS;
     }
 
     @Override
@@ -637,7 +643,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                             + " mode=" + placement.getMode()
                             + " carving=" + carving);
                 }
-                try {
+                try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.OBJECTS, variant.getLoadKey())) {
                     int placeResult = -1;
                     CaveObjectPlacementTransaction.CommitResult commitResult = CaveObjectPlacementTransaction.CommitResult.EMPTY;
                     int continuation = writer.beginObjectPlacement(placement.waterRule());
@@ -953,7 +959,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                     + " zz=" + zz
                     + " mode=" + effectivePlacement.getMode());
         }
-        try {
+        try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.OBJECTS, v.getLoadKey())) {
             String marker = placementMarker(v, id, "surface");
             int continuation = writer.beginObjectPlacement(effectivePlacement.waterRule());
             int result = v.place(xx, zz, placePlacer, effectivePlacement, rng, (b, data) -> {
@@ -1210,7 +1216,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             int id = rng.i(0, Integer.MAX_VALUE);
             IrisObjectPlacement effectivePlacement = resolveCavePlacement(objectPlacement, object, caveProfile);
 
-            try {
+            try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.OBJECTS, object.getLoadKey())) {
                 int continuation = writer.beginObjectPlacement(effectivePlacement.waterRule());
                 ContainedPlacementResult contained = placeContainedCaveObject(
                         writer,
@@ -1407,7 +1413,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
             String marker = placementMarker(v, id, "upper");
             int continuation = writer.beginObjectPlacement(placement.waterRule());
             int result;
-            try {
+            try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.OBJECTS, v.getLoadKey())) {
                 result = v.placeOverhead(xx, anchorY, zz, writer, placement, rng, (b, data) -> {
                     if (marker != null) {
                         writer.setData(b.getX(), b.getY(), b.getZ(), marker);

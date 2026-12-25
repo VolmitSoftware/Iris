@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.WorkAhead;
 import art.arcane.iris.generation.stream.ProvisionalAnswerException;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
@@ -193,7 +194,7 @@ final class StructureStartReach {
     /** The most the start may touch, null when it touches nothing. */
     private ChunkArea widest(Start start) {
         if (start.footprints == null) {
-            List<Footprint> footprints = settled(() -> footprints(start));
+            List<Footprint> footprints = settled(start, () -> footprints(start));
             if (footprints == null) {
                 return start.possible;
             }
@@ -209,7 +210,7 @@ final class StructureStartReach {
             if (footprints == null) {
                 return start.possible;
             }
-            ChunkArea exact = settled(() -> union(footprints, Footprint::exact));
+            ChunkArea exact = settled(start, () -> union(footprints, Footprint::exact));
             if (exact == null) {
                 return union(footprints, Footprint::widest);
             }
@@ -239,9 +240,10 @@ final class StructureStartReach {
      * Null for an answer that is not final. It is not kept, and the farthest the start could reach stands in for it: a
      * chunk that counted too few starts would miss what they write.
      */
-    private static <T> T settled(Supplier<T> answer) {
+    private static <T> T settled(Start start, Supplier<T> answer) {
         long revision = ProvisionalSampling.revision();
-        try {
+        int reach = start.possible.maxX() - start.chunkX;
+        try (GenerationMeter.Section ignored = GenerationMeter.plan(start.chunkX, start.chunkZ, reach)) {
             T value = answer.get();
             return ProvisionalSampling.revision() == revision ? value : null;
         } catch (ProvisionalAnswerException notFinal) {

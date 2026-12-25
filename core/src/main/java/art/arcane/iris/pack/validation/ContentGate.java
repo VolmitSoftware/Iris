@@ -30,6 +30,7 @@ import art.arcane.volmlib.util.json.JSONObject;
 
 import java.io.File;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -58,6 +59,8 @@ public final class ContentGate {
     private static final String DIMENSIONS_FOLDER = "dimensions";
     private static final String BLOCK_FALLBACKS_FIELD = "blockFallbacks";
     private static final Object MISSING = new Object();
+    /** Loot, structures and effects may join a world at any time; these would move the land beside the chunks that are there. */
+    private static final Set<CompatRegistry> SHAPES_THE_LAND = EnumSet.of(CompatRegistry.BLOCK, CompatRegistry.BIOME, CompatRegistry.ENTITY);
     /** Legacy Bukkit potion effect enum names (lowercase) to the current key path; the Bukkit-typed
      *  {@code PotionEffectTypes} reads this table so it stays unloaded on the modded loaders. */
     public static final Map<String, String> POTION_EFFECT_ALIASES = Map.of(
@@ -75,6 +78,7 @@ public final class ContentGate {
     private final Supplier<Map<String, String>> blockFallbacks;
     private final PackCompatReport report;
     private final Function<String, IrisBlockData> customBlocks;
+    private final Set<String> absentKeys;
     private final Map<CompatRegistry, Set<String>> keySets = new ConcurrentHashMap<>();
     private final Map<String, Object> resolutions = new ConcurrentHashMap<>();
     private final Map<String, MissingBlockState> placeholders = new ConcurrentHashMap<>();
@@ -84,7 +88,7 @@ public final class ContentGate {
     private volatile Map<String, String> fallbackCache;
 
     public ContentGate(PlatformRegistries registries, Map<String, String> blockFallbacks, PackCompatReport report) {
-        this(registries, () -> blockFallbacks == null ? Map.of() : blockFallbacks, report, null);
+        this(registries, () -> blockFallbacks == null ? Map.of() : blockFallbacks, report, null, Set.of());
     }
 
     /**
@@ -93,6 +97,13 @@ public final class ContentGate {
      */
     public ContentGate(PlatformRegistries registries, Supplier<Map<String, String>> blockFallbacks, PackCompatReport report,
                        Function<String, IrisBlockData> customBlocks) {
+        this(registries, blockFallbacks, report, customBlocks, Set.of());
+    }
+
+    /** @param absentKeys blocks, biomes and entities that count as missing although the server has them by now */
+    public ContentGate(PlatformRegistries registries, Supplier<Map<String, String>> blockFallbacks, PackCompatReport report,
+                       Function<String, IrisBlockData> customBlocks, Set<String> absentKeys) {
+        this.absentKeys = absentKeys;
         this.registries = registries;
         this.blockFallbacks = blockFallbacks == null ? Map::of : blockFallbacks;
         this.report = report == null ? new PackCompatReport() : report;
@@ -108,7 +119,8 @@ public final class ContentGate {
             ResourceLoader<IrisBlockData> loader = data.getBlockLoader();
             return loader == null ? null : loader.load(key, false);
         };
-        return new ContentGate(registries, () -> readBlockFallbacks(folder), report, customBlocks);
+        return new ContentGate(registries, () -> readBlockFallbacks(folder), report, customBlocks,
+                data == null ? Set.of() : data.absentContent());
     }
 
     public PackCompatReport report() {
@@ -194,6 +206,16 @@ public final class ContentGate {
             case ENCHANTMENT -> enchantment(key);
             case POTION_EFFECT -> potionEffect(key);
         };
+    }
+
+    /** Whether the server has no block, biome or entity by this name; false while a registry cannot be read. */
+    public boolean isAbsent(String key) {
+        for (CompatRegistry registry : SHAPES_THE_LAND) {
+            if (status(registry, key) != KeyStatus.MISSING) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -421,6 +443,11 @@ public final class ContentGate {
         return base + rest;
     }
 
+    /** Whether the key, as {@link #baseKey} returns it, is content of a mod or a datapack rather than of the game. */
+    public static boolean isModKey(String key) {
+        return key != null && !key.startsWith(DEFAULT_NAMESPACE + ":");
+    }
+
     /** Strips the {@code [props]} section. */
     public static String baseKey(String normalizedState) {
         if (normalizedState == null) {
@@ -436,6 +463,9 @@ public final class ContentGate {
     }
 
     private NativeBlockState lookup(String normalized) {
+        if (absentKeys.contains(baseKey(normalized))) {
+            return null;
+        }
         try {
             return registries.blockOrNull(normalized, false);
         } catch (Throwable e) {
@@ -455,7 +485,11 @@ public final class ContentGate {
         if (keys == null) {
             return KeyStatus.UNKNOWN;
         }
-        return keys.contains(baseKey(normalized)) ? KeyStatus.PRESENT : KeyStatus.MISSING;
+        String base = baseKey(normalized);
+        if (SHAPES_THE_LAND.contains(registry) && absentKeys.contains(base)) {
+            return KeyStatus.MISSING;
+        }
+        return keys.contains(base) ? KeyStatus.PRESENT : KeyStatus.MISSING;
     }
 
     /** Normalized keys of a registry (paths only for potion effects), or null while that registry is empty. */

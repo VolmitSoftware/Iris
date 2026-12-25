@@ -51,6 +51,7 @@ public final class RuntimeUiMessages {
     public static final TextKey LAYOUT_TOO_STEEP = TextKey.of("iris.runtime.layout.too_steep", "the land is too steep");
     public static final TextKey LAYOUT_WATER = TextKey.of("iris.runtime.layout.water", "there is too much water");
     public static final TextKey LAYOUT_HOLLOW_GROUND = TextKey.of("iris.runtime.layout.hollow_ground", "there is a cave right under the ground");
+    public static final TextKey LAYOUT_NOT_AT_A_CAVE = TextKey.of("iris.runtime.layout.not_at_a_cave", "too few or too many of its corners lie in a cave");
     public static final TextKey LAYOUT_WRONG_BIOME = TextKey.of("iris.runtime.layout.wrong_biome", "too little of the land has a fitting biome");
     public static final TextKey LAYOUT_OUTSIDE_WORLD = TextKey.of("iris.runtime.layout.outside_world", "it would go past the height limits of the world");
     public static final TextKey FORCED_DATAPACK_NAME = TextKey.of("iris.runtime.datapack.name", "Iris World Generation");
@@ -172,6 +173,7 @@ public final class RuntimeUiMessages {
             LAYOUT_TOO_STEEP,
             LAYOUT_WATER,
             LAYOUT_HOLLOW_GROUND,
+            LAYOUT_NOT_AT_A_CAVE,
             LAYOUT_WRONG_BIOME,
             LAYOUT_OUTSIDE_WORLD,
             FORCED_DATAPACK_NAME,

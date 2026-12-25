@@ -34,6 +34,23 @@ public class PackReachValidatorTest {
         assertEquals(List.of("biomes/carving/lost.json", "biomes/carving/lost-child.json", "caves/lost.json"), files);
     }
 
+    @Test
+    public void reportsSurfaceStructuresOfABiomeThatLiesOnlyInCaves() throws Exception {
+        String structures = "\"structures\":[{\"structures\":[\"vault\"],\"anchor\":\"HEIGHT_BAND\"},{\"structures\":[\"hut\"]}]";
+        write("dimensions/world.json", "{\"regions\":[\"plains\"]}");
+        write("regions/plains.json", "{\"caveBiomes\":[\"moss\",\"both\"],\"landBiomes\":[\"meadow\"]}");
+        write("biomes/moss.json", "{" + structures + ",\"children\":[\"deep\",\"empty\"]}");
+        write("biomes/deep.json", "{" + structures + "}");
+        write("biomes/both.json", "{" + structures + "}");
+        write("biomes/empty.json", "{}");
+        write("biomes/meadow.json", "{" + structures + ",\"children\":[\"both\"]}");
+
+        assertEquals(List.of(
+                "biomes/deep.json lies only in caves, where structures[1] never starts. Set its anchor to HEIGHT_BAND.",
+                "biomes/moss.json lies only in caves, where structures[1] never starts. Set its anchor to HEIGHT_BAND."
+        ), PackReachValidator.validate(pack.getRoot()));
+    }
+
     private void write(String path, String json) throws IOException {
         Path file = pack.getRoot().toPath().resolve(path);
         Files.createDirectories(file.getParent());

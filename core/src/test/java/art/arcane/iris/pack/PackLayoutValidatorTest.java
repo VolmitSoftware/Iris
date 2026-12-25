@@ -64,6 +64,8 @@ public class PackLayoutValidatorTest {
         assertError("layout.assembly.cover must be between 1 and 32.", "{\"layout\":{\"assembly\":{\"start\":[{\"place\":[\"stone\"]}],\"cover\":0}}}");
         assertError("layout.assembly.start[0].place[0] 'stone' has no doors. List them in doors/stone.json.", assembly.formatted(4, "{\"place\":[\"stone\"]}"));
 
+        assertEquals("a start alone needs none", List.of(), validate("{\"layout\":{\"assembly\":{\"count\":1,\"buried\":true,\"start\":[{\"place\":[\"stone\"]}]}}}"));
+
         write("doors/stone.json", "{\"doors\":[{\"side\":\"SOUTH\",\"position\":{\"x\":4,\"y\":1,\"z\":8}},{\"side\":\"NORTH\",\"position\":{\"x\":4,\"y\":1,\"z\":0}}]}");
         write("snippet/layout-piece/hall.json", "{\"place\":[\"stone\"],\"min\":5}");
         write("snippet/layout-piece/halls.json", "[{\"place\":[\"stone\"],\"min\":1},{\"place\":[\"stone\"],\"min\":1}]");
@@ -182,6 +184,14 @@ public class PackLayoutValidatorTest {
         assertError("layout.town.fields[0].max must be between 0 and 64.", town.formatted("\"fields\":[{\"max\":65}]"));
         assertError("layout.town.fields[0].width must be between 3 and 48.", town.formatted("\"fields\":[{\"width\":[12,90]}]"));
         assertError("layout.town.gardens[0].objects[0].place[0] references missing object 'gone'.", town.formatted("\"gardens\":[{\"objects\":[{\"place\":[\"gone\"]}]}]"));
+    }
+
+    @Test
+    public void onlyAnAssemblyFollowsTheGround() throws IOException {
+        assertError("layout.site.objects[0].followGround only works in an assembly. Every other layout levels the ground under its objects.",
+                "{\"layout\":{\"site\":{\"objects\":[{\"place\":[\"stone\"],\"followGround\":true}]}}}");
+        assertEquals(List.of(), validate("{\"layout\":{\"site\":{\"objects\":[{\"place\":[\"stone\"],\"followGround\":false}]}}}"));
+        assertEquals(List.of(), validate("{\"layout\":{\"assembly\":{\"count\":1,\"start\":[{\"place\":[\"stone\"],\"sink\":1,\"followGround\":true}]}}}"));
     }
 
     private void assertError(String expected, String structure) throws IOException {

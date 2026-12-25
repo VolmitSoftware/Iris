@@ -19,9 +19,9 @@
 package art.arcane.iris.modded;
 
 import art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs;
-import art.arcane.iris.pack.ingest.catalog.CatalogLevelStem;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalog;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalogStore;
+import art.arcane.iris.pack.catalog.CatalogLevelStem;
+import art.arcane.iris.pack.catalog.WorldgenCatalog;
+import art.arcane.iris.pack.catalog.WorldgenCatalogStore;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.util.json.JSONObject;
 

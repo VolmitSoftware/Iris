@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.volmlib.util.collection.KList;
 import com.google.gson.Gson;
 import org.junit.Test;
 
@@ -37,7 +38,14 @@ public class AssemblyCheckTest {
             .with("sluice", 7, 7, 6).doors("sluice", door(DoorSide.SOUTH, 2, 1, 6, 3, 3).setKind("sewer"))
             .with("house", 11, 11, 16).doors("house", door(DoorSide.SOUTH, 5, 8, 10, 1, 2).setKind("front"), door(DoorSide.NORTH, 4, 1, 0, 3, 3))
             .with("palace", 90, 20, 12).doors("palace", door(DoorSide.SOUTH, 4, 1, 19, 3, 3))
-            .with("shed", 5, 5, 4);
+            .with("shed", 5, 5, 4)
+            .with("base", 7, 7, 5).doors("base", flat(DoorSide.UP, 4, "door"))
+            .with("floor", 7, 7, 5).doors("floor", flat(DoorSide.UP, 4, "door"), flat(DoorSide.DOWN, 0, "door"))
+            .with("roof", 7, 7, 4).doors("roof", flat(DoorSide.DOWN, 0, "roof"))
+            .with("ledge", 7, 7, 5).doors("ledge", flat(DoorSide.UP, 4, "door").setLeadsTo(new KList<>("roof", "spire")), door(DoorSide.SOUTH, 2, 1, 6, 1, 1).setKind("yard"))
+            .with("street", 5, 9, 2).doors("street", door(DoorSide.SOUTH, 2, 1, 8, 1, 1).setLeadsTo(new KList<>("yard")), door(DoorSide.NORTH, 2, 1, 0, 1, 1).setLeadsTo(new KList<>("yard")))
+            .with("lane", 5, 9, 2).doors("lane", door(DoorSide.SOUTH, 2, 1, 8, 1, 1).setKind("yard"), door(DoorSide.NORTH, 2, 1, 0, 1, 1).setKind("yard"))
+            .with("stable", 7, 7, 5).doors("stable", door(DoorSide.SOUTH, 2, 1, 6, 1, 1).setKind("yard").setLeadsTo(new KList<>(IrisObjectDoor.NOWHERE)), door(DoorSide.NORTH, 2, 1, 0, 1, 1).setKind("yard").setLeadsTo(new KList<>(IrisObjectDoor.NOWHERE)));
 
     @Test
     public void whatCanBePlannedPasses() {
@@ -51,9 +59,18 @@ public class AssemblyCheckTest {
 
     @Test
     public void onlySavedObjectsWithDoorsJoin() {
-        assertProblem("start[0].place[1] 'shed' has no doors. List them in doors/shed.json.", "{\"count\":1,\"start\":[{\"place\":[\"cross\",\"shed\"]}]}");
-        assertProblem("caps[0].place[0] 'procedural/tomb' has no doors. Only saved objects can have some.",
+        assertProblem("start[0].place[1] 'shed' has no doors. List them in doors/shed.json.",
+                "{\"count\":[1,3],\"start\":[{\"place\":[\"cross\",\"shed\"]}],\"pieces\":[{\"place\":[\"hall\"]}]}");
+        assertProblem("caps[0].place[0] 'procedural/tomb' is a recipe. Only saved objects can stand here.",
                 "{\"count\":1,\"start\":[{\"place\":[\"cross\"]}],\"caps\":[{\"place\":[\"procedural/tomb\"]}]}");
+    }
+
+    @Test
+    public void aStartAloneNeedsNoDoors() {
+        assertEquals(List.of(), problems("{\"count\":1,\"buried\":true,\"start\":[{\"place\":[\"shed\",\"cross\"]}]}"));
+        assertEquals("a missing object is reported elsewhere", List.of(), problems("{\"count\":1,\"start\":[{\"place\":[\"gone\"]}]}"));
+        assertProblem("start[0].place[0] 'procedural/tomb' is a recipe. Only saved objects can stand here.", "{\"count\":1,\"start\":[{\"place\":[\"procedural/tomb\"]}]}");
+        assertProblem("count asks for at least 2 pieces, but nothing goes on from the doors of the start.", "{\"count\":2,\"start\":[{\"place\":[\"shed\"]}]}");
     }
 
     @Test
@@ -82,6 +99,70 @@ public class AssemblyCheckTest {
         assertProblem("count asks for at least 2 pieces, but nothing goes on from the doors of the start.",
                 "{\"count\":2,\"start\":[{\"place\":[\"vault\"],\"sink\":1}],\"pieces\":[{\"place\":[\"hall\"],\"sink\":1}]}");
         assertEquals(List.of(), problems("{\"count\":2,\"buried\":true,\"start\":[{\"place\":[\"vault\"]}],\"pieces\":[{\"place\":[\"hall\"]}]}"));
+    }
+
+    @Test
+    public void whatStandsOnTopJoinsByTheRoof() {
+        assertEquals(List.of(), problems("{\"count\":4,\"start\":[{\"place\":[\"base\"],\"sink\":1}],\"pieces\":[{\"place\":[\"floor\"]}]}"));
+        assertEquals("a cellar under a house that stands on the ground needs no sink", List.of(),
+                problems("{\"count\":2,\"buried\":true,\"cover\":9,\"start\":[{\"place\":[\"floor\"],\"sink\":1}],\"pieces\":[{\"place\":[\"base\"]}]}"));
+        assertProblem("count asks for at least 2 pieces, but nothing goes on from the doors of the start.",
+                "{\"count\":2,\"start\":[{\"place\":[\"base\"],\"sink\":1}],\"pieces\":[{\"place\":[\"base\"]}]}");
+    }
+
+    @Test
+    public void onlyTheDoorThatStandsDecidesWhatFollows() {
+        assertEquals("a street leads to a lane", List.of(),
+                problems("{\"count\":2,\"buried\":true,\"start\":[{\"place\":[\"street\"]}],\"pieces\":[{\"place\":[\"lane\"]}]}"));
+        assertProblem("count asks for at least 2 pieces, but nothing goes on from the doors of the start.",
+                "{\"count\":2,\"buried\":true,\"start\":[{\"place\":[\"lane\"]}],\"pieces\":[{\"place\":[\"street\"]}]}");
+        assertProblem("count asks for at least 2 pieces, but nothing goes on from the doors of the start.",
+                "{\"count\":2,\"buried\":true,\"start\":[{\"place\":[\"stable\"]}],\"pieces\":[{\"place\":[\"lane\"]}]}");
+        assertProblem("count asks for at least 9 pieces, but every way ends after 3.",
+                "{\"count\":9,\"buried\":true,\"start\":[{\"place\":[\"street\"]}],\"pieces\":[{\"place\":[\"stable\"]}]}");
+    }
+
+    @Test
+    public void aDoorThatLeadsToNothingIsReported() {
+        assertEquals("one of its kinds is enough", List.of(), problems("""
+                {"count":2,"buried":true,"start":[{"place":["ledge"]}],"pieces":[{"place":["roof"]},{"place":["lane"]}]}"""));
+        assertEquals("a cap closes it", List.of(), problems("""
+                {"count":2,"buried":true,"start":[{"place":["ledge"]}],"pieces":[{"place":["lane"]}],"caps":[{"place":["roof"]}]}"""));
+        assertProblem("start[0].place[0] 'ledge' leads to roof or spire by doors[0], but no piece or cap has a door of that kind and size to go on by.", """
+                {"count":2,"buried":true,"start":[{"place":["ledge"]}],"pieces":[{"place":["lane"]}]}""");
+        assertProblem("pieces[1].place[0] 'ledge' leads to roof or spire by doors[0], but no piece or cap has a door of that kind and size to go on by.", """
+                {"count":2,"buried":true,"start":[{"place":["lane"]}],"pieces":[{"place":["lane"]},{"place":["ledge"]}]}""");
+    }
+
+    @Test
+    public void whatFollowsTheGroundReachesIt() {
+        assertEquals(List.of(), problems("""
+                {"count":2,"start":[{"place":["lane"],"sink":1,"followGround":true}],"pieces":[{"place":["lane"],"sink":1,"followGround":true}]}"""));
+        assertProblem("pieces[0].followGround takes a sink of at least 1 in a buried assembly, because the piece lies under the ground without one.", """
+                {"count":2,"buried":true,"start":[{"place":["lane"]}],"pieces":[{"place":["lane"],"followGround":true}]}""");
+        assertProblem("pieces[0].place[0] 'floor' has a door in its top or bottom, so its columns cannot follow the ground. Turn followGround off or take the door out.", """
+                {"count":2,"start":[{"place":["base"],"sink":1}],"pieces":[{"place":["floor"],"followGround":true}]}""");
+    }
+
+    @Test
+    public void onlyAStartUnderTheGroundHasCornersInACave() {
+        assertEquals(List.of(), problems("{\"count\":1,\"buried\":true,\"openCorners\":[2,4],\"start\":[{\"place\":[\"shed\"]}]}"));
+        assertEquals("one of them is enough", List.of(),
+                problems("{\"count\":1,\"buried\":true,\"openCorners\":2,\"start\":[{\"place\":[\"shed\"],\"sink\":1},{\"place\":[\"shed\"]}]}"));
+        assertEquals("nothing is asked", List.of(), problems("{\"count\":1,\"openCorners\":0,\"start\":[{\"place\":[\"shed\"]}]}"));
+        String none = "openCorners asks for corners in a cave, but no start lies under the ground. Turn buried on and leave the sink of a start at 0.";
+        assertProblem(none, "{\"count\":1,\"openCorners\":2,\"start\":[{\"place\":[\"shed\"]}]}");
+        assertProblem(none, "{\"count\":1,\"buried\":true,\"openCorners\":[0,1],\"start\":[{\"place\":[\"shed\"],\"sink\":1}]}");
+    }
+
+    @Test
+    public void aDungeonPassesThroughWalls() {
+        assertEquals(List.of("passages[0].place[0] 'base' has no doors in its walls. List them in doors/base.json."),
+                AssemblyCheck.problems(new Gson().fromJson("{\"passages\":[{\"place\":[\"base\"]},{\"place\":[\"hall\"]}]}", IrisDungeonLayout.class), PIECES));
+    }
+
+    private static IrisObjectDoor flat(DoorSide side, int y, String kind) {
+        return door(side, 2, y, 2, 3, 3).setKind(kind);
     }
 
     private static void assertProblem(String expected, String json) {

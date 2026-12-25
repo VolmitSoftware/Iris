@@ -216,7 +216,7 @@ final class WorldgenStageBench {
         }
     }
 
-    private static ServerLevel paperConfiguredLevel() {
+    static ServerLevel paperConfiguredLevel() {
         try {
             Constructor<WorldConfiguration> constructor = WorldConfiguration.class.getDeclaredConstructor(Identifier.class);
             constructor.setAccessible(true);

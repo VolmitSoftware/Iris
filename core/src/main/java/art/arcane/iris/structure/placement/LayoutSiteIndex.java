@@ -190,7 +190,7 @@ final class LayoutSiteIndex {
         try {
             WorkAhead.find(engine, pieces.unmeasured(start.structure()));
             return LayoutSite.plan(engine.getData(), start.structure(), pieces, terrain,
-                    start.x(), start.y(), start.z(), start.layoutSeed(),
+                    start.x(), start.y(), start.z(), placement.isUnderground(), start.layoutSeed(),
                     placement.isAllowWater() || placement.isUnderwater()).site();
         } catch (RuntimeException failure) {
             if (GenerationFailures.isEngineFailure(failure)) {

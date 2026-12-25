@@ -68,7 +68,7 @@ final class ObjectBlockPass {
             if (pass < count && delayed != null && attachments.containsKey(index)) continue;
             int entry = bake.paletteIndex(index);
             ObjectFixture fixture = contents.fixtures().get(index);
-            TileData tile = fixture == null ? bake.tile(index) : null;
+            TileData tile = fixture == null || !fixture.single() ? bake.tile(index) : null;
 
             NativeBlockState data = palette.decayed(entry);
             boolean edited = false;

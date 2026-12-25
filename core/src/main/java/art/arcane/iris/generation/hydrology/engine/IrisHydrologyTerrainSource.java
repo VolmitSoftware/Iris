@@ -10,6 +10,7 @@ import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
 import art.arcane.iris.generation.hydrology.grid.HydrologyTerrainSource;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.raster.ChannelFluids;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -112,7 +113,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         }
         for (int index = 1; index < parts.size(); index++) {
             try {
-                pool.execute(parts.get(index));
+                pool.execute(GenerationMeter.carried(parts.get(index)));
             } catch (RejectedExecutionException rejected) {
                 break;
             }

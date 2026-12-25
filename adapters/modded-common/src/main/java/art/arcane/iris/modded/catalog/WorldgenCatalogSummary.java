@@ -18,14 +18,13 @@
 
 package art.arcane.iris.modded.catalog;
 
-import art.arcane.iris.pack.ingest.catalog.CatalogBiome;
-import art.arcane.iris.pack.ingest.catalog.CatalogDimensionType;
-import art.arcane.iris.pack.ingest.catalog.CatalogLevelStem;
-import art.arcane.iris.pack.ingest.catalog.CatalogNamespace;
-import art.arcane.iris.pack.ingest.catalog.CatalogPlacedFeature;
-import art.arcane.iris.pack.ingest.catalog.CatalogStructure;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalog;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalogIndex;
+import art.arcane.iris.pack.catalog.CatalogBiome;
+import art.arcane.iris.pack.catalog.CatalogDimensionType;
+import art.arcane.iris.pack.catalog.CatalogLevelStem;
+import art.arcane.iris.pack.catalog.CatalogNamespace;
+import art.arcane.iris.pack.catalog.CatalogPlacedFeature;
+import art.arcane.iris.pack.catalog.CatalogStructure;
+import art.arcane.iris.pack.catalog.WorldgenCatalog;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,7 +52,7 @@ public final class WorldgenCatalogSummary {
         collect(builders, catalog.dimensionTypes(), CatalogDimensionType::key, Builder::dimensionTypes);
         collect(builders, catalog.levelStems(), CatalogLevelStem::key, Builder::levelStems);
         for (CatalogPlacedFeature feature : catalog.placedFeatures()) {
-            builder(builders, WorldgenCatalogIndex.namespaceOf(feature.key())).featureTypes()
+            builder(builders, WorldgenCatalog.namespaceOf(feature.key())).featureTypes()
                     .merge(feature.featureType(), 1, Integer::sum);
         }
         List<NamespaceSummary> summaries = new ArrayList<>(builders.size());
@@ -103,7 +102,7 @@ public final class WorldgenCatalogSummary {
                                     Function<Builder, List<String>> target) {
         for (T entry : entries) {
             String entryKey = key.apply(entry);
-            target.apply(builder(builders, WorldgenCatalogIndex.namespaceOf(entryKey))).add(entryKey);
+            target.apply(builder(builders, WorldgenCatalog.namespaceOf(entryKey))).add(entryKey);
         }
     }
 

@@ -141,7 +141,7 @@ public record LooseBlocks(List<IrisBlockVector> atEdges, List<IrisBlockVector> d
 
     /** The loose blocks of a finished object, which no longer knows the parts that may float. */
     public static LooseBlocks in(IrisObject object) {
-        IrisBlockVector origin = object.getDetails() == null ? new IrisBlockVector(0, 0, 0) : object.getDetails().origin();
+        IrisBlockVector origin = object.getDetails() == null || object.getDetails().origin() == null ? new IrisBlockVector(0, 0, 0) : object.getDetails().origin();
         Map<Long, NativeBlockState> blocks = new HashMap<>();
         object.getBlocks().forEach((position, state) -> blocks.put(key(position, origin), state));
         return in(blocks, object.getAttachmentSupports().keySet().stream().map(position -> key(position, origin)).collect(Collectors.toSet()));

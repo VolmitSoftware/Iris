@@ -23,6 +23,7 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import java.io.UncheckedIOException;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.GenerationFailures;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.memory.MemoryBudget;
@@ -144,6 +145,11 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             }
         }
         return false;
+    }
+
+    @Override
+    public GenerationMeter.Stage getStage() {
+        return GenerationMeter.Stage.FLOATING_OBJECTS;
     }
 
     @Override
@@ -310,7 +316,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
 
             FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(
                     plan, plan, placement.waterRule());
-            try {
+            try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.FLOATING_OBJECTS, obj.getLoadKey())) {
                 int resultY = obj.place(xx, zz, transaction, floatingPlacement, rng, (b, bd) -> {
                     String marker = placementMarker(obj, id);
                     if (marker != null && shouldWritePlacementMarker(transaction, bd, b.getX(), b.getY(), b.getZ())) {
@@ -513,7 +519,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             }
         };
 
-        try {
+        try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.FLOATING_OBJECTS, obj.getLoadKey())) {
             int resultY = islandPlacer.face() == IslandObjectPlacer.AnchorFace.BOTTOM
                     ? obj.placeOverhead(wx, yv, wz, transaction, config, rng, listener, data)
                     : obj.place(wx, yv, wz, transaction, config, rng, listener, null, data);

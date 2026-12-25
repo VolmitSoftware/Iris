@@ -5,6 +5,7 @@ import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.memory.CaffeineParticipant;
 import art.arcane.iris.generation.memory.MemoryBudget;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Policy;
@@ -25,6 +26,7 @@ final class ObjectSourcePlanCache {
     private static final long ENTRY_BYTES = HeapBytes.object(HeapBytes.references(4L) + 2L * Integer.BYTES);
 
     private final ObjectContinuationBundle.Kind kind;
+    private final GenerationMeter.Stage stage;
     private final CacheMeter meter = new CacheMeter();
     private final CaffeineParticipant participant;
     private final LongAdder lookups = new LongAdder();
@@ -37,6 +39,7 @@ final class ObjectSourcePlanCache {
 
     ObjectSourcePlanCache(String name, ObjectContinuationBundle.Kind kind, MemoryBudget budget) {
         this.kind = kind;
+        stage = kind == ObjectContinuationBundle.Kind.FLOATING ? GenerationMeter.Stage.FLOATING_OBJECTS : GenerationMeter.Stage.OBJECTS;
         state = new State(Long.MAX_VALUE);
         participant = new CaffeineParticipant(name, () -> state.plans, meter);
         budget.register(participant);
@@ -69,16 +72,19 @@ final class ObjectSourcePlanCache {
         transaction.commit();
     }
 
-    private static ObjectSourcePlan plan(MantleWriter writer, int sourceChunkX, int sourceChunkZ, int radius,
+    /** The source pays for its objects, whichever chunk needs them first. */
+    private ObjectSourcePlan plan(MantleWriter writer, int sourceChunkX, int sourceChunkZ, int radius,
                                          boolean collisionRules, SourceObjects objects) {
-        ObjectDestinationTransaction scratch = new ObjectDestinationTransaction(writer, sourceChunkX, sourceChunkZ);
-        if (collisionRules) {
-            MantleObjectComponent.replaySourcePredecessors(sourceChunkX, sourceChunkZ, radius,
-                    (predecessorX, predecessorZ) -> objects.place(scratch, predecessorX, predecessorZ));
+        try (GenerationMeter.Section ignored = GenerationMeter.stage(stage, sourceChunkX, sourceChunkZ)) {
+            ObjectDestinationTransaction scratch = new ObjectDestinationTransaction(writer, sourceChunkX, sourceChunkZ);
+            if (collisionRules) {
+                MantleObjectComponent.replaySourcePredecessors(sourceChunkX, sourceChunkZ, radius,
+                        (predecessorX, predecessorZ) -> objects.place(scratch, predecessorX, predecessorZ));
+            }
+            int checkpoint = scratch.mutationCheckpoint();
+            objects.place(scratch, sourceChunkX, sourceChunkZ);
+            return scratch.sourcePlanSince(checkpoint);
         }
-        int checkpoint = scratch.mutationCheckpoint();
-        objects.place(scratch, sourceChunkX, sourceChunkZ);
-        return scratch.sourcePlanSince(checkpoint);
     }
 
     /**

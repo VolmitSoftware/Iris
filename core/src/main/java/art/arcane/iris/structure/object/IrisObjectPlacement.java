@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cave.CarvingMode;
@@ -231,9 +232,9 @@ public class IrisObjectPlacement {
 
     /**
      * Version-content gate verdict for this placement on the running server. The placement's own generated blocks
-     * (every {@code edit[].replace} palette option) exclude the whole placement when one of them is unavailable; each
-     * object in {@code place} is then dropped when its .iob palette carries a key that neither resolves nor is
-     * rewritten by a matching {@code edit} rule with chance 1. Match sides ({@code edit[].find}, {@code markers[].mark})
+     * (every option of the {@code edit[].replace} palettes and of the stilts) exclude the whole placement when one of the game is unavailable, and
+     * leave their palette when one of a mod is; each object in {@code place} is then dropped when its .iob palette carries
+     * a key that neither resolves nor is rewritten by a matching {@code edit} rule with chance 1. Match sides ({@code edit[].find}, {@code markers[].mark})
      * never count. Cached per placement.
      */
     public CompatStatus evaluateCompat(IrisData data) {
@@ -284,44 +285,22 @@ public class IrisObjectPlacement {
 
         String subject = compatSubject();
         KList<CompatFinding> reasons = new KList<>();
-        CompatFinding blocked = IrisObjectCompat.evaluateEditPalettes(edit, data, gate, "placement", subject, "", reasons);
+        CompatFinding blockedEdit = IrisObjectCompat.evaluateEditPalettes(edit, data, gate, "placement", subject, "", reasons);
+        CompatFinding blockedStilts = evaluateStilts(data, gate, subject, reasons);
         IrisObjectCompat.record(report, reasons);
 
-        if (blocked != null) {
+        if (blockedEdit != null || blockedStilts != null) {
             compatPlaceCache = new KList<>();
             return CompatStatus.excludedBy(reasons);
         }
 
-        KList<String> survivors = new KList<>(place.size());
-        CompatFinding firstDrop = null;
+        KList<CompatFinding> objectReasons = new KList<>();
+        KList<String> survivors = IrisObjectCompat.survivors(place, edit, data, subject, objectReasons);
+        reasons.addAll(objectReasons);
 
-        for (int i = 0; i < place.size(); i++) {
-            String objectKey = place.get(i);
-            KList<CompatFinding> objectReasons = new KList<>();
-            KList<String> missing = IrisObjectCompat.unplaceableKeys(objectKey, edit, data, gate, "object", objectKey,
-                    subject + " place[" + i + "]", objectReasons);
-            IrisObjectCompat.record(report, objectReasons);
-            reasons.addAll(objectReasons);
-
-            if (missing.isEmpty()) {
-                survivors.add(objectKey);
-                continue;
-            }
-
-            // One finding per missing key, so the operator sees every fallback the object needs at once.
-            for (String key : missing) {
-                CompatFinding dropped = new CompatFinding(CompatRegistry.BLOCK, key, CompatAction.DROPPED,
-                        "object", objectKey, subject + " place[" + i + "]");
-                report.record(dropped);
-                reasons.add(dropped);
-
-                if (firstDrop == null) {
-                    firstDrop = dropped;
-                }
-            }
-        }
-
-        if (firstDrop != null && survivors.isEmpty()) {
+        if (survivors.isEmpty() && !place.isEmpty()) {
+            CompatFinding firstDrop = objectReasons.stream().filter(finding -> finding.action() == CompatAction.DROPPED)
+                    .findFirst().orElseThrow();
             CompatFinding excluded = new CompatFinding(firstDrop.registry(), firstDrop.key(), CompatAction.EXCLUDED,
                     "placement", subject, "no objects remain");
             report.record(excluded);
@@ -332,6 +311,20 @@ public class IrisObjectPlacement {
 
         compatPlaceCache = survivors.size() == place.size() ? place : survivors;
         return new CompatStatus(false, reasons);
+    }
+
+    /** Stilts that lost every block of theirs take the last layer of the object. */
+    private CompatFinding evaluateStilts(IrisData data, ContentGate gate, String subject, KList<CompatFinding> reasons) {
+        IrisMaterialPalette stilts = stiltSettings == null ? null : stiltSettings.getPalette();
+        if (stilts == null || stilts.getPalette() == null || stilts.getPalette().isEmpty()) {
+            return null;
+        }
+        CompatFinding blocked = IrisObjectCompat.evaluatePalette(stilts.getPalette(), data, gate, "placement", subject,
+                "stiltSettings.palette", reasons);
+        if (stilts.getPalette().isEmpty()) {
+            stiltSettings.setPalette(null);
+        }
+        return blocked;
     }
 
     /** The subject a finding names: the single object, or the whole place list when there is more than one. */

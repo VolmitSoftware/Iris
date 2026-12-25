@@ -36,9 +36,9 @@ public final class StudioPairing implements AutoCloseable {
     private final Opener opener;
     private StudioLink link;
 
-    public StudioPairing(OpenStudios studios) {
+    public StudioPairing(OpenStudios studios, ServerContent content) {
         this((data, packs, pack, access) -> StudioLink.start(data, packs, pack, access,
-                IrisSettings.get().getStudio().getEditor(), studios, message -> IrisLogging.info("%s", message)));
+                IrisSettings.get().getStudio().getEditor(), studios, content, message -> IrisLogging.info("%s", message)));
     }
 
     StudioPairing(Opener opener) {

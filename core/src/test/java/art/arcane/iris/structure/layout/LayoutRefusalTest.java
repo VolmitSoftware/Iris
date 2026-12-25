@@ -76,7 +76,7 @@ public class LayoutRefusalTest {
 
     private static LayoutAttempt attempt(IrisStructureLayout layout, LayoutTerrain land, int chunks) {
         IrisStructure structure = new IrisStructure().setLayout(layout).setMaxSizeChunks(chunks);
-        return LayoutSite.plan(null, structure, TownPlannerTest.PIECES, land, 0, land.ground(0, 0) + 1, 0, 5, false);
+        return LayoutSite.plan(null, structure, TownPlannerTest.PIECES, land, 0, land.ground(0, 0) + 1, 0, false, 5, false);
     }
 
     private static IrisStructureLayout ring(String object) {

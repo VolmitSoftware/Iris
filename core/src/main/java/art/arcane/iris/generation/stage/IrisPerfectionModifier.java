@@ -164,13 +164,14 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
         for (int index = 0; index < surfaces.size(); index++) {
             int y = surfaces.getInt(index);
             NativeBlockState tip = output.get(x, y, z);
-            if (!B.isDecorant(tip)) {
+            // A button on a wall is held from the side, whatever lies below it.
+            if (!B.isDecorant(tip) || "wall".equals(IrisProceduralBlocks.propertyValue(tip, "face"))) {
                 continue;
             }
             NativeBlockState below = output.get(x, y - 1, z);
             boolean remove = below == null || !B.canPlaceOnto(tip, below);
             boolean removeBelow = false;
-            if (!remove && IrisProceduralBlocks.hasProperty(below, "half")) {
+            if (!remove && "lower".equals(IrisProceduralBlocks.propertyValue(below, "half"))) {
                 NativeBlockState support = output.get(x, y - 2, z);
                 if (support == null || !B.canPlaceOnto(below, support)) {
                     remove = true;

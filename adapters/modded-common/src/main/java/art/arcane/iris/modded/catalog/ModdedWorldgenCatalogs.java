@@ -20,8 +20,8 @@ package art.arcane.iris.modded.catalog;
 
 import art.arcane.iris.modded.ModdedEngineBootstrap;
 import art.arcane.iris.modded.ModdedIrisLog;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalog;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalogStore;
+import art.arcane.iris.pack.catalog.WorldgenCatalog;
+import art.arcane.iris.pack.catalog.WorldgenCatalogStore;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedLoader;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldgenScan;

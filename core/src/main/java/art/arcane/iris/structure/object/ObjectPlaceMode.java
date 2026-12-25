@@ -100,7 +100,7 @@ public enum ObjectPlaceMode {
 
     PAINT(PlacementModulePaint::new),
 
-    @Description("Places the object in pure air at an absolute Y driven entirely by translate.y (plus optional translate.yRandom). Terrain height, underwater, and carving anchor checks are skipped. Use this for floating islands, sky structures, clouds, or blimps where the object must not be translated to the ground.")
+    @Description("Places the object at the height translate.y sets, counted from the bottom of the world (plus translate.yRandom). Terrain, water and caves are not looked at. Use this for things in the sky and for shapes inside the rock.")
 
     FLOATING(PlacementModuleFloating::new),
 

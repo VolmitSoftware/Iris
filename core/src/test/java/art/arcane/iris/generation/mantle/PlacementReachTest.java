@@ -135,6 +135,17 @@ public class PlacementReachTest {
     }
 
     @Test
+    public void theHeightOfAPlacementDoesNotWidenItsReach() {
+        IrisObject object = new IrisObject(9, 9, 9);
+        IrisObjectPlacement placement = new IrisObjectPlacement().setRotation(IrisObjectRotation.of(0D, 90D, 0D));
+        PlacementReach flat = PlacementReach.of(object, placement, 1D);
+
+        placement.setMode(ObjectPlaceMode.FLOATING).setTranslate(new IrisObjectTranslate().setY(2048).setYRandom(-2048));
+
+        assertEquals(flat, PlacementReach.of(object, placement, 1D));
+    }
+
+    @Test
     public void unionKeepsTheLargestReachAndTheLargestInput() {
         PlacementReach union = new PlacementReach(10, 2).union(new PlacementReach(4, 12));
 

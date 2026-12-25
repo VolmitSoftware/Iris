@@ -31,11 +31,12 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntBinaryOperator;
 
 /** Opens hand-built objects up underground: digs out what is behind their doors in use, and fills the other doors. Caps stay shut. */
 final class PieceMason {
     /** Ground no cell lies above, for an object that is buried all over. */
-    static final int NO_SKY = Integer.MAX_VALUE;
+    static final IntBinaryOperator NO_SKY = (x, z) -> Integer.MAX_VALUE;
 
     private final Diggings rock;
     private final BuildBlock wall;
@@ -48,9 +49,10 @@ final class PieceMason {
 
     /** The object that was placed for a piece; null when it was skipped. */
     static PlacedStructurePiece placed(FittedPiece piece, List<PlacedStructurePiece> placed) {
-        LayoutBox box = piece.box();
+        LayoutBounds columns = piece.columns();
         for (PlacedStructurePiece candidate : placed) {
-            if (candidate.getMinX() == box.columns().minX() && candidate.getMinY() == box.minY() && candidate.getMinZ() == box.columns().minZ()) {
+            if (candidate.getMinX() == columns.minX() && candidate.getMinZ() == columns.minZ()
+                    && (piece.isFollowing() ? piece.option().key().equals(candidate.getObject().getLoadKey()) : candidate.getMinY() == piece.y())) {
                 return candidate;
             }
         }
@@ -59,10 +61,10 @@ final class PieceMason {
 
     /**
      * @param stands what was placed for the piece; null leaves its box solid but for the ways through its doors
-     * @param ground the world height of the ground around it, over which nothing has to be dug
+     * @param ground the world height of a column's ground, over which nothing has to be dug
      * @param whole  whether everything the object leaves free of its box is dug out
      */
-    void hollow(FittedPiece piece, PlacedStructurePiece stands, int ground, boolean whole) {
+    void hollow(FittedPiece piece, PlacedStructurePiece stands, IntBinaryOperator ground, boolean whole) {
         Deque<int[]> ways = doors(piece, stands, false);
         if (whole) {
             forEachFree(piece.box(), ground, (x, y, z) -> rock.open(x, y, z, false));
@@ -72,18 +74,23 @@ final class PieceMason {
     }
 
     /** Opens the doorway of a cap and leaves the rest as saved: its blocks stay, and the rock behind them does too. */
-    void close(FittedPiece cap, PlacedStructurePiece stands, int ground) {
+    void close(FittedPiece cap, PlacedStructurePiece stands, IntBinaryOperator ground) {
         clear(cap, ground, doors(cap, stands, true));
     }
 
-    /** Opens the doors in use and fills the others; returns where one comes in. */
+    /** Leaves a piece in the open as saved, and digs out what it saved as air. */
+    void spare(PlacedStructurePiece stands) {
+        keep(stands);
+    }
+
+    /** Opens the doors in use and fills the others, unless they stay as saved; returns where one comes in. */
     private Deque<int[]> doors(FittedPiece piece, PlacedStructurePiece stands, boolean isCap) {
         Map<Long, NativeBlockState> full = keep(stands);
         Deque<int[]> ways = new ArrayDeque<>();
         for (int door = 0; door < piece.doors().size(); door++) {
             if (piece.isUsed(door)) {
                 dig(piece, piece.doors().get(door), isCap, full, ways);
-            } else {
+            } else if (piece.doors().get(door).cuts()) {
                 fill(piece.doors().get(door), full);
             }
         }
@@ -91,7 +98,7 @@ final class PieceMason {
     }
 
     /** Digs out what the ways lead into and what the object encloses. */
-    private void clear(FittedPiece piece, int ground, Deque<int[]> ways) {
+    private void clear(FittedPiece piece, IntBinaryOperator ground, Deque<int[]> ways) {
         flood(piece, ground, ways);
         Enclosed enclosed = new Enclosed(piece.box());
         forEachFree(piece.box(), ground, (x, y, z) -> {
@@ -101,10 +108,11 @@ final class PieceMason {
         });
     }
 
-    private void forEachFree(LayoutBox box, int ground, Excavation.Cell visitor) {
+    private void forEachFree(LayoutBox box, IntBinaryOperator ground, Excavation.Cell visitor) {
         for (int x = box.columns().minX(); x <= box.columns().maxX(); x++) {
             for (int z = box.columns().minZ(); z <= box.columns().maxZ(); z++) {
-                for (int y = box.minY(); y <= Math.min(box.maxY(), ground); y++) {
+                int highest = Math.min(box.maxY(), ground.applyAsInt(x, z));
+                for (int y = box.minY(); y <= highest; y++) {
                     if (!rock.isKept(x, y, z)) {
                         visitor.at(x, y, z);
                     }
@@ -114,7 +122,7 @@ final class PieceMason {
     }
 
     /** Digs out everything one can get to through the doors in use, but not the rock under them that has no floor of the object below it. */
-    private void flood(FittedPiece piece, int ground, Deque<int[]> next) {
+    private void flood(FittedPiece piece, IntBinaryOperator ground, Deque<int[]> next) {
         LayoutBox box = piece.box();
         int floor = piece.lowestDoor();
         LongOpenHashSet seen = new LongOpenHashSet();
@@ -127,7 +135,7 @@ final class PieceMason {
                     || !seen.add(Excavation.key(x, y, z)) || y < floor && !isOverObject(x, y, z, box.minY())) {
                 continue;
             }
-            if (y <= ground) {
+            if (y <= ground.applyAsInt(x, z)) {
                 rock.open(x, y, z, false);
             }
             for (int[] step : Excavation.AROUND) {
@@ -169,21 +177,22 @@ final class PieceMason {
     }
 
     /**
-     * From the outermost row of the object in through the opening, and on through a thick wall to the first space behind it.
-     * A cap is that wall, so nothing is broken behind its opening.
+     * From the outermost row or layer of the object in through the opening, and on through a thick wall to the first space
+     * behind it. A cap is that wall, so nothing is broken behind its opening. A door that stays as saved only shows the way.
      */
     private void dig(FittedPiece piece, PieceDoor door, boolean isCap, Map<Long, NativeBlockState> full, Deque<int[]> ways) {
-        BlockFace side = door.side();
-        int recess = door.recess(piece.box().columns());
-        int deepest = side.stepX() == 0 ? piece.box().columns().depth() : piece.box().columns().width();
+        LayoutBox box = piece.box();
+        int recess = door.recess(box);
+        int deepest = door.isFlat() ? box.maxY() - box.minY() + 1 : door.side().stepX() == 0 ? box.columns().depth() : box.columns().width();
         for (int row = -recess; row < deepest - recess; row++) {
-            LayoutBounds columns = door.outward(-row);
-            boolean isBehind = row > 0 && (isCap || isPassable(columns, door));
+            PieceDoor at = door.movedOut(-row);
+            LayoutBounds columns = at.columns();
+            boolean isBehind = row > 0 && (isCap || isPassable(at));
             for (int x = columns.minX(); x <= columns.maxX(); x++) {
                 for (int z = columns.minZ(); z <= columns.maxZ(); z++) {
-                    for (int y = door.y(); y < door.y() + door.height(); y++) {
+                    for (int y = at.y(); y < at.y() + at.height(); y++) {
                         ways.add(new int[]{x, y, z});
-                        if (!isBehind && (!rock.isKept(x, y, z) || full.containsKey(Excavation.key(x, y, z)))) {
+                        if (!isBehind && door.cuts() && (!rock.isKept(x, y, z) || full.containsKey(Excavation.key(x, y, z)))) {
                             rock.open(x, y, z, false);
                         }
                     }
@@ -195,7 +204,8 @@ final class PieceMason {
         }
     }
 
-    private boolean isPassable(LayoutBounds columns, PieceDoor door) {
+    private boolean isPassable(PieceDoor door) {
+        LayoutBounds columns = door.columns();
         for (int x = columns.minX(); x <= columns.maxX(); x++) {
             for (int z = columns.minZ(); z <= columns.maxZ(); z++) {
                 if (!rock.isKept(x, door.y(), z) && (door.height() == 1 || !rock.isKept(x, door.y() + 1, z))) {
@@ -222,12 +232,13 @@ final class PieceMason {
     private BuildBlock around(PieceDoor door, Map<Long, NativeBlockState> full) {
         Map<String, Integer> counts = new LinkedHashMap<>();
         BlockFace along = door.side().turned(1);
-        LayoutBounds wide = along.stepX() == 0
+        int beyond = door.isFlat() ? 0 : 1;
+        LayoutBounds wide = door.isFlat() ? door.columns().grown(1) : along.stepX() == 0
                 ? new LayoutBounds(door.columns().minX(), door.columns().minZ() - 1, door.columns().maxX(), door.columns().maxZ() + 1)
                 : new LayoutBounds(door.columns().minX() - 1, door.columns().minZ(), door.columns().maxX() + 1, door.columns().maxZ());
         for (int x = wide.minX(); x <= wide.maxX(); x++) {
             for (int z = wide.minZ(); z <= wide.maxZ(); z++) {
-                for (int y = door.y() - 1; y <= door.y() + door.height(); y++) {
+                for (int y = door.y() - beyond; y < door.y() + door.height() + beyond; y++) {
                     NativeBlockState beside = door.columns().contains(x, z) && y >= door.y() && y < door.y() + door.height() ? null : full.get(Excavation.key(x, y, z));
                     if (beside != null) {
                         counts.merge(beside.key(), 1, Integer::sum);
@@ -255,7 +266,7 @@ final class PieceMason {
             this.depth = box.columns().depth();
             this.outside = new BitSet(box.columns().width() * height * depth);
             Deque<int[]> next = new ArrayDeque<>();
-            forEachFree(box, box.maxY(), (x, y, z) -> {
+            forEachFree(box, NO_SKY, (x, y, z) -> {
                 if (y == box.minY() || y == box.maxY() || x == box.columns().minX() || x == box.columns().maxX() || z == box.columns().minZ() || z == box.columns().maxZ()) {
                     next.add(new int[]{x, y, z});
                 }

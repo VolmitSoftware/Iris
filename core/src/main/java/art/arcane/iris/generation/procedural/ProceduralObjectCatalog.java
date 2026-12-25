@@ -104,7 +104,7 @@ public final class ProceduralObjectCatalog {
                 parsed.isPinned() ? IntStream.of(parsed.variantIndex()) : IntStream.range(0, variants.variantCount()))).orElse(List.of());
     }
 
-    /** The variants {@code key} names, pinned to one or not; empty when the pack has no such object. */
+    /** The variants {@code key} names, pinned to one or not; empty when the pack has no such object or the server lacks its blocks. */
     public Optional<ProceduralVariants> variants(String key) {
         ObjectKey parsed = ObjectKey.parse(key);
         return variantsNamedBy(parsed).filter(pool -> parsed.variantIndex() < pool.variantCount());
@@ -152,7 +152,7 @@ public final class ProceduralObjectCatalog {
             return Optional.empty();
         }
         ProceduralObject definition = loader.load(path, false);
-        if (definition == null) {
+        if (definition == null || definition.isCompatExcluded()) {
             return Optional.empty();
         }
         return Optional.of(new ResolvedProceduralObject(path, definition, data));

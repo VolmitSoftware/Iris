@@ -19,6 +19,7 @@ import art.arcane.iris.generation.hydrology.underground.CaveSpringPlacer;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveRasterizer;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.subterrain.SubterrainPlan;
@@ -100,6 +101,11 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
             crevasses = known;
         }
         return known;
+    }
+
+    @Override
+    public GenerationMeter.Stage getStage() {
+        return GenerationMeter.Stage.WATER;
     }
 
     @Override

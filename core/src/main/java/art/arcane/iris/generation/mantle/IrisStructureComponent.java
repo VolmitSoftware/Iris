@@ -29,6 +29,7 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cache.Cache;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
@@ -182,6 +183,11 @@ public class IrisStructureComponent extends IrisMantleComponent {
     }
 
     @Override
+    public GenerationMeter.Stage getStage() {
+        return GenerationMeter.Stage.STRUCTURES;
+    }
+
+    @Override
     @ChunkCoordinates
     public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
         IrisComplex complex = context.getComplex();
@@ -235,7 +241,8 @@ public class IrisStructureComponent extends IrisMantleComponent {
             IrisLogging.debug("[StructTrace] PLANNED chunk=" + cx + "," + cz + " key=" + key + " baseY=" + baseY + " pieces=" + pieces.size());
         }
 
-        try (MantleWriter.ObjectPlacementCapture capture = writer.captureObjectPlacement(
+        try (GenerationMeter.Section ignored = GenerationMeter.part(getStage(), key);
+             MantleWriter.ObjectPlacementCapture capture = writer.captureObjectPlacement(
                 new ObjectContinuationBundle.PlacementKey(ObjectContinuationBundle.Kind.STRUCTURE, cx, cz, ordinal))) {
             shapeGround(writer, resolved.site().ground());
             if (!placement.isUnderground()) {

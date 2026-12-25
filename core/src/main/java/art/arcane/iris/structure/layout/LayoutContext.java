@@ -26,6 +26,7 @@ import art.arcane.iris.pack.loading.IrisData;
  *
  * @param y           the height the placement anchored the site at: the ground for a surface site, the start room's floor
  *                    for an underground one
+ * @param fixedHeight whether the placement gives the site that height, wherever the ground lies
  * @param radius      how far from the center the plan may reach, in blocks
  * @param seed        the site's own seed; the same one always plans the same site
  * @param entersWater whether the placement lets objects stand in water
@@ -33,16 +34,21 @@ import art.arcane.iris.pack.loading.IrisData;
  * @param objections  what is wrong with the land here, as far as the planner has looked
  * @param log         takes down how hand-built pieces are joined
  */
-public record LayoutContext(IrisData data, int x, int y, int z, int radius, long seed, boolean entersWater,
+public record LayoutContext(IrisData data, int x, int y, int z, boolean fixedHeight, int radius, long seed, boolean entersWater,
                             ProceduralInputs style, LayoutTerrain terrain, PieceCatalog pieces, LayoutObjections objections, JoinLog log) {
     public LayoutContext(IrisData data, int x, int y, int z, int radius, long seed, boolean entersWater,
                          ProceduralInputs style, LayoutTerrain terrain, PieceCatalog pieces) {
-        this(data, x, y, z, radius, seed, entersWater, style, terrain, pieces, new LayoutObjections(), JoinLog.NONE);
+        this(data, x, y, z, false, radius, seed, entersWater, style, terrain, pieces, new LayoutObjections(), JoinLog.NONE);
     }
 
     /** The same site on land that is looked at another way. */
     LayoutContext on(LayoutTerrain land) {
-        return new LayoutContext(data, x, y, z, radius, seed, entersWater, style, land, pieces, objections, log);
+        return new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, land, pieces, objections, log);
+    }
+
+    /** The same site for a layout that only goes on through walls. */
+    LayoutContext throughWalls() {
+        return new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, terrain, new WallDoors(pieces), objections, log);
     }
 
     /** Every column the plan may touch. */

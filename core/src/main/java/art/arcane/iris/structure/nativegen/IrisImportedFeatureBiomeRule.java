@@ -34,24 +34,24 @@ import java.util.Set;
 @Accessors(chain = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@Description("Denies native placed features in specific registry biomes only. Iris custom biomes match through the vanilla derivative that supplies their features, so a rule for 'minecraft:forest' also covers Iris biomes derived from it.")
+@Description("Stops features of Minecraft, mods and datapacks in some biomes. A custom biome counts as its vanilla derivative, so a rule for 'minecraft:forest' also covers the biomes of the pack that derive from it.")
 @Data
 public class IrisImportedFeatureBiomeRule {
     private static final String TAG_PREFIX = "#";
 
     @ArrayType(type = String.class, min = 1)
     @RegistryKey(value = "worldgen/biome", namespaces = true, tags = true, shortNames = false)
-    @Description("Registry biomes this rule applies to: an exact key such as 'minecraft:forest', a namespace such as 'minecraft:', or a biome tag such as '#minecraft:is_forest'.")
+    @Description("The biomes: one of them such as 'minecraft:forest', all of a mod such as 'examplemod:', or a tag such as '#minecraft:is_forest'.")
     private KList<String> biomes = new KList<>();
 
     @ArrayType(type = String.class, min = 1)
     @RegistryKey(value = "worldgen/placed_feature", prefixes = true, shortNames = false)
-    @Description("Placed feature families denied in the matched biomes, matched like importedFeatures.disabled on namespace, slash, or underscore boundaries.")
+    @Description("Features that do not generate there. The start of a name counts for all of them, such as 'examplemod:trees'.")
     private KList<String> disabled = new KList<>();
 
     @ArrayType(type = String.class, min = 1)
     @RegistryKey(value = "worldgen/placed_feature", shortNames = false)
-    @Description("Exact placed feature keys denied in the matched biomes after trimming and case normalization.")
+    @Description("Features that do not generate there, by their full names.")
     private KList<String> disabledExact = new KList<>();
 
     public boolean appliesTo(String biomeKey, Set<String> biomeTags) {

@@ -11,7 +11,6 @@ import org.junit.BeforeClass;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -33,7 +32,7 @@ public class ModdedImportedFeatureStageTest {
     public void disabledFeaturesRecheckAfterPackRepointAndRuntimeEviction() {
         NativeFeatureBiomeSource source = mock(NativeFeatureBiomeSource.class);
         when(source.packGeneration()).thenReturn(1L);
-        IrisImportedFeatureControl control = spy(new IrisImportedFeatureControl());
+        IrisImportedFeatureControl control = spy(new IrisImportedFeatureControl().setMods(false));
         IrisDimension dimension = new IrisDimension().setImportedFeatures(control);
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(dimension);
@@ -56,7 +55,7 @@ public class ModdedImportedFeatureStageTest {
         stage.prepare(engine);
         verify(control, times(4)).shouldGenerateFeatures();
         verify(source, never()).orderedPossibleBiomes();
-        assertFalse(stage.active());
+        assertNull(stage.status(engine));
     }
 
     @Test
@@ -72,7 +71,7 @@ public class ModdedImportedFeatureStageTest {
         assertThrows(GenerationClosedException.class, () -> stage.prepare(engine));
 
         verify(engine, never()).getDimension();
-        assertFalse(stage.active());
+        assertNull(stage.status(engine));
     }
 
     @Test
@@ -130,7 +129,7 @@ public class ModdedImportedFeatureStageTest {
 
     private static Engine disabledFeatures(int runtimeIdentity) {
         Engine engine = mock(Engine.class);
-        when(engine.getDimension()).thenReturn(new IrisDimension().setImportedFeatures(new IrisImportedFeatureControl()));
+        when(engine.getDimension()).thenReturn(new IrisDimension().setImportedFeatures(new IrisImportedFeatureControl().setMods(false)));
         when(engine.getCacheID()).thenReturn(runtimeIdentity);
         return engine;
     }

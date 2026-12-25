@@ -20,8 +20,10 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.NavigableSet;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class GenerationRegistryContract {
@@ -38,6 +40,7 @@ public final class GenerationRegistryContract {
     private static final Pattern SHA_256_PATTERN = Pattern.compile("[0-9a-f]{64}");
     private static final String BIOME_REGISTRY = "minecraft:worldgen/biome";
     private static final String STUDIO_BIOME_BINDINGS_FIELD = "studioBiomeBindings";
+    private static final String ABSENT_KEYS_FIELD = "absentKeys";
 
     private final int fingerprintSchema;
     private final String fingerprint;
@@ -45,6 +48,7 @@ public final class GenerationRegistryContract {
     private final NavigableMap<PhysicalResourceKey, GeneratedSource> generatedSources;
     private final NavigableMap<String, List<String>> biomeTags;
     private final NavigableMap<String, String> studioBiomeBindings;
+    private final NavigableSet<String> absentKeys;
 
     private GenerationRegistryContract(
             int fingerprintSchema,
@@ -52,7 +56,8 @@ public final class GenerationRegistryContract {
             NavigableMap<PhysicalResourceKey, String> definitions,
             NavigableMap<PhysicalResourceKey, GeneratedSource> generatedSources,
             Map<String, ? extends Collection<String>> biomeTags,
-            Map<String, String> studioBiomeBindings
+            Map<String, String> studioBiomeBindings,
+            Collection<String> absentKeys
     ) {
         requireSupportedFingerprintSchema(fingerprintSchema);
         this.fingerprintSchema = fingerprintSchema;
@@ -60,6 +65,7 @@ public final class GenerationRegistryContract {
         this.generatedSources = immutableGeneratedSources(generatedSources, this.definitions);
         this.biomeTags = canonicalBiomeTags(biomeTags, this.definitions);
         this.studioBiomeBindings = canonicalStudioBiomeBindings(studioBiomeBindings, this.definitions);
+        this.absentKeys = canonicalAbsentKeys(absentKeys);
         for (String selected : this.studioBiomeBindings.values()) {
             if (!selected.startsWith("minecraft:") && !this.generatedSources.containsKey(new PhysicalResourceKey(BIOME_REGISTRY, selected))) {
                 throw new IllegalArgumentException("Invalid Studio biome binding " + selected);
@@ -67,7 +73,7 @@ public final class GenerationRegistryContract {
         }
         this.fingerprint = requireSha256(fingerprint, "Registry contract fingerprint");
         String expectedFingerprint = fingerprint(
-                fingerprintSchema, this.definitions, this.generatedSources, this.biomeTags, this.studioBiomeBindings);
+                fingerprintSchema, this.definitions, this.generatedSources, this.biomeTags, this.studioBiomeBindings, this.absentKeys);
         if (!this.fingerprint.equals(expectedFingerprint)) {
             throw new IllegalArgumentException("Registry contract fingerprint does not match its definitions.");
         }
@@ -112,19 +118,20 @@ public final class GenerationRegistryContract {
         );
         return new GenerationRegistryContract(
                 fingerprintSchema,
-                fingerprint(fingerprintSchema, canonicalDefinitions, canonicalSources, new TreeMap<>(), new TreeMap<>()),
+                fingerprint(fingerprintSchema, canonicalDefinitions, canonicalSources, new TreeMap<>(), new TreeMap<>(), new TreeSet<>()),
                 canonicalDefinitions,
                 canonicalSources,
                 Map.of(),
-                Map.of()
+                Map.of(),
+                Set.of()
         );
     }
 
     public GenerationRegistryContract withBiomeTags(Map<String, ? extends Collection<String>> tags) {
         NavigableMap<String, List<String>> canonical = canonicalBiomeTags(tags, definitions);
         return new GenerationRegistryContract(fingerprintSchema,
-                fingerprint(fingerprintSchema, definitions, generatedSources, canonical, studioBiomeBindings),
-                definitions, generatedSources, canonical, studioBiomeBindings);
+                fingerprint(fingerprintSchema, definitions, generatedSources, canonical, studioBiomeBindings, absentKeys),
+                definitions, generatedSources, canonical, studioBiomeBindings, absentKeys);
     }
 
     /**
@@ -133,8 +140,23 @@ public final class GenerationRegistryContract {
     public GenerationRegistryContract withStudioBiomeBindings(Map<String, String> standIns) {
         NavigableMap<String, String> canonical = canonicalStudioBiomeBindings(standIns, definitions);
         return new GenerationRegistryContract(fingerprintSchema,
-                fingerprint(fingerprintSchema, definitions, generatedSources, biomeTags, canonical),
-                definitions, generatedSources, biomeTags, canonical);
+                fingerprint(fingerprintSchema, definitions, generatedSources, biomeTags, canonical, absentKeys),
+                definitions, generatedSources, biomeTags, canonical, absentKeys);
+    }
+
+    /**
+     * Records the content of mods the pack names and the server lacked. It stays out of this generation when the mod is
+     * added later, since it would move the land beside the chunks that are there.
+     */
+    public GenerationRegistryContract withAbsentKeys(Collection<String> keys) {
+        NavigableSet<String> canonical = canonicalAbsentKeys(keys);
+        return new GenerationRegistryContract(fingerprintSchema,
+                fingerprint(fingerprintSchema, definitions, generatedSources, biomeTags, studioBiomeBindings, canonical),
+                definitions, generatedSources, biomeTags, studioBiomeBindings, canonical);
+    }
+
+    public NavigableSet<String> absentKeys() {
+        return absentKeys;
     }
 
     public NavigableMap<String, List<String>> biomeTags() {
@@ -218,6 +240,11 @@ public final class GenerationRegistryContract {
             studioBiomeBindings.forEach(standIns::addProperty);
             json.add(STUDIO_BIOME_BINDINGS_FIELD, standIns);
         }
+        if (!absentKeys.isEmpty()) {
+            JsonArray absent = new JsonArray();
+            absentKeys.forEach(absent::add);
+            json.add(ABSENT_KEYS_FIELD, absent);
+        }
         return json;
     }
 
@@ -227,6 +254,9 @@ public final class GenerationRegistryContract {
                 "fingerprintSchema", "fingerprint", "definitions", "generatedSources", "biomeTags"));
         if (hasStandIns) {
             fields.add(STUDIO_BIOME_BINDINGS_FIELD);
+        }
+        if (json.has(ABSENT_KEYS_FIELD)) {
+            fields.add(ABSENT_KEYS_FIELD);
         }
         GenerationManifest.JsonSchema.requireFields(json, "registry contract", fields.toArray(String[]::new));
         int fingerprintSchema = GenerationManifest.JsonSchema.requireInt(
@@ -257,19 +287,23 @@ public final class GenerationRegistryContract {
         JsonObject encodedTags = GenerationManifest.JsonSchema.requireObject(json.get("biomeTags"), "registry biome tags");
         Map<String, List<String>> tags = new TreeMap<>();
         for (Map.Entry<String, JsonElement> entry : encodedTags.entrySet()) {
-            JsonArray values = GenerationManifest.JsonSchema.requireArray(encodedTags, entry.getKey(), "registry biome tags");
-            List<String> names = new ArrayList<>();
-            for (JsonElement value : values) {
-                if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
-                    throw new IllegalArgumentException("Registry biome tags must contain resource keys.");
-                }
-                names.add(value.getAsString());
-            }
-            tags.put(entry.getKey(), names);
+            tags.put(entry.getKey(), resourceKeys(encodedTags, entry.getKey(), "registry biome tags"));
         }
         Map<String, String> standIns = hasStandIns ? parseStudioBiomeBindings(json) : Map.of();
         return new GenerationRegistryContract(
-                fingerprintSchema, fingerprint, definitions, generatedSources, tags, standIns);
+                fingerprintSchema, fingerprint, definitions, generatedSources, tags, standIns,
+                json.has(ABSENT_KEYS_FIELD) ? resourceKeys(json, ABSENT_KEYS_FIELD, "registry absent keys") : List.of());
+    }
+
+    private static List<String> resourceKeys(JsonObject json, String field, String owner) {
+        List<String> keys = new ArrayList<>();
+        for (JsonElement value : GenerationManifest.JsonSchema.requireArray(json, field, owner)) {
+            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+                throw new IllegalArgumentException("The " + owner + " must be resource keys.");
+            }
+            keys.add(value.getAsString());
+        }
+        return keys;
     }
 
     private static Map<String, String> parseStudioBiomeBindings(JsonObject json) {
@@ -299,13 +333,14 @@ public final class GenerationRegistryContract {
                 && definitions.equals(contract.definitions)
                 && generatedSources.equals(contract.generatedSources)
                 && biomeTags.equals(contract.biomeTags)
-                && studioBiomeBindings.equals(contract.studioBiomeBindings);
+                && studioBiomeBindings.equals(contract.studioBiomeBindings)
+                && absentKeys.equals(contract.absentKeys);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(fingerprintSchema, fingerprint, definitions, generatedSources, biomeTags,
-                studioBiomeBindings);
+                studioBiomeBindings, absentKeys);
     }
 
     @Override
@@ -551,6 +586,23 @@ public final class GenerationRegistryContract {
         return Collections.unmodifiableNavigableMap(normalized);
     }
 
+    private static NavigableSet<String> canonicalAbsentKeys(Collection<String> keys) {
+        TreeSet<String> canonical = new TreeSet<>(Objects.requireNonNull(keys, "absentKeys"));
+        if (canonical.size() > MAX_DEFINITIONS) {
+            throw new IllegalArgumentException("Registry contract contains too many absent keys.");
+        }
+        for (String key : canonical) {
+            if (!isResourceKey(key)) {
+                throw new IllegalArgumentException("Invalid absent key: " + key);
+            }
+        }
+        return Collections.unmodifiableNavigableSet(canonical);
+    }
+
+    static boolean isResourceKey(String key) {
+        return RESOURCE_KEY_PATTERN.matcher(key).matches();
+    }
+
     private static NavigableMap<String, String> canonicalStudioBiomeBindings(
             Map<String, String> values,
             Map<PhysicalResourceKey, String> definitions
@@ -581,11 +633,12 @@ public final class GenerationRegistryContract {
             NavigableMap<PhysicalResourceKey, String> definitions,
             NavigableMap<PhysicalResourceKey, GeneratedSource> generatedSources,
             NavigableMap<String, List<String>> biomeTags,
-            NavigableMap<String, String> studioBiomeBindings
+            NavigableMap<String, String> studioBiomeBindings,
+            NavigableSet<String> absentKeys
     ) {
         return switch (fingerprintSchema) {
             case FINGERPRINT_SCHEMA_VERSION_ONE ->
-                    fingerprintVersionOne(definitions, generatedSources, biomeTags, studioBiomeBindings);
+                    fingerprintVersionOne(definitions, generatedSources, biomeTags, studioBiomeBindings, absentKeys);
             default -> throw new IllegalArgumentException(
                     "Unsupported generation registry fingerprint schema " + fingerprintSchema + "."
             );
@@ -596,7 +649,8 @@ public final class GenerationRegistryContract {
             NavigableMap<PhysicalResourceKey, String> definitions,
             NavigableMap<PhysicalResourceKey, GeneratedSource> generatedSources,
             NavigableMap<String, List<String>> biomeTags,
-            NavigableMap<String, String> studioBiomeBindings
+            NavigableMap<String, String> studioBiomeBindings,
+            NavigableSet<String> absentKeys
     ) {
         MessageDigest digest = sha256();
         updateString(digest, FINGERPRINT_DOMAIN);
@@ -633,6 +687,13 @@ public final class GenerationRegistryContract {
             for (Map.Entry<String, String> entry : studioBiomeBindings.entrySet()) {
                 updateString(digest, entry.getKey());
                 updateString(digest, entry.getValue());
+            }
+        }
+        if (!absentKeys.isEmpty()) {
+            updateString(digest, ABSENT_KEYS_FIELD);
+            updateInt(digest, absentKeys.size());
+            for (String key : absentKeys) {
+                updateString(digest, key);
             }
         }
         return HexFormat.of().formatHex(digest.digest());

@@ -20,8 +20,6 @@ package art.arcane.iris.generation.decoration;
 
 import art.arcane.volmlib.util.documentation.Description;
 
-import java.util.Locale;
-
 /**
  * Pure-JVM mirror of Minecraft's decoration generation steps, in registry (ordinal) order. The ordinals and
  * serialized names match {@code GenerationStep.Decoration} on MC 26.2 so a platform can convert either way
@@ -79,18 +77,5 @@ public enum IrisDecorationStep {
     public static IrisDecorationStep byOrdinal(int ordinal) {
         IrisDecorationStep[] values = values();
         return ordinal < 0 || ordinal >= values.length ? null : values[ordinal];
-    }
-
-    public static IrisDecorationStep byKey(String key) {
-        if (key == null || key.isBlank()) {
-            return null;
-        }
-        String normalized = key.trim().toLowerCase(Locale.ROOT);
-        for (IrisDecorationStep step : values()) {
-            if (step.serializedName.equals(normalized) || step.name().toLowerCase(Locale.ROOT).equals(normalized)) {
-                return step;
-            }
-        }
-        return null;
     }
 }

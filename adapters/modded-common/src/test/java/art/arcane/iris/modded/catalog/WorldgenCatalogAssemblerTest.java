@@ -18,13 +18,12 @@
 
 package art.arcane.iris.modded.catalog;
 
-import art.arcane.iris.pack.ingest.catalog.CatalogBiome;
-import art.arcane.iris.pack.ingest.catalog.CatalogLevelStem;
-import art.arcane.iris.pack.ingest.catalog.CatalogNamespace;
-import art.arcane.iris.pack.ingest.catalog.CatalogPlacedFeature;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalog;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalogIndex;
-import art.arcane.iris.pack.ingest.catalog.WorldgenCatalogFingerprint;
+import art.arcane.iris.pack.catalog.CatalogBiome;
+import art.arcane.iris.pack.catalog.CatalogLevelStem;
+import art.arcane.iris.pack.catalog.CatalogNamespace;
+import art.arcane.iris.pack.catalog.CatalogPlacedFeature;
+import art.arcane.iris.pack.catalog.WorldgenCatalog;
+import art.arcane.iris.pack.catalog.WorldgenCatalogFingerprint;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModMetadata;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldgenSnapshot;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldgenSnapshot.EncodeFailures;
@@ -116,8 +115,6 @@ public class WorldgenCatalogAssemblerTest {
         WorldgenCatalog catalog = WorldgenCatalogAssembler.assemble(snapshot(), CONTEXT);
 
         assertEquals(Map.of("examplemod:glimmer_hosts", List.of("minecraft:dirt", "minecraft:grass_block")), catalog.blockTags());
-        assertEquals(List.of("minecraft:dirt", "minecraft:grass_block"),
-                WorldgenCatalogIndex.of(catalog).blockTag("examplemod:glimmer_hosts").orElseThrow());
     }
 
     static NativeWorldgenSnapshot snapshot() {

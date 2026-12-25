@@ -33,6 +33,14 @@ import art.arcane.iris.generation.stage.IrisPerfectionModifier;
 import art.arcane.iris.generation.stage.IrisPostModifier;
 import art.arcane.iris.generation.context.ChunkContext;
 
+import static art.arcane.iris.generation.runtime.EngineStage.counted;
+import static art.arcane.iris.generation.runtime.GenerationMeter.Stage.BIOMES;
+import static art.arcane.iris.generation.runtime.GenerationMeter.Stage.CAVE_WALLS;
+import static art.arcane.iris.generation.runtime.GenerationMeter.Stage.DECORATORS;
+import static art.arcane.iris.generation.runtime.GenerationMeter.Stage.DEPOSITS;
+import static art.arcane.iris.generation.runtime.GenerationMeter.Stage.LAYERS;
+import static art.arcane.iris.generation.runtime.GenerationMeter.Stage.PLACEMENT;
+
 public class ModeOverworld extends IrisEngineMode implements EngineMode {
     public ModeOverworld(Engine engine) {
         super(engine);
@@ -45,17 +53,17 @@ public class ModeOverworld extends IrisEngineMode implements EngineMode {
         IrisPerfectionModifier perfection = new IrisPerfectionModifier(getEngine());
         IrisCustomModifier custom = new IrisCustomModifier(getEngine());
         IrisFloatingChildBiomeModifier floatingChildBiomes = new IrisFloatingChildBiomeModifier(getEngine());
-        EngineStage sBiome = (x, z, k, p, m, c) -> biome.actuate(x, z, p, m, c);
+        EngineStage sBiome = counted(BIOMES, (x, z, k, p, m, c) -> biome.actuate(x, z, p, m, c));
         EngineStage sGenMatter = (x, z, k, p, m, c) -> generateTerrainMatterForChunk(x >> 4, z >> 4, m, c);
-        EngineStage sTerrain = (x, z, k, p, m, c) -> terrain.actuate(x, z, k, m, c);
-        EngineStage sDecorant = (x, z, k, p, m, c) -> decorant.actuate(x, z, k, m, c);
-        EngineStage sCave = (x, z, k, p, m, c) -> cave.modify(x >> 4, z >> 4, k, m, c);
-        EngineStage sDeposit = (x, z, k, p, m, c) -> deposit.modify(x, z, k, m, c);
-        EngineStage sPost = (x, z, k, p, m, c) -> post.modify(x, z, k, m, c);
-        EngineStage sInsertMatter = (x, z, K, p, m, c) -> getMantle().insertMatter(x >> 4, z >> 4, K, m, c);
-        EngineStage sFloatingTerrainSolid = (x, z, k, p, m, c) -> floatingChildBiomes.modify(x, z, k, m, c);
-        EngineStage sFloatingDecorate = (x, z, k, p, m, c) -> floatingChildBiomes.decorateColumns(x, z, k, m, c);
-        EngineStage sPerfection = (x, z, k, p, m, c) -> perfection.modify(x, z, k, m, c);
+        EngineStage sTerrain = counted(LAYERS, (x, z, k, p, m, c) -> terrain.actuate(x, z, k, m, c));
+        EngineStage sDecorant = counted(DECORATORS, (x, z, k, p, m, c) -> decorant.actuate(x, z, k, m, c));
+        EngineStage sCave = counted(CAVE_WALLS, (x, z, k, p, m, c) -> cave.modify(x >> 4, z >> 4, k, m, c));
+        EngineStage sDeposit = counted(DEPOSITS, (x, z, k, p, m, c) -> deposit.modify(x, z, k, m, c));
+        EngineStage sPost = counted(LAYERS, (x, z, k, p, m, c) -> post.modify(x, z, k, m, c));
+        EngineStage sInsertMatter = counted(PLACEMENT, (x, z, K, p, m, c) -> getMantle().insertMatter(x >> 4, z >> 4, K, m, c));
+        EngineStage sFloatingTerrainSolid = counted(LAYERS, (x, z, k, p, m, c) -> floatingChildBiomes.modify(x, z, k, m, c));
+        EngineStage sFloatingDecorate = counted(DECORATORS, (x, z, k, p, m, c) -> floatingChildBiomes.decorateColumns(x, z, k, m, c));
+        EngineStage sPerfection = counted(DECORATORS, (x, z, k, p, m, c) -> perfection.modify(x, z, k, m, c));
         EngineStage sCustom = (x, z, k, p, m, c) -> custom.modify(x, z, k, m, c);
 
         // Matter runs on the calling thread so its window fans out across the burst pool (a pool
@@ -68,19 +76,19 @@ public class ModeOverworld extends IrisEngineMode implements EngineMode {
         registerTerrainStage(sCave);
         registerTerrainStage(sPost);
         registerTerrainStage(sFloatingTerrainSolid);
-        registerStage((x, z, k, p, m, c) -> cave.decorateNaturalCaves(x, z, k, c));
+        registerStage(counted(CAVE_WALLS, (x, z, k, p, m, c) -> cave.decorateNaturalCaves(x, z, k, c)));
         // Never burst these three: all of them write the same block hunk (and sDecorant reads
         // the surface sInsertMatter writes), so parallel order is scheduler-dependent. The
         // production path already runs them inline in this order; sequential registration
         // makes studio (the only multicore path) match production and the goldenhash baseline.
         registerStage((x, z, k, p, m, c) -> generateContentMatter(x >> 4, z >> 4, m || getEngine().isStudio(), c));
-        registerStage((x, z, k, p, m, c) -> post.leaveShapedGround(x, z, k, c));
+        registerStage(counted(LAYERS, (x, z, k, p, m, c) -> post.leaveShapedGround(x, z, k, c)));
         registerStage(sDeposit);
         registerStage(sInsertMatter);
         registerStage(sDecorant);
         registerStage(sFloatingDecorate);
         // Matter puts the bare rock of planned rooms back, and plants must be judged on the painted floor.
-        registerStage((x, z, k, p, m, c) -> cave.preserveSubterrain(x, z, k));
+        registerStage(counted(CAVE_WALLS, (x, z, k, p, m, c) -> cave.preserveSubterrain(x, z, k)));
         registerStage(sPerfection);
         if (getEngine().getDimensionStackContext() == null) {
             registerStage(sCustom);

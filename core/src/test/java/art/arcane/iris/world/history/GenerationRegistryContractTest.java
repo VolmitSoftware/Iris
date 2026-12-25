@@ -66,6 +66,27 @@ public class GenerationRegistryContractTest {
     }
 
     @Test
+    public void absentKeysArePersistedAndFingerprintProtectedOnlyWhenPresent() {
+        GenerationRegistryContract base = GenerationRegistryContract.fromDefinitions(
+                Map.of(key("minecraft:worldgen/biome", "minecraft:plains"), DEFINITION_A));
+        GenerationRegistryContract unchanged = base.withAbsentKeys(List.of());
+        assertEquals(base, unchanged);
+        assertEquals(base.fingerprint(), unchanged.fingerprint());
+        assertEquals(false, unchanged.toJson().has("absentKeys"));
+
+        GenerationRegistryContract without = base.withAbsentKeys(List.of("somemod:reed", "somemod:grove"));
+        assertEquals(List.of("somemod:grove", "somemod:reed"), List.copyOf(without.absentKeys()));
+        assertNotEquals(base, without);
+        assertNotEquals(base.fingerprint(), without.fingerprint());
+        assertEquals(without, GenerationRegistryContract.fromJson(without.toJson()));
+        assertEquals(without.absentKeys(), without.withBiomeTags(Map.of()).withStudioBiomeBindings(Map.of()).absentKeys());
+        JsonObject tampered = without.toJson();
+        tampered.getAsJsonArray("absentKeys").add("somemod:stone");
+        assertThrows(IllegalArgumentException.class, () -> GenerationRegistryContract.fromJson(tampered));
+        assertThrows(IllegalArgumentException.class, () -> base.withAbsentKeys(List.of("Not a key")));
+    }
+
+    @Test
     public void studioBiomeBindingsArePersistedAndFingerprintProtectedOnlyWhenPresent() {
         GenerationRegistryContract base = GenerationRegistryContract.fromDefinitions(
                 Map.of(key("minecraft:worldgen/biome", "minecraft:plains"), DEFINITION_A));

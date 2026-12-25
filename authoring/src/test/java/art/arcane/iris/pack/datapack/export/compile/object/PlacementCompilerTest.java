@@ -436,6 +436,33 @@ public class PlacementCompilerTest {
     }
 
     @Test
+    public void floatingCountsItsHeightFromTheBottomOfTheWorld() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.FLOATING, 1, 1);
+        placement.setTranslate(new IrisObjectTranslate().setY(100));
+        CompiledPlacement fixed = compiler(DataVersion.V26_3).compile(input(placement, objects(5), List.of()), new ArrayList<>());
+        placement.setTranslate(new IrisObjectTranslate().setY(100).setYRandom(50));
+        CompiledPlacement spread = compiler(DataVersion.V26_3).compile(input(placement, objects(5), List.of()), new ArrayList<>());
+
+        assertEquals("{\"absolute\":36}", height(placed(fixed)).toString());
+        assertEquals(36, height(placed(spread)).getAsJsonObject("min_inclusive").get("absolute").getAsInt());
+        assertEquals(85, height(placed(spread)).getAsJsonObject("max_inclusive").get("absolute").getAsInt());
+    }
+
+    @Test
+    public void aWideFloatingObjectStartsAtItsHeightAndNotOnTheSurface() {
+        IrisObjectPlacement placement = placement(ObjectPlaceMode.FLOATING, 1, 1);
+        placement.setTranslate(new IrisObjectTranslate().setY(100).setYRandom(50));
+
+        CompiledPlacement compiled = compiler(DataVersion.V26_3).compile(input(placement, objects(40), List.of()), new ArrayList<>());
+
+        JsonObject structure = resource(compiled, "worldgen/structure/");
+        assertFalse(structure.has("project_start_to_heightmap"));
+        // A rigid piece starts one block under its start height.
+        assertEquals(37, structure.getAsJsonObject("start_height").getAsJsonObject("min_inclusive").get("absolute").getAsInt());
+        assertEquals(86, structure.getAsJsonObject("start_height").getAsJsonObject("max_inclusive").get("absolute").getAsInt());
+    }
+
+    @Test
     public void wideObjectsCanStartInEveryChunkAtTheirRate() {
         for (double perChunk : new double[]{0.9, 0.24, 0.12, 0.05, 0.004}) {
             WideObjectStructures.Spacing spacing = WideObjectStructures.spacing(perChunk);
@@ -1065,6 +1092,10 @@ public class PlacementCompilerTest {
             }
         }
         throw new AssertionError("No feature " + featureId + " in " + folder);
+    }
+
+    private static JsonObject height(JsonObject placed) {
+        return StageTestPacks.ofType(placed, "minecraft:height_range").getFirst().getAsJsonObject("height");
     }
 
     private static JsonObject placed(CompiledPlacement compiled) {

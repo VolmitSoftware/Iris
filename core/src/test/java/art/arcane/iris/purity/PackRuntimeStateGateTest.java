@@ -337,6 +337,7 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.generation.mantle.CaveLatticeBatch", "POOL", Kind.SCRATCH, "primitive noise and lattice buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.mantle.MantleCarvingComponent", "BLEND_SCRATCH", Kind.SCRATCH, "profile, biome and region slots cleared by release when each chunk returns"),
             holder("art.arcane.iris.generation.noise.IrisNoiseGenerator", "AXES", Kind.SCRATCH, "two coordinates written and read within one sample"),
+            holder("art.arcane.iris.generation.runtime.GenerationMeter", "track", Kind.SCRATCH, "times and object names of a speed test, no engine or pack reference"),
             holder("art.arcane.iris.generation.runtime.HeightScratch", "POOL", Kind.SCRATCH, "noise and height range buffers; the biome source is cleared after each blend"),
             holder("art.arcane.iris.generation.runtime.PaintedColumnRuns", "SCRATCH", Kind.SCRATCH, "primitive run buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.stage.BorderWalls", "BUFFERS", Kind.SCRATCH, "neighbour cave faces, emptied of every cavern before they are pooled"),

@@ -19,6 +19,18 @@ package art.arcane.iris.pack.validation;
 
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
+import art.arcane.iris.generation.decoration.IrisDepositGenerator;
+import art.arcane.iris.generation.decoration.IrisOreGenerator;
+import art.arcane.iris.generation.procedural.built.DrawingSymbol;
+import art.arcane.iris.generation.procedural.built.FurnitureBlock;
+import art.arcane.iris.generation.procedural.part.MaterialRule;
+import art.arcane.iris.generation.procedural.part.ProceduralMaterial;
+import art.arcane.iris.generation.procedural.part.ProceduralObject;
+import art.arcane.iris.generation.procedural.part.ProceduralTheme;
+import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisMaterialPalette;
+import art.arcane.iris.structure.layout.IrisLayoutFence;
 import art.arcane.iris.structure.object.IrisObjectReplace;
 import art.arcane.iris.structure.object.IrisObjectLoot;
 import art.arcane.iris.structure.object.IrisObjectVanillaLoot;
@@ -63,6 +75,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * field plan, checks every annotated key, resolves every {@link IrisBlockData} through the gate chain, drops entries
  * the table says to drop, and records findings on the gate's report.
  * <p>
+ * A missing block of Minecraft excludes the registrant, so an older game never gets half a biome. A missing block of a
+ * mod only leaves its palette. What is made of nothing else goes with it: {@link #OWNER_VALUE}.
+ * <p>
  * Boundaries: {@link IrisObjectPlacement} and {@link IrisStaticObject} are never descended (placements and static
  * objects evaluate their own pools, so their edit palettes exclude only themselves), match-side block lists are
  * ignored (a missing block that is only matched is harmless), spawners in recipes and layouts stay without their entity,
@@ -89,6 +104,29 @@ final class CompatWalker {
     private static final Set<String> KEPT_WITHOUT = Set.of(
             ProceduralFixture.class.getName() + "#spawner",
             ProceduralDecoration.class.getName() + "#spawner");
+    // What the owner is made of. An owner that lost it leaves its list; every other field goes back to its default.
+    private static final Set<String> OWNER_VALUE = Set.of(
+            IrisMaterialPalette.class.getName() + "#palette",
+            IrisBiomePaletteLayer.class.getName() + "#palette",
+            IrisDecorator.class.getName() + "#palette",
+            IrisDepositGenerator.class.getName() + "#palette",
+            IrisOreGenerator.class.getName() + "#palette",
+            IrisObjectReplace.class.getName() + "#replace",
+            IrisLayoutFence.class.getName() + "#blocks",
+            IrisDimension.class.getName() + "#rockPalette",
+            IrisDimension.class.getName() + "#fluidPalette",
+            ProceduralTheme.class.getName() + "#materials",
+            ProceduralMaterial.class.getName() + "#block",
+            ProceduralMaterial.class.getName() + "#palette",
+            MaterialRule.class.getName() + "#block",
+            MaterialRule.class.getName() + "#palette",
+            ProceduralDecoration.class.getName() + "#block",
+            ProceduralDecoration.class.getName() + "#palette",
+            ProceduralFixture.class.getName() + "#block",
+            FurnitureBlock.class.getName() + "#fixture",
+            DrawingSymbol.class.getName() + "#fixture");
+    // Lists whose owner needs every entry: the parts of a recipe name its materials.
+    private static final Set<String> NEEDS_EVERY_ENTRY = Set.of(ProceduralObject.class.getName() + "#materials");
 
     private final ContentGate gate;
     private final IrisRegistrant registrant;
@@ -98,6 +136,7 @@ final class CompatWalker {
     private final List<CompatFinding> reasons = new ArrayList<>();
     private final Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
     private boolean excluded;
+    private String lastDroppedBlock;
 
     CompatWalker(ContentGate gate, IrisRegistrant registrant) {
         this.gate = gate;
@@ -121,7 +160,7 @@ final class CompatWalker {
         return reasons.isEmpty() ? CompatStatus.OK : new CompatStatus(false, reasons);
     }
 
-    /** Walks one object; true when its owner must drop it (an annotated key on it is missing and it is not the registrant). */
+    /** Walks one object; true when its owner must drop it: a key it is made of is missing and it is not the registrant. */
     private boolean walkObject(Object node, String path) {
         if (!visited.add(node)) {
             return false;
@@ -144,7 +183,9 @@ final class CompatWalker {
                 continue;
             }
             if (key.registry() == CompatRegistry.BLOCK) {
-                resolveBlockKey(raw, fieldPath);
+                if (resolveBlockKey(raw, fieldPath)) {
+                    drop |= lose(key.field(), key.ownerValue(), node, plan, fieldPath);
+                }
                 continue;
             }
             if (check(key.registry(), raw) != KeyStatus.MISSING) {
@@ -161,23 +202,42 @@ final class CompatWalker {
                 write(key.field(), node, plan.defaultOf(key.field()));
             }
         }
-        for (Field field : plan.descents()) {
+        for (Descent descent : plan.descents()) {
+            Field field = descent.field();
             Object value = read(field, node);
             if (value == null) {
                 continue;
             }
             String fieldPath = child(path, field.getName());
             if (value instanceof IrisBlockData block) {
-                resolveEntry(block, fieldPath);
+                if (resolveEntry(block, fieldPath)) {
+                    drop |= lose(field, descent.ownerValue(), node, plan, fieldPath);
+                }
             } else if (value instanceof Collection<?> values) {
-                walkCollection(values, fieldPath);
+                boolean removed = walkCollection(values, fieldPath);
+                if (removed && (descent.needsEveryEntry() || descent.ownerValue() && values.isEmpty())) {
+                    drop |= lose(field, true, node, plan, fieldPath);
+                }
             } else if (value instanceof Map<?, ?> map) {
                 walkMap(map, fieldPath);
             } else if (isIrisObject(value.getClass()) && walkObject(value, fieldPath)) {
-                write(field, node, null);
+                drop |= lose(field, descent.ownerValue(), node, plan, fieldPath);
             }
         }
         return drop;
+    }
+
+    /** The field's content is gone. Returns whether its owner goes too; a registrant made of it is excluded. */
+    private boolean lose(Field field, boolean ownerValue, Object owner, ClassPlan plan, String path) {
+        if (!ownerValue) {
+            write(field, owner, plan.defaultOf(field));
+            return false;
+        }
+        if (owner != registrant) {
+            return true;
+        }
+        exclude(CompatRegistry.BLOCK, lastDroppedBlock, path);
+        return false;
     }
 
     private void walkKeyList(KeyField key, Collection<?> values, String path) {
@@ -190,7 +250,9 @@ final class CompatWalker {
                 continue;
             }
             if (key.registry() == CompatRegistry.BLOCK) {
-                resolveBlockKey(raw, elementPath);
+                if (resolveBlockKey(raw, elementPath)) {
+                    iterator.remove();
+                }
                 continue;
             }
             if (check(key.registry(), raw) == KeyStatus.MISSING) {
@@ -200,15 +262,19 @@ final class CompatWalker {
         }
     }
 
-    private void walkCollection(Collection<?> values, String path) {
+    /** Whether an entry was removed. */
+    private boolean walkCollection(Collection<?> values, String path) {
         Iterator<?> iterator = values.iterator();
         int index = 0;
+        boolean removed = false;
         while (iterator.hasNext()) {
             Object element = iterator.next();
             if (walkValue(element, index(path, index++))) {
                 iterator.remove();
+                removed = true;
             }
         }
+        return removed;
     }
 
     private void walkMap(Map<?, ?> map, String path) {
@@ -226,8 +292,7 @@ final class CompatWalker {
             return false;
         }
         if (value instanceof IrisBlockData block) {
-            resolveEntry(block, path);
-            return false;
+            return resolveEntry(block, path);
         }
         if (value instanceof Collection<?> values) {
             walkCollection(values, path);
@@ -240,32 +305,31 @@ final class CompatWalker {
         return isIrisObject(value.getClass()) && walkObject(value, path);
     }
 
-    /** An annotated block key that generates (recipe materials, stilts, ...): the chain without a backup. */
-    private void resolveBlockKey(String raw, String path) {
+    /** An annotated block key that generates (recipe materials, stilts, ...): the chain without a backup. True when it has to go. */
+    private boolean resolveBlockKey(String raw, String path) {
         ContentGate.BlockResolution resolution = gate.resolveBlock(raw);
         String key = normalizedKey(raw);
         if (resolution == null) {
-            exclude(CompatRegistry.BLOCK, key, path);
-        } else if (resolution.source() == ContentGate.BlockResolution.Source.FALLBACK) {
+            return missingBlock(key, path);
+        }
+        if (resolution.source() == ContentGate.BlockResolution.Source.FALLBACK) {
             substituted(key, path, "fallback " + resolution.resolvedKey());
         }
+        return false;
     }
 
-    /** A block entry the way {@code IrisBlockData.getBlockData} resolves it: custom block, chain, then backups. */
-    private void resolveEntry(IrisBlockData entry, String path) {
+    /** A block entry the way {@code IrisBlockData.getBlockData} resolves it: custom block, chain, then backups. True when it has to go. */
+    private boolean resolveEntry(IrisBlockData entry, String path) {
         if (!visited.add(entry)) {
-            return;
+            return false;
         }
         String block = entry.getBlock();
         if (block == null || block.isBlank()) {
-            return;
+            return false;
         }
         IrisBlockData custom = customBlock(block);
         if (custom != null) {
-            if (custom.isCompatExcluded()) {
-                exclude(CompatRegistry.BLOCK, causeKey(custom, block), path);
-            }
-            return;
+            return custom.isCompatExcluded() && missingBlock(causeKey(custom, block), path);
         }
         String state = entry.stateKey();
         ContentGate.BlockResolution resolution = gate.resolveBlock(state);
@@ -274,14 +338,25 @@ final class CompatWalker {
             if (resolution.source() == ContentGate.BlockResolution.Source.FALLBACK) {
                 substituted(key, path, "fallback " + resolution.resolvedKey());
             }
-            return;
+            return false;
         }
         String revived = resolveBackup(entry.getBackup(), 0);
         if (revived != null) {
             substituted(key, path, "backup " + revived);
-            return;
+            return false;
         }
-        exclude(CompatRegistry.BLOCK, key, path);
+        return missingBlock(key, path);
+    }
+
+    /** Whether the entry with the missing block is dropped; the registrant is excluded otherwise. */
+    private boolean missingBlock(String key, String path) {
+        if (registrant instanceof IrisBlockData || !ContentGate.isModKey(key)) {
+            exclude(CompatRegistry.BLOCK, key, path);
+            return false;
+        }
+        lastDroppedBlock = key;
+        dropped(CompatRegistry.BLOCK, key, path);
+        return true;
     }
 
     /** The key a backup chain generates, or null when every link is missing. */
@@ -458,18 +533,19 @@ final class CompatWalker {
         }
     }
 
-    record KeyField(Field field, CompatRegistry registry, boolean list, boolean exclusionSite) {
+    record KeyField(Field field, CompatRegistry registry, boolean list, boolean exclusionSite, boolean ownerValue) {
+    }
+
+    record Descent(Field field, boolean ownerValue, boolean needsEveryEntry) {
     }
 
     /** Per-class field plan: annotated key fields and the fields worth descending into. Immutable once built. */
     static final class ClassPlan {
         private final Class<?> type;
         private final List<KeyField> keys;
-        private final List<Field> descents;
-        private volatile Object defaults;
-        private volatile boolean defaultsBuilt;
+        private final List<Descent> descents;
 
-        private ClassPlan(Class<?> type, List<KeyField> keys, List<Field> descents) {
+        private ClassPlan(Class<?> type, List<KeyField> keys, List<Descent> descents) {
             this.type = type;
             this.keys = keys;
             this.descents = descents;
@@ -477,7 +553,7 @@ final class CompatWalker {
 
         static ClassPlan build(Class<?> type) {
             List<KeyField> keys = new ArrayList<>();
-            List<Field> descents = new ArrayList<>();
+            List<Descent> descents = new ArrayList<>();
             for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
                 for (Field field : current.getDeclaredFields()) {
                     int modifiers = field.getModifiers();
@@ -495,12 +571,12 @@ final class CompatWalker {
                     if (registry != null) {
                         boolean list = isStringList(field);
                         if ((field.getType() == String.class || list) && open(field)) {
-                            keys.add(new KeyField(field, registry, list, EXCLUSION_SITES.contains(site)));
+                            keys.add(new KeyField(field, registry, list, EXCLUSION_SITES.contains(site), OWNER_VALUE.contains(site)));
                         }
                         continue;
                     }
                     if (descendable(field.getGenericType()) && open(field)) {
-                        descents.add(field);
+                        descents.add(new Descent(field, OWNER_VALUE.contains(site), NEEDS_EVERY_ENTRY.contains(site)));
                     }
                 }
             }
@@ -511,17 +587,13 @@ final class CompatWalker {
             return keys;
         }
 
-        List<Field> descents() {
+        List<Descent> descents() {
             return descents;
         }
 
-        /** The field's value on a fresh instance (what a dropped top-level key resets to), or null. */
+        /** The field's value on a fresh instance, which nothing else holds; null when there is none. */
         Object defaultOf(Field field) {
-            if (!defaultsBuilt) {
-                defaults = newInstance();
-                defaultsBuilt = true;
-            }
-            Object instance = defaults;
+            Object instance = newInstance();
             return instance == null ? null : read(field, instance);
         }
 

@@ -638,6 +638,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         try {
             data.dump();
             data.clearLists();
+            data.bindGenerationRegistryContract(generationHistory.activeEpoch().registryContract());
             IrisDimension dimension = data.getDimensionLoader().load(dimensionKey);
             if (dimension == null) {
                 throw new IOException("Active Iris generation pack does not contain dimension '"

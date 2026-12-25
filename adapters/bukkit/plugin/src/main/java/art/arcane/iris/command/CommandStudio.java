@@ -20,6 +20,7 @@ package art.arcane.iris.command;
 
 import art.arcane.iris.Iris;
 import art.arcane.iris.studio.editor.BukkitStudioOperator;
+import art.arcane.iris.studio.editor.BukkitServerContent;
 import art.arcane.iris.studio.editor.BukkitStudios;
 import art.arcane.iris.studio.editor.StudioPairing;
 import art.arcane.iris.studio.workspace.IrisProject;
@@ -68,7 +69,7 @@ public class CommandStudio implements DirectorExecutor {
         CommandDeveloper.regenerate(player(), sender(), 0, true);
     }
 
-    private static final StudioPairing STUDIO_LINK = new StudioPairing(new BukkitStudios());
+    private static final StudioPairing STUDIO_LINK = new StudioPairing(new BukkitStudios(), new BukkitServerContent());
     //private CommandDeepSearch deepSearch;
 
     @Director(description = "Open a new studio world", descriptionKey = "iris.director.commandstudio.director.open_new_studio_world", aliases = "o", sync = true)

@@ -29,7 +29,11 @@ public enum DoorSide {
     @Description("The front.")
     SOUTH(BlockFace.SOUTH),
     @Description("To the left for someone who looks at the front.")
-    WEST(BlockFace.WEST);
+    WEST(BlockFace.WEST),
+    @Description("The top. The opening lies flat, and another piece stands on it.")
+    UP(BlockFace.UP),
+    @Description("The bottom. The opening lies flat, and another piece hangs under it.")
+    DOWN(BlockFace.DOWN);
 
     private final BlockFace face;
 

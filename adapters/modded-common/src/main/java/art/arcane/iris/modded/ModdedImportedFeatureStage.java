@@ -36,7 +36,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Native placed-feature passthrough for one Iris dimension, gated on {@code importedFeatures.enabled}.
+ * Native placed-feature passthrough for one Iris dimension: the features of mods and datapacks by default, those
+ * of Minecraft when {@code importedFeatures.enabled} asks for them.
  *
  * <p>This runs the FEATURES half of vanilla's decoration pass and nothing else. Iris places native structures
  * itself, with its own vertical fitting and vegetation clearing, so calling {@code super.applyBiomeDecoration}
@@ -48,15 +49,16 @@ import java.util.concurrent.locks.ReentrantLock;
  * chunks through {@code WorldGenLevel}, and vanilla and every threaded chunk system serialize it. Terrain is
  * the only Iris step that may fan out.
  *
- * <p>Everything here is inert while the control is disabled: no table is built, no registry is walked, and
- * {@link NativeModdedImportedFeatures#generationSettings} answers exactly what vanilla's default getter answers.
+ * <p>The table is built once per runtime. When the biomes of the dimension declare nothing to place it is dropped,
+ * so chunks skip the pass and {@link NativeModdedImportedFeatures#generationSettings} answers exactly what vanilla's
+ * default getter answers.
  */
 final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.FeatureStage<Engine> {
     private final NativeFeatureBiomeSource biomeSource;
     private final NativeModdedImportedFeatures nativeFeatures;
     private final ReentrantLock buildLock = new ReentrantLock();
     private final ConcurrentHashMap<Integer, NativeFeatureTable> featureTables = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Integer, Long> inertGenerations = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, Inert> inertRuntimes = new ConcurrentHashMap<>();
     private volatile IrisModdedChunkGenerator generator;
 
     ModdedImportedFeatureStage(NativeFeatureBiomeSource biomeSource) {
@@ -74,6 +76,10 @@ final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.Fe
         });
     }
 
+    /** A runtime without a table: nothing to place, or a table that could not be built. */
+    private record Inert(long generation, boolean failed) {
+    }
+
     void bind(IrisModdedChunkGenerator generator) {
         this.generator = generator;
     }
@@ -84,11 +90,16 @@ final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.Fe
      */
     void invalidate() {
         featureTables.clear();
-        inertGenerations.clear();
+        inertRuntimes.clear();
     }
 
-    boolean active() {
-        return !featureTables.isEmpty();
+    /** Null when the dimension has nothing to place. */
+    String status(Engine engine) {
+        if (featureTables.containsKey(engine.getCacheID())) {
+            return "on";
+        }
+        Inert inert = inertRuntimes.get(engine.getCacheID());
+        return inert != null && inert.failed() ? "degraded" : null;
     }
 
     /**
@@ -97,7 +108,7 @@ final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.Fe
      * the per-step feature lists and {@code BiomeFilter}'s hasFeature gate both see real features for a biome
      * whose datapack JSON declares none by design. Real registry biomes pass straight through.
      *
-     * <p>With {@code importedFeatures} disabled there is no table and this is vanilla's default getter. So is an
+     * <p>With nothing to place there is no table and this is vanilla's default getter. So is an
      * unbound generator, which only world creation and codec validation ask. A bound generator whose engine is
      * refused or stopping throws: BiomeFilter would otherwise drop every imported feature of a custom biome.
      */
@@ -166,7 +177,12 @@ final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.Fe
         if (current != null && current.generation() == generation) {
             return true;
         }
-        return Long.valueOf(generation).equals(inertGenerations.get(runtimeIdentity));
+        return inert(runtimeIdentity, generation);
+    }
+
+    private boolean inert(int runtimeIdentity, long generation) {
+        Inert inert = inertRuntimes.get(runtimeIdentity);
+        return inert != null && inert.generation() == generation;
     }
 
     private void build(Engine engine, int runtimeIdentity, long generation) {
@@ -177,11 +193,11 @@ final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.Fe
             GenerationFailures.rethrowEngineFailure(error);
             ModdedIrisLog.error("Iris could not read importedFeatures for this dimension; features off: {}",
                     error.toString(), error);
-            markInert(runtimeIdentity, generation);
+            markInert(runtimeIdentity, generation, true);
             return;
         }
         if (!control.shouldGenerateFeatures()) {
-            markInert(runtimeIdentity, generation);
+            markInert(runtimeIdentity, generation, false);
             return;
         }
         NativeFeatureTable built;
@@ -192,26 +208,26 @@ final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.Fe
             GenerationFailures.rethrowEngineFailure(error);
             ModdedIrisLog.error("Iris importedFeatures is off for {}: feature table construction failed: {}",
                     dimensionKey(engine), error.toString(), error);
-            markInert(runtimeIdentity, generation);
+            markInert(runtimeIdentity, generation, true);
             return;
         }
-        if (built == null) {
-            markInert(runtimeIdentity, generation);
+        if (built == null || built.featureCount() == 0) {
+            markInert(runtimeIdentity, generation, built == null);
             return;
         }
         featureTables.put(runtimeIdentity, built);
-        inertGenerations.remove(runtimeIdentity);
+        inertRuntimes.remove(runtimeIdentity);
         // Arm the worldcheck log watch here, before any chunk decorates: arming from the first pass instead
         // missed every far-chunk write the first chunk made. No-op unless -Diris.worldcheck is set.
         WorldCheckFeaturePlacement.arm();
-        ModdedIrisLog.info("Iris importedFeatures on for {}: {} biomes, {} steps, {} custom-biome derivative maps",
-                dimensionKey(engine), built.biomeCount(), built.stepCount(),
+        ModdedIrisLog.info("Iris importedFeatures on for {}: {} features, {} biomes, {} steps, {} custom-biome derivative maps",
+                dimensionKey(engine), built.featureCount(), built.biomeCount(), built.stepCount(),
                 built.derivativeCount());
     }
 
-    private void markInert(int runtimeIdentity, long generation) {
+    private void markInert(int runtimeIdentity, long generation, boolean failed) {
         featureTables.remove(runtimeIdentity);
-        inertGenerations.put(runtimeIdentity, generation);
+        inertRuntimes.put(runtimeIdentity, new Inert(generation, failed));
     }
 
     /**
@@ -222,7 +238,7 @@ final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.Fe
         int runtimeIdentity = engine.getCacheID();
         long generation = biomeSource.packGeneration();
         NativeFeatureTable table = featureTables.get(runtimeIdentity);
-        if (table == null && Long.valueOf(generation).equals(inertGenerations.get(runtimeIdentity))) {
+        if (table == null && inert(runtimeIdentity, generation)) {
             WorldCheckFeaturePlacement.recordFeaturesOff();
             return null;
         }
@@ -238,7 +254,7 @@ final class ModdedImportedFeatureStage implements NativeModdedGeneratorPolicy.Fe
 
     void evictRuntime(int runtimeIdentity) {
         featureTables.remove(runtimeIdentity);
-        inertGenerations.remove(runtimeIdentity);
+        inertRuntimes.remove(runtimeIdentity);
     }
 
     private static String dimensionKey(Engine engine) {

@@ -70,14 +70,19 @@ public final class TileEntityNbt {
             Map.entry("minecraft:chain_command_block", "minecraft:command_block"),
             Map.entry("minecraft:repeating_command_block", "minecraft:command_block"),
             Map.entry("minecraft:suspicious_sand", "minecraft:brushable_block"),
-            Map.entry("minecraft:suspicious_gravel", "minecraft:brushable_block"));
+            Map.entry("minecraft:suspicious_gravel", "minecraft:brushable_block"),
+            Map.entry("minecraft:potent_sulfur", "minecraft:potent_sulfur"),
+            Map.entry("minecraft:jigsaw", "minecraft:jigsaw"),
+            Map.entry("minecraft:structure_block", "minecraft:structure_block"),
+            Map.entry("minecraft:test_block", "minecraft:test_block"),
+            Map.entry("minecraft:test_instance_block", "minecraft:test_instance_block"));
     private static final List<Map.Entry<String, String>> SUFFIX_BLOCK_ENTITIES = List.of(
             Map.entry("_hanging_sign", "minecraft:hanging_sign"),
             Map.entry("_sign", "minecraft:sign"),
             Map.entry("_banner", "minecraft:banner"),
             Map.entry("_head", "minecraft:skull"),
             Map.entry("_skull", "minecraft:skull"),
-            Map.entry("_bed", "minecraft:bed"),
+            Map.entry("copper_chest", "minecraft:chest"),
             Map.entry("shulker_box", "minecraft:shulker_box"),
             Map.entry("_shelf", "minecraft:shelf"),
             Map.entry("copper_golem_statue", "minecraft:copper_golem_statue"));
@@ -105,7 +110,7 @@ public final class TileEntityNbt {
         if (exact != null) {
             return Optional.of(exact);
         }
-        if (!key.startsWith("minecraft:")) {
+        if (!key.startsWith("minecraft:") || key.equals("minecraft:piston_head")) {
             return Optional.empty();
         }
         for (Map.Entry<String, String> suffix : SUFFIX_BLOCK_ENTITIES) {

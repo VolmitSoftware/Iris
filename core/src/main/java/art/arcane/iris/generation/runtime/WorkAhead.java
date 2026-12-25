@@ -49,12 +49,12 @@ public final class WorkAhead {
         List<MultiBurst.Claim> claims = new ArrayList<>(answers.size());
         for (Runnable answer : answers) {
             // The generation pool may be full of threads that wait for this very one.
-            claims.add(MultiBurst.hydrology.claim(() -> {
+            claims.add(MultiBurst.hydrology.claim(GenerationMeter.carried(() -> {
                 try (IrisEngine.GenerationRuntimeScope runtimeScope = scoped == null ? null : scoped.openGenerationRuntimeScope(runtime);
                      IrisContext.Scope contextScope = context == null ? null : IrisContext.open(context.getEngine(), context.getGenerationSessionId(), null)) {
                     answer.run();
                 }
-            }));
+            })));
         }
         // The pool starts at the front, so this thread begins at the end.
         for (MultiBurst.Claim claim : claims.reversed()) {

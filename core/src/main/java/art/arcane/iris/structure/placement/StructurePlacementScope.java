@@ -41,11 +41,26 @@ public final class StructurePlacementScope {
     private static KList<IrisStructurePlacement> placementsAt(Engine engine, ScopeIndex index, IrisBiome biome, int blockX, int blockZ) {
         IrisComplex complex = engine.getComplex();
         IrisRegion region = complex == null || !index.region() ? null : complex.getRegionStream().get(blockX, blockZ);
-        return nearest(biome == null ? null : biome.getStructures(), region == null ? null : region.getStructures(),
-                index.dimension() ? engine.getDimension().getStructures() : null);
+        IrisBiome cave = complex == null || !index.underground() ? null : complex.getCaveBiomeStream().get(blockX, blockZ);
+        return nearest(cave == null ? null : underground(cave), biome == null ? null : biome.getStructures(),
+                region == null ? null : region.getStructures(), index.dimension() ? engine.getDimension().getStructures() : null);
     }
 
-    /** Whether the structure is one that is placed on the land at a column. Water and shores count as the land behind them. */
+    /** A cave biome places what starts below the surface. The land above it has a biome of its own. */
+    private static KList<IrisStructurePlacement> underground(IrisBiome cave) {
+        KList<IrisStructurePlacement> placements = new KList<>();
+        if (cave.getStructures() == null) {
+            return placements;
+        }
+        for (IrisStructurePlacement placement : cave.getStructures()) {
+            if (placement != null && placement.isUnderground()) {
+                placements.add(placement);
+            }
+        }
+        return placements;
+    }
+
+    /** Whether the structure is one that is placed on the land at a column or in the caves below. Water and shores count as the land behind them. */
     public static boolean suits(Engine engine, String structure, int x, int z) {
         return suits(engine, structure, x, z, IrisComplex::getTrueBiomeStream);
     }
@@ -65,19 +80,17 @@ public final class StructurePlacementScope {
         if (biome != null && !biome.isLand()) {
             biome = complex.getLandBiomeStream().get(x, z);
         }
-        IrisRegion region = index.region() ? complex.getRegionStream().get(x, z) : null;
-        return nearest(biome == null ? null : biome.getStructures(), region == null ? null : region.getStructures(),
-                index.dimension() ? engine.getDimension().getStructures() : null).stream().anyMatch(placement -> placement.getStructures().contains(structure));
+        return placementsAt(engine, index, biome, x, z).stream().anyMatch(placement -> placement.getStructures().contains(structure));
     }
 
-    /** The placements that count where these scopes meet. Of those that share a placementId only the nearest does. */
-    public static KList<IrisStructurePlacement> nearest(KList<IrisStructurePlacement> biome, KList<IrisStructurePlacement> region,
-                                                        KList<IrisStructurePlacement> dimension) {
+    /** The placements that count where these scopes meet, given nearest first. Of those that share a placementId only the nearest does. */
+    @SafeVarargs
+    public static KList<IrisStructurePlacement> nearest(KList<IrisStructurePlacement>... scopes) {
         KList<IrisStructurePlacement> placements = new KList<>();
         Set<IrisStructurePlacement> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        addUnique(placements, seen, biome);
-        addUnique(placements, seen, region);
-        addUnique(placements, seen, dimension);
+        for (KList<IrisStructurePlacement> scope : scopes) {
+            addUnique(placements, seen, scope);
+        }
         return placements;
     }
 
@@ -209,9 +222,11 @@ public final class StructurePlacementScope {
         Map<GridKey, Grid> grids = new LinkedHashMap<>();
         KList<IrisBiome> allBiomes = engine.getAllBiomes();
         boolean biome = allBiomes == null;
+        boolean underground = allBiomes == null;
         if (allBiomes != null) {
             for (IrisBiome candidate : allBiomes) {
                 biome |= collect(grids, candidate.getStructures(), false);
+                underground |= !underground(candidate).isEmpty();
             }
         }
         IrisDimension dimension = engine.getDimension();
@@ -223,7 +238,7 @@ public final class StructurePlacementScope {
             }
         }
         boolean ofDimension = dimension != null && collect(grids, dimension.getStructures(), false);
-        return new ScopeIndex(biome, region, ofDimension, allBiomes != null && allRegions != null, List.copyOf(grids.values()));
+        return new ScopeIndex(biome, underground, region, ofDimension, allBiomes != null && allRegions != null, List.copyOf(grids.values()));
     }
 
     private static boolean collect(Map<GridKey, Grid> grids, KList<IrisStructurePlacement> placements, boolean ofRegion) {
@@ -268,7 +283,7 @@ public final class StructurePlacementScope {
     }
 
     /** Which scopes place anything, and every placement of the pack by the grid it starts on; not complete when a scope could not be listed. */
-    private record ScopeIndex(boolean biome, boolean region, boolean dimension, boolean complete, List<Grid> grids) {
+    private record ScopeIndex(boolean biome, boolean underground, boolean region, boolean dimension, boolean complete, List<Grid> grids) {
     }
 
     /** The placements that start in the same chunks. */

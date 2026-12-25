@@ -23,6 +23,8 @@ import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 /** Finds out why an assembly could never be placed, whatever the land and the seed. */
 public final class AssemblyCheck {
@@ -48,11 +50,14 @@ public final class AssemblyCheck {
      */
     public static List<String> problems(IrisAssemblyLayout layout, PieceCatalog catalog, int radius) {
         AssemblyCheck check = new AssemblyCheck(layout, catalog, radius);
-        if (haveDoors("start", layout.getStart(), 1, catalog, check.problems) & haveDoors("pieces", layout.getPieces(), 1, catalog, check.problems)
+        check.followers();
+        check.corners();
+        if (haveDoors("start", layout.getStart(), layout.getPieces().isEmpty() ? 0 : 1, catalog, check.problems) & haveDoors("pieces", layout.getPieces(), 1, catalog, check.problems)
                 & haveDoors("caps", layout.getCaps(), 1, catalog, check.problems)) {
             check.sizes();
             check.numbers();
             check.ways();
+            check.deadEnds();
         }
         return check.problems;
     }
@@ -60,8 +65,9 @@ public final class AssemblyCheck {
     /** The same for the hand-built pieces between the rooms of a dungeon. */
     public static List<String> problems(IrisDungeonLayout layout, PieceCatalog catalog) {
         List<String> problems = new ArrayList<>();
-        haveDoors("passages", layout.getPassages(), 2, catalog, problems);
-        haveDoors("caps", layout.getCaps(), 1, catalog, problems);
+        PieceCatalog walls = new WallDoors(catalog);
+        haveDoors("passages", layout.getPassages(), 2, walls, problems);
+        haveDoors("caps", layout.getCaps(), 1, walls, problems);
         return problems;
     }
 
@@ -72,16 +78,79 @@ public final class AssemblyCheck {
             List<String> place = pieces.get(index).getPlace();
             for (int object = 0; object < place.size(); object++) {
                 String key = place.get(object);
-                boolean procedural = ProceduralObjectCatalog.isProceduralKey(key);
-                int doors = procedural || catalog.size(key) == null ? 0 : catalog.doors(key).size();
-                if (doors < least && (procedural || catalog.size(key) != null)) {
-                    problems.add(list + "[" + index + "].place[" + object + "] '" + key + (doors == 0 ? "' has no doors. " : "' has one door, and a way through it takes two. ")
-                            + (procedural ? "Only saved objects can have some." : "List them in " + IrisObjectDoors.FOLDER + "/" + key + ".json."));
+                String path = list + "[" + index + "].place[" + object + "] '" + key;
+                if (ProceduralObjectCatalog.isProceduralKey(key)) {
+                    problems.add(path + "' is a recipe. Only saved objects can stand here.");
+                    all = false;
+                    continue;
                 }
-                all &= doors >= least;
+                boolean isKnown = catalog.size(key) != null;
+                int doors = isKnown ? catalog.doors(key).size() : 0;
+                if (isKnown && doors < least) {
+                    problems.add(path + (doors > 0 ? "' has one door, and a way through it takes two. "
+                            : catalog instanceof WallDoors walls && !walls.all().doors(key).isEmpty() ? "' has no doors in its walls. " : "' has no doors. ")
+                            + "List them in " + IrisObjectDoors.FOLDER + "/" + key + ".json.");
+                }
+                all &= isKnown && doors >= least;
             }
         }
         return all;
+    }
+
+    /** Pieces that go up and down with the ground have to reach it, and cannot bend what stands on them or hangs under them. */
+    private void followers() {
+        Map<String, List<IrisLayoutPiece>> lists = Map.of("start", layout.getStart(), "pieces", layout.getPieces(), "caps", layout.getCaps());
+        for (String list : List.of("start", "pieces", "caps")) {
+            for (int index = 0; index < lists.get(list).size(); index++) {
+                IrisLayoutPiece piece = lists.get(list).get(index);
+                if (!piece.isFollowGround()) {
+                    continue;
+                }
+                String path = list + "[" + index + "]";
+                if (!isOnSurface(piece)) {
+                    problems.add(path + ".followGround takes a sink of at least 1 in a buried assembly, because the piece lies under the ground without one.");
+                }
+                for (int object = 0; object < piece.getPlace().size(); object++) {
+                    if (catalog.doors(piece.getPlace().get(object)).stream().anyMatch(PieceDoor::isFlat)) {
+                        problems.add(path + ".place[" + object + "] '" + piece.getPlace().get(object)
+                                + "' has a door in its top or bottom, so its columns cannot follow the ground. Turn followGround off or take the door out.");
+                    }
+                }
+            }
+        }
+    }
+
+    private void corners() {
+        if (layout.meetsCaves() && layout.getStart().stream().allMatch(this::isOnSurface)) {
+            problems.add("openCorners asks for corners in a cave, but no start lies under the ground. Turn buried on and leave the sink of a start at 0.");
+        }
+    }
+
+    /** Doors that name what they lead to, where nothing of the kind and size can go on. */
+    private void deadEnds() {
+        if (layout.getPieces().isEmpty()) {
+            return;
+        }
+        List<PieceDoor> offered = Stream.concat(layout.getPieces().stream(), layout.getCaps().stream()).flatMap(piece -> piece.getPlace().stream())
+                .distinct().flatMap(key -> catalog.doors(key).stream()).toList();
+        deadEnds("start", layout.getStart(), offered);
+        deadEnds("pieces", layout.getPieces(), offered);
+    }
+
+    private void deadEnds(String list, List<IrisLayoutPiece> pieces, List<PieceDoor> offered) {
+        for (int index = 0; index < pieces.size(); index++) {
+            List<String> place = pieces.get(index).getPlace();
+            for (int object = 0; object < place.size(); object++) {
+                List<PieceDoor> doors = catalog.doors(place.get(object));
+                for (int door = 0; door < doors.size(); door++) {
+                    PieceDoor exit = doors.get(door);
+                    if (exit.leadsOn() && !exit.leadsTo().equals(List.of(exit.kind())) && offered.stream().noneMatch(other -> other.matches(exit))) {
+                        problems.add(list + "[" + index + "].place[" + object + "] '" + place.get(object) + "' leads to " + String.join(" or ", exit.leadsTo())
+                                + " by doors[" + door + "], but no piece or cap has a door of that kind and size to go on by.");
+                    }
+                }
+            }
+        }
     }
 
     private void sizes() {
@@ -165,7 +234,7 @@ public final class AssemblyCheck {
         if (least < 2) {
             return;
         }
-        boolean ends = layout.getPieces().stream().allMatch(piece -> next.contains(piece) || piece.getPlace().stream().allMatch(key -> catalog.doors(key).size() < 2));
+        boolean ends = layout.getPieces().stream().allMatch(piece -> next.contains(piece) || piece.getPlace().stream().noneMatch(this::leadsThrough));
         if (!goesOn) {
             problems.add("count asks for at least " + least + " pieces, but nothing goes on from the doors of the start.");
         } else if (ends && 1 + exits < least) {
@@ -175,12 +244,18 @@ public final class AssemblyCheck {
         }
     }
 
-    /** The doors of a start others go on from: all but its way in. */
+    /** Whether one can come in by a door of the object and go on by another. */
+    private boolean leadsThrough(String key) {
+        return catalog.doors(key).size() > 1 && catalog.doors(key).stream().anyMatch(PieceDoor::leadsOn);
+    }
+
+    /** The doors of a start others go on from: all but its way in and those that lead nowhere. */
     private List<PieceDoor> leadingOn(IrisLayoutPiece start, String key) {
         List<PieceDoor> doors = new ArrayList<>(catalog.doors(key));
-        if (isOnSurface(start)) {
+        if (isOnSurface(start) && !start.isFollowGround()) {
             doors.remove(FittedPiece.wayIn(doors, start.getSink()));
         }
+        doors.removeIf(door -> !door.leadsOn());
         return doors;
     }
 
@@ -218,7 +293,7 @@ public final class AssemblyCheck {
         for (String key : piece.getPlace()) {
             for (PieceDoor in : catalog.doors(key)) {
                 int highest = out.y() - in.y() + catalog.size(key).height() - 1;
-                if (in.matches(out) && (!between || start.getSink() - 1 - highest >= layout.getCover())) {
+                if (in.matches(out) && (!between || out.isFlat() || start.getSink() - 1 - highest >= layout.getCover())) {
                     return true;
                 }
             }

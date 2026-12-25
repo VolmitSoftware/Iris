@@ -269,11 +269,14 @@ public class MirroredStatesTest {
 
         KMap<String, Object> pot = new KMap<>();
         pot.put("sherds", List.of("minecraft:back", "minecraft:left", "minecraft:right", "minecraft:front"));
-        assertEquals(List.of("minecraft:back", "minecraft:right", "minecraft:left", "minecraft:front"),
-                heldIn("decorated_pot", Map.of("facing", "south", "cracked", "false"), pot).getProperties().get("sherds"));
+        pot.put("nbt", "{sherds:[\"minecraft:back\",\"minecraft:left\",\"minecraft:right\",\"minecraft:front\"]}");
+        assertEquals("the text with the old order is gone",
+                Map.of("sherds", List.of("minecraft:back", "minecraft:right", "minecraft:left", "minecraft:front")),
+                heldIn("decorated_pot", Map.of("facing", "south", "cracked", "false"), pot).getProperties());
 
         KMap<String, Object> chest = new KMap<>();
         chest.put("Items", List.of(item(0, "minecraft:book")));
+        chest.put("nbt", "{Items:[{Slot:0b,id:\"minecraft:book\"}]}");
         assertEquals("a chest keeps its order", chest, heldIn("chest", Map.of("facing", "north", "type", "single"), chest).getProperties());
     }
 }

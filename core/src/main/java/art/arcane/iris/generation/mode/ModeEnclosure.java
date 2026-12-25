@@ -22,6 +22,8 @@ import art.arcane.iris.generation.stage.IrisBiomeActuator;
 import art.arcane.iris.generation.stage.IrisTerrainNormalActuator;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMode;
+import art.arcane.iris.generation.runtime.EngineStage;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisEngineMode;
 
 public class ModeEnclosure extends IrisEngineMode implements EngineMode {
@@ -31,8 +33,8 @@ public class ModeEnclosure extends IrisEngineMode implements EngineMode {
         IrisBiomeActuator biome = new IrisBiomeActuator(getEngine());
 
         registerTerrainStage(burst(
-                (x, z, k, p, m, c) -> terrain.actuate(x, z, k, m, c),
-                (x, z, k, p, m, c) -> biome.actuate(x, z, p, m, c)
+                EngineStage.counted(GenerationMeter.Stage.LAYERS, (x, z, k, p, m, c) -> terrain.actuate(x, z, k, m, c)),
+                EngineStage.counted(GenerationMeter.Stage.BIOMES, (x, z, k, p, m, c) -> biome.actuate(x, z, p, m, c))
         ));
     }
 }

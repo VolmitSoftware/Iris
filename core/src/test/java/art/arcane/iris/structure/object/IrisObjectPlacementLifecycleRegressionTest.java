@@ -35,8 +35,10 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -218,6 +220,40 @@ public class IrisObjectPlacementLifecycleRegressionTest {
             assertSame(solid, placer.get(0, ANCHOR_Y + 3, z));
         }
         assertTrue(placer.writes().stream().allMatch(write -> write.x() == 0));
+    }
+
+    @Test
+    public void floatingCountsItsHeightFromTheBottomOfTheWorld() {
+        for (int height : List.of(0, 40, 300, 1900)) {
+            RecordingPlacer placer = new RecordingPlacer(null);
+            IrisObjectPlacement config = placement();
+            config.setMode(ObjectPlaceMode.FLOATING);
+            config.setTranslate(new IrisObjectTranslate().setY(height));
+
+            boxObject(1, 5, 1).place(0, 0, placer, config, new RNG(2L), data);
+
+            assertEquals(height, placer.writes().stream().mapToInt(BlockWrite::y).min().orElseThrow());
+            assertEquals(height + 4, placer.writes().stream().mapToInt(BlockWrite::y).max().orElseThrow());
+        }
+    }
+
+    @Test
+    public void floatingSpreadsItsHeightOverYRandom() {
+        Set<Integer> heights = new HashSet<>();
+        for (int seed = 0; seed < 200; seed++) {
+            RecordingPlacer placer = new RecordingPlacer(null);
+            IrisObjectPlacement config = placement();
+            config.setMode(ObjectPlaceMode.FLOATING);
+            config.setTranslate(new IrisObjectTranslate().setY(200).setYRandom(600));
+
+            boxObject(1, 1, 1).place(0, 0, placer, config, new RNG(seed), data);
+
+            heights.add(placer.writes().getFirst().y());
+        }
+
+        assertTrue(heights.toString(), heights.stream().allMatch(height -> height >= 200 && height <= 800));
+        assertTrue(heights.toString(), heights.stream().anyMatch(height -> height > 600));
+        assertTrue(heights.toString(), heights.stream().anyMatch(height -> height < 400));
     }
 
     @Test

@@ -41,8 +41,6 @@ public final class IrisVisionScreen implements ClientScreen {
     private static final int MUTED_COLOR = 0xFFB9B9B9;
     private static final int PLAYER_FILL_COLOR = 0xFFFFDD33;
     private static final int PLAYER_BORDER_COLOR = 0xFF101010;
-    private static final int MARKER_COLOR = 0xFF4FC3F7;
-    private static final int MARKER_LABEL_BG = 0xE0101010;
 
     private final Map<IrisTileKey, TileTexture> textures;
     private int width;
@@ -93,7 +91,7 @@ public final class IrisVisionScreen implements ClientScreen {
             return;
         }
         syncWorld(status);
-        renderTiles(graphics, mouseX, mouseY, status);
+        renderTiles(graphics, status);
     }
 
     @Override
@@ -130,7 +128,7 @@ public final class IrisVisionScreen implements ClientScreen {
         releaseTextures();
     }
 
-    private void renderTiles(ClientGraphics graphics, int mouseX, int mouseY, IrisMessage.DimensionStatus status) {
+    private void renderTiles(ClientGraphics graphics, IrisMessage.DimensionStatus status) {
         int blocksPerPixel = 1 << zoom;
         int tileSpanBlocks = TILE_PIXELS * blocksPerPixel;
         int originX = (int) Math.floor(width / 2.0D - centerBlockX / blocksPerPixel);
@@ -171,7 +169,6 @@ public final class IrisVisionScreen implements ClientScreen {
         requestMissing(cache, missing, centerTileX, centerTileZ);
         cache.pump();
 
-        drawMarkers(graphics, mouseX, mouseY, minTileX, maxTileX, minTileZ, maxTileZ, originX, originY, blocksPerPixel);
         drawPlayer(graphics, blocksPerPixel);
         drawHeader(
                 graphics,
@@ -191,36 +188,6 @@ public final class IrisVisionScreen implements ClientScreen {
         missing.sort((left, right) -> Long.compare(distanceSquared(left, centerTileX, centerTileZ), distanceSquared(right, centerTileX, centerTileZ)));
         for (IrisTileKey key : missing) {
             cache.request(key);
-        }
-    }
-
-    private void drawMarkers(ClientGraphics graphics, int mouseX, int mouseY, int minTileX, int maxTileX, int minTileZ, int maxTileZ, int originX, int originY, int blocksPerPixel) {
-        IrisClientMarkers markers = IrisClient.markers();
-        String hoverLabel = null;
-        int hoverX = 0;
-        int hoverY = 0;
-        for (int tileX = minTileX; tileX <= maxTileX; tileX++) {
-            for (int tileZ = minTileZ; tileZ <= maxTileZ; tileZ++) {
-                List<IrisMessage.VisionMarkers.Marker> tileMarkers = markers.forTile(new IrisTileKey(tileX, tileZ, zoom));
-                if (tileMarkers == null) {
-                    continue;
-                }
-                for (IrisMessage.VisionMarkers.Marker marker : tileMarkers) {
-                    int screenX = originX + (int) Math.floor((double) marker.blockX() / blocksPerPixel);
-                    int screenY = originY + (int) Math.floor((double) marker.blockZ() / blocksPerPixel);
-                    graphics.fill(screenX - 2, screenY - 2, screenX + 2, screenY + 2, MARKER_COLOR);
-                    if (Math.abs(mouseX - screenX) <= 4 && Math.abs(mouseY - screenY) <= 4 && marker.label() != null && !marker.label().isEmpty()) {
-                        hoverLabel = marker.label();
-                        hoverX = screenX;
-                        hoverY = screenY;
-                    }
-                }
-            }
-        }
-        if (hoverLabel != null) {
-            int labelWidth = graphics.textWidth(hoverLabel);
-            graphics.fill(hoverX + 6, hoverY - 6, hoverX + 12 + labelWidth, hoverY + graphics.lineHeight(), MARKER_LABEL_BG);
-            graphics.text(hoverLabel, hoverX + 9, hoverY - 4, TEXT_COLOR);
         }
     }
 

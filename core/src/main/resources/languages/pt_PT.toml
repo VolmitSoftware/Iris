@@ -515,10 +515,6 @@ hold_your_wand_4 = "§eSegure a varinha!"
 no_area_selected_4 = "Nenhuma área selecionada."
 auto_select_complete_2 = "§aSeleção automática concluída!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cPacote '{pack}' não encontrado em packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aA verificar estruturas em §f{value}§a a partir de {value2},{value3} num raio de {searchRadius} chunks..."
 could_not_resolve_pack_dimension = "§cNão foi possível resolver o pacote para a dimensão {value}"
@@ -958,7 +954,6 @@ replace_installed_types = "Pacotes instalados: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Se o objeto deve ser editado ou não (é preciso segurar a varinha)"
 "param.amount_degrees_rotate_by" = "O número de graus a rodar"
 "param.factor_by_which_scale_object_placement" = "O fator pelo qual escalar a colocação do objeto"
-"param.scale_interpolator_use" = "O interpolador de escala a usar"
 "director.save_object" = "Guardar um objeto"
 "param.dimension_store_object" = "A dimensão onde guardar o objeto"
 "param.file_store_it_can_use_subfolders" = "O ficheiro onde guardar, pode usar / para subpastas"
@@ -1171,7 +1166,6 @@ failed_fragment = "  falhou {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (bloqueios={blocking}, avisos={warnings})"
 "commandpack.status.broken" = "§cDANIFICADO§r {pack}§7 (bloqueios={blocking}, avisos={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eNenhum resultado de validação para '{pack}'. Execute /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... e mais {count} avisos.", one = "§7  ... e mais {count} aviso." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cFaça uma cópia de segurança do mundo inteiro antes de preparar esta atualização.", "§eOs chunks existentes não serão regenerados nem reescritos.", "§eApós o reinício, os novos chunks usarão o pacote preparado com uma transição gradual no limite guardado.", "§eNão é possível alterar a semente, a altura, o ambiente nem o tipo de dimensão do mundo.", "§eCada cópia de segurança deve conservar todo o diretório iris/generation.", "§cPara preparar a atualização e pedir um reinício normal:", "§c/iris developer update-world {world} {pack} confirm=true"]

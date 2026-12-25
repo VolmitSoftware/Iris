@@ -5,7 +5,6 @@ import art.arcane.iris.spi.protocol.IrisMessage;
 import org.junit.Test;
 
 import java.util.Arrays;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.Assert.assertEquals;
@@ -19,34 +18,6 @@ import static org.junit.Assert.assertTrue;
  * merely buggy server can waste bandwidth but not the client's heap.
  */
 public class IrisClientWireBoundsTest {
-    @Test
-    public void markerTilesBeyondTheCapEvictTheOldest() {
-        IrisClientMarkers markers = new IrisClientMarkers();
-        int overflow = IrisClientMarkers.MAX_TILES + 8;
-        for (int tileX = 0; tileX < overflow; tileX++) {
-            markers.onMarkers(new IrisMessage.VisionMarkers(tileX, 0, 0,
-                    List.of(new IrisMessage.VisionMarkers.Marker(tileX, 0, 0, "m" + tileX))));
-        }
-
-        assertEquals(IrisClientMarkers.MAX_TILES, markers.trackedTiles());
-        assertNull("the oldest marker tile must be gone", markers.forTile(new IrisTileKey(0, 0, 0)));
-        assertNotNull("the newest marker tile must be retained", markers.forTile(new IrisTileKey(overflow - 1, 0, 0)));
-    }
-
-    @Test
-    public void markerTileIsReplacedNotAccumulated() {
-        IrisClientMarkers markers = new IrisClientMarkers();
-        IrisTileKey key = new IrisTileKey(4, 5, 1);
-        markers.onMarkers(new IrisMessage.VisionMarkers(4, 5, 1,
-                List.of(new IrisMessage.VisionMarkers.Marker(1, 1, 0, "first"),
-                        new IrisMessage.VisionMarkers.Marker(2, 2, 0, "second"))));
-        markers.onMarkers(new IrisMessage.VisionMarkers(4, 5, 1,
-                List.of(new IrisMessage.VisionMarkers.Marker(3, 3, 0, "third"))));
-
-        assertEquals(1, markers.forTile(key).size());
-        assertEquals(1, markers.trackedTiles());
-    }
-
     @Test
     public void pregenJobsBeyondTheCapEvictTheOldest() {
         IrisClientPregenState pregen = new IrisClientPregenState();

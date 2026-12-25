@@ -34,7 +34,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class BiomeDefinitionCompilerTest {
-    private static final List<String> LEGACY_KEYS = List.of("surface_builder", "depth", "scale", "precipitation", "category", "starts");
+    private static final List<String> LEGACY_KEYS = List.of("surface_builder", "depth", "scale", "precipitation", "starts");
     private static final String MEADOW = "iris_export:meadow";
     private static final String PLAINS_JSON = """
             {"has_precipitation": true, "temperature": 0.8, "downfall": 0.4,

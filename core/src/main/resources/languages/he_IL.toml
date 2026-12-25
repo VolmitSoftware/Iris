@@ -520,10 +520,6 @@ hold_your_wand_4 = "§eהחזיקו את השרביט שלכם!"
 no_area_selected_4 = "שום אזור לא נבחר."
 auto_select_complete_2 = "§aהבחירה האוטומטית הושלמה!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cהחבילה '{pack}' לא נמצאה תחת packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aמאמת מבנים ב-§f{value}§a מ-{value2},{value3} בטווח {searchRadius} צ'אנקים..."
 could_not_resolve_pack_dimension = "§cלא ניתן לזהות את החבילה עבור הממד {value}"
@@ -963,7 +959,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "האם לערוך את האובייקט (יש להחזיק שרביט)"
 "param.amount_degrees_rotate_by" = "מספר המעלות לסיבוב"
 "param.factor_by_which_scale_object_placement" = "הגורם שלפיו ישונה קנה המידה של מיקום האובייקט"
-"param.scale_interpolator_use" = "האינטרפולטור לשינוי קנה המידה"
 "director.save_object" = "שמירת אובייקט"
 "param.dimension_store_object" = "הממד לאחסון האובייקט"
 "param.file_store_it_can_use_subfolders" = "הקובץ לאחסון, אפשר להשתמש ב-/ לתיקיות משנה"
@@ -1176,7 +1171,6 @@ failed_fragment = "  נכשל {failed}"
 "commandpack.status.ok" = "§aתקינה§r {pack}§7 (חוסמות={blocking}, אזהרות={warnings})"
 "commandpack.status.broken" = "§cפגומה§r {pack}§7 (חוסמות={blocking}, אזהרות={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eאין תוצאת אימות עבור '{pack}'. יש להריץ /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ועוד {count} אזהרות.", one = "§7  ... ועוד {count} אזהרה." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cיש לגבות את העולם כולו לפני הכנת העדכון.", "§eצ'אנקים קיימים לא ייווצרו מחדש ולא יידרסו.", "§eלאחר הפעלה מחדש, צ'אנקים חדשים ישתמשו בחבילה שהוכנה וישתלבו בהדרגה בגבול שנשמר.", "§eאי אפשר לשנות את הזרע, הגובה, הסביבה או סוג הממד של העולם.", "§eכל גיבוי חייב לכלול את כל התיקייה iris/generation.", "§cלהכנת העדכון ולבקשת הפעלה מחדש מסודרת:", "§c/iris developer update-world {world} {pack} confirm=true"]

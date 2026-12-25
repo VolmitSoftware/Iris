@@ -3,7 +3,6 @@ package art.arcane.iris.structure.placement;
 import art.arcane.iris.generation.runtime.Engine;
 
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.loot.IrisLootMode;
@@ -208,7 +207,7 @@ public class LootResolverTest {
     public void emptyLootTableReturnsNoItems() {
         IrisLootTable table = new IrisLootTable().setName("empty");
 
-        assertTrue(table.getLoot(false, 7L, InventorySlotType.STORAGE, null, 0, 64, 0).isEmpty());
+        assertTrue(table.getLoot(false, 7L, null, 0, 64, 0).isEmpty());
     }
 
     @Test

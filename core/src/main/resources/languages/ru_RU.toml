@@ -520,10 +520,6 @@ hold_your_wand_4 = "§eВозьмите палочку в руку!"
 no_area_selected_4 = "Область не выбрана."
 auto_select_complete_2 = "§aАвтовыбор завершен!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cПакет '{pack}' не найден в packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aПроверка структур в §f{value}§a от {value2},{value3} в радиусе {searchRadius} чанков..."
 could_not_resolve_pack_dimension = "§cНе удалось определить пакет для измерения {value}"
@@ -963,7 +959,6 @@ replace_installed_types = "Установленные пакеты: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Редактировать или нет объект (необходимо держать палочку)"
 "param.amount_degrees_rotate_by" = "Количество градусов для вращения"
 "param.factor_by_which_scale_object_placement" = "Коэффициент масштабирования размещения объекта"
-"param.scale_interpolator_use" = "Используемый интерполятор масштаба"
 "director.save_object" = "Сохранить объект"
 "param.dimension_store_object" = "Измерение, в котором хранить объект"
 "param.file_store_it_can_use_subfolders" = "Файл для его хранения, может использовать / для подпапок"
@@ -1176,7 +1171,6 @@ failed_fragment = "  ошибок {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (блокирующих={blocking}, предупреждений={warnings})"
 "commandpack.status.broken" = "§cПОВРЕЖДЁН§r {pack}§7 (блокирующих={blocking}, предупреждений={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eНет результатов проверки для '{pack}'. Выполните /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { one = "§7  ... и ещё {count} предупреждение.", other = "§7  ... и ещё предупреждений: {count}." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cПеред подготовкой обновления создайте резервную копию всего мира.", "§eСуществующие чанки не будут сгенерированы заново или перезаписаны.", "§eПосле перезапуска новые чанки будут использовать подготовленный пакет с плавным переходом у сохранённой границы.", "§eНельзя менять сид, высоту, окружение или тип измерения мира.", "§eКаждая резервная копия должна содержать весь каталог iris/generation.", "§cЧтобы подготовить обновление и запросить корректный перезапуск:", "§c/iris developer update-world {world} {pack} confirm=true"]

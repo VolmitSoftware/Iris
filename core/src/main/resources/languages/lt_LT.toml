@@ -520,10 +520,6 @@ hold_your_wand_4 = "§eLaikykite lazdelę!"
 no_area_selected_4 = "Nepasirinkta sritis."
 auto_select_complete_2 = "§aAutomatinis pasirinkimas baigtas!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cPaketas '{pack}' nerastas aplanke packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aTikrinamos struktūros §f{value}§a nuo {value2},{value3} {searchRadius} chunkų spinduliu..."
 could_not_resolve_pack_dimension = "§cNepavyko nustatyti dimensijos {value} paketo"
@@ -963,7 +959,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Ar redaguoti objektą (reikia laikyti lazdelę)"
 "param.amount_degrees_rotate_by" = "Kiek laipsnių pasukti"
 "param.factor_by_which_scale_object_placement" = "Koeficientas, kuriuo keisti objekto išdėstymo mastelį"
-"param.scale_interpolator_use" = "Naudotinas skalės interpoliatorius"
 "director.save_object" = "Įrašyti objektą"
 "param.dimension_store_object" = "Dimensija, kurioje saugoti objektą"
 "param.file_store_it_can_use_subfolders" = "Failas, kuriame jis saugomas, gali naudoti / paaplankiams"
@@ -1176,7 +1171,6 @@ failed_fragment = "  nepavyko {failed}"
 "commandpack.status.ok" = "§aGerai§r  {pack}§7 (blokavimas ={blocking}, įspėjimai ={warnings})"
 "commandpack.status.broken" = "§cSUGADINTAS§r {pack}§7 (blocking={blocking}, warnings={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eNėra '{pack}' patikros rezultato. Vykdykite /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ir dar įspėjimų: {count}.", one = "§7  ... ir dar {count} įspėjimas." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cPrieš ruošdami šį atnaujinimą, sukurkite viso pasaulio atsarginę kopiją.", "§eEsami chunkai nebus generuojami iš naujo ar perrašomi.", "§ePaleidus iš naujo, nauji chunkai naudos paruoštą paketą ir palaipsniui susijungs ties išsaugota riba.", "§eNegalima keisti pasaulio sėklos, aukščio, aplinkos ar dimensijos tipo.", "§eKiekvienoje atsarginėje kopijoje turi būti visas iris/generation katalogas.", "§cNorėdami paruošti atnaujinimą ir paprašyti tvarkingo paleidimo iš naujo:", "§c/iris developer update-world {world} {pack} confirm=true"]

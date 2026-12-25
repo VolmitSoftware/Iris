@@ -518,10 +518,6 @@ hold_your_wand_4 = "§e지팡이를 손에 드세요!"
 no_area_selected_4 = "선택된 영역이 없습니다."
 auto_select_complete_2 = "§a자동 선택 완료!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§c팩 '{pack}'을(를) packs/에서 찾을 수 없습니다."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§a§f{value}§a의 구조물을 {value2},{value3}에서 {searchRadius}청크 이내로 검증 중..."
 could_not_resolve_pack_dimension = "§c차원 {value}의 팩을 확인할 수 없습니다"
@@ -961,7 +957,6 @@ replace_installed_types = "설치된 팩: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "오브젝트를 편집할지 여부(지팡이를 들어야 함)"
 "param.amount_degrees_rotate_by" = "회전할 각도"
 "param.factor_by_which_scale_object_placement" = "오브젝트 배치 배율"
-"param.scale_interpolator_use" = "사용할 크기 보간 방식"
 "director.save_object" = "오브젝트를 저장합니다"
 "param.dimension_store_object" = "오브젝트를 저장할 차원"
 "param.file_store_it_can_use_subfolders" = "저장할 파일. /로 하위 폴더를 지정할 수 있습니다"
@@ -1174,7 +1169,6 @@ failed_fragment = "  실패 {failed}"
 "commandpack.status.ok" = "§a정상§r {pack}§7 (차단={blocking}, 경고={warnings})"
 "commandpack.status.broken" = "§c손상됨§r {pack}§7 (차단={blocking}, 경고={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}'의 검증 결과가 없습니다. /iris pack validate pack={pack2}을(를) 실행하세요."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 외 경고 {count}개.", one = "§7  ... 외 경고 {count}개." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§c이 업데이트를 준비하기 전에 월드 전체를 백업하세요.", "§e기존 청크는 다시 생성하거나 덮어쓰지 않습니다.", "§e재시작 후 새 청크는 준비된 팩을 사용하며 저장된 경계에서 지형을 점진적으로 연결합니다.", "§e월드의 시드, 높이, 환경, 차원 유형은 변경할 수 없습니다.", "§e모든 백업에는 iris/generation 디렉터리 전체가 포함되어야 합니다.", "§c업데이트를 준비하고 정상 재시작을 요청하려면 다음 명령을 사용하세요:", "§c/iris developer update-world {world} {pack} confirm=true"]

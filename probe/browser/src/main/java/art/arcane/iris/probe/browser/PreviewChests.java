@@ -18,7 +18,6 @@
 
 package art.arcane.iris.probe.browser;
 
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.loot.LootDraw;
@@ -62,7 +61,7 @@ final class PreviewChests {
         int[] filled = new int[SLOTS * 2 + table.getLoot().size()];
         for (int chest = from; chest < to; chest++) {
             Stack[] slots = new Stack[SLOTS];
-            for (Stack drawn : LootDraw.draw(table, SEED, InventorySlotType.STORAGE, chest, 0, 0, PreviewChests::made)) {
+            for (Stack drawn : LootDraw.draw(table, SEED, chest, 0, 0, PreviewChests::made)) {
                 put(slots, drawn);
             }
             count(slots, filled);

@@ -26,9 +26,7 @@ import art.arcane.iris.spi.protocol.IrisWireWriter;
 import art.arcane.iris.spi.protocol.ProtocolException;
 import org.junit.Test;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -196,30 +194,13 @@ public class IrisMessageCodecTest {
     }
 
     @Test
-    public void visionMarkersRoundTripsThroughCodec() throws ProtocolException {
-        List<IrisMessage.VisionMarkers.Marker> markers = List.of(
-                new IrisMessage.VisionMarkers.Marker(10, 20, 1, "spawn"),
-                new IrisMessage.VisionMarkers.Marker(-5, 7, 2, ""),
-                new IrisMessage.VisionMarkers.Marker(Integer.MIN_VALUE, Integer.MAX_VALUE, 3, "日本語"));
-        IrisMessage.VisionMarkers original = new IrisMessage.VisionMarkers(4, -8, 1, markers);
-        assertEquals(original, IrisMessageCodec.decode(IrisMessageCodec.encode(original)));
-    }
-
-    @Test
-    public void visionMarkersEmptyListRoundTrips() throws ProtocolException {
-        IrisMessage.VisionMarkers original = new IrisMessage.VisionMarkers(0, 0, 0, List.of());
-        assertEquals(original, IrisMessageCodec.decode(IrisMessageCodec.encode(original)));
-    }
-
-    @Test
     public void everyPrefixOfANewFrameRejectsCleanly() {
         byte[][] frames = {
                 IrisMessageCodec.encode(new IrisMessage.DimensionStatus("minecraft:overworld", "overworld", 1337L, -64, 320, true)),
                 IrisMessageCodec.encode(new IrisMessage.CursorInfoRequest(100, -200)),
                 IrisMessageCodec.encode(new IrisMessage.CursorInfo(1, 2, "plains", "region", "", 72, "overworld")),
                 IrisMessageCodec.encode(new IrisMessage.VisionTileRequest(3, 4, 2)),
-                IrisMessageCodec.encode(new IrisMessage.VisionTile(1, 2, 0, 0, 0, 1, new byte[]{9, 8, 7})),
-                IrisMessageCodec.encode(new IrisMessage.VisionMarkers(1, 2, 0, List.of(new IrisMessage.VisionMarkers.Marker(1, 2, 0, "a"))))
+                IrisMessageCodec.encode(new IrisMessage.VisionTile(1, 2, 0, 0, 0, 1, new byte[]{9, 8, 7}))
         };
         for (byte[] frame : frames) {
             for (int prefixLength = 0; prefixLength < frame.length; prefixLength++) {
@@ -236,28 +217,6 @@ public class IrisMessageCodecTest {
         byte[] frame = IrisMessageCodec.encode(tile);
         assertTrue("vision tile chunk frame must fit under cap", frame.length <= IrisProtocol.MAX_FRAME_BYTES);
         assertTrue("header math must reserve room for the max chunk", IrisProtocol.VISION_TILE_HEADER_BYTES + 3 + IrisProtocol.VISION_TILE_MAX_CHUNK_BYTES <= IrisProtocol.MAX_FRAME_BYTES);
-    }
-
-    @Test
-    public void visionMarkersAtCapFitUnderFrameCap() {
-        List<IrisMessage.VisionMarkers.Marker> markers = new ArrayList<>(IrisProtocol.MAX_VISION_MARKERS);
-        for (int index = 0; index < IrisProtocol.MAX_VISION_MARKERS; index++) {
-            markers.add(new IrisMessage.VisionMarkers.Marker(index, -index, index & 7, "m" + index));
-        }
-        byte[] frame = IrisMessageCodec.encode(new IrisMessage.VisionMarkers(1, 2, 0, markers));
-        assertTrue("marker frame at cap must fit under cap", frame.length <= IrisProtocol.MAX_FRAME_BYTES);
-    }
-
-    @Test
-    public void poisonedMarkerCountRejectsWithoutOverread() {
-        IrisWireWriter writer = new IrisWireWriter();
-        writer.writeVarInt(IrisProtocol.TYPE_VISION_MARKERS);
-        writer.writeInt(0);
-        writer.writeInt(0);
-        writer.writeInt(0);
-        writer.writeVarInt(Integer.MAX_VALUE);
-        byte[] poisoned = writer.toByteArray();
-        assertThrows(ProtocolException.class, () -> IrisMessageCodec.decode(poisoned));
     }
 
     @Test

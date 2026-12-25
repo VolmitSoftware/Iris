@@ -26,7 +26,6 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldGenerators;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
@@ -111,7 +110,7 @@ public final class ModdedDeathLoot {
                 }
                 continue;
             }
-            drops.addAll(ModdedItemTranslator.loot(table, engine.getSeedManager().getLoot(), InventorySlotType.STORAGE, ModdedItemTranslator.context(level),
+            drops.addAll(ModdedItemTranslator.loot(table, engine.getSeedManager().getLoot(), ModdedItemTranslator.context(level),
                     binding.spawnX(), binding.spawnY(), binding.spawnZ()));
         }
         return drops;

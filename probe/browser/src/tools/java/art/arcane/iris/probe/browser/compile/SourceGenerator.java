@@ -93,7 +93,7 @@ public final class SourceGenerator {
             Map.entry(IrisLandmark.class, List.of()),
             Map.entry(IrisTerrainTransform.class, List.of()),
             Map.entry(IrisLootTable.class, List.of("name", "rarity", "minPicked", "maxPicked", "maxTries", "loot")),
-            Map.entry(IrisLoot.class, List.of("slotTypes", "rarity", "minAmount", "maxAmount", "type")));
+            Map.entry(IrisLoot.class, List.of("rarity", "minAmount", "maxAmount", "type")));
 
     /** The folders whose files a world reads in part. */
     private static final Map<String, Class<?>> FOLDERS = Map.of("dimensions", IrisDimension.class, "regions", IrisRegion.class,

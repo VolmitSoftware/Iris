@@ -30,7 +30,7 @@ package art.arcane.iris.spi.protocol;
  */
 public final class IrisProtocol {
     /** Wire version exchanged in the hello handshake. Bumped on any incompatible change. */
-    public static final int PROTOCOL_VERSION = 1;
+    public static final int PROTOCOL_VERSION = 2;
     /** Plugin channel both ends register. */
     public static final String CHANNEL = "irisworldgen:main";
     /** Hard cap on a single encoded frame. {@link IrisWireWriter} refuses to exceed it; the decoder rejects larger. */
@@ -54,11 +54,9 @@ public final class IrisProtocol {
     public static final int VISION_TILE_HEADER_BYTES = 25;
     /** Largest payload carried by one vision tile chunk. */
     public static final int VISION_TILE_MAX_CHUNK_BYTES = 24000;
-    /** Cap on markers in one {@link IrisMessage.VisionMarkers} frame. */
-    public static final int MAX_VISION_MARKERS = 256;
     /** Capability bit: pregeneration progress streaming. */
     public static final long CAPABILITY_PREGEN = 1L << 0;
-    /** Capability bit: vision map tiles and markers. */
+    /** Capability bit: vision map tiles. */
     public static final long CAPABILITY_VISION = 1L << 1;
     /** Capability bit: cursor coordinate lookups. */
     public static final long CAPABILITY_CURSOR = 1L << 2;
@@ -73,9 +71,8 @@ public final class IrisProtocol {
     public static final int TYPE_CURSOR_INFO = 7;
     public static final int TYPE_VISION_TILE_REQUEST = 8;
     public static final int TYPE_VISION_TILE = 9;
-    public static final int TYPE_VISION_MARKERS = 10;
-    public static final int TYPE_PREGEN_REGION_DELTA = 11;
-    public static final int TYPE_STUDIO_HOTLOAD = 12;
+    public static final int TYPE_PREGEN_REGION_DELTA = 10;
+    public static final int TYPE_STUDIO_HOTLOAD = 11;
 
     private IrisProtocol() {
     }

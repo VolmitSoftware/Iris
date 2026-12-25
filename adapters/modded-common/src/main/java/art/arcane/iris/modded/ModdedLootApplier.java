@@ -26,7 +26,6 @@ import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.iris.structure.placement.PlacedObject;
 import art.arcane.iris.structure.object.IObjectLoot;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.structure.object.IrisObjectLoot;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
@@ -84,7 +83,7 @@ public final class ModdedLootApplier {
             if (source instanceof IrisLootSource irisSource) {
                 IrisLootTable table = irisSource.table();
                 if (table != null) {
-                    session.add(ModdedItemTranslator.loot(table, seed, InventorySlotType.STORAGE,
+                    session.add(ModdedItemTranslator.loot(table, seed,
                             ModdedItemTranslator.context(world), pos.x(), pos.y(), pos.z()));
                 }
             } else if (source instanceof NativeLootSource nativeSource) {

@@ -27,7 +27,6 @@ import art.arcane.iris.spi.PlatformRegistries;
 
 import art.arcane.iris.command.IrisCommand;
 import art.arcane.iris.generation.decoration.IrisSurface;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootReference;
 import art.arcane.iris.world.loot.IrisLootTable;
@@ -581,7 +580,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
 
                     for (String fi : entity.getLoot().getTables()) {
                         IrisLootTable i = definitions.getLootLoader().load(fi);
-                        items.addAll(i.getLoot(gen.isStudio(), gen.getSeedManager().getLoot(), InventorySlotType.STORAGE, finalAt.getWorld(), finalAt.getBlockX(), finalAt.getBlockY(), finalAt.getBlockZ()));
+                        items.addAll(i.getLoot(gen.isStudio(), gen.getSeedManager().getLoot(), finalAt.getWorld(), finalAt.getBlockX(), finalAt.getBlockY(), finalAt.getBlockZ()));
                     }
 
                     return items;

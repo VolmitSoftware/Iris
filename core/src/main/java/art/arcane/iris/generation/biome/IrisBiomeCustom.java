@@ -82,10 +82,6 @@ public class IrisBiomeCustom {
     @Description("Define an ambient particle to be rendered clientside (no server cost!)")
     private IrisBiomeCustomParticle ambientParticle = null;
 
-    @Required
-    @Description("The biome's category type")
-    private IrisBiomeCustomCategory category = IrisBiomeCustomCategory.plains;
-
     @MinNumber(0)
     @MaxNumber(20)
     @Description("The spawn rarity of any defined spawners")
@@ -194,7 +190,6 @@ public class IrisBiomeCustom {
         j.put("creature_spawn_probability", getSpawnRarity());
         j.put("has_precipitation", getDownfallType() != IrisBiomeCustomPrecipType.none);
         j.put("precipitation", getDownfallType().toString().toLowerCase());
-        j.put("category", getCategory().toString().toLowerCase());
         j.put("effects", effects);
         j.put("starts", new JSONArray());
         j.put("spawners", new JSONObject());

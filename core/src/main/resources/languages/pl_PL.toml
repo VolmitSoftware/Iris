@@ -520,10 +520,6 @@ hold_your_wand_4 = "§eTrzymaj różdżkę!"
 no_area_selected_4 = "Nie wybrano obszaru."
 auto_select_complete_2 = "§aAutomatyczne zaznaczanie zakończone!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cNie znaleziono pakietu '{pack}' w packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aWeryfikowanie struktur w §f{value}§a od {value2},{value3} w promieniu {searchRadius} chunków..."
 could_not_resolve_pack_dimension = "§cNie można ustalić pakietu dla wymiaru {value}"
@@ -963,7 +959,6 @@ replace_installed_types = "Zainstalowane pakiety: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Czy edytować obiekt (trzeba trzymać różdżkę)"
 "param.amount_degrees_rotate_by" = "Liczba stopni obrotu"
 "param.factor_by_which_scale_object_placement" = "Współczynnik skalowania umieszczenia obiektu"
-"param.scale_interpolator_use" = "Interpolator skali"
 "director.save_object" = "Zapisz obiekt"
 "param.dimension_store_object" = "Wymiar, w którym zapisać obiekt"
 "param.file_store_it_can_use_subfolders" = "Plik, w którym go zapisać; można użyć / dla podfolderów"
@@ -1176,7 +1171,6 @@ failed_fragment = "  nieudane {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (blokujące={blocking}, ostrzeżenia={warnings})"
 "commandpack.status.broken" = "§cUSZKODZONY§r {pack}§7 (blokujące={blocking}, ostrzeżenia={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eBrak wyniku walidacji dla '{pack}'. Uruchom /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... oraz więcej ostrzeżeń: {count}.", one = "§7  ... oraz {count} ostrzeżenie więcej." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cPrzed przygotowaniem aktualizacji wykonaj kopię zapasową całego świata.", "§eIstniejące chunki nie zostaną ponownie wygenerowane ani nadpisane.", "§ePo restarcie nowe chunki użyją przygotowanego pakietu i stopniowo połączą się z terenem przy zapisanej granicy.", "§eNie można zmienić ziarna, wysokości, środowiska ani typu wymiaru świata.", "§eKażda kopia zapasowa musi zawierać cały katalog iris/generation.", "§cAby przygotować aktualizację i zażądać prawidłowego restartu:", "§c/iris developer update-world {world} {pack} confirm=true"]

@@ -518,10 +518,6 @@ hold_your_wand_4 = "§e杖を手に持ってください!"
 no_area_selected_4 = "範囲が選択されていません。"
 auto_select_complete_2 = "§a自動選択完了!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cpacks/ にパック '{pack}' が見つかりません。"
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§a§f{value}§a の構造物を、{value2},{value3} から {searchRadius} チャンク以内で検証しています..."
 could_not_resolve_pack_dimension = "§cディメンション {value} のパックを解決できませんでした"
@@ -961,7 +957,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "オブジェクトを編集するかどうか（杖を手に持つ必要があります）"
 "param.amount_degrees_rotate_by" = "回転角度"
 "param.factor_by_which_scale_object_placement" = "オブジェクト配置の倍率"
-"param.scale_interpolator_use" = "使用する拡大縮小補間方式"
 "director.save_object" = "オブジェクトを保存します"
 "param.dimension_store_object" = "オブジェクトの保存先ディメンション"
 "param.file_store_it_can_use_subfolders" = "保存先ファイル。/ でサブフォルダーを指定できます"
@@ -1174,7 +1169,6 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7（ブロック={blocking}、警告={warnings}）"
 "commandpack.status.broken" = "§c破損§r {pack}§7（ブロック={blocking}、警告={warnings}）"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}' の検証結果がありません。/iris pack validate pack={pack2} を実行してください。"
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ...ほか {count} 件の警告。", one = "§7  ...ほか {count} 件の警告。" }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cこの更新を準備する前に、ワールド全体をバックアップしてください。", "§e既存のチャンクは再生成も上書きもしません。", "§e再起動後、新しいチャンクは準備したパックを使用し、保存した境界で地形を徐々につなぎます。", "§eワールドのシード、高さ、環境、ディメンションの種類は変更できません。", "§eすべてのバックアップに iris/generation ディレクトリ全体を含めてください。", "§c更新を準備し、正常な再起動を要求するには、次を実行してください。", "§c/iris developer update-world {world} {pack} confirm=true"]

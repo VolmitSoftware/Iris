@@ -41,10 +41,6 @@ public final class BukkitRuntimeMessages {
             "iris.bukkit.runtime.commandpack.no_validation_result_run_iris_pack_validate",
             C.YELLOW + "No validation result for '" + "{pack}" + "'. Run /iris pack validate pack=" + "{pack2}" + "."
     );
-    public static final TextKey COMMAND_PACK_MESSAGE = TextKey.of(
-            "iris.bukkit.runtime.commandpack.message",
-            C.RED + "  - " + "{reason}"
-    );
     public static final TextKey COMMAND_PACK_MESSAGE_2 = TextKey.of(
             "iris.bukkit.runtime.commandpack.message_2",
             C.YELLOW + "  ! " + "{value}"
@@ -226,7 +222,6 @@ public final class BukkitRuntimeMessages {
             COMMAND_PACK_STATUS_OK,
             COMMAND_PACK_STATUS_BROKEN,
             COMMAND_PACK_NO_VALIDATION_RESULT_RUN_IRIS_PACK_VALIDATE,
-            COMMAND_PACK_MESSAGE,
             COMMAND_PACK_MESSAGE_2,
             COMMAND_PACK_MORE_WARNING_S,
             COMMAND_PACK_COMPAT_HEADER,

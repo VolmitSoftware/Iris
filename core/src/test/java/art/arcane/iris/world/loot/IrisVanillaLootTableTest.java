@@ -37,16 +37,16 @@ public class IrisVanillaLootTableTest {
              MockedStatic<IrisLogging> logging = mockStatic(IrisLogging.class)) {
             IrisVanillaLootTable table = new IrisVanillaLootTable(key.toString());
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(before);
-            assertSame(previousItem, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 0, 64, 0).getFirst());
+            assertSame(previousItem, table.getLoot(false, 1L, world, 0, 64, 0).getFirst());
 
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(after);
-            assertSame(currentItem, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 1, 64, 0).getFirst());
+            assertSame(currentItem, table.getLoot(false, 1L, world, 1, 64, 0).getFirst());
 
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(null);
-            assertTrue(table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 2, 64, 0).isEmpty());
+            assertTrue(table.getLoot(false, 1L, world, 2, 64, 0).isEmpty());
 
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(after);
-            assertSame(currentItem, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 3, 64, 0).getFirst());
+            assertSame(currentItem, table.getLoot(false, 1L, world, 3, 64, 0).getFirst());
             verify(before).populateLoot(any(), any());
             verify(after, times(2)).populateLoot(any(), any());
         }
@@ -67,10 +67,10 @@ public class IrisVanillaLootTableTest {
             IrisVanillaLootTable table = new IrisVanillaLootTable(key.toString());
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(failed);
             assertSame(failure, assertThrows(IllegalStateException.class,
-                    () -> table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 0, 64, 0)));
+                    () -> table.getLoot(false, 1L, world, 0, 64, 0)));
 
             bukkit.when(() -> Bukkit.getLootTable(key)).thenReturn(repaired);
-            assertSame(item, table.getLoot(false, 1L, InventorySlotType.STORAGE, world, 0, 64, 0).getFirst());
+            assertSame(item, table.getLoot(false, 1L, world, 0, 64, 0).getFirst());
         }
     }
 }

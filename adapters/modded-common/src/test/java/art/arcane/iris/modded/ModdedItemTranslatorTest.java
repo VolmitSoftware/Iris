@@ -1,7 +1,6 @@
 package art.arcane.iris.modded;
 
 import art.arcane.iris.testsupport.ChestSamples;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemContext;
@@ -63,7 +62,7 @@ public class ModdedItemTranslatorTest {
     private static String chest(IrisLootTable table, long seed, int x, int y, int z) {
         StringJoiner text = new StringJoiner(" ");
         NativeItemContext context = new NativeItemContext(null, new NativeItemContext.Options("example", (key, message) -> { }));
-        for (NativeItemStack item : ModdedItemTranslator.loot(table, seed, InventorySlotType.STORAGE, context, x, y, z)) {
+        for (NativeItemStack item : ModdedItemTranslator.loot(table, seed, context, x, y, z)) {
             ItemStack stack = item.stack();
             text.add(sold.indexOf(stack.getItem()) + "*" + stack.getCount() + "/" + stack.getDamageValue());
         }

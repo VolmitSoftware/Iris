@@ -7,7 +7,6 @@
   "loot": [
     {
       "type": "minecraft:diamond",
-      "slotTypes": "STORAGE",
       "rarity": 2,
       "minAmount": 1,
       "maxAmount": 3,

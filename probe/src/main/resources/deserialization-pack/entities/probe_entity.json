@@ -9,7 +9,6 @@
   "pandaHiddenGene": "LAZY",
   "helmet": {
     "type": "minecraft:diamond_helmet",
-    "slotTypes": "STORAGE",
     "rarity": 2,
     "minAmount": 1,
     "maxAmount": 1,

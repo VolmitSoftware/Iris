@@ -37,7 +37,7 @@ public final class ChestSamples {
         return Map.of("plain", table("plain", 1, 1, 5, 10, entry(0, 1, 1, 1), entry(1, 1, 2, 9), entry(2, 1, 64, 16)),
                 "rare", table("rare", 2, 0, 8, 24, entry(0, 3, 1, 1), entry(1, 1, 1, 64), entry(2, 7, 4, 4), entry(3, 40, 1, 2),
                         entry(4, 1, 1, 3)),
-                "mixed", table("mixed", 1, 9, 3, 12, "{\"slotTypes\": \"FUEL\", \"type\": \"chest:0\", \"minAmount\": 1, \"maxAmount\": 3}", "null",
+                "mixed", table("mixed", 1, 9, 3, 12, "null", "null",
                         entry(2, 1, 0, 0), "{\"type\": \"gone:item\", \"minAmount\": 3, \"maxAmount\": 5}", entry(4, 2, -3, 4)),
                 "full", table("full", 1, 64, 64, 256, entry(0, 1, 1, 64), entry(1, 5, 2, 2)));
     }

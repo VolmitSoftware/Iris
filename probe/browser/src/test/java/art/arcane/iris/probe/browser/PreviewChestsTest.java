@@ -1,6 +1,5 @@
 package art.arcane.iris.probe.browser;
 
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.loot.LootDraw;
@@ -62,13 +61,12 @@ public final class PreviewChestsTest {
     @Test
     public void nothingComesFromAnEntryWithoutAnItem() {
         PreviewPack pack = new PreviewPack();
-        pack.put("loot/empty.json", "{\"minPicked\": 5, \"loot\": [{}, {\"type\": \" \"}, {\"type\": \"AIR\"}, {\"type\": \"minecraft:air\"},"
-                + " {\"type\": \"stick\", \"slotTypes\": \"FUEL\"}]}");
+        pack.put("loot/empty.json", "{\"minPicked\": 5, \"loot\": [{}, {\"type\": \" \"}, {\"type\": \"AIR\"}, {\"type\": \"minecraft:air\"}]}");
         pack.put("loot/nothing.json", "{}");
 
         int[] empty = pack.chests("empty", 0, CHESTS, ANY);
 
-        assertEquals(PreviewChests.SLOTS * 2 + 5, empty.length);
+        assertEquals(PreviewChests.SLOTS * 2 + 4, empty.length);
         assertTrue(Arrays.stream(empty).allMatch(number -> number == -1 || number == 0));
         assertEquals(PreviewChests.SLOTS * 2, pack.chests("nothing", 0, 1, ANY).length);
     }
@@ -102,7 +100,7 @@ public final class PreviewChestsTest {
         int[] expected = new int[entries * 2];
         for (int chest = from; chest < from + CHESTS; chest++) {
             int[] amounts = new int[entries];
-            LootDraw.draw(table, 0L, InventorySlotType.STORAGE, chest, 0, 0, (entry, index, rng) -> amounts[index] += LootDraw.amount(entry, rng));
+            LootDraw.draw(table, 0L, chest, 0, 0, (entry, index, rng) -> amounts[index] += LootDraw.amount(entry, rng));
             for (int entry = 0; entry < entries; entry++) {
                 expected[entry] += chest == from ? amounts[entry] : 0;
                 expected[entries + entry] += amounts[entry] > 0 ? 1 : 0;
@@ -136,7 +134,7 @@ public final class PreviewChestsTest {
         for (int entry = random.nextInt(1, 7); entry > 0; entry--) {
             int least = random.nextInt(1, 4);
             loot.add(new IrisLoot().setType("minecraft:item_" + entry).setRarity(random.nextInt(1, 6)).setMinAmount(least)
-                    .setMaxAmount(random.nextInt(least, 5)).setSlotTypes(random.nextInt(5) == 0 ? InventorySlotType.FUEL : InventorySlotType.STORAGE));
+                    .setMaxAmount(random.nextInt(least, 5)));
         }
         return new IrisLootTable().setName("Table").setRarity(random.nextInt(1, 3)).setMinPicked(random.nextInt(0, 4))
                 .setMaxPicked(random.nextInt(1, 7)).setMaxTries(random.nextInt(1, 30)).setLoot(loot);
@@ -150,7 +148,6 @@ public final class PreviewChestsTest {
             written.addProperty("rarity", entry.getRarity());
             written.addProperty("minAmount", entry.getMinAmount());
             written.addProperty("maxAmount", entry.getMaxAmount());
-            written.addProperty("slotTypes", entry.getSlotTypes().name());
             loot.add(written);
         }
         JsonObject written = new JsonObject();

@@ -4,7 +4,6 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.world.IrisToolbelt;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisVanillaLootTable;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.volmlib.util.collection.KList;
@@ -96,7 +95,7 @@ public final class TreasureLootChecks implements Listener {
         World world = requireWorld();
         Material expected = reloaded ? Material.EMERALD : Material.DIAMOND;
         Collection<ItemStack> items = reloadTable.getLoot(
-                false, 783L, InventorySlotType.STORAGE, world, 2, 161, 2);
+                false, 783L, world, 2, 161, 2);
         if (items.size() != 1 || items.iterator().next().getType() != expected) {
             throw new IllegalStateException("Reloaded loot did not contain " + expected + ": " + items);
         }
@@ -189,7 +188,7 @@ public final class TreasureLootChecks implements Listener {
         KList<IrisLootTable> tables = new KList<>();
         tables.add(new IrisVanillaLootTable("iris_qa:reload"));
         try {
-            EngineBukkitOps.addItems(engine, interrupted, tables, InventorySlotType.STORAGE,
+            EngineBukkitOps.addItems(engine, interrupted, tables,
                     world, 6, 161, 4);
             throw new IllegalStateException("Interrupted insertion did not fail");
         } catch (IllegalStateException failure) {
@@ -206,7 +205,7 @@ public final class TreasureLootChecks implements Listener {
         if (existing == null || existing.getType() != Material.EMERALD || existing.getAmount() != 3) {
             throw new IllegalStateException("Rollback lost the original contents: " + existing);
         }
-        EngineBukkitOps.addItems(engine, restored.getBlockInventory(), tables, InventorySlotType.STORAGE,
+        EngineBukkitOps.addItems(engine, restored.getBlockInventory(), tables,
                 world, 6, 161, 4);
         int diamonds = 0;
         int emeralds = 0;

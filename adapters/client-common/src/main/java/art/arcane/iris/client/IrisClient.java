@@ -17,7 +17,6 @@ public final class IrisClient {
     private static final IrisClientDimension DIMENSION = new IrisClientDimension();
     private static final IrisClientTileCache TILES = new IrisClientTileCache(IrisClient::sendFrame, System::currentTimeMillis);
     private static final IrisClientCursor CURSOR = new IrisClientCursor(IrisClient::sendFrame, System::currentTimeMillis);
-    private static final IrisClientMarkers MARKERS = new IrisClientMarkers();
     private static final IrisClientRegionMap REGIONS = new IrisClientRegionMap();
     private static final IrisClientToasts TOASTS = new IrisClientToasts();
     private static volatile ClientPacketSink sink;
@@ -45,10 +44,6 @@ public final class IrisClient {
 
     public static IrisClientCursor cursor() {
         return CURSOR;
-    }
-
-    public static IrisClientMarkers markers() {
-        return MARKERS;
     }
 
     public static IrisClientRegionMap regions() {
@@ -114,7 +109,6 @@ public final class IrisClient {
         DIMENSION.clear();
         TILES.clear();
         CURSOR.clear();
-        MARKERS.clear();
         REGIONS.clear();
         TOASTS.clear();
     }
@@ -143,7 +137,6 @@ public final class IrisClient {
             case IrisMessage.DimensionStatus status -> onDimensionStatus(status);
             case IrisMessage.CursorInfo cursorInfo -> CURSOR.onCursorInfo(cursorInfo);
             case IrisMessage.VisionTile visionTile -> TILES.onVisionTile(visionTile);
-            case IrisMessage.VisionMarkers visionMarkers -> MARKERS.onMarkers(visionMarkers);
             case IrisMessage.PregenRegionDelta delta -> REGIONS.onDelta(delta, PREGEN.activeJobId());
             case IrisMessage.StudioHotload hotload -> onStudioHotload(hotload);
             default -> {
@@ -160,7 +153,6 @@ public final class IrisClient {
         boolean changed = DIMENSION.onDimensionStatus(status);
         if (changed) {
             TILES.clear();
-            MARKERS.clear();
             CURSOR.clear();
             REGIONS.clear();
         }
@@ -169,7 +161,6 @@ public final class IrisClient {
     private static void onStudioHotload(IrisMessage.StudioHotload hotload) {
         if (shouldInvalidateForHotload(DIMENSION.status(), hotload)) {
             TILES.clear();
-            MARKERS.clear();
             CURSOR.clear();
         }
         TOASTS.enqueueHotload(

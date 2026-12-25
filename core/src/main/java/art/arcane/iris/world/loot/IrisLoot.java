@@ -84,8 +84,6 @@ public class IrisLoot {
     private static final String UNKNOWN_DYE_COLOR_KEY_KIND = "unknown-loot-dye-color";
     private static final String UNKNOWN_ITEM_FLAG_KEY_KIND = "unknown-loot-item-flag";
 
-    @Description("The target inventory slot types to fill this loot with. World generation only ever fills STORAGE; the other values are inert during worldgen.")
-    private InventorySlotType slotTypes = InventorySlotType.STORAGE;
     @MinNumber(MIN_RARITY)
     @Description("The sub rarity of this loot. Calculated after this loot table has been picked.")
     private int rarity = 1;

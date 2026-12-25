@@ -515,10 +515,6 @@ hold_your_wand_4 = "§eHoud je toverstok vast!"
 no_area_selected_4 = "Geen gebied geselecteerd."
 auto_select_complete_2 = "§aAutomatisch selecteren voltooid!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cPakket '{pack}' niet gevonden onder packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aControleren van structuren in §f{value}§a van {value2},{value3} binnen {searchRadius} chunks..."
 could_not_resolve_pack_dimension = "§cKon het pakket voor dimensie {value} niet bepalen"
@@ -958,7 +954,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Of het object al dan niet bewerkt moet worden (je moet de toverstok vasthouden)"
 "param.amount_degrees_rotate_by" = "Het aantal graden om mee te draaien"
 "param.factor_by_which_scale_object_placement" = "De factor waarmee de objectplaatsing wordt geschaald"
-"param.scale_interpolator_use" = "De te gebruiken schaalinterpolator"
 "director.save_object" = "Object opslaan"
 "param.dimension_store_object" = "De dimensie om het object in op te slaan"
 "param.file_store_it_can_use_subfolders" = "Het bestand om het in op te slaan, kan / gebruiken voor submappen"
@@ -1171,7 +1166,6 @@ failed_fragment = "  mislukt {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (blokkerend={blocking}, waarschuwingen={warnings})"
 "commandpack.status.broken" = "§cKAPOT§r {pack}§7 (blokkerend={blocking}, waarschuwingen={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eGeen validatieresultaat voor '{pack}'. Voer /iris pack validate pack={pack2} uit."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... en nog {count} waarschuwingen.", one = "§7  ... en nog {count} waarschuwing." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cMaak een back-up van de volledige wereld voordat je deze update klaarzet.", "§eBestaande chunks worden niet opnieuw gegenereerd of overschreven.", "§eNa de herstart gebruiken nieuwe chunks het klaargezette pakket, met een geleidelijke overgang aan de opgeslagen grens.", "§eDe seed, hoogte, omgeving en het dimensietype van de wereld mogen niet veranderen.", "§eElke back-up moet de volledige map iris/generation bevatten.", "§cOm de update klaar te zetten en een nette herstart aan te vragen:", "§c/iris developer update-world {world} {pack} confirm=true"]

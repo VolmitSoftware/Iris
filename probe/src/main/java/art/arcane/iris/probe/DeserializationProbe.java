@@ -156,7 +156,6 @@ public final class DeserializationProbe {
         require(!items.isEmpty(), "loot items deserialized");
         IrisLoot item = items.get(0);
         require(item.getMaxAmount() == 3, "loot item amount retained");
-        require("STORAGE".equals(item.getSlotTypes().name()), "loot item slot type enum deserialized");
         require(item.getItemFlags().contains("HIDE_ENCHANTS"), "loot item flags retained as strings");
         require(!item.getEnchantments().isEmpty(), "loot item enchantments deserialized");
         require("unbreaking".equals(item.getEnchantments().get(0).getEnchantment()), "loot item enchantment key retained as string");

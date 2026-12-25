@@ -7,7 +7,6 @@ import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.world.event.IrisLootEvent;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.collection.KList;
@@ -218,7 +217,7 @@ public class EngineBukkitOpsLootTest {
             events.when(() -> IrisLootEvent.callLootEvent(any(), eq(inventory), eq(world), eq(33), eq(64), eq(-17)))
                     .thenReturn(true);
 
-            EngineBukkitOps.addItems(engine, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
+            EngineBukkitOps.addItems(engine, inventory, new KList<>(), world, 33, 64, -17);
 
             verifyNoInteractions(inventory);
         }
@@ -232,7 +231,7 @@ public class EngineBukkitOpsLootTest {
         IrisLootTable table = mock(IrisLootTable.class);
         try (MockedStatic<J> scheduling = mockStatic(J.class)) {
             assertThrows(IllegalStateException.class, () -> EngineBukkitOps.addItems(engine, inventory,
-                    new KList<>(table), InventorySlotType.STORAGE, world, 33, 64, -17));
+                    new KList<>(table), world, 33, 64, -17));
 
             scheduling.verify(() -> J.isOwnedByCurrentRegion(world, 2, -2));
             verifyNoInteractions(table, inventory, engine);
@@ -249,7 +248,7 @@ public class EngineBukkitOpsLootTest {
              MockedStatic<IrisLootEvent> events = mockStatic(IrisLootEvent.class)) {
             scheduling.when(() -> J.isOwnedByCurrentRegion(world, 2, -2)).thenReturn(true);
 
-            EngineBukkitOps.addItems(engine, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
+            EngineBukkitOps.addItems(engine, inventory, new KList<>(), world, 33, 64, -17);
 
             verify(inventory).setContents(any(ItemStack[].class));
             scheduling.verify(() -> J.isOwnedByCurrentRegion(world, 2, -2));
@@ -345,7 +344,7 @@ public class EngineBukkitOpsLootTest {
         }).when(mantle).deleteSlices(MatterUpdate.class);
         IrisLootTable table = mock(IrisLootTable.class);
         IllegalStateException failure = new IllegalStateException("Loot provider unavailable");
-        when(table.getLoot(false, 0L, InventorySlotType.STORAGE, world, 1, 64, 1)).thenAnswer(invocation -> {
+        when(table.getLoot(false, 0L, world, 1, 64, 1)).thenAnswer(invocation -> {
             if (attempts.getAndIncrement() < 2) {
                 throw failure;
             }
@@ -368,7 +367,7 @@ public class EngineBukkitOpsLootTest {
                 resolution.when(() -> BukkitBlockResolution.isStorageChest(state)).thenReturn(true);
                 operations.when(() -> EngineBukkitOps.isCanonicalContainer(block)).thenReturn(true);
                 operations.when(() -> EngineBukkitOps.getLootTables(eq(engine), any(RNG.class), eq(block), eq(mantle), eq(false))).thenReturn(tables);
-                operations.when(() -> EngineBukkitOps.addItems(engine, inventory, tables, InventorySlotType.STORAGE, world, 1, 64, 1)).thenCallRealMethod();
+                operations.when(() -> EngineBukkitOps.addItems(engine, inventory, tables, world, 1, 64, 1)).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.populateInventory(eq(engine), eq(inventory), any(), any())).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.update(engine, 1, 64, 1, chunk, mantle)).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.materializeUpdates(engine, chunk, mantle)).thenCallRealMethod();

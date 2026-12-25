@@ -515,10 +515,6 @@ hold_your_wand_4 = "§eTenez votre baguette !"
 no_area_selected_4 = "Aucune zone sélectionnée."
 auto_select_complete_2 = "§aSélection automatique terminée !"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cLe pack '{pack}' est introuvable dans packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aVérification des structures dans §f{value}§a depuis {value2},{value3}, dans un rayon de {searchRadius} chunks..."
 could_not_resolve_pack_dimension = "§cImpossible de résoudre le pack de la dimension {value}"
@@ -958,7 +954,6 @@ replace_installed_types = "Packs installés : {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Indique s'il faut modifier l'objet (vous devez tenir la baguette)"
 "param.amount_degrees_rotate_by" = "Le nombre de degrés de rotation"
 "param.factor_by_which_scale_object_placement" = "Le facteur de mise à l'échelle du placement de l'objet"
-"param.scale_interpolator_use" = "L'interpolateur d'échelle à utiliser"
 "director.save_object" = "Enregistrer un objet"
 "param.dimension_store_object" = "La dimension dans laquelle stocker l'objet"
 "param.file_store_it_can_use_subfolders" = "Le fichier dans lequel le stocker ; vous pouvez utiliser / pour indiquer des sous-dossiers"
@@ -1171,7 +1166,6 @@ failed_fragment = "  échecs {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (blocages={blocking}, avertissements={warnings})"
 "commandpack.status.broken" = "§cCASSÉ§r {pack}§7 (blocages={blocking}, avertissements={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eAucun résultat de validation pour '{pack}'. Exécutez /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { one = "§7  ... et {count} avertissement de plus.", other = "§7  ... et {count} avertissements de plus." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cSauvegardez le monde entier avant de préparer cette mise à jour.", "§eLes chunks existants ne seront ni régénérés ni réécrits.", "§eAprès le redémarrage, les nouveaux chunks utiliseront le pack préparé avec une transition progressive à la limite enregistrée.", "§eLa graine, la hauteur, l'environnement et le type de dimension du monde ne peuvent pas changer.", "§eChaque sauvegarde doit conserver le répertoire iris/generation complet.", "§cPour préparer la mise à jour et demander un redémarrage propre :", "§c/iris developer update-world {world} {pack} confirm=true"]

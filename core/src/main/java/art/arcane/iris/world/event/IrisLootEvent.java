@@ -1,7 +1,6 @@
 package art.arcane.iris.world.event;
 
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.collection.KList;
@@ -51,7 +50,6 @@ public class IrisLootEvent extends Event {
 
     private final Engine engine;
     private final Block block;
-    private final InventorySlotType slot;
     private final KList<IrisLootTable> tables;
 
     /**
@@ -59,13 +57,11 @@ public class IrisLootEvent extends Event {
      *
      * @param engine The engine instance.
      * @param block The block associated with the event.
-     * @param slot The inventory slot type.
      * @param tables The list of IrisLootTables. (mutable*)
      */
-    public IrisLootEvent(Engine engine, Block block, InventorySlotType slot, KList<IrisLootTable> tables) {
+    public IrisLootEvent(Engine engine, Block block, KList<IrisLootTable> tables) {
         this.engine = engine;
         this.block = block;
-        this.slot = slot;
         this.tables = tables;
     }
 

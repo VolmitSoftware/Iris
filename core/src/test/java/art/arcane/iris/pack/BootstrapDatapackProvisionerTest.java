@@ -251,7 +251,7 @@ public class BootstrapDatapackProvisionerTest {
 
     private static String biomeJson(String biomeId) {
         return "{\"name\":\"Local\",\"derivative\":\"minecraft:plains\",\"customDerivitives\":[{\"id\":\""
-                + biomeId + "\",\"category\":\"plains\"}]}";
+                + biomeId + "\"}]}";
     }
 
     private static void delete(Path root) throws IOException {

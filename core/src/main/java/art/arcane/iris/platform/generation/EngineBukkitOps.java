@@ -41,7 +41,6 @@ import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.iris.structure.placement.PlacedObject;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -399,13 +398,7 @@ public final class EngineBukkitOps {
         BlockData data = block.getBlockData();
         engine.blockUpdatedMetric();
         if (BukkitBlockResolution.isStorage(data)) {
-            InventorySlotType slot = null;
-
             if (BukkitBlockResolution.isStorageChest(data)) {
-                slot = InventorySlotType.STORAGE;
-            }
-
-            if (slot != null) {
                 if (!isCanonicalContainer(block)) {
                     return;
                 }
@@ -415,10 +408,10 @@ public final class EngineBukkitOps {
                 KList<IrisLootTable> tables = getLootTables(engine, rx, block, mc, hasNativeLootTable(block));
 
                 try {
-                    Bukkit.getPluginManager().callEvent(new IrisLootEvent(engine, block, slot, tables));
+                    Bukkit.getPluginManager().callEvent(new IrisLootEvent(engine, block, tables));
                     if (tables.isEmpty()) return;
                     InventoryHolder m = (InventoryHolder) block.getState();
-                    addItems(engine, m.getInventory(), tables, slot, c.getWorld(), worldX, y, worldZ);
+                    addItems(engine, m.getInventory(), tables, c.getWorld(), worldX, y, worldZ);
 
                 } catch (RuntimeException | Error failure) {
                     if (IrisLogging.errorOnce("container-loot:" + world.getUID() + ":" + worldX + "," + y + "," + worldZ + ":" + failure,
@@ -554,7 +547,7 @@ public final class EngineBukkitOps {
         return tables;
     }
 
-    public static void addItems(Engine engine, Inventory inv, KList<IrisLootTable> tables, InventorySlotType slot, World world, int x, int y, int z) {
+    public static void addItems(Engine engine, Inventory inv, KList<IrisLootTable> tables, World world, int x, int y, int z) {
         if (!J.isOwnedByCurrentRegion(world, x >> 4, z >> 4)) {
             throw new IllegalStateException("Loot inventory mutation requires the owning region at "
                     + world.getName() + " [" + x + "," + y + "," + z + "].");
@@ -564,7 +557,7 @@ public final class EngineBukkitOps {
         for (IrisLootTable i : tables) {
             if (i == null)
                 continue;
-            items.addAll(i.getLoot(false, engine.getSeedManager().getLoot(), slot, world, x, y, z));
+            items.addAll(i.getLoot(false, engine.getSeedManager().getLoot(), world, x, y, z));
         }
         if (IrisLootEvent.callLootEvent(items, inv, world, x, y, z))
             return;
@@ -581,7 +574,7 @@ public final class EngineBukkitOps {
         RNG rng = LootDraw.containerRng(seed, block.getX(), block.getY(), block.getZ());
         IrisLootTable loot = IrisObjectPlacement.filledFrom(table).getTable(BukkitBlockState.of(block.getBlockData()), data, rng);
         if (loot != null) {
-            populateInventory(engine, container.getInventory(), loot.getLoot(false, seed, InventorySlotType.STORAGE,
+            populateInventory(engine, container.getInventory(), loot.getLoot(false, seed,
                     block.getWorld(), block.getX(), block.getY(), block.getZ()), rng);
         }
     }

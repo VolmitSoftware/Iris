@@ -18,8 +18,6 @@
 
 package art.arcane.iris.spi.protocol;
 
-import java.util.List;
-
 /**
  * Every message the Iris plugin channel carries, as immutable records under one sealed interface.
  * <p>
@@ -136,23 +134,6 @@ public sealed interface IrisMessage {
         @Override
         public int messageTypeId() {
             return IrisProtocol.TYPE_VISION_TILE;
-        }
-    }
-
-    /**
-     * Server to client: point-of-interest overlay for a tile, capped at {@link IrisProtocol#MAX_VISION_MARKERS}
-     * entries.
-     */
-    record VisionMarkers(int tileX, int tileZ, int zoomLevel, List<Marker> markers) implements IrisMessage {
-        /**
-         * One overlay marker at a block position. {@code kind} is a client-side icon selector.
-         */
-        public record Marker(int blockX, int blockZ, int kind, String label) {
-        }
-
-        @Override
-        public int messageTypeId() {
-            return IrisProtocol.TYPE_VISION_MARKERS;
         }
     }
 

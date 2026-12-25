@@ -42,7 +42,7 @@ public final class PackCompileContext {
     private static final Field NO_CAVES = new Field.Const(1.0e6);
     private static final Field ZERO_CODE = new Field.Const(0.0);
     private static final double CLIMATE_SPAN = 1.0;
-    private static final List<String> LEGACY_BIOME_KEYS = List.of("surface_builder", "depth", "scale", "precipitation", "category", "starts");
+    private static final List<String> LEGACY_BIOME_KEYS = List.of("surface_builder", "depth", "scale", "precipitation", "starts");
     private static final StyleCompiler NO_STYLE_COMPILER = (style, seedSalt, registry, capabilities) -> {
         throw new IllegalStateException("No style compiler installed");
     };

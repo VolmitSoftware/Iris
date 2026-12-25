@@ -9,7 +9,6 @@ import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.DatapackDefinitionSource;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.biome.IrisBiomeCustomCategory;
 import art.arcane.iris.generation.biome.IrisBiomeCustomParticle;
 import art.arcane.iris.generation.biome.IrisBiomeCustomPrecipType;
 import art.arcane.iris.generation.biome.IrisBiomeCustomSpawn;
@@ -806,7 +805,6 @@ public class GenerationRegistryContractFactoryTest {
                 .setTemperature(1.25D)
                 .setHumidity(0.3D)
                 .setDownfallType(IrisBiomeCustomPrecipType.snow)
-                .setCategory(IrisBiomeCustomCategory.forest)
                 .setSpawnRarity(7)
                 .setSkyColor("#112233")
                 .setFogColor("445566")

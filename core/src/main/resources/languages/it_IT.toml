@@ -515,10 +515,6 @@ hold_your_wand_4 = "§eTieni la bacchetta!"
 no_area_selected_4 = "Nessuna area selezionata."
 auto_select_complete_2 = "§aSelezione automatica completata!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cPack '{pack}' non trovato in packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aVerifica delle strutture in §f{value}§a da {value2},{value3} entro {searchRadius} chunk..."
 could_not_resolve_pack_dimension = "§cImpossibile risolvere il pack della dimensione {value}"
@@ -958,7 +954,6 @@ replace_installed_types = "Pack installati: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Se modificare o meno l'oggetto (bisogna tenere in mano la bacchetta)"
 "param.amount_degrees_rotate_by" = "Il numero di gradi di rotazione"
 "param.factor_by_which_scale_object_placement" = "Il fattore con cui scalare il posizionamento dell'oggetto"
-"param.scale_interpolator_use" = "L'interpolatore di scala da usare"
 "director.save_object" = "Salvare un oggetto"
 "param.dimension_store_object" = "La dimensione in cui salvare l'oggetto"
 "param.file_store_it_can_use_subfolders" = "Il file in cui salvarlo; puoi usare / per le sottocartelle"
@@ -1171,7 +1166,6 @@ failed_fragment = "  non riusciti {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (bloccanti={blocking}, avvisi={warnings})"
 "commandpack.status.broken" = "§cBROKEN§r {pack}§7 (bloccanti={blocking}, avvisi={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eNessun risultato di convalida per '{pack}'. Esegui /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... e altri {count} avvisi.", one = "§7  ... e {count} altro avviso." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cEsegui un backup dell'intero mondo prima di preparare questo aggiornamento.", "§eI chunk esistenti non saranno rigenerati né riscritti.", "§eDopo il riavvio, i nuovi chunk useranno il pack preparato con una transizione graduale al confine salvato.", "§eIl seed, l'altezza, l'ambiente e il tipo di dimensione del mondo non possono cambiare.", "§eOgni backup deve conservare l'intera cartella iris/generation.", "§cPer preparare l'aggiornamento e richiedere un riavvio regolare:", "§c/iris developer update-world {world} {pack} confirm=true"]

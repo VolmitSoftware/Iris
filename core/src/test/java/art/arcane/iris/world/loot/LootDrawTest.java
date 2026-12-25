@@ -190,7 +190,7 @@ public class LootDrawTest {
 
     private String bukkit(IrisLootTable table, long seed, int x, int y, int z) {
         drawn.clear();
-        List<ItemStack> content = table.getLoot(false, seed, InventorySlotType.STORAGE, null, x, y, z);
+        List<ItemStack> content = table.getLoot(false, seed, null, x, y, z);
         assertEquals(content.size(), drawn.size());
         return String.join(" ", drawn);
     }

@@ -328,6 +328,16 @@
         "replacement": "registry.getHolder(ResourceKey.create(Registries.BIOME, $1))"
       }
     ],
+    "art/arcane/iris/modded/ModdedItemTranslatorTest.java": [
+      {
+        "pattern": "item\\.builtInRegistryHolder\\(\\)\\.bindComponents\\((?s)(DataComponentMap\\.builder\\(\\).*?\\.build\\(\\))\\);",
+        "replacement": "java.lang.reflect.Field components = Item.class.getDeclaredField(\"components\");\n            components.setAccessible(true);\n            components.set(item, $1);"
+      },
+      {
+        "pattern": "bootstrapMinecraftRegistries\\(\\) \\{",
+        "replacement": "bootstrapMinecraftRegistries() throws ReflectiveOperationException {"
+      }
+    ],
     "art/arcane/iris/modded/NativeItemTranslatorTest.java": [
       {
         "pattern": "assertEquals\\(73F, stack\\.get\\(DataComponents\\.CUSTOM_MODEL_DATA\\)\\.floats\\(\\)\\.getFirst\\(\\), 0F\\);",

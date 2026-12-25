@@ -520,10 +520,6 @@ hold_your_wand_4 = "§ePidä sauvaa!"
 no_area_selected_4 = "Aluetta ei ole valittu."
 auto_select_complete_2 = "§aAutomaattivalinta valmis!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cPakettia '{pack}' ei löydy kansiosta packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aVarmistetaan rakenteet §f{value}§a alkaen {value2},{value3} sisällä {searchRadius} chunkia..."
 could_not_resolve_pack_dimension = "§cUlottuvuuden {value} pakettia ei voitu selvittää"
@@ -963,7 +959,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Muokataanko objektia (sauvan on oltava kädessä)"
 "param.amount_degrees_rotate_by" = "Kiertokulma asteina"
 "param.factor_by_which_scale_object_placement" = "Tekijä, jolla objektin sijoittamista skaalataan"
-"param.scale_interpolator_use" = "Käytettävä skaalausinterpolaattori"
 "director.save_object" = "Tallenna objekti"
 "param.dimension_store_object" = "Ulottuvuus, johon objekti tallennetaan"
 "param.file_store_it_can_use_subfolders" = "Tiedosto, johon se tallennetaan; alikansioille voi käyttää /-merkkiä"
@@ -1176,7 +1171,6 @@ failed_fragment = "  epäonnistui {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (estäviä={blocking}, varoituksia={warnings})"
 "commandpack.status.broken" = "§cRIKKI§r {pack}§7 (estäviä={blocking}, varoituksia={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eEi validointitulosta paketille '{pack}'. Suorita /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ja {count} muuta varoitusta.", one = "§7  ... ja {count} muu varoitus." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cVarmuuskopioi koko maailma ennen tämän päivityksen valmistelua.", "§eOlemassa olevia chunkeja ei generoida uudelleen eikä korvata.", "§eUudelleenkäynnistyksen jälkeen uudet chunkit käyttävät valmisteltua pakettia ja liittyvät asteittain tallennettuun rajaan.", "§eMaailman siementä, korkeutta, ympäristöä tai ulottuvuustyyppiä ei voi muuttaa.", "§eJokaisen varmuuskopion on sisällettävä koko iris/generation-hakemisto.", "§cValmistele päivitys ja pyydä hallittua uudelleenkäynnistystä:", "§c/iris developer update-world {world} {pack} confirm=true"]

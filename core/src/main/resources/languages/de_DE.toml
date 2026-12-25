@@ -515,10 +515,6 @@ hold_your_wand_4 = "§eHalte deinen Zauberstab!"
 no_area_selected_4 = "Kein Bereich ausgewählt."
 auto_select_complete_2 = "§aAutomatische Auswahl abgeschlossen!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cPack '{pack}' wurde unter packs/ nicht gefunden."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aÜberprüfung der Strukturen in §f{value}§a von {value2},{value3} innerhalb {searchRadius} Chunks..."
 could_not_resolve_pack_dimension = "§cDas Pack für Dimension {value} konnte nicht aufgelöst werden"
@@ -958,7 +954,6 @@ replace_installed_types = "Installierte Packs: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Ob das Objekt bearbeitet werden soll oder nicht (Zauberstab muss gehalten werden)"
 "param.amount_degrees_rotate_by" = "Die Gradzahl, um die gedreht werden soll"
 "param.factor_by_which_scale_object_placement" = "Der Faktor, um den die Objektplatzierung skaliert werden soll"
-"param.scale_interpolator_use" = "Der zu verwendende Skalierungsinterpolator"
 "director.save_object" = "Speichern eines Objekts"
 "param.dimension_store_object" = "Die Dimension, in der das Objekt gespeichert wird"
 "param.file_store_it_can_use_subfolders" = "Die Datei, in der es gespeichert wird; / kann für Unterordner verwendet werden"
@@ -1171,7 +1166,6 @@ failed_fragment = "  fehlgeschlagen {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (blockierend={blocking}, Warnungen={warnings})"
 "commandpack.status.broken" = "§cBROKEN§r {pack}§7 (blockierend={blocking}, Warnungen={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eKein Validierungsergebnis für '{pack}'. Führe /iris pack validate pack={pack2} aus."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... und {count} weitere Warnungen.", one = "§7  ... und {count} weitere Warnung." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cSichere die gesamte Welt, bevor du diese Aktualisierung vormerkst.", "§eVorhandene Chunks werden weder neu generiert noch überschrieben.", "§eNeue Chunks verwenden nach dem Neustart das vorgemerkte Pack und gehen an der gespeicherten Grenze ineinander über.", "§eSeed, Höhe, Umgebung und Dimensionstyp der Welt dürfen sich nicht ändern.", "§eJede Sicherung muss das vollständige Verzeichnis iris/generation enthalten.", "§cSo merkst du die Aktualisierung vor und forderst einen sauberen Neustart an:", "§c/iris developer update-world {world} {pack} confirm=true"]

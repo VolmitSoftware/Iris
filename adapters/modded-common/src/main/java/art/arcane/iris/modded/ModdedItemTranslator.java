@@ -23,7 +23,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemContext;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemStack;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeItemTranslator;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.loot.LootDraw;
@@ -41,8 +40,8 @@ public final class ModdedItemTranslator {
     private ModdedItemTranslator() {
     }
 
-    public static KList<NativeItemStack> loot(IrisLootTable table, long lootSeed, InventorySlotType slot, NativeItemContext context, int x, int y, int z) {
-        return LootDraw.draw(table, lootSeed, slot, x, y, z, (entry, index, rng) -> stack(entry, rng, context));
+    public static KList<NativeItemStack> loot(IrisLootTable table, long lootSeed, NativeItemContext context, int x, int y, int z) {
+        return LootDraw.draw(table, lootSeed, x, y, z, (entry, index, rng) -> stack(entry, rng, context));
     }
 
     public static NativeItemStack stack(IrisLoot loot, RNG rng, NativeItemContext context) {

@@ -46,14 +46,6 @@ public final class BukkitCommandMessages {
             "iris.bukkit.commandfind.teleported",
             C.GREEN + "Teleported to " + "{structure}" + " @ " + "{value}" + ", " + "{y}" + ", " + "{value2}"
     );
-    public static final TextKey COMMAND_PACK_PACK_NOT_FOUND_UNDER_PACKS = TextKey.of(
-            "iris.bukkit.commandpack.pack_not_found_under_packs",
-            C.RED + "Pack '" + "{pack}" + "' not found under packs/."
-    );
-    public static final TextKey COMMAND_PACK_MESSAGE = TextKey.of(
-            "iris.bukkit.commandpack.message",
-            C.GRAY + "  - " + "{label}" + ": " + "{value}"
-    );
     public static final TextKey COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS = TextKey.of(
             "iris.bukkit.commandstructure.verifying_structures_from_within_chunks",
             C.GREEN + "Verifying structures in " + C.WHITE + "{value}" + C.GREEN + " from " + "{value2}" + "," + "{value3}" + " within " + "{searchRadius}" + " chunks..."
@@ -210,8 +202,6 @@ public final class BukkitCommandMessages {
             COMMAND_FIND_RUN_THIS_GAME_TELEPORT_STRUCTURE_2,
             COMMAND_FIND_LOCATING_2,
             COMMAND_FIND_TELEPORTED,
-            COMMAND_PACK_PACK_NOT_FOUND_UNDER_PACKS,
-            COMMAND_PACK_MESSAGE,
             COMMAND_STRUCTURE_VERIFYING_STRUCTURES_FROM_WITHIN_CHUNKS,
             COMMAND_STUDIO_NO_OPEN_STUDIO_PROJECTS,
             COMMAND_STUDIO_CLOSING_STUDIO,

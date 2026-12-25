@@ -9,7 +9,6 @@ import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
-import art.arcane.iris.generation.biome.IrisBiomeCustomCategory;
 import art.arcane.iris.generation.biome.IrisBiomeCustomParticle;
 import art.arcane.iris.generation.biome.IrisBiomeCustomPrecipType;
 import art.arcane.iris.generation.biome.IrisBiomeCustomSpawn;
@@ -422,10 +421,6 @@ public final class GenerationRegistryContractFactory {
         authored.addProperty("downfallType", Objects.requireNonNull(
                 requiredBiome.getDownfallType(),
                 "Custom biome downfall type"
-        ).name());
-        authored.addProperty("category", Objects.requireNonNull(
-                requiredBiome.getCategory(),
-                "Custom biome category"
         ).name());
         authored.addProperty("spawnRarity", requiredBiome.getSpawnRarity());
         authored.addProperty("skyColor", customBiomeColor(requiredBiome.getSkyColor()));
@@ -1127,7 +1122,6 @@ public final class GenerationRegistryContractFactory {
                 "temperature",
                 "humidity",
                 "downfallType",
-                "category",
                 "spawnRarity",
                 "skyColor",
                 "fogColor",
@@ -1153,13 +1147,6 @@ public final class GenerationRegistryContractFactory {
                         GenerationManifest.JsonSchema.requireString(
                                 semantic,
                                 "downfallType",
-                                "custom biome semantic source"
-                        )
-                ))
-                .setCategory(IrisBiomeCustomCategory.valueOf(
-                        GenerationManifest.JsonSchema.requireString(
-                                semantic,
-                                "category",
                                 "custom biome semantic source"
                         )
                 ))

@@ -46,8 +46,8 @@ public final class LootDraw {
         T take(T stack, int amount);
     }
 
-    /** An entry that is too rare here, sits in another slot or gives nothing uses up a try. */
-    public static <T> KList<T> draw(IrisLootTable table, long lootSeed, InventorySlotType slot, int x, int y, int z, Maker<T> maker) {
+    /** An entry that is too rare here or gives nothing uses up a try. */
+    public static <T> KList<T> draw(IrisLootTable table, long lootSeed, int x, int y, int z, Maker<T> maker) {
         KList<T> drawn = new KList<>();
         KList<IrisLoot> entries = table.getLoot();
         if (entries.isEmpty() || table.getMaxTries() <= 0) {
@@ -58,7 +58,7 @@ public final class LootDraw {
         for (int tries = 0; drawn.size() < picks && tries < table.getMaxTries(); tries++) {
             int index = rng.nextInt(entries.size());
             IrisLoot entry = entries.get(index);
-            if (entry == null || entry.getSlotTypes() != slot || !spatialOneIn(lootSeed, table, index, x, y, z,
+            if (entry == null || !spatialOneIn(lootSeed, table, index, x, y, z,
                     combinedRarity(entry.getRarity(), table.getRarity()))) {
                 continue;
             }

@@ -81,8 +81,8 @@ public class IrisLootTable extends IrisRegistrant {
     @ArrayType(min = 1, type = IrisLoot.class)
     private KList<IrisLoot> loot = new KList<>();
 
-    public KList<ItemStack> getLoot(boolean debug, long lootSeed, InventorySlotType slot, World world, int x, int y, int z) {
-        return LootDraw.draw(this, lootSeed, slot, x, y, z, (entry, index, rng) -> entry.get(debug, this, rng));
+    public KList<ItemStack> getLoot(boolean debug, long lootSeed, World world, int x, int y, int z) {
+        return LootDraw.draw(this, lootSeed, x, y, z, (entry, index, rng) -> entry.get(debug, this, rng));
     }
 
     /**

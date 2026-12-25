@@ -518,10 +518,6 @@ hold_your_wand_4 = "§eHãy cầm đũa phép của bạn!"
 no_area_selected_4 = "Chưa chọn vùng nào."
 auto_select_complete_2 = "§aTự động chọn hoàn tất!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cKhông tìm thấy gói '{pack}' trong packs/."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§aĐang kiểm tra cấu trúc trong §f{value}§a từ {value2},{value3} trong phạm vi {searchRadius} chunk..."
 could_not_resolve_pack_dimension = "§cKhông thể xác định gói cho chiều không gian {value}"
@@ -961,7 +957,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Có chỉnh sửa đối tượng hay không (cần cầm đũa phép)"
 "param.amount_degrees_rotate_by" = "Số độ cần xoay"
 "param.factor_by_which_scale_object_placement" = "Hệ số dùng để co giãn vị trí đặt đối tượng"
-"param.scale_interpolator_use" = "Bộ nội suy co giãn cần dùng"
 "director.save_object" = "Lưu một đối tượng"
 "param.dimension_store_object" = "Chiều không gian để lưu đối tượng vào"
 "param.file_store_it_can_use_subfolders" = "Tập tin để cất giữ nó, có thể dùng / cho thư mục con"
@@ -1174,7 +1169,6 @@ failed_fragment = "  lỗi {failed}"
 "commandpack.status.ok" = "§aOK§r {pack}§7 (blocking={blocking}, warnings={warnings})"
 "commandpack.status.broken" = "§cHỎNG§r {pack}§7 (blocking={blocking}, warnings={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§eKhông có kết quả kiểm tra cho '{pack}'. Hãy chạy /iris pack validate pack={pack2}."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... và {count} cảnh báo khác.", one = "§7  ... và {count} cảnh báo khác." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cSao lưu toàn bộ thế giới trước khi chuẩn bị bản cập nhật này.", "§eCác chunk hiện có sẽ không được tạo lại hoặc ghi đè.", "§eSau khi khởi động lại, chunk mới dùng gói đã chuẩn bị và chuyển tiếp dần tại ranh giới đã lưu.", "§eKhông thể thay đổi seed, chiều cao, môi trường hoặc loại chiều không gian của thế giới.", "§eMỗi bản sao lưu phải giữ toàn bộ thư mục iris/generation.", "§cĐể chuẩn bị bản cập nhật và yêu cầu khởi động lại đúng cách:", "§c/iris developer update-world {world} {pack} confirm=true"]

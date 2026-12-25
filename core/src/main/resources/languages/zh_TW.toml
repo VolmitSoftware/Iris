@@ -518,10 +518,6 @@ hold_your_wand_4 = "§e拿著你的魔杖!"
 no_area_selected_4 = "尚未選取區域。"
 auto_select_complete_2 = "§a自動選擇完成!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§c在 packs/ 中找不到包 '{pack}'。"
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§a正在驗證結構 §f{value}§a；起點 {value2},{value3}，範圍 {searchRadius} 個區塊..."
 could_not_resolve_pack_dimension = "§c無法解析維度 {value} 的包"
@@ -961,7 +957,6 @@ replace_installed_types = "已安裝的包：{value}"
 "param.whether_not_edit_object_need_hold_wand" = "是否編輯物件( 需要持有魔杖)"
 "param.amount_degrees_rotate_by" = "旋轉的度數"
 "param.factor_by_which_scale_object_placement" = "物件放置的縮放倍率"
-"param.scale_interpolator_use" = "要使用的縮放插值器"
 "director.save_object" = "儲存物件"
 "param.dimension_store_object" = "儲存物件的維度"
 "param.file_store_it_can_use_subfolders" = "要儲存的檔案，可使用 / 表示子資料夾"
@@ -1174,7 +1169,6 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.status.ok" = "§a正常§r {pack}§7（阻斷={blocking}，警告={warnings}）"
 "commandpack.status.broken" = "§c損壞§r {pack}§7（阻斷={blocking}，警告={warnings}）"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§e沒有 '{pack}' 的驗證結果。請執行 /iris pack validate pack={pack2}。"
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 還有 {count} 則警告。", one = "§7  ... 還有 {count} 則警告。" }
 "commanddeveloper.stage_world_generation_update_warning" = ["§c準備此更新前，請備份整個世界。", "§e現有區塊不會重新生成或被覆寫。", "§e重新啟動後，新區塊將使用已準備的包，並在凍結的邊界處銜接過渡。", "§e世界的種子、高度、環境和維度類型不能變更。", "§e每份備份都必須包含完整的 iris/generation 目錄。", "§c要準備更新並要求正常重新啟動，請執行：", "§c/iris developer update-world {world} {pack} confirm=true"]

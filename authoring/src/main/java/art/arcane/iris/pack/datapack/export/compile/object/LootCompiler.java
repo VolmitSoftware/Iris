@@ -15,7 +15,6 @@ import art.arcane.iris.structure.object.IObjectLoot;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.iris.world.entity.IrisEnchantment;
-import art.arcane.iris.world.loot.InventorySlotType;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootMode;
 import art.arcane.iris.world.loot.IrisLootReference;
@@ -30,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -119,20 +119,15 @@ public final class LootCompiler {
 
     public JsonObject table(IrisLootTable table, List<ExportDiagnostic> diagnostics) {
         String resource = "loot/" + table.getLoadKey();
-        List<IrisLoot> storage = new ArrayList<>();
-        for (IrisLoot loot : table.getLoot()) {
-            if (loot != null && loot.getSlotTypes() == InventorySlotType.STORAGE) {
-                storage.add(loot);
-            }
-        }
+        List<IrisLoot> drawn = table.getLoot().stream().filter(Objects::nonNull).toList();
         BigInteger common = BigInteger.ONE;
-        for (IrisLoot loot : storage) {
+        for (IrisLoot loot : drawn) {
             BigInteger rarity = BigInteger.valueOf(Math.max(1, loot.getRarity()));
             common = common.multiply(rarity).divide(common.gcd(rarity));
         }
         boolean exact = common.compareTo(BigInteger.valueOf(WEIGHT_CEILING)) <= 0;
         JsonArray entries = new JsonArray();
-        for (IrisLoot loot : storage) {
+        for (IrisLoot loot : drawn) {
             Optional<String> item = item(loot.getTypeKey());
             if (item.isEmpty()) {
                 diagnostics.add(new ExportDiagnostic(ExportLimit.CUSTOM_ITEM, resource,

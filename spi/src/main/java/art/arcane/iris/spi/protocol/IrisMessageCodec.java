@@ -18,9 +18,6 @@
 
 package art.arcane.iris.spi.protocol;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Encodes and decodes {@link IrisMessage} frames for the Iris plugin channel.
  * <p>
@@ -38,10 +35,7 @@ public final class IrisMessageCodec {
      * Encodes {@code message} into a frame: type id as a varint, then the record's fields in declaration order.
      * Never returns null.
      *
-     * @throws IllegalStateException if the encoded form exceeds {@link IrisProtocol#MAX_FRAME_BYTES}, or if a
-     *                               {@link IrisMessage.VisionMarkers} carries more than
-     *                               {@link IrisProtocol#MAX_VISION_MARKERS} entries (the decoder rejects such a
-     *                               frame, so producing one would only strand the payload)
+     * @throws IllegalStateException if the encoded form exceeds {@link IrisProtocol#MAX_FRAME_BYTES}
      */
     public static byte[] encode(IrisMessage message) {
         IrisWireWriter writer = new IrisWireWriter();
@@ -104,22 +98,6 @@ public final class IrisMessageCodec {
                 writer.writeInt(visionTile.chunkCount());
                 writer.writeBytes(visionTile.data());
             }
-            case IrisMessage.VisionMarkers visionMarkers -> {
-                writer.writeInt(visionMarkers.tileX());
-                writer.writeInt(visionMarkers.tileZ());
-                writer.writeInt(visionMarkers.zoomLevel());
-                List<IrisMessage.VisionMarkers.Marker> markers = visionMarkers.markers();
-                if (markers.size() > IrisProtocol.MAX_VISION_MARKERS) {
-                    throw new IllegalStateException("marker count " + markers.size() + " exceeds " + IrisProtocol.MAX_VISION_MARKERS);
-                }
-                writer.writeVarInt(markers.size());
-                for (IrisMessage.VisionMarkers.Marker marker : markers) {
-                    writer.writeInt(marker.blockX());
-                    writer.writeInt(marker.blockZ());
-                    writer.writeInt(marker.kind());
-                    writer.writeString(marker.label());
-                }
-            }
             case IrisMessage.PregenRegionDelta pregenRegionDelta -> {
                 writer.writeLong(pregenRegionDelta.jobId());
                 writer.writeInt(pregenRegionDelta.regionX());
@@ -163,28 +141,9 @@ public final class IrisMessageCodec {
             case IrisProtocol.TYPE_CURSOR_INFO -> new IrisMessage.CursorInfo(reader.readInt(), reader.readInt(), reader.readString(), reader.readString(), reader.readString(), reader.readInt(), reader.readString());
             case IrisProtocol.TYPE_VISION_TILE_REQUEST -> new IrisMessage.VisionTileRequest(reader.readInt(), reader.readInt(), reader.readInt());
             case IrisProtocol.TYPE_VISION_TILE -> new IrisMessage.VisionTile(reader.readInt(), reader.readInt(), reader.readInt(), reader.readInt(), reader.readInt(), reader.readInt(), reader.readBytes());
-            case IrisProtocol.TYPE_VISION_MARKERS -> decodeVisionMarkers(reader);
             case IrisProtocol.TYPE_PREGEN_REGION_DELTA -> new IrisMessage.PregenRegionDelta(reader.readLong(), reader.readInt(), reader.readInt(), reader.readInt());
             case IrisProtocol.TYPE_STUDIO_HOTLOAD -> new IrisMessage.StudioHotload(reader.readString(), reader.readInt(), reader.readBoolean(), reader.readString());
             default -> null;
         };
-    }
-
-    private static IrisMessage.VisionMarkers decodeVisionMarkers(IrisWireReader reader) throws ProtocolException {
-        int tileX = reader.readInt();
-        int tileZ = reader.readInt();
-        int zoomLevel = reader.readInt();
-        int count = reader.readVarInt();
-        if (count < 0) {
-            throw new ProtocolException("negative marker count");
-        }
-        if (count > IrisProtocol.MAX_VISION_MARKERS) {
-            throw new ProtocolException("marker count " + count + " exceeds " + IrisProtocol.MAX_VISION_MARKERS);
-        }
-        List<IrisMessage.VisionMarkers.Marker> markers = new ArrayList<>(count);
-        for (int index = 0; index < count; index++) {
-            markers.add(new IrisMessage.VisionMarkers.Marker(reader.readInt(), reader.readInt(), reader.readInt(), reader.readString()));
-        }
-        return new IrisMessage.VisionMarkers(tileX, tileZ, zoomLevel, markers);
     }
 }

@@ -70,7 +70,7 @@ public class IrisVanillaLootTable extends IrisLootTable {
     }
 
     @Override
-    public KList<ItemStack> getLoot(boolean debug, long lootSeed, InventorySlotType slot, World world, int x, int y, int z) {
+    public KList<ItemStack> getLoot(boolean debug, long lootSeed, World world, int x, int y, int z) {
         LootTable table = resolveTable();
         if (table == null) {
             IrisLogging.warn("Unknown vanilla loot table " + lootTableKey);

@@ -520,10 +520,6 @@ hold_your_wand_4 = "§eAsanızı tutun!"
 no_area_selected_4 = "Hiçbir alan seçilmedi."
 auto_select_complete_2 = "§aOtomatik seçim tamamlandı!"
 
-[iris.bukkit.commandpack]
-pack_not_found_under_packs = "§cPaket '{pack}' packs/ altında bulunamadı."
-message = "§7  - {label}: {value}"
-
 [iris.bukkit.commandstructure]
 verifying_structures_from_within_chunks = "§a§f{value}§a içindeki yapılar {value2},{value3} noktasından {searchRadius} chunk içinde doğrulanıyor..."
 could_not_resolve_pack_dimension = "§c{value} boyutu için paket çözümlenemedi"
@@ -963,7 +959,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.whether_not_edit_object_need_hold_wand" = "Nesnenin düzenlenip düzenlenmeyeceği (asa tutmanız gerekir)"
 "param.amount_degrees_rotate_by" = "Döndürülecek derece miktarı"
 "param.factor_by_which_scale_object_placement" = "Nesne yerleşiminin ölçekleneceği çarpan"
-"param.scale_interpolator_use" = "Kullanılacak ölçek interpolatörü"
 "director.save_object" = "Bir nesneyi kaydet"
 "param.dimension_store_object" = "Nesnenin saklanacağı boyut"
 "param.file_store_it_can_use_subfolders" = "Kaydedilecek dosya; alt klasörler için / kullanılabilir"
@@ -1176,7 +1171,6 @@ failed_fragment = "  başarısız {failed}"
 "commandpack.status.ok" = "§aTAMAM§r {pack}§7 (blocking={blocking}, warnings={warnings})"
 "commandpack.status.broken" = "§cBOZUK§r {pack}§7 (blocking={blocking}, warnings={warnings})"
 "commandpack.no_validation_result_run_iris_pack_validate" = "§e'{pack}' için doğrulama sonucu yok. /iris pack validate pack={pack2} komutunu çalıştırın."
-"commandpack.message" = "§c  - {reason}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { one = "§7  ... ve {count} uyarı daha.", other = "§7  ... ve {count} uyarı daha." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cBu güncellemeyi hazırlamadan önce tüm dünyayı yedekleyin.", "§eMevcut chunklar yeniden üretilmez veya üzerlerine yazılmaz.", "§eYeniden başlatmadan sonra yeni chunklar hazırlanan paketi kullanır ve kaydedilen sınırda araziye kademeli olarak bağlanır.", "§eDünyanın tohumu, yüksekliği, ortamı ve boyut türü değiştirilemez.", "§eHer yedek, iris/generation dizininin tamamını içermelidir.", "§cGüncellemeyi hazırlamak ve düzgün bir yeniden başlatma istemek için:", "§c/iris developer update-world {world} {pack} confirm=true"]

@@ -67,7 +67,6 @@ public class IrisProtocolMessageCoverageTest {
             new IrisMessage.CursorInfo(16, -32, "iris:plains", "iris:temperate", "", 72, "overworld"),
             new IrisMessage.VisionTileRequest(1, 2, 3),
             new IrisMessage.VisionTile(1, 2, 3, 4, 0, 1, new byte[]{7, 8}),
-            new IrisMessage.VisionMarkers(1, 2, 3, List.of(new IrisMessage.VisionMarkers.Marker(4, 5, 6, "spawn"))),
             new IrisMessage.PregenRegionDelta(1L, 2, 3, IrisMessage.PregenRegionDelta.STATE_DONE),
             new IrisMessage.StudioHotload("overworld", 3, false, ""));
 
@@ -80,12 +79,6 @@ public class IrisProtocolMessageCoverageTest {
             IrisProtocol.TYPE_CLIENT_HELLO,
             IrisProtocol.TYPE_CURSOR_INFO_REQUEST,
             IrisProtocol.TYPE_VISION_TILE_REQUEST);
-    /**
-     * TYPE_VISION_MARKERS has no producer by decision, not by omission: the codec and the client-side overlay
-     * exist, the server-side marker source is deferred past 1.0. Keeping the type wired both ways means adding
-     * the producer later is not a wire change. If a producer ever lands, delete this entry.
-     */
-    private static final Set<Integer> PRODUCER_DEFERRED_TYPES = Set.of(IrisProtocol.TYPE_VISION_MARKERS);
 
     @Test
     public void everyTypeConstantIsClaimedByExactlyOneRecord() {
@@ -126,7 +119,7 @@ public class IrisProtocolMessageCoverageTest {
     }
 
     @Test
-    public void everyServerBoundTypeHasAProducerOrIsDeferred() throws IOException {
+    public void everyServerBoundTypeHasAProducer() throws IOException {
         Set<String> constructed = new LinkedHashSet<>();
         for (Class<?> producer : SERVER_PRODUCERS) {
             constructed.addAll(constructedMessageRecords(producer));
@@ -140,12 +133,6 @@ public class IrisProtocolMessageCoverageTest {
             if (CLIENT_PRODUCED_TYPES.contains(typeId)) {
                 if (produced) {
                     unexpected.add(name + " is client-to-server but the server constructs it");
-                }
-                continue;
-            }
-            if (PRODUCER_DEFERRED_TYPES.contains(typeId)) {
-                if (produced) {
-                    unexpected.add(name + " now has a server producer; drop it from PRODUCER_DEFERRED_TYPES");
                 }
                 continue;
             }
@@ -171,7 +158,7 @@ public class IrisProtocolMessageCoverageTest {
                 throw new AssertionError("TYPE_* constant is not readable: " + field.getName(), unreachable);
             }
         }
-        assertTrue("no TYPE_* constants found on IrisProtocol", constants.size() >= 12);
+        assertTrue("no TYPE_* constants found on IrisProtocol", constants.size() >= 11);
         return constants;
     }
 

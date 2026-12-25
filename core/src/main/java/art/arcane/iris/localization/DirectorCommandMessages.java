@@ -378,10 +378,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandobject.param.factor_by_which_scale_object_placement",
             "The factor by which to scale the object placement"
     );
-    public static final TextKey COMMAND_OBJECT_PARAM_SCALE_INTERPOLATOR_USE = TextKey.of(
-            "iris.director.commandobject.param.scale_interpolator_use",
-            "The scale interpolator to use"
-    );
     public static final TextKey COMMAND_OBJECT_DIRECTOR_SAVE_OBJECT = TextKey.of(
             "iris.director.commandobject.director.save_object",
             "Save an object"
@@ -732,7 +728,6 @@ public final class DirectorCommandMessages {
             COMMAND_OBJECT_PARAM_WHETHER_NOT_EDIT_OBJECT_NEED_HOLD_WAND,
             COMMAND_OBJECT_PARAM_AMOUNT_DEGREES_ROTATE_BY,
             COMMAND_OBJECT_PARAM_FACTOR_BY_WHICH_SCALE_OBJECT_PLACEMENT,
-            COMMAND_OBJECT_PARAM_SCALE_INTERPOLATOR_USE,
             COMMAND_OBJECT_DIRECTOR_SAVE_OBJECT,
             COMMAND_OBJECT_PARAM_DIMENSION_STORE_OBJECT,
             COMMAND_OBJECT_PARAM_FILE_STORE_IT_CAN_USE_SUBFOLDERS,

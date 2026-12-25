@@ -665,7 +665,8 @@ public final class StubPlatform implements IrisPlatform {
 
         @Override
         public String spawnCategory() {
-            return "monster";
+            // Unknown without a server; "monster" made the pack check reject every animal in a custom biome.
+            return "";
         }
 
         @Override

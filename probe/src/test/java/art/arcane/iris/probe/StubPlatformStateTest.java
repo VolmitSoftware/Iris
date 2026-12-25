@@ -57,6 +57,11 @@ public final class StubPlatformStateTest {
     }
 
     @Test
+    public void claimsNoSpawnCategoryForAMob() {
+        assertEquals("", IrisPlatforms.get().registries().entity("minecraft:cow").spawnCategory());
+    }
+
+    @Test
     public void rotatesFacingAxisAndConnectedFaces() {
         IrisObjectRotation rotation = IrisObjectRotation.of(0, 90, 0);
 

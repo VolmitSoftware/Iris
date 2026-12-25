@@ -36,70 +36,13 @@ import java.util.function.ToIntFunction;
 
 public final class LootResolver {
     public static final int MAX_SCALED_SOURCE_COUNT = 256;
-    private static final long CONTAINER_SALT = 0x632BE59BD9B4E019L;
-    private static final long TABLE_SALT = 0x94D049BB133111EBL;
-    private static final long ENTRY_SALT = 0x9E3779B97F4A7C15L;
 
     private LootResolver() {
-    }
-
-    public static RNG containerRng(long lootSeed, int x, int y, int z) {
-        return new RNG(containerSeed(lootSeed, x, y, z));
-    }
-
-    public static long containerSeed(long lootSeed, int x, int y, int z) {
-        long seed = mix(lootSeed ^ CONTAINER_SALT);
-        seed = mix(seed ^ ((long) x * 0xD6E8FEB86659FD93L));
-        seed = mix(seed ^ ((long) y * 0xA5A3564E27F886A7L));
-        return mix(seed ^ ((long) z * 0x8CB92BA72F3D8DD7L));
-    }
-
-    public static RNG tableRng(long lootSeed, IrisLootTable table, int x, int y, int z) {
-        return new RNG(tableSeed(lootSeed, table, x, y, z));
-    }
-
-    public static long tableSeed(long lootSeed, IrisLootTable table, int x, int y, int z) {
-        return mix(containerSeed(lootSeed, x, y, z) ^ stableHash(tableIdentity(table)) ^ TABLE_SALT);
-    }
-
-    public static boolean spatialOneIn(
-            long lootSeed,
-            IrisLootTable table,
-            int entryIndex,
-            int x,
-            int y,
-            int z,
-            long rarity
-    ) {
-        if (rarity <= 1L) {
-            return true;
-        }
-        long roll = mix(tableSeed(lootSeed, table, x, y, z) ^ ((long) entryIndex * ENTRY_SALT));
-        return new RNG(roll).nextLong(rarity) == 0L;
-    }
-
-    public static long combinedRarity(int tableRarity, int entryRarity) {
-        long table = Math.max(1, tableRarity);
-        long entry = Math.max(1, entryRarity);
-        if (table > Long.MAX_VALUE / entry) {
-            return Long.MAX_VALUE;
-        }
-        return table * entry;
     }
 
     public static boolean oneIn(RNG rng, int rarity) {
         int bound = Math.max(1, rarity);
         return bound == 1 || rng.nextInt(bound) == 0;
-    }
-
-    public static int inclusive(RNG rng, int first, int second) {
-        int lower = Math.min(first, second);
-        int upper = Math.max(first, second);
-        if (lower == upper) {
-            return lower;
-        }
-        long span = (long) upper - lower + 1L;
-        return (int) (lower + rng.nextLong(span));
     }
 
     public static <T> T pickWeighted(List<T> choices, ToIntFunction<T> weight, RNG rng) {
@@ -218,18 +161,6 @@ public final class LootResolver {
         return Objects.equals(first.getLoadKey(), second.getLoadKey());
     }
 
-    static String tableIdentity(IrisLootTable table) {
-        if (table == null) {
-            return "";
-        }
-        String loadKey = table.getLoadKey();
-        if (loadKey != null && !loadKey.isBlank()) {
-            return loadKey;
-        }
-        String name = table.getName();
-        return name == null ? "" : name;
-    }
-
     private static <T> void injectReference(
             List<T> sources,
             IrisLootReference reference,
@@ -285,21 +216,5 @@ public final class LootResolver {
             order[index] = order[selected];
             order[selected] = previous;
         }
-    }
-
-    private static long stableHash(String value) {
-        long hash = 0xCBF29CE484222325L;
-        for (int i = 0; i < value.length(); i++) {
-            hash ^= value.charAt(i);
-            hash *= 0x100000001B3L;
-        }
-        return mix(hash);
-    }
-
-    private static long mix(long value) {
-        long mixed = value;
-        mixed = (mixed ^ (mixed >>> 30)) * 0xBF58476D1CE4E5B9L;
-        mixed = (mixed ^ (mixed >>> 27)) * 0x94D049BB133111EBL;
-        return mixed ^ (mixed >>> 31);
     }
 }

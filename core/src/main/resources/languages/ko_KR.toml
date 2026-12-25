@@ -39,37 +39,31 @@
 #   {activeMin}  불러온 차원 유형의 높이 범위 하한.
 #   {actualReverts}  실제로 되돌린 오브젝트 붙여넣기 횟수.
 #   {added}  언어 업데이트로 추가된 메시지.
-#   {after}  변경 후 값 또는 수리 후에도 연결되지 않은 나무 블록 수.
+#   {after}  변경 후 값.
 #   {amount}  보고서에서 지정한 항목의 수량.
 #   {applied}  작업 결과가 적용된 청크 수.
 #   {argument}  허용되지 않은 명령어 인수.
 #   {available}  생성할 수 있는 네이티브 구조물 수.
 #   {bar}  이미 서식이 적용된 진행률 막대 텍스트.
-#   {before}  변경 전 값 또는 수리 전에 연결되지 않았던 나무 블록 수.
+#   {before}  변경 전 값.
 #   {biome}  표시 중인 생물 군계의 이름 또는 식별자.
 #   {block}  조사 중인 블록의 종류 또는 설명.
 #   {blockX}  블록 또는 순간 이동 목적지의 X 좌표.
 #   {blockY}  블록 또는 순간 이동 목적지의 Y 좌표.
 #   {blockZ}  블록 또는 순간 이동 목적지의 Z 좌표.
-#   {band}  범위 (지역, %)
 #   {errors}  팩을 불러오지 못하게 하는 검증 오류 수.
-#   {observed}  표본 (지역, %)
-#   {weight}  가중치 (지역)
 #   {blocking}  팩을 불러오지 못하게 하는 검증 오류 수.
-#   {branches}  나무 오브젝트 수리 중 추가된 가지 수.
 #   {broken}  검증에 실패한 팩 수.
 #   {brokenTotal}  검증에 실패한 팩의 총수.
 #   {cave}  조사 위치의 동굴 생물 군계 또는 동굴 설명.
 #   {centerX}  영역 중심의 X 좌표. 단위는 해당 작업 메시지를 따릅니다.
 #   {centerZ}  영역 중심의 Z 좌표. 단위는 해당 작업 메시지를 따릅니다.
-#   {changed}  처리한 오브젝트 중 변경된 수.
 #   {chunk}  보고 대상 청크의 좌표 또는 식별 라벨.
 #   {chunkX}  블록이 아닌 청크 단위의 X 좌표.
 #   {chunkZ}  블록이 아닌 청크 단위의 Z 좌표.
 #   {chunks}  작업에 포함된 청크 수.
 #   {clampedY}  허용 높이 범위로 조정한 순간 이동 목적지의 Y 좌표.
 #   {command}  명령어 이름 또는 실행할 전체 명령어.
-#   {converted}  나무 수리 중 나무 블록으로 변환된 잎 블록 수.
 #   {count}  주변 문장에서 가리키는 항목·메시지·플레이어 수.
 #   {current}  현재 진행 수 또는 이번 비교에 포함된 청크 수.
 #   {d}  오브젝트 깊이(블록).
@@ -82,7 +76,6 @@
 #   {dimensionId2}  제안된 삭제 명령어에 다시 쓰이는 차원 식별자.
 #   {dimm}  Studio 차원 식별자 또는 검증 명령어에서 쓰는 팩 이름.
 #   {disabled}  생성이 비활성화된 네이티브 구조물 수.
-#   {distances}  나무 수리 중 변경된 잎 거리 값 수.
 #   {done}  지금까지 완료한 작업 항목 수.
 #   {downloadSource}  팩 다운로드 원본 또는 선택한 참조.
 #   {downloadable}  가져올 팩 또는 다운로드 가능한 프로젝트.
@@ -114,7 +107,6 @@
 #   {irisLevels}  팩 높이와 대조한 불러온 Iris 차원 수.
 #   {irisPlaced}  네이티브 생성 대신 Iris가 배치한 구조물 수.
 #   {job}  완료된 백그라운드 작업 이름.
-#   {k}  지역 분포 보고서의 지역 로드 키.
 #   {kept}  언어 업데이트에서 유지된 로컬 편집.
 #   {key}  주변 문장이 가리키는 매개변수·메시지·리소스 식별자.
 #   {key2}  제안된 위치 찾기 명령어에 다시 쓰이는 구조물 식별자.
@@ -159,17 +151,13 @@
 #   {permission}  요청한 작업에 필요한 권한 노드.
 #   {personal}  플레이어에게 저장된 개인 언어 식별자.
 #   {phase}  현재 불러오기 또는 다운로드 단계 이름.
-#   {pinned}  나무 오브젝트 수리 중 고정된 잎 수.
 #   {plugin}  플러그인 표시 이름. Iris의 공통 언어·진단 메시지에서는 Iris.
 #   {position}  설정할 선택 영역 모서리 번호.
 #   {preset}  주 월드에 사용하는 등록된 월드 생성 프리셋.
 #   {primary}  설정된 주 월드의 식별자.
-#   {processed}  성공·건너뜀·실패를 포함한 처리 항목 수.
 #   {properties}  조사 중인 블록의 서식 지정 속성 목록.
 #   {radius}  제안된 시작 명령어에 다시 쓰이는 사전 생성 반경.
-#   {rarity}  지정한 지역 또는 배치에 설정된 희귀도.
 #   {rate}  서식 지정 전송 속도 또는 사전 생성 속도. 초당 단위는 주변 문장이 붙입니다.
-#   {reach}  나무 오브젝트 수리에 쓰는 설정된 가지 검색 거리.
 #   {reason}  요청한 작업을 끝내지 못한 이유.
 #   {region}  조사 중인 지역의 이름 또는 식별자.
 #   {remaining}  표시 목록에서 생략한 추가 블록 상태 수; 다음 언어 확인까지 남은 시간.
@@ -185,7 +173,6 @@
 #   {seed}  월드·Studio·생성기·기준 비교에 사용하는 시드.
 #   {seedRaw}  검증 전 입력한 그대로의 시드.
 #   {sixtySecond}  최근 60초 구간의 사전 생성 속도(초당 청크).
-#   {size}  문장에서 지정한 파일·경고·항목 등의 수.
 #   {skipped}  작업에서 건너뛴 항목 수.
 #   {slope}  조사 위치의 지형 경사.
 #   {solidBlocks}  생성 해시 계산에서 센 고체 블록 수.
@@ -211,7 +198,6 @@
 #   {tileNote}  저장하거나 배치한 블록 개체 데이터의 선택적 설명.
 #   {title}  결과를 표시할 작업의 제목.
 #   {to}  새 디버그 설정. true는 켜짐, false는 꺼짐.
-#   {token}  해석할 수 없었던 reach 인수.
 #   {total}  문장에서 지정한 작업 항목·청크·차원 등의 총수.
 #   {transferred}  지금까지 전송한 데이터 양(서식 적용).
 #   {type}  문장에서 지정한 예상 매개변수 형식·리소스 종류·오브젝트 분류.
@@ -232,7 +218,6 @@
 #   {volume}  오브젝트 선택 영역에 포함된 블록 수.
 #   {w}  오브젝트 너비(블록).
 #   {warnings}  작업을 막지 않는 검증 경고 수.
-#   {wood}  나무 오브젝트 수리 중 추가된 나무 블록 수.
 #   {world}  명령어 또는 진행 표시 대상 월드 이름.
 #   {x}  문장에서 지정한 블록·청크·지역·미리보기의 X 좌표.
 #   {y}  월드 또는 블록의 수직 좌표.
@@ -369,11 +354,9 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.command.x_y_2" = "위, 아래, 바깥쪽으로 자동 선택합니다"
 "entry.command.analyze" = "오브젝트 구성을 표시합니다"
 "entry.command.shrink" = "오브젝트를 최소 크기로 줄입니다"
-"entry.command.plausibilize" = "바닐라 잎 소멸을 견디도록 가지를 자라게 합니다"
 "entry.command.undo" = "붙여넣은 오브젝트를 되돌립니다"
 "entry.command.create_2" = "새 팩 프로젝트를 만듭니다"
 "entry.command.version_2" = "팩 버전을 표시합니다"
-"entry.command.regions" = "주변 리전 분포를 계산합니다"
 "entry.command.open" = "팩의 임시 Studio 차원을 엽니다"
 "entry.command.close" = "열린 Studio 차원을 닫고 해당 월드를 버립니다"
 "entry.command.tpstudio" = "열린 Studio 차원으로 순간이동합니다"
@@ -404,10 +387,7 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.command.mainworld" = "재시작 시 사용할 Iris 기본 월드 프리셋을 설정하거나 지웁니다"
 "entry.command.object.we" = "WorldEdit 선택 영역 가져오기에 Bukkit 플러그인이 필요한 이유를 설명합니다"
 "entry.command.object.convert" = "설계도 변환에 Bukkit 플러그인이 필요한 이유를 설명합니다"
-"entry.command.studio.loot" = "Bukkit 전리품 시뮬레이션 GUI를 사용할 수 없는 이유를 설명합니다"
-"entry.command.studio.profile" = "Bukkit 팩 프로파일링을 사용할 수 없는 이유를 설명합니다"
 "entry.command.studio.spawn" = "Bukkit Iris 엔티티 스폰을 사용할 수 없는 이유를 설명합니다"
-"entry.command.studio.objects" = "Bukkit 청크 오브젝트 보고서를 사용할 수 없는 이유를 설명합니다"
 "entry.command.compat_content" = "이 Minecraft 버전에서 생성할 수 없는 콘텐츠를 표시합니다"
 
 [iris.modded.catalog]
@@ -511,8 +491,6 @@ other_block_types = "  + 기타 블록 유형 {value}개"
 current_object_size = "현재 오브젝트 크기: {value} * {value2} * {value3}"
 new_object_size = "새 오브젝트 크기: {value} * {value2} * {value3}"
 failed_save_object = "오브젝트 {value}을(를) 저장하지 못했습니다: {value2}"
-no_objects_matched = "§c일치하는 오브젝트가 없습니다: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}]에 오브젝트 {value2}개를 추가했습니다"
 hold_your_wand = "지팡이를 손에 드세요."
 no_area_selected = "선택된 영역이 없습니다."
 ready_your_wand = "지팡이를 준비하세요."
@@ -576,32 +554,12 @@ studio_closed = "§aStudio를 닫았습니다."
 you_must_be_studio_world_toggle_debug_scoreboard = "§c디버그 스코어보드를 전환하려면 Studio 월드에 있어야 합니다."
 studio_debug_scoreboard = "{value}Studio 디버그 스코어보드 {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§c지금은 Studio 디버그 스코어보드를 업데이트할 수 없습니다."
-opened_inventory = "§a인벤토리를 열었습니다!"
-done = "§a완료!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§c반경은 1~2048 청크 사이여야 합니다."
-regions_scan_failed = "§c리전 스캔에 실패했습니다: {value}"
 opening_studio_pack_seed = "§a\"{value}\" 팩의 Studio를 여는 중 (시드: {seed})"
 pack_has_version = "§a\"{value}\" 팩 버전: {value2}"
-cannot_add_items_virtual_inventory_because = "§c가상 인벤토리에 아이템을 추가할 수 없습니다: {value}"
-opening_inventory_now = "§a지금 인벤토리를 여는 중입니다!"
-only_works_iris_world = "§cIris 월드에서만 작동합니다!"
-calculating_performance_metrics_noise_generators = "노이즈 생성기의 성능 지표 계산 중"
-calculating_interpolator_timings = "보간기 타이밍 계산 중..."
-processing_generator_scores = "생성기 점수 처리: "
-score = "점수: {value}"
-done_with_result = "§a완료! {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§c엔티티를 제대로 스폰하려면 Iris 월드에 있어야 합니다. 가능한 방식으로 스폰을 시도합니다."
 no_studio_world_is_open = "§c열려 있는 Studio 월드가 없습니다!"
 you_are_already_studio_world = "§c이미 Studio 월드에 있습니다!"
 sending_you_studio_world = "§aStudio 월드로 보내는 중입니다!"
-you_must_be_iris_world = "§cIris 월드 안에 있어야 합니다"
-you_must_be_iris_world_2 = "Iris 월드에 있어야 합니다."
-capturing_igendata_from_nearby_chunks = "주변 {value}개 청크에서 IGenData를 캡처하는 중입니다."
-reported = "보고 위치: {value}"
-players_only = "§c플레이어만 사용할 수 있습니다!"
-no_studio_world_is_open_2 = "§c열려 있는 Studio 월드가 없습니다!"
-you_must_be_studio_world = "§cStudio 월드에 있어야 합니다!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -819,9 +777,6 @@ current_object_size = "현재 오브젝트 크기: {value} * {value2} * {value3}
 new_object_size = "새 오브젝트 크기: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "오브젝트에 로드 파일이 없어 축소 결과를 저장할 수 없습니다."
 failed_save_object_2 = "오브젝트 {value}을(를) 저장하지 못했습니다: {value2}"
-invalid_reach = "잘못된 범위: {token}"
-no_objects_matched = "일치하는 오브젝트가 없습니다: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}]에 오브젝트 {value2}개를 추가했습니다"
 nothing_undo = "되돌릴 항목이 없습니다."
 reverted_paste_s = "붙여넣기 {reverted}건을 되돌렸습니다!"
 
@@ -892,10 +847,6 @@ creating_project_from_template = "템플릿 '{template}'에서 프로젝트 '{na
 required_pack_is_not_installed_install_then_restart = "필수 팩 '{pack}'이(가) 설치되어 있지 않습니다. /iris download로 설치한 다음 서버를 다시 시작하세요."
 created_project_at = "프로젝트 '{name}'을(를) {value}에 만들었습니다"
 project_creation_failed = "프로젝트 생성 실패: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "이 명령어는 플레이어만 사용할 수 있습니다 (샘플링은 현재 위치를 중심으로 합니다)."
-this_dimension_is_not_generated_by_iris = "이 차원은 Iris가 생성하지 않았습니다."
-rarity = "{key}: rarity={rarity} / {value}%"
-region_sampling_failed = "리전 샘플링 실패: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "필수 팩 '{pack}'이(가) 설치되어 있지 않습니다. /iris download로 설치한 다음 서버를 다시 시작하세요."
@@ -997,10 +948,6 @@ replace_installed_types = "설치된 팩: {value}"
 "param.object_analyze" = "분석할 오브젝트"
 "director.shrink_object_its_minimum_size" = "오브젝트를 최소 크기로 줄입니다"
 "param.object_shrink" = "줄일 오브젝트"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "수관을 따라 자연스러운 가지를 자라게 해 모든 잎이 바닐라 소멸을 견디게 합니다"
-"param.object_key_prefix_trees_filesystem_path" = "오브젝트 키, 접두사(trees/) 또는 파일 시스템 경로"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true이면 분석만 하고 아무것도 쓰지 않습니다"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N은 기존 나무에서 자라는 가지의 최대 길이(블록)입니다. 더 먼 잎 무리는 대신 영구 고정됩니다. reach=0은 제한 없이 자랍니다"
 "director.convert_schem_files_convert_folder_iob_files" = "'convert' 폴더의 .schem 파일을 .iob 파일로 변환합니다."
 "director.get_powder_that_reveals_objects" = "오브젝트를 드러내는 가루를 받습니다"
 "director.contract_selection_based_on_your_looking_direction" = "바라보는 방향을 기준으로 선택 영역을 줄입니다"
@@ -1075,18 +1022,10 @@ replace_installed_types = "설치된 팩: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "packs 폴더의 기존 프로젝트 내용을 복사해 새 프로젝트의 템플릿으로 사용합니다."
 "director.get_version_pack" = "팩 버전을 가져옵니다"
 "param.dimension_get_version" = "버전을 가져올 차원"
-"director.show_loot_if_chest_were_right_here" = "현재 위치에 상자가 있다면 나올 전리품을 표시합니다"
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "가상 인벤토리에 아이템을 빠르게 넣습니다(성능 저하 가능)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "현재 열린 인벤토리에 추가할지 여부(false이면 열린 인벤토리를 비움)"
-"director.calculate_chance_each_region_generate" = "각 리전의 생성 확률을 계산합니다"
-"param.radius_chunks" = "반경(청크 단위)"
-"director.profiles_performance_dimension" = "차원 성능을 프로파일링합니다"
-"param.dimension_profile" = "프로파일링할 차원"
 "director.spawn_iris_entity" = "Iris 엔티티 스폰"
 "param.entity_spawn" = "스폰할 엔티티"
 "param.location_spawn_entity_at" = "엔티티를 스폰할 위치"
 "director.teleport_active_studio_world" = "활성 Studio 월드로 순간이동합니다"
-"director.capture_igendata_chunk_report_nearby_chunks" = "주변 청크의 IGenData 청크 보고서를 캡처합니다"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris 정보"
@@ -1097,17 +1036,10 @@ replace_installed_types = "설치된 팩: {value}"
 "director.show_markers_chunk" = "청크의 마커를 표시합니다"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "cave_floor 또는 cave_ceiling 같은 마커 이름"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  가중치 {weight}  범위 {band}%  표본 {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  가중치 {weight}  범위 {band}%  표본 {observed}%"
-
 [iris.runtime]
 command_usage = "{usage} 명령을 사용하세요"
 pack_wait = "Studio 시작 전 pack {pack}의 사용자 지정 블록을 최대 {seconds}초 기다립니다."
 pack_timeout = "pack {pack}의 블록 대기 시간이 초과되었습니다. 공급자 시작 상태를 확인하고 팩을 다시 검사하세요."
-region_sample = "미탐험 지형을 포함하여 주변 {size} × {size} chunks 에서 pack {pack} 생성기를 표본 조사합니다. 저장된 청크는 무시합니다."
 report_info = "정보"
 report_warning = "경고"
 report_error = "오류"
@@ -1119,7 +1051,6 @@ pack_counts = "Pack {pack} 로드를 막는 오류 {errors}개, 경고 {warnings
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "리전 찾는 중"
 converting = "변환 중"
 
 [iris.runtime.status]
@@ -1172,17 +1103,6 @@ water = "물이 너무 많습니다"
 hollow_ground = "땅 바로 아래에 동굴이 있습니다"
 wrong_biome = "알맞은 바이옴의 땅이 너무 적습니다"
 outside_world = "월드의 높이 제한을 벗어납니다"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", DRY"
-skip_load = "건너뜀 {object}: 로드 실패"
-result = "{object}: 나무 +{wood}개(가지 {branches}개), 잎->나무 {converted}개, 거리 ~{distances}"
-result_pinned = "{object}: 나무 +{wood}개(가지 {branches}개), 잎->나무 {converted}개, 거리 ~{distances}, 고정 !{pinned}개"
-progress = "[{current}/{total}]"
-failed = "실패 {object}: {type}: {error}"
-done = "완료: 처리 {processed}, 변경 {changed}, 건너뜀 {skipped}, 실패 {failed}"
-done_dry = "완료: 처리 {processed}, 변경 {changed}, 건너뜀 {skipped}, 실패 {failed} (테스트 실행, 아무것도 기록하지 않음)"
-totals = "합계: 나무 +{wood}개(가지 {branches}개), 잎->나무 {converted}개, 거리 ~{distances}, 고정 !{pinned}개, 도달 불가 {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Iris 지팡이"

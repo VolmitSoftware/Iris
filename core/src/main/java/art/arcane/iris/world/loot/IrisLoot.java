@@ -26,7 +26,6 @@ import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.integration.ExternalDataSVC;
-import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.ColorValue;
@@ -211,23 +210,17 @@ public class IrisLoot {
         }
     }
 
-    public ItemStack get(boolean debug, IrisLootTable table, RNG rng, long lootSeed, int entryIndex, int x, int y, int z) {
-        long combinedRarity = LootResolver.combinedRarity(rarity, table.getRarity());
-        if (!LootResolver.spatialOneIn(lootSeed, table, entryIndex, x, y, z, combinedRarity)) {
-            return null;
-        }
-
+    /** The item for a container, or null when this server has none. */
+    ItemStack get(boolean debug, IrisLootTable table, RNG rng) {
         try {
             ItemStack is = getItemStack(rng, table);
-            if (is == null)
-                return null;
             is.setItemMeta(applyProperties(is, rng, debug, table));
-            return BukkitPlatform.applyCustomNbt(is, customNbt);
+            ItemStack item = BukkitPlatform.applyCustomNbt(is, customNbt);
+            return item == null || item.getType() == Material.AIR ? null : item;
         } catch (Throwable e) {
             IrisLogging.reportError(e);
+            return null;
         }
-
-        return null;
     }
 
     // TODO Better Third Party Item Acquisition
@@ -239,10 +232,10 @@ public class IrisLoot {
                 return new ItemStack(Material.AIR);
             }
             ItemStack is = opt.get();
-            is.setAmount(Math.max(1, LootResolver.inclusive(rng, getMinAmount(), getMaxAmount())));
+            is.setAmount(LootDraw.amount(this, rng));
             return is;
         }
-        return new ItemStack(getType(), Math.max(1, LootResolver.inclusive(rng, getMinAmount(), getMaxAmount())));
+        return new ItemStack(getType(), LootDraw.amount(this, rng));
     }
 
     private static IrisData packOf(IrisLootTable table) {

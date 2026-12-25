@@ -190,10 +190,6 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.shrink",
             "Shrink an object to its minimum size"
     );
-    public static final TextKey COMMAND_PLAUSIBILIZE_GROW_BRANCHES_SO_TREE_LEAVES_SURVIVE_VANILLA_DECAY = TextKey.of(
-            "iris.modded.help.entry.command.plausibilize",
-            "Grow branches so tree leaves survive vanilla decay"
-    );
     public static final TextKey COMMAND_UNDO_UNDO_PASTED_OBJECTS = TextKey.of(
             "iris.modded.help.entry.command.undo",
             "Undo pasted objects"
@@ -205,10 +201,6 @@ public final class ModdedHelpMessages {
     public static final TextKey COMMAND_VERSION_PRINT_A_PACK_VERSION = TextKey.of(
             "iris.modded.help.entry.command.version_2",
             "Print a pack version"
-    );
-    public static final TextKey COMMAND_REGIONS_CALCULATE_NEARBY_REGION_DISTRIBUTION = TextKey.of(
-            "iris.modded.help.entry.command.regions",
-            "Calculate nearby region distribution"
     );
     public static final TextKey COMMAND_OPEN_OPEN_A_TEMPORARY_STUDIO_DIMENSION_FOR_A_PACK = TextKey.of(
             "iris.modded.help.entry.command.open",
@@ -342,21 +334,9 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.object.convert",
             "Explain why schematic conversion requires the Bukkit plugin"
     );
-    public static final TextKey COMMAND_STUDIO_LOOT_BUKKIT_ONLY = TextKey.of(
-            "iris.modded.help.entry.command.studio.loot",
-            "Explain why the Bukkit loot simulation GUI is unavailable"
-    );
-    public static final TextKey COMMAND_STUDIO_PROFILE_BUKKIT_ONLY = TextKey.of(
-            "iris.modded.help.entry.command.studio.profile",
-            "Explain why Bukkit pack profiling is unavailable"
-    );
     public static final TextKey COMMAND_STUDIO_SPAWN_BUKKIT_ONLY = TextKey.of(
             "iris.modded.help.entry.command.studio.spawn",
             "Explain why Bukkit Iris entity spawning is unavailable"
-    );
-    public static final TextKey COMMAND_STUDIO_OBJECTS_BUKKIT_ONLY = TextKey.of(
-            "iris.modded.help.entry.command.studio.objects",
-            "Explain why the Bukkit chunk object report is unavailable"
     );
 
     private static final List<MessageKey> KEYS = List.of(
@@ -406,11 +386,9 @@ public final class ModdedHelpMessages {
             COMMAND_X_Y_AUTOSELECT_UP_DOWN_AND_OUT,
             COMMAND_ANALYZE_SHOW_OBJECT_COMPOSITION,
             COMMAND_SHRINK_SHRINK_AN_OBJECT_TO_ITS_MINIMUM_SIZE,
-            COMMAND_PLAUSIBILIZE_GROW_BRANCHES_SO_TREE_LEAVES_SURVIVE_VANILLA_DECAY,
             COMMAND_UNDO_UNDO_PASTED_OBJECTS,
             COMMAND_CREATE_CREATE_A_NEW_PACK_PROJECT,
             COMMAND_VERSION_PRINT_A_PACK_VERSION,
-            COMMAND_REGIONS_CALCULATE_NEARBY_REGION_DISTRIBUTION,
             COMMAND_OPEN_OPEN_A_TEMPORARY_STUDIO_DIMENSION_FOR_A_PACK,
             COMMAND_CLOSE_CLOSE_THE_OPEN_STUDIO_DIMENSION_AND_DISCARD_ITS_WORLD,
             COMMAND_TPSTUDIO_TELEPORT_INTO_THE_OPEN_STUDIO_DIMENSION,
@@ -444,10 +422,7 @@ public final class ModdedHelpMessages {
             COMMAND_MAINWORLD_CONFIGURE_PRIMARY_WORLD_PRESET,
             COMMAND_OBJECT_WE_BUKKIT_ONLY,
             COMMAND_OBJECT_CONVERT_BUKKIT_ONLY,
-            COMMAND_STUDIO_LOOT_BUKKIT_ONLY,
-            COMMAND_STUDIO_PROFILE_BUKKIT_ONLY,
-            COMMAND_STUDIO_SPAWN_BUKKIT_ONLY,
-            COMMAND_STUDIO_OBJECTS_BUKKIT_ONLY
+            COMMAND_STUDIO_SPAWN_BUKKIT_ONLY
     );
 
     private ModdedHelpMessages() {

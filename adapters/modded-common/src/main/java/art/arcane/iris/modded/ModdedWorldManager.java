@@ -34,7 +34,7 @@ import art.arcane.iris.generation.runtime.BiomeEnvironment;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.runtime.EngineWorldManager;
-import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.volmlib.util.math.Rarity;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.world.entity.IrisEntity;
@@ -599,7 +599,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
                 continue;
             }
             int span = maximumY - minimumY + 1;
-            int startY = LootResolver.inclusive(random, minimumY, maximumY);
+            int startY = LootDraw.inclusive(random, minimumY, maximumY);
             for (int sample = 0; sample < Math.min(span, 128); sample++) {
                 int y = minimumY + Math.floorMod(startY - minimumY - sample, span);
                 NativeBlockState state = level.getBlock(x, y, z);
@@ -623,7 +623,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
         int x = candidate.getX();
         int y = candidate.getY();
         int z = candidate.getZ();
-        int count = Math.min(Math.max(0, capacity), LootResolver.inclusive(random,
+        int count = Math.min(Math.max(0, capacity), LootDraw.inclusive(random,
                 selection.entry().getMinSpawns(), selection.entry().getMaxSpawns()));
         int spawned = 0;
         for (int ordinal = 0; ordinal < count; ordinal++) {
@@ -681,7 +681,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
 
         int min = entry.getMinSpawns();
         int max = entry.getMaxSpawns();
-        int count = Math.min(Math.max(0, remainingCapacity), LootResolver.inclusive(rng, min, max));
+        int count = Math.min(Math.max(0, remainingCapacity), LootDraw.inclusive(rng, min, max));
         if (count <= 0) {
             return 0;
         }
@@ -749,7 +749,7 @@ public final class ModdedWorldManager implements EngineWorldManager {
 
         int min = entry.getMinSpawns();
         int max = entry.getMaxSpawns();
-        int count = LootResolver.inclusive(rng, min, max);
+        int count = LootDraw.inclusive(rng, min, max);
         if (count <= 0) {
             return 0;
         }

@@ -195,18 +195,6 @@ public class IrisNoiseGenerator {
         return NoiseLayerProgram.of(this, program, children, offsets);
     }
 
-    public KList<IrisNoiseGenerator> getAllComposites() {
-        KList<IrisNoiseGenerator> g = new KList<>();
-
-        g.add(this);
-
-        for (IrisNoiseGenerator i : getFracture()) {
-            g.addAll(i.getAllComposites());
-        }
-
-        return g;
-    }
-
     private double shape(double raw) {
         double n = raw * opacity;
         n = negative ? (-n + opacity) : n;

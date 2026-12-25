@@ -19,79 +19,33 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.Iris;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.studio.editor.BukkitStudioOperator;
 import art.arcane.iris.studio.editor.BukkitStudios;
 import art.arcane.iris.studio.editor.StudioPairing;
-import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.BoardSVC;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.world.loot.InventorySlotType;
-import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.entity.IrisEntity;
-import art.arcane.iris.generation.noise.IrisGenerator;
-import art.arcane.iris.generation.noise.IrisInterpolator;
-import art.arcane.iris.world.loot.IrisLootTable;
-import art.arcane.iris.generation.noise.IrisNoiseGenerator;
-import art.arcane.iris.structure.object.IrisObject;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.studio.RegionSamples;
-import art.arcane.iris.generation.noise.NoiseStyle;
-import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.volmlib.util.collection.KList;
-import art.arcane.volmlib.util.collection.KMap;
-import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.iris.command.handlers.DimensionHandler;
 import art.arcane.iris.command.specialhandlers.NullableDimensionHandler;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
 import art.arcane.iris.localization.C;
-import art.arcane.volmlib.util.format.Form;
-import art.arcane.volmlib.util.function.NoiseProvider;
-import art.arcane.volmlib.util.interpolation.InterpolationMethod;
-import art.arcane.volmlib.util.io.IO;
-import art.arcane.volmlib.util.math.M;
-import art.arcane.volmlib.util.math.RNG;
-import art.arcane.volmlib.util.math.Spiraler;
-import art.arcane.volmlib.util.noise.CNG;
-import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
-import art.arcane.volmlib.util.scheduling.O;
-import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.util.Vector;
 
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.file.Files;
-import java.nio.file.attribute.FileTime;
-import java.time.Duration;
-import java.time.temporal.ChronoUnit;
-import java.util.Date;
-import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.BukkitCommandMessages;
@@ -114,13 +68,8 @@ public class CommandStudio implements DirectorExecutor {
         CommandDeveloper.regenerate(player(), sender(), 0, true);
     }
 
-    private static final long CHUNK_SCAN_TIMEOUT_MS = 3_000;
     private static final StudioPairing STUDIO_LINK = new StudioPairing(new BukkitStudios());
     //private CommandDeepSearch deepSearch;
-
-    public static String hrf(Duration duration) {
-        return duration.toString().substring(2).replaceAll("(\\d[HMS])(?!$)", "$1 ").toLowerCase();
-    }
 
     @Director(description = "Open a new studio world", descriptionKey = "iris.director.commandstudio.director.open_new_studio_world", aliases = "o", sync = true)
     public void open(
@@ -232,142 +181,6 @@ public class CommandStudio implements DirectorExecutor {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_PACK_HAS_VERSION, MessageArgument.untrusted("value", dimension.getName()), MessageArgument.untrusted("value2", dimension.getVersion())));
     }
 
-    @Director(description = "Show loot if a chest were right here", descriptionKey = "iris.director.commandstudio.director.show_loot_if_chest_were_right_here", origin = DirectorOrigin.PLAYER, sync = true)
-    public void loot(
-            @Param(description = "Fast insertion of items in virtual inventory (may cause performance drop)", descriptionKey = "iris.director.commandstudio.param.fast_insertion_items_virtual_inventory_may_cause_performance_drop", defaultValue = "false")
-            boolean fast,
-            @Param(description = "Whether or not to append to the inventory currently open (if false, clears opened inventory)", descriptionKey = "iris.director.commandstudio.param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory", defaultValue = "true")
-            boolean add
-    ) {
-        if (noStudio()) return;
-
-        KList<IrisLootTable> tables = EngineBukkitOps.getLootTables(engine(), RNG.r, player().getLocation().getBlock());
-        Inventory inv = Bukkit.createInventory(null, 27 * 2);
-
-        try {
-            EngineBukkitOps.addItems(engine(), true, inv, tables, InventorySlotType.STORAGE, player().getWorld(), player().getLocation().getBlockX(), player().getLocation().getBlockY(), player().getLocation().getBlockZ());
-        } catch (Throwable e) {
-            Iris.reportError(e);
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE, MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
-            return;
-        }
-
-
-        O<Integer> ta = new O<>();
-        ta.set(-1);
-
-        VolmitSender sender = sender();
-        Player player = player();
-        Engine engine = engine();
-
-        ta.set(J.sr(() -> {
-            if (!J.runEntity(player, () -> {
-                if (player.getOpenInventory().getTopInventory() != inv) {
-                    J.csr(ta.get());
-                    sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_OPENED_INVENTORY));
-                    return;
-                }
-                if (!add) {
-                    inv.clear();
-                }
-                Location location = player.getLocation();
-                try {
-                    EngineBukkitOps.addItems(engine, true, inv, tables, InventorySlotType.STORAGE,
-                            location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
-                } catch (RuntimeException | Error failure) {
-                    J.csr(ta.get());
-                    Iris.reportError(failure);
-                    sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE,
-                            MessageArgument.untrusted("value", String.valueOf(failure.getMessage()))));
-                }
-            }, 0, () -> J.csr(ta.get()))) {
-                J.csr(ta.get());
-            }
-        }, fast ? 5 : 35));
-
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_OPENING_INVENTORY_NOW));
-        player().openInventory(inv);
-    }
-
-    @Director(description = "Calculate the chance for each region to generate", descriptionKey = "iris.director.commandstudio.director.calculate_chance_each_region_generate", origin = DirectorOrigin.PLAYER)
-    public void regions(@Param(description = "The radius in chunks", descriptionKey = "iris.director.commandstudio.param.radius_chunks", defaultValue = "500") int radius) {
-        var engine = engine();
-        if (engine == null) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_ONLY_WORKS_IRIS_WORLD));
-            return;
-        }
-        if (radius <= 0 || radius > 2048) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_REGIONS_RADIUS_OUT_OF_RANGE));
-            return;
-        }
-        var sender = sender();
-        var player = player();
-        var loc = player.getLocation();
-        Thread.ofVirtual()
-                .start(() -> {
-                    int d = radius * 2;
-                    // Everything acquired below is released in the finally: a throw mid-scan
-                    // previously leaked the whole sampler ForkJoinPool, the self-rescheduling
-                    // progress task and both HUD claims for the rest of the server's uptime.
-                    MultiBurst multiBurst = null;
-                    boolean progressShown = false;
-                    int c = -1;
-                    try {
-                    RegionSamples samples = new RegionSamples(engine);
-                    multiBurst = new MultiBurst("Region Sampler");
-                    var executor = multiBurst.burst(Math.min(radius * radius, 1 << 20));
-                    sender.sendMessage(IrisLanguage.text(RuntimeUiMessages.REGION_SAMPLE,
-                        MessageArgument.untrusted("pack", engine.getDimension().getLoadKey()),
-                        MessageArgument.trusted("size", d)));
-                    int totalTasks = d * d;
-                    AtomicInteger completedTasks = new AtomicInteger(0);
-                    progressShown = true;
-                    c = J.ar(() -> {
-                        double jobProgress = (double) completedTasks.get() / totalTasks;
-                        sender.sendProgress(jobProgress, IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS));
-                        BukkitPlatform.showProgressLane(player, "iris:job", IrisLanguage.text(RuntimeUiMessages.FINDING_REGIONS) + " " + Form.pc(jobProgress, 0), jobProgress, 4000L);
-                    }, 0);
-                    new Spiraler(d, d, (x, z) -> executor.queue(() -> {
-                        samples.sample(x, z);
-                        completedTasks.incrementAndGet();
-                    })).setOffset(loc.getBlockX() >> 4, loc.getBlockZ() >> 4).drain();
-                    executor.complete();
-
-                    var rows = samples.rows(totalTasks);
-                    sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_DONE));
-                    var loader = engine.getData().getRegionLoader();
-                    for (var row : rows) {
-                        if (samples.weighted()) {
-                            sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.STUDIO_WEIGHTED_REGION,
-                                    MessageArgument.untrusted("key", row.key()), MessageArgument.untrusted("weight", row.weight()),
-                                    MessageArgument.untrusted("band", Form.f(row.bandPercent(), 2)),
-                                    MessageArgument.untrusted("observed", Form.f(row.observedPercent(), 2))));
-                        } else {
-                            IrisRegion region = loader.load(row.key());
-                            sender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_MESSAGE,
-                                    MessageArgument.untrusted("k", row.key()), MessageArgument.untrusted("value", region == null ? "?" : region.getRarity()),
-                                    MessageArgument.untrusted("value2", Form.f(row.observedPercent(), 2))));
-                        }
-                    }
-                    } catch (Throwable e) {
-                        Iris.reportError(e);
-                        sender.sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_REGIONS_SCAN_FAILED,
-                                MessageArgument.untrusted("value", String.valueOf(e.getMessage()))));
-                    } finally {
-                        if (c != -1) {
-                            J.car(c);
-                        }
-                        if (progressShown) {
-                            sender.sendAction(" ");
-                            BukkitPlatform.hudLanes().hide(player, "iris:job");
-                        }
-                        if (multiBurst != null) {
-                            multiBurst.close();
-                        }
-                    }
-                });
-    }
-
     @Director(description = "Pair an installed authoring pack with the local Iris Studio editor", sync = true)
     public void editor(
             @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
@@ -387,178 +200,6 @@ public class CommandStudio implements DirectorExecutor {
         Iris.instance.closeOnStop(STUDIO_LINK::close);
     }
 
-    @Director(description = "Profiles the performance of a dimension", descriptionKey = "iris.director.commandstudio.director.profiles_performance_dimension", origin = DirectorOrigin.PLAYER)
-    public void profile(
-            @Param(description = "The dimension to profile", descriptionKey = "iris.director.commandstudio.param.dimension_profile", contextual = true, contextualOverride = true, defaultValue = "default", customHandler = DimensionHandler.class)
-            IrisDimension dimension
-    ) {
-        // Todo: Make this more accurate
-        File pack = dimension.getLoadFile().getParentFile().getParentFile();
-        File report = Iris.instance.getDataFile("profile.txt");
-        IrisProject project = new IrisProject(pack);
-        IrisData data = IrisData.get(pack);
-        PlatformChunkGenerator activeGenerator = resolveProfileGenerator(dimension);
-        Engine activeEngine = activeGenerator == null ? null : activeGenerator.getEngine();
-
-        if (activeEngine != null) {
-            IrisToolbelt.applyPregenPerformanceProfile(activeEngine);
-        } else {
-            IrisToolbelt.applyPregenPerformanceProfile();
-        }
-
-        KList<String> fileText = new KList<>();
-
-        KMap<NoiseStyle, Double> styleTimings = new KMap<>();
-        KMap<InterpolationMethod, Double> interpolatorTimings = new KMap<>();
-        KMap<String, Double> generatorTimings = new KMap<>();
-        KMap<String, Double> biomeTimings = new KMap<>();
-
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CALCULATING_PERFORMANCE_METRICS_NOISE_GENERATORS));
-
-        for (NoiseStyle i : NoiseStyle.values()) {
-            CNG c = i.create(new RNG(i.hashCode()));
-
-            for (int j = 0; j < 3000; j++) {
-                c.noise(j, j + 1000, j * j);
-                c.noise(j, -j);
-            }
-
-            PrecisionStopwatch px = PrecisionStopwatch.start();
-
-            for (int j = 0; j < 100000; j++) {
-                c.noise(j, j + 1000, j * j);
-                c.noise(j, -j);
-            }
-
-            styleTimings.put(i, px.getMilliseconds());
-        }
-
-        fileText.add("Noise Style Performance Impacts: ");
-
-        for (NoiseStyle i : styleTimings.sortKNumber()) {
-            fileText.add(i.name() + ": " + styleTimings.get(i));
-        }
-
-        fileText.add("");
-
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CALCULATING_INTERPOLATOR_TIMINGS));
-
-        for (InterpolationMethod i : InterpolationMethod.values()) {
-            IrisInterpolator in = new IrisInterpolator();
-            in.setFunction(i);
-            in.setHorizontalScale(8);
-
-            NoiseProvider np = (x, z) -> Math.random();
-
-            for (int j = 0; j < 3000; j++) {
-                in.interpolate(j, -j, np);
-            }
-
-            PrecisionStopwatch px = PrecisionStopwatch.start();
-
-            for (int j = 0; j < 100000; j++) {
-                in.interpolate(j + 10000, -j - 100000, np);
-            }
-
-            interpolatorTimings.put(i, px.getMilliseconds());
-        }
-
-        fileText.add("Noise Interpolator Performance Impacts: ");
-
-        for (InterpolationMethod i : interpolatorTimings.sortKNumber()) {
-            fileText.add(i.name() + ": " + interpolatorTimings.get(i));
-        }
-
-        fileText.add("");
-
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_PROCESSING_GENERATOR_SCORES));
-
-        KMap<String, KList<String>> btx = new KMap<>();
-
-        for (String i : data.getGeneratorLoader().getPossibleKeys()) {
-            KList<String> vv = new KList<>();
-            IrisGenerator g = data.getGeneratorLoader().load(i);
-            KList<IrisNoiseGenerator> composites = g.getAllComposites();
-            double score = 0;
-            int m = 0;
-            for (IrisNoiseGenerator j : composites) {
-                m++;
-                score += styleTimings.get(j.getStyle().getStyle());
-                vv.add("Composite Noise Style " + m + " " + j.getStyle().getStyle().name() + ": " + styleTimings.get(j.getStyle().getStyle()));
-            }
-
-            score += interpolatorTimings.get(g.getInterpolator().getFunction());
-            vv.add("Interpolator " + g.getInterpolator().getFunction().name() + ": " + interpolatorTimings.get(g.getInterpolator().getFunction()));
-            generatorTimings.put(i, score);
-            btx.put(i, vv);
-        }
-
-        fileText.add("Project Generator Performance Impacts: ");
-
-        for (String i : generatorTimings.sortKNumber()) {
-            fileText.add(i + ": " + generatorTimings.get(i));
-
-            btx.get(i).forEach((ii) -> fileText.add("  " + ii));
-        }
-
-        fileText.add("");
-
-        KMap<String, KList<String>> bt = new KMap<>();
-
-        for (String i : data.getBiomeLoader().getPossibleKeys()) {
-            KList<String> vv = new KList<>();
-            IrisBiome b = data.getBiomeLoader().load(i);
-            double score = 0;
-
-            int m = 0;
-            for (IrisBiomePaletteLayer j : b.getLayers()) {
-                m++;
-                score += styleTimings.get(j.getStyle().getStyle());
-                vv.add("Palette Layer " + m + ": " + styleTimings.get(j.getStyle().getStyle()));
-            }
-
-            score += styleTimings.get(b.getBiomeStyle().getStyle());
-            vv.add("Biome Style: " + styleTimings.get(b.getBiomeStyle().getStyle()));
-            score += styleTimings.get(b.getChildStyle().getStyle());
-            vv.add("Child Style: " + styleTimings.get(b.getChildStyle().getStyle()));
-            biomeTimings.put(i, score);
-            bt.put(i, vv);
-        }
-
-        fileText.add("Project Biome Performance Impacts: ");
-
-        for (String i : biomeTimings.sortKNumber()) {
-            fileText.add(i + ": " + biomeTimings.get(i));
-
-            bt.get(i).forEach((ff) -> fileText.add("  " + ff));
-        }
-
-        fileText.add("");
-
-        double m = 0;
-        for (double i : biomeTimings.v()) {
-            m += i;
-        }
-        m /= biomeTimings.size();
-        double mm = 0;
-        for (double i : generatorTimings.v()) {
-            mm += i;
-        }
-        mm /= generatorTimings.size();
-        m += mm;
-
-        fileText.add("Average Score: " + m);
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_SCORE, MessageArgument.untrusted("value", Form.duration(m, 0))));
-
-        try {
-            IO.writeAll(report, fileText.toString("\n"));
-        } catch (IOException e) {
-            Iris.reportError(e);
-        }
-
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_DONE, MessageArgument.untrusted("value", report.getPath())));
-    }
-
     private void sendHotloadResult(VolmitSender commandSender, Throwable failure) {
         if (failure != null) {
             Iris.reportError(failure);
@@ -567,48 +208,6 @@ public class CommandStudio implements DirectorExecutor {
             return;
         }
         commandSender.sendMessage(IrisLanguage.text(BukkitCommandMessages.COMMAND_STUDIO_HOTLOADED));
-    }
-
-    private PlatformChunkGenerator resolveProfileGenerator(IrisDimension dimension) {
-        StudioSVC studioService = Iris.service(StudioSVC.class);
-        if (studioService != null && studioService.isProjectOpen()) {
-            IrisProject activeProject = studioService.getActiveProject();
-            if (activeProject != null) {
-                PlatformChunkGenerator activeProvider = activeProject.getActiveProvider();
-                if (isGeneratorDimension(activeProvider, dimension)) {
-                    return activeProvider;
-                }
-            }
-        }
-
-        if (!sender().isPlayer()) {
-            return null;
-        }
-
-        Player player = sender().player();
-        if (player == null) {
-            return null;
-        }
-
-        PlatformChunkGenerator worldAccess = IrisToolbelt.access(player.getWorld());
-        if (isGeneratorDimension(worldAccess, dimension)) {
-            return worldAccess;
-        }
-
-        return null;
-    }
-
-    private boolean isGeneratorDimension(PlatformChunkGenerator generator, IrisDimension dimension) {
-        if (generator == null || generator.getEngine() == null || dimension == null || dimension.getLoadKey() == null) {
-            return false;
-        }
-
-        IrisDimension engineDimension = generator.getEngine().getDimension();
-        if (engineDimension == null || engineDimension.getLoadKey() == null) {
-            return false;
-        }
-
-        return engineDimension.getLoadKey().equalsIgnoreCase(dimension.getLoadKey());
     }
 
     @Director(description = "Spawn an Iris entity", descriptionKey = "iris.director.commandstudio.director.spawn_iris_entity", aliases = "summon", origin = DirectorOrigin.PLAYER)
@@ -654,208 +253,5 @@ public class CommandStudio implements DirectorExecutor {
                         return;
                     }
                 });
-    }
-
-    @Director(aliases = "find-objects", description = "Capture an IGenData chunk report for nearby chunks", descriptionKey = "iris.director.commandstudio.director.capture_igendata_chunk_report_nearby_chunks", origin = DirectorOrigin.PLAYER)
-    public void objects() {
-        if (!IrisToolbelt.isIrisWorld(player().getWorld())) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD));
-            return;
-        }
-
-        World world = player().getWorld();
-
-        if (!IrisToolbelt.isIrisWorld(world)) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD_2));
-            return;
-        }
-        KList<Chunk> chunks = new KList<>();
-        Player reporter = player();
-        CountDownLatch gathered = new CountDownLatch(1);
-
-        // The raycast and the chunk loads need the thread owning the player; the report itself stays off it.
-        boolean scheduled = J.runEntity(reporter, () -> {
-            try {
-                int bx = reporter.getLocation().getChunk().getX();
-                int bz = reporter.getLocation().getChunk().getZ();
-
-                try {
-                    Location l = reporter.getTargetBlockExact(48, FluidCollisionMode.NEVER).getLocation();
-
-                    int cx = l.getChunk().getX();
-                    int cz = l.getChunk().getZ();
-                    new Spiraler(3, 3, (x, z) -> chunks.addIfMissing(world.getChunkAt(x + cx, z + cz))).drain();
-                } catch (Throwable e) {
-                    Iris.reportError(e);
-                }
-
-                new Spiraler(3, 3, (x, z) -> chunks.addIfMissing(world.getChunkAt(x + bx, z + bz))).drain();
-            } finally {
-                gathered.countDown();
-            }
-        });
-
-        if (!scheduled) {
-            Iris.warn("Could not schedule the chunk report scan on the thread owning " + reporter.getName() + ".");
-            return;
-        }
-
-        try {
-            if (!gathered.await(CHUNK_SCAN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-                Iris.warn("Timed out waiting for the chunk report scan of " + reporter.getName() + ".");
-                return;
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return;
-        }
-
-        sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_CAPTURING_IGENDATA_FROM_NEARBY_CHUNKS, MessageArgument.untrusted("value", chunks.size())));
-        File ff = Iris.instance.getDataFile("reports/" + M.ms() + ".txt");
-        try (PrintWriter pw = new PrintWriter(ff)) {
-            pw.println("=== Iris Chunk Report ===");
-            pw.println("== General Info ==");
-            pw.println("Iris Version: " + Iris.instance.getDescription().getVersion());
-            pw.println("Bukkit Version: " + Bukkit.getBukkitVersion());
-            pw.println("MC Version: " + Bukkit.getVersion());
-            pw.println("PaperSpigot: " + (BukkitPlatform.isPaperServer() ? "Yup!" : "Nope!"));
-            pw.println("Report Captured At: " + new Date());
-            pw.println("Chunks: (" + chunks.size() + "): ");
-
-            for (Chunk i : chunks) {
-                pw.println("- [" + i.getX() + ", " + i.getZ() + "]");
-            }
-
-            int regions = 0;
-            long size = 0;
-            String age = "No idea...";
-
-            try {
-                for (File i : Objects.requireNonNull(new File(world.getWorldFolder(), "region").listFiles())) {
-                    if (i.isFile()) {
-                        size += i.length();
-                    }
-                }
-            } catch (Throwable e) {
-                Iris.reportError(e);
-            }
-
-            try {
-                FileTime creationTime = (FileTime) Files.getAttribute(world.getWorldFolder().toPath(), "creationTime");
-                age = hrf(Duration.of(M.ms() - creationTime.toMillis(), ChronoUnit.MILLIS));
-            } catch (IOException e) {
-                Iris.reportError(e);
-            }
-
-            KList<String> biomes = new KList<>();
-            KList<String> caveBiomes = new KList<>();
-            KMap<String, KMap<String, KList<String>>> objects = new KMap<>();
-
-            for (Chunk i : chunks) {
-                for (int j = 0; j < 16; j += 3) {
-
-                    for (int k = 0; k < 16; k += 3) {
-
-                        assert engine() != null;
-                        IrisBiome bb = engine().getSurfaceBiome((i.getX() * 16) + j, (i.getZ() * 16) + k);
-                        IrisBiome bxf = engine().getCaveBiome((i.getX() * 16) + j, (i.getZ() * 16) + k);
-                        biomes.addIfMissing(bb.getName() + " [" + Form.capitalize(bb.getInferredType().name().toLowerCase()) + "] " + " (" + bb.getLoadFile().getName() + ")");
-                        caveBiomes.addIfMissing(bxf.getName() + " (" + bxf.getLoadFile().getName() + ")");
-                        exportObjects(bb, pw, engine(), objects);
-                        exportObjects(bxf, pw, engine(), objects);
-                    }
-                }
-            }
-
-            String[] regionFiles = new File(world.getWorldFolder(), "region").list();
-            regions = regionFiles == null ? 0 : regionFiles.length;
-
-            pw.println();
-            pw.println("== World Info ==");
-            pw.println("World Name: " + world.getName());
-            pw.println("Age: " + age);
-            pw.println("Folder: " + world.getWorldFolder().getPath());
-            pw.println("Regions: " + Form.f(regions));
-            pw.println("Chunks: max. " + Form.f(regions * 32 * 32));
-            pw.println("World Size: min. " + Form.fileSize(size));
-            pw.println();
-            pw.println("== Biome Info ==");
-            pw.println("Found " + biomes.size() + " Biome(s): ");
-
-            for (String i : biomes) {
-                pw.println("- " + i);
-            }
-            pw.println();
-
-            pw.println("== Object Info ==");
-
-            for (String i : objects.k()) {
-                pw.println("- " + i);
-
-                for (String j : objects.get(i).k()) {
-                    pw.println("  @ " + j);
-
-                    for (String k : objects.get(i).get(j)) {
-                        pw.println("    * " + k);
-                    }
-                }
-            }
-
-            pw.println();
-
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_REPORTED, MessageArgument.untrusted("value", ff.getPath())));
-        } catch (Throwable e) {
-            Iris.reportError(e);
-        }
-    }
-
-    private void exportObjects(IrisBiome bb, PrintWriter pw, Engine g, KMap<String, KMap<String, KList<String>>> objects) {
-        String n1 = bb.getName() + " [" + Form.capitalize(bb.getInferredType().name().toLowerCase()) + "] " + " (" + bb.getLoadFile().getName() + ")";
-        int m = 0;
-        KSet<String> stop = new KSet<>();
-        for (IrisObjectPlacement f : bb.getObjects()) {
-            m++;
-            String n2 = "Placement #" + m + " (" + f.getPlace().size() + " possible objects)";
-
-            for (String i : f.getPlace()) {
-                String nn3 = i + ": [ERROR] Failed to find object!";
-
-                try {
-                    if (stop.contains(i)) {
-                        continue;
-                    }
-
-                    File ff = g.getData().getObjectLoader().findFile(i);
-                    art.arcane.iris.generation.geometry.IrisBlockVector sz = IrisObject.sampleSize(ff);
-                    nn3 = i + ": size=[" + sz.getBlockX() + "," + sz.getBlockY() + "," + sz.getBlockZ() + "] location=[" + ff.getPath() + "]";
-                    stop.add(i);
-                } catch (Throwable e) {
-                    Iris.reportError(e);
-                }
-
-                String n3 = nn3;
-                objects.computeIfAbsent(n1, (k1) -> new KMap<>())
-                        .computeIfAbsent(n2, (k) -> new KList<>()).addIfMissing(n3);
-            }
-        }
-    }
-
-    /**
-     * @return true if no studio is open or the player is not in one
-     */
-    private boolean noStudio() {
-        if (!sender().isPlayer()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_PLAYERS_ONLY));
-            return true;
-        }
-        if (!Iris.service(StudioSVC.class).isProjectOpen()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN_2));
-            return true;
-        }
-        if (!IrisToolbelt.isStudio(world())) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD));
-            return true;
-        }
-        return false;
     }
 }

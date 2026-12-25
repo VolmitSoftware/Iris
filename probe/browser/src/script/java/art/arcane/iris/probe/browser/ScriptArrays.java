@@ -21,6 +21,7 @@ package art.arcane.iris.probe.browser;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.typedarrays.Float64Array;
+import org.teavm.jso.typedarrays.Int32Array;
 
 /** The typed arrays of a caller. */
 final class ScriptArrays {
@@ -30,6 +31,10 @@ final class ScriptArrays {
     static void write(JSObject target, double[] values, int start) {
         set(target, Float64Array.copyFromJavaArray(values), start);
     }
+
+    /** For an array whose length the caller does not know. */
+    @JSBody(params = {"answer", "values"}, script = "answer.values = values;")
+    static native void give(JSObject answer, Int32Array values);
 
     @JSBody(params = {"target", "values", "start"}, script = "target.set(values, start);")
     private static native void set(JSObject target, Float64Array values, int start);

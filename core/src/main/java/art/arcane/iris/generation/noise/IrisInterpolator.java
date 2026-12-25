@@ -22,7 +22,6 @@ import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
-import art.arcane.volmlib.util.function.NoiseProvider;
 import art.arcane.volmlib.util.interpolation.InterpolationMethod;
 import art.arcane.volmlib.util.interpolation.IrisInterpolation;
 import art.arcane.volmlib.util.interpolation.NoiseBounds;
@@ -64,10 +63,6 @@ public class IrisInterpolator {
         }
 
         return false;
-    }
-
-    public double interpolate(int x, int z, NoiseProvider provider) {
-        return IrisInterpolation.getNoise(getFunction(), x, z, getHorizontalScale(), provider);
     }
 
     public NoiseBounds interpolateBounds(double x, double z, NoiseBoundsProvider provider) {

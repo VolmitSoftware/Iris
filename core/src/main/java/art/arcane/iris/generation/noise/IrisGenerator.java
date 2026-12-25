@@ -375,16 +375,6 @@ public class IrisGenerator extends IrisRegistrant {
         return (Math.round((v * 255D) / cliffHeight) * cliffHeight) / 255D;
     }
 
-    public KList<IrisNoiseGenerator> getAllComposites() {
-        KList<IrisNoiseGenerator> g = new KList<>();
-
-        for (IrisNoiseGenerator i : composite) {
-            g.addAll(i.getAllComposites());
-        }
-
-        return g;
-    }
-
     @Override
     public String getFolderName() {
         return "generators";

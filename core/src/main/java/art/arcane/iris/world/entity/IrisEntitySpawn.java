@@ -29,6 +29,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
@@ -90,7 +91,7 @@ public class IrisEntitySpawn implements Rarity {
             return 0;
         }
         long batchSeed = rng.getSeed();
-        int count = Math.min(remainingCapacity, LootResolver.inclusive(rng, minSpawns, maxSpawns));
+        int count = Math.min(remainingCapacity, LootDraw.inclusive(rng, minSpawns, maxSpawns));
         IrisSpawnGroup group = context.spawner().getGroup();
         KList<IrisPosition> caveMarkers = null;
         if (context.initial() && group == IrisSpawnGroup.CAVE && !J.isFolia()) {
@@ -128,7 +129,7 @@ public class IrisEntitySpawn implements Rarity {
         if (remainingCapacity <= 0) {
             return 0;
         }
-        int count = Math.min(remainingCapacity, LootResolver.inclusive(random, minSpawns, maxSpawns));
+        int count = Math.min(remainingCapacity, LootDraw.inclusive(random, minSpawns, maxSpawns));
         long batchSeed = random.getSeed();
         int spawned = 0;
         for (int ordinal = 0; ordinal < count; ordinal++) {
@@ -148,12 +149,12 @@ public class IrisEntitySpawn implements Rarity {
         if (group == IrisSpawnGroup.NORMAL && !surface.isFluid()) {
             return top + 1;
         }
-        return top > floor ? LootResolver.inclusive(rng, floor + 1, top) : null;
+        return top > floor ? LootDraw.inclusive(rng, floor + 1, top) : null;
     }
 
     public int spawn(Engine gen, IrisPosition position, RNG rng, SpawnContext context) {
         long batchSeed = rng.getSeed();
-        int count = LootResolver.inclusive(rng, minSpawns, maxSpawns);
+        int count = LootDraw.inclusive(rng, minSpawns, maxSpawns);
         if (count <= 0 || !BukkitWorldBinding.tryBind(gen.getWorld())) {
             return 0;
         }
@@ -237,7 +238,7 @@ public class IrisEntitySpawn implements Rarity {
                 continue;
             }
             int span = maximumY - minimumY + 1;
-            int startY = LootResolver.inclusive(rng, minimumY, maximumY);
+            int startY = LootDraw.inclusive(rng, minimumY, maximumY);
             int samples = Math.min(span, CAVE_VERTICAL_ATTEMPTS);
             for (int sample = 0; sample < samples; sample++) {
                 int y = minimumY + Math.floorMod(startY - minimumY - sample, span);

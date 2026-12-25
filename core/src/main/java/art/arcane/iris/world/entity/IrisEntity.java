@@ -593,7 +593,7 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
                         inventory.addItem(i);
                     }
 
-                    EngineBukkitOps.scramble(gen, inventory, rng);
+                    EngineBukkitOps.scramble(inventory, rng);
                 }
             });
         }

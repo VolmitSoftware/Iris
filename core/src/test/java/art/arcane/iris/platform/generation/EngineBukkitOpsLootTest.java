@@ -218,7 +218,7 @@ public class EngineBukkitOpsLootTest {
             events.when(() -> IrisLootEvent.callLootEvent(any(), eq(inventory), eq(world), eq(33), eq(64), eq(-17)))
                     .thenReturn(true);
 
-            EngineBukkitOps.addItems(engine, false, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
+            EngineBukkitOps.addItems(engine, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
 
             verifyNoInteractions(inventory);
         }
@@ -231,7 +231,7 @@ public class EngineBukkitOpsLootTest {
         World world = mock(World.class);
         IrisLootTable table = mock(IrisLootTable.class);
         try (MockedStatic<J> scheduling = mockStatic(J.class)) {
-            assertThrows(IllegalStateException.class, () -> EngineBukkitOps.addItems(engine, false, inventory,
+            assertThrows(IllegalStateException.class, () -> EngineBukkitOps.addItems(engine, inventory,
                     new KList<>(table), InventorySlotType.STORAGE, world, 33, 64, -17));
 
             scheduling.verify(() -> J.isOwnedByCurrentRegion(world, 2, -2));
@@ -249,7 +249,7 @@ public class EngineBukkitOpsLootTest {
              MockedStatic<IrisLootEvent> events = mockStatic(IrisLootEvent.class)) {
             scheduling.when(() -> J.isOwnedByCurrentRegion(world, 2, -2)).thenReturn(true);
 
-            EngineBukkitOps.addItems(engine, false, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
+            EngineBukkitOps.addItems(engine, inventory, new KList<>(), InventorySlotType.STORAGE, world, 33, 64, -17);
 
             verify(inventory).setContents(any(ItemStack[].class));
             scheduling.verify(() -> J.isOwnedByCurrentRegion(world, 2, -2));
@@ -368,7 +368,7 @@ public class EngineBukkitOpsLootTest {
                 resolution.when(() -> BukkitBlockResolution.isStorageChest(state)).thenReturn(true);
                 operations.when(() -> EngineBukkitOps.isCanonicalContainer(block)).thenReturn(true);
                 operations.when(() -> EngineBukkitOps.getLootTables(eq(engine), any(RNG.class), eq(block), eq(mantle), eq(false))).thenReturn(tables);
-                operations.when(() -> EngineBukkitOps.addItems(engine, false, inventory, tables, InventorySlotType.STORAGE, world, 1, 64, 1)).thenCallRealMethod();
+                operations.when(() -> EngineBukkitOps.addItems(engine, inventory, tables, InventorySlotType.STORAGE, world, 1, 64, 1)).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.populateInventory(eq(engine), eq(inventory), any(), any())).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.update(engine, 1, 64, 1, chunk, mantle)).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.materializeUpdates(engine, chunk, mantle)).thenCallRealMethod();

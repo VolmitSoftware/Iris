@@ -45,6 +45,9 @@ public final class PlatformRandomTest {
                 for (int bound : BOUNDS) {
                     assertEquals(jdk.nextInt(bound), module.nextInt(bound));
                     assertEquals(jdk.nextInt(-bound, bound), module.nextInt(-bound, bound));
+                    assertEquals(jdk.nextLong(bound), module.nextLong(bound));
+                    assertEquals(jdk.nextLong(Long.MAX_VALUE - bound), module.nextLong(Long.MAX_VALUE - bound));
+                    assertEquals(jdk.nextLong((1L << 62) + bound), module.nextLong((1L << 62) + bound));
                 }
                 assertEquals(jdk.nextLong(), module.nextLong());
                 assertEquals(jdk.nextDouble(), module.nextDouble(), 0D);

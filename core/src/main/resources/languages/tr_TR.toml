@@ -41,37 +41,31 @@
 #   {activeMin}  Yüklenen boyut türünün yükseklik aralığının alt sınırı.
 #   {actualReverts}  Gerçekte geri alınan nesne yapıştırmalarının sayısı.
 #   {added}  Dil güncellemesiyle eklenen iletiler.
-#   {after}  Değişiklikten sonraki değer veya onarım sonrası erişilemeyen ağaç blokları.
+#   {after}  Değişiklikten sonraki değer.
 #   {amount}  Raporda adı verilen girdiye ait miktar.
 #   {applied}  Çalışma sonuçları uygulanmış chunk sayısı.
 #   {argument}  Kabul edilemeyen komut argümanı.
 #   {available}  Üretime uygun yerel yapıların sayısı.
 #   {bar}  Önceden biçimlendirilmiş ilerleme çubuğu metni.
-#   {before}  Değişiklikten önceki değer veya onarım öncesi erişilemeyen ağaç blokları.
+#   {before}  Değişiklikten önceki değer.
 #   {biome}  Gösterilen biyomun adı veya kimliği.
 #   {block}  İncelenen bloğun türü veya açıklaması.
 #   {blockX}  Bloğun veya ışınlanma hedefinin X koordinatı.
 #   {blockY}  Bloğun veya ışınlanma hedefinin Y koordinatı.
 #   {blockZ}  Bloğun veya ışınlanma hedefinin Z koordinatı.
-#   {band}  Aralık (Bölge, %)
 #   {errors}  Pack yüklenmesini engelleyen doğrulama hatalarının sayısı.
-#   {observed}  Örneklem (Bölge, %)
-#   {weight}  Ağırlık (Bölge)
 #   {blocking}  Pack yüklenmesini engelleyen doğrulama hatalarının sayısı.
-#   {branches}  Ağaç nesneleri onarılırken eklenen dalların sayısı.
 #   {broken}  Doğrulamadan geçemeyen pack sayısı.
 #   {brokenTotal}  Doğrulamadan geçemeyen toplam pack sayısı.
 #   {cave}  İncelenen konumdaki mağara biyomu veya mağara açıklaması.
 #   {centerX}  Alanın merkezinin X koordinatı; birim işlem mesajında belirtilir.
 #   {centerZ}  Alanın merkezinin Z koordinatı; birim işlem mesajında belirtilir.
-#   {changed}  İşlenip değiştirilen nesnelerin sayısı.
 #   {chunk}  Raporlanan chunk koordinatları veya tanımlayıcı etiketi.
 #   {chunkX}  Blok değil, chunk cinsinden X koordinatı.
 #   {chunkZ}  Blok değil, chunk cinsinden Z koordinatı.
 #   {chunks}  İşleme dahil olan chunk sayısı.
 #   {clampedY}  İzin verilen yüksekliğe sınırlandıktan sonraki ışınlanma hedefi Y koordinatı.
 #   {command}  Komut adı veya çalıştırılacak tam komut.
-#   {converted}  Ağaç onarımında oduna dönüştürülen yaprak bloklarının sayısı.
 #   {count}  Çevreleyen metinde belirtilen girdi, mesaj veya oyuncu sayısı.
 #   {current}  Geçerli ilerleme sayısı veya mevcut karşılaştırmadaki chunk sayısı.
 #   {d}  Nesnenin blok cinsinden derinliği.
@@ -84,7 +78,6 @@
 #   {dimensionId2}  Önerilen silme komutunda tekrarlanan boyut kimliği.
 #   {dimm}  Studio boyut kimliği veya doğrulama komutundaki pack adı.
 #   {disabled}  Üretimi kapatılmış yerel yapıların sayısı.
-#   {distances}  Ağaç onarımında değiştirilen yaprak uzaklığı değerlerinin sayısı.
 #   {done}  Şimdiye kadar tamamlanan iş öğelerinin sayısı.
 #   {downloadSource}  Pack indirmesinde kullanılan kaynak veya seçilen kaynak referansı.
 #   {downloadable}  İçe aktarılan pack veya indirilebilir proje.
@@ -116,7 +109,6 @@
 #   {irisLevels}  Pack yükseklikleriyle karşılaştırılan yüklü Iris boyutlarının sayısı.
 #   {irisPlaced}  Yerel üretim yerine Iris tarafından yerleştirilen yapı sayısı.
 #   {job}  Tamamlanan arka plan işleminin adı.
-#   {k}  Bölge dağılımı raporundaki bölge yükleme anahtarı.
 #   {kept}  Dil güncellemesinde korunan yerel düzenlemeler.
 #   {key}  Çevreleyen metinde belirtilen parametre, mesaj veya kaynak kimliği.
 #   {key2}  Önerilen konum bulma komutunda tekrarlanan yapı kimliği.
@@ -161,17 +153,13 @@
 #   {permission}  İstenen işlem için gereken izin düğümü.
 #   {personal}  Oyuncunun kaydedilmiş kişisel dil kimliği.
 #   {phase}  Geçerli yükleme veya indirme aşamasının adı.
-#   {pinned}  Ağaç nesnesi onarılırken sabitlenen yaprakların sayısı.
 #   {plugin}  Eklentinin görünen adı; Iris ortak dil ve hata ayıklama mesajlarında Iris.
 #   {position}  Ayarlanan seçim köşesinin numarası.
 #   {preset}  Ana dünya için kullanılan kayıtlı dünya üretim ön ayarı.
 #   {primary}  Yapılandırılmış birincil dünyanın kimliği.
-#   {processed}  Başarılı, atlanan ve başarısız olanlar dahil işlenen öğelerin sayısı.
 #   {properties}  İncelenen blok özelliklerinin biçimlendirilmiş listesi.
 #   {radius}  Önerilen başlatma komutunda tekrarlanan ön üretim yarıçapı.
-#   {rarity}  Adı verilen bölgenin veya yerleştirmenin yapılandırılmış nadirlik değeri.
 #   {rate}  Biçimlendirilmiş aktarım veya ön üretim hızı; saniye başına birimini mesaj ekler.
-#   {reach}  Ağaç nesneleri onarılırken kullanılan yapılandırılmış dal arama menzili.
 #   {reason}  İstenen işlemin neden tamamlanamadığının açıklaması.
 #   {region}  İncelenen bölgenin adı veya kimliği.
 #   {remaining}  Gösterilen listede yer almayan ek blok durumlarının sayısı; bir sonraki dil denetimine kalan süre.
@@ -187,7 +175,6 @@
 #   {seed}  Dünya, Studio oturumu, üreteç veya referans karşılaştırması için kullanılan tohum.
 #   {seedRaw}  Doğrulama öncesinde tam olarak girilen tohum.
 #   {sixtySecond}  60 saniyelik aralıkta saniye başına önceden üretilen chunk sayısı.
-#   {size}  Mesajda adı geçen dosya, uyarı, girdi veya öğelerin sayısı.
 #   {skipped}  İşlem tarafından atlanan öğelerin sayısı.
 #   {slope}  İncelenen konumdaki arazi eğimi.
 #   {solidBlocks}  Üretim hash hesabında sayılan katı blokların sayısı.
@@ -213,7 +200,6 @@
 #   {tileNote}  Kaydedilen veya yerleştirilen blok varlığı verileriyle ilgili isteğe bağlı not.
 #   {title}  Sonucu gösterilen işlemin başlığı.
 #   {to}  Yeni hata ayıklama ayarı: true açık, false kapalı anlamına gelir.
-#   {token}  Ayrıştırılamayan menzil argümanı.
 #   {total}  Mesajda belirtilen iş öğeleri, chunk, boyut veya girdilerin toplam sayısı.
 #   {transferred}  Şimdiye kadar aktarılan verinin biçimlendirilmiş miktarı.
 #   {type}  Mesajda belirtilen beklenen parametre türü, kaynak türü veya nesne kategorisi.
@@ -234,7 +220,6 @@
 #   {volume}  Nesne seçimindeki blokların sayısı.
 #   {w}  Nesnenin blok cinsinden genişliği.
 #   {warnings}  İşlemi engellemeyen doğrulama uyarılarının sayısı.
-#   {wood}  Ağaç nesnesi onarılırken eklenen odun bloklarının sayısı.
 #   {world}  Komutun veya ilerleme görünümünün hedeflediği dünyanın adı.
 #   {x}  Mesajda belirtilen blok, chunk, bölge veya önizleme bağlamındaki X koordinatı.
 #   {y}  Dünyanın veya bloğun dikey koordinatı.
@@ -371,11 +356,9 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.x_y_2" = "Yukarı, aşağı ve dışarı doğru otomatik seç"
 "entry.command.analyze" = "Nesne bileşimini göster"
 "entry.command.shrink" = "Bir nesneyi en küçük boyutuna küçült"
-"entry.command.plausibilize" = "Ağaç yaprakları vanilla çürümesinden korunsun diye dallar büyüt"
 "entry.command.undo" = "Yapıştırılan nesneleri geri al"
 "entry.command.create_2" = "Yeni bir paket projesi oluşturun"
 "entry.command.version_2" = "Bir paket sürümünü yazdır"
-"entry.command.regions" = "Yakındaki bölge dağılımını hesapla"
 "entry.command.open" = "Bir paket için geçici bir stüdyo boyutu açın"
 "entry.command.close" = "Açık Studio boyutunu kapatın ve dünyasını silin"
 "entry.command.tpstudio" = "Açık Studio boyutuna ışınlan"
@@ -406,10 +389,7 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.mainworld" = "Yeniden başlatmada kullanılan Iris ana dünya ön ayarını yapılandır veya temizle"
 "entry.command.object.we" = "WorldEdit seçimi içe aktarmanın neden Bukkit eklentisi gerektirdiğini açıkla"
 "entry.command.object.convert" = "Şematik dönüştürmenin neden Bukkit eklentisi gerektirdiğini açıkla"
-"entry.command.studio.loot" = "Bukkit ganimet simülasyonu GUI'sinin neden kullanılamadığını açıkla"
-"entry.command.studio.profile" = "Bukkit paket profillemenin neden kullanılamadığını açıkla"
 "entry.command.studio.spawn" = "Bukkit Iris varlık spawnlamanın neden kullanılamadığını açıkla"
-"entry.command.studio.objects" = "Bukkit chunk nesne raporunun neden kullanılamadığını açıkla"
 "entry.command.compat_content" = "Bu Minecraft sürümünde üretilemeyen içeriği göster"
 
 [iris.modded.catalog]
@@ -513,8 +493,6 @@ other_block_types = "  + {value} diğer blok türü"
 current_object_size = "Mevcut nesne boyutu: {value} * {value2} * {value3}"
 new_object_size = "Yeni nesne boyutu: {value} * {value2} * {value3}"
 failed_save_object = "{value} nesnesi kaydedilemedi: {value2}"
-no_objects_matched = "§cHiç bir nesne eşleşmedi: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}] {value2} nesneyi kuyruğa aldı"
 hold_your_wand = "Asanızı tutun."
 no_area_selected = "Hiçbir alan seçilmedi."
 ready_your_wand = "Asanızı hazırlayın."
@@ -578,32 +556,12 @@ studio_closed = "§aStudio kapatıldı."
 you_must_be_studio_world_toggle_debug_scoreboard = "§cHata ayıklama puan tablosunu açıp kapatmak için bir Studio dünyasında olmalısınız."
 studio_debug_scoreboard = "{value}Studio hata ayıklama puan tablosu {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cStudio hata ayıklama puan tablosu şu anda güncellenemedi."
-opened_inventory = "§aEnvanter açıldı!"
-done = "§aTamamlandı!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§cYarıçap 1 ile 2048 chunk arasında olmalıdır."
-regions_scan_failed = "§cBölge taraması başarısız oldu: {value}"
 opening_studio_pack_seed = "§a\"{value}\" paketi için Studio açılıyor (tohum: {seed})"
 pack_has_version = "§a\"{value}\" paketinin sürümü: {value2}"
-cannot_add_items_virtual_inventory_because = "§cÖğeler sanal envantere eklenemiyor, nedeni: {value}"
-opening_inventory_now = "§aEnvanter şimdi açılıyor!"
-only_works_iris_world = "§cYalnızca bir Iris dünyasında çalışır!"
-calculating_performance_metrics_noise_generators = "Gürültü oluşturucuları için performans metrikleri hesaplanıyor"
-calculating_interpolator_timings = "Interpolator zamanlamaları hesaplanıyor..."
-processing_generator_scores = "Oluşturucu puanları işleniyor: "
-score = "Puan: {value}"
-done_with_result = "§aTamamlandı! {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cVarlıkları doğru şekilde spawnlamak için bir Iris dünyasında olmalısınız. Mümkün olan en iyi şekilde spawnlanmaya çalışılacak."
 no_studio_world_is_open = "§cAçık bir Studio dünyası yok!"
 you_are_already_studio_world = "§cZaten bir Studio dünyasındasınız!"
 sending_you_studio_world = "§aStudio dünyasına gönderiliyorsunuz!"
-you_must_be_iris_world = "§cBir Iris dünyasında olmalısınız"
-you_must_be_iris_world_2 = "Bir iris dünyasında olmalısınız."
-capturing_igendata_from_nearby_chunks = "Yakındaki {value} chunk'tan IGenData yakalanıyor."
-reported = "Raporlandı: {value}"
-players_only = "§cYalnızca oyuncular!"
-no_studio_world_is_open_2 = "§cAçık bir Studio dünyası yok!"
-you_must_be_studio_world = "§cBir Studio dünyasında olmalısınız!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -821,9 +779,6 @@ current_object_size = "Mevcut nesne boyutu: {value} * {value2} * {value3}"
 new_object_size = "Yeni nesne boyutu: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "Nesnenin yükleme dosyası yok; küçültme kalıcı hale getirilemiyor."
 failed_save_object_2 = "{value} nesnesi kaydedilemedi: {value2}"
-invalid_reach = "Geçersiz reach: {token}"
-no_objects_matched = "Hiç bir nesne eşleşmedi: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}] {value2} nesneyi kuyruğa aldı"
 nothing_undo = "Geri alınacak bir şey yok."
 reverted_paste_s = "{reverted} yapıştırma geri alındı."
 
@@ -894,10 +849,6 @@ creating_project_from_template = "'{name}' projesi '{template}' şablonundan olu
 required_pack_is_not_installed_install_then_restart = "Gerekli '{pack}' paketi kurulu değil. /iris download ile kurun, ardından sunucuyu yeniden başlatın."
 created_project_at = "'{name}' projesi {value} konumunda oluşturuldu"
 project_creation_failed = "Proje oluşturma başarısız oldu: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "Bu komutu yalnızca oyuncular kullanabilir (örnekleme bulunduğunuz konumu merkez alır)."
-this_dimension_is_not_generated_by_iris = "Bu boyut Iris tarafından oluşturulmadı."
-rarity = "{key}: rarity={rarity} / {value}%"
-region_sampling_failed = "Bölge örneklemesi başarısız oldu: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Gerekli '{pack}' paketi kurulu değil. /iris download ile kurun, ardından sunucuyu yeniden başlatın."
@@ -999,10 +950,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.object_analyze" = "Analiz edilecek nesne"
 "director.shrink_object_its_minimum_size" = "Bir nesneyi en küçük boyutuna küçült"
 "param.object_shrink" = "Küçültülecek nesne"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "Kanopi boyunca organik dallar büyüt, böylece her yaprak vanilla çürümesinden korunur"
-"param.object_key_prefix_trees_filesystem_path" = "Nesne anahtarı, önek (trees/) veya dosya sistemi yolu"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true yalnızca analiz eder, hiçbir şey yazmaz"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N mevcut odundan blok cinsinden azami dal uzunluğu; daha uzaktaki yaprak kümeleri bunun yerine kalıcı olarak sabitlenir. reach=0 sınırsız büyütür"
 "director.convert_schem_files_convert_folder_iob_files" = "'convert' klasöründeki .schem dosyalarını .iob dosyalarına dönüştür."
 "director.get_powder_that_reveals_objects" = "nesneleri açığa çıkaran bir toz alın"
 "director.contract_selection_based_on_your_looking_direction" = "Bakış yönünüze göre bir seçimi daralt"
@@ -1077,18 +1024,10 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "packs klasörünüzdeki mevcut bir projenin içeriğini kopyalayın ve bu yeni projede şablon olarak kullanın."
 "director.get_version_pack" = "Bir paketin sürümünü al"
 "param.dimension_get_version" = "Sürümü alınacak boyut"
-"director.show_loot_if_chest_were_right_here" = "Burada bir sandık olsaydı içindeki ganimeti göster"
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Öğelerin sanal envantere hızlı eklenmesi (performans düşüşüne neden olabilir)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Şu anda açık olan envantere eklenip eklenmeyeceği (false ise açılan envanteri temizler)"
-"director.calculate_chance_each_region_generate" = "Her bölgenin oluşma olasılığını hesapla"
-"param.radius_chunks" = "Chunk cinsinden yarıçap"
-"director.profiles_performance_dimension" = "Bir boyutun performansını profiller"
-"param.dimension_profile" = "Profillenecek boyut"
 "director.spawn_iris_entity" = "Bir Iris varlığı spawnla"
 "param.entity_spawn" = "Spawnlanacak varlık"
 "param.location_spawn_entity_at" = "Varlığın spawnlanacağı konum"
 "director.teleport_active_studio_world" = "Etkin Studio dünyasına ışınlan"
-"director.capture_igendata_chunk_report_nearby_chunks" = "Yakındaki chunk'lar için bir IGenData chunk raporu yakala"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris Ne?"
@@ -1099,17 +1038,10 @@ replace_installed_types = "Yüklü paketler: {value}"
 "director.show_markers_chunk" = "Chunk içindeki işaretçileri göster"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "cave_floor veya cave_ceiling gibi işaretçi adı"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  Ağırlık {weight}  Aralık {band}%  Örneklem {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  Ağırlık {weight}  Aralık {band}%  Örneklem {observed}%"
-
 [iris.runtime]
 command_usage = "{usage} komutunu deneyin"
 pack_wait = "Studio, pack {pack} paketinin özel bloklarını en fazla {seconds} saniye bekler."
 pack_timeout = "pack {pack} blokları için bekleme süresi doldu. Sağlayıcının başlatılmasını kontrol edip paketi yeniden doğrulayın."
-region_sample = "pack {pack} üretecinden çevrenizdeki {size} × {size} chunks alanında alınan örneklem keşfedilmemiş araziyi içerir. Kayıtlı parçalar yok sayılır."
 report_info = "Bilgi"
 report_warning = "Uyarı"
 report_error = "Hata"
@@ -1121,7 +1053,6 @@ pack_counts = "pack {pack} paketi: {errors} engelleyici hata, {warnings} uyarı.
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "Bölgeler bulunuyor"
 converting = "Dönüştürülüyor"
 
 [iris.runtime.status]
@@ -1174,17 +1105,6 @@ water = "çok fazla su var"
 hollow_ground = "zeminin hemen altında bir mağara var"
 wrong_biome = "arazinin çok azı uygun bir biyoma sahip"
 outside_world = "dünyanın yükseklik sınırlarını aşardı"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", DENEME"
-skip_load = "atlandı {object}: yüklenemedi"
-result = "{object}: +{wood} odun ({branches} dal), {converted} yaprak->odun, ~{distances} mesafe"
-result_pinned = "{object}: +{wood} odun ({branches} dal), {converted} yaprak->odun, ~{distances} mesafe, !{pinned} sabitlendi"
-progress = "[{current}/{total}]"
-failed = "başarısız {object}: {type}: {error}"
-done = "Tamamlandı: {processed} işlendi, {changed} değiştirildi, {skipped} atlandı, {failed} başarısız oldu"
-done_dry = "Tamamlandı: {processed} işlendi, {changed} değiştirildi, {skipped} atlandı, {failed} başarısız (deneme çalıştırması, hiçbir şey yazılmadı)"
-totals = "Toplamlar: +{wood} odun ({branches} dal), {converted} yaprak->odun, ~{distances} mesafe, !{pinned} sabitlendi, erişilemeyen {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Iris Asası"

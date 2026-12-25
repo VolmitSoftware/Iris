@@ -39,37 +39,31 @@
 #   {activeMin}  読み込まれたディメンションタイプの高さ範囲の下限。
 #   {actualReverts}  実際に取り消されたオブジェクト貼り付け回数。
 #   {added}  言語更新で追加されたメッセージ。
-#   {after}  変更後の値、または修復後も接続されていない木のブロック数。
+#   {after}  変更後の値。
 #   {amount}  レポートの指定項目に対応する数量。
 #   {applied}  処理結果が適用されたチャンク数。
 #   {argument}  受け付けられなかったコマンド引数。
 #   {available}  生成可能なネイティブ構造物の数。
 #   {bar}  書式設定済みの進捗バーのテキスト。
-#   {before}  変更前の値、または修復前に接続されていなかった木のブロック数。
+#   {before}  変更前の値。
 #   {biome}  表示中のバイオームの名前または識別子。
 #   {block}  調べているブロックの種類または説明。
 #   {blockX}  ブロックまたはテレポート先の X 座標。
 #   {blockY}  ブロックまたはテレポート先の Y 座標。
 #   {blockZ}  ブロックまたはテレポート先の Z 座標。
-#   {band}  範囲 (リージョン, %)
 #   {errors}  パックの読み込みを妨げる検証エラーの数。
-#   {observed}  実測値 (リージョン, %)
-#   {weight}  重み (リージョン)
 #   {blocking}  パックの読み込みを妨げる検証エラーの数。
-#   {branches}  木のオブジェクト修復時に追加された枝の数。
 #   {broken}  検証に失敗したパックの数。
 #   {brokenTotal}  検証に失敗したパックの総数。
 #   {cave}  調べている位置の洞窟バイオームまたは洞窟の説明。
 #   {centerX}  領域の中心 X 座標。単位はその操作のメッセージに従います。
 #   {centerZ}  領域の中心 Z 座標。単位はその操作のメッセージに従います。
-#   {changed}  処理対象のうち変更されたオブジェクト数。
 #   {chunk}  報告対象チャンクの座標または識別ラベル。
 #   {chunkX}  ブロック単位ではなくチャンク単位の X 座標。
 #   {chunkZ}  ブロック単位ではなくチャンク単位の Z 座標。
 #   {chunks}  操作に含まれるチャンクの数。
 #   {clampedY}  許可された高さ範囲に調整した後のテレポート先 Y 座標。
 #   {command}  コマンド名または実行するコマンド全文。
-#   {converted}  木の修復時に木材へ変換された葉ブロックの数。
 #   {count}  前後の文が示す項目、メッセージ、またはプレイヤーの数。
 #   {current}  現在の進捗数、または今回の比較に含まれるチャンク数。
 #   {d}  オブジェクトの奥行き（ブロック）。
@@ -82,7 +76,6 @@
 #   {dimensionId2}  削除コマンドの提案で再び使われるディメンション識別子。
 #   {dimm}  Studio のディメンション識別子、または検証コマンドで使うパック名。
 #   {disabled}  生成が無効になっているネイティブ構造物の数。
-#   {distances}  木の修復時に変更された葉の距離値の数。
 #   {done}  これまでに完了した作業項目の数。
 #   {downloadSource}  パックのダウンロード元または選択されたリファレンス。
 #   {downloadable}  インポートするパックまたはダウンロード可能なプロジェクト。
@@ -114,7 +107,6 @@
 #   {irisLevels}  パックの高さと照合した読み込み済み Iris ディメンション数。
 #   {irisPlaced}  ネイティブ生成の代わりに Iris が配置した構造物の数。
 #   {job}  完了したバックグラウンド処理の名前。
-#   {k}  リージョン分布レポートに使うリージョンの読み込みキー。
 #   {kept}  言語更新で保持されたローカル編集。
 #   {key}  前後の文が示すパラメーター、メッセージ、またはリソースの識別子。
 #   {key2}  検索コマンドの提案で再び使われる構造物識別子。
@@ -159,17 +151,13 @@
 #   {permission}  要求された操作に必要な権限ノード。
 #   {personal}  プレイヤーに保存されている個人用の言語識別子。
 #   {phase}  現在の読み込みまたはダウンロード段階の名前。
-#   {pinned}  木のオブジェクト修復時に固定された葉の数。
 #   {plugin}  プラグインの表示名。Iris の共通言語・診断メッセージでは Iris。
 #   {position}  設定する選択範囲の角の番号。
 #   {preset}  メインワールドで使用する登録済みワールド生成プリセット。
 #   {primary}  設定されたプライマリワールドの識別子。
-#   {processed}  成功、スキップ、失敗を含む処理済み項目数。
 #   {properties}  調べているブロックのプロパティ一覧（書式付き）。
 #   {radius}  開始コマンドの提案で再び使われる事前生成半径。
-#   {rarity}  指定されたリージョンまたは配置に設定された希少度。
 #   {rate}  書式付きの転送速度または事前生成速度。毎秒の接尾辞は文側で付けます。
-#   {reach}  木のオブジェクト修復時に使う設定済みの枝検索距離。
 #   {reason}  要求された操作を完了できなかった理由。
 #   {region}  調べているリージョンの名前または識別子。
 #   {remaining}  表示一覧から省略された追加のブロック状態数；次回の言語確認が可能になるまでの時間。
@@ -185,7 +173,6 @@
 #   {seed}  ワールド、Studio、生成器、または参照比較に使用するシード。
 #   {seedRaw}  検証前の、入力されたままのシード。
 #   {sixtySecond}  直近 60 秒間の事前生成速度（チャンク毎秒）。
-#   {size}  文中に示されたファイル、警告、項目などの数。
 #   {skipped}  操作でスキップされた項目数。
 #   {slope}  調べている位置の地形の傾斜。
 #   {solidBlocks}  生成ハッシュ処理で数えた固体ブロック数。
@@ -211,7 +198,6 @@
 #   {tileNote}  保存または配置したブロックエンティティデータについての任意の補足。
 #   {title}  結果を表示している操作のタイトル。
 #   {to}  新しいデバッグ設定。true は有効、false は無効。
-#   {token}  解析できなかった reach 引数。
 #   {total}  文中に示された作業項目、チャンク、ディメンションなどの総数。
 #   {transferred}  これまでに転送したデータ量（書式付き）。
 #   {type}  文中に示された想定パラメーター型、リソース種別、またはオブジェクト分類。
@@ -232,7 +218,6 @@
 #   {volume}  オブジェクト選択範囲に含まれるブロック数。
 #   {w}  オブジェクトの幅（ブロック）。
 #   {warnings}  処理を妨げない検証警告の数。
-#   {wood}  木のオブジェクト修復時に追加された木材ブロック数。
 #   {world}  コマンドまたは進捗表示の対象ワールドの名前。
 #   {x}  文中に示されたブロック、チャンク、リージョン、またはプレビューの X 座標。
 #   {y}  ワールドまたはブロックの垂直座標。
@@ -369,11 +354,9 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.x_y_2" = "上下方向と外側へ自動選択します"
 "entry.command.analyze" = "オブジェクトの構成を表示します"
 "entry.command.shrink" = "オブジェクトを最小サイズまで縮小します"
-"entry.command.plausibilize" = "バニラの葉の消滅を防ぐよう枝を成長させます"
 "entry.command.undo" = "貼り付けたオブジェクトを元に戻します"
 "entry.command.create_2" = "新しいパックプロジェクトを作成します"
 "entry.command.version_2" = "パックのバージョンを表示します"
-"entry.command.regions" = "周囲のリージョン分布を計算します"
 "entry.command.open" = "パック用の一時的なスタジオディメンションを開きます"
 "entry.command.close" = "開いているスタジオディメンションを閉じ、そのワールドを破棄します"
 "entry.command.tpstudio" = "開いているスタジオディメンションへテレポートします"
@@ -404,10 +387,7 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.mainworld" = "再起動時に使用する Iris プライマリーワールドのプリセットを設定または解除します"
 "entry.command.object.we" = "WorldEdit の選択範囲のインポートに Bukkit プラグインが必要な理由を説明します"
 "entry.command.object.convert" = "schematic の変換に Bukkit プラグインが必要な理由を説明します"
-"entry.command.studio.loot" = "Bukkit の戦利品シミュレーション GUI が利用できない理由を説明します"
-"entry.command.studio.profile" = "Bukkit のパックプロファイリングが利用できない理由を説明します"
 "entry.command.studio.spawn" = "Bukkit の Iris エンティティのスポーンが利用できない理由を説明します"
-"entry.command.studio.objects" = "Bukkit のチャンクオブジェクトレポートが利用できない理由を説明します"
 "entry.command.compat_content" = "この Minecraft バージョンでは生成できない内容を表示します"
 
 [iris.modded.catalog]
@@ -511,8 +491,6 @@ other_block_types = "  + その他 {value} 種類のブロック"
 current_object_size = "現在のオブジェクトサイズ: {value} * {value2} * {value3}"
 new_object_size = "新しいオブジェクトサイズ: {value} * {value2} * {value3}"
 failed_save_object = "オブジェクト {value} を保存できませんでした: {value2}"
-no_objects_matched = "§c一致するオブジェクトがありません: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}] に {value2} 個のオブジェクトを追加しました"
 hold_your_wand = "杖を手に持ってください。"
 no_area_selected = "範囲が選択されていません。"
 ready_your_wand = "杖を準備してください。"
@@ -576,32 +554,12 @@ studio_closed = "§aスタジオを閉じました。"
 you_must_be_studio_world_toggle_debug_scoreboard = "§cデバッグスコアボードを切り替えるには、Studio ワールドにいる必要があります。"
 studio_debug_scoreboard = "{value}スタジオデバッグスコアボード {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§c今すぐ Studio デバッグスコアボードを更新できません。"
-opened_inventory = "§aインベントリを開きました!"
-done = "§a完了!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§c半径は1から2048チャンクの範囲で指定してください。"
-regions_scan_failed = "§cリージョンスキャンに失敗しました: {value}"
 opening_studio_pack_seed = "§aパック \"{value}\" のスタジオを開いています（シード: {seed}）"
 pack_has_version = "§aパック \"{value}\" のバージョン: {value2}"
-cannot_add_items_virtual_inventory_because = "§c仮想インベントリにアイテムを追加できません: {value}"
-opening_inventory_now = "§aインベントリを開いています!"
-only_works_iris_world = "§cIris ワールド内でのみ使用できます!"
-calculating_performance_metrics_noise_generators = "ノイズジェネレーターのパフォーマンス指標を計算しています"
-calculating_interpolator_timings = "インターポレーターのタイミングを計算しています..."
-processing_generator_scores = "ジェネレータースコアを処理しています: "
-score = "スコア: {value}"
-done_with_result = "§a完了! {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cエンティティを正しくスポーンするには Iris ワールド内にいる必要があります。可能な範囲でスポーンを試みます。"
 no_studio_world_is_open = "§c開いているスタジオワールドはありません!"
 you_are_already_studio_world = "§cすでにスタジオワールド内にいます!"
 sending_you_studio_world = "§aスタジオワールドへ移動します!"
-you_must_be_iris_world = "§cIris ワールド内にいる必要があります"
-you_must_be_iris_world_2 = "Iris ワールド内にいる必要があります。"
-capturing_igendata_from_nearby_chunks = "周辺の {value} チャンクから IGenData をキャプチャしています。"
-reported = "報告先: {value}"
-players_only = "§cプレイヤーのみ!"
-no_studio_world_is_open_2 = "§c開いているスタジオワールドはありません!"
-you_must_be_studio_world = "§cスタジオワールドでなければいけません!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -819,9 +777,6 @@ current_object_size = "現在のオブジェクトサイズ: {value} * {value2} 
 new_object_size = "新しいオブジェクトのサイズ: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "オブジェクトに読み込み元ファイルがないため、縮小結果を保存できません。"
 failed_save_object_2 = "オブジェクト {value} を保存できませんでした: {value2}"
-invalid_reach = "無効な範囲: {token}"
-no_objects_matched = "一致するオブジェクトがありません: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}] に {value2} 個のオブジェクトを追加しました"
 nothing_undo = "元に戻す操作はありません。"
 reverted_paste_s = "{reverted} 件の貼り付けを元に戻しました!"
 
@@ -892,10 +847,6 @@ creating_project_from_template = "テンプレート '{template}' からプロ�
 required_pack_is_not_installed_install_then_restart = "必要なパック '{pack}' がインストールされていません。/iris download でインストールしてからサーバーを再起動してください。"
 created_project_at = "プロジェクト '{name}' を {value} に作成しました"
 project_creation_failed = "プロジェクトを作成できませんでした: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "このコマンドはプレイヤーのみ使用できます（現在位置を中心にサンプリングします）。"
-this_dimension_is_not_generated_by_iris = "このディメンションは Iris によって生成されていません。"
-rarity = "{key}: レア度={rarity} / {value}%"
-region_sampling_failed = "リージョンのサンプリングに失敗しました: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "必要なパック '{pack}' がインストールされていません。/iris download でインストールしてからサーバーを再起動してください。"
@@ -997,10 +948,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.object_analyze" = "分析するオブジェクト"
 "director.shrink_object_its_minimum_size" = "オブジェクトを最小サイズまで縮小します"
 "param.object_shrink" = "縮小するオブジェクト"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "樹冠内に自然な枝を伸ばし、すべての葉がバニラの消滅処理に耐えるようにします"
-"param.object_key_prefix_trees_filesystem_path" = "オブジェクトキー、プレフィックス（trees/）、またはファイルシステムパス"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true の場合は分析のみ行い、書き込みません"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N は既存の木材から伸ばす枝の最大長（ブロック単位）。それより遠い葉のまとまりは永続化されます。reach=0 では無制限に伸ばします"
 "director.convert_schem_files_convert_folder_iob_files" = "'convert' フォルダー内の .schem ファイルを .iob ファイルへ変換します。"
 "director.get_powder_that_reveals_objects" = "オブジェクトを可視化する粉末を取得します"
 "director.contract_selection_based_on_your_looking_direction" = "見ている方向に基づいて選択範囲を縮小します"
@@ -1075,18 +1022,10 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "packs フォルダー内の既存プロジェクトをコピーし、新しいプロジェクトのテンプレートとして使用します。"
 "director.get_version_pack" = "パックのバージョンを取得します"
 "param.dimension_get_version" = "バージョンを取得するディメンション"
-"director.show_loot_if_chest_were_right_here" = "現在位置にチェストがある場合の戦利品を表示します"
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "仮想インベントリへアイテムを高速挿入します（性能が低下する場合があります）"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "現在開いているインベントリへ追加するかどうか（false の場合は開いているインベントリを消去します）"
-"director.calculate_chance_each_region_generate" = "各リージョンの生成確率を計算します"
-"param.radius_chunks" = "半径（チャンク単位）"
-"director.profiles_performance_dimension" = "ディメンションの性能をプロファイルします"
-"param.dimension_profile" = "プロファイルするディメンション"
 "director.spawn_iris_entity" = "Iris エンティティをスポーン"
 "param.entity_spawn" = "スポーンするエンティティ"
 "param.location_spawn_entity_at" = "エンティティをスポーンする位置"
 "director.teleport_active_studio_world" = "有効なスタジオワールドへテレポートします"
-"director.capture_igendata_chunk_report_nearby_chunks" = "周囲のチャンクから IGenData チャンクレポートを取得します"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris 情報"
@@ -1097,17 +1036,10 @@ replace_installed_types = "インストール済みのパック: {value}"
 "director.show_markers_chunk" = "チャンク内のマーカーを表示します"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "cave_floor や cave_ceiling などのマーカー名"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  重み {weight}  範囲 {band}%  実測値 {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  重み {weight}  範囲 {band}%  実測値 {observed}%"
-
 [iris.runtime]
 command_usage = "{usage} をお試しください"
 pack_wait = "Studio を開く前に pack {pack} のカスタムブロックを最大 {seconds} 秒待ちます。"
 pack_timeout = "pack {pack} のブロック待機がタイムアウトしました。プロバイダーの起動を確認し、パックを再検証してください。"
-region_sample = "未探索の地形を含む周囲 {size} × {size} chunks で pack {pack} のジェネレーターをサンプリングします。保存済みチャンクは無視します。"
 report_info = "情報"
 report_warning = "警告"
 report_error = "エラー"
@@ -1119,7 +1051,6 @@ pack_counts = "Pack {pack} の読み込みを妨げるエラー：{errors} 件�
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "リージョンを検索中"
 converting = "変換中"
 
 [iris.runtime.status]
@@ -1172,17 +1103,6 @@ water = "水が多すぎます"
 hollow_ground = "地面のすぐ下に洞窟があります"
 wrong_biome = "適したバイオームの土地が足りません"
 outside_world = "ワールドの高さ制限を超えてしまいます"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", ドライラン"
-skip_load = "スキップ {object}: 読み込みに失敗"
-result = "{object}: 木材 +{wood}（枝 {branches}）、葉 -> 木材 {converted}、距離計算 ~{distances}"
-result_pinned = "{object}: 木材 +{wood}（枝 {branches}）、葉 -> 木材 {converted}、距離計算 ~{distances}、固定 !{pinned}"
-progress = "[{current}/{total}]"
-failed = "失敗 {object}: {type}: {error}"
-done = "完了: 処理 {processed}、変更 {changed}、スキップ {skipped}、失敗 {failed}"
-done_dry = "完了: 処理 {processed}、変更 {changed}、スキップ {skipped}、失敗 {failed}（ドライランのため書き込みなし）"
-totals = "合計: 木材 +{wood}（枝 {branches}）、葉 -> 木材 {converted}、距離計算 ~{distances}、固定 !{pinned}、到達不能 {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Iris の杖"

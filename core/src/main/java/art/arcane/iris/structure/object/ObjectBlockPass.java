@@ -6,7 +6,7 @@ import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
-import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.LootDraw;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
@@ -238,7 +238,7 @@ final class ObjectBlockPass {
     private long lootSeed(int x, int y, int z) {
         Engine engine = state.placer.getEngine();
         long world = engine == null ? 0 : engine.getSeedManager().getLoot();
-        return LootResolver.containerSeed(world ^ LOOT_SALT, x, y, z);
+        return LootDraw.containerSeed(world ^ LOOT_SALT, x, y, z);
     }
 
     private boolean is(ObjectPlaceMode mode) {

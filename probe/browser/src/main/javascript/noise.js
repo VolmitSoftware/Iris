@@ -240,6 +240,24 @@
             return new World(world);
         }
 
+        /**
+         * Fills the chests from..to-1 with a loot table of the pack. Returns the 27 slots of the first one, each with
+         * the place of an entry in the table and its amount, or with -1 and 0 when it is empty, and behind them for
+         * each entry how many of the chests hold it. sizes has how many of an entry one slot takes, else it is 64.
+         * Throws a Problem.
+         */
+        chests({table, from = 0, to = from + 1, sizes = []}) {
+            if (typeof table !== 'string') {
+                throw new TypeError('Name a loot table');
+            }
+            if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from) {
+                throw new RangeError('There are no such chests');
+            }
+            const answer = {};
+            guarded(() => this.#files.chests(table, from, to, Int32Array.from(sizes), answer));
+            return answer.values;
+        }
+
         /** Opens {generator}, {expression} or {style}: a key in the pack or the object itself. Throws a Problem. */
         open({generator, expression, style, seed = 0}) {
             const open = (kind, text, content) => guarded(() => this.#files.open(kind, text, content, ...halves(seed)));

@@ -2,7 +2,6 @@ package art.arcane.iris.world.loot;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.cache.AtomicCache;
-import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
@@ -27,7 +26,7 @@ public class IrisVanillaLootTable extends IrisLootTable {
      * every reflective walk over the IrisLootTable hierarchy (Gson, schema generation, the purity
      * gate) resolve a Bukkit class. The table is resolved lazily at pull time, which only ever
      * happens on Bukkit. The key text is identical to what {@code LootTable.getKey().toString()}
-     * produced before, so {@code LootResolver.tableIdentity} (which falls back to
+     * produced before, so {@code LootDraw} (which falls back to
      * {@link #getName()}) yields the same loot seed.
      */
     private final String lootTableKey;
@@ -77,7 +76,7 @@ public class IrisVanillaLootTable extends IrisLootTable {
             IrisLogging.warn("Unknown vanilla loot table " + lootTableKey);
             return new KList<>();
         }
-        RNG rng = LootResolver.tableRng(lootSeed, this, x, y, z);
+        RNG rng = LootDraw.tableRng(lootSeed, this, x, y, z);
         return new KList<>(table.populateLoot(rng, new LootContext.Builder(new Location(world, x, y, z)).build()));
     }
 

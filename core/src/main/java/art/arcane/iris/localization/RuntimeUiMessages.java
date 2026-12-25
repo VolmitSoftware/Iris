@@ -6,7 +6,6 @@ import art.arcane.volmlib.util.localization.TextKey;
 import java.util.List;
 
 public final class RuntimeUiMessages {
-    public static final TextKey REGION_SAMPLE = TextKey.of("iris.runtime.region_sample", "Active generator sample for {pack} in a {size} × {size} chunk area around you, including unexplored terrain. Saved chunks are ignored.");
     public static final TextKey PACK_WAIT = TextKey.of("iris.runtime.pack_wait", "Waiting up to {seconds}s for custom blocks in pack '{pack}' before opening Studio.");
     public static final TextKey PACK_TIMEOUT = TextKey.of("iris.runtime.pack_timeout", "Timed out waiting for custom blocks in pack '{pack}'. Check provider startup and validate the pack again.");
     public static final TextKey COMMAND_USAGE = TextKey.of("iris.runtime.command_usage", "Try {usage}");
@@ -19,7 +18,6 @@ public final class RuntimeUiMessages {
     public static final TextKey REPORT_METRIC = TextKey.of("iris.runtime.report_metric", "  {name}: {value}");
     public static final TextKey REPORT_WORLD = TextKey.of("iris.runtime.report_world", "World {world} has {chunks} loaded chunks.");
     public static final TextKey PACK_COUNTS = TextKey.of("iris.runtime.pack_counts", "Pack '{pack}' has {errors} blocking errors and {warnings} warnings.");
-    public static final TextKey FINDING_REGIONS = TextKey.of("iris.runtime.progress.finding_regions", "Finding regions");
     public static final TextKey CONVERTING = TextKey.of("iris.runtime.progress.converting", "Converting");
     public static final TextKey STATUS_RUNNING = TextKey.of("iris.runtime.status.running", "Running");
     public static final TextKey STATUS_STOPPED = TextKey.of("iris.runtime.status.stopped", "Stopped");
@@ -56,15 +54,6 @@ public final class RuntimeUiMessages {
     public static final TextKey LAYOUT_WRONG_BIOME = TextKey.of("iris.runtime.layout.wrong_biome", "too little of the land has a fitting biome");
     public static final TextKey LAYOUT_OUTSIDE_WORLD = TextKey.of("iris.runtime.layout.outside_world", "it would go past the height limits of the world");
     public static final TextKey FORCED_DATAPACK_NAME = TextKey.of("iris.runtime.datapack.name", "Iris World Generation");
-    public static final TextKey TREE_DRY_SUFFIX = TextKey.of("iris.runtime.tree_plausibilize.dry_suffix", ", DRY");
-    public static final TextKey TREE_SKIP_LOAD = TextKey.of("iris.runtime.tree_plausibilize.skip_load", "skip {object}: failed to load");
-    public static final TextKey TREE_RESULT = TextKey.of("iris.runtime.tree_plausibilize.result", "{object}: +{wood} wood ({branches} branches), {converted} leaves->wood, ~{distances} distances");
-    public static final TextKey TREE_RESULT_PINNED = TextKey.of("iris.runtime.tree_plausibilize.result_pinned", "{object}: +{wood} wood ({branches} branches), {converted} leaves->wood, ~{distances} distances, !{pinned} pinned");
-    public static final TextKey TREE_PROGRESS = TextKey.of("iris.runtime.tree_plausibilize.progress", "[{current}/{total}]");
-    public static final TextKey TREE_FAILED = TextKey.of("iris.runtime.tree_plausibilize.failed", "fail {object}: {type}: {error}");
-    public static final TextKey TREE_DONE = TextKey.of("iris.runtime.tree_plausibilize.done", "Done: {processed} processed, {changed} changed, {skipped} skipped, {failed} failed");
-    public static final TextKey TREE_DONE_DRY = TextKey.of("iris.runtime.tree_plausibilize.done_dry", "Done: {processed} processed, {changed} changed, {skipped} skipped, {failed} failed (dry run, nothing written)");
-    public static final TextKey TREE_TOTALS = TextKey.of("iris.runtime.tree_plausibilize.totals", "Totals: +{wood} wood ({branches} branches), {converted} leaves->wood, ~{distances} distances, !{pinned} pinned, unreachable {before} -> {after}");
     public static final TextKey WAND_NAME = TextKey.of("iris.runtime.item.wand.name", "Wand of Iris");
     public static final TextKey WAND_LORE_FIRST = TextKey.of("iris.runtime.item.wand.lore.first", "Left click a block to set the first corner");
     public static final TextKey WAND_LORE_SECOND = TextKey.of("iris.runtime.item.wand.lore.second", "Right click a block to set the second corner");
@@ -145,13 +134,11 @@ public final class RuntimeUiMessages {
     public static final TextKey PREGEN_STOP_HOVER = TextKey.of("iris.runtime.pregen.button.stop.hover", "Finish the current region and stop pregeneration");
 
     private static final List<MessageKey> KEYS = List.of(
-            REGION_SAMPLE,
             PACK_WAIT,
             PACK_TIMEOUT,
             COMMAND_USAGE,
             REPORT_INFO, REPORT_WARNING, REPORT_ERROR, REPORT_BUILD, REPORT_SYSTEM, REPORT_WORLDS, REPORT_WORLD, REPORT_METRIC,
             PACK_COUNTS,
-            FINDING_REGIONS,
             CONVERTING,
             STATUS_RUNNING,
             STATUS_STOPPED,
@@ -188,15 +175,6 @@ public final class RuntimeUiMessages {
             LAYOUT_WRONG_BIOME,
             LAYOUT_OUTSIDE_WORLD,
             FORCED_DATAPACK_NAME,
-            TREE_DRY_SUFFIX,
-            TREE_SKIP_LOAD,
-            TREE_RESULT,
-            TREE_RESULT_PINNED,
-            TREE_PROGRESS,
-            TREE_FAILED,
-            TREE_DONE,
-            TREE_DONE_DRY,
-            TREE_TOTALS,
             WAND_NAME,
             WAND_LORE_FIRST,
             WAND_LORE_SECOND,

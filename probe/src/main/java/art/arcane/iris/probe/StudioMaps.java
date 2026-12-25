@@ -59,6 +59,7 @@ import java.util.stream.Stream;
  * 8 check       string path
  * 9 forget
  * 10 read       handle, list of double x, z, y                         a float for each
+ * 11 chests     string table, int from, to, list of slot sizes         entry and amount of 27 slots, chests with each entry
  * grid          double x, z, step, int column, row, width, from, to
  * </pre>
  */
@@ -73,6 +74,7 @@ final class StudioMaps {
     private static final byte CHECK = 8;
     private static final byte FORGET = 9;
     private static final byte READ = 10;
+    private static final byte CHESTS = 11;
     // Rows this close share the biomes around them.
     private static final int ROWS_TOGETHER = 4;
     private static final int PLACES_TOGETHER = 512;
@@ -159,6 +161,9 @@ final class StudioMaps {
                 }
                 case READ -> {
                     return read(in);
+                }
+                case CHESTS -> {
+                    return chests(in);
                 }
                 default -> throw new IllegalArgumentException("Unknown operation " + operation);
             }
@@ -249,6 +254,18 @@ final class StudioMaps {
                     rows.numbers(values, starts[target.ordinal()], row, cells);
                 }
             }));
+            return values.array();
+        }
+
+        private byte[] chests(ByteBuffer in) {
+            String table = string(in);
+            int from = in.getInt();
+            int to = in.getInt();
+            int[] sizes = new int[in.getInt()];
+            in.asIntBuffer().get(sizes);
+            int[] filled = files.chests(table, from, to, sizes);
+            ByteBuffer values = ByteBuffer.allocate(filled.length * Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+            values.asIntBuffer().put(filled);
             return values.array();
         }
 

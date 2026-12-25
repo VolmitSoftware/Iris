@@ -39,37 +39,31 @@
 #   {activeMin}  已載入維度類型的高度範圍下限。
 #   {actualReverts}  實際復原的物件貼上次數。
 #   {added}  語言更新新增的訊息。
-#   {after}  變更後的值，或修復後仍無法連通的樹木方塊數。
+#   {after}  變更後的值。
 #   {amount}  報告中所述項目的數量。
 #   {applied}  已套用處理結果的區塊數。
 #   {argument}  無法接受的指令引數。
 #   {available}  符合生成條件的原生結構數。
 #   {bar}  已格式化的進度條文字。
-#   {before}  變更前的值，或修復前無法連通的樹木方塊數。
+#   {before}  變更前的值。
 #   {biome}  正在顯示的生態域名稱或識別碼。
 #   {block}  正在檢查的方塊類型或描述。
 #   {blockX}  方塊或傳送目的地的 X 座標。
 #   {blockY}  方塊或傳送目的地的 Y 座標。
 #   {blockZ}  方塊或傳送目的地的 Z 座標。
-#   {band}  區間 (區域, %)
 #   {errors}  導致套件無法載入的驗證錯誤數。
-#   {observed}  取樣比例 (區域, %)
-#   {weight}  權重 (區域)
 #   {blocking}  導致套件無法載入的驗證錯誤數。
-#   {branches}  修復樹木物件時新增的樹枝數。
 #   {broken}  驗證失敗的套件數。
 #   {brokenTotal}  驗證失敗的套件總數。
 #   {cave}  檢查位置的洞穴生態域或洞穴描述。
 #   {centerX}  區域中心的 X 座標；單位以操作訊息為準。
 #   {centerZ}  區域中心的 Z 座標；單位以操作訊息為準。
-#   {changed}  已處理物件中發生變更的數量。
 #   {chunk}  報告所指區塊的座標或識別標籤。
 #   {chunkX}  以區塊為單位的 X 座標，而非方塊座標。
 #   {chunkZ}  以區塊為單位的 Z 座標，而非方塊座標。
 #   {chunks}  操作包含的區塊數。
 #   {clampedY}  調整至允許高度範圍後的傳送目的地 Y 座標。
 #   {command}  指令名稱或要執行的完整指令。
-#   {converted}  修復樹木時轉為木材的樹葉方塊數。
 #   {count}  上下文所指的項目、訊息或玩家數量。
 #   {current}  目前進度數量，或本次比較的區塊數。
 #   {d}  物件深度，單位為方塊。
@@ -82,7 +76,6 @@
 #   {dimensionId2}  建議的刪除指令中重複使用的維度識別碼。
 #   {dimm}  Studio 維度識別碼，或驗證指令中的套件名稱。
 #   {disabled}  已停用生成的原生結構數。
-#   {distances}  修復樹木時變更的樹葉距離值數量。
 #   {done}  目前已完成的工作項目數量。
 #   {downloadSource}  用於下載套件的來源或選定參照。
 #   {downloadable}  正在匯入的套件或可下載專案。
@@ -114,7 +107,6 @@
 #   {irisLevels}  已與套件高度進行比較的已載入 Iris 維度數。
 #   {irisPlaced}  由 Iris 放置而非原生生成的結構數。
 #   {job}  已完成的背景操作名稱。
-#   {k}  區域分布報告中的區域載入鍵。
 #   {kept}  語言更新保留的本機修改。
 #   {key}  上下文所指的參數、訊息或資源識別碼。
 #   {key2}  建議的定位指令中重複使用的結構識別碼。
@@ -159,17 +151,13 @@
 #   {permission}  執行要求操作所需的權限節點。
 #   {personal}  玩家已儲存的個人語言識別碼。
 #   {phase}  目前載入或下載階段的名稱。
-#   {pinned}  修復樹木物件時固定的樹葉數。
 #   {plugin}  插件顯示名稱；Iris 的共用語言和診斷訊息中為 Iris。
 #   {position}  正在設定的選取範圍角點編號。
 #   {preset}  主要世界使用的已註冊世界生成預設。
 #   {primary}  已設定的主要世界識別碼。
-#   {processed}  已處理項目數，包括成功、略過和失敗項目。
 #   {properties}  正在檢查的方塊的已格式化屬性清單。
 #   {radius}  建議的開始指令中重複使用的預生成半徑。
-#   {rarity}  所述區域或放置項目設定的稀有度。
 #   {rate}  已格式化的傳輸或預生成速率；每秒後綴由訊息加入。
-#   {reach}  修復樹木物件時使用的已設定樹枝搜尋距離。
 #   {reason}  無法完成要求操作的原因。
 #   {region}  正在檢查的區域名稱或識別碼。
 #   {remaining}  顯示清單中省略的額外方塊狀態數；距下次語言檢查的剩餘時間。
@@ -185,7 +173,6 @@
 #   {seed}  世界、Studio 工作階段、產生器或基準比較使用的種子。
 #   {seedRaw}  驗證前的原始輸入種子。
 #   {sixtySecond}  60 秒視窗內的預生成每秒區塊數。
-#   {size}  訊息所指的檔案、警告、項目或物品數量。
 #   {skipped}  操作中略過的項目數。
 #   {slope}  檢查位置的地形坡度。
 #   {solidBlocks}  生成雜湊統計的固體方塊數。
@@ -211,7 +198,6 @@
 #   {tileNote}  有關已儲存或放置的方塊實體資料的選用說明。
 #   {title}  正在顯示結果的操作標題。
 #   {to}  新的偵錯設定：true 表示啟用，false 表示停用。
-#   {token}  無法解析的 reach 引數。
 #   {total}  訊息所指的工作項目、區塊、維度或項目總數。
 #   {transferred}  已格式化的目前傳輸資料量。
 #   {type}  訊息所指的預期參數類型、資源類型或物件類別。
@@ -232,7 +218,6 @@
 #   {volume}  物件選取範圍所含的方塊數。
 #   {w}  物件寬度，單位為方塊。
 #   {warnings}  不阻止操作的驗證警告數。
-#   {wood}  修復樹木物件時新增的木材方塊數。
 #   {world}  指令或進度顯示所針對的世界名稱。
 #   {x}  訊息所指的方塊、區塊、區域或預覽中的 X 座標。
 #   {y}  世界或方塊的垂直座標。
@@ -369,11 +354,9 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.x_y_2" = "自動向上、向下和向外擴展選取範圍"
 "entry.command.analyze" = "顯示物件構成"
 "entry.command.shrink" = "將物件縮小至最小尺寸"
-"entry.command.plausibilize" = "生成枝幹，使樹葉不會依原版規則腐爛"
 "entry.command.undo" = "復原已貼上的物件"
 "entry.command.create_2" = "建立新的包專案"
 "entry.command.version_2" = "顯示包版本"
-"entry.command.regions" = "計算附近區域的分布"
 "entry.command.open" = "為包開啟暫時的 Studio 維度"
 "entry.command.close" = "關閉已開啟的 Studio 維度並捨棄其世界"
 "entry.command.tpstudio" = "傳送到已開啟的 Studio 維度"
@@ -404,10 +387,7 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.mainworld" = "設定或清除重新啟動時使用的 Iris 主要世界預設"
 "entry.command.object.we" = "說明為何匯入 WorldEdit 選取範圍需要 Bukkit 外掛"
 "entry.command.object.convert" = "說明為何 schematic 轉換需要 Bukkit 外掛"
-"entry.command.studio.loot" = "說明為何無法使用 Bukkit 戰利品模擬 GUI"
-"entry.command.studio.profile" = "說明為何無法使用 Bukkit 包效能分析"
 "entry.command.studio.spawn" = "說明為何無法使用 Bukkit 的 Iris 實體生成"
-"entry.command.studio.objects" = "說明為何無法使用 Bukkit 區塊物件報告"
 "entry.command.compat_content" = "顯示在目前 Minecraft 版本中無法生成的內容"
 
 [iris.modded.catalog]
@@ -511,8 +491,6 @@ other_block_types = "  + {value} 種其他方塊類型"
 current_object_size = "目前物件大小：{value} * {value2} * {value3}"
 new_object_size = "新物件大小 : {value} * {value2} * {value3}"
 failed_save_object = "儲存物件失敗 {value}: {value2}"
-no_objects_matched = "§c沒有符合的物件：{target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}] 已將 {value2} 個物件加入佇列"
 hold_your_wand = "拿著你的魔杖"
 no_area_selected = "尚未選取區域。"
 ready_your_wand = "準備好魔杖"
@@ -576,32 +554,12 @@ studio_closed = "§aStudio 已關閉。"
 you_must_be_studio_world_toggle_debug_scoreboard = "§c你必須位於 Studio 世界中才能切換偵錯計分板。"
 studio_debug_scoreboard = "{value}Studio 偵錯計分板：{value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§c目前無法更新 Studio 偵錯計分板。"
-opened_inventory = "§a已開啟物品欄！"
-done = "§a完成！"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§c半徑必須介於 1 到 2048 區塊之間。"
-regions_scan_failed = "§c區域掃描失敗: {value}"
 opening_studio_pack_seed = "§a正在為 \"{value}\" 包開啟 Studio（種子：{seed}）"
 pack_has_version = "§a\"{value}\" 包的版本為：{value2}"
-cannot_add_items_virtual_inventory_because = "§c無法將物品加入虛擬物品欄，原因：{value}"
-opening_inventory_now = "§a正在開啟物品欄！"
-only_works_iris_world = "§c只能在 Iris 世界中使用！"
-calculating_performance_metrics_noise_generators = "正在計算雜訊生成器的效能指標"
-calculating_interpolator_timings = "正在計算插值器耗時..."
-processing_generator_scores = "正在處理生成器分數： "
-score = "分數 : {value}"
-done_with_result = "§a完成！{value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§c你必須位於 Iris 世界中才能正確生成實體。將盡力嘗試生成。"
 no_studio_world_is_open = "§c目前沒有開啟的 Studio 世界！"
 you_are_already_studio_world = "§c你已經在 Studio 世界中了！"
 sending_you_studio_world = "§a正在將你傳送到 Studio 世界！"
-you_must_be_iris_world = "§c你必須位於 Iris 世界中"
-you_must_be_iris_world_2 = "你必須位於 Iris 世界中。"
-capturing_igendata_from_nearby_chunks = "正在從附近 {value} 個區塊擷取 IGenData。"
-reported = "已回報至：{value}"
-players_only = "§c此命令只能由玩家執行！"
-no_studio_world_is_open_2 = "§c目前沒有開啟的 Studio 世界！"
-you_must_be_studio_world = "§c你必須位於 Studio 世界中！"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -819,9 +777,6 @@ current_object_size = "目前物件大小：{value} * {value2} * {value3}"
 new_object_size = "新物件大小 : {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "物件沒有來源檔案；無法保存縮小結果。"
 failed_save_object_2 = "儲存物件失敗 {value}: {value2}"
-invalid_reach = "無效的 reach：{token}"
-no_objects_matched = "沒有符合的物件：{target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}] 已將 {value2} 個物件加入佇列"
 nothing_undo = "沒有可復原的內容。"
 reverted_paste_s = "已還原 {reverted} 次貼上！"
 
@@ -892,10 +847,6 @@ creating_project_from_template = "正在從模板 '{template}' 建立專案 '{na
 required_pack_is_not_installed_install_then_restart = "所需的包「{pack}」尚未安裝。請使用 /iris download 安裝，然後重新啟動。"
 created_project_at = "已在 {value} 建立專案 '{name}'"
 project_creation_failed = "專案建立失敗：{value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "此命令只能由玩家使用（取樣會以你的位置為中心）。"
-this_dimension_is_not_generated_by_iris = "此維度不是由 Iris 生成的。"
-rarity = "{key}: 稀有度={rarity} / {value}%"
-region_sampling_failed = "區域取樣失敗 : {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "所需的包「{pack}」尚未安裝。請使用 /iris download 安裝，然後重新啟動。"
@@ -997,10 +948,6 @@ replace_installed_types = "已安裝的包：{value}"
 "param.object_analyze" = "要分析的物件"
 "director.shrink_object_its_minimum_size" = "縮小物件到最小大小"
 "param.object_shrink" = "要縮小的物件"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "讓有機樹枝穿過樹冠生長，使每片樹葉都不會因原版的樹葉凋零機制而消失"
-"param.object_key_prefix_trees_filesystem_path" = "物件鍵、前綴（trees/）或檔案系統路徑"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true 時只分析，不寫入任何內容"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N：從現有木頭起算的最大樹枝長度（方塊）；更遠的樹葉群則改為標記為持久。reach=0 為無限生長"
 "director.convert_schem_files_convert_folder_iob_files" = "將 'convert' 資料夾中的 .schem 檔案轉換為 .iob 檔案。"
 "director.get_powder_that_reveals_objects" = "取得可顯示物件的粉塵"
 "director.contract_selection_based_on_your_looking_direction" = "根據你的視線方向收縮選取範圍"
@@ -1075,18 +1022,10 @@ replace_installed_types = "已安裝的包：{value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "複製 packs 資料夾中現有專案的內容，作為新專案的模板"
 "director.get_version_pack" = "取得包的版本"
 "param.dimension_get_version" = "要查詢版本的維度"
-"director.show_loot_if_chest_were_right_here" = "顯示此處若有箱子時會生成的戰利品"
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "快速向虛擬物品欄插入物品（可能降低效能）"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "是否附加到目前開啟的物品欄；設為 false 時會先清空"
-"director.calculate_chance_each_region_generate" = "計算各區域的生成機率"
-"param.radius_chunks" = "半徑（區塊）"
-"director.profiles_performance_dimension" = "分析維度的效能"
-"param.dimension_profile" = "要分析的維度"
 "director.spawn_iris_entity" = "生成 Iris 實體"
 "param.entity_spawn" = "要生成的實體"
 "param.location_spawn_entity_at" = "實體的生成位置"
 "director.teleport_active_studio_world" = "傳送到目前的 Studio 世界"
-"director.capture_igendata_chunk_report_nearby_chunks" = "擷取附近區塊的 IGenData 區塊報告"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris 這是什麼？"
@@ -1097,17 +1036,10 @@ replace_installed_types = "已安裝的包：{value}"
 "director.show_markers_chunk" = "顯示區塊中的標記"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "標記名稱，例如 cave_floor 或 cave_ceiling"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  權重 {weight}  區間 {band}%  取樣比例 {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  權重 {weight}  區間 {band}%  取樣比例 {observed}%"
-
 [iris.runtime]
 command_usage = "請嘗試 {usage}"
 pack_wait = "開啟 Studio 前，最多等待 {seconds} 秒以載入 pack {pack} 的自訂方塊。"
 pack_timeout = "等待 pack {pack} 的方塊逾時。請檢查提供者的啟動情況並重新驗證資源包。"
-region_sample = "在周圍 {size} × {size} chunks 內對 pack {pack} 的生成器取樣，包括未探索的地形。忽略已儲存的區塊。"
 report_info = "資訊"
 report_warning = "警告"
 report_error = "錯誤"
@@ -1119,7 +1051,6 @@ pack_counts = "Pack {pack} 有 {errors} 個阻止載入的錯誤和 {warnings} �
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "尋找區域"
 converting = "正在轉換"
 
 [iris.runtime.status]
@@ -1172,17 +1103,6 @@ water = "水太多"
 hollow_ground = "地面正下方有洞穴"
 wrong_biome = "合適生態域的土地太少"
 outside_world = "會超出世界的高度限制"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", 試執行"
-skip_load = "跳過 {object}: 載入失敗"
-result = "{object}: +{wood} 木頭（{branches} 根樹枝），{converted} 樹葉->木頭，~{distances} 距離"
-result_pinned = "{object}: +{wood} 木頭（{branches} 根樹枝），{converted} 樹葉->木頭，~{distances} 距離，!{pinned} 已固定"
-progress = "[{current}/{total}]"
-failed = "失敗 {object}: {type}: {error}"
-done = "完成：已處理 {processed} 個，變更 {changed} 個，略過 {skipped} 個，失敗 {failed} 個"
-done_dry = "已完成：處理 {processed} 個，變更 {changed} 個，跳過 {skipped} 個，失敗 {failed} 個（試執行，未寫入任何內容）"
-totals = "總計：+{wood} 木頭（{branches} 根樹枝），{converted} 樹葉->木頭，~{distances} 距離，!{pinned} 已固定，無法到達 {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Iris 魔杖"

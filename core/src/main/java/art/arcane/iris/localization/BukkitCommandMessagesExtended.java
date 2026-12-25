@@ -233,14 +233,6 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandobject.failed_save_object",
             "Failed to save object " + "{value}" + ": " + "{value2}"
     );
-    public static final TextKey COMMAND_OBJECT_NO_OBJECTS_MATCHED = TextKey.of(
-            "iris.bukkit.commandobject.no_objects_matched",
-            C.RED + "No objects matched: " + "{target}"
-    );
-    public static final TextKey COMMAND_OBJECT_PLAUSIBILIZE_REACH_QUEUED_OBJECT_S = TextKey.of(
-            "iris.bukkit.commandobject.plausibilize_reach_queued_object_s",
-            C.IRIS + "Plausibilize [reach=" + "{reach}" + "{value}" + "] queued " + "{value2}" + " object(s)"
-    );
     public static final TextKey COMMAND_OBJECT_HOLD_YOUR_WAND = TextKey.of(
             "iris.bukkit.commandobject.hold_your_wand",
             "Hold your wand."
@@ -348,14 +340,6 @@ public final class BukkitCommandMessagesExtended {
     public static final TextKey COMMAND_PREGEN_PREGEN_RADIUS_MUST_BE_GREATER_THAN_ZERO_BLOCKS = TextKey.of(
             "iris.bukkit.commandpregen.pregen_radius_must_be_greater_than_zero_blocks",
             C.RED + "Pregen radius must be greater than zero blocks."
-    );
-    public static final TextKey COMMAND_STUDIO_REGIONS_RADIUS_OUT_OF_RANGE = TextKey.of(
-            "iris.bukkit.commandstudio.regions_radius_out_of_range",
-            C.RED + "Radius must be between 1 and 2048 chunks."
-    );
-    public static final TextKey COMMAND_STUDIO_REGIONS_SCAN_FAILED = TextKey.of(
-            "iris.bukkit.commandstudio.regions_scan_failed",
-            C.RED + "Region scan failed: {value}"
     );
     public static final TextKey COMMAND_PREGEN_STRICT_SERIAL_PREGENERATION_REQUIRES_PAPER_PAPER_COMPATIBLE_SERVER = TextKey.of(
             "iris.bukkit.commandpregen.strict_serial_pregeneration_requires_paper_paper_compatible_server",
@@ -466,38 +450,6 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandstudio.pack_has_version",
             C.GREEN + "The \"" + "{value}" + "\" pack has version: " + "{value2}"
     );
-    public static final TextKey COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE = TextKey.of(
-            "iris.bukkit.commandstudio.cannot_add_items_virtual_inventory_because",
-            C.RED + "Cannot add items to virtual inventory because of: " + "{value}"
-    );
-    public static final TextKey COMMAND_STUDIO_OPENING_INVENTORY_NOW = TextKey.of(
-            "iris.bukkit.commandstudio.opening_inventory_now",
-            C.GREEN + "Opening inventory now!"
-    );
-    public static final TextKey COMMAND_STUDIO_ONLY_WORKS_IRIS_WORLD = TextKey.of(
-            "iris.bukkit.commandstudio.only_works_iris_world",
-            C.RED + "Only works in an Iris world!"
-    );
-    public static final TextKey COMMAND_STUDIO_CALCULATING_PERFORMANCE_METRICS_NOISE_GENERATORS = TextKey.of(
-            "iris.bukkit.commandstudio.calculating_performance_metrics_noise_generators",
-            "Calculating Performance Metrics for Noise generators"
-    );
-    public static final TextKey COMMAND_STUDIO_CALCULATING_INTERPOLATOR_TIMINGS = TextKey.of(
-            "iris.bukkit.commandstudio.calculating_interpolator_timings",
-            "Calculating Interpolator Timings..."
-    );
-    public static final TextKey COMMAND_STUDIO_PROCESSING_GENERATOR_SCORES = TextKey.of(
-            "iris.bukkit.commandstudio.processing_generator_scores",
-            "Processing Generator Scores: "
-    );
-    public static final TextKey COMMAND_STUDIO_SCORE = TextKey.of(
-            "iris.bukkit.commandstudio.score",
-            "Score: " + "{value}"
-    );
-    public static final TextKey COMMAND_STUDIO_DONE = TextKey.of(
-            "iris.bukkit.commandstudio.done_with_result",
-            C.GREEN + "Done! " + "{value}"
-    );
     public static final TextKey COMMAND_STUDIO_YOU_HAVE_BE_IRIS_WORLD_SPAWN_ENTITIES_PROPERLY_TRYING_SPAWN = TextKey.of(
             "iris.bukkit.commandstudio.you_have_be_iris_world_spawn_entities_properly_trying_spawn",
             C.RED + "You have to be in an Iris world to spawn entities properly. Trying to spawn the best we can do."
@@ -513,34 +465,6 @@ public final class BukkitCommandMessagesExtended {
     public static final TextKey COMMAND_STUDIO_SENDING_YOU_STUDIO_WORLD = TextKey.of(
             "iris.bukkit.commandstudio.sending_you_studio_world",
             C.GREEN + "Sending you to the studio world!"
-    );
-    public static final TextKey COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD = TextKey.of(
-            "iris.bukkit.commandstudio.you_must_be_iris_world",
-            C.RED + "You must be in an Iris world"
-    );
-    public static final TextKey COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD_2 = TextKey.of(
-            "iris.bukkit.commandstudio.you_must_be_iris_world_2",
-            "You must be in an iris world."
-    );
-    public static final TextKey COMMAND_STUDIO_CAPTURING_IGENDATA_FROM_NEARBY_CHUNKS = TextKey.of(
-            "iris.bukkit.commandstudio.capturing_igendata_from_nearby_chunks",
-            "Capturing IGenData from " + "{value}" + " nearby chunks."
-    );
-    public static final TextKey COMMAND_STUDIO_REPORTED = TextKey.of(
-            "iris.bukkit.commandstudio.reported",
-            "Reported to: " + "{value}"
-    );
-    public static final TextKey COMMAND_STUDIO_PLAYERS_ONLY = TextKey.of(
-            "iris.bukkit.commandstudio.players_only",
-            C.RED + "Players only!"
-    );
-    public static final TextKey COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN_2 = TextKey.of(
-            "iris.bukkit.commandstudio.no_studio_world_is_open_2",
-            C.RED + "No studio world is open!"
-    );
-    public static final TextKey COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD = TextKey.of(
-            "iris.bukkit.commandstudio.you_must_be_studio_world",
-            C.RED + "You must be in a studio world!"
     );
     public static final TextKey COMMAND_WHAT_MATERIAL = TextKey.of(
             "iris.bukkit.commandwhat.material",
@@ -689,8 +613,6 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_OBJECT_CURRENT_OBJECT_SIZE,
             COMMAND_OBJECT_NEW_OBJECT_SIZE,
             COMMAND_OBJECT_FAILED_SAVE_OBJECT,
-            COMMAND_OBJECT_NO_OBJECTS_MATCHED,
-            COMMAND_OBJECT_PLAUSIBILIZE_REACH_QUEUED_OBJECT_S,
             COMMAND_OBJECT_HOLD_YOUR_WAND,
             COMMAND_OBJECT_NO_AREA_SELECTED,
             COMMAND_OBJECT_READY_YOUR_WAND,
@@ -718,8 +640,6 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_OBJECT_NO_AREA_SELECTED_4,
             COMMAND_OBJECT_AUTO_SELECT_COMPLETE_2,
             COMMAND_PREGEN_PREGEN_RADIUS_MUST_BE_GREATER_THAN_ZERO_BLOCKS,
-            COMMAND_STUDIO_REGIONS_RADIUS_OUT_OF_RANGE,
-            COMMAND_STUDIO_REGIONS_SCAN_FAILED,
             COMMAND_PREGEN_STRICT_SERIAL_PREGENERATION_REQUIRES_PAPER_PAPER_COMPATIBLE_SERVER,
             COMMAND_PREGEN_FAILED_START_PREGENERATION_SEE_CONSOLE_DETAILS,
             COMMAND_PREGEN_NO_ACTIVE_PREGENERATION_TASKS_STOP,
@@ -746,25 +666,10 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_STRUCTURE_PLACEMENT_CHANGED_NO_BLOCKS,
             COMMAND_STUDIO_OPENING_STUDIO_PACK_SEED,
             COMMAND_STUDIO_PACK_HAS_VERSION,
-            COMMAND_STUDIO_CANNOT_ADD_ITEMS_VIRTUAL_INVENTORY_BECAUSE,
-            COMMAND_STUDIO_OPENING_INVENTORY_NOW,
-            COMMAND_STUDIO_ONLY_WORKS_IRIS_WORLD,
-            COMMAND_STUDIO_CALCULATING_PERFORMANCE_METRICS_NOISE_GENERATORS,
-            COMMAND_STUDIO_CALCULATING_INTERPOLATOR_TIMINGS,
-            COMMAND_STUDIO_PROCESSING_GENERATOR_SCORES,
-            COMMAND_STUDIO_SCORE,
-            COMMAND_STUDIO_DONE,
             COMMAND_STUDIO_YOU_HAVE_BE_IRIS_WORLD_SPAWN_ENTITIES_PROPERLY_TRYING_SPAWN,
             COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN,
             COMMAND_STUDIO_YOU_ARE_ALREADY_STUDIO_WORLD,
             COMMAND_STUDIO_SENDING_YOU_STUDIO_WORLD,
-            COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD,
-            COMMAND_STUDIO_YOU_MUST_BE_IRIS_WORLD_2,
-            COMMAND_STUDIO_CAPTURING_IGENDATA_FROM_NEARBY_CHUNKS,
-            COMMAND_STUDIO_REPORTED,
-            COMMAND_STUDIO_PLAYERS_ONLY,
-            COMMAND_STUDIO_NO_STUDIO_WORLD_IS_OPEN_2,
-            COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD,
             COMMAND_WHAT_MATERIAL,
             COMMAND_WHAT_FULL,
             COMMAND_WHAT_PLEASE_HOLD_BLOCK_ITEM,

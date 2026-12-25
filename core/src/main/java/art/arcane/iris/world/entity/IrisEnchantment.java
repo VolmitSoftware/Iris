@@ -18,7 +18,7 @@
 
 package art.arcane.iris.world.entity;
 
-import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
@@ -104,6 +104,6 @@ public class IrisEnchantment {
     }
 
     public int getLevel(RNG rng) {
-        return LootResolver.inclusive(rng, getMinLevel(), getMaxLevel());
+        return LootDraw.inclusive(rng, getMinLevel(), getMaxLevel());
     }
 }

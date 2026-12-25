@@ -24,17 +24,10 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.studio.workspace.IrisProjectCopier;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.studio.RegionSamples;
 import art.arcane.iris.modded.ModdedDimensionManager;
 import art.arcane.iris.modded.ModdedEngineBootstrap;
 import art.arcane.iris.modded.ModdedScheduler;
 import art.arcane.iris.modded.service.ModdedStudioHotloadService;
-import art.arcane.iris.generation.concurrent.BurstExecutor;
-import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.volmlib.util.format.Form;
-import art.arcane.volmlib.util.math.RNG;
-import art.arcane.volmlib.util.math.Spiraler;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
@@ -93,11 +86,6 @@ public final class ModdedStudioCommands {
                 .then(NativeCommandRegistration.argument("pack", NativeCommandRegistration.word()).suggests(IrisModdedCommands.PACK_NAMES)
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> version(context.getSource(), NativeCommandRegistration.getString(context, "pack"))))));
 
-        root.then(NativeCommandRegistration.literal("regions")
-                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> regions(context.getSource(), 500)))
-                .then(NativeCommandRegistration.argument("radius", NativeCommandRegistration.integer(8, 1000))
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> regions(context.getSource(), NativeCommandRegistration.getInteger(context, "radius"))))));
-
         root.then(openTree("open"));
         root.then(openTree("o"));
         root.then(NativeCommandRegistration.literal("close")
@@ -115,12 +103,8 @@ public final class ModdedStudioCommands {
         root.then(NativeCommandRegistration.literal("refresh")
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> hotload(context.getSource()))));
         root.then(ModdedStudioEditor.tree());
-        root.then(message("loot", "Loot simulation opens a Bukkit chest inventory GUI; it is not available on modded servers."));
-        root.then(message("profile", "Pack performance profiling is part of the Bukkit studio toolchain and is not ported to modded servers."));
         root.then(message("spawn", "Iris entity spawning uses the Bukkit entity pipeline and is not ported to modded servers."));
         root.then(message("summon", "Iris entity spawning uses the Bukkit entity pipeline and is not ported to modded servers."));
-        root.then(message("objects", "The chunk object report reads Bukkit chunk data and is not ported to modded servers."));
-        root.then(message("find-objects", "The chunk object report reads Bukkit chunk data and is not ported to modded servers."));
 
         return root;
     }
@@ -709,63 +693,6 @@ public final class ModdedStudioCommands {
                 server.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PROJECT_CREATION_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName()), MessageArgument.trusted("errorMessage", IrisLanguage.errorDetail(e)))));
             }
         }, "Iris Studio Create");
-        thread.setDaemon(true);
-        thread.start();
-        return 1;
-    }
-
-    private static int regions(NativeCommandSource source, int radius) {
-        NativeProtocolPlayer player = source.player();
-        if (player == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_THIS_COMMAND_CAN_ONLY_BE_USED_BY_PLAYERS_SAMPLING_IS));
-            return 0;
-        }
-        Engine engine = IrisModdedCommands.engineFor(source.world());
-        if (engine == null) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_THIS_DIMENSION_IS_NOT_GENERATED_BY_IRIS));
-            return 0;
-        }
-        NativeModdedServer server = source.server();
-        int blockX = player.blockX();
-        int blockZ = player.blockZ();
-        IrisModdedCommands.ok(source, IrisLanguage.plain(RuntimeUiMessages.REGION_SAMPLE,
-                        MessageArgument.untrusted("pack", engine.getDimension().getLoadKey()),
-                        MessageArgument.trusted("size", radius * 2)));
-        Thread thread = new Thread(() -> {
-            try {
-                int diameter = radius * 2;
-                int totalTasks = diameter * diameter;
-                RegionSamples samples = new RegionSamples(engine);
-                // finally-scoped: a throw mid-scan previously leaked the sampler's whole
-                // ForkJoinPool (close() is the only thing that shuts it down).
-                MultiBurst burst = new MultiBurst("Region Sampler");
-                try {
-                    BurstExecutor executor = burst.burst(totalTasks);
-                    new Spiraler(diameter, diameter, (x, z) -> executor.queue(() -> samples.sample(x, z)))
-                            .setOffset(blockX >> 4, blockZ >> 4).drain();
-                    executor.complete();
-                } finally {
-                    burst.close();
-                }
-                var rows = samples.rows(totalTasks);
-                server.execute(() -> rows.forEach(row -> {
-                    if (samples.weighted()) {
-                        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.STUDIO_WEIGHTED_REGION,
-                                MessageArgument.untrusted("key", row.key()), MessageArgument.untrusted("weight", row.weight()),
-                                MessageArgument.untrusted("band", Form.f(row.bandPercent(), 2)),
-                                MessageArgument.untrusted("observed", Form.f(row.observedPercent(), 2))));
-                    } else {
-                        IrisRegion region = engine.getData().getRegionLoader().load(row.key());
-                        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_RARITY,
-                                MessageArgument.untrusted("key", row.key()), MessageArgument.untrusted("rarity", region == null ? "?" : region.getRarity()),
-                                MessageArgument.untrusted("value", Form.f(row.observedPercent(), 2))));
-                    }
-                }));
-            } catch (Throwable e) {
-                ModdedIrisLog.error("Iris region sampling failed", e);
-                server.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_REGION_SAMPLING_FAILED, MessageArgument.untrusted("value", e.getClass().getSimpleName()))));
-            }
-        }, "Iris Region Sampler");
         thread.setDaemon(true);
         thread.start();
         return 1;

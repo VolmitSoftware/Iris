@@ -41,37 +41,31 @@
 #   {activeMin}  Įkelto dimensijos tipo aukščio intervalo apatinė riba.
 #   {actualReverts}  Faktiškai atšauktų objektų įklijavimų skaičius.
 #   {added}  Kalbos atnaujinimo pridėti pranešimai.
-#   {after}  Reikšmė po pakeitimo arba po taisymo likę nepasiekiami medžio blokai.
+#   {after}  Reikšmė po pakeitimo.
 #   {amount}  Ataskaitoje nurodyto įrašo kiekis.
 #   {applied}  Chunk skaičius, kuriems darbas jau pritaikytas.
 #   {argument}  Komandos argumentas, kurio priimti nepavyko.
 #   {available}  Generuoti tinkamų vietinių struktūrų skaičius.
 #   {bar}  Jau suformatuotas eigos juostos tekstas.
-#   {before}  Reikšmė prieš pakeitimą arba nepasiekiami medžio blokai prieš taisymą.
+#   {before}  Reikšmė prieš pakeitimą.
 #   {biome}  Rodomo biomo pavadinimas arba identifikatorius.
 #   {block}  Tikrinamo bloko tipas arba aprašymas.
 #   {blockX}  Bloko arba teleportacijos vietos X koordinatė.
 #   {blockY}  Bloko arba teleportacijos vietos Y koordinatė.
 #   {blockZ}  Bloko arba teleportacijos vietos Z koordinatė.
-#   {band}  Intervalas (Regionas, %)
 #   {errors}  Patikros klaidų, neleidžiančių įkelti pack, skaičius.
-#   {observed}  Imtis (Regionas, %)
-#   {weight}  Svoris (Regionas)
 #   {blocking}  Patikros klaidų, neleidžiančių įkelti pack, skaičius.
-#   {branches}  Taisant medžių objektus pridėtų šakų skaičius.
 #   {broken}  Patikros nepraėjusių pack skaičius.
 #   {brokenTotal}  Bendras patikros nepraėjusių pack skaičius.
 #   {cave}  Urvo biomas arba aprašymas tikrinamoje vietoje.
 #   {centerX}  Srities centro X koordinatė; vienetai nurodyti operacijos pranešime.
 #   {centerZ}  Srities centro Z koordinatė; vienetai nurodyti operacijos pranešime.
-#   {changed}  Pakeistų apdorotų objektų skaičius.
 #   {chunk}  Ataskaitoje minimo chunk koordinatės arba žyma.
 #   {chunkX}  X koordinatė chunk, o ne blokų vienetais.
 #   {chunkZ}  Z koordinatė chunk, o ne blokų vienetais.
 #   {chunks}  Operacijoje dalyvaujančių chunk skaičius.
 #   {clampedY}  Teleportacijos vietos Y, apribotas leistinu aukščio intervalu.
 #   {command}  Komandos pavadinimas arba visa vykdoma komanda.
-#   {converted}  Taisant medį į medieną pakeistų lapų blokų skaičius.
 #   {count}  Aplinkiniame tekste minimų įrašų, pranešimų ar žaidėjų skaičius.
 #   {current}  Dabartinis eigos skaičius arba dabartiniame palyginime esančių chunk skaičius.
 #   {d}  Objekto gylis blokais.
@@ -84,7 +78,6 @@
 #   {dimensionId2}  Siūlomoje šalinimo komandoje pakartotas dimensijos identifikatorius.
 #   {dimm}  Studio dimensijos identifikatorius arba jos pack pavadinimas patikros komandoje.
 #   {disabled}  Vietinių struktūrų, kurių generavimas išjungtas, skaičius.
-#   {distances}  Taisant medį pakeistų lapų atstumo reikšmių skaičius.
 #   {done}  Iki šiol užbaigtų darbo vienetų skaičius.
 #   {downloadSource}  Pack atsisiuntimo šaltinis arba pasirinkta šaltinio nuoroda.
 #   {downloadable}  Importuojamas pack arba atsisiunčiamas projektas.
@@ -116,7 +109,6 @@
 #   {irisLevels}  Įkeltų Iris dimensijų, patikrintų pagal pack aukščius, skaičius.
 #   {irisPlaced}  Iris, o ne vietinio generavimo, įdėtų struktūrų skaičius.
 #   {job}  Užbaigtos foninės operacijos pavadinimas.
-#   {k}  Regiono įkėlimo raktas regionų pasiskirstymo ataskaitoje.
 #   {kept}  Kalbos atnaujinimo išsaugoti vietiniai pakeitimai.
 #   {key}  Aplinkiniame tekste minimo parametro, pranešimo arba ištekliaus identifikatorius.
 #   {key2}  Siūlomoje paieškos komandoje pakartotas struktūros identifikatorius.
@@ -161,17 +153,13 @@
 #   {permission}  Prašomam veiksmui reikalingas leidimo mazgas.
 #   {personal}  Išsaugotas žaidėjo asmeninės kalbos identifikatorius.
 #   {phase}  Dabartinio įkėlimo arba atsisiuntimo etapo pavadinimas.
-#   {pinned}  Taisant medžio objektą užfiksuotų lapų skaičius.
 #   {plugin}  Papildinio rodomas pavadinimas; bendruose Iris kalbos ir diagnostikos pranešimuose Iris.
 #   {position}  Nustatomo atrankos kampo numeris.
 #   {preset}  Pagrindiniam pasauliui naudojamas registruotas generavimo išankstinis nustatymas.
 #   {primary}  Nustatyto pagrindinio pasaulio identifikatorius.
-#   {processed}  Apdorotų elementų skaičius, įskaitant sėkmingus, praleistus ir nepavykusius.
 #   {properties}  Suformatuotas tikrinamo bloko savybių sąrašas.
 #   {radius}  Siūlomoje paleidimo komandoje pakartotas išankstinio generavimo spindulys.
-#   {rarity}  Nurodyto regiono arba išdėstymo nustatyta retumo reikšmė.
 #   {rate}  Suformatuotas perdavimo arba išankstinio generavimo greitis; vienetą per sekundę prideda pranešimas.
-#   {reach}  Taisant medžių objektus naudojamas nustatytas šakų paieškos nuotolis.
 #   {reason}  Paaiškinimas, kodėl prašomo veiksmo užbaigti nepavyko.
 #   {region}  Tikrinamo regiono pavadinimas arba identifikatorius.
 #   {remaining}  Papildomų blokų būsenų, praleistų rodomame sąraše, skaičius; likęs laikas iki kito kalbų tikrinimo.
@@ -187,7 +175,6 @@
 #   {seed}  Pasaulio, Studio sesijos, generatoriaus arba etaloninio palyginimo sėkla.
 #   {seedRaw}  Sėkla tiksliai taip, kaip įvesta prieš patikrą.
 #   {sixtySecond}  Išankstinio generavimo chunk per sekundę per 60 sekundžių langą.
-#   {size}  Pranešime minimų failų, įspėjimų, įrašų arba elementų skaičius.
 #   {skipped}  Operacijos praleistų elementų skaičius.
 #   {slope}  Reljefo nuolydis tikrinamoje vietoje.
 #   {solidBlocks}  Skaičiuojant generavimo maišą suskaičiuotų kietųjų blokų skaičius.
@@ -213,7 +200,6 @@
 #   {tileNote}  Neprivaloma pastaba apie išsaugotus arba įdėtus blokų esybių duomenis.
 #   {title}  Operacijos, kurios rezultatas rodomas, antraštė.
 #   {to}  Nauja diagnostikos nuostata: true įjungia, false išjungia.
-#   {token}  Paieškos nuotolio argumentas, kurio atpažinti nepavyko.
 #   {total}  Bendras pranešime minimų darbo elementų, chunk, dimensijų arba įrašų skaičius.
 #   {transferred}  Suformatuotas iki šiol perduotų duomenų kiekis.
 #   {type}  Pranešime nurodytas laukiamas parametro tipas, ištekliaus tipas arba objekto kategorija.
@@ -234,7 +220,6 @@
 #   {volume}  Objekto atrankoje esančių blokų skaičius.
 #   {w}  Objekto plotis blokais.
 #   {warnings}  Įkėlimo neblokuojančių patikros įspėjimų skaičius.
-#   {wood}  Taisant medžio objektą pridėtų medienos blokų skaičius.
 #   {world}  Komandos arba eigos rodinio tikslinio pasaulio pavadinimas.
 #   {x}  Pranešime nurodyto bloko, chunk, regiono arba peržiūros X koordinatė.
 #   {y}  Vertikali pasaulio arba bloko koordinatė.
@@ -371,11 +356,9 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.x_y_2" = "Automatiškai pažymėti aukštyn, žemyn ir į šonus"
 "entry.command.analyze" = "Rodyti objekto kompoziciją"
 "entry.command.shrink" = "Sumažinti objektą iki mažiausio dydžio"
-"entry.command.plausibilize" = "Auginti šakas, kad medžių lapai išliktų per vanilla nykimą"
 "entry.command.undo" = "Atšaukti įklijuotus objektus"
 "entry.command.create_2" = "Sukurti naują paketo projektą"
 "entry.command.version_2" = "Spausdinti paketo versiją"
-"entry.command.regions" = "Apskaičiuoti netoliese esančių regionų pasiskirstymą"
 "entry.command.open" = "Atidaryti laikiną Studio dimensiją paketui"
 "entry.command.close" = "Uždaryti atidarytą Studio dimensiją ir atmesti jos pasaulį"
 "entry.command.tpstudio" = "Teleportuotis į atidarytą Studio dimensiją"
@@ -406,10 +389,7 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.mainworld" = "Konfigūruoti arba išvalyti Iris pagrindinio pasaulio šabloną, naudojamą paleidus iš naujo"
 "entry.command.object.we" = "Paaiškinti, kodėl WorldEdit pasirinkimo importui reikia Bukkit įskiepio"
 "entry.command.object.convert" = "Paaiškinti, kodėl schemų konvertavimui reikia Bukkit įskiepio"
-"entry.command.studio.loot" = "Paaiškinti, kodėl Bukkit grobio simuliacijos GUI nepasiekiamas"
-"entry.command.studio.profile" = "Paaiškinti, kodėl Bukkit paketų profiliavimas nepasiekiamas"
 "entry.command.studio.spawn" = "Paaiškinti, kodėl Bukkit Iris esybių kūrimas nepasiekiamas"
-"entry.command.studio.objects" = "Paaiškinti, kodėl Bukkit chunko objektų ataskaita nepasiekiama"
 "entry.command.compat_content" = "Rodyti turinį, kurio negalima sugeneruoti šioje Minecraft versijoje"
 
 [iris.modded.catalog]
@@ -513,8 +493,6 @@ other_block_types = "  + dar {value} kitų blokų tipų"
 current_object_size = "Dabartinis objekto dydis: {value} * {value2} * {value3}"
 new_object_size = "Naujas objekto dydis: {value} * {value2} * {value3}"
 failed_save_object = "Nepavyko įrašyti objekto {value}: {value2}"
-no_objects_matched = "§cNerasta atitinkančių objektų: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}] į eilę įtraukė {value2} objektą (-us)"
 hold_your_wand = "Laikykite lazdelę."
 no_area_selected = "Nepasirinkta sritis."
 ready_your_wand = "Paruoškite lazdelę."
@@ -578,32 +556,12 @@ studio_closed = "§aStudio uždarytas."
 you_must_be_studio_world_toggle_debug_scoreboard = "§cNorėdami perjungti derinimo suvestinę, turite būti Studio pasaulyje."
 studio_debug_scoreboard = "{value}Studio derinimo suvestinė {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cNepavyko atnaujinti Studio derinimo suvestinės dabar."
-opened_inventory = "§aAtidarytas inventorius!"
-done = "§aBaigta!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§cSpindulys turi būti nuo 1 iki 2048 chunkų."
-regions_scan_failed = "§cRegionų nuskaitymas nepavyko: {value}"
 opening_studio_pack_seed = "§aAtidaromas Studio paketui \"{value}\" (sėkla: {seed})"
 pack_has_version = "§aPaketo \"{value}\" versija: {value2}"
-cannot_add_items_virtual_inventory_because = "§cNepavyko įtraukti elementų į virtualų inventorių dėl: {value}"
-opening_inventory_now = "§aAtidaromas inventorius!"
-only_works_iris_world = "§cVeikia tik Iris pasaulyje!"
-calculating_performance_metrics_noise_generators = "Triukšmo generatorių našumo metrikos apskaičiavimas"
-calculating_interpolator_timings = "Interpoliatoriaus laiko apskaičiavimas..."
-processing_generator_scores = "Apdorojami generatorių įvertinimai:"
-score = "Taškai: {value}"
-done_with_result = "§aBaigta!  {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cTurite būti Iris pasaulyje, kad esybės būtų sukurtos tinkamai. Bandoma jas sukurti geriausiu įmanomu būdu."
 no_studio_world_is_open = "§cNėra atidaryto Studio pasaulio!"
 you_are_already_studio_world = "§cJūs jau esate Studio pasaulyje!"
 sending_you_studio_world = "§aSiunčiame jus į Studio pasaulį!"
-you_must_be_iris_world = "§cTurite būti Iris pasaulyje"
-you_must_be_iris_world_2 = "Turite būti Iris pasaulyje."
-capturing_igendata_from_nearby_chunks = "Renkami IGenData duomenys iš {value} netoliese esančių chunkų."
-reported = "Pranešta: {value}"
-players_only = "§cTik žaidėjai!"
-no_studio_world_is_open_2 = "§cNėra atidaryto Studio pasaulio!"
-you_must_be_studio_world = "§cTurite būti Studio pasaulyje!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -821,9 +779,6 @@ current_object_size = "Dabartinis objekto dydis: {value} * {value2} * {value3}"
 new_object_size = "Naujas objekto dydis: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "Objektas neturi įkėlimo failo; sumažinimo išsaugoti negalima."
 failed_save_object_2 = "Nepavyko įrašyti objekto {value}: {value2}"
-invalid_reach = "Netinkama reach reikšmė: {token}"
-no_objects_matched = "Nerasta atitinkančių objektų: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}] į eilę įtraukė {value2} objektą (-us)"
 nothing_undo = "Nėra ką atšaukti."
 reverted_paste_s = "Atšaukta {reverted} įklijavimų."
 
@@ -894,10 +849,6 @@ creating_project_from_template = "Kuriamas projektas '{name}' iš šablono '{tem
 required_pack_is_not_installed_install_then_restart = "Reikalingas paketas '{pack}' neįdiegtas. Įdiekite jį naudodami /iris download, tada paleiskite serverį iš naujo."
 created_project_at = "Projektas '{name}' sukurtas adresu {value}"
 project_creation_failed = "Projekto kūrimas nepavyko: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "Šią komandą gali naudoti tik žaidėjai (atranka yra orientuota į jūsų poziciją)."
-this_dimension_is_not_generated_by_iris = "Šios dimensijos nesugeneravo Iris."
-rarity = "{key}: retumas ={rarity} / {value}%"
-region_sampling_failed = "Regiono mėginių ėmimas nepavyko: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Reikalingas paketas '{pack}' neįdiegtas. Įdiekite jį naudodami /iris download, tada paleiskite serverį iš naujo."
@@ -999,10 +950,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.object_analyze" = "Objektas, kurį reikia analizuoti"
 "director.shrink_object_its_minimum_size" = "Sumažinti objektą iki mažiausio dydžio"
 "param.object_shrink" = "Objektas, kurį reikia sumažinti"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "Auginti natūralias šakas per lajų, kad kiekvienas lapas išliktų per vanilla nykimą"
-"param.object_key_prefix_trees_filesystem_path" = "Objekto raktas, priešdėlis (trees/) arba failų sistemos kelias"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true tik analizuoja, nieko neįrašo"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N didžiausias šakos ilgis blokais nuo esamos medienos; tolimesnės lapų grupės vietoj to pažymimos kaip nuolatinės. reach=0 auga neribotai"
 "director.convert_schem_files_convert_folder_iob_files" = "Konvertuoti .schem failus aplanke 'convert' į .iob failus."
 "director.get_powder_that_reveals_objects" = "Gauti miltelius, kurie atskleidžia objektus"
 "director.contract_selection_based_on_your_looking_direction" = "Sutraukti pasirinkimą pagal jūsų žvilgsnio kryptį"
@@ -1077,18 +1024,10 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Nukopijuoti esamo projekto iš jūsų paketų aplanko turinį ir naudoti jį kaip šabloną šiame naujame projekte."
 "director.get_version_pack" = "Gauti paketo versiją"
 "param.dimension_get_version" = "Dimensija, kurios versiją gauti"
-"director.show_loot_if_chest_were_right_here" = "Rodyti grobį, tarsi čia būtų skrynia"
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Greitas daiktų įtraukimas į virtualų inventorių (gali sumažėti našumas)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Ar pridėti prie šiuo metu atidaryto inventoriaus (jei klaidinga, išvalo atidarytą inventorių)"
-"director.calculate_chance_each_region_generate" = "Apskaičiuoti kiekvieno regiono generavimo tikimybę"
-"param.radius_chunks" = "Spindulys chunkais"
-"director.profiles_performance_dimension" = "Profiliuoja dimensijos našumą"
-"param.dimension_profile" = "Profiliuojama dimensija"
 "director.spawn_iris_entity" = "Sukurti Iris esybę"
 "param.entity_spawn" = "Esybė, kurią reikia sukurti"
 "param.location_spawn_entity_at" = "Vieta, kurioje sukurti esybę"
 "director.teleport_active_studio_world" = "Teleportuotis į aktyvų Studio pasaulį"
-"director.capture_igendata_chunk_report_nearby_chunks" = "Užfiksuoti IGenData chunkų ataskaitą netoliese esantiems chunkams"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris Ką?"
@@ -1099,17 +1038,10 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "director.show_markers_chunk" = "Rodyti žymeklius chunke"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Žymeklio pavadinimas, pavyzdžiui, cave_floor arba cave_ceiling"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  Svoris {weight}  Intervalas {band}%  Imtis {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  Svoris {weight}  Intervalas {band}%  Imtis {observed}%"
-
 [iris.runtime]
 command_usage = "Bandykite {usage}"
 pack_wait = "Studio laukia pack {pack} pasirinktinių blokų iki {seconds} s."
 pack_timeout = "Baigėsi pack {pack} blokų laukimo laikas. Patikrinkite teikėjo paleidimą ir dar kartą patikrinkite paketą."
-region_sample = "Paketo pack {pack} generatoriaus imtis aplink jus {size} × {size} chunks plote, įskaitant neištirtas vietas. Įrašyti chunks praleidžiami."
 report_info = "Informacija"
 report_warning = "Įspėjimas"
 report_error = "Klaida"
@@ -1121,7 +1053,6 @@ pack_counts = "Pack {pack}: įkėlimą stabdančių klaidų – {errors}, įspė
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "Ieškomi regionai"
 converting = "Konvertuojama"
 
 [iris.runtime.status]
@@ -1174,17 +1105,6 @@ water = "per daug vandens"
 hollow_ground = "iškart po žeme yra urvas"
 wrong_biome = "per mažai vietovės turi tinkamą biomą"
 outside_world = "ji peržengtų pasaulio aukščio ribas"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", BANDOMASIS"
-skip_load = "praleista {object}: nepavyko įkelti"
-result = "{object}: +{wood} medienos ({branches} šakų), {converted} lapų->mediena, ~{distances} atstumų"
-result_pinned = "{object}: +{wood} medienos ({branches} šakų), {converted} lapų->mediena, ~{distances} atstumų, !{pinned} prisegta"
-progress = "[{current}/{total}]"
-failed = "klaida {object}: {type}: {error}"
-done = "Atlikta: apdorota {processed}, pakeista {changed}, praleista {skipped}, nepavyko {failed}"
-done_dry = "Atlikta: apdorota {processed}, pakeista {changed}, praleista {skipped}, nepavyko {failed} (bandomasis vykdymas, nieko neįrašyta)"
-totals = "Iš viso: +{wood} medienos ({branches} šakų), {converted} lapų->mediena, ~{distances} atstumų, !{pinned} prisegta, nepasiekiami {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Iris lazdelė"

@@ -25,14 +25,10 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeTileData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.studio.tree.TreePlausibilizeBatch;
-import art.arcane.iris.studio.tree.TreePlausibilizer;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.iris.generation.block.TileData;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
 import art.arcane.iris.modded.ModdedTileData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.world.task.J;
@@ -58,7 +54,6 @@ import java.util.function.Predicate;
 
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.modded.localization.ModdedCommandMessages;
-import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 public final class ModdedObjectCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
@@ -151,9 +146,6 @@ public final class ModdedObjectCommands {
 
         root.then(bukkitOnly("we", "WorldEdit selection import requires the Bukkit plugin with WorldEdit installed."));
         root.then(bukkitOnly("convert", "Schematic conversion (.schem -> .iob) requires the Bukkit plugin."));
-        root.then(NativeCommandRegistration.literal("plausibilize")
-                .then(NativeCommandRegistration.argument("args", NativeCommandRegistration.greedyString()).suggests(OBJECT_KEYS)
-                        .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> plausibilize(context.getSource(), NativeCommandRegistration.getString(context, "args"))))));
 
         return root;
     }
@@ -600,51 +592,6 @@ public final class ModdedObjectCommands {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_FAILED_SAVE_OBJECT_2, MessageArgument.untrusted("value", file.getName()), MessageArgument.untrusted("value2", String.valueOf(e.getMessage()))));
             return 0;
         }
-        return 1;
-    }
-
-    private static int plausibilize(NativeCommandSource source, String raw) {
-        Engine engine = IrisModdedCommands.engineFor(source.world());
-        IrisData data = engine == null ? null : engine.getData();
-        boolean dryRun = false;
-        int reach = TreePlausibilizer.DEFAULT_REACH;
-        StringBuilder targetBuilder = new StringBuilder();
-        for (String token : raw.trim().split("\\s+")) {
-            String lower = token.toLowerCase(Locale.ROOT);
-            if (lower.startsWith("dryrun=")) {
-                dryRun = Boolean.parseBoolean(lower.substring("dryrun=".length()));
-                continue;
-            }
-            if (lower.startsWith("reach=")) {
-                try {
-                    reach = Integer.parseInt(lower.substring("reach=".length()));
-                } catch (NumberFormatException e) {
-                    IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_INVALID_REACH, MessageArgument.untrusted("token", token)));
-                    return 0;
-                }
-                continue;
-            }
-            if (!targetBuilder.isEmpty()) {
-                targetBuilder.append(' ');
-            }
-            targetBuilder.append(token);
-        }
-        String target = targetBuilder.toString();
-        List<TreePlausibilizeBatch.Target> targets = TreePlausibilizeBatch.resolve(target, data);
-        if (targets.isEmpty()) {
-            IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_OBJECT_COMMANDS_NO_OBJECTS_MATCHED, MessageArgument.untrusted("target", target)));
-            return 0;
-        }
-        IrisModdedCommands.ok(source, IrisLanguage.plain(
-                ModdedCommandMessages.MODDED_OBJECT_COMMANDS_PLAUSIBILIZE_REACH_QUEUED_OBJECT_S,
-                MessageArgument.trusted("reach", reach),
-                MessageArgument.trusted("value", dryRun ? IrisLanguage.plain(RuntimeUiMessages.TREE_DRY_SUFFIX) : ""),
-                MessageArgument.trusted("value2", targets.size())
-        ));
-        boolean dry = dryRun;
-        int reachFinal = reach;
-        J.a(() -> TreePlausibilizeBatch.run(targets, dry, reachFinal, data, (TreePlausibilizeBatch.Output output) ->
-                source.execute(() -> IrisModdedCommands.ok(source, output.text()))));
         return 1;
     }
 

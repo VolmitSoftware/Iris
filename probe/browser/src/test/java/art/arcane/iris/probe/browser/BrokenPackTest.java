@@ -60,6 +60,11 @@ public final class BrokenPackTest {
         broken("biomes/entry.json", "{'children': ['a', {'biome': 'b', 'weight': 0}]}", "$.children[1]", "Weight");
         broken("regions/entry.json", "{'landBiomes': ['a', 3]}", "$.landBiomes[1]", "Expected a biome key");
         broken("dimensions/style.json", "{'regionStyle': {'style': 'NOPE'}}", "$.regionStyle.style", "NOPE");
+        broken("loot/tries.json", "{'maxTries': 257}", "$.maxTries", "Expected at most 256");
+        broken("loot/picks.json", "{'minPicked': -1}", "$.minPicked", "Expected at least 0");
+        broken("loot/amount.json", "{'loot': [{'type': 'stick'}, {'type': 'stick', 'maxAmount': 65}]}", "$.loot[1].maxAmount", "Expected at most 64");
+        broken("loot/entry.json", "{'loot': ['minecraft:stick']}", "$.loot[0]", "Expected an object");
+        broken("loot/slot.json", "{'loot': [{'slotTypes': 'POCKET'}]}", "$.loot[0].slotTypes", "POCKET");
         user("generators/loop.json", "{'composite': ['snippet/generator/loop']}", "snippet/generator/loop.json", "itself");
         put("expressions/fine.json", "{'expression': 'x + z'}");
 

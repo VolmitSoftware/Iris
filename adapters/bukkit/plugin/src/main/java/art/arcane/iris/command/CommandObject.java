@@ -22,13 +22,11 @@ import art.arcane.iris.Iris;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.integration.WorldEditLink;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.wand.WandSVC;
 import art.arcane.iris.pack.IrisConverter;
-import art.arcane.iris.studio.tree.TreePlausibilizeBatch;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -51,8 +49,6 @@ import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
 import art.arcane.iris.command.specialhandlers.ObjectHandler;
 import art.arcane.iris.command.specialhandlers.ObjectScaleHandler;
-import art.arcane.iris.command.specialhandlers.ObjectTargetHandler;
-import art.arcane.iris.localization.C;
 import art.arcane.volmlib.util.math.DirectionBasis;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.Bukkit;
@@ -83,7 +79,6 @@ import java.util.TreeSet;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.iris.localization.BukkitCommandMessagesExtended;
-import art.arcane.iris.localization.RuntimeUiMessages;
 @Director(name = "object", aliases = "o", origin = DirectorOrigin.PLAYER, description = "Iris object manipulation", descriptionKey = "iris.director.commandobject.director.iris_object_manipulation")
 public class CommandObject implements DirectorExecutor {
     static final Set<Material> PASTE_TRANSPARENT_BLOCKS = Set.of(
@@ -283,63 +278,6 @@ public class CommandObject implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_FAILED_SAVE_OBJECT, MessageArgument.untrusted("value", o.getLoadFile()), MessageArgument.untrusted("value2", String.valueOf(e.getMessage()))));
             Iris.reportError("Failed to save object " + o.getLoadFile() + ".", e);
         }
-    }
-
-    @Director(description = "Grow organic branches through the canopy so every leaf survives vanilla decay", descriptionKey = "iris.director.commandobject.director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay",
-            origin = DirectorOrigin.BOTH)
-    public void plausibilize(
-            @Param(description = "Object key, prefix (trees/), or filesystem path", descriptionKey = "iris.director.commandobject.param.object_key_prefix_trees_filesystem_path",
-                    customHandler = ObjectTargetHandler.class)
-            String target,
-            @Param(name = "dryrun", description = "dryrun=true analyzes only, writes nothing", descriptionKey = "iris.director.commandobject.param.dryrun_true_analyzes_only_writes_nothing", defaultValue = "false")
-            boolean dryRun,
-            @Param(name = "reach", description = "reach=N max branch length in blocks from existing wood; farther leaf clusters are pinned persistent instead. reach=0 grows unlimited", descriptionKey = "iris.director.commandobject.param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters", defaultValue = "12")
-            int reach
-    ) {
-        IrisData nearest = data();
-        List<TreePlausibilizeBatch.Target> targets = TreePlausibilizeBatch.resolve(target, nearest);
-        if (targets.isEmpty() && nearest == null) {
-            targets = resolveFromPacks(target);
-        }
-        if (targets.isEmpty()) {
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_NO_OBJECTS_MATCHED, MessageArgument.untrusted("target", target)));
-            return;
-        }
-
-        sender().sendMessage(IrisLanguage.text(
-                BukkitCommandMessagesExtended.COMMAND_OBJECT_PLAUSIBILIZE_REACH_QUEUED_OBJECT_S,
-                MessageArgument.trusted("reach", reach),
-                MessageArgument.trusted("value", dryRun ? IrisLanguage.text(RuntimeUiMessages.TREE_DRY_SUFFIX) : ""),
-                MessageArgument.trusted("value2", targets.size())
-        ));
-
-        VolmitSender s = sender();
-        List<TreePlausibilizeBatch.Target> queued = targets;
-        J.a(() -> TreePlausibilizeBatch.run(queued, dryRun, reach, nearest, (TreePlausibilizeBatch.Output output) ->
-                s.sendMessage(output.headline()
-                        ? C.IRIS + output.text()
-                        : C.GRAY + "  " + output.text())));
-    }
-
-    private static List<TreePlausibilizeBatch.Target> resolveFromPacks(String target) {
-        List<TreePlausibilizeBatch.Target> out = new ArrayList<>();
-        File packsFolder = Iris.instance.getDataFolder("packs");
-        for (File pack : PackDirectoryResolver.listVisiblePackDirectories(packsFolder)) {
-            File objectsRoot = new File(pack, "objects");
-            if (!objectsRoot.isDirectory()) {
-                continue;
-            }
-            File candidate = new File(objectsRoot, target + ".iob");
-            if (candidate.isFile()) {
-                out.add(new TreePlausibilizeBatch.Target(pack.getName() + "/" + target, candidate));
-                continue;
-            }
-            File candidateDir = new File(objectsRoot, target);
-            if (candidateDir.isDirectory()) {
-                TreePlausibilizeBatch.walkIob(candidateDir, objectsRoot, out);
-            }
-        }
-        return out;
     }
 
     @Director(description = "Convert .schem files in the 'convert' folder to .iob files.", descriptionKey = "iris.director.commandobject.director.convert_schem_files_convert_folder_iob_files")

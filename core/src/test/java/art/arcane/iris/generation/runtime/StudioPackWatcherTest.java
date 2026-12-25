@@ -43,6 +43,29 @@ public class StudioPackWatcherTest {
         assertEquals(2, reloads.get());
     }
 
+    @Test
+    public void settingsOfTextEditorsDoNotReload() throws Exception {
+        Path pack = temporary.newFolder("edited").toPath();
+        Files.writeString(pack.resolve("biome.json"), "plains");
+        AtomicInteger reloads = new AtomicInteger();
+        var watcher = new StudioPackWatcher(pack.toFile(), reloads::incrementAndGet);
+        try {
+            watcher.check();
+            for (String folder : new String[]{".iris", ".zed", ".vscode"}) {
+                Files.writeString(Files.createDirectory(pack.resolve(folder)).resolve("settings.json"), "{}");
+            }
+            for (int i = 0; i < 20; i++) {
+                watcher.check();
+                Thread.sleep(50L);
+            }
+            assertEquals(0, reloads.get());
+            Files.writeString(pack.resolve("biome.json"), "forest");
+            await(watcher, reloads, 1);
+        } finally {
+            watcher.clear();
+        }
+    }
+
     private static String fingerprint(Path pack) throws Exception {
         return GenerationPackFingerprint.compute(pack, GenerationPackFingerprint.CURRENT_VERSION);
     }

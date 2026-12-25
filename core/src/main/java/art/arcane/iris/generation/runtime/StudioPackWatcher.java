@@ -18,6 +18,11 @@ import java.util.concurrent.TimeUnit;
 public final class StudioPackWatcher extends ReactiveFolder {
     public static final long POLL_MILLIS = 100L;
     private static final List<String> EXTENSIONS = List.of(".iob", ".json", ".png");
+    /** The settings of text editors in a pack folder. Iris Studio updates them together with the pack. */
+    private static final List<String> EDITOR_FOLDERS = List.of(
+            File.separator + ".iris" + File.separator,
+            File.separator + ".zed" + File.separator,
+            File.separator + ".vscode" + File.separator);
     private final Runnable reload;
     private final Path root;
     private List<Path> files;
@@ -29,7 +34,7 @@ public final class StudioPackWatcher extends ReactiveFolder {
 
     public StudioPackWatcher(File folder, Runnable reload) {
         super(folder, (created, changed, deleted) -> reload.run(), new KList<>(EXTENSIONS),
-                new KList<>(".iris"), new KList<>());
+                new KList<>(EDITOR_FOLDERS), new KList<>());
         this.root = folder.toPath();
         this.reload = reload;
     }
@@ -62,7 +67,8 @@ public final class StudioPackWatcher extends ReactiveFolder {
     private void sampleChanges(FileTime now) {
         if (files == null) {
             try (var paths = Files.find(root.toRealPath(), Integer.MAX_VALUE,
-                    (path, attrs) -> attrs.isRegularFile() && !path.toString().contains(".iris")
+                    (path, attrs) -> attrs.isRegularFile()
+                            && EDITOR_FOLDERS.stream().noneMatch(path.toString()::contains)
                             && EXTENSIONS.stream().anyMatch(path.getFileName().toString()::endsWith))) {
                 files = paths.toList();
             } catch (IOException | UncheckedIOException unavailable) {

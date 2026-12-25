@@ -36,37 +36,31 @@
 #   {activeMin}  Ondergrens van het hoogtebereik van het geladen dimensietype.
 #   {actualReverts}  Aantal daadwerkelijk ongedaan gemaakte objectplaatsingen.
 #   {added}  Berichten toegevoegd door een taalupdate.
-#   {after}  Waarde na de wijziging, of boomblokken die na reparatie nog onbereikbaar zijn.
+#   {after}  Waarde na de wijziging.
 #   {amount}  Hoeveelheid bij de genoemde vermelding in het rapport.
 #   {applied}  Aantal chunks waarvan het verwerkingsresultaat is toegepast.
 #   {argument}  Commandoargument dat niet kon worden geaccepteerd.
 #   {available}  Aantal native structuren dat kan worden gegenereerd.
 #   {bar}  Reeds opgemaakte tekst van de voortgangsbalk.
-#   {before}  Waarde vóór de wijziging, of onbereikbare boomblokken vóór reparatie.
+#   {before}  Waarde vóór de wijziging.
 #   {biome}  Naam of identificatie van het getoonde bioom.
 #   {block}  Type of beschrijving van het onderzochte blok.
 #   {blockX}  X-coördinaat van het blok of de teleportbestemming.
 #   {blockY}  Y-coördinaat van het blok of de teleportbestemming.
 #   {blockZ}  Z-coördinaat van het blok of de teleportbestemming.
-#   {band}  Bereik (Regio, %)
 #   {errors}  Aantal validatiefouten dat het laden van het pakket verhindert.
-#   {observed}  Steekproef (Regio, %)
-#   {weight}  Gewicht (Regio)
 #   {blocking}  Aantal validatiefouten dat het laden van het pakket verhindert.
-#   {branches}  Aantal takken dat bij het repareren van boomobjecten is toegevoegd.
 #   {broken}  Aantal pakketten waarvoor de validatie is mislukt.
 #   {brokenTotal}  Totaal aantal pakketten waarvoor de validatie is mislukt.
 #   {cave}  Grotbioom of grotbeschrijving op de onderzochte positie.
 #   {centerX}  X-coördinaat van het midden van het gebied; de eenheid volgt uit het bericht.
 #   {centerZ}  Z-coördinaat van het midden van het gebied; de eenheid volgt uit het bericht.
-#   {changed}  Aantal verwerkte objecten dat is gewijzigd.
 #   {chunk}  Coördinaten of identificerend label van de gemelde chunk.
 #   {chunkX}  X-coördinaat uitgedrukt in chunks, niet in blokken.
 #   {chunkZ}  Z-coördinaat uitgedrukt in chunks, niet in blokken.
 #   {chunks}  Aantal chunks dat bij de bewerking betrokken is.
 #   {clampedY}  Y-coördinaat van de teleportbestemming na aanpassing aan het toegestane hoogtebereik.
 #   {command}  Commandonaam of volledig uit te voeren commando.
-#   {converted}  Aantal bladblokken dat bij boomreparatie in hout is omgezet.
 #   {count}  Aantal vermeldingen, berichten of spelers dat in de omringende tekst wordt genoemd.
 #   {current}  Huidige voortgangsteller of aantal chunks in de huidige vergelijking.
 #   {d}  Diepte van het object in blokken.
@@ -79,7 +73,6 @@
 #   {dimensionId2}  Dimensie-identificatie die in het voorgestelde verwijdercommando wordt herhaald.
 #   {dimm}  Identificatie van de Studio-dimensie, of de pakketnaam in het validatiecommando.
 #   {disabled}  Aantal native structuren waarvan generatie is uitgeschakeld.
-#   {distances}  Aantal gewijzigde bladafstandwaarden bij boomreparatie.
 #   {done}  Aantal tot nu toe voltooide werkeenheden.
 #   {downloadSource}  Bron of geselecteerde referentie voor het downloaden van het pakket.
 #   {downloadable}  Pakket of downloadbaar project dat wordt geïmporteerd.
@@ -111,7 +104,6 @@
 #   {irisLevels}  Aantal geladen Iris-dimensies waarvan de hoogten met het pakket worden vergeleken.
 #   {irisPlaced}  Aantal structuren dat door Iris in plaats van native generatie is geplaatst.
 #   {job}  Naam van de voltooide achtergrondbewerking.
-#   {k}  Laadsleutel van de regio in het regioverdelingsrapport.
 #   {kept}  Lokale bewerkingen behouden door een taalupdate.
 #   {key}  Identificatie van de parameter, het bericht of de bron in de omringende tekst.
 #   {key2}  Structuuridentificatie die in het voorgestelde zoekcommando wordt herhaald.
@@ -156,17 +148,13 @@
 #   {permission}  Machtigingssleutel die voor de aangevraagde actie nodig is.
 #   {personal}  Opgeslagen persoonlijke taalidentificatie van de speler.
 #   {phase}  Naam van de huidige laad- of downloadfase.
-#   {pinned}  Aantal vastgezette bladblokken bij het repareren van een boomobject.
 #   {plugin}  Weergavenaam van de plugin; Iris in de gedeelde taal- en diagnoseberichten van Iris.
 #   {position}  Nummer van de selectiehoek die wordt ingesteld.
 #   {preset}  Geregistreerde wereldgeneratievoorinstelling voor de hoofdwereld.
 #   {primary}  Identificatie van de ingestelde hoofdwereld.
-#   {processed}  Aantal verwerkte onderdelen, inclusief geslaagde, overgeslagen en mislukte onderdelen.
 #   {properties}  Opgemaakte eigenschappenlijst van het onderzochte blok.
 #   {radius}  Voorgeneratiestraal die in het voorgestelde startcommando wordt herhaald.
-#   {rarity}  Ingestelde zeldzaamheidswaarde van de genoemde regio of plaatsing.
 #   {rate}  Opgemaakte overdrachts- of voorgeneratiesnelheid; het bericht voegt de aanduiding per seconde toe.
-#   {reach}  Ingesteld zoekbereik voor takken bij het repareren van boomobjecten.
 #   {reason}  Uitleg waarom de aangevraagde actie niet kon worden voltooid.
 #   {region}  Naam of identificatie van de onderzochte regio.
 #   {remaining}  Aantal extra bloktoestanden dat niet in de getoonde lijst staat; resterende tijd tot de volgende taalcontrole.
@@ -182,7 +170,6 @@
 #   {seed}  Seed voor de wereld, Studio-sessie, generator of referentievergelijking.
 #   {seedRaw}  Seed precies zoals ingevoerd, vóór validatie.
 #   {sixtySecond}  Voorgeneratiechunks per seconde over het venster van 60 seconden.
-#   {size}  Aantal bestanden, waarschuwingen, vermeldingen of onderdelen in het bericht.
 #   {skipped}  Aantal onderdelen dat door de bewerking is overgeslagen.
 #   {slope}  Terreinhelling op de onderzochte positie.
 #   {solidBlocks}  Aantal vaste blokken dat bij het berekenen van de generatiehash is geteld.
@@ -208,7 +195,6 @@
 #   {tileNote}  Optionele opmerking over opgeslagen of geplaatste blokentiteitsgegevens.
 #   {title}  Titel van de bewerking waarvan het resultaat wordt getoond.
 #   {to}  Nieuwe debuginstelling: true voor ingeschakeld, false voor uitgeschakeld.
-#   {token}  Bereikargument dat niet kon worden verwerkt.
 #   {total}  Totaal aantal werkeenheden, chunks, dimensies of vermeldingen in het bericht.
 #   {transferred}  Opgemaakte hoeveelheid tot nu toe overgedragen gegevens.
 #   {type}  Verwacht parametertype, brontype of objectcategorie die in het bericht wordt genoemd.
@@ -229,7 +215,6 @@
 #   {volume}  Aantal blokken in de objectselectie.
 #   {w}  Breedte van het object in blokken.
 #   {warnings}  Aantal niet-blokkerende validatiewaarschuwingen.
-#   {wood}  Aantal houtblokken dat bij het repareren van een boomobject is toegevoegd.
 #   {world}  Naam van de wereld waarop het commando of de voortgangsweergave betrekking heeft.
 #   {x}  X-coördinaat in de blok-, chunk-, regio- of voorvertoningscontext van het bericht.
 #   {y}  Verticale wereld- of blokcoördinaat.
@@ -366,11 +351,9 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.x_y_2" = "Automatisch selecteren: omhoog, omlaag en naar buiten"
 "entry.command.analyze" = "Objectsamenstelling tonen"
 "entry.command.shrink" = "Een object verkleinen tot zijn minimale grootte"
-"entry.command.plausibilize" = "Laat takken groeien zodat boombladeren vanilla-verval overleven"
 "entry.command.undo" = "Geplakte objecten ongedaan maken"
 "entry.command.create_2" = "Een nieuw pakketproject aanmaken"
 "entry.command.version_2" = "Een pakketversie afdrukken"
-"entry.command.regions" = "Bereken regiodistributie in de buurt"
 "entry.command.open" = "Open een tijdelijke studiodimensie voor een pakket"
 "entry.command.close" = "Sluit de open studiodimensie en verwijder de wereld ervan"
 "entry.command.tpstudio" = "Teleporteer naar de open studio dimensie"
@@ -401,10 +384,7 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.mainworld" = "De Iris-preset voor de primaire wereld die bij herstart wordt gebruikt instellen of wissen"
 "entry.command.object.we" = "Uitleggen waarom het importeren van een WorldEdit-selectie de Bukkit-plugin vereist"
 "entry.command.object.convert" = "Uitleggen waarom schematic-conversie de Bukkit-plugin vereist"
-"entry.command.studio.loot" = "Uitleggen waarom de Bukkit-GUI voor lootsimulatie niet beschikbaar is"
-"entry.command.studio.profile" = "Uitleggen waarom Bukkit-pakketprofilering niet beschikbaar is"
 "entry.command.studio.spawn" = "Uitleggen waarom het spawnen van Iris-entiteiten via Bukkit niet beschikbaar is"
-"entry.command.studio.objects" = "Uitleggen waarom het Bukkit-objectrapport per chunk niet beschikbaar is"
 "entry.command.compat_content" = "Toon inhoud die niet kan worden gegenereerd op deze Minecraft-versie"
 
 [iris.modded.catalog]
@@ -508,8 +488,6 @@ other_block_types = "  + {value} andere bloktypen"
 current_object_size = "Huidige objectgrootte: {value} * {value2} * {value3}"
 new_object_size = "Nieuwe objectgrootte: {value} * {value2} * {value3}"
 failed_save_object = "Opslaan van object {value} mislukt: {value2}"
-no_objects_matched = "§cGeen objecten gevonden: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibiliseren [reach={reach}{value}]: {value2} object(en) in de wachtrij gezet"
 hold_your_wand = "Houd je toverstok vast."
 no_area_selected = "Geen gebied geselecteerd."
 ready_your_wand = "Maak je toverstok klaar."
@@ -573,32 +551,12 @@ studio_closed = "§aStudio gesloten."
 you_must_be_studio_world_toggle_debug_scoreboard = "§cJe moet in een Studio wereld zijn om het debug scorebord te schakelen."
 studio_debug_scoreboard = "{value}Studio debug scorebord {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cKon het Studio debug scorebord nu niet bijwerken."
-opened_inventory = "§aInventaris geopend!"
-done = "§aKlaar!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§cDe radius moet tussen 1 en 2048 chunks liggen."
-regions_scan_failed = "§cRegioscan mislukt: {value}"
 opening_studio_pack_seed = "§aStudio openen voor het pakket \"{value}\" (seed: {seed})"
 pack_has_version = "§aHet pakket \"{value}\" heeft versie: {value2}"
-cannot_add_items_virtual_inventory_because = "§cKan items niet toevoegen aan virtuele inventaris vanwege: {value}"
-opening_inventory_now = "§aInventaris wordt nu geopend!"
-only_works_iris_world = "§cWerkt alleen in een Iris-wereld!"
-calculating_performance_metrics_noise_generators = "Prestatiemetrics berekenen voor ruisgeneratoren"
-calculating_interpolator_timings = "Berekenen van de timing van Interpolator..."
-processing_generator_scores = "Generatorscores verwerken: "
-score = "Score: {value}"
-done_with_result = "§aKlaar!  {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cJe moet in een Iris-wereld zijn om entiteiten correct te spawnen. Er wordt geprobeerd ze zo goed mogelijk te spawnen."
 no_studio_world_is_open = "§cGeen enkele studiowereld is open!"
 you_are_already_studio_world = "§cJe bent al in een studio wereld!"
 sending_you_studio_world = "§aIk stuur je naar de studiowereld."
-you_must_be_iris_world = "§cJe moet in een Iris-wereld zijn"
-you_must_be_iris_world_2 = "Je moet in een Iris-wereld zijn."
-capturing_igendata_from_nearby_chunks = "IGenData vastleggen uit {value} chunks in de buurt."
-reported = "Gerapporteerd aan: {value}"
-players_only = "§cAlleen spelers!"
-no_studio_world_is_open_2 = "§cGeen enkele studiowereld is open!"
-you_must_be_studio_world = "§cJe moet in een studio wereld zijn!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -816,9 +774,6 @@ current_object_size = "Huidige objectgrootte: {value} * {value2} * {value3}"
 new_object_size = "Nieuwe objectgrootte: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "Object heeft geen laadbestand; kan het verkleinen niet opslaan."
 failed_save_object_2 = "Opslaan van object {value} mislukt: {value2}"
-invalid_reach = "Ongeldig bereik: {token}"
-no_objects_matched = "Geen objecten gevonden: {target}"
-plausibilize_reach_queued_object_s = "Plausibiliseren [reach={reach}{value}]: {value2} object(en) in de wachtrij gezet"
 nothing_undo = "Niets om ongedaan te maken."
 reverted_paste_s = "{reverted} plakbewerking(en) ongedaan gemaakt."
 
@@ -889,10 +844,6 @@ creating_project_from_template = "Project '{name}' aanmaken uit sjabloon '{templ
 required_pack_is_not_installed_install_then_restart = "Het vereiste pakket '{pack}' is niet geïnstalleerd. Installeer het met /iris download en start de server daarna opnieuw."
 created_project_at = "Project '{name}' aangemaakt op {value}"
 project_creation_failed = "Aanmaken van project mislukt: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "Deze opdracht kan alleen door spelers worden gebruikt (sampling is gecentreerd op je positie)."
-this_dimension_is_not_generated_by_iris = "Deze dimensie is niet door Iris gegenereerd."
-rarity = "{key}: zeldzaamheid={rarity} / {value}%"
-region_sampling_failed = "Regio-sampling mislukt: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Het vereiste pakket '{pack}' is niet geïnstalleerd. Installeer het met /iris download en start de server daarna opnieuw."
@@ -994,10 +945,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.object_analyze" = "Het te analyseren object"
 "director.shrink_object_its_minimum_size" = "Een object verkleinen tot zijn minimale grootte"
 "param.object_shrink" = "Het te verkleinen object"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "Laat organische takken door het bladerdak groeien zodat elk blad vanilla-verval overleeft"
-"param.object_key_prefix_trees_filesystem_path" = "Objectsleutel, voorvoegsel (trees/) of bestandssysteempad"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true analyseert alleen, schrijft niets"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N: max. taklengte in blokken vanaf bestaand hout; verder gelegen bladclusters worden in plaats daarvan als persistent vastgezet. reach=0 groeit onbeperkt"
 "director.convert_schem_files_convert_folder_iob_files" = "Converteer .schem bestanden in de map 'convert' naar .iob-bestanden."
 "director.get_powder_that_reveals_objects" = "Krijg een poeder dat objecten onthult"
 "director.contract_selection_based_on_your_looking_direction" = "Verklein een selectie op basis van je kijkrichting"
@@ -1072,18 +1019,10 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Kopieer de inhoud van een bestaand project in je pakketmap en gebruik het als sjabloon in dit nieuwe project."
 "director.get_version_pack" = "Haal de versie van een pakket op"
 "param.dimension_get_version" = "De dimensie waarvan de versie wordt opgevraagd"
-"director.show_loot_if_chest_were_right_here" = "Laat buit zien als hier een kist staat."
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Snelle invoeging van items in virtuele inventaris (kan leiden tot prestatiedaling)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Of er al dan niet iets aan de momenteel geopende inventaris moet worden toegevoegd (bij false wordt de geopende inventaris geleegd)"
-"director.calculate_chance_each_region_generate" = "Bereken de kans voor elke regio om te genereren"
-"param.radius_chunks" = "De straal in chunks"
-"director.profiles_performance_dimension" = "Profileert de prestaties van een dimensie"
-"param.dimension_profile" = "De te profileren dimensie"
 "director.spawn_iris_entity" = "Een Iris-entiteit spawnen"
 "param.entity_spawn" = "De entiteit die moet spawnen"
 "param.location_spawn_entity_at" = "De locatie waar de entiteit moet spawnen"
 "director.teleport_active_studio_world" = "Teleporteer naar de actieve studiowereld"
-"director.capture_igendata_chunk_report_nearby_chunks" = "Leg een IGenData-chunkrapport vast voor nabijgelegen chunks"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris Wat?"
@@ -1094,17 +1033,10 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "director.show_markers_chunk" = "Markers tonen in chunk"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Markernaam zoals cave_floor of cave_ceiling"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  Gewicht {weight}  Bereik {band}%  Steekproef {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  Gewicht {weight}  Bereik {band}%  Steekproef {observed}%"
-
 [iris.runtime]
 command_usage = "Probeer {usage}"
 pack_wait = "Studio wacht maximaal {seconds} s op aangepaste blokken voor pack {pack}."
 pack_timeout = "Wachttijd voor blokken van {pack} verstreken. Controleer of de provider is gestart en valideer het pack opnieuw."
-region_sample = "Steekproef van de generator van pack {pack} in {size} × {size} chunks om je heen, inclusief onverkend terrein. Opgeslagen chunks worden genegeerd."
 report_info = "Info"
 report_warning = "Waarschuwing"
 report_error = "Fout"
@@ -1116,7 +1048,6 @@ pack_counts = "Pack {pack}: {errors} blokkerende fouten en {warnings} waarschuwi
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "Regio's vinden"
 converting = "Converteren"
 
 [iris.runtime.status]
@@ -1169,17 +1100,6 @@ water = "er is te veel water"
 hollow_ground = "er zit een grot vlak onder de grond"
 wrong_biome = "te weinig van het terrein heeft een passend bioom"
 outside_world = "hij zou buiten de hoogtelimieten van de wereld komen"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", DRY"
-skip_load = "overslaan {object}: laden is mislukt"
-result = "{object}: +{wood} hout ({branches} takken), {converted} bladeren->hout, ~{distances} afstanden"
-result_pinned = "{object}: +{wood} hout ({branches} takken), {converted} bladeren->hout, ~{distances} afstanden, !{pinned} vastgezet"
-progress = "[{current}/{total}]"
-failed = "mislukt {object}: {type}: {error}"
-done = "Klaar: {processed} verwerkt, {changed} gewijzigd, {skipped} overgeslagen, {failed} mislukt"
-done_dry = "Klaar: {processed} verwerkt, {changed} gewijzigd, {skipped} overgeslagen, {failed} mislukt (proefrun, niets geschreven)"
-totals = "Totaal: +{wood} hout ({branches} takken), {converted} bladeren->hout, ~{distances} afstanden, !{pinned} vastgezet, onbereikbaar {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Toverstok van Iris"

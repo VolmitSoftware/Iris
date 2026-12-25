@@ -23,6 +23,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeContainerLoot;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.iris.structure.placement.PlacedObject;
 import art.arcane.iris.structure.object.IObjectLoot;
 import art.arcane.iris.world.loot.InventorySlotType;
@@ -52,7 +53,7 @@ public final class ModdedLootApplier {
         if (!access.canonical()) {
             return;
         }
-        RNG rng = LootResolver.containerRng(engine.getSeedManager().getLoot(), pos.x(), pos.y(), pos.z());
+        RNG rng = LootDraw.containerRng(engine.getSeedManager().getLoot(), pos.x(), pos.y(), pos.z());
         List<LootSource> sources = resolveSources(engine, access, rng, pos, state, mc, access.hasNativeTable());
         if (sources.isEmpty()) {
             return;
@@ -66,7 +67,7 @@ public final class ModdedLootApplier {
         if (!access.canonical()) {
             return;
         }
-        RNG rng = LootResolver.containerRng(seed, pos.x(), pos.y(), pos.z());
+        RNG rng = LootDraw.containerRng(seed, pos.x(), pos.y(), pos.z());
         Candidate picked = pickPlacementTable(data, access, IrisObjectPlacement.filledFrom(table), rng);
         if (picked != null) {
             fill(access, world, pos, List.of(picked.source()), seed, rng);

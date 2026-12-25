@@ -30,6 +30,8 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.IrisTerrain3D;
 import art.arcane.iris.generation.terrain.transform.IrisTerrainTransform;
 import art.arcane.iris.pack.schema.annotation.Snippet;
+import art.arcane.iris.world.loot.IrisLoot;
+import art.arcane.iris.world.loot.IrisLootTable;
 import com.dfsek.paralithic.functions.natives.NativeFunction;
 import com.dfsek.paralithic.functions.natives.NativeMath;
 import com.google.gson.annotations.JsonAdapter;
@@ -61,25 +63,27 @@ public final class SourceGenerator {
     private static final String MATH = "com.dfsek.paralithic.functions.natives";
     private static final String FILES = "art.arcane.iris.probe.browser";
     /**
-     * What a world preview reads of the types that hold much more. {@link UnreadProperties} stops a build whose module
+     * What a preview reads of the types that hold much more. {@link UnreadProperties} stops a build whose module
      * asks these types for anything else.
      */
-    static final Map<Class<?>, List<String>> PARTS = Map.of(
-            IrisDimension.class, List.of("regions", "regionStyle", "regionZoom", "continentalStyle", "continentZoom", "landChance",
+    static final Map<Class<?>, List<String>> PARTS = Map.ofEntries(
+            Map.entry(IrisDimension.class, List.of("regions", "regionStyle", "regionZoom", "continentalStyle", "continentZoom", "landChance",
                     "landBiomeStyle", "seaBiomeStyle", "biomeZoom", "landZoom", "seaZoom", "fluidHeight", "dimensionHeight",
                     "biomeBoundsSamplingStep", "terrainSamplingStep", "overlayNoise", "focus", "focusRegion",
-                    "imageMaps", "landmarks", "hydrology", "terrainTransform", "shoreBiomeStyle", "caveBiomeStyle", "hydrologyPolicy"),
-            IrisRegion.class, List.of("name", "rarity", "landBiomes", "seaBiomes", "shoreBiomes", "caveBiomes", "landBiomeZoom",
+                    "imageMaps", "landmarks", "hydrology", "terrainTransform", "shoreBiomeStyle", "caveBiomeStyle", "hydrologyPolicy")),
+            Map.entry(IrisRegion.class, List.of("name", "rarity", "landBiomes", "seaBiomes", "shoreBiomes", "caveBiomes", "landBiomeZoom",
                     "seaBiomeZoom", "shoreBiomeZoom", "caveBiomeZoom", "shoreHeightMin", "shoreHeightMax", "shoreHeightZoom",
-                    "shoreMinimumWidth", "hydrologyPolicy"),
-            IrisBiome.class, List.of("rarity", "children", "childStyle", "childShrinkFactor", "generators", "terrain3D", "carvingBiome",
-                    "hydrologyPolicy"),
-            IrisHydrologyPolicy.class, List.of("shoreBiomes", "shoreBiomeWidth"),
-            IrisTerrain3D.class, List.of("enabled"),
-            IrisHydrology.class, List.of("enabled"),
-            IrisImageMapBinding.class, List.of("application"),
-            IrisLandmark.class, List.of(),
-            IrisTerrainTransform.class, List.of());
+                    "shoreMinimumWidth", "hydrologyPolicy")),
+            Map.entry(IrisBiome.class, List.of("rarity", "children", "childStyle", "childShrinkFactor", "generators", "terrain3D", "carvingBiome",
+                    "hydrologyPolicy")),
+            Map.entry(IrisHydrologyPolicy.class, List.of("shoreBiomes", "shoreBiomeWidth")),
+            Map.entry(IrisTerrain3D.class, List.of("enabled")),
+            Map.entry(IrisHydrology.class, List.of("enabled")),
+            Map.entry(IrisImageMapBinding.class, List.of("application")),
+            Map.entry(IrisLandmark.class, List.of()),
+            Map.entry(IrisTerrainTransform.class, List.of()),
+            Map.entry(IrisLootTable.class, List.of("name", "rarity", "minPicked", "maxPicked", "maxTries", "loot")),
+            Map.entry(IrisLoot.class, List.of("slotTypes", "rarity", "minAmount", "maxAmount", "type")));
 
     /** The folders whose files a world reads in part. */
     private static final Map<String, Class<?>> FOLDERS = Map.of("dimensions", IrisDimension.class, "regions", IrisRegion.class,
@@ -97,7 +101,7 @@ public final class SourceGenerator {
 
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
         write(Path.of(args[0]), FILES, "PackTypes", packTypes(IrisGenerator.class, IrisExpression.class, IrisDimension.class,
-                IrisRegion.class, IrisBiome.class));
+                IrisRegion.class, IrisBiome.class, IrisLootTable.class));
         write(Path.of(args[1]), MATH, "MathCall", mathCall());
     }
 

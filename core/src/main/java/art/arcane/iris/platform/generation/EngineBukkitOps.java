@@ -38,6 +38,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.iris.structure.placement.PlacedObject;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;
 import art.arcane.iris.world.loot.InventorySlotType;
@@ -94,6 +95,7 @@ import org.bukkit.loot.Lootable;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -112,6 +114,20 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.volmlib.util.localization.MessageArgument;
 public final class EngineBukkitOps {
     private static final ConcurrentHashMap<UUID, LocateRequest> ACTIVE_LOCATE_REQUESTS = new ConcurrentHashMap<>();
+    private static final LootDraw.Stacks<ItemStack> STACKS = new LootDraw.Stacks<>() {
+        @Override
+        public int amount(ItemStack stack) {
+            return stack.getAmount();
+        }
+
+        @Override
+        public ItemStack take(ItemStack stack, int amount) {
+            ItemStack taken = stack.clone();
+            taken.setAmount(amount);
+            stack.setAmount(stack.getAmount() - amount);
+            return taken;
+        }
+    };
 
     private EngineBukkitOps() {
     }
@@ -395,14 +411,14 @@ public final class EngineBukkitOps {
                 }
                 int worldX = block.getX();
                 int worldZ = block.getZ();
-                RNG rx = LootResolver.containerRng(engine.getSeedManager().getLoot(), worldX, y, worldZ);
+                RNG rx = LootDraw.containerRng(engine.getSeedManager().getLoot(), worldX, y, worldZ);
                 KList<IrisLootTable> tables = getLootTables(engine, rx, block, mc, hasNativeLootTable(block));
 
                 try {
                     Bukkit.getPluginManager().callEvent(new IrisLootEvent(engine, block, slot, tables));
                     if (tables.isEmpty()) return;
                     InventoryHolder m = (InventoryHolder) block.getState();
-                    addItems(engine, false, m.getInventory(), tables, slot, c.getWorld(), worldX, y, worldZ);
+                    addItems(engine, m.getInventory(), tables, slot, c.getWorld(), worldX, y, worldZ);
 
                 } catch (RuntimeException | Error failure) {
                     if (IrisLogging.errorOnce("container-loot:" + world.getUID() + ":" + worldX + "," + y + "," + worldZ + ":" + failure,
@@ -490,49 +506,10 @@ public final class EngineBukkitOps {
         };
     }
 
-    public static void scramble(Engine engine, Inventory inventory, RNG rng) {
-        org.bukkit.inventory.ItemStack[] items = inventory.getContents();
-        org.bukkit.inventory.ItemStack[] nitems = new org.bukkit.inventory.ItemStack[inventory.getSize()];
-        System.arraycopy(items, 0, nitems, 0, items.length);
-        boolean packedFull = false;
-
-        splitting:
-        for (int i = 0; i < nitems.length; i++) {
-            ItemStack is = nitems[i];
-
-            if (is != null && is.getAmount() > 1 && !packedFull) {
-                for (int j = 0; j < nitems.length; j++) {
-                    if (nitems[j] == null) {
-                        int take = rng.nextInt(is.getAmount());
-                        take = take == 0 ? 1 : take;
-                        is.setAmount(is.getAmount() - take);
-                        nitems[j] = is.clone();
-                        nitems[j].setAmount(take);
-                        continue splitting;
-                    }
-                }
-
-                packedFull = true;
-            }
-        }
-
-        for (int i = nitems.length; i > 1; i--) {
-            int j = rng.nextInt(i);
-            ItemStack tmp = nitems[i - 1];
-            nitems[i - 1] = nitems[j];
-            nitems[j] = tmp;
-        }
-
-        inventory.setContents(nitems);
-    }
-
-    public static KList<IrisLootTable> getLootTables(Engine engine, RNG rng, Block b) {
-        MantleChunk<Matter> mc = engine.getMantle().getMantle().useChunk(b.getChunk());
-        try {
-            return getLootTables(engine, rng, b, mc, hasNativeLootTable(b));
-        } finally {
-            mc.release();
-        }
+    public static void scramble(Inventory inventory, RNG rng) {
+        ItemStack[] slots = Arrays.copyOf(inventory.getContents(), inventory.getSize());
+        LootDraw.spread(slots, rng, STACKS);
+        inventory.setContents(slots);
     }
 
     public static KList<IrisLootTable> getLootTables(Engine engine, RNG rng, Block b, MantleChunk<Matter> mc) {
@@ -577,7 +554,7 @@ public final class EngineBukkitOps {
         return tables;
     }
 
-    public static void addItems(Engine engine, boolean debug, Inventory inv, KList<IrisLootTable> tables, InventorySlotType slot, World world, int x, int y, int z) {
+    public static void addItems(Engine engine, Inventory inv, KList<IrisLootTable> tables, InventorySlotType slot, World world, int x, int y, int z) {
         if (!J.isOwnedByCurrentRegion(world, x >> 4, z >> 4)) {
             throw new IllegalStateException("Loot inventory mutation requires the owning region at "
                     + world.getName() + " [" + x + "," + y + "," + z + "].");
@@ -587,12 +564,12 @@ public final class EngineBukkitOps {
         for (IrisLootTable i : tables) {
             if (i == null)
                 continue;
-            items.addAll(i.getLoot(debug, engine.getSeedManager().getLoot(), slot, world, x, y, z));
+            items.addAll(i.getLoot(false, engine.getSeedManager().getLoot(), slot, world, x, y, z));
         }
         if (IrisLootEvent.callLootEvent(items, inv, world, x, y, z))
             return;
 
-        populateInventory(engine, inv, items, LootResolver.containerRng(engine.getSeedManager().getLoot(), x, y, z));
+        populateInventory(engine, inv, items, LootDraw.containerRng(engine.getSeedManager().getLoot(), x, y, z));
     }
 
     /** Fills a container placed by hand from one table, once for both halves of a double chest. */
@@ -601,7 +578,7 @@ public final class EngineBukkitOps {
             return;
         }
         long seed = engine == null ? 0L : engine.getSeedManager().getLoot();
-        RNG rng = LootResolver.containerRng(seed, block.getX(), block.getY(), block.getZ());
+        RNG rng = LootDraw.containerRng(seed, block.getX(), block.getY(), block.getZ());
         IrisLootTable loot = IrisObjectPlacement.filledFrom(table).getTable(BukkitBlockState.of(block.getBlockData()), data, rng);
         if (loot != null) {
             populateInventory(engine, container.getInventory(), loot.getLoot(false, seed, InventorySlotType.STORAGE,
@@ -628,7 +605,7 @@ public final class EngineBukkitOps {
                     inv.addItem(i.clone());
                 }
             }
-            scramble(engine, inv, rng);
+            scramble(inv, rng);
         } catch (RuntimeException | Error failure) {
             if (states.isEmpty()) {
                 if (contents != null) {

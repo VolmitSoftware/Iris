@@ -189,7 +189,7 @@ public final class TreasureLootChecks implements Listener {
         KList<IrisLootTable> tables = new KList<>();
         tables.add(new IrisVanillaLootTable("iris_qa:reload"));
         try {
-            EngineBukkitOps.addItems(engine, false, interrupted, tables, InventorySlotType.STORAGE,
+            EngineBukkitOps.addItems(engine, interrupted, tables, InventorySlotType.STORAGE,
                     world, 6, 161, 4);
             throw new IllegalStateException("Interrupted insertion did not fail");
         } catch (IllegalStateException failure) {
@@ -206,7 +206,7 @@ public final class TreasureLootChecks implements Listener {
         if (existing == null || existing.getType() != Material.EMERALD || existing.getAmount() != 3) {
             throw new IllegalStateException("Rollback lost the original contents: " + existing);
         }
-        EngineBukkitOps.addItems(engine, false, restored.getBlockInventory(), tables, InventorySlotType.STORAGE,
+        EngineBukkitOps.addItems(engine, restored.getBlockInventory(), tables, InventorySlotType.STORAGE,
                 world, 6, 161, 4);
         int diamonds = 0;
         int emeralds = 0;

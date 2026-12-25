@@ -1,6 +1,6 @@
 package art.arcane.iris.modded;
 
-import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.iris.world.entity.IrisAttributeModifier;
 import art.arcane.iris.world.entity.IrisEnchantment;
 import art.arcane.iris.world.loot.IrisLoot;
@@ -18,7 +18,7 @@ record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
     @Override
     public String typeKey() { return loot.getTypeKey(); }
     @Override
-    public int amount() { return LootResolver.inclusive(random, loot.getMinAmount(), loot.getMaxAmount()); }
+    public int amount() { return LootDraw.amount(loot, random); }
     @Override
     public double chance() { return random.nextDouble(); }
     @Override

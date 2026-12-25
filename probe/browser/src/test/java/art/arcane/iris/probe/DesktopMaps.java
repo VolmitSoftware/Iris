@@ -86,7 +86,21 @@ public final class DesktopMaps {
             ask(pack, new Frame(8).string(request.get("check").getAsString()));
             return JsonNull.INSTANCE;
         }
-        return request.has("world") ? map(pack, request) : field(pack, request);
+        return request.has("chests") ? chests(pack, request.getAsJsonObject("chests"))
+                : request.has("world") ? map(pack, request) : field(pack, request);
+    }
+
+    private JsonArray chests(int pack, JsonObject chests) throws InterruptedException {
+        JsonArray sizes = chests.getAsJsonArray("sizes");
+        Frame frame = new Frame(11).string(chests.get("table").getAsString()).number(chests.get("from").getAsInt())
+                .number(chests.get("to").getAsInt()).number(sizes.size());
+        sizes.forEach(size -> frame.number(size.getAsInt()));
+        ByteBuffer filled = ask(pack, frame);
+        JsonArray answer = new JsonArray();
+        while (filled.hasRemaining()) {
+            answer.add(filled.getInt());
+        }
+        return answer;
     }
 
     private JsonObject field(int pack, JsonObject request) throws InterruptedException {

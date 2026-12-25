@@ -41,37 +41,31 @@
 #   {activeMin}  Ladatun ulottuvuustyypin korkeusalueen alaraja.
 #   {actualReverts}  Todella peruttujen objektien liittämisten määrä.
 #   {added}  Kielipäivityksen lisäämät viestit.
-#   {after}  Arvo muutoksen jälkeen tai korjauksen jälkeen saavuttamattomat puulohkot.
+#   {after}  Arvo muutoksen jälkeen.
 #   {amount}  Raportissa nimetyn kohteen määrä.
 #   {applied}  Niiden chunkien määrä, joiden työ on otettu käyttöön.
 #   {argument}  Komentoon kelpaamaton argumentti.
 #   {available}  Generointiin kelpaavien natiivirakenteiden määrä.
 #   {bar}  Valmiiksi muotoiltu edistymispalkin teksti.
-#   {before}  Arvo ennen muutosta tai saavuttamattomat puulohkot ennen korjausta.
+#   {before}  Arvo ennen muutosta.
 #   {biome}  Näytettävän biomin nimi tai tunniste.
 #   {block}  Tarkasteltavan lohkon tyyppi tai kuvaus.
 #   {blockX}  Lohkon tai teleporttikohteen X-koordinaatti.
 #   {blockY}  Lohkon tai teleporttikohteen Y-koordinaatti.
 #   {blockZ}  Lohkon tai teleporttikohteen Z-koordinaatti.
-#   {band}  Osuus (Alue, %)
 #   {errors}  Paketin lataamisen estävien tarkistusvirheiden määrä.
-#   {observed}  Otos (Alue, %)
-#   {weight}  Paino (Alue)
 #   {blocking}  Paketin lataamisen estävien tarkistusvirheiden määrä.
-#   {branches}  Puuobjektien korjauksessa lisättyjen oksien määrä.
 #   {broken}  Tarkistuksessa hylättyjen pakettien määrä.
 #   {brokenTotal}  Tarkistuksessa hylättyjen pakettien kokonaismäärä.
 #   {cave}  Luolabiomi tai luolan kuvaus tarkastellussa paikassa.
 #   {centerX}  Alueen keskipisteen X-koordinaatti; yksikkö ilmoitetaan toiminnon viestissä.
 #   {centerZ}  Alueen keskipisteen Z-koordinaatti; yksikkö ilmoitetaan toiminnon viestissä.
-#   {changed}  Käsiteltyjen ja muuttuneiden objektien määrä.
 #   {chunk}  Raportoidun chunkin koordinaatit tai tunniste.
 #   {chunkX}  X-koordinaatti chunkeissa, ei lohkoissa.
 #   {chunkZ}  Z-koordinaatti chunkeissa, ei lohkoissa.
 #   {chunks}  Toimintoon kuuluvien chunkien määrä.
 #   {clampedY}  Teleporttikohteen Y-koordinaatti sallitulle korkeusalueelle rajaamisen jälkeen.
 #   {command}  Komennon nimi tai koko suoritettava komento.
-#   {converted}  Puunkorjauksessa puuksi muutettujen lehtilohkojen määrä.
 #   {count}  Ympäröivässä tekstissä nimettyjen kohteiden, viestien tai pelaajien määrä.
 #   {current}  Nykyinen edistymismäärä tai nykyisen vertailun chunkimäärä.
 #   {d}  Objektin syvyys lohkoina.
@@ -84,7 +78,6 @@
 #   {dimensionId2}  Ehdotetussa poistokomennossa toistuva ulottuvuuden tunniste.
 #   {dimm}  Studion ulottuvuustunniste tai tarkistuskomennossa sen paketin nimi.
 #   {disabled}  Niiden natiivirakenteiden määrä, joiden generointi on poistettu käytöstä.
-#   {distances}  Puunkorjauksessa muutettujen lehtien etäisyysarvojen määrä.
 #   {done}  Tähän mennessä valmistuneiden työkohtien määrä.
 #   {downloadSource}  Paketin latauksessa käytetty lähde tai valittu viite.
 #   {downloadable}  Tuotava paketti tai ladattava projekti.
@@ -116,7 +109,6 @@
 #   {irisLevels}  Paketin korkeuksia vasten tarkistettujen ladattujen Iris-ulottuvuuksien määrä.
 #   {irisPlaced}  Irisin natiivigeneroinnin sijaan sijoittamien rakenteiden määrä.
 #   {job}  Valmistuneen taustatoiminnon nimi.
-#   {k}  Alueen latausavain aluejakaumaraportissa.
 #   {kept}  Kielipäivityksessä säilytetyt paikalliset muokkaukset.
 #   {key}  Ympäröivässä tekstissä nimetyn parametrin, viestin tai resurssin tunniste.
 #   {key2}  Ehdotetussa paikannuskomennossa toistuva rakenteen tunniste.
@@ -161,17 +153,13 @@
 #   {permission}  Pyydetyn toiminnon vaatima käyttöoikeus.
 #   {personal}  Pelaajan tallennetun henkilökohtaisen kielen tunniste.
 #   {phase}  Nykyisen lataus- tai latauksen siirtovaiheen nimi.
-#   {pinned}  Puuobjektin korjauksessa kiinnitettyjen lehtien määrä.
 #   {plugin}  Lisäosan näyttönimi; Irisin yhteisissä kieli- ja virheenjäljitysviesteissä Iris.
 #   {position}  Asetettavan valintakulman numero.
 #   {preset}  Päämaailman rekisteröity generointiesiasetus.
 #   {primary}  Määritetyn päämaailman tunniste.
-#   {processed}  Käsiteltyjen kohteiden määrä, mukaan lukien onnistuneet, ohitetut ja epäonnistuneet.
 #   {properties}  Tarkastellun lohkon ominaisuuksien muotoiltu luettelo.
 #   {radius}  Ehdotetussa aloituskomennossa toistuva esigenerointisäde.
-#   {rarity}  Nimetyn alueen tai sijoituksen määritetty harvinaisuusarvo.
 #   {rate}  Muotoiltu siirto- tai esigenerointinopeus; ympäröivä viesti lisää sekuntikohtaisen yksikön.
-#   {reach}  Puunkorjauksessa käytettävä määritetty oksahaun ulottuvuus.
 #   {reason}  Selitys sille, miksi pyydetty toiminto ei valmistunut.
 #   {region}  Tarkastellun alueen nimi tai tunniste.
 #   {remaining}  Näytetystä luettelosta pois jätettyjen lisälohkojen tilojen määrä; jäljellä oleva aika seuraavaan kielitarkistukseen.
@@ -187,7 +175,6 @@
 #   {seed}  Maailman, Studion, generaattorin tai vertailun siemen.
 #   {seedRaw}  Siemen täsmälleen syötettynä ennen tarkistusta.
 #   {sixtySecond}  Esigeneroidut chunkit sekunnissa 60 sekunnin ajalta.
-#   {size}  Viestissä nimettyjen tiedostojen, varoitusten, merkintöjen tai kohteiden määrä.
 #   {skipped}  Toiminnon ohittamien kohteiden määrä.
 #   {slope}  Maaston kaltevuus tarkastellussa paikassa.
 #   {solidBlocks}  Generoinnin hajautuksessa laskettujen kiinteiden lohkojen määrä.
@@ -213,7 +200,6 @@
 #   {tileNote}  Tallennettujen tai sijoitettujen lohkoentiteettitietojen valinnainen huomautus.
 #   {title}  Sen toiminnon otsikko, jonka tulos näytetään.
 #   {to}  Uusi debug-asetus: true ottaa käyttöön, false poistaa käytöstä.
-#   {token}  Ulottuvuusargumentti, jota ei voitu jäsentää.
 #   {total}  Viestissä nimettyjen työkohtien, chunkien, ulottuvuuksien tai merkintöjen kokonaismäärä.
 #   {transferred}  Tähän mennessä siirretyn datan määrä muotoiltuna.
 #   {type}  Viestissä nimetty odotettu parametrityyppi, resurssityyppi tai objektiluokka.
@@ -234,7 +220,6 @@
 #   {volume}  Objektivalinnan sisältämien lohkojen määrä.
 #   {w}  Objektin leveys lohkoina.
 #   {warnings}  Lataamista estämättömien tarkistusvaroitusten määrä.
-#   {wood}  Puuobjektin korjauksessa lisättyjen puulohkojen määrä.
 #   {world}  Komennon tai edistymisnäytön kohteena olevan maailman nimi.
 #   {x}  Viestin lohko-, chunki-, alue- tai esikatselukontekstin X-koordinaatti.
 #   {y}  Maailman tai lohkon pystysuuntainen koordinaatti.
@@ -371,11 +356,9 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.x_y_2" = "Automaattivalinta ylös, alas ja ulos"
 "entry.command.analyze" = "Näytä objektin koostumus"
 "entry.command.shrink" = "Kutista objekti vähimmäiskokoonsa"
-"entry.command.plausibilize" = "Kasvata oksia, jotta puiden lehdet säilyvät vanillan lahoamiselta"
 "entry.command.undo" = "Kumoa liitetyt objektit"
 "entry.command.create_2" = "Luo uusi pakettiprojekti"
 "entry.command.version_2" = "Tulosta paketin versio"
-"entry.command.regions" = "Laske lähistön alueiden jakauma"
 "entry.command.open" = "Avaa paketille väliaikainen studioulottuvuus"
 "entry.command.close" = "Sulje avoin studioulottuvuus ja hylkää sen maailma"
 "entry.command.tpstudio" = "Teleporttaa avoimeen studioulottuvuuteen"
@@ -406,10 +389,7 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.mainworld" = "Määritä tai tyhjennä Irisin ensisijaisen maailman esiasetus, jota käytetään uudelleenkäynnistyksessä"
 "entry.command.object.we" = "Selitä, miksi WorldEdit-valinnan tuonti vaatii Bukkit-lisäosan"
 "entry.command.object.convert" = "Selitä, miksi schematic-muunnos vaatii Bukkit-lisäosan"
-"entry.command.studio.loot" = "Selitä, miksi Bukkitin saalissimulaation GUI ei ole käytettävissä"
-"entry.command.studio.profile" = "Selitä, miksi Bukkitin pakettien profilointi ei ole käytettävissä"
 "entry.command.studio.spawn" = "Selitä, miksi Bukkitin Iris-entiteettien luonti ei ole käytettävissä"
-"entry.command.studio.objects" = "Selitä, miksi Bukkitin chunkien objektiraportti ei ole käytettävissä"
 "entry.command.compat_content" = "Näytä sisältö, jota ei voi luoda tässä Minecraft-versiossa"
 
 [iris.modded.catalog]
@@ -513,8 +493,6 @@ other_block_types = "  + {value} muuta lohkotyyppiä"
 current_object_size = "Nykyinen objektin koko: {value} * {value2} * {value3}"
 new_object_size = "Uuden objektin koko: {value} * {value2} * {value3}"
 failed_save_object = "Objektin {value} tallennus epäonnistui: {value2}"
-no_objects_matched = "§cEi vastaavia objekteja: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}] lisäsi jonoon {value2} objektia"
 hold_your_wand = "Pidä sauvaa."
 no_area_selected = "Aluetta ei ole valittu."
 ready_your_wand = "Valmistele sauvasi."
@@ -578,32 +556,12 @@ studio_closed = "§aStudio suljettu."
 you_must_be_studio_world_toggle_debug_scoreboard = "§cSinun on oltava Studio-maailmassa vaihtaaksesi vianetsinnän tulostaulun."
 studio_debug_scoreboard = "{value}Studion vianetsinnän tulostaulu {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cStudio vianetsinnän tulostaulua ei voitu päivittää juuri nyt."
-opened_inventory = "§aAvattu varasto!"
-done = "§aValmis!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§cSäteen on oltava 1 ja 2048 chunkin välillä."
-regions_scan_failed = "§cAlueskannaus epäonnistui: {value}"
 opening_studio_pack_seed = "§aAvataan studio paketille \"{value}\" (siemen: {seed})"
 pack_has_version = "§a\"{value}\" paketissa on versio: {value2}"
-cannot_add_items_virtual_inventory_because = "§cEsineitä ei voi lisätä virtuaaliseen tavaraluetteloon, koska: {value}"
-opening_inventory_now = "§aAvataan varasto!"
-only_works_iris_world = "§cToimii vain Iris-maailmassa!"
-calculating_performance_metrics_noise_generators = "Lasketaan kohinageneraattoreiden suorituskykymittareita"
-calculating_interpolator_timings = "Interpolaattorien ajoitusten laskeminen..."
-processing_generator_scores = "Käsitellään generaattoreiden pisteitä: "
-score = "Pistemäärä: {value}"
-done_with_result = "§aValmis!  {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cSinun on oltava Iris-maailmassa, jotta entiteetit voidaan luoda oikein. Yritetään luoda ne parhaalla mahdollisella tavalla."
 no_studio_world_is_open = "§cYksikään studiomaailma ei ole auki!"
 you_are_already_studio_world = "§cOlet jo studiomaailmassa!"
 sending_you_studio_world = "§aLähetän sinut studiomaailmaan!"
-you_must_be_iris_world = "§cSinun on oltava Iris-maailmassa"
-you_must_be_iris_world_2 = "Sinun on oltava Iris-maailmassa."
-capturing_igendata_from_nearby_chunks = "Kaapataan IGenData {value} lähistön chunkista."
-reported = "Raportoitu: {value}"
-players_only = "§cVain pelaajille!"
-no_studio_world_is_open_2 = "§cYksikään studiomaailma ei ole auki!"
-you_must_be_studio_world = "§cSinun on oltava studiomaailmassa!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -821,9 +779,6 @@ current_object_size = "Nykyinen objektin koko: {value} * {value2} * {value3}"
 new_object_size = "Uuden objektin koko: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "Objektilla ei ole lataustiedostoa; kutistusta ei voi tallentaa pysyvästi."
 failed_save_object_2 = "Objektin {value} tallennus epäonnistui: {value2}"
-invalid_reach = "Virheellinen ulottuma: {token}"
-no_objects_matched = "Ei vastaavia objekteja: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}] lisäsi jonoon {value2} objektia"
 nothing_undo = "Ei mitään peruttavaa."
 reverted_paste_s = "Kumottiin {reverted} liittämistä."
 
@@ -894,10 +849,6 @@ creating_project_from_template = "Luodaan projektia '{name}' mallista '{template
 required_pack_is_not_installed_install_then_restart = "Vaadittua pakettia '{pack}' ei ole asennettu. Asenna se komennolla /iris download ja käynnistä palvelin sitten uudelleen."
 created_project_at = "Luotu projekti '{name}' kohteeseen {value}"
 project_creation_failed = "Projektin luominen epäonnistui: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "Tätä komentoa voivat käyttää vain pelaajat (näytteistys keskitetään sijaintiisi)."
-this_dimension_is_not_generated_by_iris = "Iris ei ole luonut tätä ulottuvuutta."
-rarity = "{key}: harvinaisuus={rarity} / {value}%"
-region_sampling_failed = "Alueiden näytteistys epäonnistui: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Vaadittua pakettia '{pack}' ei ole asennettu. Asenna se komennolla /iris download ja käynnistä palvelin sitten uudelleen."
@@ -999,10 +950,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.object_analyze" = "Analysoitava objekti"
 "director.shrink_object_its_minimum_size" = "Kutista objekti vähimmäiskokoonsa"
 "param.object_shrink" = "Kutistettava objekti"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "Kasvata orgaanisia oksia latvuston läpi, jotta jokainen lehti säilyy vanillan lahoamiselta"
-"param.object_key_prefix_trees_filesystem_path" = "Objektin avain, etuliite (trees/) tai tiedostojärjestelmän polku"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true vain analysoi eikä kirjoita mitään"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N on oksan enimmäispituus lohkoina olemassa olevasta puusta; kauempana olevat lehtiryhmät merkitään sen sijaan pysyviksi. reach=0 kasvaa rajattomasti"
 "director.convert_schem_files_convert_folder_iob_files" = "Muunna 'convert'-kansion .schem-tiedostot .iob-tiedostoiksi."
 "director.get_powder_that_reveals_objects" = "Hanki jauhe, joka paljastaa objektit"
 "director.contract_selection_based_on_your_looking_direction" = "Supista valintaa katsesuuntasi perusteella"
@@ -1077,18 +1024,10 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Kopioi packs-kansiosi olemassa olevan projektin sisältö ja käytä sitä mallina tässä uudessa projektissa."
 "director.get_version_pack" = "Hae paketin versio"
 "param.dimension_get_version" = "Ulottuvuus, jonka versio haetaan"
-"director.show_loot_if_chest_were_right_here" = "Näytä saalista, jos arkku olisi tässä."
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Esineiden nopea lisäys virtuaaliseen varastoon (voi heikentää suorituskykyä)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Lisätäänkö tällä hetkellä avoinna olevaan varastoon (jos false, tyhjentää avatun varaston)"
-"director.calculate_chance_each_region_generate" = "Laske kunkin alueen generoitumistodennäköisyys"
-"param.radius_chunks" = "Säde chunkeina"
-"director.profiles_performance_dimension" = "Profiloi ulottuvuuden suorituskyvyn"
-"param.dimension_profile" = "Profiloitava ulottuvuus"
 "director.spawn_iris_entity" = "Luo Iris-entiteetti"
 "param.entity_spawn" = "Luotava entiteetti"
 "param.location_spawn_entity_at" = "Sijainti, johon entiteetti luodaan"
 "director.teleport_active_studio_world" = "Teleporttaa aktiiviseen studiomaailmaan"
-"director.capture_igendata_chunk_report_nearby_chunks" = "Kaappaa IGenData-chunkraportti lähistön chunkeista"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris Mitä?"
@@ -1099,17 +1038,10 @@ replace_installed_types = "Asennetut paketit: {value}"
 "director.show_markers_chunk" = "Näytä chunkin merkit"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Merkin nimi, kuten cave_floor tai cave_ceiling"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  Paino {weight}  Osuus {band}%  Otos {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  Paino {weight}  Osuus {band}%  Otos {observed}%"
-
 [iris.runtime]
 command_usage = "Kokeile {usage}"
 pack_wait = "Studio odottaa Pack {pack}: mukautettuja palikoita enintään {seconds} s."
 pack_timeout = "Pack {pack}: palikoiden odotus aikakatkaistiin. Tarkista palveluntarjoajan käynnistys ja tarkista paketti uudelleen."
-region_sample = "Pack {pack}: generaattorin otos ympäriltäsi alueelta {size} × {size}, myös tutkimattomasta maastosta. Tallennetut chunks ohitetaan."
 report_info = "Tiedot"
 report_warning = "Varoitus"
 report_error = "Virhe"
@@ -1121,7 +1053,6 @@ pack_counts = "Pack {pack}: {errors} estävää virhettä ja {warnings} varoitus
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "Etsitään alueita"
 converting = "Muunnetaan"
 
 [iris.runtime.status]
@@ -1174,17 +1105,6 @@ water = "vettä on liikaa"
 hollow_ground = "heti maan alla on luola"
 wrong_biome = "liian pienellä osalla maastosta on sopiva biomi"
 outside_world = "se ylittäisi maailman korkeusrajat"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", KOEAJO"
-skip_load = "ohitetaan {object}: lataus epäonnistui"
-result = "{object}: +{wood} puuta ({branches} oksaa), {converted} lehteä->puuta, ~{distances} etäisyyttä"
-result_pinned = "{object}: +{wood} puuta ({branches} oksaa), {converted} lehteä->puuta, ~{distances} etäisyyttä, !{pinned} kiinnitetty"
-progress = "[{current}/{total}]"
-failed = "epäonnistui {object}: {type}: {error}"
-done = "Tehty: {processed} käsitelty, {changed} muuttunut, {skipped} ohitettu, {failed} epäonnistui"
-done_dry = "Valmis: {processed} käsitelty, {changed} muuttunut, {skipped} ohitettu, {failed} epäonnistui (koeajo, mitään ei kirjoitettu)"
-totals = "Yhteensä: +{wood} puuta ({branches} oksaa), {converted} lehteä->puuta, ~{distances} etäisyyttä, !{pinned} kiinnitetty, saavuttamattomia {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Irisin sauva"

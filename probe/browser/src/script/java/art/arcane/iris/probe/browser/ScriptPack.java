@@ -19,6 +19,8 @@
 package art.arcane.iris.probe.browser;
 
 import org.teavm.jso.JSExport;
+import org.teavm.jso.JSObject;
+import org.teavm.jso.typedarrays.Int32Array;
 
 import java.util.function.Supplier;
 
@@ -51,6 +53,11 @@ public final class ScriptPack {
     public ScriptWorld world(String dimension, int seedHigh, int seedLow) {
         Opened<PreviewWorld> opened = new Opened<>(() -> pack.world(dimension, seed(seedHigh, seedLow)));
         return new ScriptWorld(opened.value, opened.problem);
+    }
+
+    @JSExport
+    public String[] chests(String table, int from, int to, Int32Array sizes, JSObject answer) {
+        return PackProblem.in(() -> ScriptArrays.give(answer, Int32Array.copyFromJavaArray(pack.chests(table, from, to, sizes.copyToJavaArray()))));
     }
 
     private static long seed(int high, int low) {

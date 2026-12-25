@@ -19,13 +19,10 @@ import org.junit.Test;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -36,28 +33,6 @@ import static org.mockito.Mockito.when;
 
 public class LootResolverTest {
     @Test
-    public void inclusiveRollCanReachBothConfiguredBounds() {
-        RNG rng = new RNG(417L);
-        Set<Integer> results = new HashSet<>();
-
-        for (int i = 0; i < 256; i++) {
-            results.add(LootResolver.inclusive(rng, 1, 3));
-        }
-
-        assertEquals(Set.of(1, 2, 3), results);
-    }
-
-    @Test
-    public void inclusiveRollNormalizesReversedBounds() {
-        RNG rng = new RNG(912L);
-
-        for (int i = 0; i < 64; i++) {
-            int value = LootResolver.inclusive(rng, 7, 3);
-            assertTrue(value >= 3 && value <= 7);
-        }
-    }
-
-    @Test
     public void oneInUsesTheWholeConfiguredRange() {
         RNG success = new FixedRollRng(0);
         RNG failure = new FixedRollRng(7);
@@ -65,38 +40,6 @@ public class LootResolverTest {
         assertTrue(LootResolver.oneIn(success, 8));
         assertFalse(LootResolver.oneIn(failure, 8));
         assertTrue(LootResolver.oneIn(failure, 1));
-    }
-
-    @Test
-    public void spatialSeedsIncludeWorldTableAndAbsolutePosition() {
-        IrisLootTable first = new IrisLootTable().setName("first");
-        IrisLootTable second = new IrisLootTable().setName("second");
-
-        long baseline = LootResolver.tableSeed(41L, first, 0, 64, 0);
-
-        assertEquals(baseline, LootResolver.tableSeed(41L, first, 0, 64, 0));
-        assertNotEquals(baseline, LootResolver.tableSeed(42L, first, 0, 64, 0));
-        assertNotEquals(baseline, LootResolver.tableSeed(41L, second, 0, 64, 0));
-        assertNotEquals(baseline, LootResolver.tableSeed(41L, first, 16, 64, 0));
-    }
-
-    @Test
-    public void spatialRarityIsStableAndDistributed() {
-        IrisLootTable table = new IrisLootTable().setName("distribution");
-        int successes = 0;
-
-        for (int x = 0; x < 65_536; x++) {
-            if (LootResolver.spatialOneIn(91L, table, 3, x, 40, x * 31, 8L)) {
-                successes++;
-            }
-        }
-
-        assertTrue(successes > 7_600);
-        assertTrue(successes < 8_800);
-        assertEquals(
-                LootResolver.spatialOneIn(91L, table, 3, 112, 40, 992, 8L),
-                LootResolver.spatialOneIn(91L, table, 3, 112, 40, 992, 8L)
-        );
     }
 
     @Test

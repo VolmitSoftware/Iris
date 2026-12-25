@@ -21,7 +21,7 @@ import art.arcane.iris.world.entity.IrisSpawner;
 import art.arcane.iris.world.entity.IrisSpawnGroup;
 import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.iris.world.entity.EntitySpawnSeed;
-import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityRuntime;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeSpawnQueries;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeSpawnedEntity;
@@ -202,7 +202,7 @@ public class ModdedInitialEntitySpawnTest {
             RNG rng = EntitySpawnSeed.marker(7721L, -25, -49, 57);
             IrisSpawner selected = new KList<>(first, second).getRandom(rng);
             IrisEntitySpawn entry = Rarity.expandWeighted(selected.getInitialSpawns()).getRandom(rng);
-            int count = LootResolver.inclusive(rng, entry.getMinSpawns(), entry.getMaxSpawns());
+            int count = LootDraw.inclusive(rng, entry.getMinSpawns(), entry.getMaxSpawns());
             List<Spawned> expected = new ArrayList<>();
             for (int ordinal = 0; ordinal < count; ordinal++) {
                 expected.add(new Spawned(entry.getRealEntity(fixture.engine).getType(), -25, -48, 57,

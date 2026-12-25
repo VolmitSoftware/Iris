@@ -39,37 +39,31 @@
 #   {activeMin}  Giới hạn dưới của độ cao trong loại chiều không gian đã tải.
 #   {actualReverts}  Số lần dán đối tượng thực sự được hoàn tác.
 #   {added}  Thông báo được thêm bởi bản cập nhật ngôn ngữ.
-#   {after}  Giá trị sau thay đổi hoặc số khối cây vẫn chưa nối được sau sửa chữa.
+#   {after}  Giá trị sau thay đổi.
 #   {amount}  Số lượng gắn với mục được nêu trong báo cáo.
 #   {applied}  Số chunk đã áp dụng kết quả xử lý.
 #   {argument}  Đối số lệnh không được chấp nhận.
 #   {available}  Số cấu trúc gốc đủ điều kiện sinh ra.
 #   {bar}  Văn bản thanh tiến độ đã được định dạng.
-#   {before}  Giá trị trước thay đổi hoặc số khối cây chưa nối được trước sửa chữa.
+#   {before}  Giá trị trước thay đổi.
 #   {biome}  Tên hoặc mã định danh quần xã đang hiển thị.
 #   {block}  Loại hoặc mô tả khối đang kiểm tra.
 #   {blockX}  Tọa độ X của khối hoặc điểm dịch chuyển.
 #   {blockY}  Tọa độ Y của khối hoặc điểm dịch chuyển.
 #   {blockZ}  Tọa độ Z của khối hoặc điểm dịch chuyển.
-#   {band}  Khoảng (Vùng, %)
 #   {errors}  Số lỗi kiểm tra khiến gói không thể tải.
-#   {observed}  Mẫu (Vùng, %)
-#   {weight}  Trọng số (Vùng)
 #   {blocking}  Số lỗi kiểm tra khiến gói không thể tải.
-#   {branches}  Số cành được thêm khi sửa đối tượng cây.
 #   {broken}  Số gói không vượt qua kiểm tra.
 #   {brokenTotal}  Tổng số gói không vượt qua kiểm tra.
 #   {cave}  Quần xã hang động hoặc mô tả hang ở vị trí đang kiểm tra.
 #   {centerX}  Tọa độ X của tâm vùng; đơn vị theo thông báo của thao tác.
 #   {centerZ}  Tọa độ Z của tâm vùng; đơn vị theo thông báo của thao tác.
-#   {changed}  Số đối tượng đã xử lý có thay đổi.
 #   {chunk}  Tọa độ hoặc nhãn nhận diện chunk đang được báo cáo.
 #   {chunkX}  Tọa độ X tính bằng chunk, không phải khối.
 #   {chunkZ}  Tọa độ Z tính bằng chunk, không phải khối.
 #   {chunks}  Số chunk nằm trong thao tác.
 #   {clampedY}  Tọa độ Y đích sau khi điều chỉnh vào khoảng độ cao cho phép.
 #   {command}  Tên lệnh hoặc toàn bộ lệnh cần chạy.
-#   {converted}  Số khối lá được chuyển thành gỗ khi sửa cây.
 #   {count}  Số mục, thông báo hoặc người chơi được nêu trong câu.
 #   {current}  Số tiến độ hiện tại hoặc số chunk trong lần so sánh này.
 #   {d}  Độ sâu của đối tượng, tính bằng khối.
@@ -82,7 +76,6 @@
 #   {dimensionId2}  Mã chiều không gian được lặp lại trong lệnh xóa gợi ý.
 #   {dimm}  Mã chiều không gian Studio hoặc tên gói trong lệnh kiểm tra.
 #   {disabled}  Số cấu trúc gốc đã tắt sinh.
-#   {distances}  Số giá trị khoảng cách lá được đổi khi sửa cây.
 #   {done}  Số hạng mục đã hoàn tất đến hiện tại.
 #   {downloadSource}  Nguồn hoặc bản tham chiếu được chọn để tải gói.
 #   {downloadable}  Gói hoặc dự án có thể tải xuống đang được nhập.
@@ -114,7 +107,6 @@
 #   {irisLevels}  Số chiều không gian Iris đã tải được đối chiếu độ cao với gói.
 #   {irisPlaced}  Số cấu trúc do Iris đặt thay vì bộ sinh gốc.
 #   {job}  Tên tác vụ nền đã hoàn tất.
-#   {k}  Khóa tải vùng trong báo cáo phân bố vùng.
 #   {kept}  Chỉnh sửa cục bộ được giữ bởi bản cập nhật ngôn ngữ.
 #   {key}  Mã tham số, thông báo hoặc tài nguyên được nêu trong câu.
 #   {key2}  Mã cấu trúc lặp lại trong lệnh tìm vị trí gợi ý.
@@ -159,17 +151,13 @@
 #   {permission}  Nút quyền cần có cho hành động yêu cầu.
 #   {personal}  Mã ngôn ngữ cá nhân đã lưu của người chơi.
 #   {phase}  Tên giai đoạn tải hoặc tải xuống hiện tại.
-#   {pinned}  Số lá được cố định khi sửa đối tượng cây.
 #   {plugin}  Tên hiển thị plugin; là Iris trong thông báo ngôn ngữ và chẩn đoán dùng chung của Iris.
 #   {position}  Số góc vùng chọn đang được đặt.
 #   {preset}  Thiết lập sinh thế giới đã đăng ký được dùng cho thế giới chính.
 #   {primary}  Mã định danh thế giới chính đã cấu hình.
-#   {processed}  Số mục đã xử lý, gồm thành công, bỏ qua và thất bại.
 #   {properties}  Danh sách thuộc tính đã định dạng của khối đang kiểm tra.
 #   {radius}  Bán kính tạo trước lặp lại trong lệnh bắt đầu gợi ý.
-#   {rarity}  Độ hiếm đã cấu hình của vùng hoặc vị trí đặt được nêu.
 #   {rate}  Tốc độ truyền dữ liệu hoặc tạo trước đã định dạng; câu thêm hậu tố mỗi giây.
-#   {reach}  Tầm tìm cành đã cấu hình khi sửa đối tượng cây.
 #   {reason}  Lý do không thể hoàn tất hành động yêu cầu.
 #   {region}  Tên hoặc mã vùng đang kiểm tra.
 #   {remaining}  Số trạng thái khối bổ sung bị lược khỏi danh sách hiển thị; thời gian còn lại đến lần kiểm tra ngôn ngữ tiếp theo.
@@ -185,7 +173,6 @@
 #   {seed}  Hạt giống dùng cho thế giới, Studio, bộ sinh hoặc so sánh tham chiếu.
 #   {seedRaw}  Hạt giống đúng như đã nhập, trước khi kiểm tra.
 #   {sixtySecond}  Số chunk tạo trước mỗi giây trong cửa sổ 60 giây.
-#   {size}  Số tệp, cảnh báo, mục hoặc vật phẩm được nêu trong câu.
 #   {skipped}  Số mục bị bỏ qua trong thao tác.
 #   {slope}  Độ dốc địa hình ở vị trí đang kiểm tra.
 #   {solidBlocks}  Số khối rắn được đếm khi tính mã băm sinh thế giới.
@@ -211,7 +198,6 @@
 #   {tileNote}  Ghi chú tùy chọn về dữ liệu thực thể khối đã lưu hoặc đặt.
 #   {title}  Tiêu đề thao tác có kết quả đang hiển thị.
 #   {to}  Thiết lập gỡ lỗi mới: true là bật, false là tắt.
-#   {token}  Đối số reach không phân tích được.
 #   {total}  Tổng số hạng mục, chunk, chiều không gian hoặc mục được nêu trong câu.
 #   {transferred}  Lượng dữ liệu đã truyền đến hiện tại, có định dạng.
 #   {type}  Kiểu tham số cần có, loại tài nguyên hoặc loại đối tượng được nêu trong câu.
@@ -232,7 +218,6 @@
 #   {volume}  Số khối trong vùng chọn đối tượng.
 #   {w}  Chiều rộng đối tượng, tính bằng khối.
 #   {warnings}  Số cảnh báo kiểm tra không chặn hoạt động.
-#   {wood}  Số khối gỗ được thêm khi sửa đối tượng cây.
 #   {world}  Tên thế giới mà lệnh hoặc tiến độ hiển thị nhắm đến.
 #   {x}  Tọa độ X theo ngữ cảnh khối, chunk, vùng hoặc xem trước trong câu.
 #   {y}  Tọa độ thẳng đứng của thế giới hoặc khối.
@@ -369,11 +354,9 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.x_y_2" = "Tự động chọn lên, xuống và ra"
 "entry.command.analyze" = "Hiện thành phần đối tượng"
 "entry.command.shrink" = "Thu nhỏ đối tượng về kích cỡ tối thiểu"
-"entry.command.plausibilize" = "Mọc nhánh để lá cây không bị phân rã theo cơ chế vanilla"
 "entry.command.undo" = "Hoàn tác các đối tượng đã dán"
 "entry.command.create_2" = "Tạo một dự án gói mới"
 "entry.command.version_2" = "In một phiên bản gói"
-"entry.command.regions" = "Tính phân bố vùng lân cận"
 "entry.command.open" = "Mở một chiều không gian Studio tạm thời cho một gói"
 "entry.command.close" = "Đóng chiều không gian Studio đang mở và hủy thế giới của nó"
 "entry.command.tpstudio" = "Dịch chuyển vào chiều không gian Studio đang mở"
@@ -404,10 +387,7 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.mainworld" = "Cấu hình hoặc xóa preset thế giới chính của Iris được dùng khi khởi động lại"
 "entry.command.object.we" = "Giải thích vì sao nhập vùng chọn WorldEdit cần plugin Bukkit"
 "entry.command.object.convert" = "Giải thích vì sao chuyển đổi schematic cần plugin Bukkit"
-"entry.command.studio.loot" = "Giải thích vì sao GUI mô phỏng loot của Bukkit không khả dụng"
-"entry.command.studio.profile" = "Giải thích vì sao phân tích hiệu năng gói của Bukkit không khả dụng"
 "entry.command.studio.spawn" = "Giải thích vì sao tạo thực thể Iris của Bukkit không khả dụng"
-"entry.command.studio.objects" = "Giải thích vì sao báo cáo đối tượng chunk của Bukkit không khả dụng"
 "entry.command.compat_content" = "Hiển thị nội dung không thể tạo trên phiên bản Minecraft này"
 
 [iris.modded.catalog]
@@ -511,8 +491,6 @@ other_block_types = "  + {value} loại khối khác"
 current_object_size = "Kích thước đối tượng hiện tại: {value} * {value2} * {value3}"
 new_object_size = "Kích thước đối tượng mới: {value} * {value2} * {value3}"
 failed_save_object = "Lỗi lưu đối tượng {value}: {value2}"
-no_objects_matched = "§cKhông có đối tượng khớp: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}] đã xếp hàng {value2} đối tượng"
 hold_your_wand = "Hãy cầm đũa phép của bạn."
 no_area_selected = "Chưa chọn vùng nào."
 ready_your_wand = "Chuẩn bị đũa phép."
@@ -576,32 +554,12 @@ studio_closed = "§aĐã đóng Studio."
 you_must_be_studio_world_toggle_debug_scoreboard = "§cBạn phải ở trong một thế giới Studio để bật/tắt bảng điểm debug."
 studio_debug_scoreboard = "{value}Bảng điểm debug của Studio {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cKhông thể cập nhật bảng điểm debug của Studio ngay lúc này."
-opened_inventory = "§aĐã mở kho đồ!"
-done = "§aXong!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§cBán kính phải nằm trong khoảng từ 1 đến 2048 chunk."
-regions_scan_failed = "§cQuét khu vực thất bại: {value}"
 opening_studio_pack_seed = "§aĐang mở Studio cho gói \"{value}\" (seed: {seed})"
 pack_has_version = "§aGói \"{value}\" có phiên bản: {value2}"
-cannot_add_items_virtual_inventory_because = "§cKhông thể thêm mục vào kho ảo vì: {value}"
-opening_inventory_now = "§aĐang mở kho đồ ngay!"
-only_works_iris_world = "§cChỉ hoạt động trong thế giới Iris!"
-calculating_performance_metrics_noise_generators = "Đang tính số liệu hiệu năng cho các bộ tạo nhiễu"
-calculating_interpolator_timings = "Đang tính thời gian của bộ nội suy..."
-processing_generator_scores = "Đang xử lý điểm số của bộ tạo: "
-score = "Điểm: {value}"
-done_with_result = "§aXong! {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cBạn phải ở trong một thế giới Iris để tạo thực thể đúng cách. Hệ thống sẽ cố gắng tạo chúng theo cách tốt nhất có thể."
 no_studio_world_is_open = "§cKhông có thế giới Studio nào đang mở!"
 you_are_already_studio_world = "§cBạn đã ở trong thế giới Studio rồi!"
 sending_you_studio_world = "§aĐang đưa bạn tới thế giới Studio!"
-you_must_be_iris_world = "§cBạn phải ở trong một thế giới Iris"
-you_must_be_iris_world_2 = "Bạn phải ở trong một thế giới iris."
-capturing_igendata_from_nearby_chunks = "Đang thu thập IGenData từ {value} chunk lân cận."
-reported = "Đã báo cáo tới: {value}"
-players_only = "§cChỉ người chơi thôi!"
-no_studio_world_is_open_2 = "§cKhông có thế giới Studio nào đang mở!"
-you_must_be_studio_world = "§cBạn phải ở trong một thế giới Studio!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -819,9 +777,6 @@ current_object_size = "Kích thước đối tượng hiện tại: {value} * {v
 new_object_size = "Kích thước đối tượng mới: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "Đối tượng không có tập tin nguồn; không thể lưu kết quả thu nhỏ."
 failed_save_object_2 = "Lỗi lưu đối tượng {value}: {value2}"
-invalid_reach = "reach không hợp lệ: {token}"
-no_objects_matched = "Không có đối tượng khớp: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}] đã xếp hàng {value2} đối tượng"
 nothing_undo = "Không có gì để hoàn tác."
 reverted_paste_s = "Đã hoàn tác {reverted} lần dán."
 
@@ -892,10 +847,6 @@ creating_project_from_template = "Đang tạo dự án '{name}' từ mẫu '{tem
 required_pack_is_not_installed_install_then_restart = "Gói bắt buộc '{pack}' chưa được cài đặt. Hãy cài bằng /iris download, rồi khởi động lại máy chủ."
 created_project_at = "Đã tạo dự án '{name}' tại {value}"
 project_creation_failed = "Lỗi tạo dự án: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "Lệnh này chỉ có thể được dùng bởi người chơi (việc lấy mẫu lấy vị trí của bạn làm tâm)."
-this_dimension_is_not_generated_by_iris = "Chiều không gian này không được Iris tạo ra."
-rarity = "{key}: rarity={rarity} / {value}%"
-region_sampling_failed = "Lấy mẫu vùng thất bại: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Gói bắt buộc '{pack}' chưa được cài đặt. Hãy cài bằng /iris download, rồi khởi động lại máy chủ."
@@ -997,10 +948,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.object_analyze" = "Đối tượng cần phân tích"
 "director.shrink_object_its_minimum_size" = "Thu nhỏ đối tượng về kích cỡ tối thiểu"
 "param.object_shrink" = "Đối tượng cần thu nhỏ"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "Mọc các nhánh tự nhiên xuyên qua tán cây để mọi chiếc lá không bị phân rã theo cơ chế vanilla"
-"param.object_key_prefix_trees_filesystem_path" = "Khóa đối tượng, tiền tố (trees/) hoặc đường dẫn hệ thống tập tin"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true chỉ phân tích, không ghi gì"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N là chiều dài nhánh tối đa tính bằng khối từ phần gỗ có sẵn; các cụm lá xa hơn sẽ được ghim persistent. reach=0 mọc không giới hạn"
 "director.convert_schem_files_convert_folder_iob_files" = "Chuyển đổi tập tin .schem trong thư mục 'convert' sang tập tin .iob."
 "director.get_powder_that_reveals_objects" = "Lấy một loại bột làm lộ ra các đối tượng"
 "director.contract_selection_based_on_your_looking_direction" = "Thu hẹp vùng chọn theo hướng bạn đang nhìn"
@@ -1075,18 +1022,10 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Sao chép nội dung của một dự án có sẵn trong thư mục packs của bạn và dùng nó làm mẫu cho dự án mới này."
 "director.get_version_pack" = "Lấy phiên bản của một gói"
 "param.dimension_get_version" = "Chiều không gian cần lấy phiên bản"
-"director.show_loot_if_chest_were_right_here" = "Hiển thị loot nếu có một rương ngay tại đây"
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Thêm nhanh vật phẩm vào kho đồ ảo (có thể làm giảm hiệu năng)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Có thêm vào kho đồ đang mở hay không (nếu false, sẽ xóa sạch kho đồ đang mở)"
-"director.calculate_chance_each_region_generate" = "Tính xác suất được tạo của mỗi vùng"
-"param.radius_chunks" = "Bán kính tính bằng chunk"
-"director.profiles_performance_dimension" = "Phân tích hiệu suất của một chiều không gian"
-"param.dimension_profile" = "Chiều không gian cần phân tích hiệu năng"
 "director.spawn_iris_entity" = "Tạo một thực thể Iris"
 "param.entity_spawn" = "Thực thể cần tạo"
 "param.location_spawn_entity_at" = "Vị trí để tạo thực thể"
 "director.teleport_active_studio_world" = "Dịch chuyển tới thế giới Studio đang hoạt động"
-"director.capture_igendata_chunk_report_nearby_chunks" = "Thu thập báo cáo chunk IGenData cho các chunk lân cận"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris What?"
@@ -1097,17 +1036,10 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "director.show_markers_chunk" = "Hiện điểm đánh dấu trong chunk"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Tên điểm đánh dấu, ví dụ cave_floor hoặc cave_ceiling"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  Trọng số {weight}  Khoảng {band}%  Mẫu {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  Trọng số {weight}  Khoảng {band}%  Mẫu {observed}%"
-
 [iris.runtime]
 command_usage = "Thử {usage}"
 pack_wait = "Studio đợi tối đa {seconds} giây để tải các khối tùy chỉnh của pack {pack}."
 pack_timeout = "Hết thời gian đợi khối của pack {pack}. Hãy kiểm tra lúc khởi động nhà cung cấp rồi xác thực lại gói."
-region_sample = "Mẫu từ trình tạo của pack {pack} trong vùng {size} × {size} chunk quanh bạn, gồm cả địa hình chưa khám phá. Bỏ qua chunk đã lưu."
 report_info = "Thông tin"
 report_warning = "Cảnh báo"
 report_error = "Lỗi"
@@ -1119,7 +1051,6 @@ pack_counts = "Pack {pack} có {errors} lỗi chặn tải và {warnings} cảnh
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "Đang tìm vùng"
 converting = "Đang chuyển đổi"
 
 [iris.runtime.status]
@@ -1172,17 +1103,6 @@ water = "có quá nhiều nước"
 hollow_ground = "có hang động ngay dưới mặt đất"
 wrong_biome = "quá ít đất có quần xã sinh vật phù hợp"
 outside_world = "cấu trúc sẽ vượt quá giới hạn độ cao của thế giới"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", CHẠY THỬ"
-skip_load = "bỏ qua {object}: không tải được"
-result = "{object}: +{wood} gỗ ({branches} nhánh), {converted} lá->gỗ, ~{distances} khoảng cách"
-result_pinned = "{object}: +{wood} gỗ ({branches} nhánh), {converted} lá->gỗ, ~{distances} khoảng cách, !{pinned} đã ghim"
-progress = "[{current}/{total}]"
-failed = "lỗi {object}: {type}: {error}"
-done = "Hoàn tất: {processed} đã xử lý, {changed} đã thay đổi, {skipped} bỏ qua, {failed} lỗi"
-done_dry = "Hoàn tất: {processed} đã xử lý, {changed} đã thay đổi, {skipped} bỏ qua, {failed} lỗi (chạy thử, không ghi gì)"
-totals = "Tổng: +{wood} gỗ ({branches} nhánh), {converted} lá->gỗ, ~{distances} khoảng cách, !{pinned} đã ghim, không tiếp cận được {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Đũa phép Iris"

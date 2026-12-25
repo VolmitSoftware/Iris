@@ -106,22 +106,6 @@ public final class BukkitCommandMessages {
             "iris.bukkit.commandstudio.could_not_update_studio_debug_scoreboard_right_now",
             C.RED + "Could not update the Studio debug scoreboard right now."
     );
-    public static final TextKey COMMAND_STUDIO_OPENED_INVENTORY = TextKey.of(
-            "iris.bukkit.commandstudio.opened_inventory",
-            C.GREEN + "Opened inventory!"
-    );
-    public static final TextKey COMMAND_STUDIO_DONE = TextKey.of(
-            "iris.bukkit.commandstudio.done",
-            C.GREEN + "Done!"
-    );
-    public static final TextKey STUDIO_WEIGHTED_REGION = TextKey.of(
-            "iris.bukkit.studio.weighted_region",
-            "{key}  Weight {weight}  Band {band}%  Sampled {observed}%"
-    );
-    public static final TextKey COMMAND_STUDIO_MESSAGE = TextKey.of(
-            "iris.bukkit.commandstudio.message",
-            C.GREEN + "{k}" + ": " + "{value}" + " / " + "{value2}" + "%"
-    );
     public static final TextKey IRIS_ENGINE_STATUS_MESSAGE = TextKey.of(
             "iris.bukkit.irisenginestatus.message",
             C.DARK_PURPLE + "-------------------------"
@@ -241,10 +225,6 @@ public final class BukkitCommandMessages {
             COMMAND_STUDIO_YOU_MUST_BE_STUDIO_WORLD_TOGGLE_DEBUG_SCOREBOARD,
             COMMAND_STUDIO_STUDIO_DEBUG_SCOREBOARD,
             COMMAND_STUDIO_COULD_NOT_UPDATE_STUDIO_DEBUG_SCOREBOARD_RIGHT_NOW,
-            COMMAND_STUDIO_OPENED_INVENTORY,
-            COMMAND_STUDIO_DONE,
-            STUDIO_WEIGHTED_REGION,
-            COMMAND_STUDIO_MESSAGE,
             IRIS_ENGINE_STATUS_MESSAGE,
             IRIS_ENGINE_STATUS_STATUS,
             IRIS_ENGINE_STATUS_SERVICE,

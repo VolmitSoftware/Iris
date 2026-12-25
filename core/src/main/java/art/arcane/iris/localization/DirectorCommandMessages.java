@@ -326,22 +326,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandobject.param.object_shrink",
             "The object to shrink"
     );
-    public static final TextKey COMMAND_OBJECT_DIRECTOR_GROW_ORGANIC_BRANCHES_THROUGH_CANOPY_SO_EVERY_LEAF_SURVIVES_VANILLA_DECAY = TextKey.of(
-            "iris.director.commandobject.director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay",
-            "Grow organic branches through the canopy so every leaf survives vanilla decay"
-    );
-    public static final TextKey COMMAND_OBJECT_PARAM_OBJECT_KEY_PREFIX_TREES_FILESYSTEM_PATH = TextKey.of(
-            "iris.director.commandobject.param.object_key_prefix_trees_filesystem_path",
-            "Object key, prefix (trees/), or filesystem path"
-    );
-    public static final TextKey COMMAND_OBJECT_PARAM_DRYRUN_TRUE_ANALYZES_ONLY_WRITES_NOTHING = TextKey.of(
-            "iris.director.commandobject.param.dryrun_true_analyzes_only_writes_nothing",
-            "dryrun=true analyzes only, writes nothing"
-    );
-    public static final TextKey COMMAND_OBJECT_PARAM_REACH_N_MAX_BRANCH_LENGTH_BLOCKS_FROM_EXISTING_WOOD_FARTHER_LEAF_CLUSTERS = TextKey.of(
-            "iris.director.commandobject.param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters",
-            "reach=N max branch length in blocks from existing wood; farther leaf clusters are pinned persistent instead. reach=0 grows unlimited"
-    );
     public static final TextKey COMMAND_OBJECT_DIRECTOR_CONVERT_SCHEM_FILES_CONVERT_FOLDER_IOB_FILES = TextKey.of(
             "iris.director.commandobject.director.convert_schem_files_convert_folder_iob_files",
             "Convert .schem files in the 'convert' folder to .iob files."
@@ -606,34 +590,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandstudio.param.dimension_get_version",
             "The dimension get the version of"
     );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_SHOW_LOOT_IF_CHEST_WERE_RIGHT_HERE = TextKey.of(
-            "iris.director.commandstudio.director.show_loot_if_chest_were_right_here",
-            "Show loot if a chest were right here"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_FAST_INSERTION_ITEMS_VIRTUAL_INVENTORY_MAY_CAUSE_PERFORMANCE_DROP = TextKey.of(
-            "iris.director.commandstudio.param.fast_insertion_items_virtual_inventory_may_cause_performance_drop",
-            "Fast insertion of items in virtual inventory (may cause performance drop)"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_WHETHER_NOT_APPEND_INVENTORY_CURRENTLY_OPEN_IF_FALSE_CLEARS_OPENED_INVENTORY = TextKey.of(
-            "iris.director.commandstudio.param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory",
-            "Whether or not to append to the inventory currently open (if false, clears opened inventory)"
-    );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_CALCULATE_CHANCE_EACH_REGION_GENERATE = TextKey.of(
-            "iris.director.commandstudio.director.calculate_chance_each_region_generate",
-            "Calculate the chance for each region to generate"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_RADIUS_CHUNKS = TextKey.of(
-            "iris.director.commandstudio.param.radius_chunks",
-            "The radius in chunks"
-    );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_PROFILES_PERFORMANCE_DIMENSION = TextKey.of(
-            "iris.director.commandstudio.director.profiles_performance_dimension",
-            "Profiles the performance of a dimension"
-    );
-    public static final TextKey COMMAND_STUDIO_PARAM_DIMENSION_PROFILE = TextKey.of(
-            "iris.director.commandstudio.param.dimension_profile",
-            "The dimension to profile"
-    );
     public static final TextKey COMMAND_STUDIO_DIRECTOR_SPAWN_IRIS_ENTITY = TextKey.of(
             "iris.director.commandstudio.director.spawn_iris_entity",
             "Spawn an Iris entity"
@@ -649,10 +605,6 @@ public final class DirectorCommandMessages {
     public static final TextKey COMMAND_STUDIO_DIRECTOR_TELEPORT_ACTIVE_STUDIO_WORLD = TextKey.of(
             "iris.director.commandstudio.director.teleport_active_studio_world",
             "Teleport to the active studio world"
-    );
-    public static final TextKey COMMAND_STUDIO_DIRECTOR_CAPTURE_IGENDATA_CHUNK_REPORT_NEARBY_CHUNKS = TextKey.of(
-            "iris.director.commandstudio.director.capture_igendata_chunk_report_nearby_chunks",
-            "Capture an IGenData chunk report for nearby chunks"
     );
     public static final TextKey COMMAND_WHAT_DIRECTOR_IRIS_WHAT = TextKey.of(
             "iris.director.commandwhat.director.iris_what",
@@ -767,10 +719,6 @@ public final class DirectorCommandMessages {
             COMMAND_OBJECT_PARAM_OBJECT_ANALYZE,
             COMMAND_OBJECT_DIRECTOR_SHRINK_OBJECT_ITS_MINIMUM_SIZE,
             COMMAND_OBJECT_PARAM_OBJECT_SHRINK,
-            COMMAND_OBJECT_DIRECTOR_GROW_ORGANIC_BRANCHES_THROUGH_CANOPY_SO_EVERY_LEAF_SURVIVES_VANILLA_DECAY,
-            COMMAND_OBJECT_PARAM_OBJECT_KEY_PREFIX_TREES_FILESYSTEM_PATH,
-            COMMAND_OBJECT_PARAM_DRYRUN_TRUE_ANALYZES_ONLY_WRITES_NOTHING,
-            COMMAND_OBJECT_PARAM_REACH_N_MAX_BRANCH_LENGTH_BLOCKS_FROM_EXISTING_WOOD_FARTHER_LEAF_CLUSTERS,
             COMMAND_OBJECT_DIRECTOR_CONVERT_SCHEM_FILES_CONVERT_FOLDER_IOB_FILES,
             COMMAND_OBJECT_DIRECTOR_GET_POWDER_THAT_REVEALS_OBJECTS,
             COMMAND_OBJECT_DIRECTOR_CONTRACT_SELECTION_BASED_ON_YOUR_LOOKING_DIRECTION,
@@ -837,18 +785,10 @@ public final class DirectorCommandMessages {
             COMMAND_STUDIO_PARAM_COPY_CONTENTS_EXISTING_PROJECT_YOUR_PACKS_FOLDER_USE_IT_AS_TEMPLATE_THIS,
             COMMAND_STUDIO_DIRECTOR_GET_VERSION_PACK,
             COMMAND_STUDIO_PARAM_DIMENSION_GET_VERSION,
-            COMMAND_STUDIO_DIRECTOR_SHOW_LOOT_IF_CHEST_WERE_RIGHT_HERE,
-            COMMAND_STUDIO_PARAM_FAST_INSERTION_ITEMS_VIRTUAL_INVENTORY_MAY_CAUSE_PERFORMANCE_DROP,
-            COMMAND_STUDIO_PARAM_WHETHER_NOT_APPEND_INVENTORY_CURRENTLY_OPEN_IF_FALSE_CLEARS_OPENED_INVENTORY,
-            COMMAND_STUDIO_DIRECTOR_CALCULATE_CHANCE_EACH_REGION_GENERATE,
-            COMMAND_STUDIO_PARAM_RADIUS_CHUNKS,
-            COMMAND_STUDIO_DIRECTOR_PROFILES_PERFORMANCE_DIMENSION,
-            COMMAND_STUDIO_PARAM_DIMENSION_PROFILE,
             COMMAND_STUDIO_DIRECTOR_SPAWN_IRIS_ENTITY,
             COMMAND_STUDIO_PARAM_ENTITY_SPAWN,
             COMMAND_STUDIO_PARAM_LOCATION_SPAWN_ENTITY_AT,
             COMMAND_STUDIO_DIRECTOR_TELEPORT_ACTIVE_STUDIO_WORLD,
-            COMMAND_STUDIO_DIRECTOR_CAPTURE_IGENDATA_CHUNK_REPORT_NEARBY_CHUNKS,
             COMMAND_WHAT_DIRECTOR_IRIS_WHAT,
             COMMAND_WHAT_DIRECTOR_WHAT_IS_MY_HAND,
             COMMAND_WHAT_DIRECTOR_WHAT_BIOME_AM_I,

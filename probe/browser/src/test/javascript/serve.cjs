@@ -46,12 +46,12 @@ function packOf(noise, files) {
     return pack;
 }
 
-function answer(pack, {check, open, world, grid, targets, places}) {
+function answer(pack, {check, open, world, chests, grid, targets, places}) {
     if (check !== undefined) {
         return described(pack.check(check));
     }
     try {
-        return world ? map(pack, world, grid, targets) : places ? read(pack, open, places) : field(pack, open, grid);
+        return chests ? Array.from(pack.chests(chests)) : world ? map(pack, world, grid, targets) : places ? read(pack, open, places) : field(pack, open, grid);
     } catch (problem) {
         if (!(problem instanceof IrisNoise.Problem)) {
             throw problem;

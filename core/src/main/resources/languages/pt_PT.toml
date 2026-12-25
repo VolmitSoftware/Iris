@@ -36,37 +36,31 @@
 #   {activeMin}  Limite inferior do intervalo de alturas do tipo de dimensão carregado.
 #   {actualReverts}  Número de colagens de objetos efetivamente anuladas.
 #   {added}  Mensagens adicionadas por uma atualização de idioma.
-#   {after}  Valor após a alteração ou blocos de árvore que continuam inacessíveis após a reparação.
+#   {after}  Valor após a alteração.
 #   {amount}  Quantidade associada à entrada indicada no relatório.
 #   {applied}  Número de chunks cujo resultado de processamento foi aplicado.
 #   {argument}  Argumento do comando que não foi aceite.
 #   {available}  Número de estruturas nativas elegíveis para geração.
 #   {bar}  Texto da barra de progresso já formatado.
-#   {before}  Valor anterior à alteração ou blocos de árvore inacessíveis antes da reparação.
+#   {before}  Valor anterior à alteração.
 #   {biome}  Nome ou identificador do bioma apresentado.
 #   {block}  Tipo ou descrição do bloco inspecionado.
 #   {blockX}  Coordenada X do bloco ou do destino de teletransporte.
 #   {blockY}  Coordenada Y do bloco ou do destino de teletransporte.
 #   {blockZ}  Coordenada Z do bloco ou do destino de teletransporte.
-#   {band}  Intervalo (Região, %)
 #   {errors}  Número de erros de validação que impedem o carregamento do pacote.
-#   {observed}  Amostra (Região, %)
-#   {weight}  Peso (Região)
 #   {blocking}  Número de erros de validação que impedem o carregamento do pacote.
-#   {branches}  Número de ramos adicionados durante a reparação de objetos de árvore.
 #   {broken}  Número de pacotes que falharam a validação.
 #   {brokenTotal}  Número total de pacotes que falharam a validação.
 #   {cave}  Bioma ou descrição da caverna na posição inspecionada.
 #   {centerX}  Coordenada X do centro da área; a unidade depende da mensagem da operação.
 #   {centerZ}  Coordenada Z do centro da área; a unidade depende da mensagem da operação.
-#   {changed}  Número de objetos processados que foram alterados.
 #   {chunk}  Coordenadas ou etiqueta de identificação do chunk indicado.
 #   {chunkX}  Coordenada X medida em chunks, não em blocos.
 #   {chunkZ}  Coordenada Z medida em chunks, não em blocos.
 #   {chunks}  Número de chunks incluídos na operação.
 #   {clampedY}  Coordenada Y de destino após ajuste ao intervalo de alturas permitido.
 #   {command}  Nome do comando ou comando completo a executar.
-#   {converted}  Número de blocos de folhas convertidos em madeira durante a reparação de árvores.
 #   {count}  Número de entradas, mensagens ou jogadores identificados pelo texto envolvente.
 #   {current}  Progresso atual ou número de chunks da comparação atual.
 #   {d}  Profundidade do objeto em blocos.
@@ -79,7 +73,6 @@
 #   {dimensionId2}  Identificador de dimensão repetido no comando de eliminação sugerido.
 #   {dimm}  Identificador da dimensão do Studio ou nome do respetivo pacote no comando de validação.
 #   {disabled}  Número de estruturas nativas cuja geração está desativada.
-#   {distances}  Número de valores de distância das folhas alterados durante a reparação de árvores.
 #   {done}  Número de elementos de trabalho concluídos até ao momento.
 #   {downloadSource}  Origem ou referência selecionada para descarregar o pacote.
 #   {downloadable}  Pacote ou projeto descarregável que está a ser importado.
@@ -111,7 +104,6 @@
 #   {irisLevels}  Número de dimensões Iris carregadas cujas alturas são comparadas com as do pacote.
 #   {irisPlaced}  Número de estruturas colocadas pelo Iris em vez da geração nativa.
 #   {job}  Nome da operação em segundo plano concluída.
-#   {k}  Chave de carregamento da região no relatório de distribuição de regiões.
 #   {kept}  Edições locais mantidas por uma atualização de idioma.
 #   {key}  Identificador do parâmetro, mensagem ou recurso indicado pelo texto envolvente.
 #   {key2}  Identificador de estrutura repetido no comando de localização sugerido.
@@ -156,17 +148,13 @@
 #   {permission}  Nó de permissão necessário para a ação solicitada.
 #   {personal}  Identificador de idioma pessoal guardado para o jogador.
 #   {phase}  Nome da fase atual de carregamento ou descarga.
-#   {pinned}  Número de blocos de folhas fixados durante a reparação de um objeto de árvore.
 #   {plugin}  Nome apresentado do plugin; Iris nas suas mensagens partilhadas de idioma e diagnóstico.
 #   {position}  Número do canto da seleção que está a ser definido.
 #   {preset}  Predefinição registada de geração usada para o mundo principal.
 #   {primary}  Identificador do mundo principal configurado.
-#   {processed}  Número de elementos processados, incluindo os concluídos, ignorados e falhados.
 #   {properties}  Lista formatada das propriedades do bloco inspecionado.
 #   {radius}  Raio de pré-geração repetido no comando de início sugerido.
-#   {rarity}  Valor de raridade configurado da região ou colocação indicada.
 #   {rate}  Velocidade formatada de transferência ou pré-geração; a mensagem acrescenta o sufixo por segundo.
-#   {reach}  Alcance configurado da pesquisa de ramos durante a reparação de objetos de árvore.
 #   {reason}  Explicação do motivo pelo qual a ação solicitada não foi concluída.
 #   {region}  Nome ou identificador da região inspecionada.
 #   {remaining}  Número de estados de bloco adicionais omitidos da lista apresentada; tempo restante até à próxima verificação de idiomas.
@@ -182,7 +170,6 @@
 #   {seed}  Semente usada para o mundo, sessão do Studio, gerador ou comparação de referência.
 #   {seedRaw}  Semente exatamente como introduzida, antes da validação.
 #   {sixtySecond}  Chunks pré-gerados por segundo no intervalo de 60 segundos.
-#   {size}  Número de ficheiros, avisos, entradas ou elementos indicados na mensagem.
 #   {skipped}  Número de elementos ignorados pela operação.
 #   {slope}  Inclinação do terreno na posição inspecionada.
 #   {solidBlocks}  Número de blocos sólidos contados durante o cálculo do hash da geração.
@@ -208,7 +195,6 @@
 #   {tileNote}  Nota opcional sobre dados de entidades de bloco guardados ou colocados.
 #   {title}  Título da operação cujo resultado é apresentado.
 #   {to}  Nova definição de depuração: true para ativada, false para desativada.
-#   {token}  Argumento de alcance que não foi possível interpretar.
 #   {total}  Número total de elementos de trabalho, chunks, dimensões ou entradas indicados na mensagem.
 #   {transferred}  Quantidade formatada de dados transferidos até ao momento.
 #   {type}  Tipo de parâmetro esperado, tipo de recurso ou categoria de objeto indicado na mensagem.
@@ -229,7 +215,6 @@
 #   {volume}  Número de blocos contidos na seleção do objeto.
 #   {w}  Largura do objeto em blocos.
 #   {warnings}  Número de avisos de validação que não impedem o carregamento.
-#   {wood}  Número de blocos de madeira adicionados durante a reparação de um objeto de árvore.
 #   {world}  Nome do mundo visado pelo comando ou pela indicação de progresso.
 #   {x}  Coordenada X no contexto de blocos, chunks, regiões ou pré-visualização indicado pela mensagem.
 #   {y}  Coordenada vertical do mundo ou do bloco.
@@ -366,11 +351,9 @@ operator_instruction = "Execute {command} a partir da consola (ou ative os cheat
 "entry.command.x_y_2" = "Selecionar automaticamente para cima, para baixo e para fora"
 "entry.command.analyze" = "Mostrar a composição do objeto"
 "entry.command.shrink" = "Encolher um objeto ao seu tamanho mínimo"
-"entry.command.plausibilize" = "Fazer crescer ramos para que as folhas das árvores sobrevivam ao decaimento vanilla"
 "entry.command.undo" = "Desfazer objetos colados"
 "entry.command.create_2" = "Criar um novo projeto de pacote"
 "entry.command.version_2" = "Imprimir a versão de um pacote"
-"entry.command.regions" = "Calcular a distribuição das regiões próximas"
 "entry.command.open" = "Abrir uma dimensão temporária do Studio para um pacote"
 "entry.command.close" = "Fechar a dimensão do Studio aberta e descartar o seu mundo"
 "entry.command.tpstudio" = "Teletransportar para a dimensão do Studio aberta"
@@ -401,10 +384,7 @@ operator_instruction = "Execute {command} a partir da consola (ou ative os cheat
 "entry.command.mainworld" = "Configurar ou limpar a predefinição do mundo principal do Iris usada ao reiniciar"
 "entry.command.object.we" = "Explicar porque é que a importação de seleções do WorldEdit requer o plugin Bukkit"
 "entry.command.object.convert" = "Explicar porque é que a conversão de schematics requer o plugin Bukkit"
-"entry.command.studio.loot" = "Explicar porque é que a GUI de simulação de loot do Bukkit não está disponível"
-"entry.command.studio.profile" = "Explicar porque é que a análise de desempenho de pacotes do Bukkit não está disponível"
 "entry.command.studio.spawn" = "Explicar porque é que a geração de entidades Iris do Bukkit não está disponível"
-"entry.command.studio.objects" = "Explicar porque é que o relatório de objetos por chunk do Bukkit não está disponível"
 "entry.command.compat_content" = "Mostrar o conteúdo que não pode ser gerado nesta versão do Minecraft"
 
 [iris.modded.catalog]
@@ -508,8 +488,6 @@ other_block_types = "  + {value} outros tipos de blocos"
 current_object_size = "Tamanho atual do objeto: {value} * {value2} * {value3}"
 new_object_size = "Novo tamanho do objeto: {value} * {value2} * {value3}"
 failed_save_object = "Falha ao guardar o objeto {value}: {value2}"
-no_objects_matched = "§cNenhum objeto correspondeu: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}]: {value2} objeto(s) em fila"
 hold_your_wand = "Segure a varinha."
 no_area_selected = "Nenhuma área selecionada."
 ready_your_wand = "Prepare a sua varinha."
@@ -573,32 +551,12 @@ studio_closed = "§aStudio fechado."
 you_must_be_studio_world_toggle_debug_scoreboard = "§cTem de estar num mundo do Studio para alternar o painel de pontuação de depuração."
 studio_debug_scoreboard = "{value}Painel de pontuação de depuração do Studio {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cNão foi possível atualizar o painel de pontuação de depuração do Studio neste momento."
-opened_inventory = "§aInventário aberto!"
-done = "§aFeito!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§cO raio deve estar entre 1 e 2048 chunks."
-regions_scan_failed = "§cFalha ao analisar regiões: {value}"
 opening_studio_pack_seed = "§aA abrir o Studio para o pacote \"{value}\" (semente: {seed})"
 pack_has_version = "§aO pacote \"{value}\" tem a versão: {value2}"
-cannot_add_items_virtual_inventory_because = "§cNão é possível adicionar itens ao inventário virtual devido a: {value}"
-opening_inventory_now = "§aA abrir o inventário agora!"
-only_works_iris_world = "§cSó funciona num mundo Iris!"
-calculating_performance_metrics_noise_generators = "A calcular métricas de desempenho dos geradores de ruído"
-calculating_interpolator_timings = "A calcular os tempos do interpolador..."
-processing_generator_scores = "A processar as pontuações dos geradores: "
-score = "Pontuação: {value}"
-done_with_result = "§aFeito! {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cTem de estar num mundo Iris para gerar entidades corretamente. Será feita a melhor tentativa possível."
 no_studio_world_is_open = "§cNenhum mundo do Studio está aberto!"
 you_are_already_studio_world = "§cJá está num mundo do Studio!"
 sending_you_studio_world = "§aA enviá-lo para o mundo do Studio!"
-you_must_be_iris_world = "§cTem de estar num mundo Iris"
-you_must_be_iris_world_2 = "Tem de estar num mundo Iris."
-capturing_igendata_from_nearby_chunks = "A capturar IGenData de {value} chunks próximos."
-reported = "Enviado para: {value}"
-players_only = "§cSó jogadores!"
-no_studio_world_is_open_2 = "§cNenhum mundo do Studio está aberto!"
-you_must_be_studio_world = "§cTem de estar num mundo do Studio!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -816,9 +774,6 @@ current_object_size = "Tamanho atual do objeto: {value} * {value2} * {value3}"
 new_object_size = "Novo tamanho do objeto: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "O objeto não tem ficheiro de origem; não é possível guardar a redução."
 failed_save_object_2 = "Falha ao guardar o objeto {value}: {value2}"
-invalid_reach = "Alcance inválido: {token}"
-no_objects_matched = "Nenhum objeto correspondeu: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}]: {value2} objeto(s) em fila"
 nothing_undo = "Nada a desfazer."
 reverted_paste_s = "Foram revertidas {reverted} colagens."
 
@@ -889,10 +844,6 @@ creating_project_from_template = "A criar o projeto '{name}' a partir do modelo 
 required_pack_is_not_installed_install_then_restart = "O pacote necessário '{pack}' não está instalado. Instale-o com /iris download e depois reinicie o servidor."
 created_project_at = "Projeto '{name}' criado em {value}"
 project_creation_failed = "A criação do projeto falhou: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "Este comando só pode ser usado por jogadores (a amostragem está centrada na sua posição)."
-this_dimension_is_not_generated_by_iris = "Esta dimensão não foi gerada pelo Iris."
-rarity = "{key}: raridade={rarity} / {value}%"
-region_sampling_failed = "A amostragem da região falhou: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "O pacote necessário '{pack}' não está instalado. Instale-o com /iris download e depois reinicie o servidor."
@@ -994,10 +945,6 @@ replace_installed_types = "Pacotes instalados: {value}"
 "param.object_analyze" = "O objeto a analisar"
 "director.shrink_object_its_minimum_size" = "Encolher um objeto ao seu tamanho mínimo"
 "param.object_shrink" = "O objeto a encolher"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "Fazer crescer ramos orgânicos através da copa para que todas as folhas sobrevivam ao decaimento vanilla"
-"param.object_key_prefix_trees_filesystem_path" = "Chave do objeto, prefixo (trees/) ou caminho do sistema de ficheiros"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true apenas analisa, não escreve nada"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N comprimento máximo do ramo em blocos a partir da madeira existente; os aglomerados de folhas mais distantes ficam fixados como persistentes. reach=0 cresce sem limite"
 "director.convert_schem_files_convert_folder_iob_files" = "Converter ficheiros .schem da pasta 'convert' em ficheiros .iob."
 "director.get_powder_that_reveals_objects" = "Obter um pó que revela objetos"
 "director.contract_selection_based_on_your_looking_direction" = "Contrair uma seleção com base na direção para onde olha"
@@ -1072,18 +1019,10 @@ replace_installed_types = "Pacotes instalados: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Copiar o conteúdo de um projeto existente na sua pasta de pacotes e usá-lo como modelo neste novo projeto."
 "director.get_version_pack" = "Obter a versão de um pacote"
 "param.dimension_get_version" = "A dimensão cuja versão obter"
-"director.show_loot_if_chest_were_right_here" = "Mostrar o saque se um baú estivesse aqui."
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Inserção rápida de itens em inventário virtual (pode causar queda no desempenho)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Se deve ou não acrescentar ao inventário aberto (se false, limpa o inventário aberto)"
-"director.calculate_chance_each_region_generate" = "Calcular a probabilidade de geração de cada região"
-"param.radius_chunks" = "O raio em chunks"
-"director.profiles_performance_dimension" = "Analisa o desempenho de uma dimensão"
-"param.dimension_profile" = "A dimensão a analisar"
 "director.spawn_iris_entity" = "Gerar uma entidade Iris"
 "param.entity_spawn" = "A entidade a gerar"
 "param.location_spawn_entity_at" = "O local onde gerar a entidade"
 "director.teleport_active_studio_world" = "Teletransportar para o mundo do Studio ativo"
-"director.capture_igendata_chunk_report_nearby_chunks" = "Capturar um relatório de chunks IGenData para os chunks próximos"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris O quê?"
@@ -1094,17 +1033,10 @@ replace_installed_types = "Pacotes instalados: {value}"
 "director.show_markers_chunk" = "Mostrar marcadores no chunk"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Nome do marcador, como cave_floor ou cave_ceiling"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  Peso {weight}  Intervalo {band}%  Amostra {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  Peso {weight}  Intervalo {band}%  Amostra {observed}%"
-
 [iris.runtime]
 command_usage = "Experimente {usage}"
 pack_wait = "O Studio aguarda até {seconds} s pelos blocos personalizados do pack {pack}."
 pack_timeout = "O tempo de espera pelos blocos de {pack} terminou. Verifique o arranque do fornecedor e valide novamente o pack."
-region_sample = "Amostra do gerador do pack {pack} em {size} × {size} chunks em seu redor, incluindo terreno inexplorado. Os chunks guardados são ignorados."
 report_info = "Informação"
 report_warning = "Aviso"
 report_error = "Erro"
@@ -1116,7 +1048,6 @@ pack_counts = "Pack {pack}: {errors} erros bloqueantes e {warnings} avisos."
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "A procurar regiões"
 converting = "A converter"
 
 [iris.runtime.status]
@@ -1169,17 +1100,6 @@ water = "há demasiada água"
 hollow_ground = "há uma gruta logo abaixo do chão"
 wrong_biome = "muito pouco do terreno tem um bioma adequado"
 outside_world = "ultrapassaria os limites de altura do mundo"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", DRY"
-skip_load = "ignorar {object}: falha ao carregar"
-result = "{object}: +{wood} madeira ({branches} ramos), {converted} folhas->madeira, ~{distances} distâncias"
-result_pinned = "{object}: +{wood} madeira ({branches} ramos), {converted} folhas->madeira, ~{distances} distâncias, !{pinned} fixadas"
-progress = "[{current}/{total}]"
-failed = "falha {object}: {type}: {error}"
-done = "Concluído: {processed} processados, {changed} alterados, {skipped} ignorados, {failed} com falha"
-done_dry = "Concluído: {processed} processados, {changed} alterados, {skipped} ignorados, {failed} com falha (simulação, nada escrito)"
-totals = "Totais: +{wood} madeira ({branches} ramos), {converted} folhas->madeira, ~{distances} distâncias, !{pinned} fixadas, inacessíveis {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Varinha de Iris"

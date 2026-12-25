@@ -41,37 +41,31 @@
 #   {activeMin}  Нижняя граница диапазона высоты загруженного типа измерения.
 #   {actualReverts}  Число фактически отменённых вставок объектов.
 #   {added}  Сообщения, добавленные обновлением языка.
-#   {after}  Значение после изменения либо недоступные блоки дерева, оставшиеся после исправления.
+#   {after}  Значение после изменения.
 #   {amount}  Количество, связанное с указанной записью отчёта.
 #   {applied}  Число чанков, к которым уже применены результаты работы.
 #   {argument}  Аргумент команды, который не удалось принять.
 #   {available}  Число нативных структур, доступных для генерации.
 #   {bar}  Уже оформленный текст полосы прогресса.
-#   {before}  Значение до изменения либо недоступные блоки дерева до исправления.
+#   {before}  Значение до изменения.
 #   {biome}  Имя или идентификатор отображаемого биома.
 #   {block}  Тип или описание проверяемого блока.
 #   {blockX}  Координата X блока или точки телепортации.
 #   {blockY}  Координата Y блока или точки телепортации.
 #   {blockZ}  Координата Z блока или точки телепортации.
-#   {band}  Диапазон (Регион, %)
 #   {errors}  Число ошибок проверки, препятствующих загрузке пака.
-#   {observed}  Выборка (Регион, %)
-#   {weight}  Вес (Регион)
 #   {blocking}  Число ошибок проверки, препятствующих загрузке пака.
-#   {branches}  Число ветвей, добавленных при исправлении объектов деревьев.
 #   {broken}  Число паков, не прошедших проверку.
 #   {brokenTotal}  Общее число паков, не прошедших проверку.
 #   {cave}  Биом пещеры или её описание в проверяемой точке.
 #   {centerX}  Координата X центра области; единицы указаны в сообщении операции.
 #   {centerZ}  Координата Z центра области; единицы указаны в сообщении операции.
-#   {changed}  Число обработанных объектов, которые были изменены.
 #   {chunk}  Координаты или опознавательная метка чанка в отчёте.
 #   {chunkX}  Координата X в чанках, а не в блоках.
 #   {chunkZ}  Координата Z в чанках, а не в блоках.
 #   {chunks}  Число чанков, участвующих в операции.
 #   {clampedY}  Координата Y телепортации после ограничения допустимым диапазоном высоты.
 #   {command}  Имя команды или полная команда для выполнения.
-#   {converted}  Число блоков листвы, заменённых древесиной при исправлении дерева.
 #   {count}  Число записей, сообщений или игроков, указанных в окружающем тексте.
 #   {current}  Текущий счётчик прогресса или число чанков в текущем сравнении.
 #   {d}  Глубина объекта в блоках.
@@ -84,7 +78,6 @@
 #   {dimensionId2}  Идентификатор измерения, повторённый в предложенной команде удаления.
 #   {dimm}  Идентификатор измерения Studio либо имя его пака в команде проверки.
 #   {disabled}  Число нативных структур с отключённой генерацией.
-#   {distances}  Число значений расстояния листвы, изменённых при исправлении дерева.
 #   {done}  Число завершённых к текущему моменту единиц работы.
 #   {downloadSource}  Источник или выбранная ссылка, использованные для скачивания пака.
 #   {downloadable}  Импортируемый пак или скачиваемый проект.
@@ -116,7 +109,6 @@
 #   {irisLevels}  Число загруженных измерений Iris, проверенных по высотам пака.
 #   {irisPlaced}  Число структур, размещённых Iris вместо нативной генерации.
 #   {job}  Название завершённой фоновой операции.
-#   {k}  Ключ загрузки региона в отчёте о распределении регионов.
 #   {kept}  Локальные правки, сохранённые обновлением языка.
 #   {key}  Идентификатор параметра, сообщения или ресурса, указанный окружающим текстом.
 #   {key2}  Идентификатор структуры, повторённый в предложенной команде поиска.
@@ -161,17 +153,13 @@
 #   {permission}  Разрешение, необходимое для запрошенного действия.
 #   {personal}  Сохранённый идентификатор личного языка игрока.
 #   {phase}  Название текущей фазы загрузки или скачивания.
-#   {pinned}  Число закреплённых листьев при исправлении объекта дерева.
 #   {plugin}  Отображаемое имя плагина; Iris в общих языковых и диагностических сообщениях Iris.
 #   {position}  Номер устанавливаемого угла выделения.
 #   {preset}  Зарегистрированный пресет генерации, используемый основным миром.
 #   {primary}  Идентификатор настроенного основного мира.
-#   {processed}  Число обработанных элементов, включая успешные, пропущенные и неудачные.
 #   {properties}  Оформленный список свойств проверяемого блока.
 #   {radius}  Радиус предварительной генерации, повторённый в предложенной команде запуска.
-#   {rarity}  Настроенное значение редкости указанного региона или размещения.
 #   {rate}  Оформленная скорость передачи или предварительной генерации; сообщение добавляет единицу в секунду.
-#   {reach}  Настроенная дальность поиска ветвей при исправлении деревьев.
 #   {reason}  Пояснение, почему запрошенное действие не удалось завершить.
 #   {region}  Имя или идентификатор проверяемого региона.
 #   {remaining}  Число дополнительных состояний блоков, не показанных в списке; оставшееся время до следующей проверки языков.
@@ -187,7 +175,6 @@
 #   {seed}  Сид мира, сеанса Studio, генератора или эталонного сравнения.
 #   {seedRaw}  Сид точно в введённом виде до проверки.
 #   {sixtySecond}  Чанки предварительной генерации в секунду за окно 60 секунд.
-#   {size}  Число файлов, предупреждений, записей или элементов, названных в сообщении.
 #   {skipped}  Число элементов, пропущенных операцией.
 #   {slope}  Уклон рельефа в проверяемой точке.
 #   {solidBlocks}  Число твёрдых блоков, подсчитанных при хешировании генерации.
@@ -213,7 +200,6 @@
 #   {tileNote}  Необязательная заметка о сохранённых или размещённых данных блочных сущностей.
 #   {title}  Заголовок операции, результат которой отображается.
 #   {to}  Новая настройка отладки: true включает, false выключает.
-#   {token}  Аргумент дальности, который не удалось разобрать.
 #   {total}  Общее число работ, чанков, измерений или записей, указанных в сообщении.
 #   {transferred}  Оформленный объём данных, переданных к текущему моменту.
 #   {type}  Указанный в сообщении ожидаемый тип параметра, тип ресурса или категория объекта.
@@ -234,7 +220,6 @@
 #   {volume}  Число блоков в выделении объекта.
 #   {w}  Ширина объекта в блоках.
 #   {warnings}  Число предупреждений проверки, не блокирующих загрузку.
-#   {wood}  Число блоков древесины, добавленных при исправлении объекта дерева.
 #   {world}  Имя мира, на который направлена команда или индикатор прогресса.
 #   {x}  Координата X в контексте блока, чанка, региона или просмотра, указанном в сообщении.
 #   {y}  Вертикальная координата мира или блока.
@@ -371,11 +356,9 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.command.x_y_2" = "Автовыбор вверх, вниз и наружу"
 "entry.command.analyze" = "Показать состав объекта"
 "entry.command.shrink" = "Сократите объект до минимального размера"
-"entry.command.plausibilize" = "Вырастить ветви, чтобы листья деревьев не исчезали при опадании листвы vanilla"
 "entry.command.undo" = "Отменить вставленные объекты"
 "entry.command.create_2" = "Создать новый проект пакета"
 "entry.command.version_2" = "Вывести версию пакета"
-"entry.command.regions" = "Рассчитать распределение ближайших регионов"
 "entry.command.open" = "Откройте временное студийное измерение для пакета"
 "entry.command.close" = "Закройте открытое студийное измерение и отбросьте его мир"
 "entry.command.tpstudio" = "Телепорт в открытое студийное измерение"
@@ -406,10 +389,7 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.command.mainworld" = "Настроить или сбросить пресет основного мира Iris, используемый при перезапуске"
 "entry.command.object.we" = "Объяснить, почему импорт выделения WorldEdit требует плагина Bukkit"
 "entry.command.object.convert" = "Объяснить, почему преобразование схематик требует плагина Bukkit"
-"entry.command.studio.loot" = "Объяснить, почему GUI симуляции добычи Bukkit недоступен"
-"entry.command.studio.profile" = "Объяснить, почему профилирование пакетов Bukkit недоступно"
 "entry.command.studio.spawn" = "Объяснить, почему спавн сущностей Iris через Bukkit недоступен"
-"entry.command.studio.objects" = "Объяснить, почему отчёт Bukkit об объектах чанка недоступен"
 "entry.command.compat_content" = "Показать содержимое, которое нельзя сгенерировать в этой версии Minecraft"
 
 [iris.modded.catalog]
@@ -513,8 +493,6 @@ other_block_types = "  + ещё {value} типов блоков"
 current_object_size = "Текущий размер объекта: {value} * {value2} * {value3}"
 new_object_size = "Новый размер объекта: {value} * {value2} * {value3}"
 failed_save_object = "Не удалось сохранить объект {value}: {value2}"
-no_objects_matched = "§cНет совпадающих объектов: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}]: поставлено в очередь объектов: {value2}"
 hold_your_wand = "Возьмите палочку в руку."
 no_area_selected = "Область не выбрана."
 ready_your_wand = "Приготовьте палочку."
@@ -578,32 +556,12 @@ studio_closed = "§aСтудия закрыта."
 you_must_be_studio_world_toggle_debug_scoreboard = "§cВы должны быть в мире студии, чтобы переключать табло отладки."
 studio_debug_scoreboard = "{value}Табло отладки Studio {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cНе удалось обновить табло отладки Studio прямо сейчас."
-opened_inventory = "§aИнвентарь открыт!"
-done = "§aГотово!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§cРадиус должен быть от 1 до 2048 чанков."
-regions_scan_failed = "§cНе удалось просканировать регионы: {value}"
 opening_studio_pack_seed = "§aОткрытие Studio для пакета \"{value}\" (сид: {seed})"
 pack_has_version = "§aПакет \"{value}\" имеет версию: {value2}"
-cannot_add_items_virtual_inventory_because = "§cНельзя добавлять предметы в виртуальный инвентарь из-за: {value}"
-opening_inventory_now = "§aОткрываем инвентарь!"
-only_works_iris_world = "§cРаботает только в мире Iris!"
-calculating_performance_metrics_noise_generators = "Расчет производительности для генераторов шума"
-calculating_interpolator_timings = "Расчет времени интерполятора..."
-processing_generator_scores = "Обработка оценок генераторов: "
-score = "Счет: {value}"
-done_with_result = "§aГотово!  {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cДля правильного создания сущностей необходимо находиться в мире Iris. Будет предпринята наилучшая возможная попытка."
 no_studio_world_is_open = "§cНи один студийный мир не открыт!"
 you_are_already_studio_world = "§cВы уже в студийном мире!"
 sending_you_studio_world = "§aОтправляем вас в мир студий!"
-you_must_be_iris_world = "§cВы должны находиться в мире Iris"
-you_must_be_iris_world_2 = "Вы должны находиться в мире Iris."
-capturing_igendata_from_nearby_chunks = "Захват IGenData из {value} ближайших чанков."
-reported = "Сообщалось: {value}"
-players_only = "§cТолько игроки!"
-no_studio_world_is_open_2 = "§cНи один студийный мир не открыт!"
-you_must_be_studio_world = "§cВы должны находиться в мире Studio!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -821,9 +779,6 @@ current_object_size = "Текущий размер объекта: {value} * {va
 new_object_size = "Новый размер объекта: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "У объекта нет файла загрузки; невозможно сохранить уменьшение."
 failed_save_object_2 = "Не удалось сохранить объект {value}: {value2}"
-invalid_reach = "Недействительный охват: {token}"
-no_objects_matched = "Нет совпадающих объектов: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}]: поставлено в очередь объектов: {value2}"
 nothing_undo = "Нечего отменять."
 reverted_paste_s = "Отменено вставок: {reverted}."
 
@@ -894,10 +849,6 @@ creating_project_from_template = "Создание проекта '{name}' из 
 required_pack_is_not_installed_install_then_restart = "Необходимый пакет '{pack}' не установлен. Установите его командой /iris download, затем перезапустите сервер."
 created_project_at = "Проект '{name}' создан в {value}"
 project_creation_failed = "Не удалось создать проект: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "Эта команда может использоваться только игроками (выборка центрируется на вашей позиции)."
-this_dimension_is_not_generated_by_iris = "Это измерение не было создано Iris."
-rarity = "{key}: редкость={rarity} / {value}%"
-region_sampling_failed = "Выборка регионов не удалась: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "Необходимый пакет '{pack}' не установлен. Установите его командой /iris download, затем перезапустите сервер."
@@ -999,10 +950,6 @@ replace_installed_types = "Установленные пакеты: {value}"
 "param.object_analyze" = "Объект для анализа"
 "director.shrink_object_its_minimum_size" = "Сократите объект до минимального размера"
 "param.object_shrink" = "Объект для сокращения"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "Вырастить органические ветви сквозь крону, чтобы ни один лист не исчез при опадании листвы vanilla"
-"param.object_key_prefix_trees_filesystem_path" = "Ключ объекта, префикс (trees/) или путь файловой системы"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true только анализирует, ничего не записывает"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N — максимальная длина ветви в блоках от существующей древесины; более дальние скопления листвы вместо этого закрепляются как постоянные. reach=0 — без ограничений"
 "director.convert_schem_files_convert_folder_iob_files" = "Преобразовать файлы .schem из папки 'convert' в файлы .iob."
 "director.get_powder_that_reveals_objects" = "Получите порошок, который раскрывает объекты"
 "director.contract_selection_based_on_your_looking_direction" = "Сжать выделение по направлению вашего взгляда"
@@ -1077,18 +1024,10 @@ replace_installed_types = "Установленные пакеты: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Скопируйте содержимое существующего проекта в папке пакетов и используйте его как шаблон в этом новом проекте."
 "director.get_version_pack" = "Получить версию пакета"
 "param.dimension_get_version" = "Измерение, версию которого нужно получить"
-"director.show_loot_if_chest_were_right_here" = "Показать добычу, как если бы здесь был сундук"
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "Быстрое добавление предметов в виртуальный инвентарь (может снизить производительность)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "Добавлять ли в открытый сейчас инвентарь (если false, открытый инвентарь очищается)"
-"director.calculate_chance_each_region_generate" = "Вычислить вероятность генерации каждого региона"
-"param.radius_chunks" = "Радиус в чанках"
-"director.profiles_performance_dimension" = "Профилирует производительность измерения"
-"param.dimension_profile" = "Измерение для профилирования"
 "director.spawn_iris_entity" = "Создать сущность Iris"
 "param.entity_spawn" = "Создаваемая сущность"
 "param.location_spawn_entity_at" = "Место создания сущности"
 "director.teleport_active_studio_world" = "Телепорт в активный студийный мир"
-"director.capture_igendata_chunk_report_nearby_chunks" = "Захватить отчёт IGenData по ближайшим чанкам"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris Что?"
@@ -1099,17 +1038,10 @@ replace_installed_types = "Установленные пакеты: {value}"
 "director.show_markers_chunk" = "Показать маркеры в чанке"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "Имя маркера, например cave_floor или cave_ceiling"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  Вес {weight}  Диапазон {band}%  Выборка {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  Вес {weight}  Диапазон {band}%  Выборка {observed}%"
-
 [iris.runtime]
 command_usage = "Попробуйте {usage}"
 pack_wait = "Studio ждёт пользовательские блоки pack {pack} до {seconds} с."
 pack_timeout = "Истекло время ожидания блоков pack {pack}. Проверьте запуск поставщика и повторите проверку пакета."
-region_sample = "Выборка генератора pack {pack} на участке {size} × {size} chunks вокруг вас, включая неизученную территорию. Сохранённые чанки не учитываются."
 report_info = "Информация"
 report_warning = "Предупреждение"
 report_error = "Ошибка"
@@ -1121,7 +1053,6 @@ pack_counts = "Pack {pack}: блокирующих ошибок — {errors}, п
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "Поиск регионов"
 converting = "Преобразование"
 
 [iris.runtime.status]
@@ -1174,17 +1105,6 @@ water = "слишком много воды"
 hollow_ground = "прямо под землёй находится пещера"
 wrong_biome = "слишком мало земли с подходящим биомом"
 outside_world = "она вышла бы за пределы высоты мира"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", пробный"
-skip_load = "пропуск {object}: не удалось загрузить"
-result = "{object}: +{wood} древесины ({branches} ветвей), {converted} листья->древесина, ~{distances} расстояний"
-result_pinned = "{object}: +{wood} древесины ({branches} ветвей), {converted} листья->древесина, ~{distances} расстояний, !{pinned} закреплено"
-progress = "[{current}/{total}]"
-failed = "ошибка {object}: {type}: {error}"
-done = "Готово: обработано {processed}, изменено {changed}, пропущено {skipped}, с ошибкой {failed}"
-done_dry = "Готово: обработано {processed}, изменено {changed}, пропущено {skipped}, с ошибкой {failed} (пробный запуск, ничего не записано)"
-totals = "Итого: +{wood} древесины ({branches} ветвей), {converted} листья->древесина, ~{distances} расстояний, !{pinned} закреплено, недостижимо {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "Палочка Iris"

@@ -12,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,6 +69,7 @@ public final class StudioRegistries {
         exported.add("block", blocks(blocks));
         exported.add("default_state", defaultStates(blocks));
         exported.add("occluding_block", sorted("occluding_block", blocks.keySet().stream().filter(id -> isOccluding(blocks.getValue(id))).toList()));
+        exported.add("stack_size", stackSizes(registries.registries().lookupOrThrow(Registries.ITEM)));
         for (ResourceKey<? extends Registry<?>> key : REGISTRIES) {
             String name = key.identifier().getPath();
             exported.add(name, sorted(name, registries.registries().lookupOrThrow(key).keySet()));
@@ -104,6 +106,18 @@ public final class StudioRegistries {
             }
         }
         return states;
+    }
+
+    /** How many of an item one slot holds, for those that do not go by 64. */
+    private static JsonObject stackSizes(Registry<Item> registry) {
+        JsonObject sizes = new JsonObject();
+        for (String id : ids(registry.keySet())) {
+            int size = registry.getValue(Identifier.parse(id)).getDefaultMaxStackSize();
+            if (size != Item.DEFAULT_MAX_STACK_SIZE) {
+                sizes.addProperty(id, size);
+            }
+        }
+        return sizes;
     }
 
     private static <T extends Comparable<T>> String valueName(BlockState state, Property<T> property) {

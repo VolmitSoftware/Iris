@@ -19,7 +19,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public final class StudioRegistriesTest {
-    private static final Set<String> NAMES = Set.of("block", "default_state", "occluding_block", "item", "entity_type", "mob_effect", "attribute", "particle_type",
+    private static final Set<String> NAMES = Set.of("block", "default_state", "occluding_block", "stack_size", "item", "entity_type", "mob_effect", "attribute", "particle_type",
             "sound_event", "enchantment", "loot_table", "dimension_type", "worldgen/biome", "worldgen/structure",
             "worldgen/structure_set", "worldgen/template_pool", "worldgen/placed_feature", "tags/block", "tags/worldgen/biome");
 
@@ -69,6 +69,15 @@ public final class StudioRegistriesTest {
                 assertTrue(block.getKey(), properties.getAsJsonArray(property).contains(states.getAsJsonObject(block.getKey()).get(property)));
             }
         }
+    }
+
+    @Test
+    public void itemsThatDoNotStackTo64SayHowFarTheyDo() {
+        JsonObject sizes = registries.getAsJsonObject("stack_size");
+        assertEquals(1, sizes.get("minecraft:diamond_sword").getAsInt());
+        assertEquals(16, sizes.get("minecraft:ender_pearl").getAsInt());
+        assertFalse(sizes.has("minecraft:bread"));
+        assertTrue(ids("item").containsAll(sizes.keySet()));
     }
 
     @Test

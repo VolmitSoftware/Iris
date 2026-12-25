@@ -21,7 +21,7 @@ package org.teavm.classlib.java.util;
 import org.teavm.classlib.java.io.TSerializable;
 import org.teavm.classlib.java.util.random.TRandomGenerator;
 
-/** Bounded integers as java.util.Random specifies them. The one of TeaVM 0.17.1 draws them another way. */
+/** Bounded numbers as java.util.Random draws them. The one of TeaVM 0.17.1 draws them another way. */
 public class TRandom implements TRandomGenerator, TSerializable {
     private long seed;
     private double gaussian;
@@ -90,6 +90,21 @@ public class TRandom implements TRandomGenerator, TSerializable {
     @Override
     public long nextLong() {
         return ((long) next(32) << 32) + next(32);
+    }
+
+    @Override
+    public long nextLong(long bound) {
+        if (bound <= 0L) {
+            throw new IllegalArgumentException("bound must be positive");
+        }
+        long value = nextLong();
+        long last = bound - 1L;
+        if ((bound & last) == 0L) {
+            return value & last;
+        }
+        for (long drawn = value >>> 1; drawn + last - (value = drawn % bound) < 0L; drawn = nextLong() >>> 1) {
+        }
+        return value;
     }
 
     @Override

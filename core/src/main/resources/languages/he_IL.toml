@@ -41,37 +41,31 @@
 #   {activeMin}  הגבול התחתון של טווח הגובה בסוג הממד הטעון.
 #   {actualReverts}  מספר הדבקות האובייקטים שבוטלו בפועל.
 #   {added}  הודעות שנוספו בעדכון שפה.
-#   {after}  הערך לאחר השינוי, או בלוקי העץ הבלתי נגישים שנותרו אחרי תיקון.
+#   {after}  הערך לאחר השינוי.
 #   {amount}  הכמות המשויכת לפריט הנקוב בדוח.
 #   {applied}  מספר הצ'אנקים שהעבודה עליהם הוחלה.
 #   {argument}  ארגומנט הפקודה שלא התקבל.
 #   {available}  מספר המבנים המובנים הזמינים ליצירה.
 #   {bar}  טקסט פס ההתקדמות, שכבר עוצב.
-#   {before}  הערך לפני השינוי, או בלוקי העץ הבלתי נגישים לפני תיקון.
+#   {before}  הערך לפני השינוי.
 #   {biome}  שם הביומה או המזהה שלה.
 #   {block}  סוג הבלוק הנבדק או תיאורו.
 #   {blockX}  קואורדינטת X של הבלוק או יעד השיגור.
 #   {blockY}  קואורדינטת Y של הבלוק או יעד השיגור.
 #   {blockZ}  קואורדינטת Z של הבלוק או יעד השיגור.
-#   {band}  טווח (אזור, %)
 #   {errors}  מספר שגיאות האימות שמונעות טעינת pack.
-#   {observed}  דגימה (אזור, %)
-#   {weight}  משקל (אזור)
 #   {blocking}  מספר שגיאות האימות שמונעות טעינת pack.
-#   {branches}  מספר הענפים שנוספו בתיקון אובייקטי עצים.
 #   {broken}  מספר ה-packs שנכשלו באימות.
 #   {brokenTotal}  המספר הכולל של packs שנכשלו באימות.
 #   {cave}  ביומת המערה או תיאורה במיקום הנבדק.
 #   {centerX}  קואורדינטת X של מרכז האזור; היחידות לפי הודעת הפעולה.
 #   {centerZ}  קואורדינטת Z של מרכז האזור; היחידות לפי הודעת הפעולה.
-#   {changed}  מספר האובייקטים שעובדו ושונו.
 #   {chunk}  הקואורדינטות או התווית המזהה של הצ'אנק המדווח.
 #   {chunkX}  קואורדינטת X בצ'אנקים, ולא בבלוקים.
 #   {chunkZ}  קואורדינטת Z בצ'אנקים, ולא בבלוקים.
 #   {chunks}  מספר הצ'אנקים הכלולים בפעולה.
 #   {clampedY}  גובה Y של יעד השיגור לאחר התאמה לטווח המותר.
 #   {command}  שם הפקודה או הפקודה המלאה להפעלה.
-#   {converted}  מספר בלוקי העלים שהומרו לעץ בתיקון עצים.
 #   {count}  מספר הפריטים, ההודעות או השחקנים שצוינו בטקסט הסמוך.
 #   {current}  מונה ההתקדמות הנוכחי, או מספר הצ'אנקים בהשוואה הנוכחית.
 #   {d}  עומק האובייקט בבלוקים.
@@ -84,7 +78,6 @@
 #   {dimensionId2}  מזהה הממד החוזר בפקודת המחיקה המוצעת.
 #   {dimm}  מזהה ממד Studio, או שם ה-pack שלו בפקודת האימות.
 #   {disabled}  מספר המבנים המובנים שיצירתם מושבתת.
-#   {distances}  מספר ערכי מרחק העלים ששונו בתיקון עצים.
 #   {done}  מספר יחידות העבודה שהושלמו עד כה.
 #   {downloadSource}  מקור ההורדה או ההפניה שנבחרה להורדת ה-pack.
 #   {downloadable}  ה-pack או הפרויקט להורדה שמיובא.
@@ -116,7 +109,6 @@
 #   {irisLevels}  מספר ממדי Iris הטעונים שנבדקו מול גובה ה-pack.
 #   {irisPlaced}  מספר המבנים שהציב Iris במקום היצירה המובנית.
 #   {job}  שם פעולת הרקע שהושלמה.
-#   {k}  מפתח טעינת האזור בדוח התפלגות האזורים.
 #   {kept}  עריכות מקומיות שנשמרו בעדכון שפה.
 #   {key}  מזהה הפרמטר, ההודעה או המשאב הנקוב בטקסט הסמוך.
 #   {key2}  מזהה המבנה החוזר בפקודת האיתור המוצעת.
@@ -161,17 +153,13 @@
 #   {permission}  ההרשאה הנדרשת לפעולה המבוקשת.
 #   {personal}  מזהה השפה האישית השמורה של השחקן.
 #   {phase}  שם שלב הטעינה או ההורדה הנוכחי.
-#   {pinned}  מספר העלים שקובעו בתיקון אובייקט עץ.
 #   {plugin}  שם התוסף לתצוגה; Iris בהודעות השפה והאבחון המשותפות של Iris.
 #   {position}  מספר פינת הבחירה שמגדירים.
 #   {preset}  הגדרת יצירת העולם הרשומה המשמשת לעולם הראשי.
 #   {primary}  מזהה העולם הראשי שהוגדר.
-#   {processed}  מספר הפריטים שעובדו, כולל הצלחות, דילוגים וכשלים.
 #   {properties}  רשימה מעוצבת של תכונות הבלוק הנבדק.
 #   {radius}  רדיוס היצירה מראש החוזר בפקודת ההתחלה המוצעת.
-#   {rarity}  ערך הנדירות שהוגדר לאזור או להצבה הנקובים.
 #   {rate}  קצב העברה או יצירה מראש, בתבנית תצוגה; ההודעה מוסיפה את היחידה לשנייה.
-#   {reach}  טווח חיפוש הענפים שהוגדר לתיקון אובייקטי עצים.
 #   {reason}  הסבר מדוע הפעולה המבוקשת לא הושלמה.
 #   {region}  שם האזור הנבדק או המזהה שלו.
 #   {remaining}  מספר מצבי הבלוק הנוספים שהושמטו מהרשימה המוצגת; הזמן שנותר עד בדיקת השפות הבאה.
@@ -187,7 +175,6 @@
 #   {seed}  הזרע המשמש לעולם, ל-Studio, למחולל או להשוואת הייחוס.
 #   {seedRaw}  הזרע בדיוק כפי שהוזן לפני האימות.
 #   {sixtySecond}  צ'אנקים לשנייה ביצירה מראש בחלון של 60 שניות.
-#   {size}  מספר הקבצים, האזהרות, הרשומות או הפריטים שצוינו בהודעה.
 #   {skipped}  מספר הפריטים שעליהם דילגה הפעולה.
 #   {slope}  שיפוע השטח במיקום הנבדק.
 #   {solidBlocks}  מספר הבלוקים המוצקים שנספרו בחישוב גיבוב היצירה.
@@ -213,7 +200,6 @@
 #   {tileNote}  הערה אופציונלית על נתוני ישות בלוק שנשמרו או הוצבו.
 #   {title}  כותרת הפעולה שתוצאתה מוצגת.
 #   {to}  הגדרת האבחון החדשה: true להפעלה, false להשבתה.
-#   {token}  ארגומנט טווח החיפוש שלא ניתן לפענח.
 #   {total}  מספר כולל של משימות, צ'אנקים, ממדים או רשומות שצוינו בהודעה.
 #   {transferred}  כמות הנתונים שהועברה עד כה, בתבנית תצוגה.
 #   {type}  סוג הפרמטר הצפוי, סוג המשאב או קטגוריית האובייקט שצוינו בהודעה.
@@ -234,7 +220,6 @@
 #   {volume}  מספר הבלוקים בבחירת האובייקט.
 #   {w}  רוחב האובייקט בבלוקים.
 #   {warnings}  מספר אזהרות האימות שאינן חוסמות טעינה.
-#   {wood}  מספר בלוקי העץ שנוספו בתיקון אובייקט עץ.
 #   {world}  שם העולם שאליו מכוונת הפקודה או תצוגת ההתקדמות.
 #   {x}  קואורדינטת X בהקשר הבלוק, הצ'אנק, האזור או התצוגה המקדימה שצוינו בהודעה.
 #   {y}  קואורדינטה אנכית של העולם או הבלוק.
@@ -371,11 +356,9 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.x_y_2" = "בחירה אוטומטית למעלה, למטה והחוצה"
 "entry.command.analyze" = "הצגת הרכב האובייקט"
 "entry.command.shrink" = "כיווץ אובייקט לגודלו המינימלי"
-"entry.command.plausibilize" = "גידול ענפים כך שעלי העצים ישרדו את הדעיכה של vanilla"
 "entry.command.undo" = "בטל אובייקטים שהודבקו"
 "entry.command.create_2" = "יצירת פרויקט חבילה חדש"
 "entry.command.version_2" = "הדפסת גרסת חבילה"
-"entry.command.regions" = "חישוב התפלגות האזורים בסביבה"
 "entry.command.open" = "פתיחת ממד Studio זמני עבור חבילה"
 "entry.command.close" = "סגירת ממד ה-Studio הפתוח ומחיקת העולם שלו"
 "entry.command.tpstudio" = "שיגור לממד ה-Studio הפתוח"
@@ -406,10 +389,7 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.mainworld" = "הגדרה או ניקוי של ההגדרה הקבועה של Iris לעולם הראשי, שבה נעשה שימוש בהפעלה מחדש"
 "entry.command.object.we" = "הסבר מדוע ייבוא בחירת WorldEdit דורש את התוסף של Bukkit"
 "entry.command.object.convert" = "הסבר מדוע המרת schematic דורשת את התוסף של Bukkit"
-"entry.command.studio.loot" = "הסבר מדוע ה-GUI של סימולציית השלל של Bukkit אינו זמין"
-"entry.command.studio.profile" = "הסבר מדוע בדיקת פרופיל החבילות של Bukkit אינה זמינה"
 "entry.command.studio.spawn" = "הסבר מדוע זימון ישויות Iris של Bukkit אינו זמין"
-"entry.command.studio.objects" = "הסבר מדוע דוח האובייקטים לפי צ'אנק של Bukkit אינו זמין"
 "entry.command.compat_content" = "הצג תוכן שלא ניתן ליצור בגרסת Minecraft הזו"
 
 [iris.modded.catalog]
@@ -513,8 +493,6 @@ other_block_types = "  + {value} סוגים אחרים של בלוק"
 current_object_size = "גודל האובייקט הנוכחי: {value} * {value2} * {value3}"
 new_object_size = "גודל אובייקטים חדש: {value} * {value2} * {value3}"
 failed_save_object = "שמירת האובייקט {value} נכשלה: {value2}"
-no_objects_matched = "§cאין אובייקטים תואמים: {target}"
-plausibilize_reach_queued_object_s = "§aPlausibilize [reach={reach}{value}]: {value2} אובייקטים נוספו לתור"
 hold_your_wand = "החזיקו את השרביט שלכם"
 no_area_selected = "שום אזור לא נבחר."
 ready_your_wand = "הכינו את השרביט שלכם."
@@ -578,32 +556,12 @@ studio_closed = "§aStudio נסגר."
 you_must_be_studio_world_toggle_debug_scoreboard = "§cיש להיות בעולם Studio כדי להפעיל או לכבות את לוח הניקוד לניפוי באגים."
 studio_debug_scoreboard = "{value}לוח ניקוד לניפוי באגים של Studio {value2}"
 could_not_update_studio_debug_scoreboard_right_now = "§cלא ניתן לעדכן כעת את לוח הניקוד לניפוי באגים של Studio."
-opened_inventory = "§aהמלאי נפתח!"
-done = "§aבוצע!"
-message = "§a{k}: {value} / {value2}%"
-regions_radius_out_of_range = "§cהרדיוס חייב להיות בין 1 ל-2048 צ'אנקים."
-regions_scan_failed = "§cסריקת האזורים נכשלה: {value}"
 opening_studio_pack_seed = "§aפותח את Studio עבור החבילה \"{value}\" (זרע: {seed})"
 pack_has_version = "§aלחבילה \"{value}\" יש גרסה: {value2}"
-cannot_add_items_virtual_inventory_because = "§cלא ניתן להוסיף פריטים למלאי הווירטואלי עקב: {value}"
-opening_inventory_now = "§aפותח את המלאי כעת!"
-only_works_iris_world = "§cעובד רק בעולם Iris!"
-calculating_performance_metrics_noise_generators = "מחשב מדדי ביצועים עבור גנרטורי רעש"
-calculating_interpolator_timings = "מחשב תזמוני אינטרפולטור..."
-processing_generator_scores = "מעבד ציוני גנרטורים: "
-score = "ציון: {value}"
-done_with_result = "§aבוצע! {value}"
 you_have_be_iris_world_spawn_entities_properly_trying_spawn = "§cעליך להיות בעולם Iris כדי ליצור ישויות כראוי. מנסה ליצור אותן בצורה הטובה ביותר האפשרית."
 no_studio_world_is_open = "§cאין עולם Studio פתוח!"
 you_are_already_studio_world = "§cאתה כבר בעולם Studio!"
 sending_you_studio_world = "§aשולח אתכם לעולם Studio!"
-you_must_be_iris_world = "§cיש להיות בעולם Iris"
-you_must_be_iris_world_2 = "יש להיות בעולם Iris."
-capturing_igendata_from_nearby_chunks = "לוכד IGenData מ-{value} צ'אנקים סמוכים."
-reported = "דווח על: {value}"
-players_only = "§cשחקנים בלבד!"
-no_studio_world_is_open_2 = "§cאין עולם Studio פתוח!"
-you_must_be_studio_world = "§cיש להיות בעולם Studio!"
 
 [iris.bukkit.irisenginestatus]
 message = "§5-------------------------"
@@ -821,9 +779,6 @@ current_object_size = "גודל האובייקט הנוכחי: {value} * {value2
 new_object_size = "גודל אובייקטים חדש: {value} * {value2} * {value3}"
 object_has_no_load_file_cannot_persist_shrink = "לאובייקט אין קובץ שממנו נטען; לא ניתן לשמור את הכיווץ."
 failed_save_object_2 = "שמירת האובייקט {value} נכשלה: {value2}"
-invalid_reach = "ערך reach לא חוקי: {token}"
-no_objects_matched = "אין אובייקטים תואמים: {target}"
-plausibilize_reach_queued_object_s = "Plausibilize [reach={reach}{value}]: {value2} אובייקטים נוספו לתור"
 nothing_undo = "אין מה לבטל."
 reverted_paste_s = "בוטלו {reverted} הדבקות."
 
@@ -894,10 +849,6 @@ creating_project_from_template = "יוצר את הפרויקט '{name}' מהתב
 required_pack_is_not_installed_install_then_restart = "החבילה הנדרשת '{pack}' אינה מותקנת. התקן אותה באמצעות /iris download ולאחר מכן הפעל מחדש את השרת."
 created_project_at = "הפרויקט '{name}' נוצר ב-{value}"
 project_creation_failed = "יצירת הפרויקט נכשלה: {value}{errorMessage}"
-this_command_can_only_be_used_by_players_sampling_is = "רק שחקנים יכולים להשתמש בפקודה זו (הדגימה ממורכזת במיקום שלך)."
-this_dimension_is_not_generated_by_iris = "ממד זה לא נוצר על ידי Iris."
-rarity = "{key}: rarity={rarity} / {value}%"
-region_sampling_failed = "דגימת האזורים נכשלה: {value}"
 
 [iris.modded.moddedworldcommands]
 required_pack_is_not_installed_install_then_restart = "החבילה הנדרשת '{pack}' אינה מותקנת. התקן אותה באמצעות /iris download ולאחר מכן הפעל מחדש את השרת."
@@ -999,10 +950,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.object_analyze" = "האובייקט לניתוח"
 "director.shrink_object_its_minimum_size" = "כיווץ אובייקט לגודלו המינימלי"
 "param.object_shrink" = "האובייקט לכיווץ"
-"director.grow_organic_branches_through_canopy_so_every_leaf_survives_vanilla_decay" = "לגדל ענפים אורגניים באמצעות הקאנופי, כך שכל עלה שורד את דעיכה vanilla"
-"param.object_key_prefix_trees_filesystem_path" = "מפתח אובייקט, קידומת (trees/), או נתיב במערכת הקבצים"
-"param.dryrun_true_analyzes_only_writes_nothing" = "dryrun=true מנתח בלבד ואינו כותב דבר"
-"param.reach_n_max_branch_length_blocks_from_existing_wood_farther_leaf_clusters" = "reach=N אורך ענף מרבי בבלוקים מהעץ הקיים; אשכולות עלים רחוקים יותר מסומנים כקבועים במקום זאת. reach=0 מגדל ללא הגבלה"
 "director.convert_schem_files_convert_folder_iob_files" = "להמיר קבצי .schem בתיקיה 'convert' לקובץ.iob."
 "director.get_powder_that_reveals_objects" = "קבלת אבקה שחושפת אובייקטים"
 "director.contract_selection_based_on_your_looking_direction" = "כיווץ הבחירה לפי כיוון המבט שלך"
@@ -1077,18 +1024,10 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "העתק את התוכן של פרויקט קיים בתיקיית החבילה שלך ולהשתמש בו כתבנית בפרויקט חדש זה."
 "director.get_version_pack" = "קבלו את הגרסה של חבילה"
 "param.dimension_get_version" = "הממד שאת גרסתו יש לקבל"
-"director.show_loot_if_chest_were_right_here" = "הצגת השלל שהיה בתיבה אילו הייתה ממש כאן"
-"param.fast_insertion_items_virtual_inventory_may_cause_performance_drop" = "הוספה מהירה של פריטים למלאי הווירטואלי (עלולה לגרום לירידה בביצועים)"
-"param.whether_not_append_inventory_currently_open_if_false_clears_opened_inventory" = "האם להוסיף למלאי הפתוח כעת (אם false, המלאי הפתוח מתרוקן)"
-"director.calculate_chance_each_region_generate" = "חישוב הסיכוי של כל אזור להיווצר"
-"param.radius_chunks" = "הרדיוס בצ'אנקים"
-"director.profiles_performance_dimension" = "בדיקת פרופיל הביצועים של ממד"
-"param.dimension_profile" = "הממד לפרופיל"
 "director.spawn_iris_entity" = "צור ישות Iris"
 "param.entity_spawn" = "הישות ליצירה"
 "param.location_spawn_entity_at" = "המיקום שבו תיווצר הישות"
 "director.teleport_active_studio_world" = "שיגור לעולם ה-Studio הפעיל"
-"director.capture_igendata_chunk_report_nearby_chunks" = "לכידת דוח IGenData על צ'אנקים סמוכים"
 
 [iris.director.commandwhat]
 "director.iris_what" = "Iris מה?"
@@ -1099,17 +1038,10 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "director.show_markers_chunk" = "הצגת סמנים בצ'אנק"
 "param.marker_name_such_as_cave_floor_cave_ceiling" = "שם סמן כגון cave_floor או cave_ceiling"
 
-[iris.bukkit.studio]
-weighted_region = "{key}  משקל {weight}  טווח {band}%  דגימה {observed}%"
-
-[iris.modded.studio]
-weighted_region = "{key}  משקל {weight}  טווח {band}%  דגימה {observed}%"
-
 [iris.runtime]
 command_usage = "אפשר לנסות {usage}"
 pack_wait = "Studio ממתין עד {seconds} שניות לבלוקים מותאמים של pack {pack}."
 pack_timeout = "תם זמן ההמתנה לבלוקים של pack {pack}. יש לבדוק את הפעלת הספק ולאמת שוב את החבילה."
-region_sample = "דגימת המחולל של pack {pack} בשטח של {size} × {size} chunks סביבך, כולל שטח שלא נחקר. צ׳אנקים שמורים אינם נכללים."
 report_info = "מידע"
 report_warning = "אזהרה"
 report_error = "שגיאה"
@@ -1121,7 +1053,6 @@ pack_counts = "Pack {pack}: {errors} שגיאות חוסמות, {warnings} אז�
 report_metric = "  {name}: {value}"
 
 [iris.runtime.progress]
-finding_regions = "מציאת אזורים"
 converting = "ממיר"
 
 [iris.runtime.status]
@@ -1174,17 +1105,6 @@ water = "יש יותר מדי מים"
 hollow_ground = "יש מערה ממש מתחת לקרקע"
 wrong_biome = "לחלק קטן מדי מהשטח יש ביומה מתאימה"
 outside_world = "הוא יחרוג ממגבלות הגובה של העולם"
-
-[iris.runtime.tree_plausibilize]
-dry_suffix = ", ניסוי"
-skip_load = "דילוג על {object}: הטעינה נכשלה"
-result = "{object}: +{wood} עץ ({branches} ענפים), {converted} עלים->עץ, ~{distances} מרחקים"
-result_pinned = "{object}: +{wood} עץ ({branches} ענפים), {converted} עלים->עץ, ~{distances} מרחקים, !{pinned} מקובעים"
-progress = "[{current}/{total}]"
-failed = "כשל {object}: {type}: {error}"
-done = "בוצע: {processed} עובדו, {changed} שונו, {skipped} דולגו, {failed} נכשלו"
-done_dry = "בוצע: {processed} עובדו, {changed} שונו, {skipped} דולגו, {failed} נכשלו (הרצת ניסיון, לא נכתב דבר)"
-totals = "סיכומים: +{wood} עץ ({branches} ענפים), {converted} עלים->עץ, ~{distances} מרחקים, !{pinned} מקובעים, לא נגישים {before} -> {after}"
 
 [iris.runtime.item]
 "wand.name" = "שרביט Iris"

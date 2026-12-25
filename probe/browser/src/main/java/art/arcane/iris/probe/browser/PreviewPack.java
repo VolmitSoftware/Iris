@@ -30,6 +30,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.SnippetFolder;
+import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.volmlib.util.math.RNG;
 import com.dfsek.paralithic.eval.tokenizer.ParseException;
 
@@ -51,6 +52,8 @@ public final class PreviewPack {
     private static final String DIMENSIONS = "dimensions/";
     private static final String REGIONS = "regions/";
     private static final String BIOMES = "biomes/";
+    private static final String LOOT = "loot/";
+    private static final int[] FULL_STACKS = {};
     private static final RNG ANY_SEED = new RNG(0L);
 
     private final Map<String, String> files = new HashMap<>();
@@ -92,6 +95,8 @@ public final class PreviewPack {
             region(keyOf(path, REGIONS), asked);
         } else if (path.startsWith(BIOMES)) {
             biome(keyOf(path, BIOMES), InferredType.LAND, asked);
+        } else if (path.startsWith(LOOT)) {
+            chests(keyOf(path, LOOT), FULL_STACKS);
         } else if (path.startsWith(SnippetFolder.PREFIX)) {
             PackReader in = new PackReader(this, path, text(path, asked));
             PackTypes.readSnippet(path.split("/")[1], in);
@@ -118,6 +123,17 @@ public final class PreviewPack {
         PreviewWorld opened = PreviewWorld.open(new WorldFiles(this, dimension), seed, worlds.get(dimension));
         worlds.put(dimension, opened);
         return opened;
+    }
+
+    /** What {@link PreviewChests#fill} says about chests with one loot table. */
+    public int[] chests(String table, int from, int to, int[] sizes) {
+        return chests(table, sizes).fill(from, to);
+    }
+
+    private PreviewChests chests(String table, int[] sizes) {
+        Known<IrisLootTable> read = known(LOOT, table, "", new PackProblem.Place(LOOT + table + SUFFIX, ""), PackTypes.IRIS_LOOT_TABLE, loot -> {
+        });
+        return new PreviewChests(read.value, read.parts, sizes);
     }
 
     private static String keyOf(String path, String folder) {

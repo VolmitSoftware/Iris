@@ -9,7 +9,7 @@ import java.util.Map;
 
 /** Reads {@code name=value} arguments, or plain values in the order of the names, as the Bukkit command does. */
 final class ModdedEditorArguments {
-    private static final List<String> NAMES = List.of("pack", "stop", "apply", "pregen", "launch");
+    private static final List<String> NAMES = List.of("pack", "stop", "apply", "pregen");
 
     private ModdedEditorArguments() {
     }
@@ -29,7 +29,7 @@ final class ModdedEditorArguments {
             }
         }
         return new StudioPairing.Request(values.getOrDefault("pack", "overworld"), flag(values, "stop"),
-                flag(values, "apply"), flag(values, "pregen"), values.getOrDefault("launch", "manual"));
+                flag(values, "apply"), flag(values, "pregen"));
     }
 
     private static void put(Map<String, String> values, String name, String value) {

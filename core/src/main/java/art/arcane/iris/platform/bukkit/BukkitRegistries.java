@@ -74,9 +74,7 @@ public final class BukkitRegistries implements PlatformRegistries {
         return data == null ? null : BukkitBlockState.of(data);
     }
 
-    // blockOrNull must stay null-honest to match the modded adapters, so it uses the strict lookup rather than
-    // BukkitBlockResolution.getOrNull, which substitutes air for an unregistered key and feeds the Bukkit-only
-    // IrisCompat rewrite table used by block().
+    // Null for a key the server does not have, as on the modded adapters. block() answers air instead.
     @Override
     public NativeBlockState blockOrNull(String key) {
         BlockData data = BukkitBlockResolution.resolveOrNull(key);

@@ -330,10 +330,6 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.object.we",
             "Explain why WorldEdit selection import requires the Bukkit plugin"
     );
-    public static final TextKey COMMAND_OBJECT_CONVERT_BUKKIT_ONLY = TextKey.of(
-            "iris.modded.help.entry.command.object.convert",
-            "Explain why schematic conversion requires the Bukkit plugin"
-    );
     public static final TextKey COMMAND_STUDIO_SPAWN_BUKKIT_ONLY = TextKey.of(
             "iris.modded.help.entry.command.studio.spawn",
             "Explain why Bukkit Iris entity spawning is unavailable"
@@ -421,7 +417,6 @@ public final class ModdedHelpMessages {
             COMMAND_WORLDS_LIST_WORLD_ACCESS,
             COMMAND_MAINWORLD_CONFIGURE_PRIMARY_WORLD_PRESET,
             COMMAND_OBJECT_WE_BUKKIT_ONLY,
-            COMMAND_OBJECT_CONVERT_BUKKIT_ONLY,
             COMMAND_STUDIO_SPAWN_BUKKIT_ONLY
     );
 

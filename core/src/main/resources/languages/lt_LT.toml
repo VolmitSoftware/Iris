@@ -80,7 +80,6 @@
 #   {disabled}  Vietinių struktūrų, kurių generavimas išjungtas, skaičius.
 #   {done}  Iki šiol užbaigtų darbo vienetų skaičius.
 #   {downloadSource}  Pack atsisiuntimo šaltinis arba pasirinkta šaltinio nuoroda.
-#   {downloadable}  Importuojamas pack arba atsisiunčiamas projektas.
 #   {duration}  Suformatuota operacijos trukmė.
 #   {elapsed}  Suformatuotas laikas nuo operacijos pradžios.
 #   {engines}  Aktyvių Iris generavimo variklių arba dimensijų skaičius.
@@ -94,7 +93,6 @@
 #   {file}  Operacijoje naudojamo failo pavadinimas arba kelias.
 #   {filter}  Tekstas Iris dimensijų sąrašui filtruoti.
 #   {generated}  Iki šiol sugeneruotų chunk skaičius.
-#   {get}  Sėkmingai konvertuotų schematic failų skaičius.
 #   {golden}  Išsaugoto etaloninio palyginimo chunk skaičius.
 #   {goldenDimension}  Etaloniniame fiksavime išsaugotas dimensijos identifikatorius.
 #   {goldenSeed}  Etaloniniame fiksavime išsaugota pasaulio sėkla.
@@ -168,7 +166,6 @@
 #   {rotation}  Įdėtam objektui pritaikytas pasukimas.
 #   {rx}  Chunk, kuriam skaičiuojama maiša, X koordinatė.
 #   {rz}  Chunk, kuriam skaičiuojama maiša, Z koordinatė.
-#   {s}  Naujo Studio projekto pavadinimas.
 #   {searchRadius}  Struktūrų patikros paieškos spindulys chunk vienetais.
 #   {seconds}  Trukmės sekundžių dalis arba laikas nuo paskutinio atnaujinimo.
 #   {section}  Naudotojo prašomo pagalbos skyriaus pavadinimas.
@@ -193,7 +190,6 @@
 #   {target}  Pranešime nurodytas kalbos gavėjas arba objekto atrankos tikslas.
 #   {targetX}  Rastos arba prašomos paskirties X koordinatė.
 #   {targetZ}  Rastos arba prašomos paskirties Z koordinatė.
-#   {template}  Kuriant projektą pasirinktas šablonas.
 #   {tenSecond}  Išankstinio generavimo chunk per sekundę per 10 sekundžių langą.
 #   {thirtySecond}  Išankstinio generavimo chunk per sekundę per 30 sekundžių langą.
 #   {threads}  Generavimo maišai naudojamų darbo gijų skaičius.
@@ -386,7 +382,6 @@ operator_instruction = "Vykdykite {command} iš konsolės (arba vieno žaidėjo 
 "entry.command.worlds" = "Išvardyti įkeltas dimensijas ir nurodyti Iris sugeneruotas dimensijas"
 "entry.command.mainworld" = "Konfigūruoti arba išvalyti Iris pagrindinio pasaulio šabloną, naudojamą paleidus iš naujo"
 "entry.command.object.we" = "Paaiškinti, kodėl WorldEdit pasirinkimo importui reikia Bukkit įskiepio"
-"entry.command.object.convert" = "Paaiškinti, kodėl schemų konvertavimui reikia Bukkit įskiepio"
 "entry.command.studio.spawn" = "Paaiškinti, kodėl Bukkit Iris esybių kūrimas nepasiekiamas"
 "entry.command.compat_content" = "Rodyti turinį, kurio negalima sugeneruoti šioje Minecraft versijoje"
 
@@ -818,7 +813,7 @@ pregen_it_with_iris_pregen_start_radius = "Iš anksto sugeneruokite ją su: /iri
 remove_it_with_iris_studio_close = "Pašalinkite jį su: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio atidarytas: {dimensionId} dabar vykdo '{pack}' su sėkla {seed}. Baigę naudokite /iris studio close."
 you_do_not_have_open_studio_use_iris_studio_open = "Neturite atidaryto Studio. Pirmiausia naudokite /iris studio open <pack>."
-invalid_editor_arguments = "Netinkami argumentai: {reason}. Naudojimas: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "Netinkami argumentai: {reason}. Naudojimas: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Nepavyko uždaryti Studio: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio uždarytas: {dimensionId} evakuota, iškelta, o jos regionų duomenys ištrinti."
 no_studio_dimensions_are_currently_open = "Šiuo metu nėra atidarytų Studio dimensijų."
@@ -832,8 +827,6 @@ pack_has_no_dimensions_json_2 = "Paketas '{value}' neturi dimensions/{value2}.js
 pack_has_version = "Paketo \"{value}\" versija: {value2}"
 invalid_project_name_allowed_z_0_9 = "Netinkamas projekto pavadinimas '{nameRaw}' (leidžiama: a-z, 0-9, _ ir -)"
 pack_already_exists_at = "Paketas '{name}' jau egzistuoja kelyje {value}"
-creating_project_from_template = "Kuriamas projektas '{name}' iš šablono '{template}'..."
-required_pack_is_not_installed_install_then_restart = "Reikalingas paketas '{pack}' neįdiegtas. Įdiekite jį naudodami /iris download, tada paleiskite serverį iš naujo."
 created_project_at = "Projektas '{name}' sukurtas adresu {value}"
 project_creation_failed = "Projekto kūrimas nepavyko: {value}{errorMessage}"
 
@@ -937,7 +930,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "param.object_analyze" = "Objektas, kurį reikia analizuoti"
 "director.shrink_object_its_minimum_size" = "Sumažinti objektą iki mažiausio dydžio"
 "param.object_shrink" = "Objektas, kurį reikia sumažinti"
-"director.convert_schem_files_convert_folder_iob_files" = "Konvertuoti .schem failus aplanke 'convert' į .iob failus."
 "director.get_powder_that_reveals_objects" = "Gauti miltelius, kurie atskleidžia objektus"
 "director.contract_selection_based_on_your_looking_direction" = "Sutraukti pasirinkimą pagal jūsų žvilgsnio kryptį"
 "param.amount_inset_by" = "Įtraukos dydis"
@@ -1007,7 +999,6 @@ replace_installed_types = "Įdiegti paketai: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Perjungti Studio derinimo suvestinę"
 "director.create_new_studio_project" = "Sukurti naują Studio projektą"
 "param.name_this_new_iris_project" = "Šio naujo Iris projekto pavadinimas."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Nukopijuoti esamo projekto iš jūsų paketų aplanko turinį ir naudoti jį kaip šabloną šiame naujame projekte."
 "director.get_version_pack" = "Gauti paketo versiją"
 "param.dimension_get_version" = "Dimensija, kurios versiją gauti"
 "director.spawn_iris_entity" = "Sukurti Iris esybę"
@@ -1037,9 +1028,6 @@ report_worlds = "Visi Iris pasauliai"
 report_world = "Įkelti pasaulio {world} chunks: {chunks}"
 pack_counts = "Pack {pack}: įkėlimą stabdančių klaidų – {errors}, įspėjimų – {warnings}."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "Konvertuojama"
 
 [iris.runtime.status]
 running = "Vykdoma"
@@ -1166,13 +1154,6 @@ failed_fragment = "  nepavyko {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ir dar įspėjimų: {count}.", one = "§7  ... ir dar {count} įspėjimas." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cPrieš ruošdami šį atnaujinimą, sukurkite viso pasaulio atsarginę kopiją.", "§eEsami chunkai nebus generuojami iš naujo ar perrašomi.", "§ePaleidus iš naujo, nauji chunkai naudos paruoštą paketą ir palaipsniui susijungs ties išsaugota riba.", "§eNegalima keisti pasaulio sėklos, aukščio, aplinkos ar dimensijos tipo.", "§eKiekvienoje atsarginėje kopijoje turi būti visas iris/generation katalogas.", "§cNorėdami paruošti atnaujinimą ir paprašyti tvarkingo paleidimo iš naujo:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "Kelyje {path} nerasta schemų failų konvertavimui"
-"irisconverter.converted" = "§aKonvertuota {name} -> {value} per {value2}"
-"irisconverter.converted_2" = "§aKonvertuotas {name}  ->  {value}"
-"irisconverter.failed_save" = "§cNepavyko įrašyti: {name}"
-"irisconverter.failed_convert" = "§cNepavyko konvertuoti: {name}"
-"irisconverter.converted_3" = "§7Konvertuota: {get} per {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cKai kurių schemų nepavyko konvertuoti. Išsamesnė informacija pateikiama konsolėje."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris atsisakė kopijuoti pasaulio paketą pagrindinėje Bukkit gijoje."
 "studiosvc.pack_install_failed" = "§cNepavyko įdiegti pasaulio paketo §f{dimension}§c: {error}"
 "studiosvc.looking_package" = "Ieškoma paketo: {type}"
@@ -1182,9 +1163,6 @@ failed_fragment = "  nepavyko {failed}"
 "studiosvc.failed_close_existing_studio_project" = "Nepavyko uždaryti esamo Studio projekto: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Nepavyko uždaryti esamo Studio projekto: {error}"
 "studiosvc.failed_open_studio_world_2" = "Nepavyko atidaryti Studio pasaulio: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Nepavyko rasti paketo, iš kurio būtų galima sukurti naują dimensiją."
-"studiosvc.missing_imported_dimension_file" = "Trūksta importuoto dimensijos failo"
-"studiosvc.importing_into_new_project" = "Importuojama {downloadable} į naują projektą {s}"
 "irisproject.studio_open_failed" = "§cNepavyko atidaryti Studio: {error}"
 "irisproject.studio_ready" = "§aStudio paruoštas §7({value})"
 "irisengine.total" = "Iš viso: §l§f{value}"

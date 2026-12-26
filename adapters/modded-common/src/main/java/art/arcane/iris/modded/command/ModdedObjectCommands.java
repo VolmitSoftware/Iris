@@ -145,7 +145,6 @@ public final class ModdedObjectCommands {
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) -> undo(context.getSource(), NativeCommandRegistration.getInteger(context, "amount"))))));
 
         root.then(bukkitOnly("we", "WorldEdit selection import requires the Bukkit plugin with WorldEdit installed."));
-        root.then(bukkitOnly("convert", "Schematic conversion (.schem -> .iob) requires the Bukkit plugin."));
 
         return root;
     }

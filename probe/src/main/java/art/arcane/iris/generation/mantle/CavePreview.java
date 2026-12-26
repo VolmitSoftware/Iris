@@ -29,22 +29,8 @@ import java.util.concurrent.CancellationException;
 public final class CavePreview {
     public static final int SIZE = 64;
     public static final String COMBINED = "Combined carving";
-    public enum Cell {
-        ROCK, OPEN, PILLAR, WATER, LAVA, PALETTE, REJECTED;
-
-        /** What a carved block shows once {@code terrain} has settled its pool. */
-        static Cell of(MatterCavern cavern, int x, int y, int z, NamedCaveFluid.Terrain terrain) {
-            boolean pool = NamedCaveFluid.requiresSupport(cavern);
-            return switch ((pool ? NamedCaveFluid.resolve(cavern, x, y, z, terrain) : cavern).getLiquid()) {
-                case 1 -> PALETTE;
-                case 2 -> LAVA;
-                case NamedCaveFluid.WATER -> WATER;
-                default -> pool ? REJECTED : OPEN;
-            };
-        }
-    }
     private static final MatterCavern OUTSIDE = new MatterCavern(true, "", (byte) 3);
-    private final Cell[] cells = new Cell[SIZE * SIZE * SIZE];
+    private final CaveCell[] cells = new CaveCell[SIZE * SIZE * SIZE];
     private final String[] biomes = new String[cells.length];
     private final float[] density;
     private final int x0, z0, y0;
@@ -60,7 +46,7 @@ public final class CavePreview {
         y0 = Math.clamp(y - SIZE / 2, bottom, Math.max(bottom, bottom + height - SIZE));
         this.seed = seed;
         density = noise ? new float[cells.length] : null;
-        Arrays.fill(cells, Cell.ROCK);
+        Arrays.fill(cells, CaveCell.ROCK);
     }
 
     public int x0() { return x0; }
@@ -68,7 +54,7 @@ public final class CavePreview {
     public int z0() { return z0; }
     public long seed() { return seed; }
     public boolean hasDensity() { return density != null; }
-    public Cell cell(int x, int y, int z) { return cells[index(x,y,z)]; }
+    public CaveCell cell(int x, int y, int z) { return cells[index(x,y,z)]; }
 
     public String biome(int x, int y, int z) { return biomes[index(x,y,z)]; }
     public float density(int x, int y, int z) { return density[index(x,y,z)]; }
@@ -129,7 +115,7 @@ public final class CavePreview {
                         pillars.forEach((dx, cy, dz) -> {
                             int x = ox + dx - x0, y = cy - low, z = oz + dz - z0;
                             if (!inside(x, z) || y < 0) return;
-                            cells[index(x, y, z)] = Cell.PILLAR;
+                            cells[index(x, y, z)] = CaveCell.PILLAR;
                             biomes[index(x, y, z)] = skin;
                         });
                     } else if (engine.getDimension().isCarvingEnabled()
@@ -164,7 +150,7 @@ public final class CavePreview {
         for (int y = 0; y < SIZE; y++) for (int x = 0; x < SIZE; x++) for (int z = 0; z < SIZE; z++) {
             var cell = sample[((y+1)*stride+z+1)*stride+x+1];
             if (cell == null || !cell.isCavern()) continue;
-            cells[index(x,y,z)] = Cell.of(cell, x, low+y, z, (a,b,c) -> terrain.at(a,b-low,c));
+            cells[index(x,y,z)] = CaveCell.of(cell, x, low+y, z, (a,b,c) -> terrain.at(a,b-low,c));
         }
         if (flooded) {
             carved.forEach((at, chunk) -> fillWaterCaves(engine.getComplex(), chunk, at.getX() << 4, at.getZ() << 4, low));
@@ -183,9 +169,9 @@ public final class CavePreview {
                             : TerrainMatterView.get(chunk, wx, low + y, wz, NativeBlockState.class);
                     if (fluid == null) continue;
                     cells[index(x, y, z)] = switch (IrisProceduralBlocks.materialKey(fluid)) {
-                        case "minecraft:water" -> Cell.WATER;
-                        case "minecraft:lava" -> Cell.LAVA;
-                        default -> Cell.PALETTE;
+                        case "minecraft:water" -> CaveCell.WATER;
+                        case "minecraft:lava" -> CaveCell.LAVA;
+                        default -> CaveCell.PALETTE;
                     };
                 }
             }

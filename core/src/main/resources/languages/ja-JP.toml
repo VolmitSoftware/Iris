@@ -78,7 +78,6 @@
 #   {disabled}  生成が無効になっているネイティブ構造物の数。
 #   {done}  これまでに完了した作業項目の数。
 #   {downloadSource}  パックのダウンロード元または選択されたリファレンス。
-#   {downloadable}  インポートするパックまたはダウンロード可能なプロジェクト。
 #   {duration}  書式設定済みの操作の所要時間。
 #   {elapsed}  操作開始からの経過時間（書式設定済み）。
 #   {engines}  稼働中の Iris 生成エンジンまたはディメンションの数。
@@ -92,7 +91,6 @@
 #   {file}  操作対象ファイルの名前またはパス。
 #   {filter}  Iris ディメンション一覧の絞り込みに使う文字列。
 #   {generated}  これまでに生成されたチャンク数。
-#   {get}  変換に成功したスキーマティックの数。
 #   {golden}  保存された比較用の参照データに含まれるチャンク数。
 #   {goldenDimension}  参照データに保存されているディメンション識別子。
 #   {goldenSeed}  参照データに保存されているワールドのシード。
@@ -166,7 +164,6 @@
 #   {rotation}  配置したオブジェクトに適用された回転。
 #   {rx}  ハッシュを計算するチャンクの X 座標。
 #   {rz}  ハッシュを計算するチャンクの Z 座標。
-#   {s}  新しい Studio プロジェクトの名前。
 #   {searchRadius}  構造物の検証で使う検索半径（チャンク）。
 #   {seconds}  時間の「秒」部分、または前回更新からの秒数。
 #   {section}  ユーザーが指定したヘルプセクションの名前。
@@ -191,7 +188,6 @@
 #   {target}  文中に示された言語設定の対象者、またはオブジェクト選択対象。
 #   {targetX}  見つかった、または指定された目的地の X 座標。
 #   {targetZ}  見つかった、または指定された目的地の Z 座標。
-#   {template}  プロジェクト作成時に選択したテンプレート。
 #   {tenSecond}  直近 10 秒間の事前生成速度（チャンク毎秒）。
 #   {thirtySecond}  直近 30 秒間の事前生成速度（チャンク毎秒）。
 #   {threads}  生成ハッシュ処理に使用するワーカースレッド数。
@@ -384,7 +380,6 @@ operator_instruction = "コンソールから {command} を実行してくださ
 "entry.command.worlds" = "読み込み済みのディメンションを一覧表示し、Iris が生成したディメンションを識別します"
 "entry.command.mainworld" = "再起動時に使用する Iris プライマリーワールドのプリセットを設定または解除します"
 "entry.command.object.we" = "WorldEdit の選択範囲のインポートに Bukkit プラグインが必要な理由を説明します"
-"entry.command.object.convert" = "schematic の変換に Bukkit プラグインが必要な理由を説明します"
 "entry.command.studio.spawn" = "Bukkit の Iris エンティティのスポーンが利用できない理由を説明します"
 "entry.command.compat_content" = "この Minecraft バージョンでは生成できない内容を表示します"
 
@@ -816,7 +811,7 @@ pregen_it_with_iris_pregen_start_radius = "事前生成するには次を実行�
 remove_it_with_iris_studio_close = "削除するには次を実行してください: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "スタジオを開きました: {dimensionId} はパック '{pack}'、シード {seed} で実行中です。完了後は /iris studio close を実行してください。"
 you_do_not_have_open_studio_use_iris_studio_open = "開いているスタジオがありません。先に /iris studio open <pack> を実行してください。"
-invalid_editor_arguments = "引数が無効です: {reason}。使い方: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "引数が無効です: {reason}。使い方: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "スタジオを閉じられませんでした: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "スタジオを閉じました: {dimensionId} から退避し、アンロードしてリージョンデータを削除しました。"
 no_studio_dimensions_are_currently_open = "現在開いているスタジオディメンションはありません。"
@@ -830,8 +825,6 @@ pack_has_no_dimensions_json_2 = "パック '{value}' に dimensions/{value2}.jso
 pack_has_version = "パック \"{value}\" のバージョン: {value2}"
 invalid_project_name_allowed_z_0_9 = "無効なプロジェクト名 '{nameRaw}' です（使用可能: a-z、0-9、_、-）"
 pack_already_exists_at = "パック '{name}' は {value} にすでに存在します"
-creating_project_from_template = "テンプレート '{template}' からプロジェクト '{name}' を作成しています..."
-required_pack_is_not_installed_install_then_restart = "必要なパック '{pack}' がインストールされていません。/iris download でインストールしてからサーバーを再起動してください。"
 created_project_at = "プロジェクト '{name}' を {value} に作成しました"
 project_creation_failed = "プロジェクトを作成できませんでした: {value}{errorMessage}"
 
@@ -935,7 +928,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "param.object_analyze" = "分析するオブジェクト"
 "director.shrink_object_its_minimum_size" = "オブジェクトを最小サイズまで縮小します"
 "param.object_shrink" = "縮小するオブジェクト"
-"director.convert_schem_files_convert_folder_iob_files" = "'convert' フォルダー内の .schem ファイルを .iob ファイルへ変換します。"
 "director.get_powder_that_reveals_objects" = "オブジェクトを可視化する粉末を取得します"
 "director.contract_selection_based_on_your_looking_direction" = "見ている方向に基づいて選択範囲を縮小します"
 "param.amount_inset_by" = "内側へ縮める量"
@@ -1005,7 +997,6 @@ replace_installed_types = "インストール済みのパック: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "スタジオのデバッグスコアボードを切り替えます"
 "director.create_new_studio_project" = "新しいスタジオプロジェクトを作成します"
 "param.name_this_new_iris_project" = "新しい Iris プロジェクトの名前。"
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "packs フォルダー内の既存プロジェクトをコピーし、新しいプロジェクトのテンプレートとして使用します。"
 "director.get_version_pack" = "パックのバージョンを取得します"
 "param.dimension_get_version" = "バージョンを取得するディメンション"
 "director.spawn_iris_entity" = "Iris エンティティをスポーン"
@@ -1035,9 +1026,6 @@ report_worlds = "すべての Iris ワールド"
 report_world = "{world} の読み込み済みチャンク数：{chunks} chunks"
 pack_counts = "Pack {pack} の読み込みを妨げるエラー：{errors} 件、警告：{warnings} 件。"
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "変換中"
 
 [iris.runtime.status]
 running = "実行中"
@@ -1164,13 +1152,6 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ...ほか {count} 件の警告。", one = "§7  ...ほか {count} 件の警告。" }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cこの更新を準備する前に、ワールド全体をバックアップしてください。", "§e既存のチャンクは再生成も上書きもしません。", "§e再起動後、新しいチャンクは準備したパックを使用し、保存した境界で地形を徐々につなぎます。", "§eワールドのシード、高さ、環境、ディメンションの種類は変更できません。", "§eすべてのバックアップに iris/generation ディレクトリ全体を含めてください。", "§c更新を準備し、正常な再起動を要求するには、次を実行してください。", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "{path} に変換対象の schematic ファイルがありません"
-"irisconverter.converted" = "§a{name} -> {value} に変換しました（{value2}）"
-"irisconverter.converted_2" = "§a{name} -> {value} に変換しました"
-"irisconverter.failed_save" = "§c保存に失敗しました: {name}"
-"irisconverter.failed_convert" = "§c変換に失敗しました: {name}"
-"irisconverter.converted_3" = "§7変換完了: {get}（{value}）"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§c一部の schematic を変換できませんでした。詳細はコンソールを確認してください。"
 "studiosvc.pack_copy_requires_async_thread" = "§cIris は Bukkit のメインスレッドでのワールドパックのコピーを拒否しました。"
 "studiosvc.pack_install_failed" = "§cワールドパック §f{dimension}§c のインストールに失敗しました: {error}"
 "studiosvc.looking_package" = "パッケージを探します: {type}"
@@ -1180,9 +1161,6 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.failed_close_existing_studio_project" = "既存のスタジオプロジェクトを閉じられませんでした: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "既存のスタジオプロジェクトを閉じられませんでした: {error}"
 "studiosvc.failed_open_studio_world_2" = "スタジオワールドを開けませんでした: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "新しいディメンションの作成元となるパックが見つかりませんでした。"
-"studiosvc.missing_imported_dimension_file" = "インポートしたディメンションファイルがありません"
-"studiosvc.importing_into_new_project" = "{downloadable} を新しいプロジェクト {s} にインポートしています"
 "irisproject.studio_open_failed" = "§cスタジオを開けませんでした: {error}"
 "irisproject.studio_ready" = "§aスタジオ準備完了 §7（{value}）"
 "irisengine.total" = "合計: §l§f{value}"

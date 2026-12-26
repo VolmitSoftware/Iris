@@ -47,7 +47,7 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.plugin.PackActions;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.studio.workspace.IrisProject;
-import art.arcane.iris.studio.workspace.IrisProjectCopier;
+import art.arcane.iris.studio.workspace.StarterPack;
 import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
@@ -64,7 +64,6 @@ import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.volmlib.util.exceptions.IrisException;
-import art.arcane.volmlib.util.io.IO;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.generation.concurrent.MultiBurst;
@@ -75,8 +74,6 @@ import org.bukkit.entity.Player;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -85,7 +82,6 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -98,7 +94,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 import art.arcane.iris.localization.BukkitRuntimeMessages;
 import art.arcane.iris.localization.IrisLanguage;
@@ -107,7 +102,6 @@ import art.arcane.volmlib.util.localization.MessageArgument;
 public class StudioSVC implements IrisService {
     public static final String WORKSPACE_NAME = "packs";
     private static final long DOWNLOAD_SHUTDOWN_POLL_SECONDS = 15L;
-    private static final Pattern PROJECT_NAME = Pattern.compile("[a-z0-9_-]+");
     private final StudioTransitionQueue studioTransitions = new StudioTransitionQueue();
     private static final long STALE_TEMP_CLEANUP_TIMEOUT_SECONDS = 120L;
     private static volatile CompletableFuture<Void> staleTempCleanup = CompletableFuture.completedFuture(null);
@@ -1053,47 +1047,22 @@ public class StudioSVC implements IrisService {
         }
     }
 
-    private void createFrom(File sourcePack, String sourceDimensionKey, String newName) throws IOException {
-        if (J.isPrimaryThread()) {
-            throw new IOException("Studio project copying cannot run on the Bukkit primary thread.");
-        }
-        String sourceKey = normalizeProjectName(sourceDimensionKey);
-        String targetName = normalizeProjectName(newName);
-        File workspace = requireSafeWorkspace(getWorkspaceFolder());
-        IrisProjectCopier.copyProject(sourcePack, workspace, sourceKey, targetName);
-    }
-
-    public void create(VolmitSender sender, String s, String downloadable) {
-        Runnable work = () -> createProject(sender, s, downloadable, null);
-        runOffPrimaryThread(work);
-    }
-
-    public void create(VolmitSender sender, String name, IrisDimension template) {
-        IrisData loader = template == null ? null : template.getLoader();
-        File sourcePack = loader == null ? null : loader.getDataFolder();
-        String sourceKey = template == null ? null : template.getLoadKey();
-        Runnable work = () -> createProject(sender, name, sourceKey, sourcePack);
-        runOffPrimaryThread(work);
-    }
-
     public void create(VolmitSender sender, String s) {
-        Runnable work = () -> createProject(sender, s, null, null);
+        Runnable work = () -> createProject(sender, s);
         runOffPrimaryThread(work);
     }
 
-    private void createProject(VolmitSender sender, String requestedName, String requestedTemplate, File selectedTemplatePack) {
+    private void createProject(VolmitSender sender, String requestedName) {
         Optional<String> startupDenial = IrisStartupValidation.denialReason();
         if (startupDenial.isPresent()) {
             sender.sendMessage("Studio project creation refused: " + startupDenial.get());
             return;
         }
         String normalizedName;
-        String templateName;
         File workspace;
         try {
-            normalizedName = normalizeProjectName(requestedName);
-            templateName = requestedTemplate == null ? null : normalizeProjectName(requestedTemplate);
-            workspace = requireSafeWorkspace(getWorkspaceFolder());
+            normalizedName = StarterPack.name(requestedName);
+            workspace = StarterPack.packsFolder(getWorkspaceFolder());
         } catch (IOException e) {
             sender.sendMessage("Studio project creation refused: " + errorDetail(e));
             return;
@@ -1117,7 +1086,7 @@ public class StudioSVC implements IrisService {
         CreationOutcome outcome = CreationOutcome.FAILED;
         try {
             if ("studio".equals(projectName)) {
-                projectName = nextAvailableProjectName(workspace, projectName);
+                projectName = StarterPack.freeName(workspace, projectName);
             }
 
             File newPack = new File(workspace, projectName);
@@ -1127,20 +1096,7 @@ public class StudioSVC implements IrisService {
                 return;
             }
 
-            if (templateName == null) {
-                createStarterProject(workspace, projectName);
-            } else {
-                File importPack = selectedTemplatePack == null ? new File(workspace, templateName) : selectedTemplatePack;
-                if (!hasLoadableDimensionFile(importPack, templateName)) {
-                    sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_COULDN_T_FIND_PACK_CREATE_NEW_DIMENSION_FROM));
-                    sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_MISSING_IMPORTED_DIMENSION_FILE));
-                    return;
-                }
-                PackValidationRegistry.requireLoadable(importPack.getName());
-
-                sender.sendMessage(IrisLanguage.text(BukkitRuntimeMessages.STUDIO_S_V_C_IMPORTING_INTO_NEW_PROJECT, MessageArgument.untrusted("downloadable", String.valueOf(templateName)), MessageArgument.untrusted("s", String.valueOf(projectName))));
-                createFrom(importPack, templateName, projectName);
-            }
+            StarterPack.write(workspace, projectName);
             projectPublished = true;
 
             PackValidationResult createdValidation = PackValidator.validate(newPack);
@@ -1312,103 +1268,6 @@ public class StudioSVC implements IrisService {
         work.run();
     }
 
-    static String normalizeProjectName(String value) throws IOException {
-        if (value == null) {
-            throw new IOException("Project name cannot be empty.");
-        }
-        String normalized = value.trim().toLowerCase(Locale.ROOT);
-        if (normalized.isEmpty() || normalized.length() > 64 || !PROJECT_NAME.matcher(normalized).matches()) {
-            throw new IOException("Invalid project name '" + value + "' (allowed: lowercase a-z, 0-9, _ and -).");
-        }
-        return normalized;
-    }
-
-    static File requireSafeWorkspace(File workspaceFolder) throws IOException {
-        if (workspaceFolder == null) {
-            throw new IOException("Pack workspace is unavailable.");
-        }
-        Path workspace = workspaceFolder.toPath().toAbsolutePath().normalize();
-        Files.createDirectories(workspace);
-        if (Files.isSymbolicLink(workspace) || !Files.isDirectory(workspace, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Pack workspace is missing or unsafe: " + workspace);
-        }
-        return workspace.toFile();
-    }
-
-    static String nextAvailableProjectName(File workspace, String baseName) throws IOException {
-        String normalizedBase = normalizeProjectName(baseName);
-        Path root = requireSafeWorkspace(workspace).toPath();
-        String candidate = normalizedBase;
-        int suffix = 2;
-        while (Files.exists(root.resolve(candidate), LinkOption.NOFOLLOW_LINKS)) {
-            candidate = normalizedBase + suffix++;
-        }
-        return candidate;
-    }
-
-    static void createStarterProject(File workspace, String projectName) throws IOException {
-        File safeWorkspace = requireSafeWorkspace(workspace);
-        String safeName = normalizeProjectName(projectName);
-        Path target = safeWorkspace.toPath().resolve(safeName);
-        Path stage = Files.createTempDirectory(safeWorkspace.toPath(), ".iris-starter-" + safeName + "-");
-        try {
-            Files.createDirectories(stage.resolve("dimensions"));
-            Files.createDirectories(stage.resolve("regions"));
-            Files.createDirectories(stage.resolve("biomes"));
-            Files.createDirectories(stage.resolve("generators"));
-            Files.writeString(stage.resolve("dimensions/" + safeName + ".json"), """
-                    {
-                      "name": "%s",
-                      "version": 1,
-                      "regions": ["starter"],
-                      "logicalHeight": 384,
-                      "dimensionHeight": {"min": -64, "max": 320}
-                    }
-                    """.formatted(safeName), StandardCharsets.UTF_8);
-            Files.writeString(stage.resolve("regions/starter.json"), """
-                    {
-                      "name": "Starter",
-                      "landBiomes": ["starter"],
-                      "seaBiomes": ["starter"],
-                      "shoreBiomes": ["starter"]
-                    }
-                    """, StandardCharsets.UTF_8);
-            Files.writeString(stage.resolve("biomes/starter.json"), """
-                    {
-                      "name": "Starter Plains",
-                      "layers": [{"palette": [{"block": "minecraft:grass_block"}]}],
-                      "generators": [{"generator": "flat", "min": 96, "max": 96}],
-                      "derivative": "minecraft:plains",
-                      "vanillaDerivative": "minecraft:plains"
-                    }
-                    """, StandardCharsets.UTF_8);
-            Files.writeString(stage.resolve("generators/flat.json"), """
-                    {
-                      "interpolator": {"function": "NONE", "horizontalScale": 1},
-                      "seed": 310,
-                      "composite": [{"seed": 310, "style": {"style": "FLAT"}}]
-                    }
-                    """, StandardCharsets.UTF_8);
-            publishNewDirectory(stage, target);
-        } finally {
-            AtomicDirectoryPublisher.deleteTree(stage);
-        }
-    }
-
-    private static boolean hasLoadableDimensionFile(File pack, String key) {
-        Path packPath = pack.toPath().toAbsolutePath().normalize();
-        Path dimension = packPath.resolve("dimensions").resolve(key + ".json").normalize();
-        try {
-            PackDirectoryResolver.requireSafePackTree(pack);
-        } catch (IOException exception) {
-            return false;
-        }
-        return dimension.startsWith(packPath)
-                && Files.isDirectory(packPath)
-                && !Files.isSymbolicLink(dimension)
-                && Files.isRegularFile(dimension, LinkOption.NOFOLLOW_LINKS);
-    }
-
     private static void rollbackCreatedProject(VolmitSender sender, File project, String message) {
         Throwable cleanupFailure = rollbackCreatedProjectFiles(project);
         if (cleanupFailure == null) {
@@ -1553,17 +1412,6 @@ public class StudioSVC implements IrisService {
             throw new IOException("Pack entry escapes its installation stage: " + entry);
         }
         return destination;
-    }
-
-    static void publishNewDirectory(Path stage, Path target) throws IOException {
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(target)) {
-            throw new FileAlreadyExistsException(target.toString());
-        }
-        try {
-            Files.move(stage, target, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(stage, target);
-        }
     }
 
     static final class StudioTransitionQueue {

@@ -11,8 +11,6 @@ libs/
 collection/
 
 out/
-tools/simd-bench/out/
-tools/simd-bench/simd-bench.jar
 
 DataPackExamples/
 

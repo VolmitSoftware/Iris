@@ -62,8 +62,8 @@ public class CavePreviewTest {
         assertEquals(-60,result.y0());
         int pillars = 0, openings = 0;
         for (int x=0;x<64;x++) for (int z=0;z<64;z++) for (int y=0;y<64;y++) {
-            if (result.cell(x,y,z)==CavePreview.Cell.PILLAR) pillars++;
-            if (result.cell(x,y,z)==CavePreview.Cell.OPEN) {
+            if (result.cell(x,y,z)==CaveCell.PILLAR) pillars++;
+            if (result.cell(x,y,z)==CaveCell.OPEN) {
                 assertEquals("ice",result.biome(x,y,z));
                 openings++;
             }
@@ -110,13 +110,13 @@ public class CavePreviewTest {
         when(water.key()).thenReturn("minecraft:water");
         when(water.withProperty(anyString(), anyString())).thenReturn(water);
         when(complex.resolveWaterFluid(anyString(), anyInt(), anyInt())).thenReturn(water);
-        assertEquals(CavePreview.Cell.ROCK, CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0).cell(3, 46, 32));
+        assertEquals(CaveCell.ROCK, CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0).cell(3, 46, 32));
         engine.getDimension().setHydrology(new IrisHydrology().setEnabled(true));
         CavePreview flooded = CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0);
-        assertEquals(CavePreview.Cell.WATER, flooded.cell(3, 46, 32));
-        assertEquals(CavePreview.Cell.OPEN, flooded.cell(3, 48, 32));
-        assertEquals(CavePreview.Cell.WATER, flooded.cell(60, 32, 32));
-        assertEquals(CavePreview.Cell.OPEN, flooded.cell(60, 36, 32));
+        assertEquals(CaveCell.WATER, flooded.cell(3, 46, 32));
+        assertEquals(CaveCell.OPEN, flooded.cell(3, 48, 32));
+        assertEquals(CaveCell.WATER, flooded.cell(60, 32, 32));
+        assertEquals(CaveCell.OPEN, flooded.cell(60, 36, 32));
         assertEquals("A fall joins the two levels", 1, connectedWaters(flooded));
         verify(mantle, never()).useChunk(anyInt(),anyInt());
     }
@@ -127,7 +127,7 @@ public class CavePreviewTest {
         int[][] steps = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
         int bodies = 0;
         for (int start = 0; start < seen.length; start++) {
-            if (seen[start] || sample.cell(start % size, start / size % size, start / size / size) != CavePreview.Cell.WATER) continue;
+            if (seen[start] || sample.cell(start % size, start / size % size, start / size / size) != CaveCell.WATER) continue;
             bodies++;
             seen[start] = true;
             ArrayDeque<Integer> left = new ArrayDeque<>(List.of(start));
@@ -137,7 +137,7 @@ public class CavePreviewTest {
                     int x = at % size + step[0], y = at / size % size + step[1], z = at / size / size + step[2];
                     if (x < 0 || y < 0 || z < 0 || x >= size || y >= size || z >= size) continue;
                     int next = (z * size + y) * size + x;
-                    if (!seen[next] && sample.cell(x, y, z) == CavePreview.Cell.WATER) {
+                    if (!seen[next] && sample.cell(x, y, z) == CaveCell.WATER) {
                         seen[next] = true;
                         left.add(next);
                     }
@@ -150,7 +150,7 @@ public class CavePreviewTest {
     private static Set<String> pillarBiomes(CavePreview sample) {
         Set<String> found = new HashSet<>();
         for (int x = 0; x < 64; x++) for (int z = 0; z < 64; z++) for (int y = 0; y < 64; y++) {
-            if (sample.cell(x, y, z) == CavePreview.Cell.PILLAR) found.add(sample.biome(x, y, z));
+            if (sample.cell(x, y, z) == CaveCell.PILLAR) found.add(sample.biome(x, y, z));
         }
         return found;
     }
@@ -195,7 +195,7 @@ public class CavePreviewTest {
 
     private static boolean solid(CavePreview sample, int at) {
         int size = CavePreview.SIZE;
-        CavePreview.Cell cell = sample.cell(at % size, at / size % size, at / size / size);
-        return cell == CavePreview.Cell.ROCK || cell == CavePreview.Cell.PILLAR;
+        CaveCell cell = sample.cell(at % size, at / size % size, at / size / size);
+        return cell == CaveCell.ROCK || cell == CaveCell.PILLAR;
     }
 }

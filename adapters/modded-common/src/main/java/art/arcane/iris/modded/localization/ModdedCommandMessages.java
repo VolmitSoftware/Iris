@@ -1,6 +1,5 @@
 package art.arcane.iris.modded.localization;
 
-import art.arcane.iris.localization.C;
 import art.arcane.volmlib.util.localization.MessageKey;
 import art.arcane.volmlib.util.localization.TextKey;
 
@@ -766,8 +765,7 @@ public final class ModdedCommandMessages {
     );
     public static final TextKey MODDED_STUDIO_COMMANDS_INVALID_EDITOR_ARGUMENTS = TextKey.of(
             "iris.modded.moddedstudiocommands.invalid_editor_arguments",
-            "Invalid arguments: {reason}. Usage: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] "
-                    + "[launch=web|desktop] [stop=true]"
+            "Invalid arguments: {reason}. Usage: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
     );
     public static final TextKey MODDED_STUDIO_COMMANDS_STUDIO_CLOSE_FAILED = TextKey.of(
             "iris.modded.moddedstudiocommands.studio_close_failed",
@@ -832,14 +830,6 @@ public final class ModdedCommandMessages {
     public static final TextKey MODDED_STUDIO_COMMANDS_PACK_ALREADY_EXISTS_AT = TextKey.of(
             "iris.modded.moddedstudiocommands.pack_already_exists_at",
             "Pack '" + "{name}" + "' already exists at " + "{value}"
-    );
-    public static final TextKey MODDED_STUDIO_COMMANDS_CREATING_PROJECT_FROM_TEMPLATE = TextKey.of(
-            "iris.modded.moddedstudiocommands.creating_project_from_template",
-            "Creating project '" + "{name}" + "' from template '" + "{template}" + "'..."
-    );
-    public static final TextKey MODDED_STUDIO_COMMANDS_REQUIRED_PACK_IS_NOT_INSTALLED_INSTALL_THEN_RESTART = TextKey.of(
-            "iris.modded.moddedstudiocommands.required_pack_is_not_installed_install_then_restart",
-            "Required pack '" + "{pack}" + "' is not installed. Install it with /iris download, then restart."
     );
     public static final TextKey MODDED_STUDIO_COMMANDS_CREATED_PROJECT_AT = TextKey.of(
             "iris.modded.moddedstudiocommands.created_project_at",
@@ -1217,8 +1207,6 @@ public final class ModdedCommandMessages {
             MODDED_STUDIO_COMMANDS_PACK_HAS_VERSION,
             MODDED_STUDIO_COMMANDS_INVALID_PROJECT_NAME_ALLOWED_Z_0_9,
             MODDED_STUDIO_COMMANDS_PACK_ALREADY_EXISTS_AT,
-            MODDED_STUDIO_COMMANDS_CREATING_PROJECT_FROM_TEMPLATE,
-            MODDED_STUDIO_COMMANDS_REQUIRED_PACK_IS_NOT_INSTALLED_INSTALL_THEN_RESTART,
             MODDED_STUDIO_COMMANDS_CREATED_PROJECT_AT,
             MODDED_STUDIO_COMMANDS_PROJECT_CREATION_FAILED,
             MODDED_WORLD_COMMANDS_REQUIRED_PACK_IS_NOT_INSTALLED_INSTALL_THEN_RESTART,

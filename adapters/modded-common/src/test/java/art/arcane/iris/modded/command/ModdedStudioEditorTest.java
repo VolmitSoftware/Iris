@@ -130,8 +130,6 @@ public class ModdedStudioEditorTest {
     public void playersPairForReadingAndPregeneration() throws CommandSyntaxException {
         assertEquals(ADMITTED, run(true, "iris studio editor"));
         assertEquals(ADMITTED, run(true, "iris studio editor pregen=true"));
-        assertEquals("Only the local console can launch Studio on the server computer.",
-                run(true, "iris studio editor launch=desktop"));
         assertEquals("Studio link closed.", run(true, "iris studio editor stop=true"));
     }
 
@@ -152,7 +150,6 @@ public class ModdedStudioEditorTest {
     @Test
     public void optionsAreSuggestedForTheCurrentWord() {
         assertEquals(List.of("apply=true"), suggestions("iris studio editor pack=demo ap"));
-        assertEquals(List.of("launch=desktop", "launch=web"), suggestions("iris studio editor la"));
     }
 
     private List<String> suggestions(String input) {

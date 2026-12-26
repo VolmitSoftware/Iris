@@ -78,7 +78,6 @@
 #   {disabled}  已停用生成的原生結構數。
 #   {done}  目前已完成的工作項目數量。
 #   {downloadSource}  用於下載套件的來源或選定參照。
-#   {downloadable}  正在匯入的套件或可下載專案。
 #   {duration}  已格式化的操作耗時。
 #   {elapsed}  已格式化的操作開始後經過時間。
 #   {engines}  正在執行的 Iris 生成引擎或維度數。
@@ -92,7 +91,6 @@
 #   {file}  操作所涉及的檔案名稱或路徑。
 #   {filter}  用於篩選 Iris 維度清單的文字。
 #   {generated}  目前已產生的區塊數。
-#   {get}  成功轉換的 schematic 藍圖數。
 #   {golden}  已儲存的比較基準中的區塊數。
 #   {goldenDimension}  基準記錄中儲存的維度識別碼。
 #   {goldenSeed}  基準記錄中儲存的世界種子。
@@ -166,7 +164,6 @@
 #   {rotation}  套用於已放置物件的旋轉。
 #   {rx}  正在計算雜湊的區塊 X 座標。
 #   {rz}  正在計算雜湊的區塊 Z 座標。
-#   {s}  新 Studio 專案名稱。
 #   {searchRadius}  結構驗證的搜尋半徑，單位為區塊。
 #   {seconds}  時長中的秒部分，或距上次更新的秒數。
 #   {section}  使用者要求的說明章節名稱。
@@ -191,7 +188,6 @@
 #   {target}  訊息所指的語言接收者或物件選取目標。
 #   {targetX}  已找到或要求目的地的 X 座標。
 #   {targetZ}  已找到或要求目的地的 Z 座標。
-#   {template}  建立專案時選取的範本。
 #   {tenSecond}  10 秒視窗內的預生成每秒區塊數。
 #   {thirtySecond}  30 秒視窗內的預生成每秒區塊數。
 #   {threads}  生成雜湊使用的工作執行緒數。
@@ -384,7 +380,6 @@ operator_instruction = "請從主控台執行 {command}（或在單人遊戲中�
 "entry.command.worlds" = "列出已載入的維度並標示由 Iris 生成的維度"
 "entry.command.mainworld" = "設定或清除重新啟動時使用的 Iris 主要世界預設"
 "entry.command.object.we" = "說明為何匯入 WorldEdit 選取範圍需要 Bukkit 外掛"
-"entry.command.object.convert" = "說明為何 schematic 轉換需要 Bukkit 外掛"
 "entry.command.studio.spawn" = "說明為何無法使用 Bukkit 的 Iris 實體生成"
 "entry.command.compat_content" = "顯示在目前 Minecraft 版本中無法生成的內容"
 
@@ -816,7 +811,7 @@ pregen_it_with_iris_pregen_start_radius = "使用以下命令預先生成：/iri
 remove_it_with_iris_studio_close = "使用以下命令移除：/iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio 已開啟：{dimensionId} 現在執行 '{pack}'，種子 {seed}。完成後請使用 /iris studio close。"
 you_do_not_have_open_studio_use_iris_studio_open = "你沒有開啟的 Studio。請先使用 /iris studio open <pack>。"
-invalid_editor_arguments = "參數無效：{reason}。用法：/iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "參數無效：{reason}。用法：/iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studio 關閉失敗：{value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio 已關閉：{dimensionId} 已疏散、卸載，且其區域資料已刪除。"
 no_studio_dimensions_are_currently_open = "目前沒有開啟的 Studio 維度。"
@@ -830,8 +825,6 @@ pack_has_no_dimensions_json_2 = "包 '{value}' 沒有 dimensions/{value2}.json"
 pack_has_version = "\"{value}\" 包的版本為：{value2}"
 invalid_project_name_allowed_z_0_9 = "無效的專案名稱 '{nameRaw}'（允許：a-z、0-9、_ 和 -）"
 pack_already_exists_at = "包 '{name}' 已存在於 {value}"
-creating_project_from_template = "正在從模板 '{template}' 建立專案 '{name}'..."
-required_pack_is_not_installed_install_then_restart = "所需的包「{pack}」尚未安裝。請使用 /iris download 安裝，然後重新啟動。"
 created_project_at = "已在 {value} 建立專案 '{name}'"
 project_creation_failed = "專案建立失敗：{value}{errorMessage}"
 
@@ -935,7 +928,6 @@ replace_installed_types = "已安裝的包：{value}"
 "param.object_analyze" = "要分析的物件"
 "director.shrink_object_its_minimum_size" = "縮小物件到最小大小"
 "param.object_shrink" = "要縮小的物件"
-"director.convert_schem_files_convert_folder_iob_files" = "將 'convert' 資料夾中的 .schem 檔案轉換為 .iob 檔案。"
 "director.get_powder_that_reveals_objects" = "取得可顯示物件的粉塵"
 "director.contract_selection_based_on_your_looking_direction" = "根據你的視線方向收縮選取範圍"
 "param.amount_inset_by" = "內縮的量"
@@ -1005,7 +997,6 @@ replace_installed_types = "已安裝的包：{value}"
 "director.toggle_your_studio_debug_scoreboard" = "切換 Studio 偵錯計分板"
 "director.create_new_studio_project" = "建立新的 Studio 專案"
 "param.name_this_new_iris_project" = "新 Iris 專案的名稱"
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "複製 packs 資料夾中現有專案的內容，作為新專案的模板"
 "director.get_version_pack" = "取得包的版本"
 "param.dimension_get_version" = "要查詢版本的維度"
 "director.spawn_iris_entity" = "生成 Iris 實體"
@@ -1035,9 +1026,6 @@ report_worlds = "所有 Iris 世界"
 report_world = "{world} 已載入的區塊數：{chunks} chunks"
 pack_counts = "Pack {pack} 有 {errors} 個阻止載入的錯誤和 {warnings} 個警告。"
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "正在轉換"
 
 [iris.runtime.status]
 running = "執行中"
@@ -1164,13 +1152,6 @@ failed_fragment = "  失敗 {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 還有 {count} 則警告。", one = "§7  ... 還有 {count} 則警告。" }
 "commanddeveloper.stage_world_generation_update_warning" = ["§c準備此更新前，請備份整個世界。", "§e現有區塊不會重新生成或被覆寫。", "§e重新啟動後，新區塊將使用已準備的包，並在凍結的邊界處銜接過渡。", "§e世界的種子、高度、環境和維度類型不能變更。", "§e每份備份都必須包含完整的 iris/generation 目錄。", "§c要準備更新並要求正常重新啟動，請執行：", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "在 {path} 中找不到可轉換的 schematic 檔案"
-"irisconverter.converted" = "§a已轉換 {name} -> {value}，耗時 {value2}"
-"irisconverter.converted_2" = "§a已轉換 {name}  ->  {value}"
-"irisconverter.failed_save" = "§c儲存失敗 : {name}"
-"irisconverter.failed_convert" = "§c轉換失敗 : {name}"
-"irisconverter.converted_3" = "§7已轉換：{get}，耗時 {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§c部分 schematic 轉換失敗。詳細資訊請查看主控台。"
 "studiosvc.pack_copy_requires_async_thread" = "§cIris 拒絕在 Bukkit 主執行緒上複製世界包。"
 "studiosvc.pack_install_failed" = "§c無法安裝世界包 §f{dimension}§c：{error}"
 "studiosvc.looking_package" = "正在尋找包：{type}"
@@ -1180,9 +1161,6 @@ failed_fragment = "  失敗 {failed}"
 "studiosvc.failed_close_existing_studio_project" = "無法關閉現有的 Studio 專案：{error}"
 "studiosvc.failed_close_existing_studio_project_2" = "無法關閉現有的 Studio 專案：{error}"
 "studiosvc.failed_open_studio_world_2" = "無法開啟 Studio 世界：{error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "找不到用來建立新維度的包。"
-"studiosvc.missing_imported_dimension_file" = "缺少匯入的維度檔案"
-"studiosvc.importing_into_new_project" = "正在將 {downloadable} 匯入新專案 {s}"
 "irisproject.studio_open_failed" = "§cStudio 開啟失敗：{error}"
 "irisproject.studio_ready" = "§aStudio 已就緒 §7({value})"
 "irisengine.total" = "共計: §l§f{value}"

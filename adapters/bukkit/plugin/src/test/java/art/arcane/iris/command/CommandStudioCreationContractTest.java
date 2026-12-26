@@ -1,13 +1,11 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.command.specialhandlers.NullableDimensionHandler;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
 import org.junit.Test;
 
 import java.lang.reflect.Method;
-import java.lang.reflect.Parameter;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -16,15 +14,12 @@ import static org.junit.Assert.assertTrue;
 
 public class CommandStudioCreationContractTest {
     @Test
-    public void createRunsAsynchronouslyAndTemplateIsOptional() throws NoSuchMethodException {
-        Method command = CommandStudio.class.getDeclaredMethod("create", String.class, IrisDimension.class);
-        Director director = command.getAnnotation(Director.class);
-        Parameter templateParameter = command.getParameters()[1];
-        Param template = templateParameter.getAnnotation(Param.class);
+    public void createRunsAsynchronouslyAndNamesTheProjectItself() throws NoSuchMethodException {
+        Method command = CommandStudio.class.getDeclaredMethod("create", String.class);
+        Param name = command.getParameters()[0].getAnnotation(Param.class);
 
-        assertFalse(director.sync());
-        assertEquals("null", template.defaultValue());
-        assertEquals(NullableDimensionHandler.class, template.customHandler());
+        assertFalse(command.getAnnotation(Director.class).sync());
+        assertEquals("studio", name.defaultValue());
     }
 
     @Test

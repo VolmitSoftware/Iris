@@ -80,7 +80,6 @@
 #   {disabled}  Liczba struktur natywnych z wyłączonym generowaniem.
 #   {done}  Liczba dotąd ukończonych jednostek pracy.
 #   {downloadSource}  Źródło lub wybrane odwołanie użyte do pobrania packa.
-#   {downloadable}  Importowany pack lub projekt do pobrania.
 #   {duration}  Sformatowany czas trwania operacji.
 #   {elapsed}  Sformatowany czas od rozpoczęcia operacji.
 #   {engines}  Liczba aktywnych silników generowania Iris lub wymiarów.
@@ -94,7 +93,6 @@
 #   {file}  Nazwa lub ścieżka pliku związanego z operacją.
 #   {filter}  Tekst filtrujący listę wymiarów Iris.
 #   {generated}  Liczba chunków wygenerowanych do tej pory.
-#   {get}  Liczba pomyślnie przekonwertowanych plików schematic.
 #   {golden}  Liczba chunków w zapisanym porównaniu wzorcowym.
 #   {goldenDimension}  Identyfikator wymiaru zapisany w próbce wzorcowej.
 #   {goldenSeed}  Ziarno świata zapisane w próbce wzorcowej.
@@ -168,7 +166,6 @@
 #   {rotation}  Obrót zastosowany do umieszczonego obiektu.
 #   {rx}  Współrzędna X chunka, dla którego obliczany jest hash.
 #   {rz}  Współrzędna Z chunka, dla którego obliczany jest hash.
-#   {s}  Nazwa nowego projektu Studio.
 #   {searchRadius}  Promień wyszukiwania przy weryfikacji struktur w chunkach.
 #   {seconds}  Część sekundowa czasu trwania albo czas od ostatniej aktualizacji.
 #   {section}  Nazwa działu pomocy żądanego przez użytkownika.
@@ -193,7 +190,6 @@
 #   {target}  Odbiorca języka lub cel zaznaczenia obiektu wskazany w wiadomości.
 #   {targetX}  Współrzędna X znalezionego lub żądanego celu.
 #   {targetZ}  Współrzędna Z znalezionego lub żądanego celu.
-#   {template}  Szablon wybrany przy tworzeniu projektu.
 #   {tenSecond}  Pregenerowane chunki na sekundę w oknie 10 sekund.
 #   {thirtySecond}  Pregenerowane chunki na sekundę w oknie 30 sekund.
 #   {threads}  Liczba wątków roboczych do obliczania hasha generacji.
@@ -386,7 +382,6 @@ operator_instruction = "Uruchom {command} z konsoli (lub włącz kody w trybie j
 "entry.command.worlds" = "Wyświetl wczytane wymiary i wskaż wymiary wygenerowane przez Iris"
 "entry.command.mainworld" = "Skonfiguruj lub wyczyść ustawienie wstępne głównego świata Iris używane przy restarcie"
 "entry.command.object.we" = "Wyjaśnij, dlaczego import zaznaczenia WorldEdit wymaga pluginu Bukkit"
-"entry.command.object.convert" = "Wyjaśnij, dlaczego konwersja schematów wymaga pluginu Bukkit"
 "entry.command.studio.spawn" = "Wyjaśnij, dlaczego spawnowanie encji Iris w Bukkit jest niedostępne"
 "entry.command.compat_content" = "Pokaż zawartość, której nie można wygenerować w tej wersji Minecraft"
 
@@ -818,7 +813,7 @@ pregen_it_with_iris_pregen_start_radius = "Pregeneruj go poleceniem: /iris prege
 remove_it_with_iris_studio_close = "Usuń go poleceniem: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio otwarte: {dimensionId} działa teraz z '{pack}', ziarno {seed}. Po zakończeniu użyj /iris studio close."
 you_do_not_have_open_studio_use_iris_studio_open = "Nie masz otwartego studia. Najpierw użyj /iris studio open <pack>."
-invalid_editor_arguments = "Nieprawidłowe argumenty: {reason}. Użycie: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "Nieprawidłowe argumenty: {reason}. Użycie: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Zamknięcie studia nie powiodło się: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio zamknięte: {dimensionId} został ewakuowany, wyładowany, a jego dane regionów zostały usunięte."
 no_studio_dimensions_are_currently_open = "Wymiary studia nie są obecnie otwarte."
@@ -832,8 +827,6 @@ pack_has_no_dimensions_json_2 = "Pakiet '{value}' nie ma dimensions/{value2}.jso
 pack_has_version = "Pakiet \"{value}\" ma wersję: {value2}"
 invalid_project_name_allowed_z_0_9 = "Nieprawidłowa nazwa projektu '{nameRaw}' (dozwolone: a-z, 0-9, _ i -)"
 pack_already_exists_at = "Pakiet '{name}' już istnieje w {value}"
-creating_project_from_template = "Tworzenie projektu '{name}' z szablonu '{template}'..."
-required_pack_is_not_installed_install_then_restart = "Wymagany pakiet '{pack}' nie jest zainstalowany. Zainstaluj go poleceniem /iris download, a następnie uruchom serwer ponownie."
 created_project_at = "Utworzono projekt '{name}' w {value}"
 project_creation_failed = "Tworzenie projektu nie powiodło się: {value}{errorMessage}"
 
@@ -937,7 +930,6 @@ replace_installed_types = "Zainstalowane pakiety: {value}"
 "param.object_analyze" = "Obiekt do analizy"
 "director.shrink_object_its_minimum_size" = "Zmniejsz obiekt do minimalnego rozmiaru"
 "param.object_shrink" = "Obiekt do skurczenia"
-"director.convert_schem_files_convert_folder_iob_files" = "Konwertuj pliki .schem w folderze 'convert' do plików .iob."
 "director.get_powder_that_reveals_objects" = "Pobierz proszek, który ujawnia obiekty"
 "director.contract_selection_based_on_your_looking_direction" = "Zmniejsz zaznaczenie zgodnie z kierunkiem patrzenia"
 "param.amount_inset_by" = "Wartość wcięcia"
@@ -1007,7 +999,6 @@ replace_installed_types = "Zainstalowane pakiety: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Włączenie / wyłączenie tablicy wyników debug Studio"
 "director.create_new_studio_project" = "Utwórz nowy projekt studia"
 "param.name_this_new_iris_project" = "Nazwa tego nowego projektu Iris."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Kopiuj zawartość istniejącego projektu w folderze pakietów i używaj go jako szablonu w tym nowym projekcie."
 "director.get_version_pack" = "Pobierz wersję pakietu"
 "param.dimension_get_version" = "Wymiar, którego wersję pobrać"
 "director.spawn_iris_entity" = "Zespawnuj encję Iris"
@@ -1037,9 +1028,6 @@ report_worlds = "Wszystkie światy Iris"
 report_world = "Wczytane chunks w świecie {world}: {chunks}"
 pack_counts = "Pack {pack}: błędy blokujące: {errors}, ostrzeżenia: {warnings}."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "Konwertowanie"
 
 [iris.runtime.status]
 running = "Działa"
@@ -1166,13 +1154,6 @@ failed_fragment = "  nieudane {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... oraz więcej ostrzeżeń: {count}.", one = "§7  ... oraz {count} ostrzeżenie więcej." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cPrzed przygotowaniem aktualizacji wykonaj kopię zapasową całego świata.", "§eIstniejące chunki nie zostaną ponownie wygenerowane ani nadpisane.", "§ePo restarcie nowe chunki użyją przygotowanego pakietu i stopniowo połączą się z terenem przy zapisanej granicy.", "§eNie można zmienić ziarna, wysokości, środowiska ani typu wymiaru świata.", "§eKażda kopia zapasowa musi zawierać cały katalog iris/generation.", "§cAby przygotować aktualizację i zażądać prawidłowego restartu:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "Nie znaleziono plików schematów do konwersji w {path}"
-"irisconverter.converted" = "§aPrzekonwertowano {name} -> {value} w {value2}"
-"irisconverter.converted_2" = "§aPrzekonwertowano {name} -> {value}"
-"irisconverter.failed_save" = "§cNie udało się zapisać: {name}"
-"irisconverter.failed_convert" = "§cNie można przekonwertować: {name}"
-"irisconverter.converted_3" = "§7Przekonwertowany: {get} w {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cNie udało się przekonwertować niektórych schematów. Szczegóły znajdziesz w konsoli."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris odmówił skopiowania pakietu świata w głównym wątku Bukkit."
 "studiosvc.pack_install_failed" = "§cNie udało się zainstalować pakietu świata §f{dimension}§c: {error}"
 "studiosvc.looking_package" = "Szukam pakietu: {type}"
@@ -1182,9 +1163,6 @@ failed_fragment = "  nieudane {failed}"
 "studiosvc.failed_close_existing_studio_project" = "Nie udało się zamknąć istniejącego projektu studio: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Nie udało się zamknąć istniejącego projektu studio: {error}"
 "studiosvc.failed_open_studio_world_2" = "Nie udało się otworzyć studio świata: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Nie można znaleźć pakietu, z którego można utworzyć nowy wymiar."
-"studiosvc.missing_imported_dimension_file" = "Brakujący plik importowanego wymiaru"
-"studiosvc.importing_into_new_project" = "Importowanie {downloadable} do nowego projektu {s}"
 "irisproject.studio_open_failed" = "§cNie udało się otworzyć studia: {error}"
 "irisproject.studio_ready" = "§aStudio gotowe §7({value})"
 "irisengine.total" = "Ogółem: §l§f{value}"

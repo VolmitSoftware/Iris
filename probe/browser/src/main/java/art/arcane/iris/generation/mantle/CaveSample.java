@@ -118,7 +118,7 @@ public final class CaveSample {
             chunk(firstX + piece % wide, firstZ + piece / wide);
         }
 
-        /** For every block the ordinal of its {@link CavePreview.Cell}, plus 16 times the place of its biome. */
+        /** For every block the ordinal of its {@link CaveCell}, plus 16 times the place of its biome. */
         public byte[] cells() {
             byte[] cells = new byte[box.width * box.height * box.depth];
             NamedCaveFluid.Terrain terrain = (int x, int y, int z) -> chunk(x >> 4, z >> 4).cell(x & 15, y, z & 15);
@@ -135,9 +135,9 @@ public final class CaveSample {
                         }
                         MatterCavern cell = chunk.cell(x & 15, y, z & 15);
                         if (cell == PILLAR) {
-                            cells[at] = (byte) (CavePreview.Cell.PILLAR.ordinal() | pillarBiome << 4);
+                            cells[at] = (byte) (CaveCell.PILLAR.ordinal() | pillarBiome << 4);
                         } else if (cell != null) {
-                            cells[at] = (byte) (CavePreview.Cell.of(cell, x, y, z, terrain).ordinal() | labelOf(cell.getCustomBiome()) << 4);
+                            cells[at] = (byte) (CaveCell.of(cell, x, y, z, terrain).ordinal() | labelOf(cell.getCustomBiome()) << 4);
                         }
                     }
                 }

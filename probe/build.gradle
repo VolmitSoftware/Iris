@@ -33,7 +33,6 @@ dependencies {
         transitive = false
     }
     runtimeOnly(libs.lru)
-    runtimeOnly(libs.commons.io)
     runtimeOnly(libs.commons.lang3)
     runtimeOnly(libs.fastutil)
     runtimeOnly(libs.caffeine)
@@ -79,13 +78,14 @@ TaskProvider<Test> studioDataTest = tasks.register('studioDataTest', Test) {
     systemProperty('iris.studio.coreSources', coreSources.absolutePath)
     filter {
         includeTestsMatching('art.arcane.iris.probe.studio.*')
+        includeTestsMatching('art.arcane.iris.generation.mantle.*')
     }
 }
 
 tasks.named('test').configure {
     dependsOn(':core:compileJava')
     // These need the Bukkit API, which the other probe tests must not see.
-    exclude('art/arcane/iris/probe/studio/**')
+    exclude('art/arcane/iris/probe/studio/**', 'art/arcane/iris/generation/mantle/**')
     FileCollection registries = files(project(':adapters:bukkit:nms:v26_4_R1').tasks.named('studioRegistries'))
     inputs.files(registries)
     jvmArgumentProviders.add({ ["-Diris.studio.registries=${registries.singleFile.absolutePath}/registries.json".toString()] } as CommandLineArgumentProvider)

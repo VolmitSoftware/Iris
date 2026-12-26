@@ -78,7 +78,6 @@
 #   {disabled}  Số cấu trúc gốc đã tắt sinh.
 #   {done}  Số hạng mục đã hoàn tất đến hiện tại.
 #   {downloadSource}  Nguồn hoặc bản tham chiếu được chọn để tải gói.
-#   {downloadable}  Gói hoặc dự án có thể tải xuống đang được nhập.
 #   {duration}  Thời lượng thao tác đã được định dạng.
 #   {elapsed}  Thời gian đã trôi qua từ lúc bắt đầu, có định dạng.
 #   {engines}  Số bộ máy sinh hoặc chiều không gian Iris đang hoạt động.
@@ -92,7 +91,6 @@
 #   {file}  Tên hoặc đường dẫn tệp liên quan đến thao tác.
 #   {filter}  Văn bản dùng để lọc danh sách chiều không gian Iris.
 #   {generated}  Số chunk đã sinh đến hiện tại.
-#   {get}  Số bản thiết kế schematic đã chuyển đổi thành công.
 #   {golden}  Số chunk trong bản tham chiếu đã lưu để so sánh.
 #   {goldenDimension}  Mã chiều không gian lưu trong bản tham chiếu.
 #   {goldenSeed}  Hạt giống thế giới lưu trong bản tham chiếu.
@@ -166,7 +164,6 @@
 #   {rotation}  Góc xoay áp dụng cho đối tượng đã đặt.
 #   {rx}  Tọa độ X của chunk đang tính mã băm.
 #   {rz}  Tọa độ Z của chunk đang tính mã băm.
-#   {s}  Tên dự án Studio mới.
 #   {searchRadius}  Bán kính tìm kiếm để kiểm chứng cấu trúc, tính bằng chunk.
 #   {seconds}  Phần giây của thời lượng hoặc số giây từ lần cập nhật cuối.
 #   {section}  Tên mục trợ giúp người dùng yêu cầu.
@@ -191,7 +188,6 @@
 #   {target}  Người nhận ngôn ngữ hoặc mục tiêu chọn đối tượng được nêu trong câu.
 #   {targetX}  Tọa độ X của điểm đến đã tìm thấy hoặc được yêu cầu.
 #   {targetZ}  Tọa độ Z của điểm đến đã tìm thấy hoặc được yêu cầu.
-#   {template}  Mẫu được chọn khi tạo dự án.
 #   {tenSecond}  Số chunk tạo trước mỗi giây trong cửa sổ 10 giây.
 #   {thirtySecond}  Số chunk tạo trước mỗi giây trong cửa sổ 30 giây.
 #   {threads}  Số luồng xử lý dùng để tính mã băm sinh thế giới.
@@ -384,7 +380,6 @@ operator_instruction = "Chạy {command} từ console (hoặc bật cheat trong 
 "entry.command.worlds" = "Liệt kê các chiều không gian đã tải và xác định chiều không gian do Iris tạo"
 "entry.command.mainworld" = "Cấu hình hoặc xóa preset thế giới chính của Iris được dùng khi khởi động lại"
 "entry.command.object.we" = "Giải thích vì sao nhập vùng chọn WorldEdit cần plugin Bukkit"
-"entry.command.object.convert" = "Giải thích vì sao chuyển đổi schematic cần plugin Bukkit"
 "entry.command.studio.spawn" = "Giải thích vì sao tạo thực thể Iris của Bukkit không khả dụng"
 "entry.command.compat_content" = "Hiển thị nội dung không thể tạo trên phiên bản Minecraft này"
 
@@ -816,7 +811,7 @@ pregen_it_with_iris_pregen_start_radius = "Tiền tạo bằng lệnh: /iris pre
 remove_it_with_iris_studio_close = "Gỡ bỏ nó bằng: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Đã mở Studio: {dimensionId} hiện chạy '{pack}' với seed {seed}. Dùng /iris studio close khi xong."
 you_do_not_have_open_studio_use_iris_studio_open = "Bạn chưa mở Studio nào. Hãy dùng /iris studio open <pack> trước."
-invalid_editor_arguments = "Đối số không hợp lệ: {reason}. Cách dùng: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "Đối số không hợp lệ: {reason}. Cách dùng: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Đóng Studio thất bại: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Đã đóng Studio: {dimensionId} đã được sơ tán, hủy tải và xóa dữ liệu vùng."
 no_studio_dimensions_are_currently_open = "Hiện không có chiều không gian Studio nào đang mở."
@@ -830,8 +825,6 @@ pack_has_no_dimensions_json_2 = "Gói '{value}' không có dimensions/{value2}.j
 pack_has_version = "Gói \"{value}\" có phiên bản: {value2}"
 invalid_project_name_allowed_z_0_9 = "Tên dự án không hợp lệ '{nameRaw}' (được phép: a-z, 0-9, _ và -)"
 pack_already_exists_at = "Gói '{name}' đã tồn tại tại {value}"
-creating_project_from_template = "Đang tạo dự án '{name}' từ mẫu '{template}'..."
-required_pack_is_not_installed_install_then_restart = "Gói bắt buộc '{pack}' chưa được cài đặt. Hãy cài bằng /iris download, rồi khởi động lại máy chủ."
 created_project_at = "Đã tạo dự án '{name}' tại {value}"
 project_creation_failed = "Lỗi tạo dự án: {value}{errorMessage}"
 
@@ -935,7 +928,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "param.object_analyze" = "Đối tượng cần phân tích"
 "director.shrink_object_its_minimum_size" = "Thu nhỏ đối tượng về kích cỡ tối thiểu"
 "param.object_shrink" = "Đối tượng cần thu nhỏ"
-"director.convert_schem_files_convert_folder_iob_files" = "Chuyển đổi tập tin .schem trong thư mục 'convert' sang tập tin .iob."
 "director.get_powder_that_reveals_objects" = "Lấy một loại bột làm lộ ra các đối tượng"
 "director.contract_selection_based_on_your_looking_direction" = "Thu hẹp vùng chọn theo hướng bạn đang nhìn"
 "param.amount_inset_by" = "Lượng cần thu vào"
@@ -1005,7 +997,6 @@ replace_installed_types = "Các gói đã cài đặt: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Bật/tắt bảng điểm debug Studio của bạn"
 "director.create_new_studio_project" = "Tạo một dự án Studio mới"
 "param.name_this_new_iris_project" = "Tên của dự án Iris mới này."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Sao chép nội dung của một dự án có sẵn trong thư mục packs của bạn và dùng nó làm mẫu cho dự án mới này."
 "director.get_version_pack" = "Lấy phiên bản của một gói"
 "param.dimension_get_version" = "Chiều không gian cần lấy phiên bản"
 "director.spawn_iris_entity" = "Tạo một thực thể Iris"
@@ -1035,9 +1026,6 @@ report_worlds = "Tất cả thế giới Iris"
 report_world = "Số chunk đã tải trong {world}: {chunks}"
 pack_counts = "Pack {pack} có {errors} lỗi chặn tải và {warnings} cảnh báo."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "Đang chuyển đổi"
 
 [iris.runtime.status]
 running = "Đang chạy"
@@ -1164,13 +1152,6 @@ failed_fragment = "  lỗi {failed}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... và {count} cảnh báo khác.", one = "§7  ... và {count} cảnh báo khác." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cSao lưu toàn bộ thế giới trước khi chuẩn bị bản cập nhật này.", "§eCác chunk hiện có sẽ không được tạo lại hoặc ghi đè.", "§eSau khi khởi động lại, chunk mới dùng gói đã chuẩn bị và chuyển tiếp dần tại ranh giới đã lưu.", "§eKhông thể thay đổi seed, chiều cao, môi trường hoặc loại chiều không gian của thế giới.", "§eMỗi bản sao lưu phải giữ toàn bộ thư mục iris/generation.", "§cĐể chuẩn bị bản cập nhật và yêu cầu khởi động lại đúng cách:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "Không tìm thấy tập tin schematic nào cần chuyển đổi trong {path}"
-"irisconverter.converted" = "§aĐã chuyển đổi {name} -> {value} trong {value2}"
-"irisconverter.converted_2" = "§aĐã chuyển đổi {name} -> {value}"
-"irisconverter.failed_save" = "§cLỗi lưu: {name}"
-"irisconverter.failed_convert" = "§cLỗi chuyển đổi: {name}"
-"irisconverter.converted_3" = "§7Đã chuyển đổi: {get} trong {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cMột số schematic không thể chuyển đổi. Hãy xem bảng điều khiển để biết chi tiết."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris từ chối sao chép gói thế giới trên luồng chính của Bukkit."
 "studiosvc.pack_install_failed" = "§cKhông thể cài đặt gói thế giới §f{dimension}§c: {error}"
 "studiosvc.looking_package" = "Đang tìm gói: {type}"
@@ -1180,9 +1161,6 @@ failed_fragment = "  lỗi {failed}"
 "studiosvc.failed_close_existing_studio_project" = "Không thể đóng dự án Studio hiện có: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Không thể đóng dự án Studio hiện có: {error}"
 "studiosvc.failed_open_studio_world_2" = "Không thể mở thế giới Studio: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Không tìm thấy gói để tạo chiều không gian mới."
-"studiosvc.missing_imported_dimension_file" = "Thiếu tập tin chiều không gian đã nhập"
-"studiosvc.importing_into_new_project" = "Nhập {downloadable} vào dự án mới {s}"
 "irisproject.studio_open_failed" = "§cMở Studio thất bại: {error}"
 "irisproject.studio_ready" = "§aStudio đã sẵn sàng §7({value})"
 "irisengine.total" = "Tổng: §l§f{value}"

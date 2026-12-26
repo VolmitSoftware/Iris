@@ -125,7 +125,6 @@ configurations {
 configurations.named('bundle').configure {
     exclude(group: 'com.google.code.gson')
     exclude(group: 'com.google.guava')
-    exclude(group: 'commons-io')
     exclude(group: 'org.apache.commons', module: 'commons-lang3')
     exclude(group: 'it.unimi.dsi', module: 'fastutil')
     exclude(group: 'org.slf4j')

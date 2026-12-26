@@ -143,7 +143,7 @@ transient - they are deleted on close and purged at startup.
 Plugin:
 
 ```
-/iris studio create name=<name> [template=<pack>]
+/iris studio create name=<name>
 /iris studio open <pack> [seed=1337]
 /iris studio close
 ```
@@ -151,7 +151,7 @@ Plugin:
 Mod:
 
 ```
-/iris studio create [name] [template]
+/iris studio create [name]
 /iris studio open <pack> [seed]
 /iris studio close
 ```

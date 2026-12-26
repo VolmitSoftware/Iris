@@ -154,7 +154,6 @@ dependencies {
     slim(libs.adventure.serializer.legacy)
     slim(libs.adventure.serializer.plain)
     slim(libs.bstats)
-    slim(libs.commons.io)
     slim(libs.commons.lang3)
     slim(libs.lz4)
     slim('com.fulcrumgenomics:jlibdeflate:0.2.0')

@@ -21,7 +21,7 @@ package art.arcane.iris.modded.command;
 
 import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.pack.loading.IrisData;
-import art.arcane.iris.studio.workspace.IrisProjectCopier;
+import art.arcane.iris.studio.workspace.StarterPack;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.modded.ModdedDimensionManager;
@@ -38,6 +38,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -57,11 +58,9 @@ import art.arcane.volmlib.util.localization.LanguageAudience;
 import art.arcane.volmlib.util.localization.MessageArgument;
 public final class ModdedStudioCommands {
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
-    private static final Pattern PROJECT_NAME = Pattern.compile("[a-z0-9_-]+");
     private static final Pattern STUDIO_ID_SANITIZER = Pattern.compile("[^a-z0-9_-]");
     private static final String STUDIO_NAMESPACE = "irisworldgen";
     private static final String STUDIO_PREFIX = "studio_";
-    private static final String DEFAULT_TEMPLATE = "example";
     private static final UUID CONSOLE_OWNER = new UUID(0L, 0L);
     private static final Map<UUID, String> STUDIOS = new ConcurrentHashMap<>();
     private static final ModdedStudioTransitionQueue TRANSITIONS = new ModdedStudioTransitionQueue();
@@ -112,16 +111,10 @@ public final class ModdedStudioCommands {
     private static LiteralArgumentBuilder<NativeCommandSource> createTree(String name) {
         return NativeCommandRegistration.literal(name)
                 .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                        create(context.getSource(), "studio", DEFAULT_TEMPLATE)))
+                        create(context.getSource(), "studio")))
                 .then(NativeCommandRegistration.argument("name", NativeCommandRegistration.word())
                         .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                                create(context.getSource(), NativeCommandRegistration.getString(context, "name"), DEFAULT_TEMPLATE)))
-                        .then(NativeCommandRegistration.argument("template", NativeCommandRegistration.word())
-                                .suggests(IrisModdedCommands.PACK_NAMES)
-                                .executes(ModdedCommandTree.localized((CommandContext<NativeCommandSource> context) ->
-                                        create(context.getSource(),
-                                                NativeCommandRegistration.getString(context, "name"),
-                                                NativeCommandRegistration.getString(context, "template"))))));
+                                create(context.getSource(), NativeCommandRegistration.getString(context, "name")))));
     }
 
     public static void clear() {
@@ -661,9 +654,11 @@ public final class ModdedStudioCommands {
         return 1;
     }
 
-    private static int create(NativeCommandSource source, String nameRaw, String template) {
-        String name = nameRaw.toLowerCase(Locale.ROOT);
-        if (!PROJECT_NAME.matcher(name).matches()) {
+    private static int create(NativeCommandSource source, String nameRaw) {
+        String name;
+        try {
+            name = StarterPack.name(nameRaw);
+        } catch (IOException invalid) {
             IrisModdedCommands.fail(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_INVALID_PROJECT_NAME_ALLOWED_Z_0_9, MessageArgument.untrusted("nameRaw", nameRaw)));
             return 0;
         }
@@ -674,17 +669,9 @@ public final class ModdedStudioCommands {
             return 0;
         }
         NativeModdedServer server = source.server();
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_CREATING_PROJECT_FROM_TEMPLATE, MessageArgument.untrusted("name", name), MessageArgument.untrusted("template", template)));
         Thread thread = new Thread(() -> {
             try {
-                File templateFolder = new File(packsRoot, template);
-                if (!new File(templateFolder, "dimensions/" + template + ".json").isFile()) {
-                    server.execute(() -> IrisModdedCommands.fail(source, IrisLanguage.plain(
-                            ModdedCommandMessages.MODDED_STUDIO_COMMANDS_REQUIRED_PACK_IS_NOT_INSTALLED_INSTALL_THEN_RESTART,
-                            MessageArgument.untrusted("pack", template))));
-                    return;
-                }
-                IrisProjectCopier.copyProject(templateFolder, target, template, name);
+                StarterPack.write(packsRoot, name);
                 server.execute(() -> {
                     IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_CREATED_PROJECT_AT, MessageArgument.untrusted("name", name), MessageArgument.untrusted("value", target.getAbsolutePath())));
                 });

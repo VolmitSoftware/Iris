@@ -326,10 +326,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandobject.param.object_shrink",
             "The object to shrink"
     );
-    public static final TextKey COMMAND_OBJECT_DIRECTOR_CONVERT_SCHEM_FILES_CONVERT_FOLDER_IOB_FILES = TextKey.of(
-            "iris.director.commandobject.director.convert_schem_files_convert_folder_iob_files",
-            "Convert .schem files in the 'convert' folder to .iob files."
-    );
     public static final TextKey COMMAND_OBJECT_DIRECTOR_GET_POWDER_THAT_REVEALS_OBJECTS = TextKey.of(
             "iris.director.commandobject.director.get_powder_that_reveals_objects",
             "Get a powder that reveals objects"
@@ -574,10 +570,6 @@ public final class DirectorCommandMessages {
             "iris.director.commandstudio.param.name_this_new_iris_project",
             "The name of this new Iris Project."
     );
-    public static final TextKey COMMAND_STUDIO_PARAM_COPY_CONTENTS_EXISTING_PROJECT_YOUR_PACKS_FOLDER_USE_IT_AS_TEMPLATE_THIS = TextKey.of(
-            "iris.director.commandstudio.param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this",
-            "Copy the contents of an existing project in your packs folder and use it as a template in this new project."
-    );
     public static final TextKey COMMAND_STUDIO_DIRECTOR_GET_VERSION_PACK = TextKey.of(
             "iris.director.commandstudio.director.get_version_pack",
             "Get the version of a pack"
@@ -715,7 +707,6 @@ public final class DirectorCommandMessages {
             COMMAND_OBJECT_PARAM_OBJECT_ANALYZE,
             COMMAND_OBJECT_DIRECTOR_SHRINK_OBJECT_ITS_MINIMUM_SIZE,
             COMMAND_OBJECT_PARAM_OBJECT_SHRINK,
-            COMMAND_OBJECT_DIRECTOR_CONVERT_SCHEM_FILES_CONVERT_FOLDER_IOB_FILES,
             COMMAND_OBJECT_DIRECTOR_GET_POWDER_THAT_REVEALS_OBJECTS,
             COMMAND_OBJECT_DIRECTOR_CONTRACT_SELECTION_BASED_ON_YOUR_LOOKING_DIRECTION,
             COMMAND_OBJECT_PARAM_AMOUNT_INSET_BY,
@@ -777,7 +768,6 @@ public final class DirectorCommandMessages {
             COMMAND_STUDIO_DIRECTOR_TOGGLE_YOUR_STUDIO_DEBUG_SCOREBOARD,
             COMMAND_STUDIO_DIRECTOR_CREATE_NEW_STUDIO_PROJECT,
             COMMAND_STUDIO_PARAM_NAME_THIS_NEW_IRIS_PROJECT,
-            COMMAND_STUDIO_PARAM_COPY_CONTENTS_EXISTING_PROJECT_YOUR_PACKS_FOLDER_USE_IT_AS_TEMPLATE_THIS,
             COMMAND_STUDIO_DIRECTOR_GET_VERSION_PACK,
             COMMAND_STUDIO_PARAM_DIMENSION_GET_VERSION,
             COMMAND_STUDIO_DIRECTOR_SPAWN_IRIS_ENTITY,

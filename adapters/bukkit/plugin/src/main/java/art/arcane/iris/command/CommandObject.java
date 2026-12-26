@@ -26,7 +26,6 @@ import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.studio.StudioSVC;
 import art.arcane.iris.studio.wand.WandSVC;
-import art.arcane.iris.pack.IrisConverter;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -278,16 +277,6 @@ public class CommandObject implements DirectorExecutor {
             sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_OBJECT_FAILED_SAVE_OBJECT, MessageArgument.untrusted("value", o.getLoadFile()), MessageArgument.untrusted("value2", String.valueOf(e.getMessage()))));
             Iris.reportError("Failed to save object " + o.getLoadFile() + ".", e);
         }
-    }
-
-    @Director(description = "Convert .schem files in the 'convert' folder to .iob files.", descriptionKey = "iris.director.commandobject.director.convert_schem_files_convert_folder_iob_files")
-    public void convert () {
-        try {
-            IrisConverter.convertSchematics(sender());
-        } catch (Exception e) {
-            Iris.reportError("Failed to convert schematics to Iris objects.", e);
-        }
-
     }
 
     @Director(description = "Get a powder that reveals objects", descriptionKey = "iris.director.commandobject.director.get_powder_that_reveals_objects", aliases = "d")

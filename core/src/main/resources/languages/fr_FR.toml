@@ -75,7 +75,6 @@
 #   {disabled}  Nombre de structures natives dont la génération est désactivée.
 #   {done}  Nombre d’éléments de travail terminés jusqu’ici.
 #   {downloadSource}  Source ou référence sélectionnée pour télécharger le pack.
-#   {downloadable}  Pack ou projet téléchargeable en cours d’importation.
 #   {duration}  Durée mise en forme de l’opération.
 #   {elapsed}  Temps écoulé depuis le début de l’opération, mis en forme.
 #   {engines}  Nombre de moteurs de génération ou de dimensions Iris actifs.
@@ -89,7 +88,6 @@
 #   {file}  Nom ou chemin du fichier concerné par l’opération.
 #   {filter}  Texte utilisé pour filtrer la liste des dimensions Iris.
 #   {generated}  Nombre de chunks générés jusqu’ici.
-#   {get}  Nombre de fichiers de schémas convertis avec succès.
 #   {golden}  Nombre de chunks de la comparaison de référence enregistrée.
 #   {goldenDimension}  Identifiant de dimension stocké dans la capture de référence.
 #   {goldenSeed}  Graine du monde stockée dans la capture de référence.
@@ -163,7 +161,6 @@
 #   {rotation}  Rotation appliquée à l’objet placé.
 #   {rx}  Coordonnée X du chunk dont l’empreinte est calculée.
 #   {rz}  Coordonnée Z du chunk dont l’empreinte est calculée.
-#   {s}  Nom du nouveau projet Studio.
 #   {searchRadius}  Rayon de recherche pour la vérification des structures, en chunks.
 #   {seconds}  Composante en secondes d’une durée ou temps depuis la dernière mise à jour.
 #   {section}  Nom de la section d’aide demandée par l’utilisateur.
@@ -188,7 +185,6 @@
 #   {target}  Destinataire de la langue ou cible de sélection d’objets indiqué dans le message.
 #   {targetX}  Coordonnée X de la destination localisée ou demandée.
 #   {targetZ}  Coordonnée Z de la destination localisée ou demandée.
-#   {template}  Modèle sélectionné lors de la création d’un projet.
 #   {tenSecond}  Chunks prégénérés par seconde sur la fenêtre de 10 secondes.
 #   {thirtySecond}  Chunks prégénérés par seconde sur la fenêtre de 30 secondes.
 #   {threads}  Nombre de threads de traitement utilisés pour calculer l’empreinte de génération.
@@ -381,7 +377,6 @@ operator_instruction = "Exécutez {command} depuis la console (ou activez les co
 "entry.command.worlds" = "Lister les dimensions chargées et identifier celles générées par Iris"
 "entry.command.mainworld" = "Configurer ou effacer le préréglage du monde principal Iris utilisé au redémarrage"
 "entry.command.object.we" = "Expliquer pourquoi l'importation de sélections WorldEdit nécessite le plugin Bukkit"
-"entry.command.object.convert" = "Expliquer pourquoi la conversion de schematics nécessite le plugin Bukkit"
 "entry.command.studio.spawn" = "Expliquer pourquoi l'apparition d'entités Iris de Bukkit n'est pas disponible"
 "entry.command.compat_content" = "Afficher le contenu qui ne peut pas être généré sur cette version de Minecraft"
 
@@ -813,7 +808,7 @@ pregen_it_with_iris_pregen_start_radius = "Prégénérez avec : /iris pregen sta
 remove_it_with_iris_studio_close = "Supprimez-le avec : /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio ouvert : {dimensionId} exécute maintenant '{pack}' avec la graine {seed}. Utilisez /iris studio close une fois terminé."
 you_do_not_have_open_studio_use_iris_studio_open = "Vous n'avez pas de Studio ouvert. Utilisez d'abord /iris studio open <pack>."
-invalid_editor_arguments = "Arguments invalides : {reason}. Utilisation : /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "Arguments invalides : {reason}. Utilisation : /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Impossible de fermer Studio : {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio fermé : {dimensionId} a été évacué, déchargé de la mémoire et ses données de région ont été supprimées."
 no_studio_dimensions_are_currently_open = "Aucune dimension Studio n'est ouverte."
@@ -827,8 +822,6 @@ pack_has_no_dimensions_json_2 = "Le pack '{value}' ne contient pas dimensions/{v
 pack_has_version = "Le pack \"{value}\" a pour version : {value2}"
 invalid_project_name_allowed_z_0_9 = "Nom de projet non valide '{nameRaw}' (autorisé : a-z, 0-9, _ et -)"
 pack_already_exists_at = "Le pack '{name}' existe déjà dans {value}"
-creating_project_from_template = "Création du projet '{name}' depuis le modèle '{template}'..."
-required_pack_is_not_installed_install_then_restart = "Le pack requis '{pack}' n’est pas installé. Installez-le avec /iris download, puis redémarrez le serveur."
 created_project_at = "Projet '{name}' créé dans {value}"
 project_creation_failed = "Échec de la création du projet : {value}{errorMessage}"
 
@@ -932,7 +925,6 @@ replace_installed_types = "Packs installés : {value}"
 "param.object_analyze" = "L'objet à analyser"
 "director.shrink_object_its_minimum_size" = "Réduire un objet à sa taille minimale"
 "param.object_shrink" = "L'objet à réduire"
-"director.convert_schem_files_convert_folder_iob_files" = "Convertir les fichiers .schem du dossier 'convert' en fichiers .iob."
 "director.get_powder_that_reveals_objects" = "Obtenir une poudre qui révèle les objets"
 "director.contract_selection_based_on_your_looking_direction" = "Contracter une sélection selon la direction de votre regard"
 "param.amount_inset_by" = "La quantité de contraction"
@@ -1002,7 +994,6 @@ replace_installed_types = "Packs installés : {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Afficher ou masquer votre tableau de débogage Studio"
 "director.create_new_studio_project" = "Créer un nouveau projet Studio"
 "param.name_this_new_iris_project" = "Le nom de ce nouveau projet Iris."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Copier le contenu d'un projet existant du dossier packs et l'utiliser comme modèle pour ce nouveau projet."
 "director.get_version_pack" = "Obtenir la version d'un pack"
 "param.dimension_get_version" = "La dimension dont la version sera obtenue"
 "director.spawn_iris_entity" = "Générer une entité Iris"
@@ -1032,9 +1023,6 @@ report_worlds = "Tous les mondes Iris"
 report_world = "chunks chargés dans {world} : {chunks}"
 pack_counts = "Pack {pack} : {errors} erreurs bloquantes et {warnings} avertissements."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "Conversion"
 
 [iris.runtime.status]
 running = "En cours"
@@ -1161,13 +1149,6 @@ failed_fragment = "  échecs {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { one = "§7  ... et {count} avertissement de plus.", other = "§7  ... et {count} avertissements de plus." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cSauvegardez le monde entier avant de préparer cette mise à jour.", "§eLes chunks existants ne seront ni régénérés ni réécrits.", "§eAprès le redémarrage, les nouveaux chunks utiliseront le pack préparé avec une transition progressive à la limite enregistrée.", "§eLa graine, la hauteur, l'environnement et le type de dimension du monde ne peuvent pas changer.", "§eChaque sauvegarde doit conserver le répertoire iris/generation complet.", "§cPour préparer la mise à jour et demander un redémarrage propre :", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "Aucun fichier schematic à convertir trouvé dans {path}"
-"irisconverter.converted" = "§aConversion : {name} -> {value} en {value2}"
-"irisconverter.converted_2" = "§aConversion : {name} -> {value}"
-"irisconverter.failed_save" = "§cÉchec de l'enregistrement : {name}"
-"irisconverter.failed_convert" = "§cImpossible de convertir : {name}"
-"irisconverter.converted_3" = "§7Converti : {get} en {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cCertains schematics n'ont pas pu être convertis. Consultez la console pour plus de détails."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris a refusé de copier le pack du monde sur le thread principal de Bukkit."
 "studiosvc.pack_install_failed" = "§cImpossible d'installer le pack du monde §f{dimension}§c : {error}"
 "studiosvc.looking_package" = "Recherche du pack : {type}"
@@ -1177,9 +1158,6 @@ failed_fragment = "  échecs {failed}"
 "studiosvc.failed_close_existing_studio_project" = "Impossible de fermer le projet Studio existant : {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Impossible de fermer le projet Studio existant : {error}"
 "studiosvc.failed_open_studio_world_2" = "Impossible d'ouvrir le monde Studio : {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Impossible de trouver le pack avec lequel créer une nouvelle dimension."
-"studiosvc.missing_imported_dimension_file" = "Fichier de dimension importée manquant"
-"studiosvc.importing_into_new_project" = "Importation de {downloadable} dans le nouveau projet {s}"
 "irisproject.studio_open_failed" = "§cImpossible d'ouvrir Studio : {error}"
 "irisproject.studio_ready" = "§aStudio prêt §7({value})"
 "irisengine.total" = "Total : §l§f{value}"

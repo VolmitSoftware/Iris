@@ -18,7 +18,6 @@ annotations = "26.1.0" # https://central.sonatype.com/artifact/org.jetbrains/ann
 paralithic = "0.8.1" # https://github.com/PolyhedralDev/Paralithic/
 paperlib = "1.0.8" # https://github.com/PaperMC/PaperLib/
 bstats = "3.2.1" # https://github.com/Bastian/bstats-metrics/tree/master
-commons-io = "2.22.0" # https://central.sonatype.com/artifact/commons-io/commons-io
 commons-lang3 = "3.22.0" # https://central.sonatype.com/artifact/org.apache.commons/commons-lang3
 fastutil = "8.5.19" # https://central.sonatype.com/artifact/it.unimi.dsi/fastutil
 lz4 = "1.8.1" # https://central.sonatype.com/artifact/org.lz4/lz4-java
@@ -79,7 +78,6 @@ adventure-serializer-plain = { module = "net.kyori:adventure-text-serializer-pla
 paralithic = { module = "com.dfsek:paralithic", version.ref = "paralithic" }
 paperlib = { module = "io.papermc:paperlib", version.ref = "paperlib" }
 bstats = { module = "org.bstats:bstats-bukkit", version.ref = "bstats" }
-commons-io = { module = "commons-io:commons-io", version.ref = "commons-io" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
 lz4 = { module = "at.yawk.lz4:lz4-java", version.ref = "lz4" }
 fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }

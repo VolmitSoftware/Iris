@@ -80,7 +80,6 @@
 #   {disabled}  Üretimi kapatılmış yerel yapıların sayısı.
 #   {done}  Şimdiye kadar tamamlanan iş öğelerinin sayısı.
 #   {downloadSource}  Pack indirmesinde kullanılan kaynak veya seçilen kaynak referansı.
-#   {downloadable}  İçe aktarılan pack veya indirilebilir proje.
 #   {duration}  İşlemin biçimlendirilmiş süresi.
 #   {elapsed}  İşlem başlangıcından beri geçen biçimlendirilmiş süre.
 #   {engines}  Etkin Iris üretim motorlarının veya boyutlarının sayısı.
@@ -94,7 +93,6 @@
 #   {file}  İşlemle ilgili dosyanın adı veya yolu.
 #   {filter}  Iris boyutları listesini süzmek için kullanılan metin.
 #   {generated}  Şimdiye kadar üretilmiş chunk sayısı.
-#   {get}  Başarıyla dönüştürülen schematic dosyalarının sayısı.
 #   {golden}  Kaydedilmiş referans karşılaştırmasındaki chunk sayısı.
 #   {goldenDimension}  Referans kaydında saklanan boyut kimliği.
 #   {goldenSeed}  Referans kaydında saklanan dünya tohumu.
@@ -168,7 +166,6 @@
 #   {rotation}  Yerleştirilen nesneye uygulanan döndürme.
 #   {rx}  Hash değeri hesaplanan chunk X koordinatı.
 #   {rz}  Hash değeri hesaplanan chunk Z koordinatı.
-#   {s}  Yeni Studio projesinin adı.
 #   {searchRadius}  Yapı doğrulama aramasının chunk cinsinden yarıçapı.
 #   {seconds}  Sürenin saniye bileşeni veya son güncellemeden beri geçen süre.
 #   {section}  Kullanıcının istediği yardım bölümünün adı.
@@ -193,7 +190,6 @@
 #   {target}  Mesajda belirtilen dil alıcısı veya nesne seçimi hedefi.
 #   {targetX}  Bulunan veya istenen hedefin X koordinatı.
 #   {targetZ}  Bulunan veya istenen hedefin Z koordinatı.
-#   {template}  Proje oluşturulurken seçilen şablon.
 #   {tenSecond}  10 saniyelik aralıkta saniye başına önceden üretilen chunk sayısı.
 #   {thirtySecond}  30 saniyelik aralıkta saniye başına önceden üretilen chunk sayısı.
 #   {threads}  Üretim hash hesabında kullanılan iş parçacıklarının sayısı.
@@ -386,7 +382,6 @@ operator_instruction = "{command} komutunu konsoldan çalıştırın (veya tek o
 "entry.command.worlds" = "Yüklü boyutları listele ve Iris tarafından oluşturulan boyutları belirle"
 "entry.command.mainworld" = "Yeniden başlatmada kullanılan Iris ana dünya ön ayarını yapılandır veya temizle"
 "entry.command.object.we" = "WorldEdit seçimi içe aktarmanın neden Bukkit eklentisi gerektirdiğini açıkla"
-"entry.command.object.convert" = "Şematik dönüştürmenin neden Bukkit eklentisi gerektirdiğini açıkla"
 "entry.command.studio.spawn" = "Bukkit Iris varlık spawnlamanın neden kullanılamadığını açıkla"
 "entry.command.compat_content" = "Bu Minecraft sürümünde üretilemeyen içeriği göster"
 
@@ -818,7 +813,7 @@ pregen_it_with_iris_pregen_start_radius = "Şununla önceden oluşturun: /iris p
 remove_it_with_iris_studio_close = "Şununla kaldırın: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio açık: {dimensionId} artık '{pack}' paketini {seed} tohumuyla çalıştırıyor. İşiniz bitince /iris studio close kullanın."
 you_do_not_have_open_studio_use_iris_studio_open = "Açık bir Studio'nuz yok. Önce /iris studio open <pack> kullanın."
-invalid_editor_arguments = "Geçersiz argümanlar: {reason}. Kullanım: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "Geçersiz argümanlar: {reason}. Kullanım: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studio kapatılamadı: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio kapatıldı: {dimensionId} tahliye edildi, bellekten kaldırıldı ve bölge verileri silindi."
 no_studio_dimensions_are_currently_open = "Şu anda açık Studio boyutu yok."
@@ -832,8 +827,6 @@ pack_has_no_dimensions_json_2 = "Paket '{value}' içinde dimensions/{value2}.jso
 pack_has_version = "\"{value}\" paketinin sürümü: {value2}"
 invalid_project_name_allowed_z_0_9 = "Geçersiz proje adı '{nameRaw}' (izin verilenler: a-z, 0-9, _ ve -)"
 pack_already_exists_at = "Paket '{name}' zaten {value} konumunda mevcut"
-creating_project_from_template = "'{name}' projesi '{template}' şablonundan oluşturuluyor..."
-required_pack_is_not_installed_install_then_restart = "Gerekli '{pack}' paketi kurulu değil. /iris download ile kurun, ardından sunucuyu yeniden başlatın."
 created_project_at = "'{name}' projesi {value} konumunda oluşturuldu"
 project_creation_failed = "Proje oluşturma başarısız oldu: {value}{errorMessage}"
 
@@ -937,7 +930,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "param.object_analyze" = "Analiz edilecek nesne"
 "director.shrink_object_its_minimum_size" = "Bir nesneyi en küçük boyutuna küçült"
 "param.object_shrink" = "Küçültülecek nesne"
-"director.convert_schem_files_convert_folder_iob_files" = "'convert' klasöründeki .schem dosyalarını .iob dosyalarına dönüştür."
 "director.get_powder_that_reveals_objects" = "nesneleri açığa çıkaran bir toz alın"
 "director.contract_selection_based_on_your_looking_direction" = "Bakış yönünüze göre bir seçimi daralt"
 "param.amount_inset_by" = "İçeri çekme miktarı"
@@ -1007,7 +999,6 @@ replace_installed_types = "Yüklü paketler: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Studio hata ayıklama puan tablonuzu aç/kapat"
 "director.create_new_studio_project" = "Yeni bir stüdyo projesi oluşturun"
 "param.name_this_new_iris_project" = "Bu yeni Iris projesinin adı."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "packs klasörünüzdeki mevcut bir projenin içeriğini kopyalayın ve bu yeni projede şablon olarak kullanın."
 "director.get_version_pack" = "Bir paketin sürümünü al"
 "param.dimension_get_version" = "Sürümü alınacak boyut"
 "director.spawn_iris_entity" = "Bir Iris varlığı spawnla"
@@ -1037,9 +1028,6 @@ report_worlds = "Tüm Iris dünyaları"
 report_world = "{world} dünyasındaki yüklü chunks sayısı: {chunks}"
 pack_counts = "pack {pack} paketi: {errors} engelleyici hata, {warnings} uyarı."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "Dönüştürülüyor"
 
 [iris.runtime.status]
 running = "Çalışıyor"
@@ -1166,13 +1154,6 @@ failed_fragment = "  başarısız {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { one = "§7  ... ve {count} uyarı daha.", other = "§7  ... ve {count} uyarı daha." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cBu güncellemeyi hazırlamadan önce tüm dünyayı yedekleyin.", "§eMevcut chunklar yeniden üretilmez veya üzerlerine yazılmaz.", "§eYeniden başlatmadan sonra yeni chunklar hazırlanan paketi kullanır ve kaydedilen sınırda araziye kademeli olarak bağlanır.", "§eDünyanın tohumu, yüksekliği, ortamı ve boyut türü değiştirilemez.", "§eHer yedek, iris/generation dizininin tamamını içermelidir.", "§cGüncellemeyi hazırlamak ve düzgün bir yeniden başlatma istemek için:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "{path} içinde dönüştürülecek şematik dosya bulunamadı"
-"irisconverter.converted" = "§a{name} -> {value}, {value2} sürede dönüştürüldü"
-"irisconverter.converted_2" = "§aDönüştürüldü {name}  ->  {value}"
-"irisconverter.failed_save" = "§cKaydedilemedi: {name}"
-"irisconverter.failed_convert" = "§cDönüştürülemedi: {name}"
-"irisconverter.converted_3" = "§7Dönüştürüldü: {get}, {value} sürede"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cBazı şematikler dönüştürülemedi. Ayrıntılar için konsolu kontrol edin."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris, dünya paketini Bukkit ana iş parçacığında kopyalamayı reddetti."
 "studiosvc.pack_install_failed" = "§c§f{dimension}§c dünya paketi kurulamadı: {error}"
 "studiosvc.looking_package" = "Paket aranıyor: {type}"
@@ -1182,9 +1163,6 @@ failed_fragment = "  başarısız {failed}"
 "studiosvc.failed_close_existing_studio_project" = "Mevcut Studio projesi kapatılamadı: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Mevcut Studio projesi kapatılamadı: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studio dünyası açılamadı: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Yeni bir boyut oluşturmak için kullanılacak paket bulunamadı."
-"studiosvc.missing_imported_dimension_file" = "İçe aktarılan boyut dosyası eksik"
-"studiosvc.importing_into_new_project" = "{downloadable}, yeni {s} projesine aktarılıyor"
 "irisproject.studio_open_failed" = "§cStudio açılamadı: {error}"
 "irisproject.studio_ready" = "§aStudio hazır §7({value})"
 "irisengine.total" = "Toplam: §l§f{value}"

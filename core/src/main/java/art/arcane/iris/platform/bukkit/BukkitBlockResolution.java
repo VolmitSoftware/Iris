@@ -24,7 +24,6 @@ import art.arcane.iris.integration.data.DataType;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.iris.integration.ExternalDataSVC;
-import art.arcane.iris.pack.validation.IrisCompat;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.platform.registry.Materials;
@@ -80,17 +79,6 @@ public final class BukkitBlockResolution {
         @Override
         protected boolean includeLitInUpdatable() {
             return false;
-        }
-
-        @Override
-        protected BlockData resolveCompatBlock(String bdxf) {
-            if (bdxf.contains(":")) {
-                if (bdxf.startsWith("minecraft:")) {
-                    return IrisServices.get(IrisCompat.class).getBlock(bdxf);
-                }
-                return null;
-            }
-            return IrisServices.get(IrisCompat.class).getBlock(bdxf);
         }
 
         @Override
@@ -198,29 +186,13 @@ public final class BukkitBlockResolution {
         return BASE.isSolid(mat);
     }
 
-    public static BlockData getOrNull(String bdxf) {
-        return BASE.getOrNull(bdxf);
-    }
-
-    public static BlockData getOrNull(String bdxf, boolean warn) {
-        return BASE.getOrNull(bdxf, warn);
-    }
-
-    /**
-     * Strict lookup: null when nothing claims the key, never an air substitute. Unlike {@link #getOrNull(String)} this
-     * never reaches the {@link art.arcane.iris.pack.validation.IrisCompat} legacy rewrite table, which is a Bukkit-only
-     * layer and must stay off the generation path.
-     */
+    /** Strict lookup: null when nothing claims the key, never an air substitute. */
     public static BlockData resolveOrNull(String bdxf) {
         return BASE.resolveOrNull(bdxf, false);
     }
 
     public static BlockData resolveOrNull(String bdxf, boolean warn) {
         return BASE.resolveOrNull(bdxf, warn);
-    }
-
-    public static BlockData getNoCompat(String bdxf) {
-        return BASE.getNoCompat(bdxf);
     }
 
     public static BlockData decodeBlockData(String key) {

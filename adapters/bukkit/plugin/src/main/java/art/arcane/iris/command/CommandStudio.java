@@ -33,7 +33,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.iris.command.handlers.DimensionHandler;
-import art.arcane.iris.command.specialhandlers.NullableDimensionHandler;
 import art.arcane.volmlib.util.director.DirectorOrigin;
 import art.arcane.volmlib.util.director.annotations.Director;
 import art.arcane.volmlib.util.director.annotations.Param;
@@ -158,20 +157,8 @@ public class CommandStudio implements DirectorExecutor {
     @Director(description = "Create a new studio project", descriptionKey = "iris.director.commandstudio.director.create_new_studio_project", aliases = "+")
     public void create(
             @Param(description = "The name of this new Iris Project.", descriptionKey = "iris.director.commandstudio.param.name_this_new_iris_project", defaultValue = "studio")
-            String name,
-            @Param(
-                    description = "Copy the contents of an existing project in your packs folder and use it as a template in this new project.", descriptionKey = "iris.director.commandstudio.param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this",
-                    defaultValue = "null",
-                    contextual = true,
-                    contextualOverride = true,
-                    customHandler = NullableDimensionHandler.class
-            )
-            IrisDimension template) {
-        if (template != null) {
-            Iris.service(StudioSVC.class).create(sender(), name, template);
-        } else {
-            Iris.service(StudioSVC.class).create(sender(), name);
-        }
+            String name) {
+        Iris.service(StudioSVC.class).create(sender(), name);
     }
 
     @Director(description = "Get the version of a pack", descriptionKey = "iris.director.commandstudio.director.get_version_pack")
@@ -187,8 +174,7 @@ public class CommandStudio implements DirectorExecutor {
             @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
             @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop,
             @Param(name = "apply", description = "Allow reviewed writes to a pack no running world uses", defaultValue = "false") boolean apply,
-            @Param(name = "pregen", description = "Allow pausing and cancelling pregeneration", defaultValue = "false") boolean pregen,
-            @Param(name = "launch", description = "Local console shortcut: manual, web or desktop", defaultValue = "manual") String launch
+            @Param(name = "pregen", description = "Allow pausing and cancelling pregeneration", defaultValue = "false") boolean pregen
     ) {
         VolmitSender user = sender();
         boolean console = user.getS() instanceof org.bukkit.command.ConsoleCommandSender;
@@ -197,7 +183,7 @@ public class CommandStudio implements DirectorExecutor {
             return;
         }
         STUDIO_LINK.run(new BukkitStudioOperator(user, console),
-                new StudioPairing.Request(pack, stop, apply, pregen, launch));
+                new StudioPairing.Request(pack, stop, apply, pregen));
         Iris.instance.closeOnStop(STUDIO_LINK::close);
     }
 

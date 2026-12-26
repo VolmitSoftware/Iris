@@ -29,7 +29,6 @@ import org.junit.rules.TemporaryFolder;
 import org.mockito.MockedStatic;
 
 import java.io.IOException;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -94,11 +93,10 @@ public class StudioSVCWorldPackPublishTest {
     }
 
     @Test
-    public void copiesToStageAndPublishesTheCompletePack() throws IOException {
+    public void copiesThePackWithoutItsEditorFiles() throws IOException {
         Path root = temporaryFolder.newFolder("world").toPath();
         Path source = root.resolve("source");
         Path stage = root.resolve("iris/.pack.installing-test");
-        Path target = root.resolve("iris/pack");
         Files.createDirectories(source.resolve("dimensions"));
         Files.writeString(source.resolve("dimensions/example.json"), "{}");
         Files.writeString(source.resolve("dimensions/.hidden.json"), "{}");
@@ -110,32 +108,12 @@ public class StudioSVCWorldPackPublishTest {
         Files.createDirectories(stage);
 
         StudioSVC.copyPackTree(source, stage);
-        assertFalse(Files.exists(target));
-        StudioSVC.publishNewDirectory(stage, target);
 
-        assertFalse(Files.exists(stage));
-        assertTrue(Files.isRegularFile(target.resolve("dimensions/example.json")));
-        assertTrue(Files.isRegularFile(target.resolve("dimensions/.hidden.json")));
-        assertFalse(Files.exists(target.resolve(".iris")));
-        assertFalse(Files.exists(target.resolve(".git")));
-        assertFalse(Files.exists(target.resolve("source.code-workspace")));
-    }
-
-    @Test
-    public void existingPartialTargetIsNeverReplacedOrMerged() throws IOException {
-        Path root = temporaryFolder.newFolder("existing-world").toPath();
-        Path stage = root.resolve("iris/.pack.installing-test");
-        Path target = root.resolve("iris/pack");
-        Files.createDirectories(stage);
-        Files.writeString(stage.resolve("new.txt"), "new");
-        Files.createDirectories(target);
-        Files.writeString(target.resolve("sentinel.txt"), "keep");
-
-        assertThrows(FileAlreadyExistsException.class, () -> StudioSVC.publishNewDirectory(stage, target));
-
-        assertEquals("keep", Files.readString(target.resolve("sentinel.txt")));
-        assertFalse(Files.exists(target.resolve("new.txt")));
-        assertTrue(Files.exists(stage.resolve("new.txt")));
+        assertTrue(Files.isRegularFile(stage.resolve("dimensions/example.json")));
+        assertTrue(Files.isRegularFile(stage.resolve("dimensions/.hidden.json")));
+        assertFalse(Files.exists(stage.resolve(".iris")));
+        assertFalse(Files.exists(stage.resolve(".git")));
+        assertFalse(Files.exists(stage.resolve("source.code-workspace")));
     }
 
     @Test

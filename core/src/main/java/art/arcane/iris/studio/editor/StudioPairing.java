@@ -11,13 +11,16 @@ import java.nio.file.Path;
 
 /** The one Studio link of a server, and the rules for who may open it. */
 public final class StudioPairing implements AutoCloseable {
+    /** The hosted editor, opened on its connection form. */
+    private static final URI SITE = URI.create("https://iris.volmitsoftware.com/#connect");
+
     /** What {@code /iris studio editor} was called with. */
-    public record Request(String pack, boolean stop, boolean apply, boolean pregen, String launch) {
+    public record Request(String pack, boolean stop, boolean apply, boolean pregen) {
     }
 
     /** Whoever ran the command. */
     public interface Operator {
-        /** The console of the server. Only it can grant writes or start a program on the server computer. */
+        /** The console of the server. Only it can grant writes. */
         boolean console();
 
         void tell(String message);
@@ -61,17 +64,6 @@ public final class StudioPairing implements AutoCloseable {
             operator.tell("Only the local console can grant Apply.");
             return;
         }
-        StudioLaunch launch;
-        try {
-            launch = StudioLaunch.parse(request.launch());
-        } catch (IllegalArgumentException invalid) {
-            operator.tell("Choose launch=manual, launch=web or launch=desktop.");
-            return;
-        }
-        if (launch != StudioLaunch.MANUAL && !operator.console()) {
-            operator.tell("Only the local console can launch Studio on the server computer.");
-            return;
-        }
         IrisPlatform server = IrisPlatforms.get();
         Path data = server.dataFolder().toPath();
         StudioLink.Access access = new StudioLink.Access(request.apply(), request.pregen());
@@ -93,33 +85,17 @@ public final class StudioPairing implements AutoCloseable {
             close();
             IrisLogging.reportError("Iris could not deliver a Studio code.", failure);
             operator.tell("Could not deliver a private Studio code.");
-            return;
         }
-        if (launch != StudioLaunch.MANUAL) launch(operator, server, launch, data);
     }
 
     private void deliver(Operator operator, Path data, String pack, StudioLink.Access access) throws IOException {
         String terms = " (" + access.describe() + ", expires in 10 minutes)";
         if (!operator.console()) {
             operator.offerCode("Copy the Studio code for " + pack + terms, link.code());
-            operator.offerSite("Open " + StudioLaunch.SITE, StudioLaunch.SITE);
+            operator.offerSite("Open " + SITE, SITE);
             return;
         }
         Path file = data.toAbsolutePath().normalize().resolve(link.saveCode(data));
         operator.tell("Studio code for " + pack + " saved to " + file + terms + ". Address " + link.url() + ".");
-    }
-
-    private static void launch(Operator operator, IrisPlatform server, StudioLaunch launch, Path data) {
-        server.scheduler().async(() -> {
-            try {
-                launch.open(data);
-            } catch (IOException | RuntimeException unavailable) {
-                String hint = launch == StudioLaunch.WEB
-                        ? "Open " + StudioLaunch.SITE + " in a browser."
-                        : "Open the installed Iris Studio application manually.";
-                server.scheduler().global(() -> operator.tell(
-                        "Could not launch Studio. " + hint + " The .pair file is still valid."));
-            }
-        });
     }
 }

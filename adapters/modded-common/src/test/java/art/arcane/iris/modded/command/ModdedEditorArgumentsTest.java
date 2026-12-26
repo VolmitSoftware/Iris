@@ -9,23 +9,23 @@ import static org.junit.Assert.assertThrows;
 public class ModdedEditorArgumentsTest {
     @Test
     public void nothingPairsTheDefaultPackForReading() {
-        assertEquals(new StudioPairing.Request("overworld", false, false, false, "manual"), ModdedEditorArguments.parse(""));
+        assertEquals(new StudioPairing.Request("overworld", false, false, false), ModdedEditorArguments.parse(""));
         assertEquals(ModdedEditorArguments.parse(""), ModdedEditorArguments.parse("  "));
     }
 
     @Test
     public void namedValuesComeInAnyOrder() {
-        assertEquals(new StudioPairing.Request("demo", false, true, true, "web"),
-                ModdedEditorArguments.parse("launch=web APPLY=TRUE pack=demo  pregen=true"));
-        assertEquals(new StudioPairing.Request("overworld", true, false, false, "manual"),
+        assertEquals(new StudioPairing.Request("demo", false, true, true),
+                ModdedEditorArguments.parse("APPLY=TRUE pack=demo  pregen=true"));
+        assertEquals(new StudioPairing.Request("overworld", true, false, false),
                 ModdedEditorArguments.parse("stop=true"));
     }
 
     @Test
     public void plainValuesFillTheRemainingNamesInOrder() {
-        assertEquals(new StudioPairing.Request("demo", false, true, false, "manual"),
+        assertEquals(new StudioPairing.Request("demo", false, true, false),
                 ModdedEditorArguments.parse("demo false true"));
-        assertEquals(new StudioPairing.Request("demo", false, true, false, "manual"),
+        assertEquals(new StudioPairing.Request("demo", false, true, false),
                 ModdedEditorArguments.parse("apply=true demo"));
     }
 
@@ -35,7 +35,7 @@ public class ModdedEditorArgumentsTest {
         assertRefused("apply=yes", "apply must be true or false");
         assertRefused("apply=", "option 'apply' needs a value");
         assertRefused("apply=false apply=true", "option 'apply' given twice");
-        assertRefused("demo false false false manual more", "unexpected argument 'more'");
+        assertRefused("demo false false false more", "unexpected argument 'more'");
     }
 
     private static void assertRefused(String raw, String reason) {

@@ -75,7 +75,6 @@
 #   {disabled}  Aantal native structuren waarvan generatie is uitgeschakeld.
 #   {done}  Aantal tot nu toe voltooide werkeenheden.
 #   {downloadSource}  Bron of geselecteerde referentie voor het downloaden van het pakket.
-#   {downloadable}  Pakket of downloadbaar project dat wordt geïmporteerd.
 #   {duration}  Opgemaakte duur van de bewerking.
 #   {elapsed}  Opgemaakte verstreken tijd sinds het begin van de bewerking.
 #   {engines}  Aantal actieve Iris-generatiemotoren of dimensies.
@@ -89,7 +88,6 @@
 #   {file}  Naam of pad van het bestand bij de bewerking.
 #   {filter}  Tekst waarmee de lijst met Iris-dimensies wordt gefilterd.
 #   {generated}  Aantal tot nu toe gegenereerde chunks.
-#   {get}  Aantal succesvol geconverteerde schemabestanden.
 #   {golden}  Aantal chunks in de opgeslagen referentievergelijking.
 #   {goldenDimension}  Dimensie-identificatie die in de referentieopname is opgeslagen.
 #   {goldenSeed}  Wereldseed die in de referentieopname is opgeslagen.
@@ -163,7 +161,6 @@
 #   {rotation}  Rotatie die op het geplaatste object is toegepast.
 #   {rx}  X-coördinaat van de chunk waarvan de hash wordt berekend.
 #   {rz}  Z-coördinaat van de chunk waarvan de hash wordt berekend.
-#   {s}  Naam van het nieuwe Studio-project.
 #   {searchRadius}  Zoekstraal voor structuurcontrole, in chunks.
 #   {seconds}  Secondenonderdeel van een duur of tijd sinds de laatste update.
 #   {section}  Naam van de helpsectie die de gebruiker heeft aangevraagd.
@@ -188,7 +185,6 @@
 #   {target}  Taalontvanger of objectselectiedoel dat in het bericht wordt genoemd.
 #   {targetX}  X-coördinaat van de gevonden of aangevraagde bestemming.
 #   {targetZ}  Z-coördinaat van de gevonden of aangevraagde bestemming.
-#   {template}  Sjabloon dat bij het maken van een project is gekozen.
 #   {tenSecond}  Voorgeneratiechunks per seconde over het venster van 10 seconden.
 #   {thirtySecond}  Voorgeneratiechunks per seconde over het venster van 30 seconden.
 #   {threads}  Aantal werkthreads voor het berekenen van de generatiehash.
@@ -381,7 +377,6 @@ operator_instruction = "Voer {command} uit vanaf de console (of schakel cheats i
 "entry.command.worlds" = "Geladen dimensies weergeven en de door Iris gegenereerde dimensies aanwijzen"
 "entry.command.mainworld" = "De Iris-preset voor de primaire wereld die bij herstart wordt gebruikt instellen of wissen"
 "entry.command.object.we" = "Uitleggen waarom het importeren van een WorldEdit-selectie de Bukkit-plugin vereist"
-"entry.command.object.convert" = "Uitleggen waarom schematic-conversie de Bukkit-plugin vereist"
 "entry.command.studio.spawn" = "Uitleggen waarom het spawnen van Iris-entiteiten via Bukkit niet beschikbaar is"
 "entry.command.compat_content" = "Toon inhoud die niet kan worden gegenereerd op deze Minecraft-versie"
 
@@ -813,7 +808,7 @@ pregen_it_with_iris_pregen_start_radius = "Pregen het met: /iris pregen start <r
 remove_it_with_iris_studio_close = "Verwijderen met: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio geopend: {dimensionId} draait nu '{pack}' met seed {seed}. Gebruik /iris studio close wanneer je klaar bent."
 you_do_not_have_open_studio_use_iris_studio_open = "Je hebt geen open studio. Gebruik eerst /iris studio open <pack>."
-invalid_editor_arguments = "Ongeldige argumenten: {reason}. Gebruik: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "Ongeldige argumenten: {reason}. Gebruik: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studio sluiten mislukt: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio gesloten: {dimensionId} is geëvacueerd en ontladen, en de regiogegevens zijn verwijderd."
 no_studio_dimensions_are_currently_open = "Er zijn momenteel geen studiodimensies geopend."
@@ -827,8 +822,6 @@ pack_has_no_dimensions_json_2 = "Pakket '{value}' heeft geen dimensions/{value2}
 pack_has_version = "Het pakket \"{value}\" heeft versie: {value2}"
 invalid_project_name_allowed_z_0_9 = "Ongeldige projectnaam '{nameRaw}' (toegestaan: a-z, 0-9, _ en -)"
 pack_already_exists_at = "Pakket '{name}' bestaat al op {value}"
-creating_project_from_template = "Project '{name}' aanmaken uit sjabloon '{template}'..."
-required_pack_is_not_installed_install_then_restart = "Het vereiste pakket '{pack}' is niet geïnstalleerd. Installeer het met /iris download en start de server daarna opnieuw."
 created_project_at = "Project '{name}' aangemaakt op {value}"
 project_creation_failed = "Aanmaken van project mislukt: {value}{errorMessage}"
 
@@ -932,7 +925,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "param.object_analyze" = "Het te analyseren object"
 "director.shrink_object_its_minimum_size" = "Een object verkleinen tot zijn minimale grootte"
 "param.object_shrink" = "Het te verkleinen object"
-"director.convert_schem_files_convert_folder_iob_files" = "Converteer .schem bestanden in de map 'convert' naar .iob-bestanden."
 "director.get_powder_that_reveals_objects" = "Krijg een poeder dat objecten onthult"
 "director.contract_selection_based_on_your_looking_direction" = "Verklein een selectie op basis van je kijkrichting"
 "param.amount_inset_by" = "De hoeveelheid om naar binnen te verkleinen"
@@ -1002,7 +994,6 @@ replace_installed_types = "Geïnstalleerde pakketten: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Je Studio-debugscorebord aan/uit"
 "director.create_new_studio_project" = "Een nieuw studioproject aanmaken"
 "param.name_this_new_iris_project" = "De naam van dit nieuwe Iris-project."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Kopieer de inhoud van een bestaand project in je pakketmap en gebruik het als sjabloon in dit nieuwe project."
 "director.get_version_pack" = "Haal de versie van een pakket op"
 "param.dimension_get_version" = "De dimensie waarvan de versie wordt opgevraagd"
 "director.spawn_iris_entity" = "Een Iris-entiteit spawnen"
@@ -1032,9 +1023,6 @@ report_worlds = "Alle Iris-werelden"
 report_world = "Geladen chunks in {world}: {chunks}"
 pack_counts = "Pack {pack}: {errors} blokkerende fouten en {warnings} waarschuwingen."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "Converteren"
 
 [iris.runtime.status]
 running = "Actief"
@@ -1161,13 +1149,6 @@ failed_fragment = "  mislukt {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... en nog {count} waarschuwingen.", one = "§7  ... en nog {count} waarschuwing." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cMaak een back-up van de volledige wereld voordat je deze update klaarzet.", "§eBestaande chunks worden niet opnieuw gegenereerd of overschreven.", "§eNa de herstart gebruiken nieuwe chunks het klaargezette pakket, met een geleidelijke overgang aan de opgeslagen grens.", "§eDe seed, hoogte, omgeving en het dimensietype van de wereld mogen niet veranderen.", "§eElke back-up moet de volledige map iris/generation bevatten.", "§cOm de update klaar te zetten en een nette herstart aan te vragen:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "Geen schematische bestanden om te converteren gevonden in {path}"
-"irisconverter.converted" = "§a{name} omgezet -> {value} in {value2}"
-"irisconverter.converted_2" = "§aOmgezet {name}  ->  {value}"
-"irisconverter.failed_save" = "§cOpslaan mislukt: {name}"
-"irisconverter.failed_convert" = "§cConverteren mislukt: {name}"
-"irisconverter.converted_3" = "§7Omgezet: {get} in {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cSommige schema's konden niet worden omgezet.  Controleer de console voor details."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris weigerde het wereldpakket te kopiëren op de primaire Bukkit-thread."
 "studiosvc.pack_install_failed" = "§cInstalleren van wereldpakket §f{dimension}§c mislukt: {error}"
 "studiosvc.looking_package" = "Op zoek naar pakket: {type}"
@@ -1177,9 +1158,6 @@ failed_fragment = "  mislukt {failed}"
 "studiosvc.failed_close_existing_studio_project" = "Het bestaande studioproject kon niet worden afgesloten: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Het bestaande studioproject kon niet worden afgesloten: {error}"
 "studiosvc.failed_open_studio_world_2" = "Openen van studiowereld mislukt: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Kon het pakket niet vinden om een nieuwe dimensie van te maken."
-"studiosvc.missing_imported_dimension_file" = "Ontbrekend geïmporteerd dimensiebestand"
-"studiosvc.importing_into_new_project" = "Importeren {downloadable} in nieuw project {s}"
 "irisproject.studio_open_failed" = "§cStudio openen mislukt: {error}"
 "irisproject.studio_ready" = "§aStudio klaar §7({value})"
 "irisengine.total" = "Totaal: §l§f{value}"

@@ -88,34 +88,6 @@ public final class BukkitRuntimeMessages {
             "iris.bukkit.runtime.commandpack.update_world_unchanged",
             C.GREEN + "World '{world}' already uses {pack} v{version} with the same generation settings. No restart is needed."
     );
-    public static final TextKey IRIS_CONVERTER_NO_SCHEMATIC_FILES_CONVERT_FOUND = TextKey.of(
-            "iris.bukkit.runtime.irisconverter.no_schematic_files_convert_found",
-            "No schematic files to convert found in " + "{path}"
-    );
-    public static final TextKey IRIS_CONVERTER_CONVERTED = TextKey.of(
-            "iris.bukkit.runtime.irisconverter.converted",
-            C.IRIS + "Converted " + "{name}" + " -> " + "{value}" + " in " + "{value2}"
-    );
-    public static final TextKey IRIS_CONVERTER_CONVERTED_2 = TextKey.of(
-            "iris.bukkit.runtime.irisconverter.converted_2",
-            C.IRIS + "Converted " + "{name}" + " -> " + "{value}"
-    );
-    public static final TextKey IRIS_CONVERTER_FAILED_SAVE = TextKey.of(
-            "iris.bukkit.runtime.irisconverter.failed_save",
-            C.RED + "Failed to save: " + "{name}"
-    );
-    public static final TextKey IRIS_CONVERTER_FAILED_CONVERT = TextKey.of(
-            "iris.bukkit.runtime.irisconverter.failed_convert",
-            C.RED + "Failed to convert: " + "{name}"
-    );
-    public static final TextKey IRIS_CONVERTER_CONVERTED_3 = TextKey.of(
-            "iris.bukkit.runtime.irisconverter.converted_3",
-            C.GRAY + "Converted: " + "{get}" + " in " + "{value}"
-    );
-    public static final TextKey IRIS_CONVERTER_SOME_SCHEMATICS_FAILED_CONVERT_CHECK_CONSOLE_DETAILS = TextKey.of(
-            "iris.bukkit.runtime.irisconverter.some_schematics_failed_convert_check_console_details",
-            C.RED + "Some schematics failed to convert. Check the console for details."
-    );
     public static final TextKey STUDIO_S_V_C_PACK_COPY_REQUIRES_ASYNC_THREAD = TextKey.of(
             "iris.bukkit.runtime.studiosvc.pack_copy_requires_async_thread",
             C.RED + "Iris refused to copy the world pack on the Bukkit primary thread."
@@ -151,18 +123,6 @@ public final class BukkitRuntimeMessages {
     public static final TextKey STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD_2 = TextKey.of(
             "iris.bukkit.runtime.studiosvc.failed_open_studio_world_2",
             "Failed to open studio world: " + "{error}"
-    );
-    public static final TextKey STUDIO_S_V_C_COULDN_T_FIND_PACK_CREATE_NEW_DIMENSION_FROM = TextKey.of(
-            "iris.bukkit.runtime.studiosvc.couldn_t_find_pack_create_new_dimension_from",
-            "Couldn't find the pack to create a new dimension from."
-    );
-    public static final TextKey STUDIO_S_V_C_MISSING_IMPORTED_DIMENSION_FILE = TextKey.of(
-            "iris.bukkit.runtime.studiosvc.missing_imported_dimension_file",
-            "Missing Imported Dimension File"
-    );
-    public static final TextKey STUDIO_S_V_C_IMPORTING_INTO_NEW_PROJECT = TextKey.of(
-            "iris.bukkit.runtime.studiosvc.importing_into_new_project",
-            "Importing " + "{downloadable}" + " into new Project " + "{s}"
     );
     public static final TextKey IRIS_PROJECT_STUDIO_OPEN_FAILED = TextKey.of(
             "iris.bukkit.runtime.irisproject.studio_open_failed",
@@ -231,13 +191,6 @@ public final class BukkitRuntimeMessages {
             COMMAND_PACK_UPDATE_WORLD_REQUIRES_PERSISTENT_WORLD,
             COMMAND_PACK_UPDATE_WORLD_STAGED,
             COMMAND_PACK_UPDATE_WORLD_UNCHANGED,
-            IRIS_CONVERTER_NO_SCHEMATIC_FILES_CONVERT_FOUND,
-            IRIS_CONVERTER_CONVERTED,
-            IRIS_CONVERTER_CONVERTED_2,
-            IRIS_CONVERTER_FAILED_SAVE,
-            IRIS_CONVERTER_FAILED_CONVERT,
-            IRIS_CONVERTER_CONVERTED_3,
-            IRIS_CONVERTER_SOME_SCHEMATICS_FAILED_CONVERT_CHECK_CONSOLE_DETAILS,
             STUDIO_S_V_C_PACK_COPY_REQUIRES_ASYNC_THREAD,
             STUDIO_S_V_C_PACK_INSTALL_FAILED,
             STUDIO_S_V_C_LOOKING_PACKAGE,
@@ -247,9 +200,6 @@ public final class BukkitRuntimeMessages {
             STUDIO_S_V_C_FAILED_CLOSE_EXISTING_STUDIO_PROJECT,
             STUDIO_S_V_C_FAILED_CLOSE_EXISTING_STUDIO_PROJECT_2,
             STUDIO_S_V_C_FAILED_OPEN_STUDIO_WORLD_2,
-            STUDIO_S_V_C_COULDN_T_FIND_PACK_CREATE_NEW_DIMENSION_FROM,
-            STUDIO_S_V_C_MISSING_IMPORTED_DIMENSION_FILE,
-            STUDIO_S_V_C_IMPORTING_INTO_NEW_PROJECT,
             IRIS_PROJECT_STUDIO_OPEN_FAILED,
             IRIS_PROJECT_STUDIO_READY,
             IRIS_ENGINE_TOTAL,

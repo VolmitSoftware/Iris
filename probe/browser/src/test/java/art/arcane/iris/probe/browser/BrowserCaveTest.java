@@ -18,7 +18,7 @@
 
 package art.arcane.iris.probe.browser;
 
-import art.arcane.iris.generation.mantle.CavePreview;
+import art.arcane.iris.generation.mantle.CaveCell;
 import art.arcane.iris.generation.mantle.CaveSample;
 import art.arcane.iris.generation.mantle.EngineCaves;
 import art.arcane.iris.probe.EngineMaps;
@@ -129,7 +129,7 @@ public final class BrowserCaveTest {
                 views.get(index).check(build, answers.get(index).getAsJsonObject(), kinds);
             }
         }
-        assertEquals("Every kind of block", CavePreview.Cell.values().length, kinds.size());
+        assertEquals("Every kind of block", CaveCell.values().length, kinds.size());
     }
 
     private void broken(String text, String at, String message) throws IOException, InterruptedException {

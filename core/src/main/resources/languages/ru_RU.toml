@@ -80,7 +80,6 @@
 #   {disabled}  Число нативных структур с отключённой генерацией.
 #   {done}  Число завершённых к текущему моменту единиц работы.
 #   {downloadSource}  Источник или выбранная ссылка, использованные для скачивания пака.
-#   {downloadable}  Импортируемый пак или скачиваемый проект.
 #   {duration}  Длительность операции в готовом для отображения виде.
 #   {elapsed}  Время с начала операции в готовом для отображения виде.
 #   {engines}  Число активных движков генерации Iris или измерений.
@@ -94,7 +93,6 @@
 #   {file}  Имя или путь файла, участвующего в операции.
 #   {filter}  Текст для фильтрации списка измерений Iris.
 #   {generated}  Число чанков, сгенерированных к текущему моменту.
-#   {get}  Число успешно преобразованных schematic-файлов.
 #   {golden}  Число чанков в сохранённом эталонном сравнении.
 #   {goldenDimension}  Идентификатор измерения, сохранённый в эталонном снимке.
 #   {goldenSeed}  Сид мира, сохранённый в эталонном снимке.
@@ -168,7 +166,6 @@
 #   {rotation}  Поворот, применённый к размещённому объекту.
 #   {rx}  Координата X чанка, для которого вычисляется хеш.
 #   {rz}  Координата Z чанка, для которого вычисляется хеш.
-#   {s}  Имя нового проекта Studio.
 #   {searchRadius}  Радиус поиска при проверке структур в чанках.
 #   {seconds}  Секундная часть длительности или время с последнего обновления.
 #   {section}  Название раздела справки, запрошенного пользователем.
@@ -193,7 +190,6 @@
 #   {target}  Получатель языка или цель выделения объекта, указанная в сообщении.
 #   {targetX}  Координата X найденной или запрошенной точки назначения.
 #   {targetZ}  Координата Z найденной или запрошенной точки назначения.
-#   {template}  Шаблон, выбранный при создании проекта.
 #   {tenSecond}  Чанки предварительной генерации в секунду за окно 10 секунд.
 #   {thirtySecond}  Чанки предварительной генерации в секунду за окно 30 секунд.
 #   {threads}  Число рабочих потоков для хеширования генерации.
@@ -386,7 +382,6 @@ operator_instruction = "Выполните {command} из консоли (или
 "entry.command.worlds" = "Показать загруженные измерения и определить измерения, созданные Iris"
 "entry.command.mainworld" = "Настроить или сбросить пресет основного мира Iris, используемый при перезапуске"
 "entry.command.object.we" = "Объяснить, почему импорт выделения WorldEdit требует плагина Bukkit"
-"entry.command.object.convert" = "Объяснить, почему преобразование схематик требует плагина Bukkit"
 "entry.command.studio.spawn" = "Объяснить, почему спавн сущностей Iris через Bukkit недоступен"
 "entry.command.compat_content" = "Показать содержимое, которое нельзя сгенерировать в этой версии Minecraft"
 
@@ -818,7 +813,7 @@ pregen_it_with_iris_pregen_start_radius = "Прегенерируйте его �
 remove_it_with_iris_studio_close = "Удалите его командой: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio открыта: в {dimensionId} теперь работает '{pack}' с сидом {seed}. Когда закончите, используйте /iris studio close."
 you_do_not_have_open_studio_use_iris_studio_open = "У вас нет открытой студии. Сначала используйте /iris studio open <pack>."
-invalid_editor_arguments = "Неверные аргументы: {reason}. Использование: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "Неверные аргументы: {reason}. Использование: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Не удалось закрыть Studio: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio закрыта: {dimensionId} эвакуировано, выгружено, данные его регионов удалены."
 no_studio_dimensions_are_currently_open = "Сейчас нет открытых измерений студии."
@@ -832,8 +827,6 @@ pack_has_no_dimensions_json_2 = "В пакете '{value}' нет dimensions/{va
 pack_has_version = "Пакет \"{value}\" имеет версию: {value2}"
 invalid_project_name_allowed_z_0_9 = "Недопустимое название проекта '{nameRaw}' (допускается: a-z, 0-9, _ и -)"
 pack_already_exists_at = "Пакет '{name}' уже существует в {value}"
-creating_project_from_template = "Создание проекта '{name}' из шаблона '{template}'..."
-required_pack_is_not_installed_install_then_restart = "Необходимый пакет '{pack}' не установлен. Установите его командой /iris download, затем перезапустите сервер."
 created_project_at = "Проект '{name}' создан в {value}"
 project_creation_failed = "Не удалось создать проект: {value}{errorMessage}"
 
@@ -937,7 +930,6 @@ replace_installed_types = "Установленные пакеты: {value}"
 "param.object_analyze" = "Объект для анализа"
 "director.shrink_object_its_minimum_size" = "Сократите объект до минимального размера"
 "param.object_shrink" = "Объект для сокращения"
-"director.convert_schem_files_convert_folder_iob_files" = "Преобразовать файлы .schem из папки 'convert' в файлы .iob."
 "director.get_powder_that_reveals_objects" = "Получите порошок, который раскрывает объекты"
 "director.contract_selection_based_on_your_looking_direction" = "Сжать выделение по направлению вашего взгляда"
 "param.amount_inset_by" = "Величина отступа"
@@ -1007,7 +999,6 @@ replace_installed_types = "Установленные пакеты: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Переключить ваше табло отладки Studio"
 "director.create_new_studio_project" = "Создание нового студийного проекта"
 "param.name_this_new_iris_project" = "Название нового проекта Iris."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Скопируйте содержимое существующего проекта в папке пакетов и используйте его как шаблон в этом новом проекте."
 "director.get_version_pack" = "Получить версию пакета"
 "param.dimension_get_version" = "Измерение, версию которого нужно получить"
 "director.spawn_iris_entity" = "Создать сущность Iris"
@@ -1037,9 +1028,6 @@ report_worlds = "Все миры Iris"
 report_world = "Загружено чанков в мире {world}: {chunks} chunks"
 pack_counts = "Pack {pack}: блокирующих ошибок — {errors}, предупреждений — {warnings}."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "Преобразование"
 
 [iris.runtime.status]
 running = "Выполняется"
@@ -1166,13 +1154,6 @@ failed_fragment = "  ошибок {failed}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { one = "§7  ... и ещё {count} предупреждение.", other = "§7  ... и ещё предупреждений: {count}." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cПеред подготовкой обновления создайте резервную копию всего мира.", "§eСуществующие чанки не будут сгенерированы заново или перезаписаны.", "§eПосле перезапуска новые чанки будут использовать подготовленный пакет с плавным переходом у сохранённой границы.", "§eНельзя менять сид, высоту, окружение или тип измерения мира.", "§eКаждая резервная копия должна содержать весь каталог iris/generation.", "§cЧтобы подготовить обновление и запросить корректный перезапуск:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "Не найдено файлов схематик для преобразования в {path}"
-"irisconverter.converted" = "§aПреобразовано {name} -> {value} за {value2}"
-"irisconverter.converted_2" = "§aПреобразовано {name} -> {value}"
-"irisconverter.failed_save" = "§cНе удалось сохранить: {name}"
-"irisconverter.failed_convert" = "§cНе удалось конвертировать: {name}"
-"irisconverter.converted_3" = "§7Преобразовано: {get} в {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cНекоторые схемы не удалось конвертировать.  Проверьте консоль для деталей."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris отказался копировать пакет мира в основном потоке Bukkit."
 "studiosvc.pack_install_failed" = "§cНе удалось установить пакет мира §f{dimension}§c: {error}"
 "studiosvc.looking_package" = "Поиск пакета: {type}"
@@ -1182,9 +1163,6 @@ failed_fragment = "  ошибок {failed}"
 "studiosvc.failed_close_existing_studio_project" = "Не удалось закрыть существующий студийный проект: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Не удалось закрыть существующий студийный проект: {error}"
 "studiosvc.failed_open_studio_world_2" = "Не удалось открыть мир студии: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Не удалось найти пакет для создания нового измерения."
-"studiosvc.missing_imported_dimension_file" = "Отсутствует файл импортированного измерения"
-"studiosvc.importing_into_new_project" = "Импорт {downloadable} в новый проект {s}"
 "irisproject.studio_open_failed" = "§cНе удалось открыть Studio: {error}"
 "irisproject.studio_ready" = "§aСтудия готова §7({value})"
 "irisengine.total" = "Всего: §l§f{value}"

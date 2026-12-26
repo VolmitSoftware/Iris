@@ -53,7 +53,6 @@ import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.pregen.AsyncPregenMethod;
 import art.arcane.iris.structure.nativegen.WorldStructureSVC;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
-import art.arcane.iris.pack.validation.IrisCompat;
 import art.arcane.iris.platform.agent.Agent;
 import art.arcane.iris.platform.agent.AttachSignal;
 import art.arcane.iris.platform.bootstrap.Bindings;
@@ -670,8 +669,6 @@ public final class IrisRuntime implements IrisPluginRuntime {
             IrisServices.register(serviceType, i);
         }
         IrisServices.register(PreservationRegistry.class, services.get(PreservationSVC.class));
-        IrisCompat compat = IrisCompat.configured(plugin.getDataFile("compat.json"));
-        IrisServices.register(IrisCompat.class, compat);
         timings.mark("services");
         ServerConfigurator.configure();
         timings.mark("serverConfig");

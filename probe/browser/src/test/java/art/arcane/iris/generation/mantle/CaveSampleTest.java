@@ -95,8 +95,8 @@ public final class CaveSampleTest {
     public void cellsNameTheirBiome() {
         assertEquals(List.of("ice", "basalt"), cave(HALLS).biomes());
         assertEquals("Rock, cave, the ground around a pillar and pillar", Set.of(0, 1 << 4 | 1, 2 << 4 | 1, 2 << 4 | 2), found(HALLS));
-        assertTrue("Water that stays", found(LAKES).contains(1 << 4 | CavePreview.Cell.WATER.ordinal()));
-        assertTrue("Water without a floor", found(LAKES).contains(1 << 4 | CavePreview.Cell.REJECTED.ordinal()));
+        assertTrue("Water that stays", found(LAKES).contains(1 << 4 | CaveCell.WATER.ordinal()));
+        assertTrue("Water without a floor", found(LAKES).contains(1 << 4 | CaveCell.REJECTED.ordinal()));
     }
 
     @Test
@@ -127,7 +127,7 @@ public final class CaveSampleTest {
 
     private static boolean isRock(byte cell) {
         int kind = cell & 15;
-        return kind == CavePreview.Cell.ROCK.ordinal() || kind == CavePreview.Cell.PILLAR.ordinal();
+        return kind == CaveCell.ROCK.ordinal() || kind == CaveCell.PILLAR.ordinal();
     }
 
     /** Whether a piece of rock that would be opened touches no side of the view. */

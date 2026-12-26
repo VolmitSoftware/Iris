@@ -18,7 +18,6 @@ public final class RuntimeUiMessages {
     public static final TextKey REPORT_METRIC = TextKey.of("iris.runtime.report_metric", "  {name}: {value}");
     public static final TextKey REPORT_WORLD = TextKey.of("iris.runtime.report_world", "World {world} has {chunks} loaded chunks.");
     public static final TextKey PACK_COUNTS = TextKey.of("iris.runtime.pack_counts", "Pack '{pack}' has {errors} blocking errors and {warnings} warnings.");
-    public static final TextKey CONVERTING = TextKey.of("iris.runtime.progress.converting", "Converting");
     public static final TextKey STATUS_RUNNING = TextKey.of("iris.runtime.status.running", "Running");
     public static final TextKey STATUS_STOPPED = TextKey.of("iris.runtime.status.stopped", "Stopped");
     public static final TextKey STATUS_PAUSED = TextKey.of("iris.runtime.status.paused", "Paused");
@@ -140,7 +139,6 @@ public final class RuntimeUiMessages {
             COMMAND_USAGE,
             REPORT_INFO, REPORT_WARNING, REPORT_ERROR, REPORT_BUILD, REPORT_SYSTEM, REPORT_WORLDS, REPORT_WORLD, REPORT_METRIC,
             PACK_COUNTS,
-            CONVERTING,
             STATUS_RUNNING,
             STATUS_STOPPED,
             STATUS_PAUSED,

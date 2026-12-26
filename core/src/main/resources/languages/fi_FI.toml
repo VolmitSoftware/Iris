@@ -80,7 +80,6 @@
 #   {disabled}  Niiden natiivirakenteiden määrä, joiden generointi on poistettu käytöstä.
 #   {done}  Tähän mennessä valmistuneiden työkohtien määrä.
 #   {downloadSource}  Paketin latauksessa käytetty lähde tai valittu viite.
-#   {downloadable}  Tuotava paketti tai ladattava projekti.
 #   {duration}  Toiminnon muotoiltu kesto.
 #   {elapsed}  Toiminnon alusta kulunut aika muotoiltuna.
 #   {engines}  Aktiivisten Iris-generointimoottorien tai ulottuvuuksien määrä.
@@ -94,7 +93,6 @@
 #   {file}  Toiminnossa käsiteltävän tiedoston nimi tai polku.
 #   {filter}  Iris-ulottuvuusluettelon suodatusteksti.
 #   {generated}  Tähän mennessä generoitujen chunkien määrä.
-#   {get}  Onnistuneesti muunnettujen schematic-tiedostojen määrä.
 #   {golden}  Tallennetun vertailuaineiston chunkimäärä.
 #   {goldenDimension}  Vertailuaineistoon tallennettu ulottuvuuden tunniste.
 #   {goldenSeed}  Vertailuaineistoon tallennettu maailman siemen.
@@ -168,7 +166,6 @@
 #   {rotation}  Sijoitettuun objektiin käytetty kierto.
 #   {rx}  Hajautettavan chunkin X-koordinaatti.
 #   {rz}  Hajautettavan chunkin Z-koordinaatti.
-#   {s}  Uuden Studio-projektin nimi.
 #   {searchRadius}  Rakenteiden tarkistuksen hakusäde chunkeissa.
 #   {seconds}  Keston sekuntiosa tai edellisestä päivityksestä kulunut aika.
 #   {section}  Käyttäjän pyytämän ohjeosion nimi.
@@ -193,7 +190,6 @@
 #   {target}  Viestissä nimetty kielen vastaanottaja tai objektivalinnan kohde.
 #   {targetX}  Paikannetun tai pyydetyn kohteen X-koordinaatti.
 #   {targetZ}  Paikannetun tai pyydetyn kohteen Z-koordinaatti.
-#   {template}  Projektin luonnissa valittu malli.
 #   {tenSecond}  Esigeneroidut chunkit sekunnissa 10 sekunnin ajalta.
 #   {thirtySecond}  Esigeneroidut chunkit sekunnissa 30 sekunnin ajalta.
 #   {threads}  Generoinnin hajautuksessa käytettävien työsäikeiden määrä.
@@ -386,7 +382,6 @@ operator_instruction = "Suorita {command} konsolista (tai ota huijaukset käytt�
 "entry.command.worlds" = "Listaa ladatut ulottuvuudet ja tunnista Irisin generoimat ulottuvuudet"
 "entry.command.mainworld" = "Määritä tai tyhjennä Irisin ensisijaisen maailman esiasetus, jota käytetään uudelleenkäynnistyksessä"
 "entry.command.object.we" = "Selitä, miksi WorldEdit-valinnan tuonti vaatii Bukkit-lisäosan"
-"entry.command.object.convert" = "Selitä, miksi schematic-muunnos vaatii Bukkit-lisäosan"
 "entry.command.studio.spawn" = "Selitä, miksi Bukkitin Iris-entiteettien luonti ei ole käytettävissä"
 "entry.command.compat_content" = "Näytä sisältö, jota ei voi luoda tässä Minecraft-versiossa"
 
@@ -818,7 +813,7 @@ pregen_it_with_iris_pregen_start_radius = "Esigeneroi se komennolla: /iris prege
 remove_it_with_iris_studio_close = "Poista se: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio auki: {dimensionId} käyttää nyt pakettia '{pack}' siemenellä {seed}. Käytä komentoa /iris studio close, kun olet valmis."
 you_do_not_have_open_studio_use_iris_studio_open = "Sinulla ei ole avointa studiota. Käytä ensin komentoa /iris studio open <pack>."
-invalid_editor_arguments = "Virheelliset argumentit: {reason}. Käyttö: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "Virheelliset argumentit: {reason}. Käyttö: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studion sulkeminen epäonnistui: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio suljettu: {dimensionId} evakuoitiin, poistettiin muistista ja sen aluetiedot poistettiin."
 no_studio_dimensions_are_currently_open = "Yhtään studioulottuvuutta ei ole tällä hetkellä auki."
@@ -832,8 +827,6 @@ pack_has_no_dimensions_json_2 = "Paketissa '{value}' ei ole tiedostoa dimensions
 pack_has_version = "\"{value}\" paketissa on versio: {value2}"
 invalid_project_name_allowed_z_0_9 = "Virheellinen projektin nimi '{nameRaw}' (sallittu: a-z, 0-9, _ ja -)"
 pack_already_exists_at = "Paketti '{name}' on jo olemassa kohteessa {value}"
-creating_project_from_template = "Luodaan projektia '{name}' mallista '{template}'..."
-required_pack_is_not_installed_install_then_restart = "Vaadittua pakettia '{pack}' ei ole asennettu. Asenna se komennolla /iris download ja käynnistä palvelin sitten uudelleen."
 created_project_at = "Luotu projekti '{name}' kohteeseen {value}"
 project_creation_failed = "Projektin luominen epäonnistui: {value}{errorMessage}"
 
@@ -937,7 +930,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "param.object_analyze" = "Analysoitava objekti"
 "director.shrink_object_its_minimum_size" = "Kutista objekti vähimmäiskokoonsa"
 "param.object_shrink" = "Kutistettava objekti"
-"director.convert_schem_files_convert_folder_iob_files" = "Muunna 'convert'-kansion .schem-tiedostot .iob-tiedostoiksi."
 "director.get_powder_that_reveals_objects" = "Hanki jauhe, joka paljastaa objektit"
 "director.contract_selection_based_on_your_looking_direction" = "Supista valintaa katsesuuntasi perusteella"
 "param.amount_inset_by" = "Sisennyksen määrä"
@@ -1007,7 +999,6 @@ replace_installed_types = "Asennetut paketit: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Näytä tai piilota Studion vianetsinnän tulostaulu"
 "director.create_new_studio_project" = "Luo uusi studioprojekti"
 "param.name_this_new_iris_project" = "Tämän uuden Iris-projektin nimi."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "Kopioi packs-kansiosi olemassa olevan projektin sisältö ja käytä sitä mallina tässä uudessa projektissa."
 "director.get_version_pack" = "Hae paketin versio"
 "param.dimension_get_version" = "Ulottuvuus, jonka versio haetaan"
 "director.spawn_iris_entity" = "Luo Iris-entiteetti"
@@ -1037,9 +1028,6 @@ report_worlds = "Kaikki Iris-maailmat"
 report_world = "Maailman {world} ladatut chunks: {chunks}"
 pack_counts = "Pack {pack}: {errors} estävää virhettä ja {warnings} varoitusta."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "Muunnetaan"
 
 [iris.runtime.status]
 running = "Suoritetaan"
@@ -1166,13 +1154,6 @@ failed_fragment = "  epäonnistui {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ja {count} muuta varoitusta.", one = "§7  ... ja {count} muu varoitus." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cVarmuuskopioi koko maailma ennen tämän päivityksen valmistelua.", "§eOlemassa olevia chunkeja ei generoida uudelleen eikä korvata.", "§eUudelleenkäynnistyksen jälkeen uudet chunkit käyttävät valmisteltua pakettia ja liittyvät asteittain tallennettuun rajaan.", "§eMaailman siementä, korkeutta, ympäristöä tai ulottuvuustyyppiä ei voi muuttaa.", "§eJokaisen varmuuskopion on sisällettävä koko iris/generation-hakemisto.", "§cValmistele päivitys ja pyydä hallittua uudelleenkäynnistystä:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "Muunnettavia schematic-tiedostoja ei löytynyt kohteesta {path}"
-"irisconverter.converted" = "§aMuunnettu {name} -> {value} ajassa {value2}"
-"irisconverter.converted_2" = "§aMuunnettu {name}  ->  {value}"
-"irisconverter.failed_save" = "§cTallennus epäonnistui: {name}"
-"irisconverter.failed_convert" = "§cMuuntaminen epäonnistui: {name}"
-"irisconverter.converted_3" = "§7Muunnettu: {get} ajassa {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cJoidenkin schematic-tiedostojen muuntaminen epäonnistui. Katso lisätietoja konsolista."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris kieltäytyi kopioimasta maailmapakettia Bukkitin pääsäikeessä."
 "studiosvc.pack_install_failed" = "§cMaailmapaketin §f{dimension}§c asennus epäonnistui: {error}"
 "studiosvc.looking_package" = "Etsin pakettia: {type}"
@@ -1182,9 +1163,6 @@ failed_fragment = "  epäonnistui {failed}"
 "studiosvc.failed_close_existing_studio_project" = "Olemassa olevan studioprojektin sulkeminen epäonnistui: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "Olemassa olevan studioprojektin sulkeminen epäonnistui: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studiomaailman avaaminen epäonnistui: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "Pakettia, josta uusi ulottuvuus luodaan, ei löytynyt."
-"studiosvc.missing_imported_dimension_file" = "Tuotu ulottuvuustiedosto puuttuu"
-"studiosvc.importing_into_new_project" = "Tuodaan {downloadable} uuteen projektiin {s}"
 "irisproject.studio_open_failed" = "§cStudion avaaminen epäonnistui: {error}"
 "irisproject.studio_ready" = "§aStudio valmis §7({value})"
 "irisengine.total" = "Yhteensä: §l§f{value}"

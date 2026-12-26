@@ -81,12 +81,12 @@ public class StudioPairingTest {
         }
     }
 
-    private static StudioPairing.Request request(boolean apply, boolean pregen, String launch) {
-        return new StudioPairing.Request("demo", false, apply, pregen, launch);
+    private static StudioPairing.Request request(boolean apply, boolean pregen) {
+        return new StudioPairing.Request("demo", false, apply, pregen);
     }
 
-    private static final StudioPairing.Request READ = request(false, false, "manual");
-    private static final StudioPairing.Request STOP = new StudioPairing.Request("demo", true, false, false, "manual");
+    private static final StudioPairing.Request READ = request(false, false);
+    private static final StudioPairing.Request STOP = new StudioPairing.Request("demo", true, false, false);
 
     private static final class Sender implements StudioPairing.Operator {
         private final boolean console;
@@ -118,7 +118,7 @@ public class StudioPairingTest {
     @Test public void theConsoleGetsAFileAndNeverACode() throws IOException {
         Sender console = new Sender(true);
 
-        pairing.run(console, request(true, true, "manual"));
+        pairing.run(console, request(true, true));
 
         assertEquals(List.of(new StudioLink.Access(true, true)), granted);
         assertEquals(1, codeFiles().size());
@@ -131,7 +131,7 @@ public class StudioPairingTest {
     @Test public void aPlayerPairsForReadingAndPregeneration() throws IOException {
         Sender player = new Sender(false);
 
-        pairing.run(player, request(false, true, "manual"));
+        pairing.run(player, request(false, true));
 
         assertEquals(List.of(new StudioLink.Access(false, true)), granted);
         assertEquals(List.of("Copy the Studio code for demo (pregeneration control, expires in 10 minutes)",
@@ -140,17 +140,13 @@ public class StudioPairingTest {
         assertEquals(List.of(), codeFiles());
     }
 
-    @Test public void aPlayerCannotGrantApplyOrLaunchAndKeepsTheLinkOpen() {
-        pairing.run(new Sender(true), request(true, false, "manual"));
+    @Test public void aPlayerCannotGrantApplyAndKeepsTheLinkOpen() {
+        pairing.run(new Sender(true), request(true, false));
         Sender player = new Sender(false);
 
-        pairing.run(player, request(true, false, "manual"));
-        pairing.run(player, request(false, false, "web"));
-        pairing.run(player, request(false, false, "https://example.org"));
+        pairing.run(player, request(true, false));
 
-        assertEquals(List.of("Only the local console can grant Apply.",
-                "Only the local console can launch Studio on the server computer.",
-                "Choose launch=manual, launch=web or launch=desktop."), player.heard);
+        assertEquals(List.of("Only the local console can grant Apply."), player.heard);
         assertEquals(1, links.size());
         assertFalse(closed(links.getFirst()));
     }

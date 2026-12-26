@@ -101,9 +101,9 @@ public final class EngineCaves {
             int y = place[1] - bottom;
             MatterCavern cell = at(place[0], y, place[2]);
             if (cell != null && cell.isCavern()) {
-                cells[index] = (byte) CavePreview.Cell.of(cell, place[0], y, place[2], this::at).ordinal();
+                cells[index] = (byte) CaveCell.of(cell, place[0], y, place[2], this::at).ordinal();
             } else if (pillars.contains(List.of(place[0], y, place[2]))) {
-                cells[index] = (byte) CavePreview.Cell.PILLAR.ordinal();
+                cells[index] = (byte) CaveCell.PILLAR.ordinal();
             }
         }
         return cells;

@@ -78,7 +78,6 @@
 #   {disabled}  생성이 비활성화된 네이티브 구조물 수.
 #   {done}  지금까지 완료한 작업 항목 수.
 #   {downloadSource}  팩 다운로드 원본 또는 선택한 참조.
-#   {downloadable}  가져올 팩 또는 다운로드 가능한 프로젝트.
 #   {duration}  서식이 적용된 작업 소요 시간.
 #   {elapsed}  작업 시작 이후의 경과 시간(서식 적용).
 #   {engines}  활성 Iris 생성 엔진 또는 차원 수.
@@ -92,7 +91,6 @@
 #   {file}  작업 대상 파일의 이름 또는 경로.
 #   {filter}  Iris 차원 목록을 거르는 검색어.
 #   {generated}  지금까지 생성한 청크 수.
-#   {get}  변환에 성공한 스키매틱 수.
 #   {golden}  저장된 비교 기준 데이터에 포함된 청크 수.
 #   {goldenDimension}  기준 데이터에 저장된 차원 식별자.
 #   {goldenSeed}  기준 데이터에 저장된 월드 시드.
@@ -166,7 +164,6 @@
 #   {rotation}  배치한 오브젝트에 적용한 회전.
 #   {rx}  해시를 계산할 청크의 X 좌표.
 #   {rz}  해시를 계산할 청크의 Z 좌표.
-#   {s}  새 Studio 프로젝트 이름.
 #   {searchRadius}  구조물 검증의 검색 반경(청크).
 #   {seconds}  시간의 초 단위 부분 또는 마지막 갱신 이후의 초.
 #   {section}  사용자가 요청한 도움말 섹션 이름.
@@ -191,7 +188,6 @@
 #   {target}  문장에서 지정한 언어 설정 대상 또는 오브젝트 선택 대상.
 #   {targetX}  찾았거나 요청한 목적지의 X 좌표.
 #   {targetZ}  찾았거나 요청한 목적지의 Z 좌표.
-#   {template}  프로젝트 생성 시 선택한 템플릿.
 #   {tenSecond}  최근 10초 구간의 사전 생성 속도(초당 청크).
 #   {thirtySecond}  최근 30초 구간의 사전 생성 속도(초당 청크).
 #   {threads}  생성 해시 계산에 사용하는 작업 스레드 수.
@@ -384,7 +380,6 @@ operator_instruction = "콘솔에서 {command}을(를) 실행하세요(싱글 �
 "entry.command.worlds" = "로드된 차원을 나열하고 Iris가 생성한 차원을 구분합니다"
 "entry.command.mainworld" = "재시작 시 사용할 Iris 기본 월드 프리셋을 설정하거나 지웁니다"
 "entry.command.object.we" = "WorldEdit 선택 영역 가져오기에 Bukkit 플러그인이 필요한 이유를 설명합니다"
-"entry.command.object.convert" = "설계도 변환에 Bukkit 플러그인이 필요한 이유를 설명합니다"
 "entry.command.studio.spawn" = "Bukkit Iris 엔티티 스폰을 사용할 수 없는 이유를 설명합니다"
 "entry.command.compat_content" = "이 Minecraft 버전에서 생성할 수 없는 콘텐츠를 표시합니다"
 
@@ -816,7 +811,7 @@ pregen_it_with_iris_pregen_start_radius = "사전 생성하려면: /iris pregen 
 remove_it_with_iris_studio_close = "제거하려면: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio 열림: {dimensionId}에서 팩 '{pack}', 시드 {seed}을(를) 실행 중입니다. 완료하면 /iris studio close를 사용하세요."
 you_do_not_have_open_studio_use_iris_studio_open = "열린 Studio가 없습니다. 먼저 /iris studio open <pack>을(를) 사용하세요."
-invalid_editor_arguments = "잘못된 인수: {reason}. 사용법: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "잘못된 인수: {reason}. 사용법: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studio 닫기 실패: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio를 닫았습니다: {dimensionId}에서 대피하고 언로드했으며 리전 데이터를 삭제했습니다."
 no_studio_dimensions_are_currently_open = "현재 열려 있는 Studio 차원이 없습니다."
@@ -830,8 +825,6 @@ pack_has_no_dimensions_json_2 = "팩 '{value}'에 dimensions/{value2}.json이 �
 pack_has_version = "\"{value}\" 팩 버전: {value2}"
 invalid_project_name_allowed_z_0_9 = "잘못된 프로젝트 이름 '{nameRaw}' (사용 가능: a-z, 0-9, _, -)"
 pack_already_exists_at = "팩 '{name}'이(가) {value}에 이미 존재합니다"
-creating_project_from_template = "템플릿 '{template}'에서 프로젝트 '{name}'을(를) 만드는 중..."
-required_pack_is_not_installed_install_then_restart = "필수 팩 '{pack}'이(가) 설치되어 있지 않습니다. /iris download로 설치한 다음 서버를 다시 시작하세요."
 created_project_at = "프로젝트 '{name}'을(를) {value}에 만들었습니다"
 project_creation_failed = "프로젝트 생성 실패: {value}{errorMessage}"
 
@@ -935,7 +928,6 @@ replace_installed_types = "설치된 팩: {value}"
 "param.object_analyze" = "분석할 오브젝트"
 "director.shrink_object_its_minimum_size" = "오브젝트를 최소 크기로 줄입니다"
 "param.object_shrink" = "줄일 오브젝트"
-"director.convert_schem_files_convert_folder_iob_files" = "'convert' 폴더의 .schem 파일을 .iob 파일로 변환합니다."
 "director.get_powder_that_reveals_objects" = "오브젝트를 드러내는 가루를 받습니다"
 "director.contract_selection_based_on_your_looking_direction" = "바라보는 방향을 기준으로 선택 영역을 줄입니다"
 "param.amount_inset_by" = "안쪽으로 줄일 양"
@@ -1005,7 +997,6 @@ replace_installed_types = "설치된 팩: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "Studio 디버그 스코어보드를 전환합니다"
 "director.create_new_studio_project" = "새 Studio 프로젝트를 만듭니다"
 "param.name_this_new_iris_project" = "새 Iris 프로젝트의 이름."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "packs 폴더의 기존 프로젝트 내용을 복사해 새 프로젝트의 템플릿으로 사용합니다."
 "director.get_version_pack" = "팩 버전을 가져옵니다"
 "param.dimension_get_version" = "버전을 가져올 차원"
 "director.spawn_iris_entity" = "Iris 엔티티 스폰"
@@ -1035,9 +1026,6 @@ report_worlds = "모든 Iris 월드"
 report_world = "{world}에서 불러온 청크 수: {chunks} chunks"
 pack_counts = "Pack {pack} 로드를 막는 오류 {errors}개, 경고 {warnings}개."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "변환 중"
 
 [iris.runtime.status]
 running = "실행 중"
@@ -1164,13 +1152,6 @@ failed_fragment = "  실패 {failed}"
 "commandpack.message_2" = "§e  ! {value}"
 "commandpack.more_warning_s" = { other = "§7  ... 외 경고 {count}개.", one = "§7  ... 외 경고 {count}개." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§c이 업데이트를 준비하기 전에 월드 전체를 백업하세요.", "§e기존 청크는 다시 생성하거나 덮어쓰지 않습니다.", "§e재시작 후 새 청크는 준비된 팩을 사용하며 저장된 경계에서 지형을 점진적으로 연결합니다.", "§e월드의 시드, 높이, 환경, 차원 유형은 변경할 수 없습니다.", "§e모든 백업에는 iris/generation 디렉터리 전체가 포함되어야 합니다.", "§c업데이트를 준비하고 정상 재시작을 요청하려면 다음 명령을 사용하세요:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "{path}에서 변환할 설계도 파일을 찾을 수 없습니다"
-"irisconverter.converted" = "§a{name} 변환 완료 -> {value}, 소요 시간 {value2}"
-"irisconverter.converted_2" = "§a{name} 변환 완료 -> {value}"
-"irisconverter.failed_save" = "§c저장에 실패: {name}"
-"irisconverter.failed_convert" = "§c변환 실패: {name}"
-"irisconverter.converted_3" = "§7변환 완료: {get}, 소요 {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§c일부 설계도 변환 실패.  자세한 내용은 콘솔을 확인하십시오."
 "studiosvc.pack_copy_requires_async_thread" = "§cIris가 Bukkit 메인 스레드에서 월드 팩 복사를 거부했습니다."
 "studiosvc.pack_install_failed" = "§c월드 팩 §f{dimension}§c 설치에 실패했습니다: {error}"
 "studiosvc.looking_package" = "패키지 검색 중: {type}"
@@ -1180,9 +1161,6 @@ failed_fragment = "  실패 {failed}"
 "studiosvc.failed_close_existing_studio_project" = "기존 Studio 프로젝트를 닫지 못했습니다: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "기존 Studio 프로젝트를 닫지 못했습니다: {error}"
 "studiosvc.failed_open_studio_world_2" = "Studio 월드를 열지 못했습니다: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "새 차원을 만들 팩을 찾을 수 없습니다."
-"studiosvc.missing_imported_dimension_file" = "가져온 차원 파일이 없습니다"
-"studiosvc.importing_into_new_project" = "{downloadable}을(를) 새 프로젝트 {s}(으)로 가져오는 중"
 "irisproject.studio_open_failed" = "§cStudio 열기 실패: {error}"
 "irisproject.studio_ready" = "§aStudio 준비 완료 §7({value})"
 "irisengine.total" = "총: §l§f{value}"

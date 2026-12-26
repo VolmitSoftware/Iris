@@ -80,7 +80,6 @@
 #   {disabled}  מספר המבנים המובנים שיצירתם מושבתת.
 #   {done}  מספר יחידות העבודה שהושלמו עד כה.
 #   {downloadSource}  מקור ההורדה או ההפניה שנבחרה להורדת ה-pack.
-#   {downloadable}  ה-pack או הפרויקט להורדה שמיובא.
 #   {duration}  משך הפעולה בתבנית תצוגה.
 #   {elapsed}  הזמן שחלף מתחילת הפעולה, בתבנית תצוגה.
 #   {engines}  מספר מנועי יצירת Iris או הממדים הפעילים.
@@ -94,7 +93,6 @@
 #   {file}  שם הקובץ או הנתיב המעורב בפעולה.
 #   {filter}  הטקסט לסינון רשימת ממדי Iris.
 #   {generated}  מספר הצ'אנקים שנוצרו עד כה.
-#   {get}  מספר קובצי schematic שהומרו בהצלחה.
 #   {golden}  מספר הצ'אנקים בהשוואת הייחוס השמורה.
 #   {goldenDimension}  מזהה הממד שנשמר בלכידת הייחוס.
 #   {goldenSeed}  זרע העולם שנשמר בלכידת הייחוס.
@@ -168,7 +166,6 @@
 #   {rotation}  הסיבוב שהוחל על האובייקט שהוצב.
 #   {rx}  קואורדינטת X של הצ'אנק שעבורו מחושב גיבוב.
 #   {rz}  קואורדינטת Z של הצ'אנק שעבורו מחושב גיבוב.
-#   {s}  שם פרויקט Studio החדש.
 #   {searchRadius}  רדיוס חיפוש אימות המבנים בצ'אנקים.
 #   {seconds}  רכיב השניות במשך הזמן, או הזמן מאז העדכון האחרון.
 #   {section}  שם מדור העזרה שביקש המשתמש.
@@ -193,7 +190,6 @@
 #   {target}  נמען השפה או יעד בחירת האובייקט שצוינו בהודעה.
 #   {targetX}  קואורדינטת X של היעד שאותר או התבקש.
 #   {targetZ}  קואורדינטת Z של היעד שאותר או התבקש.
-#   {template}  התבנית שנבחרה בעת יצירת פרויקט.
 #   {tenSecond}  צ'אנקים לשנייה ביצירה מראש בחלון של 10 שניות.
 #   {thirtySecond}  צ'אנקים לשנייה ביצירה מראש בחלון של 30 שניות.
 #   {threads}  מספר תהליכוני העבודה לחישוב גיבוב היצירה.
@@ -386,7 +382,6 @@ operator_instruction = "יש להריץ את {command} מהקונסולה (או 
 "entry.command.worlds" = "רשימת הממדים הטעונים וזיהוי הממדים שנוצרו על ידי Iris"
 "entry.command.mainworld" = "הגדרה או ניקוי של ההגדרה הקבועה של Iris לעולם הראשי, שבה נעשה שימוש בהפעלה מחדש"
 "entry.command.object.we" = "הסבר מדוע ייבוא בחירת WorldEdit דורש את התוסף של Bukkit"
-"entry.command.object.convert" = "הסבר מדוע המרת schematic דורשת את התוסף של Bukkit"
 "entry.command.studio.spawn" = "הסבר מדוע זימון ישויות Iris של Bukkit אינו זמין"
 "entry.command.compat_content" = "הצג תוכן שלא ניתן ליצור בגרסת Minecraft הזו"
 
@@ -818,7 +813,7 @@ pregen_it_with_iris_pregen_start_radius = "קדם-יצירה עם: /iris pregen 
 remove_it_with_iris_studio_close = "הסר את זה עם: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio פתוח: {dimensionId} מריץ כעת את '{pack}' עם הזרע {seed}. יש להשתמש ב-/iris studio close בסיום."
 you_do_not_have_open_studio_use_iris_studio_open = "אין לך Studio פתוח. יש להשתמש קודם ב-/iris studio open <pack>."
-invalid_editor_arguments = "ארגומנטים לא תקינים: {reason}. שימוש: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [launch=web|desktop] [stop=true]"
+invalid_editor_arguments = "ארגומנטים לא תקינים: {reason}. שימוש: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "סגירת Studio נכשלה: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio נסגר: {dimensionId} פונה, נפרק ונתוני האזורים שלו נמחקו."
 no_studio_dimensions_are_currently_open = "אין כרגע ממדי Studio פתוחים."
@@ -832,8 +827,6 @@ pack_has_no_dimensions_json_2 = "לחבילה '{value}' אין dimensions/{value
 pack_has_version = "לחבילה \"{value}\" יש גרסה: {value2}"
 invalid_project_name_allowed_z_0_9 = "שם פרויקט לא חוקי '{nameRaw}' (מותר: a-z, 0-9, _ וגם -)"
 pack_already_exists_at = "החבילה '{name}' כבר קיימת ב-{value}"
-creating_project_from_template = "יוצר את הפרויקט '{name}' מהתבנית '{template}'..."
-required_pack_is_not_installed_install_then_restart = "החבילה הנדרשת '{pack}' אינה מותקנת. התקן אותה באמצעות /iris download ולאחר מכן הפעל מחדש את השרת."
 created_project_at = "הפרויקט '{name}' נוצר ב-{value}"
 project_creation_failed = "יצירת הפרויקט נכשלה: {value}{errorMessage}"
 
@@ -937,7 +930,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "param.object_analyze" = "האובייקט לניתוח"
 "director.shrink_object_its_minimum_size" = "כיווץ אובייקט לגודלו המינימלי"
 "param.object_shrink" = "האובייקט לכיווץ"
-"director.convert_schem_files_convert_folder_iob_files" = "להמיר קבצי .schem בתיקיה 'convert' לקובץ.iob."
 "director.get_powder_that_reveals_objects" = "קבלת אבקה שחושפת אובייקטים"
 "director.contract_selection_based_on_your_looking_direction" = "כיווץ הבחירה לפי כיוון המבט שלך"
 "param.amount_inset_by" = "הכמות לכיווץ פנימה"
@@ -1007,7 +999,6 @@ replace_installed_types = "חבילות מותקנות: {value}"
 "director.toggle_your_studio_debug_scoreboard" = "החלפת מצב לוח הניקוד לאיתור באגים של Studio"
 "director.create_new_studio_project" = "יצירת פרויקט Studio חדש"
 "param.name_this_new_iris_project" = "השם של פרויקט ה-Iris החדש."
-"param.copy_contents_existing_project_your_packs_folder_use_it_as_template_this" = "העתק את התוכן של פרויקט קיים בתיקיית החבילה שלך ולהשתמש בו כתבנית בפרויקט חדש זה."
 "director.get_version_pack" = "קבלו את הגרסה של חבילה"
 "param.dimension_get_version" = "הממד שאת גרסתו יש לקבל"
 "director.spawn_iris_entity" = "צור ישות Iris"
@@ -1037,9 +1028,6 @@ report_worlds = "כל עולמות Iris"
 report_world = "מספר הצ׳אנקים שנטענו בעולם {world}: {chunks} chunks"
 pack_counts = "Pack {pack}: {errors} שגיאות חוסמות, {warnings} אזהרות."
 report_metric = "  {name}: {value}"
-
-[iris.runtime.progress]
-converting = "ממיר"
 
 [iris.runtime.status]
 running = "פועל"
@@ -1166,13 +1154,6 @@ failed_fragment = "  נכשל {failed}"
 "commandpack.message_2" = "§e  !  {value}"
 "commandpack.more_warning_s" = { other = "§7  ... ועוד {count} אזהרות.", one = "§7  ... ועוד {count} אזהרה." }
 "commanddeveloper.stage_world_generation_update_warning" = ["§cיש לגבות את העולם כולו לפני הכנת העדכון.", "§eצ'אנקים קיימים לא ייווצרו מחדש ולא יידרסו.", "§eלאחר הפעלה מחדש, צ'אנקים חדשים ישתמשו בחבילה שהוכנה וישתלבו בהדרגה בגבול שנשמר.", "§eאי אפשר לשנות את הזרע, הגובה, הסביבה או סוג הממד של העולם.", "§eכל גיבוי חייב לכלול את כל התיקייה iris/generation.", "§cלהכנת העדכון ולבקשת הפעלה מחדש מסודרת:", "§c/iris developer update-world {world} {pack} confirm=true"]
-"irisconverter.no_schematic_files_convert_found" = "לא נמצאו ב-{path} קובצי schematic להמרה"
-"irisconverter.converted" = "§aהומר {name} -> {value} תוך {value2}"
-"irisconverter.converted_2" = "§aהומר {name} -> {value}"
-"irisconverter.failed_save" = "§cהשמירה נכשלה: {name}"
-"irisconverter.failed_convert" = "§cההמרה נכשלה: {name}"
-"irisconverter.converted_3" = "§7הומר: {get} תוך {value}"
-"irisconverter.some_schematics_failed_convert_check_console_details" = "§cהמרת חלק מקובצי ה-schematic נכשלה. בדקו את הקונסולה לפרטים."
 "studiosvc.pack_copy_requires_async_thread" = "§cהעתקת חבילת העולם ב-thread הראשי של Bukkit נדחתה על ידי Iris."
 "studiosvc.pack_install_failed" = "§cהתקנת חבילת העולם §f{dimension}§c נכשלה: {error}"
 "studiosvc.looking_package" = "מחפש חבילה: {type}"
@@ -1182,9 +1163,6 @@ failed_fragment = "  נכשל {failed}"
 "studiosvc.failed_close_existing_studio_project" = "סגירת פרויקט ה-Studio הקיים נכשלה: {error}"
 "studiosvc.failed_close_existing_studio_project_2" = "סגירת פרויקט ה-Studio הקיים נכשלה: {error}"
 "studiosvc.failed_open_studio_world_2" = "פתיחת עולם ה-Studio נכשלה: {error}"
-"studiosvc.couldn_t_find_pack_create_new_dimension_from" = "לא נמצאה החבילה שממנה ייווצר ממד חדש."
-"studiosvc.missing_imported_dimension_file" = "קובץ הממד המיובא חסר"
-"studiosvc.importing_into_new_project" = "מייבא את {downloadable} לפרויקט חדש {s}"
 "irisproject.studio_open_failed" = "§cפתיחת Studio נכשלה: {error}"
 "irisproject.studio_ready" = "§aStudio מוכן §7({value})"
 "irisengine.total" = "סך הכול: §l§f{value}"

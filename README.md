@@ -260,11 +260,11 @@ separate source sandbox. Use its project build and deployment commands to export
 or install them into managed test instances. Gradle builds do not copy artifacts to
 external destinations.
 
-VolmLib is built from source when a `VolmLib` checkout sits beside the repo or in a parent directory
-(`VOLMLIB_DIR` or `-PlocalVolmLibDirectory=<path>` pick another one). Without one, or with
-`-PuseLocalVolmLib=false`, the build uses VolmLib `master-SNAPSHOT` from JitPack. There is no VolmLib
-version to bump. The build logs which VolmLib it used, and every jar records it in
-`META-INF/volmit/volmlib.properties`.
+`volmLibVersion` in `gradle.properties` names the VolmLib version, which comes from JitPack. A `VolmLib`
+checkout beside this folder or a parent folder is used instead when its version is the same; another version
+stops the build. `VOLMLIB_DIR` or `-PlocalVolmLibDirectory=<path>` pick another checkout, and
+`-PuseLocalVolmLib=false` always takes the published version. The build logs which VolmLib it used, and
+every jar records it in `META-INF/volmit/volmlib.properties`.
 
 If you need help compiling as a developer or contributor, ask in the Discord.
 

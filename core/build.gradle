@@ -98,10 +98,10 @@ tasks.named('processResources').configure {
  */
 dependencies {
     api(project(':spi'))
-    api('com.github.VolmitSoftware.VolmLib:native-api:master-SNAPSHOT') {
+    api("com.github.VolmitSoftware.VolmLib:native-api:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
-    api('com.github.VolmitSoftware.VolmLib:native-terrain-api:master-SNAPSHOT') {
+    api("com.github.VolmitSoftware.VolmLib:native-terrain-api:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
 
@@ -134,10 +134,10 @@ dependencies {
 
     // Shaded
     implementation('de.crazydev22.slimjar.helper:spigot:2.1.9')
-    implementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    implementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
-    implementation('com.github.VolmitSoftware.VolmLib:volmlib-editor-link:master-SNAPSHOT') {
+    implementation("com.github.VolmitSoftware.VolmLib:volmlib-editor-link:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
     implementation('com.moandjiezana.toml:toml4j:0.7.2') {
@@ -169,7 +169,7 @@ dependencies {
     testFixturesImplementation('junit:junit:4.13.2')
     testFixturesImplementation(libs.mockito.core)
     testFixturesCompileOnly(libs.paper.api)
-    testFixturesCompileOnly('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    testFixturesCompileOnly("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
 

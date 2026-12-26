@@ -1,0 +1,137 @@
+/*
+ * VolmLib for this build. The same file in every VolmitSoftware plugin; applied by the root
+ * settings script and by the settings script of every nested build.
+ *
+ * The version is the line `volmLibVersion=` in the gradle.properties beside the `gradle` folder
+ * that holds this file. Build scripts use gradle.ext.volmLibVersion:
+ *   "com.github.VolmitSoftware.VolmLib:<module>:${gradle.ext.volmLibVersion}"
+ *
+ * A VolmLib checkout replaces the published modules when one is found:
+ *   -PlocalVolmLibDirectory=<path>, VOLMLIB_DIR=<path> or `localVolmLibDirectory` in
+ *   .gradle/local.properties (a relative path counts from the folder that holds `gradle`);
+ *   otherwise a `VolmLib` folder beside this build or beside any parent folder, also seen
+ *   from the git directory of a worktree.
+ *   -PuseLocalVolmLib=false always takes the published modules.
+ * The checkout must have the same volmLibVersion. gradle.ext.volmLibDirectory is the checkout
+ * in use, or null.
+ */
+
+import java.util.regex.Pattern
+
+Pattern volmLibVersionPattern = Pattern.compile('\\d+\\.\\d+\\.\\d+\\.\\d+')
+Map<String, String> volmLibProjects = [
+    'volmlib-shared': ':shared',
+    'volmlib-localization': ':localization',
+    'volmlib-crypto': ':crypto',
+    'volmlib-web': ':web',
+    'volmlib-editor-link': ':editor-link',
+    'packaging': ':packaging',
+    'native-api': ':native-api',
+    'native-terrain-api': ':native-terrain-api',
+    'native-common': ':native-common',
+    'native-minecraft26_2-sources': ':native-minecraft26_2-sources',
+    'native-v1_21_R7': ':native:v1_21_R7',
+    'native-v26_1_R1': ':native:v26_1_R1',
+    'native-v26_2_R1': ':native:v26_2_R1',
+    'native-v26_3_R1': ':native:v26_3_R1',
+    'native-v26_4_R1': ':native:v26_4_R1'
+]
+
+Closure<String> volmLibVersionOf = { File propertiesFile ->
+    Properties properties = new Properties()
+    if (propertiesFile.isFile()) {
+        propertiesFile.withInputStream { InputStream input -> properties.load(input) }
+    }
+    String value = properties.getProperty('volmLibVersion')
+    value == null ? null : value.trim()
+}
+
+Closure<Boolean> isVolmLibCheckout = { File directory ->
+    new File(directory, 'settings.gradle').isFile() || new File(directory, 'settings.gradle.kts').isFile()
+}
+
+File volmLibRepository = buildscript.sourceFile.parentFile.parentFile
+
+Closure<File> findVolmLibCheckout = {
+    Properties localProperties = new Properties()
+    File localPropertiesFile = new File(volmLibRepository, '.gradle/local.properties')
+    if (localPropertiesFile.isFile()) {
+        localPropertiesFile.withInputStream { InputStream input -> localProperties.load(input) }
+    }
+    String configuredPath = providers.gradleProperty('localVolmLibDirectory')
+        .orElse(providers.environmentVariable('VOLMLIB_DIR'))
+        .orElse(localProperties.getProperty('localVolmLibDirectory', ''))
+        .get()
+    if (!configuredPath.isBlank()) {
+        File configured = new File(configuredPath)
+        if (!configured.isAbsolute()) {
+            configured = new File(volmLibRepository, configuredPath)
+        }
+        if (!isVolmLibCheckout(configured)) {
+            throw new GradleException("VolmLib checkout not found at ${configured.absolutePath} (localVolmLibDirectory or VOLMLIB_DIR).")
+        }
+        return configured.canonicalFile
+    }
+
+    List<File> starts = [settingsDir]
+    File gitHolder = settingsDir
+    while (gitHolder != null && !new File(gitHolder, '.git').exists()) {
+        gitHolder = gitHolder.parentFile
+    }
+    File gitPointer = gitHolder == null ? null : new File(gitHolder, '.git')
+    if (gitPointer != null && gitPointer.isFile()) {
+        String pointer = gitPointer.text.trim()
+        if (pointer.startsWith('gitdir: ')) {
+            File gitDirectory = new File(pointer.substring(8))
+            starts.add((gitDirectory.isAbsolute() ? gitDirectory : new File(gitHolder, gitDirectory.path)).canonicalFile)
+        }
+    }
+    for (File start : starts) {
+        File current = start
+        while (current != null) {
+            File candidate = new File(current, 'VolmLib')
+            if (isVolmLibCheckout(candidate)) {
+                return candidate.canonicalFile
+            }
+            current = current.parentFile
+        }
+    }
+    return null
+}
+
+File volmLibVersionFile = new File(volmLibRepository, 'gradle.properties')
+String volmLibVersion = volmLibVersionOf(volmLibVersionFile)
+if (volmLibVersion == null || !volmLibVersionPattern.matcher(volmLibVersion).matches()) {
+    throw new GradleException("${volmLibVersionFile.absolutePath} needs a line volmLibVersion=<four numbers>, found: ${volmLibVersion}.")
+}
+
+boolean useVolmLibCheckout = providers.gradleProperty('useLocalVolmLib')
+    .orElse('true')
+    .map { String value -> value.equalsIgnoreCase('true') }
+    .get()
+File volmLibDirectory = useVolmLibCheckout ? findVolmLibCheckout() : null
+
+if (volmLibDirectory != null) {
+    String checkoutVersion = volmLibVersionOf(new File(volmLibDirectory, 'gradle.properties'))
+    if (checkoutVersion != volmLibVersion) {
+        throw new GradleException(
+            "VolmLib versions differ: ${volmLibVersionFile.absolutePath} names ${volmLibVersion}, " +
+            "the checkout ${volmLibDirectory.absolutePath} is ${checkoutVersion ?: 'unversioned'}. " +
+            "Make the two volmLibVersion lines equal, " +
+            "or build with -PuseLocalVolmLib=false to take the published ${volmLibVersion}.")
+    }
+    includeBuild(volmLibDirectory) {
+        name = 'VolmLib'
+        dependencySubstitution {
+            volmLibProjects.each { String artifact, String projectPath ->
+                substitute(module("com.github.VolmitSoftware.VolmLib:${artifact}")).using(project(projectPath))
+            }
+        }
+    }
+}
+
+gradle.ext.volmLibVersion = volmLibVersion
+gradle.ext.volmLibDirectory = volmLibDirectory
+if (gradle.parent == null) {
+    logger.lifecycle("VolmLib ${volmLibVersion}: ${volmLibDirectory == null ? 'published' : volmLibDirectory.absolutePath}")
+}

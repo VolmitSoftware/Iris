@@ -34,10 +34,12 @@ TaskProvider<JavaExec> resolvedRevisionVerification = tasks.register('verifyReso
                     'org.checkerframework:checker-qual']) {
                 continue
             }
-            boolean volmLib = (group == 'com.github.VolmitSoftware' && name == 'VolmLib')
-                || (group == 'com.github.VolmitSoftware.VolmLib' && name in ['shared', 'volmlib-shared'])
-                || (group == 'art.arcane' && name == 'shared')
-            String key = volmLib ? 'volmlib' : "${group}:${name}".toString()
+            // Same names as in generation-build-revision.gradle.
+            if (group == 'art.arcane' && name in ['shared', 'editor-link']) {
+                group = 'com.github.VolmitSoftware.VolmLib'
+                name = 'volmlib-' + name
+            }
+            String key = name == 'volmlib-shared' ? 'volmlib' : "${group}:${name}".toString()
             if (artifact.classifier != null) {
                 key += ':' + artifact.classifier
             }

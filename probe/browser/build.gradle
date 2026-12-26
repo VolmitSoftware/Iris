@@ -31,7 +31,7 @@ configurations {
 
 dependencies {
     compileOnly(project(':core'))
-    compileOnly('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    compileOnly("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
     compileOnly(libs.paralithic)
@@ -42,13 +42,13 @@ dependencies {
     translated(project(':spi')) {
         transitive = false
     }
-    translated('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    translated("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
-    translated('com.github.VolmitSoftware.VolmLib:native-api:master-SNAPSHOT') {
+    translated("com.github.VolmitSoftware.VolmLib:native-api:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
-    translated('com.github.VolmitSoftware.VolmLib:native-terrain-api:master-SNAPSHOT') {
+    translated("com.github.VolmitSoftware.VolmLib:native-terrain-api:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
     translated(libs.paralithic) {
@@ -67,7 +67,7 @@ dependencies {
     testImplementation(project(':probe'))
     testImplementation(project(':core'))
     testImplementation(testFixtures(project(':core')))
-    testImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    testImplementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
     testImplementation(libs.gson)

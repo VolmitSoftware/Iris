@@ -28,7 +28,8 @@ public class NoiseNativesTest {
     private static final String PLATFORM = "linux-x86_64";
     private static final String FILE = "libvolmlib_noise.so";
     private static final byte[] NATIVE = "native-kernels".getBytes(StandardCharsets.UTF_8);
-    private static final String COMMIT = "0123456789abcdef0123456789abcdef01234567";
+    private static final URI RELEASE = URI.create("https://raw.githubusercontent.com/VolmitSoftware/VolmLib/9.8.7.6"
+            + "/shared/native/noise/prebuilt/" + PLATFORM + "/" + FILE);
 
     @Rule
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
@@ -62,11 +63,11 @@ public class NoiseNativesTest {
     public void installsAVerifiedDownloadIntoAHashedCacheAndReusesIt() throws Exception {
         List<URI> requested = new ArrayList<>();
         Path cache = temporaryFolder.newFolder("cache").toPath();
-        try (URLClassLoader resources = resources(manifest(""), Map.of())) {
-            Path installed = NoiseNatives.install(cache, PLATFORM, resources, serving(requested, Map.of()), logger);
+        try (URLClassLoader resources = resources(manifest(), Map.of())) {
+            Path installed = NoiseNatives.install(cache, PLATFORM, resources, serving(requested, NATIVE), logger);
             assertEquals(cache.resolve(sha256(NATIVE)).resolve(FILE), installed);
             assertArrayEquals(NATIVE, Files.readAllBytes(installed));
-            assertEquals(List.of(URI.create("https://api.github.com/repos/VolmitSoftware/VolmLib/git/blobs/" + blob(NATIVE))), requested);
+            assertEquals(List.of(RELEASE), requested);
 
             Path reused = NoiseNatives.install(cache, PLATFORM, resources, (uri, limit) -> {
                 throw new IOException("must not fetch");
@@ -77,33 +78,26 @@ public class NoiseNativesTest {
     }
 
     @Test
-    public void rejectsBytesThatDoNotMatchThePinAndTriesTheNextSource() throws Exception {
+    public void rejectsBytesThatDoNotMatchThePin() throws Exception {
         Path cache = temporaryFolder.newFolder("cache").toPath();
-        URI raw = URI.create("https://raw.githubusercontent.com/VolmitSoftware/VolmLib/" + COMMIT
-                + "/shared/native/noise/prebuilt/" + PLATFORM + "/" + FILE);
         List<URI> requested = new ArrayList<>();
-        try (URLClassLoader resources = resources(manifest(COMMIT), Map.of())) {
-            Path installed = NoiseNatives.install(cache, PLATFORM, resources,
-                    serving(requested, Map.of(raw, "tampered!!!!!!".getBytes(StandardCharsets.UTF_8))), logger);
-            assertArrayEquals(NATIVE, Files.readAllBytes(installed));
-            assertEquals(raw, requested.get(0));
-            assertEquals(2, requested.size());
+        try (URLClassLoader resources = resources(manifest(), Map.of())) {
+            assertNull(NoiseNatives.install(cache, PLATFORM, resources,
+                    serving(requested, "tampered!!!!!!".getBytes(StandardCharsets.UTF_8)), logger));
         }
+        assertEquals(List.of(RELEASE), requested);
+        assertJavaKernels(cache);
     }
 
     @Test
-    public void fallsBackToJavaWithOneErrorWhenEverySourceFails() throws Exception {
+    public void fallsBackToJavaWithOneErrorWhenTheDownloadFails() throws Exception {
         Path cache = temporaryFolder.newFolder("cache").toPath();
-        try (URLClassLoader resources = resources(manifest(COMMIT), Map.of())) {
+        try (URLClassLoader resources = resources(manifest(), Map.of())) {
             assertNull(NoiseNatives.install(cache, PLATFORM, resources, (uri, limit) -> {
                 throw new IOException("offline");
             }, logger));
         }
-        assertEquals(1, errors.size());
-        assertTrue(errors.get(0).contains(sha256(NATIVE)));
-        try (Stream<Path> files = Files.walk(cache)) {
-            assertFalse(files.anyMatch(Files::isRegularFile));
-        }
+        assertJavaKernels(cache);
     }
 
     @Test
@@ -112,7 +106,7 @@ public class NoiseNativesTest {
         NoiseNatives.Fetcher refuse = (uri, limit) -> {
             throw new AssertionError("must not fetch " + uri);
         };
-        try (URLClassLoader bundled = resources(manifest(""), Map.of("art/arcane/volmlib/native/" + PLATFORM + "/" + FILE, NATIVE));
+        try (URLClassLoader bundled = resources(manifest(), Map.of("art/arcane/volmlib/native/" + PLATFORM + "/" + FILE, NATIVE));
              URLClassLoader unpinned = resources(null, Map.of())) {
             assertNull(NoiseNatives.install(cache, PLATFORM, bundled, refuse, logger));
             assertNull(NoiseNatives.install(cache, PLATFORM, unpinned, refuse, logger));
@@ -121,17 +115,25 @@ public class NoiseNativesTest {
         assertTrue(errors.isEmpty());
     }
 
-    private NoiseNatives.Fetcher serving(List<URI> requested, Map<URI, byte[]> overrides) {
+    private void assertJavaKernels(Path cache) throws IOException {
+        assertEquals(1, errors.size());
+        assertTrue(errors.getFirst().contains(RELEASE + " (sha256 " + sha256(NATIVE) + ")"));
+        try (Stream<Path> files = Files.walk(cache)) {
+            assertFalse(files.anyMatch(Files::isRegularFile));
+        }
+    }
+
+    private NoiseNatives.Fetcher serving(List<URI> requested, byte[] bytes) {
         return (uri, limit) -> {
             requested.add(uri);
-            return overrides.getOrDefault(uri, NATIVE);
+            return bytes;
         };
     }
 
-    private String manifest(String commit) {
-        return "commit=" + commit + "\nsource=shared/native/noise/prebuilt\nplatforms=" + PLATFORM + "\n"
+    private String manifest() {
+        return "version=9.8.7.6\nplatforms=" + PLATFORM + "\n"
                 + PLATFORM + ".file=" + FILE + "\n" + PLATFORM + ".size=" + NATIVE.length + "\n"
-                + PLATFORM + ".sha256=" + sha256(NATIVE) + "\n" + PLATFORM + ".blob=" + blob(NATIVE) + "\n";
+                + PLATFORM + ".sha256=" + sha256(NATIVE) + "\n";
     }
 
     private URLClassLoader resources(String manifest, Map<String, byte[]> extra) throws IOException {
@@ -152,16 +154,6 @@ public class NoiseNativesTest {
     private static String sha256(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (Exception failure) {
-            throw new IllegalStateException(failure);
-        }
-    }
-
-    private static String blob(byte[] bytes) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-1");
-            digest.update(("blob " + bytes.length + "\0").getBytes(StandardCharsets.US_ASCII));
-            return HexFormat.of().formatHex(digest.digest(bytes));
         } catch (Exception failure) {
             throw new IllegalStateException(failure);
         }

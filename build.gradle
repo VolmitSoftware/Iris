@@ -40,7 +40,7 @@ buildscript {
         maven { url = uri('https://jitpack.io') }
     }
     dependencies {
-        classpath('com.github.VolmitSoftware.VolmLib:packaging:master-SNAPSHOT')
+        classpath("com.github.VolmitSoftware.VolmLib:packaging:${gradle.ext.volmLibVersion}")
     }
 }
 
@@ -69,12 +69,13 @@ String bukkitMinecraftRange = providers.gradleProperty('bukkitMinecraftRange').g
 String fabricLoaderVersion = providers.gradleProperty('fabricLoaderVersion').getOrElse(irisModTarget.fabricLoader.toString())
 String forgeVersion = providers.gradleProperty('forgeVersion').getOrElse(irisModTarget.forge.toString())
 String neoForgeVersion = providers.gradleProperty('neoForgeVersion').getOrElse(irisModTarget.neoForge.toString())
-String volmLibShared = 'com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT'
+String volmLibShared = "com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}"
 File localVolmLibCheckout = (File) gradle.extensions.extraProperties.get('volmLibDirectory')
 IncludedBuild localVolmLibBuild = localVolmLibCheckout == null ? null : gradle.includedBuilds.find { IncludedBuild includedBuild ->
     includedBuild.projectDir.canonicalFile == localVolmLibCheckout.canonicalFile
 }
-Map<String, String> volmLibStamp = (Map<String, String>) gradle.extensions.extraProperties.get('volmLibStamp')
+String volmLibVersion = gradle.ext.volmLibVersion
+Map<String, String> volmLibStamp = (Map<String, String>) ext.volmLibStamp
 Closure<String> loaderDisplayVersion = { String loaderVersion ->
     String coordinatePrefix = "${minecraftVersion}-"
     if (loaderVersion.startsWith(coordinatePrefix)) {
@@ -115,9 +116,13 @@ nmsBindings.each { String key ->
         extensions.configure(PaperweightUserExtension) { PaperweightUserExtension extension ->
             extension.javaLauncher.set(nativeToolchains.launcherFor(javaExtension.toolchain))
         }
+        // Leaves out implementation, whose native provider is embedded in the jar.
+        configurations.consumable('shrinkElements') { ConsumableConfiguration elements ->
+            elements.extendsFrom(configurations.compileOnly)
+        }
 
         dependencies {
-            implementation("com.github.VolmitSoftware.VolmLib:native-${key}:master-SNAPSHOT") {
+            implementation("com.github.VolmitSoftware.VolmLib:native-${key}:${gradle.ext.volmLibVersion}") {
                 transitive = false
             }
             compileOnly(project(':core'))
@@ -135,7 +140,7 @@ nmsBindings.each { String key ->
             }
             testImplementation(project(':core'))
             testImplementation(testFixtures(project(':core')))
-            testImplementation('com.github.VolmitSoftware.VolmLib:native-common:master-SNAPSHOT') {
+            testImplementation("com.github.VolmitSoftware.VolmLib:native-common:${gradle.ext.volmLibVersion}") {
                 transitive = false
             }
             testCompileOnly(volmLibShared) {
@@ -154,7 +159,7 @@ def nativeRuntimeRules = layout.buildDirectory.file('generated/native-runtime-ke
 List<String> nativeRuntimeModules = ['native-common'] + nmsBindings.collect { String adapter -> 'native-' + adapter }
 dependencies {
     nativeRuntimeModules.each { String module ->
-        add('nativeRuntime', "com.github.VolmitSoftware.VolmLib:${module}:master-SNAPSHOT") {
+        add('nativeRuntime', "com.github.VolmitSoftware.VolmLib:${module}:${gradle.ext.volmLibVersion}") {
             transitive = false
         }
     }
@@ -183,12 +188,11 @@ def generateNativeRuntime = tasks.register('generateNativeRuntime') {
 def noiseNativesOutput = layout.buildDirectory.dir('generated/noise-natives')
 def generateNoiseNatives = tasks.register('generateNoiseNatives') {
     inputs.files(included)
+    inputs.property('volmLibVersion', volmLibVersion)
     outputs.dir(noiseNativesOutput)
     doLast {
         File manifest = new File(noiseNativesOutput.get().asFile, NoiseNativeArtifacts.MANIFEST)
-        NoiseNativeArtifacts.generate(included.resolve(), localVolmLibCheckout, manifest).each { String warning ->
-            logger.warn(warning)
-        }
+        NoiseNativeArtifacts.generate(included.resolve(), volmLibVersion, manifest)
     }
 }
 def jarJar = configurations.create('jarJar')
@@ -247,7 +251,7 @@ List<Object> moddedSharedInputs = []
     'gradle.properties',
     'lombok.config',
     'gradle/libs.versions.toml',
-    'gradle/volmlib-resolution.settings.gradle',
+    'gradle/volmlib.settings.gradle',
     'gradle/volmlib-stamp.gradle',
     'gradle/java21-runtime-exclusions.gradle',
     'gradle/generation-build-revision.gradle',
@@ -268,22 +272,17 @@ if (localVolmLibCheckout != null) {
         include('shared/src/main/**', 'shared/src/nativeNoise/**', 'shared/native/noise/prebuilt/**',
             'native-api/src/main/**', 'native-terrain-api/src/main/**',
             'native/**/src/main/**',
-            'native/minecraft-common/src/**', 'packaging/src/main/**',
+            'native/minecraft-common/src/**', 'packaging/src/main/**', 'editor-link/src/main/**',
             '**/build.gradle', 'settings.gradle', 'gradle.properties', 'gradle/libs.versions.toml')
         exclude('**/build/**', '**/.gradle/**')
     })
 }
 
-// The published master-SNAPSHOT is resolved inside the nested build, so no outer input changes when it
-// moves. Without a local checkout the Exec tasks always run and the nested build decides what is stale.
 Closure<Void> declareVolmLibInputs = { IrisModdedBuild task ->
     task.inputs.property('volmLibStamp', volmLibStamp)
     String nativeBillow = providers.gradleProperty('includeNativeBillow').getOrElse('false')
     task.inputs.property('includeNativeBillow', nativeBillow)
     task.environment.put('ORG_GRADLE_PROJECT_includeNativeBillow', nativeBillow)
-    if (localVolmLibCheckout == null) {
-        task.outputs.upToDateWhen { false }
-    }
     return null
 }
 
@@ -360,14 +359,10 @@ if (paperweightSources != null) {
     nestedBuildArguments.add("-Ppaperweight.experimental.genSources=${paperweightSources}".toString())
 }
 boolean multiplexorSandbox = providers.gradleProperty('multiplexorSandbox').getOrElse('false').toBoolean()
-int nestedWorkers = multiplexorSandbox
-    ? Math.max(1, gradle.startParameter.maxWorkerCount.intdiv(matrixParallelism))
-    : gradle.startParameter.maxWorkerCount
 if (multiplexorSandbox) {
     nestedBuildArguments.addAll(['--no-daemon', '-PmultiplexorSandbox=true'])
 }
-String nestedJvmArguments = providers.gradleProperty('org.gradle.jvmargs').getOrElse('') +
-    (multiplexorSandbox ? " -XX:ActiveProcessorCount=${nestedWorkers}" : '')
+String nestedJvmArguments = providers.gradleProperty('org.gradle.jvmargs').getOrElse('')
 if (gradle.startParameter.rerunTasks) {
     nestedBuildArguments.add('--rerun-tasks')
 }
@@ -407,7 +402,7 @@ irisModTargets.each { String targetMinecraft, Map<String, Object> target ->
             javaRuntime.set((int) target.java)
             List<String> command = [rootProject.file(moddedWrapperScript).absolutePath, 'assemble', 'compileTestJava',
                     'verifyLoggingPolicy', 'verifyNativeClassBoundary', '--console=plain',
-                    "--max-workers=${nestedWorkers}",
+                    "--max-workers=${gradle.startParameter.maxWorkerCount}",
                     "-Dorg.gradle.jvmargs=${nestedJvmArguments.trim()}",
                     "-Dorg.gradle.daemon.registry.base=${rootProject.file(".gradle/iris-daemons/slot-${daemonSlot}").absolutePath}",
                     '-Dorg.gradle.daemon.idletimeout=3600000',
@@ -599,11 +594,7 @@ tasks.register('irisDev', Copy) {
     dependsOn(':core:javadocJar')
 }
 
-// Multiplexor already reduces the visible CPU count and budgets forks against
-// the available heap. Halving that grant again serializes the core suite.
-int defaultTestForks = multiplexorSandbox
-    ? gradle.startParameter.maxWorkerCount
-    : Math.min(8, Math.max(1, Runtime.runtime.availableProcessors().intdiv(2)))
+int defaultTestForks = Math.min(8, Math.max(1, Runtime.runtime.availableProcessors().intdiv(2)))
 int testForks = Math.max(1, Integer.parseInt(providers.gradleProperty('testForks')
     .getOrElse(String.valueOf(defaultTestForks))))
 int irisRuntimeJava = providers.gradleProperty('irisRuntimeJava').getOrElse(irisModTarget.java.toString()).toInteger()
@@ -803,11 +794,11 @@ pluginPackaging {
                     .builtBy(':core:compileJava'))
             shrinkLibraries.from(files(provider { project(':adapters:bukkit:plugin').configurations.compileClasspath })
                     .builtBy(':adapters:bukkit:plugin:compileJava'))
-            nmsBindings.each { binding ->
-                shrinkLibraries.from(files(provider { project(":adapters:bukkit:nms:${binding}").configurations.compileClasspath.incoming.artifactView {
-                    Set nativeComponents = nativeRuntime.incoming.artifacts.artifacts.collect { artifact -> artifact.id.componentIdentifier }.toSet()
-                    componentFilter { component -> !nativeComponents.contains(component) }
-                }.files }).builtBy(":adapters:bukkit:nms:${binding}:compileJava"))
+            nmsBindings.each { String binding ->
+                Configuration nmsLibraries = project.configurations.detachedConfiguration(
+                    project.dependencies.project(path: ":adapters:bukkit:nms:${binding}", configuration: 'shrinkElements'))
+                nmsLibraries.attributes.addAllLater(project.configurations.compileClasspath.attributes)
+                shrinkLibraries.from(nmsLibraries)
             }
             shrinkRelocations = runtimeDownloadRelocations
         }
@@ -820,7 +811,7 @@ project(':adapters:bukkit:nms:v26_4_R1') {
         canBeResolved = true
     }
     dependencies.add(headlessNativeSources.name,
-            'com.github.VolmitSoftware.VolmLib:native-minecraft26_2-sources:master-SNAPSHOT')
+            "com.github.VolmitSoftware.VolmLib:native-minecraft26_2-sources:${gradle.ext.volmLibVersion}")
     List<String> headlessNativeTypes = ['ModdedBlockState', 'ModdedBiome', 'NativeBlockProperties', 'NativeBlockResolver',
             'NativeBlockFaces', 'NativeStateRotator', 'NativeStateMerger',
             'NativeRegistryAccess', 'ModdedItem', 'ModdedEntityType', 'NativeTileReader', 'NativeTileData']
@@ -847,7 +838,7 @@ project(':adapters:bukkit:nms:v26_4_R1') {
         offlineImplementation(project(':probe'))
         offlineImplementation(project(':authoring'))
         offlineImplementation(project(':core'))
-        offlineImplementation('com.github.VolmitSoftware.VolmLib:native-common:master-SNAPSHOT') {
+        offlineImplementation("com.github.VolmitSoftware.VolmLib:native-common:${gradle.ext.volmLibVersion}") {
             transitive = false
         }
         offlineImplementation(volmLibShared) {

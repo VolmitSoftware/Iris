@@ -20,10 +20,10 @@ configurations {
 
 // Only Studio's engine uses this module. No shipped jar may contain it, so :core never depends on it.
 dependencies {
-    vanillaDataTool('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT')
+    vanillaDataTool("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}")
     vanillaDataTool(libs.gson)
     api(project(':core'))
-    implementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    implementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
     implementation(libs.gson)
@@ -32,7 +32,7 @@ dependencies {
     compileOnly(libs.paper.api)
 
     testFixturesApi(testFixtures(project(':core')))
-    testFixturesImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    testFixturesImplementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
     testFixturesImplementation(libs.gson)

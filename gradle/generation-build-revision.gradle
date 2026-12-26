@@ -18,7 +18,7 @@ for (String adapter : rootProject.extensions.extraProperties.get('nativeDevelopm
     nativeRevisionModules.add('native-' + adapter)
 }
 for (String module : nativeRevisionModules) {
-    dependencies.add(kernelDependencies.name, "com.github.VolmitSoftware.VolmLib:${module}:master-SNAPSHOT") {
+    dependencies.add(kernelDependencies.name, "com.github.VolmitSoftware.VolmLib:${module}:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
 }
@@ -39,12 +39,14 @@ Closure<Map<String, Path>> resolvedKernelDependencies = {
         if (group == 'art.arcane' && name == 'spi') {
             continue
         }
-        boolean volmLib = (group == 'com.github.VolmitSoftware' && name == 'VolmLib')
-            || (group == 'com.github.VolmitSoftware.VolmLib' && name in ['shared', 'volmlib-shared'])
-            || (group == 'art.arcane' && name == 'shared')
-        String artifactName = group == 'com.github.VolmitSoftware.VolmLib' && name ==~ /v[0-9_]+R[0-9]+/
-            ? 'native-' + name : name
-        String key = volmLib ? 'volmlib' : "${group}:${artifactName}".toString()
+        // Projects of a VolmLib checkout get the names they are published under.
+        if (group == 'art.arcane' && name in ['shared', 'editor-link']) {
+            group = 'com.github.VolmitSoftware.VolmLib'
+            name = 'volmlib-' + name
+        } else if (group == 'com.github.VolmitSoftware.VolmLib' && name ==~ /v[0-9_]+R[0-9]+/) {
+            name = 'native-' + name
+        }
+        String key = name == 'volmlib-shared' ? 'volmlib' : "${group}:${name}".toString()
         if (artifact.classifier != null) {
             key += ':' + artifact.classifier
         }

@@ -17,7 +17,7 @@ List<String> nativeSourceOverlays = (List<String>) irisModTarget.overlays
 List<String> versionPrefixes = nativeSourceOverlays.collect { String overlay -> "versions/${overlay}/".toString() }
 extensions.extraProperties.set('nativeSourceImplementation', nativeSourceImplementation)
 dependencies.add(nativeMinecraftSources.name,
-    "com.github.VolmitSoftware.VolmLib:native-${nativeSourceImplementation}-sources:master-SNAPSHOT")
+    "com.github.VolmitSoftware.VolmLib:native-${nativeSourceImplementation}-sources:${gradle.ext.volmLibVersion}")
 
 List<Set<String>> overlayEntries = versionPrefixes.collect { String ignored -> new HashSet<String>() }
 List<Map<String, Object>> overlayReplacements = versionPrefixes.collect { String ignored -> new HashMap<String, Object>() }

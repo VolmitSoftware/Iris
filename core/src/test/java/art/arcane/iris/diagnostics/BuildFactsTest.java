@@ -8,6 +8,7 @@ import org.junit.rules.TemporaryFolder;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -25,6 +26,19 @@ public class BuildFactsTest {
         plugins.newFile("Iris.zip");
         plugins.newFolder("Iris-backup.jar");
         assertEquals(List.of("Iris-older.jar"), BuildFacts.otherIrisJars(current));
+    }
+
+    @Test
+    public void volmLibNamesItsVersionAndTheCheckoutItWasBuiltFrom() {
+        assertEquals("9.8.7.6, published", volmLib(Map.of("version", "9.8.7.6", "source", "published")));
+        assertEquals("9.8.7.6, local @ abc+dirty", volmLib(Map.of("version", "9.8.7.6", "source", "local", "commit", "abc", "dirty", "true")));
+        assertEquals("9.8.7.6, local @ unknown", volmLib(Map.of("version", "9.8.7.6", "source", "local", "commit", "unknown", "dirty", "unknown")));
+    }
+
+    private static String volmLib(Map<String, String> stamp) {
+        Properties properties = new Properties();
+        properties.putAll(stamp);
+        return BuildFacts.volmLib(properties).orElseThrow().plainValue();
     }
 
     @Test

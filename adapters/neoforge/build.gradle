@@ -33,7 +33,7 @@ buildscript {
         maven { url = uri('https://jitpack.io') }
     }
     dependencies {
-        classpath('com.github.VolmitSoftware.VolmLib:packaging:master-SNAPSHOT')
+        classpath("com.github.VolmitSoftware.VolmLib:packaging:${gradle.ext.volmLibVersion}")
     }
 }
 
@@ -153,16 +153,16 @@ dependencies {
     compileOnly(libs.spigot) {
         transitive = false
     }
-    add('bundle', 'com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    add('bundle', "com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
-    add('devBundle', 'com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
+    add('devBundle', "com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
-    add('bundle', 'com.github.VolmitSoftware.VolmLib:volmlib-editor-link:master-SNAPSHOT') {
+    add('bundle', "com.github.VolmitSoftware.VolmLib:volmlib-editor-link:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
-    add('devBundle', 'com.github.VolmitSoftware.VolmLib:volmlib-editor-link:master-SNAPSHOT') {
+    add('devBundle', "com.github.VolmitSoftware.VolmLib:volmlib-editor-link:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
     add('bundle', libs.zip) {

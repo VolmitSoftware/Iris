@@ -16,11 +16,34 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-// Writes the VolmLib provenance that gradle/volmlib-resolution.settings.gradle resolved. Every shipped jar
-// carries it as META-INF/volmit/volmlib.properties.
-Map<String, String> volmLibStamp = (Map<String, String>) gradle.extensions.extraProperties.get('volmLibStamp')
+import org.gradle.process.ExecOutput
+
+String volmLibGit(File directory, String... arguments) {
+    try {
+        ExecOutput result = providers.exec {
+            commandLine(['git', '-C', directory.absolutePath] + arguments.toList())
+            ignoreExitValue = true
+        }
+        return result.result.get().exitValue == 0 ? result.standardOutput.asText.get().trim() : null
+    } catch (Exception ignored) {
+        return null
+    }
+}
+
+// The VolmLib a jar was built with. Every shipped jar carries it as META-INF/volmit/volmlib.properties.
+File volmLibCheckout = (File) gradle.ext.volmLibDirectory
+Map<String, String> stamp = [version: (String) gradle.ext.volmLibVersion, source: volmLibCheckout == null ? 'published' : 'local']
+if (volmLibCheckout != null) {
+    String root = volmLibGit(volmLibCheckout, 'rev-parse', '--show-toplevel')
+    boolean ownRepository = root != null && new File(root).canonicalPath == volmLibCheckout.canonicalPath
+    String commit = ownRepository ? volmLibGit(volmLibCheckout, 'rev-parse', 'HEAD') : null
+    String status = commit == null ? null : volmLibGit(volmLibCheckout, '--no-optional-locks', 'status', '--porcelain')
+    stamp.commit = commit ?: 'unknown'
+    stamp.dirty = status == null ? 'unknown' : String.valueOf(!status.isEmpty())
+}
+ext.volmLibStamp = stamp
 
 tasks.register('generateVolmLibStamp', WriteProperties) {
     destinationFile.set(layout.buildDirectory.file('generated/volmlib-stamp/volmlib.properties'))
-    properties(volmLibStamp)
+    properties(stamp)
 }

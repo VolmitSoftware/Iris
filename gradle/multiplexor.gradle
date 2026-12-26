@@ -37,13 +37,13 @@ gradle.projectsEvaluated {
     File spiArtifact = project(':spi').tasks.named('jar', Jar).get().archiveFile.locationOnly.get().asFile
     buildTargets.addAll([
         [id: 'bukkit', tasks: [':buildBukkit'], arguments: [], java: 25,
-            memoryMiB: 16384, workers: 8, dependsOn: [], artifacts: [
+            dependsOn: [], artifacts: [
                 [path: relativePath(bukkitArtifact), role: 'runtime', platforms: ['plugin'], minecraftVersions: bukkitVersions]]],
         [id: 'api', tasks: [':irisApi'], arguments: [], java: 25,
-            memoryMiB: 6144, workers: 2, dependsOn: [], artifacts: [
+            dependsOn: [], artifacts: [
                 [path: relativePath(apiArtifact), role: 'api', platforms: ['plugin'], minecraftVersions: bukkitVersions]]],
         [id: 'spi', tasks: [':spi:build'], arguments: [], java: 25,
-            memoryMiB: 4096, workers: 2, dependsOn: [], artifacts: [
+            dependsOn: [], artifacts: [
                 [path: relativePath(spiArtifact), role: 'library', platforms: [], minecraftVersions: []]]]
     ])
     modTargets.each { String minecraft, Map<String, Object> target ->
@@ -53,15 +53,11 @@ gradle.projectsEvaluated {
                 : target[loaderPins[loader]].toString()
             String displayedPin = pin.startsWith(minecraft + '-') ? pin.substring(minecraft.length() + 1) : pin
             String artifactName = "Iris v${project.version} [${label}] ${minecraft}+${displayedPin}.jar"
-            boolean forge = loader == 'forge'
             buildTargets.add([
                 id: "${loader}-${minecraft}".toString(),
                 tasks: [":verify${label}${minecraft.replace('.', '_')}".toString()],
-                arguments: ['-PmoddedBuildParallelism=1', "-PmoddedTestForks=${forge ? 4 : 1}".toString(),
-                    '-PmultiplexorSandbox=true'],
+                arguments: ['-PmultiplexorSandbox=true'],
                 java: 25,
-                memoryMiB: forge ? 16384 : 8192,
-                workers: forge ? 8 : 2,
                 dependsOn: [],
                 artifacts: [[path: "adapters/${loader}/build/${minecraft}/libs/${artifactName}".toString(),
                     role: 'runtime', platforms: [loader], minecraftVersions: [minecraft]]]

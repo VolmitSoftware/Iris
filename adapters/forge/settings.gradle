@@ -43,8 +43,7 @@ dependencyResolutionManagement {
     }
 }
 
-// Shared VolmLib source resolution; see gradle/volmlib-resolution.settings.gradle.
-apply from: new File(settingsDir, '../../gradle/volmlib-resolution.settings.gradle').canonicalFile
+apply from: new File(settingsDir, '../../gradle/volmlib.settings.gradle').canonicalFile
 
 includeBuild('../..') {
     dependencySubstitution {

@@ -132,16 +132,18 @@ public final class BuildFacts {
     }
 
     static Optional<DiagnosticFact> volmLib(Properties stamp) {
+        String version = stamp.getProperty("version");
         String source = stamp.getProperty("source");
-        if (source == null || source.isBlank()) {
+        if (version == null || source == null) {
             return Optional.empty();
         }
+        DiagnosticFact.Items items = new DiagnosticFact.Items().plain(version);
         if (!LOCAL_VOLMLIB_SOURCE.equals(source)) {
-            return new DiagnosticFact.Items().plain(source).fact("VolmLib");
+            return items.plain(source).fact("VolmLib");
         }
         String commit = stamp.getProperty("commit", "unknown");
         String dirtyMark = Boolean.parseBoolean(stamp.getProperty("dirty")) ? DIRTY_MARK : "";
-        return new DiagnosticFact.Items().plain(LOCAL_VOLMLIB_SOURCE + " @ " + commit + dirtyMark).fact("VolmLib");
+        return items.plain(LOCAL_VOLMLIB_SOURCE + " @ " + commit + dirtyMark).fact("VolmLib");
     }
 
     static Optional<DiagnosticFact> natives(Natives natives) {

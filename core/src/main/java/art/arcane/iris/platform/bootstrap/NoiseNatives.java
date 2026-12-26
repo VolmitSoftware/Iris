@@ -14,16 +14,15 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
 /**
  * Provides VolmLib's native noise kernels to jars that leave them out (the size-capped Bukkit jar). The build pins
- * each platform's binary in {@link #MANIFEST}; the matching file is downloaded once into a cache folder named by its
- * SHA-256 and handed to VolmLib through {@code volmlib.native.library}. Jars that bundle the kernels never download.
+ * each platform's binary in {@link #MANIFEST}; the matching file of that VolmLib release is downloaded once into a
+ * cache folder named by its SHA-256 and handed to VolmLib through {@code volmlib.native.library}. Jars that bundle the
+ * kernels never download.
  * Any failure leaves VolmLib on its Java kernels, which produce identical output.
  */
 public final class NoiseNatives {
@@ -31,8 +30,8 @@ public final class NoiseNatives {
     static final String LIBRARY_PROPERTY = "volmlib.native.library";
     static final String POLICY_PROPERTY = "volmlib.native";
     private static final String RESOURCE_PREFIX = "art/arcane/volmlib/native/";
-    private static final String RAW_ROOT = "https://raw.githubusercontent.com/VolmitSoftware/VolmLib/";
-    private static final String BLOB_ROOT = "https://api.github.com/repos/VolmitSoftware/VolmLib/git/blobs/";
+    private static final String RELEASE_ROOT = "https://raw.githubusercontent.com/VolmitSoftware/VolmLib/";
+    private static final String RELEASE_FOLDER = "/shared/native/noise/prebuilt/";
     private static final int CONNECT_TIMEOUT_MILLIS = 5_000;
     private static final int READ_TIMEOUT_MILLIS = 15_000;
 
@@ -82,27 +81,23 @@ public final class NoiseNatives {
         } catch (IOException failure) {
             logger.error("Native noise cache " + target + " is unreadable (" + failure.getMessage() + ")");
         }
-        List<String> failures = new ArrayList<>();
-        for (URI source : pin.sources(platform)) {
-            long started = System.nanoTime();
-            try {
-                byte[] bytes = fetcher.fetch(source, pin.size());
-                if (!pin.matches(bytes)) {
-                    failures.add(source.getHost() + ": checksum mismatch");
-                    continue;
-                }
-                write(target, bytes);
-                logger.info("Native noise kernels for " + platform + ": " + (bytes.length / 1024) + " KiB in "
-                        + ((System.nanoTime() - started) / 1_000_000L) + " ms from " + source.getHost());
-                return target;
-            } catch (IOException failure) {
-                failures.add(source.getHost() + ": " + failure.getMessage());
+        URI source = URI.create(RELEASE_ROOT + pin.version() + RELEASE_FOLDER + platform + "/" + pin.file());
+        long started = System.nanoTime();
+        try {
+            byte[] bytes = fetcher.fetch(source, pin.size());
+            if (!pin.matches(bytes)) {
+                throw new IOException("checksum mismatch");
             }
+            write(target, bytes);
+            logger.info("Native noise kernels for " + platform + ": " + (bytes.length / 1024) + " KiB in "
+                    + ((System.nanoTime() - started) / 1_000_000L) + " ms from " + source.getHost());
+            return target;
+        } catch (IOException failure) {
+            logger.error("Native noise kernels unavailable for " + platform + " (" + source.getHost() + ": "
+                    + failure.getMessage() + "); generation uses the Java kernels with identical output. To install manually, save "
+                    + source + " (sha256 " + pin.sha256() + ") as " + target);
+            return null;
         }
-        logger.error("Native noise kernels unavailable for " + platform + " (" + String.join("; ", failures)
-                + "); generation uses the Java kernels with identical output. To install manually, save "
-                + pin.sources(platform).get(0) + " (sha256 " + pin.sha256() + ") as " + target);
-        return null;
     }
 
     private static Pin pin(ClassLoader resources, String platform) {
@@ -117,15 +112,14 @@ public final class NoiseNatives {
         } catch (IOException failure) {
             return null;
         }
+        String version = manifest.getProperty("version");
         String file = manifest.getProperty(platform + ".file");
         String sha256 = manifest.getProperty(platform + ".sha256");
-        String blob = manifest.getProperty(platform + ".blob");
         String size = manifest.getProperty(platform + ".size");
-        if (file == null || sha256 == null || blob == null || size == null) {
+        if (version == null || file == null || sha256 == null || size == null) {
             return null;
         }
-        return new Pin(file, Long.parseLong(size), sha256, blob, manifest.getProperty("commit", ""),
-                manifest.getProperty("source", ""));
+        return new Pin(version, file, Long.parseLong(size), sha256);
     }
 
     private static void write(Path target, byte[] bytes) throws IOException {
@@ -149,7 +143,6 @@ public final class NoiseNatives {
         connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
         connection.setReadTimeout(READ_TIMEOUT_MILLIS);
         connection.setRequestProperty("User-Agent", "Iris");
-        connection.setRequestProperty("Accept", "application/vnd.github.raw+json");
         try {
             int status = connection.getResponseCode();
             if (status != HttpURLConnection.HTTP_OK) {
@@ -172,7 +165,7 @@ public final class NoiseNatives {
         byte[] fetch(URI source, long size) throws IOException;
     }
 
-    private record Pin(String file, long size, String sha256, String blob, String commit, String source) {
+    private record Pin(String version, String file, long size, String sha256) {
         boolean matches(byte[] bytes) {
             if (bytes.length != size) {
                 return false;
@@ -182,15 +175,6 @@ public final class NoiseNatives {
             } catch (NoSuchAlgorithmException missing) {
                 throw new IllegalStateException(missing);
             }
-        }
-
-        List<URI> sources(String platform) {
-            List<URI> sources = new ArrayList<>(2);
-            if (!commit.isEmpty() && !source.isEmpty()) {
-                sources.add(URI.create(RAW_ROOT + commit + "/" + source + "/" + platform + "/" + file));
-            }
-            sources.add(URI.create(BLOB_ROOT + blob));
-            return sources;
         }
     }
 }
